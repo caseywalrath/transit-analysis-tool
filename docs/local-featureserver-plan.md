@@ -311,7 +311,7 @@ mapping is known. Phase 4 needs the mapping; Phases 1–3 do not.
   srs 4326, tables `pedestrian_edges` (LineString) and `pedestrian_nodes`
   (Point), and the rtree tables filled in. Edge columns are the ones the brief
   lists. Phase 0 must confirm the exact names; until then, use
-  `segment_id TEXT, way_id INTEGER, from_node_id TEXT, to_node_id TEXT, walk_direction TEXT, length_ft REAL, path_type TEXT, name TEXT, sidewalk TEXT`.
+  `segment_id TEXT, way_id TEXT, from_node_id TEXT, to_node_id TEXT, direction TEXT, length_ft REAL, highway TEXT, name TEXT, sidewalk TEXT, footway TEXT, foot TEXT` (the real names); `pedestrian_nodes` has `node_id TEXT`.
 - **Rows (exact; the tests rely on them):**
   - a grid of 3 × 3 nodes at 0.001° spacing starting at (-105.000, 40.000):
     12 edges, fids 1–12, in row order then column order;
@@ -507,22 +507,38 @@ On the user's computer, with Chrome and the server running:
 
 ---
 
-## 4. Field mapping (filled in after Phase 0)
+## 4. Field mapping (from the statewide compact write-up, 2026-11-30)
+
+Source: read-only inspection of the statewide compact file (2,302,735 edges).
+The engine reads exactly `highway, foot, name, sidewalk, footway, wayId`
+(`buildGraph`), and the file holds raw OpenStreetMap tags, so most fields pass
+straight through.
 
 | GeoPackage field | Engine property | Rule | Used? |
 |---|---|---|---|
-| _(path/road type)_ | `highway` | _TBD from value counts_ | |
-| _(foot access, if any)_ | `foot` | | |
-| `sidewalk` | `sidewalk` | NULL → `""` (unknown) | |
-| `name` | `name` | NULL → `""` | |
-| _(way id)_ | `wayId` | D10 | |
-| `from_node_id` / `to_node_id` | endpoint canonicalisation | D8 | |
-| `walk_direction` | — | ignored (item 6) | no |
-| `length_ft` | — | ignored (item 7) | no |
-| `source_segment_ids`, `source_way_ids`, OSM tag columns | — | ignored | no |
+| `highway` | `highway` | Copied as is (never NULL). | yes |
+| — | `foot` | Always `"yes"`. Every line already passed the network's pedestrian rules, and the data says trunk/primary lines are walkable. The FLM tile reader does the same (`walk-tiles.js` sets `foot: "yes"`), so the two sources agree. Without this, the engine would block 15,441 `trunk`/`trunk_link` lines. | yes |
+| `name` | `name` | NULL → `""` | yes |
+| `sidewalk` | `sidewalk` | NULL → `""` (unknown). Copied as is. | yes |
+| `footway` | `footway` | NULL → `""`. Copied as is (`sidewalk`, `crossing`, …). | yes |
+| `way_id` | `wayId` | `Number(way_id)`: real OSM way IDs (≤ 11 digits, safe integers), so street exclusions match the OpenStreetMap source (D10). Not a whole number → page rejected. | yes |
+| `fid` | `fsId`, and the ID used for paging | object-ID field | yes |
+| `from_node_id` / `to_node_id` | check only | D8 result: coordinate joining matched node IDs exactly, raw and after the round trip (Denver 18,747 edges, Grand Junction 10,313; 0 splits, merges or false joins). `nodeIds: false`. The converter still counts splits and merges in each download and reports them in the status text, so a near-duplicate node elsewhere is visible. | check |
+| `direction` | — | `both` on every row; ignored | no |
+| `length_ft` | — | Ignored, like other sources. Geometry length is up to 13 % shorter on simplified curves (99th percentile 1.6 %), so walksheds are very slightly generous. Noted in the report. | no |
+| `segment_id`, `sidewalk_left/right/both`, `access`, `crossing`, `oneway*`, the other OSM tag columns, `source_*` | — | ignored | no |
 
----
+Geometry: GeoPackage header flags `0x03` (little-endian, envelope type 1),
+2D LineString WKB. The fixture still covers the other encodings.
+
+**Still needed before Phase 8 (not before Phases 1–7):** the schema of the
+**inclusive** files (`PRAGMA table_info` plus the `highway`, `sidewalk` and
+`footway` value counts) and the paths of the files to test. The preset needs
+only `highway, name, sidewalk, footway, way_id, from_node_id, to_node_id`; if
+an inclusive file lacks one, the metadata check stops with a clear message.
+No tile release exists, so the tile comparison will be reported as not run.
 
 ## Progress log
 
+- 2026-11-30: Phase 0 done from the local agent's write-up of the statewide compact file (§4). Probe script dropped. Field mapping and `nodeIds: false` fixed.
 - 2026-11-30: C1, C2, C3 approved by the user. Phase 0 evidence to come from a write-up by an agent on the user's computer (request text in the session), in place of the probe script.
