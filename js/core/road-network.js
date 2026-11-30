@@ -950,7 +950,9 @@
 
       _roadGeoJSON = res.geojson;
       rebuildNetwork();
-      _loadedBoxes = boxes.map(function (b) { return b.slice(); });
+      // With prefetch on, the source loads whole grid squares and reports them:
+      // they hold more than the boxes asked for, and coverage checks must know.
+      _loadedBoxes = (Array.isArray(res.boxes) && res.boxes.length ? res.boxes : boxes).map(function (b) { return b.slice(); });
       _downloadedBboxPolygon = boxesOutline(_loadedBoxes);
       _tileRelease = "";
       _tileCells = null;
@@ -1107,7 +1109,9 @@
 
       _roadGeoJSON = res.geojson;
       rebuildNetwork();
-      _loadedBoxes = boxes.map(function (b) { return b.slice(); });
+      // With prefetch on, the source loads whole grid squares and reports them:
+      // they hold more than the boxes asked for, and coverage checks must know.
+      _loadedBoxes = (Array.isArray(res.boxes) && res.boxes.length ? res.boxes : boxes).map(function (b) { return b.slice(); });
       _downloadedBboxPolygon = boxesOutline(_loadedBoxes);
       _tileRelease = "";
       _tileCells = null;
