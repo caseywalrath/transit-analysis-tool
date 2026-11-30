@@ -122,7 +122,7 @@ approved before Phase 6. The rest are fixed in §2.
 18. **The point layer adds nothing for walksheds.** → It is exposed as layer 1,
     because it costs nothing and helps Phase 0. The app does not read it.
 
-### Decisions that need the user's approval [confirm]
+### Decisions approved by the user (2026-11-30): C1, C2, C3
 
 - **C1 — Which source wins.** Today an active CDOT source pauses the FLM tile
   source. The new source does the same. CDOT and the local FeatureServer are
@@ -525,4 +525,4 @@ On the user's computer, with Chrome and the server running:
 
 ## Progress log
 
-_(empty)_
+- 2026-11-30: C1, C2, C3 approved by the user. Phase 0 evidence to come from a write-up by an agent on the user's computer (request text in the session), in place of the probe script.
