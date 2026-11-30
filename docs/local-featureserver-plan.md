@@ -1,6 +1,6 @@
 # Local FeatureServer street source — implementation plan
 
-**Status:** draft, not started. Source brief: "Brief: local FeatureServer street
+**Status:** Phases 1–7 done and pushed (2026-11-30); Phase 8 (manual runs on the user's computer) pending. Source brief: "Brief: local FeatureServer street
 source for walksheds" (uploaded 2026-11-30). Follows `AGENTS.md` (roles, card
 format, review gates, progress log).
 
@@ -548,6 +548,18 @@ an example, not a requirement. No tile release exists, so the tile comparison
 is reported as not run.
 
 ## Progress log
+
+- 2026-11-30: Phases 1–7 done.
+  - P1 fixture generator: Haiku, accepted first pass.
+  - P2 server: Sonnet, accepted. Opus fix: R-tree query forced as the outer loop (CROSS JOIN).
+  - P3 server tests: Haiku, 20/20 first pass.
+  - P4 pure engine: Haiku (xhigh), every golden value matched the card first pass.
+  - P5 source and dialog: Sonnet, accepted. Request errors say "page n" without "box k".
+  - P6 engine wiring and docs: Opus. Also edited `walk-tiles-source.js` (tiles pause for this source, and choosing tiles turns it off), which the plan had not listed.
+  - P7 browser test: Haiku, 14/14 (the failure check split into three modes).
+  - Hand-off for Phase 8: start the server with `py -3 tools\featureserver\gpkg_featureserver.py "<gpkg>" --port 8085`, paste the layer URL in Add Data → Local FeatureServer, Use. Per-load numbers: `App.featureServerLastStats()` in the browser console, plus the server's request log.
+  - Not run: the `code-review` skill. Gates were the re-run "Done when" commands plus reading key code.
+  - The `point-icons` browser test failed once during P4 and passed on rerun; it is unrelated to this work and possibly flaky.
 
 - 2026-11-30: Source must accept any correctly prepared file; required/optional field split added to §4.
 - 2026-11-30: Phase 0 done from the local agent's write-up of the statewide compact file (§4). Probe script dropped. Field mapping and `nodeIds: false` fixed.
