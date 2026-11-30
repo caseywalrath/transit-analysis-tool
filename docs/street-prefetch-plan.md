@@ -1,6 +1,6 @@
 # Street prefetch: background downloads around placed points (test feature)
 
-**Status:** in progress (2026-11-30). Follows `AGENTS.md` (roles, card format, review
+**Status:** Phases 0–5 done (2026-11-30); Phase 6 (manual timing) pending. Follows `AGENTS.md` (roles, card format, review
 gates, progress log). It builds on the Local FeatureServer source
 (`docs/archive/local-featureserver-plan.md`).
 
@@ -328,3 +328,14 @@ building the graph in advance.
 ## Progress log
 
 - 2026-11-30: P1 and P2 approved; orchestration started.
+- 2026-11-30: Phases 0–5 done; Phase 6 (manual timing on real files and real CDOT) waits for the user.
+  - P0 timing hook: Opus. `App.roadNetworkLastTimings()` returns `{downloadMs, buildMs}`.
+  - P1 PrefetchGrid: Haiku (xhigh), every golden value matched first pass (24 cases).
+  - P2 engine: Opus. In-page check with a fake source covered the rate limit, the pause, the store and a key change. A key change also clears an error pause.
+  - P3 Local FeatureServer plug-in: Sonnet, accepted. Opus added the "N of M squares were ready" status text and the one-line `_loadedBoxes` change.
+  - P4 browser test: Haiku, 11/11 first pass.
+  - P5 CDOT plug-in: Sonnet, accepted. The CDOT test passes unchanged (31/31); new `cdot-prefetch` test 8/8, fixtures only, no request to the real CDOT server.
+  - Deviations:
+    - CDOT stores the `prefetch` flag only when it is on, so the stored setting stays exactly as before for users who never turn it on.
+    - Squares are keyed by the whole CDOT layer set, not per layer (simpler; changing the ticked layers starts a fresh set).
+  - Hand-off for Phase 6: tick "Download streets around points in the background (test)" in the source's dialog, place points, wait for "0 queued" in the dialog line, then Calculate. Numbers: `App.roadNetworkLastTimings()`, `App.featureServerLastStats()`, `App.streetPrefetch.stats()`, and the walkshed table's compute time.
