@@ -15,6 +15,7 @@ walk-cost.js         pure, no deps; window.WalkCost (before road-network.js)
 walk-tiles.js        pure, no deps; window.WalkTiles (before walk-tiles-source.js and road-network.js)
 cdot-roads.js        pure, no deps; window.CdotRoads (before cdot-source.js)
 featureserver-roads.js pure, no deps; window.FeatureServerRoads (before featureserver-source.js)
+prefetch-grid.js     pure, no deps; window.PrefetchGrid (before street-prefetch.js)
 layer-palettes.js    pure window.LayerPalette + App cascade (App.* only at call time); before every consumer
 network-store.js     IndexedDB only; App.networkStore (before road-network.js, its only consumer)
 gtfs-store.js        IndexedDB only; App.gtfsStore (before gtfs.js, its only consumer, which guards every call so the golden sandbox, which has no IndexedDB, still loads gtfs.js)
@@ -26,6 +27,7 @@ gpkg-store.js        needs App (assigns App.gpkgStore at load); IndexedDB only; 
 walk-tiles-source.js reads WalkTiles at call time; App.walkTilesSource + FLM dialog wiring (before road-network.js)
 cdot-source.js       reads CdotRoads, App.walkTilesSource at call time; App.cdotSource + CDOT dialog wiring (before road-network.js)
 featureserver-source.js reads FeatureServerRoads, App.cdotSource, App.walkTilesSource at call time; App.featureServerSource + dialog wiring (before road-network.js)
+street-prefetch.js   reads PrefetchGrid, App.points, App.walkshedReachKm at call time; App.streetPrefetch; sources look it up at call time (before road-network.js)
 road-network.js      needs App.map, turf, window.WalkCost, App.networkStore (optional, guarded)
 network-connectors.js needs road-network.js; App.refreshWalkNetworkLayer etc.
 walk-audit.js        pure window.WalkAudit + App block (call time); after road-network/network-connectors
