@@ -73,9 +73,9 @@ against the Local FeatureServer, then against CDOT's public road layers.
   `fetchExtent(boxes, progress)` works out which squares cover the boxes, takes
   the stored ones, and downloads the missing ones in the foreground. Every
   error is shown loudly, as today. It returns the same result shape as today,
-  so `js/core/road-network.js` is **not changed**. The boxes recorded as
-  loaded are the squares themselves, which cover more than was asked, so the
-  existing coverage checks still pass. With prefetch off, `fetchExtent` runs
+  so `js/core/road-network.js` changes by one line only (Phase 3): it
+  records the squares as the loaded boxes. They cover more than was asked, so
+  the existing coverage checks still pass. With prefetch off, `fetchExtent` runs
   exactly the code it runs today.
 - **D4 — Prefetch never touches the live network.** Background downloads only
   fill the square store. They never replace the loaded streets, never bump the
