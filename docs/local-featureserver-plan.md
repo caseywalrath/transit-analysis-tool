@@ -531,14 +531,24 @@ straight through.
 Geometry: GeoPackage header flags `0x03` (little-endian, envelope type 1),
 2D LineString WKB. The fixture still covers the other encodings.
 
-**Still needed before Phase 8 (not before Phases 1–7):** the schema of the
-**inclusive** files (`PRAGMA table_info` plus the `highway`, `sidewalk` and
-`footway` value counts) and the paths of the files to test. The preset needs
-only `highway, name, sidewalk, footway, way_id, from_node_id, to_node_id`; if
-an inclusive file lacks one, the metadata check stops with a clear message.
-No tile release exists, so the tile comparison will be reported as not run.
+**Any correctly prepared file must work** (user, 2026-11-30): the source is
+not tied to one file. The preset therefore splits fields into:
+
+- **Required:** `highway`. If the layer metadata lacks it, the source stops with
+  `Local FeatureServer download failed: service lacks field "highway"`.
+- **Optional, used when present:** `name`, `sidewalk`, `footway` (absent →
+  `""`, meaning unknown); `way_id` (absent or not a whole number →
+  `3e10 + objectId`, D10); `from_node_id`/`to_node_id` (absent → the split and
+  merge counts are skipped, and the status says so).
+- `outFields` asks only for the fields that the layer metadata lists, so a
+  file without an optional column never causes an `Invalid field` error.
+
+Phase 8 uses whichever prepared files the user picks; the brief's file list is
+an example, not a requirement. No tile release exists, so the tile comparison
+is reported as not run.
 
 ## Progress log
 
+- 2026-11-30: Source must accept any correctly prepared file; required/optional field split added to §4.
 - 2026-11-30: Phase 0 done from the local agent's write-up of the statewide compact file (§4). Probe script dropped. Field mapping and `nodeIds: false` fixed.
 - 2026-11-30: C1, C2, C3 approved by the user. Phase 0 evidence to come from a write-up by an agent on the user's computer (request text in the session), in place of the probe script.
