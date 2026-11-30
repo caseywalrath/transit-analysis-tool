@@ -853,6 +853,15 @@
   // Rectangle covering everything the flood could touch: a circle of the full
   // walk budget around each selected point. Coarse but safe — it only ever asks
   // for MORE coverage than strictly needed, never less.
+  // Radius in km of everything a walkshed from this point could touch (the
+  // same sum computeRequiredExtent uses), for the background street prefetch.
+  // Without a point: the module's settings alone.
+  App.walkshedReachKm = function (pf) {
+    var st = pf ? pointSettingsFor(pf) : { budgets: activeBudgets(), speed: _settings.walkSpeedMph };
+    var maxMinutes = st.budgets[st.budgets.length - 1];
+    return st.speed * KM_PER_MILE * (maxMinutes / 60) + (App.ROAD_SNAP_MAX_KM || 0.5);
+  };
+
   function computeRequiredExtent(targets) {
     _pendingPieces = null;
     if (!targets.length) return null;
