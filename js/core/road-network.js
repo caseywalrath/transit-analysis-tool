@@ -965,6 +965,7 @@
       // separate boxes must never claim the gap between them.
       persistNetwork("cdot:" + key, "cdot", key, null, _loadedBoxes);
       var msg = nFeatures.toLocaleString() + " CDOT road segments loaded (layers " + key + ") \u2014 local routing enabled";
+      if (res.squaresTotal) msg += " (" + res.squaresReady + " of " + res.squaresTotal + " squares were ready)";
       var unclassified = res.report && res.report.unclassified;
       if (unclassified > 0) {
         msg += " " + unclassified + " segments had no recognised class and were treated as unclassified streets.";

@@ -19,10 +19,14 @@
   var HOST = "dtdapps.codot.gov";
   // Read at call time through App.cdotSource._timeoutMs so a test can shorten it.
   var TIMEOUT_MS = 60000;
+  // Prefetch grid square size in degrees (about 4 km); also part of the engine's store key.
+  var SQUARE_DEG = 0.04;
 
   // In-memory value: still works for the session when storage throws.
   var _active = false;
   var _layers = DEFAULT_LAYERS.slice();
+  var _prefetch = false;
+  var _registered = false;
 
   function setStatus(text) {
     if (typeof App.setStatus === "function") App.setStatus(text);
@@ -49,7 +53,10 @@
 
   function persist() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ active: _active, layers: _layers.slice() }));
+      var rec = { active: _active, layers: _layers.slice() };
+      // Left out while off so the stored record is unchanged for anyone not using the test switch.
+      if (_prefetch) rec.prefetch = true;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(rec));
     } catch (e) { /* private mode: the choice lasts for this session only */ }
   }
 
@@ -59,6 +66,23 @@
 
   // String sort on purpose: "14+17+7", matching the text in the design brief.
   function layersKey() { return layers().map(String).sort().join("+"); }
+
+  function prefetchEnabled() { return _prefetch; }
+
+  // street-prefetch.js loads after this file, so the adapter is handed over on
+  // first use instead of at load time.
+  function ensureRegistered() {
+    if (_registered || !App.streetPrefetch) return;
+    _registered = true;
+    App.streetPrefetch.register("cdot", {
+      isActive: isActive,
+      prefetchEnabled: prefetchEnabled,
+      storeKey: function () { return layersKey(); },
+      sizeDeg: SQUARE_DEG,
+      fetchSquare: fetchSquare
+    });
+    App.streetPrefetch.onSourceChanged();
+  }
 
   // Every setting change ends here.
   function afterChange() {
@@ -76,6 +100,7 @@
   }
 
   function setActive(on) {
+    ensureRegistered();
     var next = !!on;
     var changed = next !== _active;
     _active = next;
@@ -94,6 +119,14 @@
     afterChange();
   }
 
+  function setPrefetch(on) {
+    ensureRegistered();
+    _prefetch = on === true;
+    persist();
+    if (!_prefetch && App.streetPrefetch) App.streetPrefetch.clear("cdot");
+    afterChange();
+  }
+
   function setLayers(ids) {
     var next = normaliseLayers(ids);
     if (next.length === 0) return false;
@@ -106,12 +139,14 @@
   function restore() {
     var active = false;
     var lyr = DEFAULT_LAYERS.slice();
+    var pre = false;
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         var obj = JSON.parse(raw);
         if (obj && typeof obj === "object") {
           active = obj.active === true;
+          pre = obj.prefetch === true;
           var stored = normaliseLayers(obj.layers);
           if (stored.length) lyr = stored;
         }
@@ -119,6 +154,8 @@
     } catch (e) { /* storage unavailable or malformed: defaults */ }
     _active = active;
     _layers = lyr;
+    _prefetch = pre;
+    ensureRegistered();
     afterChange();
   }
 
@@ -136,10 +173,17 @@
     return true;
   }
 
-  // One request. Resolves { page } or { error }; never rejects.
-  async function requestPage(layerId, url, n) {
+  // One request. Resolves { page } or { error }; never rejects. An optional
+  // caller `signal` aborts it and is reported as { error: "aborted", aborted: true }.
+  async function requestPage(layerId, url, n, signal) {
     var controller = new AbortController();
     var timedOut = false;
+    var onAbort = null;
+    if (signal) {
+      if (signal.aborted) return { error: "aborted", aborted: true };
+      onAbort = function () { controller.abort(); };
+      signal.addEventListener("abort", onAbort);
+    }
     var timer = setTimeout(function () {
       timedOut = true;
       controller.abort();
@@ -150,6 +194,7 @@
         resp = await fetch(url, { signal: controller.signal });
       } catch (e) {
         if (timedOut) return { error: "CDOT road download failed: layer " + layerId + " page " + n + " timed out after 60 s" };
+        if (signal && signal.aborted) return { error: "aborted", aborted: true };
         return { error: "CDOT road download failed: could not reach " + HOST + " (" + messageOf(e) + ")" };
       }
       if (!resp.ok) {
@@ -160,6 +205,7 @@
         page = await resp.json();
       } catch (e2) {
         if (timedOut) return { error: "CDOT road download failed: layer " + layerId + " page " + n + " timed out after 60 s" };
+        if (signal && signal.aborted) return { error: "aborted", aborted: true };
         return { error: "CDOT road download failed: layer " + layerId + " page " + n + ": response is not JSON" };
       }
       // ArcGIS reports many query errors as HTTP 200 with an error body; its
@@ -171,10 +217,54 @@
       return { page: page };
     } finally {
       clearTimeout(timer);
+      if (signal && onAbort) signal.removeEventListener("abort", onAbort);
+    }
+  }
+
+  // One grid square for the background prefetch engine: every ticked layer,
+  // paged like a single box in fetchExtentInner. Never rejects and never stores
+  // anything itself.
+  async function fetchSquare(rect, signal, opts) {
+    var requests = 0;
+    var pages = 0;
+    function fail(error, tooBig) {
+      var out = { ok: false, error: error, requests: requests, pages: pages };
+      if (tooBig) out.tooBig = true;
+      return out;
+    }
+    try {
+      var cap = opts && typeof opts.pageCap === "number" ? opts.pageCap : 25;
+      var ids = layers();
+      var byLayer = {};
+      for (var l = 0; l < ids.length; l++) {
+        var layerId = ids[l];
+        var all = [];
+        var offset = 0;
+        var n = 1;
+        for (;;) {
+          if (n > cap) return fail("too big", true);
+          requests++;
+          pages++;
+          var r = await requestPage(layerId, window.CdotRoads.pageUrl(layerId, rect, offset), n, signal);
+          if (r.aborted) return fail("aborted");
+          if (r.error) return fail(r.error);
+          var check = window.CdotRoads.validatePage(r.page);
+          if (!check.ok) return fail("CDOT road download failed: layer " + layerId + " page " + n + ": " + check.error);
+          for (var i = 0; i < r.page.features.length; i++) all.push(r.page.features[i]);
+          if (!window.CdotRoads.hasMore(r.page)) break;
+          n++;
+          offset += r.page.features.length || window.CdotRoads.PAGE_SIZE;
+        }
+        byLayer[String(layerId)] = all;
+      }
+      return { ok: true, payload: { layers: byLayer }, requests: requests, pages: pages };
+    } catch (e) {
+      return fail("CDOT road download failed: " + messageOf(e));
     }
   }
 
   function fetchExtent(boxes, progress) {
+    ensureRegistered();
     return fetchExtentInner(boxes, progress).catch(function (e) {
       return { ok: false, error: "CDOT road download failed: " + messageOf(e) };
     });
@@ -187,6 +277,10 @@
       if (validBox(list[b])) valid.push(list[b]);
     }
     if (!valid.length) return { ok: false, error: "CDOT road download failed: no area to download" };
+
+    if (_prefetch && App.streetPrefetch && window.PrefetchGrid) {
+      return fetchExtentSquares(valid, progress);
+    }
 
     var ids = layers();
     var failure = null;
@@ -235,6 +329,60 @@
     return { ok: true, geojson: merged.geojson, report: merged.report, requests: requests };
   }
 
+  // Square mode: every grid square is taken from the prefetch store or
+  // downloaded and stored there, so later runs reuse it. Neighbouring squares
+  // can hold the same road; toRoadGeoJSON drops repeats by layer and OBJECTID.
+  async function fetchExtentSquares(valid, progress) {
+    var requests = 0;
+    var plan = App.streetPrefetch.squaresFor("cdot", valid);
+    var fresh = [];
+    for (var s = 0; s < plan.missing.length; s++) {
+      var sq = plan.missing[s];
+      if (typeof progress === "function") {
+        try {
+          progress("Downloading CDOT roads… square " + (s + 1) + " of " + plan.missing.length);
+        } catch (e) { /* progress is cosmetic */ }
+      }
+      var r = await fetchSquare(sq.rect, null, { pageCap: MAX_PAGES });
+      requests += r.requests || 0;
+      if (!r.ok) {
+        if (r.tooBig) {
+          return { ok: false, error: "CDOT road download stopped: square " + sq.key + " exceeded " +
+            MAX_PAGES + " pages; the area is too large." };
+        }
+        return { ok: false, error: r.error };
+      }
+      App.streetPrefetch.store("cdot", sq, r.payload);
+      fresh.push(r.payload);
+    }
+
+    var payloads = [];
+    for (var a = 0; a < plan.ready.length; a++) payloads.push(plan.ready[a].payload);
+    payloads = payloads.concat(fresh);
+    var ids = layers();
+    var layerResults = ids.map(function (id) {
+      var feats = [];
+      for (var p = 0; p < payloads.length; p++) {
+        var part = payloads[p].layers && payloads[p].layers[String(id)];
+        if (part) for (var i = 0; i < part.length; i++) feats.push(part[i]);
+      }
+      return { layerId: id, features: feats };
+    });
+    var merged = window.CdotRoads.toRoadGeoJSON(layerResults);
+    var rects = [];
+    for (var q = 0; q < plan.ready.length; q++) rects.push(plan.ready[q].rect);
+    for (var w = 0; w < plan.missing.length; w++) rects.push(plan.missing[w].rect);
+    return {
+      ok: true,
+      geojson: merged.geojson,
+      report: merged.report,
+      requests: requests,
+      squaresReady: plan.ready.length,
+      squaresTotal: plan.ready.length + plan.missing.length,
+      boxes: rects
+    };
+  }
+
   // ---- Dialog ----
 
   function addLine(parent, text) {
@@ -242,6 +390,11 @@
     div.textContent = text;
     parent.appendChild(div);
     return div;
+  }
+
+  function renderPrefetchInfo() {
+    var el = document.getElementById("cdotPrefetchInfo");
+    if (el) el.textContent = App.streetPrefetch ? App.streetPrefetch.statusLine("cdot") : "";
   }
 
   function renderInfo() {
@@ -259,6 +412,9 @@
           : "Using CDOT — switch back to OpenStreetMap")
         : "Use CDOT for street downloads";
     }
+    var pf = document.getElementById("cdotPrefetch");
+    if (pf) pf.checked = _prefetch;
+    renderPrefetchInfo();
     var info = document.getElementById("cdotInfo");
     if (!info) return;
     while (info.firstChild) info.removeChild(info.firstChild);
@@ -305,6 +461,14 @@
 
     var useBtn = document.getElementById("cdotUse");
     if (useBtn) useBtn.addEventListener("click", function () { setActive(!isActive()); });
+
+    var pf = document.getElementById("cdotPrefetch");
+    if (pf) pf.addEventListener("change", function () { setPrefetch(pf.checked); });
+
+    // Only the status line changes while squares arrive, so only it is redrawn.
+    document.addEventListener("street-prefetch-changed", function () {
+      if (popup.style.display !== "none") renderPrefetchInfo();
+    });
   }
 
   App.cdotSource = {
@@ -313,10 +477,14 @@
     layersKey: layersKey,
     setActive: setActive,
     setLayers: setLayers,
+    prefetchEnabled: prefetchEnabled,
+    setPrefetch: setPrefetch,
+    fetchSquare: fetchSquare,
     fetchExtent: fetchExtent,
     restore: restore,
     renderInfo: renderInfo,
-    _timeoutMs: TIMEOUT_MS
+    _timeoutMs: TIMEOUT_MS,
+    SQUARE_DEG: SQUARE_DEG
   };
 
   wireDialog();
