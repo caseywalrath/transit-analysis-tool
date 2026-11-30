@@ -1,6 +1,6 @@
 # Street prefetch: background downloads around placed points (test feature)
 
-**Status:** draft, not started. Follows `AGENTS.md` (roles, card format, review
+**Status:** in progress (2026-11-30). Follows `AGENTS.md` (roles, card format, review
 gates, progress log). It builds on the Local FeatureServer source
 (`docs/archive/local-featureserver-plan.md`).
 
@@ -36,7 +36,7 @@ against the Local FeatureServer, then against CDOT's public road layers.
   `test/browser/cdot-source.test.mjs` still passes unchanged.
 - This is a test feature, so it stays off unless the user turns it on.
 
-## Open choices to confirm before Phase 2 [confirm]
+## Choices approved by the user (2026-11-30): P1, P2
 
 - **P1 — Privacy.** With prefetch on, a hosted service receives the areas
   around points as soon as they are placed, before the user asks for any
@@ -327,4 +327,4 @@ building the graph in advance.
 
 ## Progress log
 
-_(empty)_
+- 2026-11-30: P1 and P2 approved; orchestration started.
