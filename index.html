@@ -93,6 +93,7 @@
               <button id="osm-poi-btn">Points of Interest (OSM)</button>
               <button id="road-net-download">Area Roads for Street Routing</button>
               <button id="ad-cdot-roads">CDOT Roads for Street Routing…</button>
+              <button id="ad-featureserver">Local FeatureServer for Street Routing…</button>
               <button id="muni-boundaries-btn">Municipal Boundaries</button>
             </div>
             <div id="osm-poi-popup" style="display:none;">
@@ -160,6 +161,25 @@
                   <button id="cdotUse" type="button">Use CDOT for street downloads</button>
                 </div>
                 <div id="cdotInfo" class="lodes-loaded-info"></div>
+              </div>
+            </div>
+            <div id="featureserver-popup" style="display:none;">
+              <div class="lodes-popup-header">
+                <span>Local FeatureServer</span>
+                <button id="featureserver-popup-close" class="lodes-popup-x" aria-label="Close Local FeatureServer dialog">&#10005;</button>
+              </div>
+              <div class="lodes-popup-body">
+                <div class="lodes-loaded-info">Street downloads will come from a FeatureServer line layer, for example the local GeoPackage server in tools/featureserver. Paste the layer address (ending /FeatureServer/0).</div>
+                <label class="lodes-popup-label" for="fsUrl">Layer address (URL)</label>
+                <input id="fsUrl" type="text" class="rf-number-input" style="width:100%;box-sizing:border-box;" />
+                <div class="lodes-popup-footer" style="padding:6px 0 0;border-top:none;">
+                  <button id="fsUrlSave" type="button">Save address</button>
+                </div>
+                <div id="fsUrlMsg" class="lodes-loaded-info" style="display:none;"></div>
+                <div class="lodes-popup-footer" style="padding:6px 0 0;border-top:none;">
+                  <button id="fsUse" type="button">Use Local FeatureServer for street downloads</button>
+                </div>
+                <div id="fsInfo" class="lodes-loaded-info"></div>
               </div>
             </div>
             <input id="lodesFile" type="file" accept=".gz,.csv.gz" style="display:none" />
@@ -474,6 +494,7 @@
     <script src="js/core/gpkg-store.js"></script>
     <script src="js/core/walk-tiles-source.js"></script>
     <script src="js/core/cdot-source.js"></script>
+    <script src="js/core/featureserver-source.js"></script>
     <script src="js/core/road-network.js"></script>
     <script src="js/core/network-connectors.js"></script>
     <script src="js/core/walk-audit.js"></script>
