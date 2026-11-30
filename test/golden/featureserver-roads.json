@@ -1,0 +1,725 @@
+{
+  "parse-url-ok": {
+    "ok": true,
+    "base": "http://127.0.0.1:8085/arcgis/rest/services/test/FeatureServer/0",
+    "layerId": 0
+  },
+  "parse-url-trailing-slash": {
+    "ok": true,
+    "base": "http://127.0.0.1:8085/arcgis/rest/services/test/FeatureServer/0",
+    "layerId": 0
+  },
+  "parse-url-https": {
+    "ok": true,
+    "base": "https://maps.example.com/arcgis/rest/services/Roads/FeatureServer/12",
+    "layerId": 12
+  },
+  "parse-url-query-string": {
+    "ok": false,
+    "error": "Enter a layer address ending in /FeatureServer/<number>"
+  },
+  "parse-url-service-root": {
+    "ok": false,
+    "error": "Enter a layer address ending in /FeatureServer/<number>"
+  },
+  "parse-url-ftp": {
+    "ok": false,
+    "error": "Enter a layer address ending in /FeatureServer/<number>"
+  },
+  "parse-url-not-string": {
+    "ok": false,
+    "error": "Enter a layer address ending in /FeatureServer/<number>"
+  },
+  "meta-ok": {
+    "ok": true,
+    "objectIdField": "fid",
+    "maxRecordCount": 2000,
+    "outFields": [
+      "fid",
+      "highway",
+      "name",
+      "sidewalk",
+      "footway",
+      "way_id",
+      "from_node_id",
+      "to_node_id"
+    ],
+    "missingOptional": []
+  },
+  "meta-not-object": {
+    "ok": false,
+    "error": "layer metadata is not a JSON object"
+  },
+  "meta-error-body": {
+    "ok": false,
+    "error": "server error 400 Unable to complete operation. (Invalid layer)"
+  },
+  "meta-unknown-preset": {
+    "ok": false,
+    "error": "unknown field preset no-such-preset"
+  },
+  "meta-point-layer": {
+    "ok": false,
+    "error": "layer is not a line layer (geometryType esriGeometryPoint)"
+  },
+  "meta-no-fields": {
+    "ok": false,
+    "error": "layer metadata has no field list"
+  },
+  "meta-oid-by-type": {
+    "ok": true,
+    "objectIdField": "fid",
+    "maxRecordCount": 2000,
+    "outFields": [
+      "fid",
+      "highway",
+      "name",
+      "sidewalk",
+      "footway",
+      "way_id",
+      "from_node_id",
+      "to_node_id"
+    ],
+    "missingOptional": []
+  },
+  "meta-no-oid": {
+    "ok": false,
+    "error": "layer has no object ID field"
+  },
+  "meta-missing-highway": {
+    "ok": false,
+    "error": "service lacks field \"highway\""
+  },
+  "meta-only-highway": {
+    "ok": true,
+    "objectIdField": "fid",
+    "maxRecordCount": 2000,
+    "outFields": [
+      "fid",
+      "highway"
+    ],
+    "missingOptional": [
+      "name",
+      "sidewalk",
+      "footway",
+      "way_id",
+      "from_node_id",
+      "to_node_id"
+    ]
+  },
+  "meta-bad-maxrecord": {
+    "ok": true,
+    "objectIdField": "fid",
+    "maxRecordCount": 1000,
+    "outFields": [
+      "fid",
+      "highway",
+      "name",
+      "sidewalk",
+      "footway",
+      "way_id",
+      "from_node_id",
+      "to_node_id"
+    ],
+    "missingOptional": []
+  },
+  "page-url-offset-0": "http://127.0.0.1:8085/arcgis/rest/services/test/FeatureServer/0/query?where=1%3D1&geometry=-105.001000%2C39.999000%2C-104.994000%2C40.003000&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=fid%2Chighway%2Cname%2Csidewalk%2Cfootway%2Cway_id%2Cfrom_node_id%2Cto_node_id&outSR=4326&returnGeometry=true&returnZ=false&returnM=false&orderByFields=fid&resultOffset=0&resultRecordCount=2000&f=geojson",
+  "page-url-offset-4000": "http://127.0.0.1:8085/arcgis/rest/services/test/FeatureServer/0/query?where=1%3D1&geometry=-105.001000%2C39.999000%2C-104.994000%2C40.003000&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=fid%2Chighway%2Cname%2Csidewalk%2Cfootway%2Cway_id%2Cfrom_node_id%2Cto_node_id&outSR=4326&returnGeometry=true&returnZ=false&returnM=false&orderByFields=fid&resultOffset=4000&resultRecordCount=2000&f=geojson",
+  "page-url-err-bbox": "Invalid bbox",
+  "page-url-err-base": "Invalid layer address",
+  "page-url-err-pagesize": "Invalid page size",
+  "page-url-no-error": null,
+  "has-more-top": true,
+  "has-more-props": true,
+  "has-more-none": false,
+  "validate-ok": {
+    "ok": true
+  },
+  "validate-no-oid": {
+    "ok": false,
+    "error": "feature 1 has no fid"
+  },
+  "validate-point-geometry": {
+    "ok": false,
+    "error": "feature 0 has geometry type Point"
+  },
+  "validate-range": {
+    "ok": false,
+    "error": "feature 0 has a coordinate outside longitude/latitude range"
+  },
+  "to-geojson-basic": {
+    "geojson": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -105.001,
+                39.7
+              ],
+              [
+                -105.002,
+                39.71
+              ]
+            ]
+          },
+          "properties": {
+            "highway": "residential",
+            "foot": "yes",
+            "name": "Main St",
+            "sidewalk": "both",
+            "footway": "",
+            "wayId": 100000001,
+            "fsId": 1
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -105.002,
+                39.71
+              ],
+              [
+                -105.003,
+                39.72
+              ]
+            ]
+          },
+          "properties": {
+            "highway": "footway",
+            "foot": "yes",
+            "name": "",
+            "sidewalk": "",
+            "footway": "sidewalk",
+            "wayId": 30000000002,
+            "fsId": 2
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -105.003,
+                39.72
+              ],
+              [
+                -105.001,
+                39.7
+              ]
+            ]
+          },
+          "properties": {
+            "highway": "secondary",
+            "foot": "yes",
+            "name": "Oak",
+            "sidewalk": "no",
+            "footway": "",
+            "wayId": 30000000003,
+            "fsId": 3
+          }
+        }
+      ]
+    },
+    "report": {
+      "features": 3,
+      "duplicates": 0,
+      "skipped": 0,
+      "nodeCheck": true,
+      "splits": 0,
+      "merges": 0
+    }
+  },
+  "to-geojson-duplicate": {
+    "geojson": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -105.001,
+                39.7
+              ],
+              [
+                -105.002,
+                39.71
+              ]
+            ]
+          },
+          "properties": {
+            "highway": "residential",
+            "foot": "yes",
+            "name": "Main St",
+            "sidewalk": "both",
+            "footway": "",
+            "wayId": 100000001,
+            "fsId": 1
+          }
+        }
+      ]
+    },
+    "report": {
+      "features": 1,
+      "duplicates": 1,
+      "skipped": 0,
+      "nodeCheck": true,
+      "splits": 0,
+      "merges": 0
+    }
+  },
+  "to-geojson-skips": {
+    "geojson": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -105.001,
+                39.7
+              ],
+              [
+                -105.002,
+                39.71
+              ]
+            ]
+          },
+          "properties": {
+            "highway": "residential",
+            "foot": "yes",
+            "name": "",
+            "sidewalk": "",
+            "footway": "",
+            "wayId": 9,
+            "fsId": 9
+          }
+        }
+      ]
+    },
+    "report": {
+      "features": 1,
+      "duplicates": 0,
+      "skipped": 4,
+      "nodeCheck": false,
+      "splits": 0,
+      "merges": 0
+    }
+  },
+  "to-geojson-split": {
+    "geojson": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -105.001,
+                39.7
+              ],
+              [
+                -105.002,
+                39.71
+              ]
+            ]
+          },
+          "properties": {
+            "highway": "primary",
+            "foot": "yes",
+            "name": "",
+            "sidewalk": "",
+            "footway": "",
+            "wayId": 30000000001,
+            "fsId": 1
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -105.002,
+                39.71
+              ],
+              [
+                -105.003,
+                39.72
+              ]
+            ]
+          },
+          "properties": {
+            "highway": "primary",
+            "foot": "yes",
+            "name": "",
+            "sidewalk": "",
+            "footway": "",
+            "wayId": 30000000002,
+            "fsId": 2
+          }
+        }
+      ]
+    },
+    "report": {
+      "features": 2,
+      "duplicates": 0,
+      "skipped": 0,
+      "nodeCheck": true,
+      "splits": 1,
+      "merges": 0
+    }
+  },
+  "to-geojson-merge": {
+    "geojson": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -105.001,
+                39.7
+              ],
+              [
+                -105.002,
+                39.71
+              ]
+            ]
+          },
+          "properties": {
+            "highway": "primary",
+            "foot": "yes",
+            "name": "",
+            "sidewalk": "",
+            "footway": "",
+            "wayId": 30000000001,
+            "fsId": 1
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -105.001,
+                39.7
+              ],
+              [
+                -105.003,
+                39.72
+              ]
+            ]
+          },
+          "properties": {
+            "highway": "primary",
+            "foot": "yes",
+            "name": "",
+            "sidewalk": "",
+            "footway": "",
+            "wayId": 30000000002,
+            "fsId": 2
+          }
+        }
+      ]
+    },
+    "report": {
+      "features": 2,
+      "duplicates": 0,
+      "skipped": 0,
+      "nodeCheck": true,
+      "splits": 0,
+      "merges": 1
+    }
+  },
+  "to-geojson-multiline-endpoints": {
+    "geojson": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "MultiLineString",
+            "coordinates": [
+              [
+                [
+                  -105.001,
+                  39.7
+                ],
+                [
+                  -105.0015,
+                  39.705
+                ]
+              ],
+              [
+                [
+                  -105.0025,
+                  39.715
+                ],
+                [
+                  -105.002,
+                  39.71
+                ]
+              ]
+            ]
+          },
+          "properties": {
+            "highway": "primary",
+            "foot": "yes",
+            "name": "",
+            "sidewalk": "",
+            "footway": "",
+            "wayId": 30000000001,
+            "fsId": 1
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -105.002,
+                39.71
+              ],
+              [
+                -105.001,
+                39.7
+              ]
+            ]
+          },
+          "properties": {
+            "highway": "primary",
+            "foot": "yes",
+            "name": "",
+            "sidewalk": "",
+            "footway": "",
+            "wayId": 30000000002,
+            "fsId": 2
+          }
+        }
+      ]
+    },
+    "report": {
+      "features": 2,
+      "duplicates": 0,
+      "skipped": 0,
+      "nodeCheck": true,
+      "splits": 0,
+      "merges": 0
+    }
+  },
+  "to-geojson-no-node-fields": {
+    "geojson": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -105.001,
+                39.7
+              ],
+              [
+                -105.002,
+                39.71
+              ]
+            ]
+          },
+          "properties": {
+            "highway": "residential",
+            "foot": "yes",
+            "name": "",
+            "sidewalk": "",
+            "footway": "",
+            "wayId": 5,
+            "fsId": 1
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -105.002,
+                39.71
+              ],
+              [
+                -105.003,
+                39.72
+              ]
+            ]
+          },
+          "properties": {
+            "highway": "primary",
+            "foot": "yes",
+            "name": "",
+            "sidewalk": "",
+            "footway": "",
+            "wayId": 6,
+            "fsId": 2
+          }
+        }
+      ]
+    },
+    "report": {
+      "features": 2,
+      "duplicates": 0,
+      "skipped": 0,
+      "nodeCheck": false,
+      "splits": 0,
+      "merges": 0
+    }
+  },
+  "to-geojson-numeric-wayid": {
+    "geojson": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -105.001,
+                39.7
+              ],
+              [
+                -105.002,
+                39.71
+              ]
+            ]
+          },
+          "properties": {
+            "highway": "residential",
+            "foot": "yes",
+            "name": "",
+            "sidewalk": "",
+            "footway": "",
+            "wayId": 123,
+            "fsId": 1
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -105.002,
+                39.71
+              ],
+              [
+                -105.003,
+                39.72
+              ]
+            ]
+          },
+          "properties": {
+            "highway": "residential",
+            "foot": "yes",
+            "name": "",
+            "sidewalk": "",
+            "footway": "",
+            "wayId": 30000000002,
+            "fsId": 2
+          }
+        }
+      ]
+    },
+    "report": {
+      "features": 2,
+      "duplicates": 0,
+      "skipped": 0,
+      "nodeCheck": false,
+      "splits": 0,
+      "merges": 0
+    }
+  },
+  "to-geojson-null-fields": {
+    "geojson": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -105.001,
+                39.7
+              ],
+              [
+                -105.002,
+                39.71
+              ]
+            ]
+          },
+          "properties": {
+            "highway": "",
+            "foot": "yes",
+            "name": "",
+            "sidewalk": "",
+            "footway": "",
+            "wayId": 7,
+            "fsId": 1
+          }
+        }
+      ]
+    },
+    "report": {
+      "features": 1,
+      "duplicates": 0,
+      "skipped": 0,
+      "nodeCheck": false,
+      "splits": 0,
+      "merges": 0
+    }
+  },
+  "to-geojson-unknown-preset": {
+    "geojson": {
+      "type": "FeatureCollection",
+      "features": []
+    },
+    "report": {
+      "features": 0,
+      "duplicates": 0,
+      "skipped": 0,
+      "nodeCheck": false,
+      "splits": 0,
+      "merges": 0
+    }
+  },
+  "to-geojson-not-array": {
+    "geojson": {
+      "type": "FeatureCollection",
+      "features": []
+    },
+    "report": {
+      "features": 0,
+      "duplicates": 0,
+      "skipped": 0,
+      "nodeCheck": false,
+      "splits": 0,
+      "merges": 0
+    }
+  }
+}

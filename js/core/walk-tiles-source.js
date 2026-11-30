@@ -81,10 +81,12 @@
     return !!(_source && _manifest);
   }
 
-  // Tiles answer street requests only while no CDOT source is in charge. The
-  // source and manifest stay loaded meanwhile, so switching CDOT off needs no re-read.
+  // Tiles answer street requests only while no CDOT or Local FeatureServer source
+  // is in charge. The source and manifest stay loaded meanwhile, so switching
+  // that source off needs no re-read.
   function isActive() {
-    return hasSource() && !(App.cdotSource && App.cdotSource.isActive());
+    return hasSource() && !(App.cdotSource && App.cdotSource.isActive()) &&
+      !(App.featureServerSource && App.featureServerSource.isActive());
   }
 
   function describe() {
@@ -109,6 +111,7 @@
   // startup must not undo a setting the user saved.
   function stopCdot() {
     if (App.cdotSource && App.cdotSource.isActive()) App.cdotSource.setActive(false);
+    if (App.featureServerSource && App.featureServerSource.isActive()) App.featureServerSource.setActive(false);
   }
 
   function invalid(validation) {
@@ -436,6 +439,9 @@
     }
     if (d && App.cdotSource && App.cdotSource.isActive()) {
       addLine(info, "Paused while CDOT supplies streets. Switch CDOT off (Add Data \u2192 CDOT Roads) to use these tiles.");
+    }
+    if (d && App.featureServerSource && App.featureServerSource.isActive()) {
+      addLine(info, "Paused while the Local FeatureServer supplies streets. Switch it off (Add Data \u2192 Local FeatureServer) to use these tiles.");
     }
     if (!d) {
       addLine(info, "No tile source is set. Streets are downloaded from OpenStreetMap until one is.");
