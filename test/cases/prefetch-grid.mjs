@@ -81,5 +81,9 @@ export default {
     // ---- squaresToFetch ----------------------------------------------------
     { id: "to-fetch-filters", call: "PrefetchGrid.squaresToFetch", args: [FIVE_SQUARES, { "1_1": true }, { "2_1": true }, 2] },
     { id: "to-fetch-no-sets", call: "PrefetchGrid.squaresToFetch", args: [FIVE_SQUARES, null, null, 0] },
+    { id: "cover-rect-spans-four", call: "PrefetchGrid.coverRect", args: [[-105.01, 39.99, -104.99, 40.01], 0.04] },
+    { id: "cover-rect-one-square", call: "PrefetchGrid.coverRect", args: [[-105.05, 40.57, -105.05, 40.57], 0.04] },
+    { id: "cover-rect-edge-on-line", call: "PrefetchGrid.coverRect", args: [[-105.04, 40.56, -105.00, 40.60], 0.04] },
+    { id: "cover-rect-invalid", call: "PrefetchGrid.coverRect", args: [[1, 2, 0, 3], 0.04] },
   ],
 };

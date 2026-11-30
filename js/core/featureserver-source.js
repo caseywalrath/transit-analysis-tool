@@ -454,9 +454,14 @@
         " features had no usable geometry or object id" };
     }
     conv.report.missingOptional = _squareMeta && _squareMeta.key === key() ? _squareMeta.meta.missingOptional : [];
+    // One rectangle per requested box (its whole block of squares, all loaded
+    // now), not one per square: the coverage check needs each box inside a
+    // single loaded rectangle, and a walkshed box usually spans several squares.
     var rects = [];
-    for (var q = 0; q < plan.ready.length; q++) rects.push(plan.ready[q].rect);
-    for (var w = 0; w < plan.missing.length; w++) rects.push(plan.missing[w].rect);
+    for (var q = 0; q < valid.length; q++) {
+      var cover = window.PrefetchGrid.coverRect(valid[q], SQUARE_DEG);
+      if (cover) rects.push(cover);
+    }
     return {
       ok: true,
       geojson: conv.geojson,
