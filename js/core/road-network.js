@@ -41,7 +41,11 @@
   var _lastCdotError = "";
   var _fsKey = "";        // App.featureServerSource.key() of the live Local FeatureServer network
   var _lastFsError = "";
-  var _lastFsStats = null; // {requests, pages, features, ms, ...} of the last successful Local FeatureServer load
+  var _lastFsStats = null;
+  // Where a load's time went, for measuring whether prefetching streets pays
+  // off: {downloadMs (null when the load downloaded nothing), buildMs}.
+  var _lastTimings = null;
+  var _pendingDownloadMs = null; // {requests, pages, features, ms, ...} of the last successful Local FeatureServer load
 
   // ---- Network Connectors overlay state ----
   // Plain geometry only — never reads App.lines or attributes (network-connectors.js
@@ -219,9 +223,12 @@
   // Connectors are never merged into _roadGeoJSON, so they survive a wholesale
   // base replacement. Does NOT refresh map sources — callers also call updateUI().
   function rebuildNetwork() {
+    var t0 = Date.now();
     if (_roadGeoJSON) buildGraph(_roadGeoJSON);
     applyConnectorOverlay();
     _networkEpoch++;
+    _lastTimings = { downloadMs: _pendingDownloadMs, buildMs: Date.now() - t0 };
+    _pendingDownloadMs = null;
   }
 
   // ---- Network Connectors overlay ----
@@ -913,7 +920,7 @@
   // through the same tail a download uses. Returns Promise<boolean>, never
   // rejects; on any failure the previously loaded network is left untouched.
   async function loadNetworkFromCdot(extentPolygon, pieces) {
-    function fail(msg) { _lastCdotError = msg; App.setStatus(msg); return false; }
+    function fail(msg) { _pendingDownloadMs = null; _lastCdotError = msg; App.setStatus(msg); return false; }
     try {
       if (!cdotSourceActive() || typeof CdotRoads === "undefined" || !extentPolygon) {
         return fail("CDOT road download failed: CDOT is not the street source");
@@ -931,7 +938,9 @@
       }
 
       var key = App.cdotSource.layersKey();
+      var tDownload = Date.now();
       var res = await App.cdotSource.fetchExtent(boxes, App.setStatus);
+      _pendingDownloadMs = Date.now() - tDownload;
       if (!res.ok) return fail(res.error);
       if (!cdotSourceActive() || App.cdotSource.layersKey() !== key) {
         return fail("CDOT source changed while loading; nothing was loaded.");
@@ -1070,7 +1079,7 @@
   // never rejects; on any failure (a partial download included) the previously
   // loaded network is left untouched.
   async function loadNetworkFromFeatureServer(extentPolygon, pieces) {
-    function fail(msg) { _lastFsError = msg; App.setStatus(msg); return false; }
+    function fail(msg) { _pendingDownloadMs = null; _lastFsError = msg; App.setStatus(msg); return false; }
     try {
       if (!fsSourceActive() || typeof FeatureServerRoads === "undefined" || !extentPolygon) {
         return fail("Local FeatureServer download failed: it is not the street source");
@@ -1086,7 +1095,9 @@
       }
 
       var key = App.featureServerSource.key();
+      var tDownload = Date.now();
       var res = await App.featureServerSource.fetchExtent(boxes, App.setStatus);
+      _pendingDownloadMs = Date.now() - tDownload;
       if (!res.ok) return fail(res.error);
       if (!fsSourceActive() || App.featureServerSource.key() !== key) {
         return fail("Local FeatureServer source changed while loading; nothing was loaded.");
@@ -1854,6 +1865,7 @@
   App.roadNetworkCdotLayers = function () { return _cdotLayers; }; // "" unless the live network came from CDOT
   App.cdotLastError = function () { return _lastCdotError; };
   App.featureServerLastError = function () { return _lastFsError; };
+  App.roadNetworkLastTimings = function () { return _lastTimings; };
   // Counts of the last successful Local FeatureServer load (requests, pages,
   // features, ms, splits, merges), or null. A cached restore leaves it as it was.
   App.featureServerLastStats = function () { return _lastFsStats; };
