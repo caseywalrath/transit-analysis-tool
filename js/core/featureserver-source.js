@@ -19,6 +19,8 @@
   // Read at call time through App.featureServerSource so a test can shorten them.
   var TIMEOUT_MS = 60000;
   var MAX_PAGES = 500;
+  // Prefetch grid square size in degrees (about 4 km); also part of the engine's store key.
+  var SQUARE_DEG = 0.04;
 
   var FAILED = "Local FeatureServer download failed: ";
   var STOPPED = "Local FeatureServer download stopped: ";
@@ -27,6 +29,10 @@
   var _active = false;
   var _url = DEFAULT_URL;
   var _preset = window.FeatureServerRoads.DEFAULT_PRESET;
+  var _prefetch = false;
+  // Metadata check for the square downloads, reused until the layer address or preset changes.
+  var _squareMeta = null;
+  var _registered = false;
   // True while this source switches itself off because CDOT took over, so the
   // event that switch dispatches is not handled as another CDOT change.
   var _yielding = false;
@@ -46,7 +52,7 @@
 
   function persist() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ active: _active, url: _url, preset: _preset }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ active: _active, url: _url, preset: _preset, prefetch: _prefetch }));
     } catch (e) { /* private mode: the choice lasts for this session only */ }
   }
 
@@ -54,6 +60,22 @@
   function url() { return _url; }
   function preset() { return _preset; }
   function key() { return _url + "|" + _preset; }
+  function prefetchEnabled() { return _prefetch; }
+
+  // street-prefetch.js loads after this file, so the adapter is handed over on
+  // first use instead of at load time.
+  function ensureRegistered() {
+    if (_registered || !App.streetPrefetch) return;
+    _registered = true;
+    App.streetPrefetch.register("featureserver", {
+      isActive: isActive,
+      prefetchEnabled: prefetchEnabled,
+      storeKey: function () { return key(); },
+      sizeDeg: SQUARE_DEG,
+      fetchSquare: fetchSquare
+    });
+    App.streetPrefetch.onSourceChanged();
+  }
 
   // Every setting change ends here.
   function afterChange() {
@@ -74,6 +96,7 @@
   }
 
   function setActive(on) {
+    ensureRegistered();
     var next = !!on;
     // The two ArcGIS sources must not both answer; switch CDOT off first so its
     // event fires while this source is still inactive.
@@ -95,6 +118,14 @@
     afterChange();
   }
 
+  function setPrefetch(on) {
+    ensureRegistered();
+    _prefetch = on === true;
+    persist();
+    if (!_prefetch && App.streetPrefetch) App.streetPrefetch.clear("featureserver");
+    afterChange();
+  }
+
   function setUrl(text) {
     var parsed = window.FeatureServerRoads.parseLayerUrl(typeof text === "string" ? text.trim() : text);
     if (!parsed.ok) return { ok: false, error: parsed.error };
@@ -108,12 +139,14 @@
     var active = false;
     var u = DEFAULT_URL;
     var p = window.FeatureServerRoads.DEFAULT_PRESET;
+    var pre = false;
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         var obj = JSON.parse(raw);
         if (obj && typeof obj === "object") {
           active = obj.active === true;
+          pre = obj.prefetch === true;
           var parsed = window.FeatureServerRoads.parseLayerUrl(obj.url);
           if (parsed.ok) u = parsed.base;
           if (typeof obj.preset === "string" &&
@@ -126,6 +159,8 @@
     _active = active;
     _url = u;
     _preset = p;
+    _prefetch = pre;
+    ensureRegistered();
     afterChange();
   }
 
@@ -149,9 +184,17 @@
 
   // One request. Resolves { json } or { error }; never rejects. `what` names the
   // request in messages: "metadata" or "page <n>".
-  async function requestJson(requestUrl, what) {
+  // An optional caller `signal` aborts the request; that is reported as
+  // { error: "aborted", aborted: true }.
+  async function requestJson(requestUrl, what, signal) {
     var controller = new AbortController();
     var timedOut = false;
+    var onAbort = null;
+    if (signal) {
+      if (signal.aborted) return { error: "aborted", aborted: true };
+      onAbort = function () { controller.abort(); };
+      signal.addEventListener("abort", onAbort);
+    }
     var seconds = Math.round(App.featureServerSource._timeoutMs / 1000);
     var timeoutError = FAILED + what + " timed out after " + seconds + " s";
     var timer = setTimeout(function () {
@@ -164,6 +207,7 @@
         resp = await fetch(requestUrl, { signal: controller.signal });
       } catch (e) {
         if (timedOut) return { error: timeoutError };
+        if (signal && signal.aborted) return { error: "aborted", aborted: true };
         return { error: FAILED + "could not reach " + hostOf(requestUrl) +
           " — is the local server running? (" + messageOf(e) + ")" };
       }
@@ -173,6 +217,7 @@
         json = await resp.json();
       } catch (e2) {
         if (timedOut) return { error: timeoutError };
+        if (signal && signal.aborted) return { error: "aborted", aborted: true };
         return { error: FAILED + what + ": response is not JSON" };
       }
       // ArcGIS reports many query errors as HTTP 200 with an error body.
@@ -185,10 +230,75 @@
       return { json: json };
     } finally {
       clearTimeout(timer);
+      if (signal && onAbort) signal.removeEventListener("abort", onAbort);
+    }
+  }
+
+  // One grid square for the background prefetch engine. Never rejects and never
+  // stores anything itself.
+  async function fetchSquare(rect, signal, opts) {
+    var FSR = window.FeatureServerRoads;
+    var requests = 0;
+    var pages = 0;
+    function fail(error, extra) {
+      var out = { ok: false, error: error, requests: requests, pages: pages };
+      if (extra) out.tooBig = true;
+      return out;
+    }
+    try {
+      var cap = opts && typeof opts.pageCap === "number" ? opts.pageCap : 25;
+      var k = key();
+      var base = url();
+      if (!_squareMeta || _squareMeta.key !== k) {
+        requests++;
+        var m = await requestJson(base + "?f=json", "metadata", signal);
+        if (m.aborted) return fail("aborted");
+        if (m.error) return fail(m.error);
+        var chk = FSR.checkMetadata(m.json, preset());
+        if (!chk.ok) return fail(FAILED + chk.error);
+        _squareMeta = { key: k, meta: chk };
+      }
+      var meta = _squareMeta.meta;
+      var oidField = meta.objectIdField;
+      var seen = Object.create(null);
+      var features = [];
+      var offset = 0;
+      var n = 1;
+      for (;;) {
+        if (n > cap) return fail("too big", true);
+        requests++;
+        pages++;
+        var where = "page " + n;
+        var r = await requestJson(
+          FSR.pageUrl(base, rect, offset, oidField, meta.outFields, meta.maxRecordCount),
+          where, signal);
+        if (r.aborted) return fail("aborted");
+        if (r.error) return fail(r.error);
+        var page = r.json;
+        var check = FSR.validatePage(page, oidField);
+        if (!check.ok) return fail(FAILED + where + ": " + check.error);
+        for (var i = 0; i < page.features.length; i++) {
+          var f = page.features[i];
+          var id = String(f.properties[oidField]);
+          if (seen[id] === true) return fail(FAILED + where + ": object id " + id + " was sent twice");
+          seen[id] = true;
+          features.push(f);
+        }
+        if (!FSR.hasMore(page)) break;
+        if (page.features.length === 0) {
+          return fail(FAILED + where + ": server reported more features but sent none");
+        }
+        offset += page.features.length;
+        n++;
+      }
+      return { ok: true, payload: { features: features, objectIdField: oidField }, requests: requests, pages: pages };
+    } catch (e) {
+      return fail(FAILED + messageOf(e));
     }
   }
 
   function fetchExtent(boxes, progress) {
+    ensureRegistered();
     return fetchExtentInner(boxes, progress).catch(function (e) {
       return { ok: false, error: FAILED + messageOf(e) };
     });
@@ -202,6 +312,10 @@
       if (validBox(list[b])) valid.push(list[b]);
     }
     if (!valid.length) return { ok: false, error: FAILED + "no area to download" };
+
+    if (_prefetch && App.streetPrefetch && window.PrefetchGrid) {
+      return fetchExtentSquares(valid, progress);
+    }
 
     var base = url();
     var presetName = preset();
@@ -285,6 +399,78 @@
     };
   }
 
+  // Square mode: every grid square is taken from the prefetch store or
+  // downloaded and stored there, so later runs reuse it.
+  async function fetchExtentSquares(valid, progress) {
+    var FSR = window.FeatureServerRoads;
+    var t0 = Date.now();
+    var requests = 0;
+    var pages = 0;
+    var plan = App.streetPrefetch.squaresFor("featureserver", valid);
+    var fresh = [];
+    for (var s = 0; s < plan.missing.length; s++) {
+      var sq = plan.missing[s];
+      if (typeof progress === "function") {
+        try {
+          progress("Downloading Local FeatureServer streets… square " + (s + 1) + " of " + plan.missing.length);
+        } catch (e) { /* progress is cosmetic */ }
+      }
+      var r = await fetchSquare(sq.rect, null, { pageCap: App.featureServerSource._maxPages });
+      requests += r.requests || 0;
+      pages += r.pages || 0;
+      if (!r.ok) {
+        if (r.tooBig) {
+          return { ok: false, error: STOPPED + "square " + sq.key + " exceeded " +
+            App.featureServerSource._maxPages + " pages; the area is too large." };
+        }
+        return { ok: false, error: r.error };
+      }
+      App.streetPrefetch.store("featureserver", sq, r.payload);
+      fresh.push(r.payload);
+    }
+
+    var payloads = [];
+    for (var a = 0; a < plan.ready.length; a++) payloads.push(plan.ready[a].payload);
+    payloads = payloads.concat(fresh);
+    var oidField = payloads.length ? payloads[0].objectIdField : "";
+    var seen = Object.create(null);
+    var all = [];
+    for (var p = 0; p < payloads.length; p++) {
+      if (payloads[p].objectIdField !== oidField) {
+        return { ok: false, error: FAILED + "stored squares disagree on the object id field" };
+      }
+      var fs = payloads[p].features;
+      for (var i = 0; i < fs.length; i++) {
+        var id = String(fs[i].properties[oidField]);
+        if (seen[id] === true) continue;
+        seen[id] = true;
+        all.push(fs[i]);
+      }
+    }
+
+    var conv = FSR.toRoadGeoJSON(all, preset(), oidField);
+    if (conv.report.skipped > 0) {
+      return { ok: false, error: FAILED + conv.report.skipped +
+        " features had no usable geometry or object id" };
+    }
+    conv.report.missingOptional = _squareMeta && _squareMeta.key === key() ? _squareMeta.meta.missingOptional : [];
+    var rects = [];
+    for (var q = 0; q < plan.ready.length; q++) rects.push(plan.ready[q].rect);
+    for (var w = 0; w < plan.missing.length; w++) rects.push(plan.missing[w].rect);
+    return {
+      ok: true,
+      geojson: conv.geojson,
+      report: conv.report,
+      requests: requests,
+      pages: pages,
+      features: conv.report.features,
+      ms: Date.now() - t0,
+      squaresReady: plan.ready.length,
+      squaresTotal: plan.ready.length + plan.missing.length,
+      boxes: rects
+    };
+  }
+
   // ---- Dialog ----
 
   function addLine(parent, text) {
@@ -292,6 +478,11 @@
     div.textContent = text;
     parent.appendChild(div);
     return div;
+  }
+
+  function renderPrefetchInfo() {
+    var el = document.getElementById("fsPrefetchInfo");
+    if (el) el.textContent = App.streetPrefetch ? App.streetPrefetch.statusLine("featureserver") : "";
   }
 
   function renderInfo() {
@@ -307,6 +498,9 @@
           : "Using Local FeatureServer — switch back to OpenStreetMap")
         : "Use Local FeatureServer for street downloads";
     }
+    var pf = document.getElementById("fsPrefetch");
+    if (pf) pf.checked = _prefetch;
+    renderPrefetchInfo();
     var info = document.getElementById("fsInfo");
     if (!info) return;
     while (info.firstChild) info.removeChild(info.firstChild);
@@ -355,6 +549,14 @@
 
     var useBtn = document.getElementById("fsUse");
     if (useBtn) useBtn.addEventListener("click", function () { setActive(!isActive()); });
+
+    var pf = document.getElementById("fsPrefetch");
+    if (pf) pf.addEventListener("change", function () { setPrefetch(pf.checked); });
+
+    // Only the status line changes while squares arrive, so only it is redrawn.
+    document.addEventListener("street-prefetch-changed", function () {
+      if (popup.style.display !== "none") renderPrefetchInfo();
+    });
   }
 
   // CDOT switched on while this source was active: yield to it.
@@ -376,13 +578,17 @@
     setActive: setActive,
     url: url,
     setUrl: setUrl,
+    prefetchEnabled: prefetchEnabled,
+    setPrefetch: setPrefetch,
+    fetchSquare: fetchSquare,
     preset: preset,
     key: key,
     fetchExtent: fetchExtent,
     restore: restore,
     renderInfo: renderInfo,
     _timeoutMs: TIMEOUT_MS,
-    _maxPages: MAX_PAGES
+    _maxPages: MAX_PAGES,
+    SQUARE_DEG: SQUARE_DEG
   };
 
   wireDialog();
