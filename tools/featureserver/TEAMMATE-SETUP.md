@@ -14,6 +14,15 @@ normal.
 Part 1 sets up Codex, Part 2 is the message you send to Codex, and Part 3 is
 what you do in the browser.
 
+**Shortcut:** to have Codex do everything, Python included, open an empty
+project folder in the Codex app and paste the "All-in-one prompt" at the end of
+this file instead of following Parts 1 and 2. Then go to Part 3.
+
+**This needs the Codex app, which runs on your own computer.** A Project on the
+ChatGPT website can't do this: its tools run on OpenAI's servers, so they can't
+run a program on your computer for Chrome to reach, and large GeoPackages are
+over its upload limit.
+
 Menu names in the Codex app change between versions. If a step below doesn't
 match what you see, look for the closest option. The task itself is the same.
 
@@ -142,3 +151,90 @@ task may be stopped when the task ends, so the server is started from the
 
 More detail on the server's options: `tools/featureserver/README.md` in the
 same repository.
+
+---
+
+## All-in-one prompt (Codex does all the setup)
+
+What to do first:
+
+1. In the Codex app, open an **empty folder** as the project, for example
+   `C:\featureserver`.
+2. Allow the task to use the internet and run commands.
+3. Replace `<C:\path\to\network.gpkg>` below with your file's path. In File
+   Explorer, Shift + right-click the file → "Copy as path".
+
+Nothing needs installing beforehand. If Python is missing, Codex downloads a
+private copy into the project folder; no installer and no administrator rights
+are needed.
+
+```text
+Set up a local street-network server for a web mapping tool on this Windows
+computer, check it works, and leave me a one-click way to start it.
+
+Input: GeoPackage file = <C:\path\to\network.gpkg>
+
+Hard rules:
+- Never modify, move, rename, copy or delete the GeoPackage. Only read it.
+- Create files only inside the current project folder.
+- No admin rights, no system-wide installs, no changes to PATH or the registry,
+  no pip packages: the program needs only the Python standard library.
+- Before running any downloaded file, read it.
+
+Steps:
+1. Check the GeoPackage path exists and ends in .gpkg; report its size. If it
+   does not exist, stop and tell me.
+2. Find Python 3.9 or newer: try `py -3 --version`, then `python --version`
+   (ignore the Microsoft Store placeholder, which prints nothing useful or opens
+   the Store). If you find one, remember its full path
+   (`py -3 -c "import sys;print(sys.executable)"`) and go to step 4.
+3. If none is found, get a private copy with no installer:
+   a. Open https://www.python.org/downloads/windows/ and find the newest stable
+      Python 3.12 or 3.13 release that offers a "Windows embeddable package
+      (64-bit)" zip. Download that zip.
+   b. Unzip it into .\python\ in the project folder.
+   c. Confirm .\python\python.exe runs, and that
+      `.\python\python.exe -c "import sqlite3, http.server; print(sqlite3.sqlite_version)"`
+      prints a version. If it fails, stop and report the output.
+   Use the full path of .\python\python.exe as PYTHON from now on.
+4. Check SQLite's R*Tree support:
+   PYTHON -c "import sqlite3;c=sqlite3.connect(':memory:');c.execute('create virtual table t using rtree(id,a,b,c,d)');print('rtree ok')"
+   If that fails, stop and report it.
+5. Download these two files into the project folder (same folder, same names):
+   https://raw.githubusercontent.com/caseywalrath/transit-analysis-tool/main/tools/featureserver/gpkg_featureserver.py
+   https://raw.githubusercontent.com/caseywalrath/transit-analysis-tool/main/tools/featureserver/gpkg_common.py
+   Read both and confirm: (a) only standard-library imports (plus each other),
+   (b) the GeoPackage is opened with "mode=ro&immutable=1", (c) the server
+   binds 127.0.0.1 only. If any is not true, stop and tell me.
+6. Start a test server:
+   PYTHON gpkg_featureserver.py "<C:\path\to\network.gpkg>" --port 8085
+   Report the line starting "Layer 0 (pedestrian_edges):". If port 8085 is in
+   use, use 8086 and use that port everywhere below. If the program exits with
+   an error, report the error text and stop.
+7. Fetch "<layer 0 address>?f=json". Check it has "objectIdField" and a field
+   named "highway". If "highway" is missing, tell me the file is not prepared
+   for the tool and stop. Note the "extent".
+8. Take a box about 0.01 degrees square at the middle of the extent and fetch:
+   <layer 0 address>/query?where=1%3D1&geometry=<w>,<s>,<e>,<n>&geometryType=esriGeometryEnvelope&inSR=4326&outFields=*&outSR=4326&f=geojson&resultRecordCount=10
+   Expect "type": "FeatureCollection" with at least one feature; report the
+   time taken. If empty, try one more box near a town in the extent.
+9. Stop the test server (a server started inside this task may be stopped when
+   the task ends, so I will start it myself).
+10. Write START-SERVER.bat in the project folder:
+    @echo off
+    "<full path of PYTHON>" "%~dp0gpkg_featureserver.py" "<C:\path\to\network.gpkg>" --port <port>
+    pause
+11. Finish with a short summary in plain language:
+    - Python used (found or downloaded) and its version;
+    - the layer 0 address;
+    - the results of steps 7 and 8;
+    - these instructions for me, word for word:
+      "1. Double-click START-SERVER.bat and leave its black window open.
+       2. Open the tool in Chrome, go to Add Data -> Local FeatureServer for
+          Street Routing..., paste the layer 0 address, click Save address,
+          then Use Local FeatureServer for street downloads.
+       3. If Chrome asks about local network access, click Allow.
+       4. Place a point inside the file's area, open Analysis -> Walkshed
+          Analysis and click Calculate.
+       5. When finished, close the black window."
+```
