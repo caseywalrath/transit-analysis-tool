@@ -1130,6 +1130,7 @@
       persistNetwork("featureserver:" + key, "featureserver", key, null, _loadedBoxes);
       var msg = nFeatures.toLocaleString() + " Local FeatureServer street segments loaded (" + res.requests +
         " requests, " + res.pages + " pages, " + (res.ms / 1000).toFixed(1) + " s) \u2014 local routing enabled.";
+      if (res.squaresTotal) msg += " (" + res.squaresReady + " of " + res.squaresTotal + " squares were ready.)";
       // The graph joins streets by coordinates; the node ids only confirm that.
       // A mismatch means streets may be joined or split differently from the data.
       if (rep.nodeCheck && (rep.splits || rep.merges)) {
