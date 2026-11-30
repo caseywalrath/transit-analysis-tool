@@ -187,5 +187,24 @@
       "row": 1,
       "key": "5_1"
     }
-  ]
+  ],
+  "cover-rect-spans-four": [
+    -105.04,
+    39.96,
+    -104.96,
+    40.04
+  ],
+  "cover-rect-one-square": [
+    -105.08,
+    40.56,
+    -105.04,
+    40.6
+  ],
+  "cover-rect-edge-on-line": [
+    -105.04,
+    40.56,
+    -105,
+    40.6
+  ],
+  "cover-rect-invalid": null
 }
