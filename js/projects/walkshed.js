@@ -723,7 +723,9 @@
     }
     if (!App.roadNetworkLoaded || !App.roadNetworkLoaded()) {
       return { need: "Choose points and click Calculate.",
-               action: cdotActive()
+               action: fsActive()
+                 ? "No street network is loaded yet \u2014 Calculate will download Local FeatureServer streets around these points."
+                 : cdotActive()
                  ? "No street network is loaded yet — Calculate will download CDOT streets around these points."
                  : tilesActive()
                  ? "No street network is loaded yet — Calculate will read the FLM tiles around these points."
@@ -884,11 +886,13 @@
 
   function tilesActive() { return !!(App.walkTilesSource && App.walkTilesSource.isActive()); }
   function cdotActive() { return !!(App.cdotSource && App.cdotSource.isActive()); }
+  function fsActive() { return !!(App.featureServerSource && App.featureServerSource.isActive()); }
   // Both are local-or-fast sources that load on Calculate without asking.
-  function autoSource() { return tilesActive() || cdotActive(); }
+  function autoSource() { return tilesActive() || cdotActive() || fsActive(); }
 
   // Last failure text of whichever source is active, "" when it left none.
   function sourceError() {
+    if (fsActive()) return (typeof App.featureServerLastError === "function" && App.featureServerLastError()) || "Local FeatureServer streets could not be loaded for this area.";
     if (cdotActive()) return (typeof App.cdotLastError === "function" && App.cdotLastError()) || "CDOT streets could not be loaded for this area.";
     return (typeof App.walkTilesLastError === "function" && App.walkTilesLastError()) || "FLM tiles could not be loaded for this area.";
   }
@@ -898,6 +902,10 @@
   function streetsSuffix() {
     if (typeof App.roadNetworkSource === "function" && App.roadNetworkSource() === "cdot") {
       return " Streets: CDOT " + App.roadNetworkCdotLayers() + ".";
+    }
+    if (typeof App.roadNetworkSource === "function" && App.roadNetworkSource() === "featureserver") {
+      return " Streets: Local FeatureServer " + String(App.roadNetworkFeatureServerKey()).split("|")[0] +
+        ". Data \u00a9 OpenStreetMap contributors.";
     }
     var rel = typeof App.roadNetworkTileRelease === "function" ? App.roadNetworkTileRelease() : "";
     if (!rel) return "";
@@ -910,6 +918,7 @@
   }
 
   function needStreetsMsg() {
+    if (fsActive()) return "Street network doesn't cover these points \u2014 download Local FeatureServer streets to continue.";
     if (cdotActive()) return "Street network doesn't cover these points \u2014 download CDOT streets to continue.";
     return tilesActive()
       ? "Street network doesn't cover these points \u2014 load FLM tiles to continue."
@@ -919,7 +928,8 @@
   function labelDownloadBtn() {
     var btn = document.getElementById("wsDownloadBtn");
     if (btn) {
-      btn.textContent = cdotActive() ? "Download CDOT streets for this area"
+      btn.textContent = fsActive() ? "Download Local FeatureServer streets for this area"
+        : cdotActive() ? "Download CDOT streets for this area"
         : tilesActive() ? "Load FLM tiles for this area" : "Download streets for this area";
     }
   }
@@ -965,7 +975,8 @@
       return true;
     }
     if (_pendingDownloadExtent && !networkCovers()) {
-      setCoverageWarn(cdotActive() ? "Loaded CDOT streets don't cover this walk budget."
+      setCoverageWarn(fsActive() ? "Loaded Local FeatureServer streets don't cover this walk budget."
+        : cdotActive() ? "Loaded CDOT streets don't cover this walk budget."
         : tilesActive() ? "Loaded FLM tiles don't cover this walk budget." : "Loaded streets don't cover this walk budget.");
       showDownloadBtn(true);
       return false;
@@ -985,7 +996,7 @@
     var btn = document.getElementById("wsDownloadBtn");
     if (btn) btn.disabled = true;
     var tiles = autoSource();
-    setStatus(cdotActive() ? "Downloading CDOT streets\u2026" : tiles ? "Loading FLM tiles\u2026" : "Downloading streets\u2026", "running");
+    setStatus(fsActive() ? "Downloading Local FeatureServer streets\u2026" : cdotActive() ? "Downloading CDOT streets\u2026" : tiles ? "Loading FLM tiles\u2026" : "Downloading streets\u2026", "running");
     // Held while downloading so a Calculate press meanwhile does not start a
     // second, full CDOT download of the same areas.
     _running = true;
@@ -1027,7 +1038,7 @@
           return tiles ? sourceError() : needStreetsMsg();
         };
         _running = true;
-        setStatus(tiles ? (cdotActive() ? "Downloading CDOT streets\u2026" : "Loading FLM tiles\u2026") : "Loading stored streets\u2026", "running");
+        setStatus(tiles ? (fsActive() ? "Downloading Local FeatureServer streets\u2026" : cdotActive() ? "Downloading CDOT streets\u2026" : "Loading FLM tiles\u2026") : "Loading stored streets\u2026", "running");
         (tiles ? App.fetchRoadNetworkForExtent(extent, pieces) : App.restoreNetworkCovering(extent, pieces)).then(function (ok) {
           _running = false;
           if (ok) {

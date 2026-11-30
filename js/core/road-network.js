@@ -39,6 +39,9 @@
   var _loadedBoxes = null;  // [[w,s,e,n], ...] the boxes a piecewise load (CDOT, or OpenStreetMap by point) asked for; null otherwise
   var _cdotLayers = "";   // layersKey of the live CDOT network
   var _lastCdotError = "";
+  var _fsKey = "";        // App.featureServerSource.key() of the live Local FeatureServer network
+  var _lastFsError = "";
+  var _lastFsStats = null; // {requests, pages, features, ms, ...} of the last successful Local FeatureServer load
 
   // ---- Network Connectors overlay state ----
   // Plain geometry only — never reads App.lines or attributes (network-connectors.js
@@ -754,6 +757,7 @@
       _networkSource = "overpass";
       _loadedBoxes = piecewise ? boxes.map(function (b) { return b.slice(); }) : null;
       _cdotLayers = "";
+      _fsKey = "";
 
       updateUI(true);
       // A piecewise download must never be area-matched (it would claim the gap
@@ -794,6 +798,7 @@
 
   function tileSourceActive() { return !!(App.walkTilesSource && App.walkTilesSource.isActive()); }
   function cdotSourceActive() { return !!(App.cdotSource && App.cdotSource.isActive()); }
+  function fsSourceActive() { return !!(App.featureServerSource && App.featureServerSource.isActive()); }
 
   function cellLookup(keys) {
     var o = Object.create(null);
@@ -891,6 +896,7 @@
       _networkSource = "walk-tiles";
       _loadedBoxes = null;
       _cdotLayers = "";
+      _fsKey = "";
       _lastTileError = "";
       updateUI(true);
       // Not a "bbox:" id: network-store matches those by rectangle, and a load
@@ -941,6 +947,7 @@
       _tileCells = null;
       _networkSource = "cdot";
       _cdotLayers = key;
+      _fsKey = "";
       _lastCdotError = "";
       updateUI(true);
       // Not a "bbox:" id: network-store matches those by rectangle, so a load of
@@ -978,6 +985,7 @@
         _networkSource = "file";
         _loadedBoxes = null;
         _cdotLayers = "";
+        _fsKey = "";
         updateUI(true);
         persistNetwork("file:" + file.name, "file", file.name);
         App.setStatus(_featureCount.toLocaleString() + " road segments loaded from " + file.name);
@@ -1055,6 +1063,73 @@
     return plural(Math.round(hrs / 24), "day");
   }
 
+  function fsLayerOf(key) { return String(key || "").split("|")[0]; }
+
+  // Loads the Local FeatureServer layer for the given boxes and makes it the live
+  // network through the same tail a download uses. Returns Promise<boolean>,
+  // never rejects; on any failure (a partial download included) the previously
+  // loaded network is left untouched.
+  async function loadNetworkFromFeatureServer(extentPolygon, pieces) {
+    function fail(msg) { _lastFsError = msg; App.setStatus(msg); return false; }
+    try {
+      if (!fsSourceActive() || typeof FeatureServerRoads === "undefined" || !extentPolygon) {
+        return fail("Local FeatureServer download failed: it is not the street source");
+      }
+      var boxes = (Array.isArray(pieces) && pieces.length) ? pieces : [turf.bbox(extentPolygon)];
+      var areaKm2 = 0;
+      for (var i = 0; i < boxes.length; i++) areaKm2 += turf.area(turf.bboxPolygon(boxes[i])) / 1e6;
+      if (areaKm2 > MAX_AREA_WARN_KM2) {
+        var proceed = window.confirm(
+          "This will download Local FeatureServer streets for ~" + Math.round(areaKm2).toLocaleString() + " km\u00b2.\n\n" +
+          "That may be a large, slow download. Continue?");
+        if (!proceed) return fail("Road network download cancelled");
+      }
+
+      var key = App.featureServerSource.key();
+      var res = await App.featureServerSource.fetchExtent(boxes, App.setStatus);
+      if (!res.ok) return fail(res.error);
+      if (!fsSourceActive() || App.featureServerSource.key() !== key) {
+        return fail("Local FeatureServer source changed while loading; nothing was loaded.");
+      }
+      var nFeatures = res.geojson.features.length;
+      if (nFeatures === 0) return fail("No Local FeatureServer streets found in this area (" + fsLayerOf(key) + ").");
+
+      _roadGeoJSON = res.geojson;
+      rebuildNetwork();
+      _loadedBoxes = boxes.map(function (b) { return b.slice(); });
+      _downloadedBboxPolygon = boxesOutline(_loadedBoxes);
+      _tileRelease = "";
+      _tileCells = null;
+      _networkSource = "featureserver";
+      _cdotLayers = "";
+      _fsKey = key;
+      _lastFsError = "";
+      var rep = res.report || {};
+      _lastFsStats = {
+        requests: res.requests, pages: res.pages, features: nFeatures, ms: res.ms,
+        nodeCheck: !!rep.nodeCheck, splits: rep.splits || 0, merges: rep.merges || 0
+      };
+      updateUI(true);
+      // Not a "bbox:" id, for the same reason as CDOT: separate boxes must never
+      // claim the gap between them.
+      persistNetwork("featureserver:" + key, "featureserver", key, null, _loadedBoxes);
+      var msg = nFeatures.toLocaleString() + " Local FeatureServer street segments loaded (" + res.requests +
+        " requests, " + res.pages + " pages, " + (res.ms / 1000).toFixed(1) + " s) \u2014 local routing enabled.";
+      // The graph joins streets by coordinates; the node ids only confirm that.
+      // A mismatch means streets may be joined or split differently from the data.
+      if (rep.nodeCheck && (rep.splits || rep.merges)) {
+        msg += " Node check: " + (rep.splits || 0) + " node ids at more than one position, " +
+          (rep.merges || 0) + " positions shared by different node ids.";
+      } else if (!rep.nodeCheck) {
+        msg += " No node ids in this layer, so connectivity was not checked.";
+      }
+      App.setStatus(msg + " Data \u00a9 OpenStreetMap contributors.");
+      return true;
+    } catch (e) {
+      return fail("Local FeatureServer download failed: " + (e.message || e));
+    }
+  }
+
   // Rebuild the live network from one stored record. Must use the same
   // rebuildNetwork() -> updateUI() path as a live download: the epoch bump
   // invalidates epoch-keyed module caches, so a restored network never silently
@@ -1076,12 +1151,18 @@
     _tileRelease = rec.source === "walk-tiles" ? (rec.label || "") : "";
     _tileCells = (rec.source === "walk-tiles" && Array.isArray(rec.tileCells)) ? cellLookup(rec.tileCells) : null;
     _networkSource = rec.source || null;
-    _loadedBoxes = ((rec.source === "cdot" || rec.source === "overpass") && Array.isArray(rec.boxes)) ? rec.boxes : null;
+    _loadedBoxes = ((rec.source === "cdot" || rec.source === "featureserver" || rec.source === "overpass") && Array.isArray(rec.boxes)) ? rec.boxes : null;
     _cdotLayers = rec.source === "cdot" ? (rec.label || "") : "";
+    _fsKey = rec.source === "featureserver" ? (rec.label || "") : "";
     updateUI(true);
 
     if (rec.source === "cdot") {
       App.setStatus(_featureCount.toLocaleString() + " CDOT road segments restored from cache (layers " + (rec.label || "") + ").");
+      return true;
+    }
+    if (rec.source === "featureserver") {
+      App.setStatus(_featureCount.toLocaleString() + " Local FeatureServer street segments restored from cache (" +
+        fsLayerOf(rec.label) + "). Data \u00a9 OpenStreetMap contributors.");
       return true;
     }
     if (rec.source === "walk-tiles") {
@@ -1117,7 +1198,7 @@
     if (!extentPolygon || !App.networkStore || !App.networkStore.supported()) return false;
     var rec = null;
     try { rec = await App.networkStore.findCovering(turf.bbox(extentPolygon)); } catch (e) { rec = null; }
-    if (!rec && Array.isArray(pieces) && pieces.length && !tileSourceActive() && !cdotSourceActive()) {
+    if (!rec && Array.isArray(pieces) && pieces.length && !tileSourceActive() && !cdotSourceActive() && !fsSourceActive()) {
       var last = null;
       try { last = await App.networkStore.latest(); } catch (e) { last = null; }
       if (last && last.source === "overpass" && boxesContain(last.boxes, pieces)) rec = last;
@@ -1125,10 +1206,11 @@
     // The record must come from the source a fresh load would use (and the same
     // release or layers): a comparison between sources is meaningless if they
     // swap silently.
-    var want = tileSourceActive() ? "walk-tiles" : cdotSourceActive() ? "cdot" : "overpass";
+    var want = tileSourceActive() ? "walk-tiles" : fsSourceActive() ? "featureserver" : cdotSourceActive() ? "cdot" : "overpass";
     if (rec && rec.source !== want) return false;
     if (rec && want === "walk-tiles" && rec.label !== App.walkTilesSource.releaseId()) return false;
     if (rec && want === "cdot" && rec.label !== App.cdotSource.layersKey()) return false;
+    if (rec && want === "featureserver" && rec.label !== App.featureServerSource.key()) return false;
     return loadStoredRecord(rec);
   }
 
@@ -1150,6 +1232,7 @@
     _networkSource = null;
     _loadedBoxes = null;
     _cdotLayers = "";
+    _fsKey = "";
     _lastOverlayReport = null; // _connectors/_connectorOpts persist — reapplied on next load
     updateUI();
   }
@@ -1770,6 +1853,11 @@
   App.roadNetworkSource = function () { return _networkSource; };
   App.roadNetworkCdotLayers = function () { return _cdotLayers; }; // "" unless the live network came from CDOT
   App.cdotLastError = function () { return _lastCdotError; };
+  App.featureServerLastError = function () { return _lastFsError; };
+  // Counts of the last successful Local FeatureServer load (requests, pages,
+  // features, ms, splits, merges), or null. A cached restore leaves it as it was.
+  App.featureServerLastStats = function () { return _lastFsStats; };
+  App.roadNetworkFeatureServerKey = function () { return _fsKey; }; // "" unless the live network came from the Local FeatureServer
   App.ROAD_SNAP_MAX_KM = SNAP_MAX_KM; // read-only use: sizing areas so the snapped start street is always inside
   App.walkTilesLastError = function () { return _lastTileError; };   // user text of the last failed tile load
   // true when the live network came from the active tile release and
@@ -1798,6 +1886,8 @@
     if (_loadedBoxes) {
       // Other layers ticked since this load: not the network the run asks for.
       if (_networkSource === "cdot" && cdotSourceActive() && _cdotLayers !== App.cdotSource.layersKey()) return false;
+      // Another layer address since this load: not the network the run asks for.
+      if (_networkSource === "featureserver" && fsSourceActive() && _fsKey !== App.featureServerSource.key()) return false;
       return boxesContain(_loadedBoxes, (Array.isArray(pieces) && pieces.length) ? pieces : [turf.bbox(extentPolygon)]);
     }
     if (_tileCells && typeof WalkTiles !== "undefined") {
@@ -1833,6 +1923,8 @@
     if (tileSourceActive()) return loadNetworkFromTiles(extentPolygon, pieces);
     // Same for CDOT: a stored CDOT record is never area-matched, and a fresh
     // query is the comparison the user asked for.
+    // Same for the Local FeatureServer. It is kept mutually exclusive with CDOT.
+    if (fsSourceActive()) return loadNetworkFromFeatureServer(extentPolygon, pieces);
     if (cdotSourceActive()) return loadNetworkFromCdot(extentPolygon, pieces);
     if (await restoreNetworkCovering(extentPolygon)) return true;
     var bb = turf.bbox(extentPolygon); // [w, s, e, n]
