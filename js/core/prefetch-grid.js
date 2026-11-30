@@ -200,6 +200,23 @@
     return out;
   }
 
+  // The rectangle of all squares that cover a box: what a load of those
+  // squares holds. One rectangle per box, so a coverage test that asks whether
+  // a box lies inside ONE loaded rectangle still works when the box spans
+  // several squares. null for an invalid box. Throws only for a bad size.
+  function coverRect(box, sizeDeg) {
+    var squares = squaresForBox(box, sizeDeg);
+    if (!squares.length) return null;
+    var first = squares[0], last = squares[squares.length - 1];
+    var a = squareRect(first.col, first.row, sizeDeg);
+    var b = squareRect(last.col, last.row, sizeDeg);
+    // Rounded to the grid's own precision: floating point leaves edges like
+    // 40.599999999999994, and a box edge exactly on that grid line must still
+    // count as inside.
+    function r(v) { return Math.round(v * SCALE) / SCALE; }
+    return [r(a[0]), r(a[1]), r(b[2]), r(b[3])];
+  }
+
   var PrefetchGrid = {
     SCALE: SCALE,
     squareKey: squareKey,
@@ -208,7 +225,8 @@
     squareRect: squareRect,
     reachBox: reachBox,
     orderByDistance: orderByDistance,
-    squaresToFetch: squaresToFetch
+    squaresToFetch: squaresToFetch,
+    coverRect: coverRect
   };
 
   // Test-only: the golden harness records return values, not thrown errors, so the

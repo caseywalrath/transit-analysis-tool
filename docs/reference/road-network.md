@@ -184,6 +184,7 @@ Off by default; each FeatureServer-style source has its own switch. While on, pl
 - Grid: fixed squares aligned to multiples of the size from (-180, -90), integer arithmetic at 1e7; an edge exactly on a grid line does not add the next square.
 - Source adapter: `register(id, {isActive, prefetchEnabled, storeKey, sizeDeg, fetchSquare(rect, signal, {pageCap})})`; `fetchSquare` never rejects, stores nothing partial, reports `tooBig` past the page cap.
 - Limits (`App.streetPrefetch._limits`): one request at a time, 15 square downloads per minute per source, 16 new squares per point, 400 squares stored, 2 s debounce, 5 min pause after any background error, 25 pages per square, 30 s timeout. Nothing runs while the tab is hidden. A source switch, an address/layer change or turning prefetch off aborts the download in flight and empties the queue; turning prefetch off also forgets that source's squares.
+- Loaded area in prefetch mode: one rectangle per requested box, the whole block of squares covering it (`PrefetchGrid.coverRect`, edges rounded to the grid). Not one rectangle per square: the coverage check needs each box inside a single loaded rectangle, and a walk box usually spans several squares (the bug this prevents: streets loaded, walkshed never drawn). Tests: `prefetch-walkshed-fs`, `prefetch-walkshed-cdot`.
 - `stats()` (per source: ready, queued, inFlight, bgRequests, bgErrors, pausedUntil, lastError, hits, misses) and `statusLine(id)` for the dialogs.
 
 ## network-connectors.js
