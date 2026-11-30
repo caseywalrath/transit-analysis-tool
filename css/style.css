@@ -1547,7 +1547,8 @@ body.dark-mode .pm-title-text { color: #f7fafc; }
 }
 #walk-tiles-popup #wtInfo ul { margin: 4px 0 0; padding-left: 16px; }
 #walk-tiles-popup #wtInfo a { color: var(--accent); }
-#cdot-popup {
+#cdot-popup,
+#featureserver-popup {
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
