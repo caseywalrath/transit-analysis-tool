@@ -260,6 +260,9 @@
     if (typeof App.refreshLayersPanel === "function") App.refreshLayersPanel();
     // Cheap no-op unless a Line's networkRole/geometry changed (network-connectors.js).
     if (typeof App.refreshNetworkConnectors === "function") App.refreshNetworkConnectors();
+    // Points may have moved: queue background street downloads around them
+    // (does nothing unless a source has its prefetch switch on).
+    if (App.streetPrefetch) App.streetPrefetch.onFeaturesChanged();
   }
   App.notifyProject = notifyProject;
 
