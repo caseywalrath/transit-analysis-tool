@@ -1,6 +1,6 @@
 # Local FeatureServer street source — implementation plan
 
-**Status:** Phases 1–7 done and pushed (2026-11-30); Phase 8 (manual runs on the user's computer) pending. Source brief: "Brief: local FeatureServer street
+**Status:** complete (2026-11-30). Phases 1–7 built and tested in the cloud; Phase 8 accepted by the user on their own manual testing (the formal runs in `local-featureserver-phase8-instructions.md` were not done). Source brief: "Brief: local FeatureServer street
 source for walksheds" (uploaded 2026-11-30). Follows `AGENTS.md` (roles, card
 format, review gates, progress log).
 
@@ -548,6 +548,8 @@ an example, not a requirement. No tile release exists, so the tile comparison
 is reported as not run.
 
 ## Progress log
+
+- 2026-11-30: Phase 8 closed by the user: their manual testing with the real GeoPackages was satisfactory. Not run: the scripted per-point measurements, the compact vs inclusive comparison and the FLM Walk Tiles comparison (no matching tile release). Plan archived.
 
 - 2026-11-30: Phases 1–7 done.
   - P1 fixture generator: Haiku, accepted first pass.
