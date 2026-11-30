@@ -235,6 +235,9 @@
         reset(s);
         s.bad = Object.create(null);
       }
+      // A new address or layer set is a different service state: an error
+      // pause from the old one does not apply.
+      if (k !== s.lastKey) { s.pausedUntil = 0; s.lastError = ""; }
       var turnedOn = w && (!s.wasWanted || k !== s.lastKey);
       s.wasWanted = w;
       s.wasEnabled = enabled;

@@ -1,0 +1,191 @@
+{
+  "key-basic": "1866_3247",
+  "box-fort-collins": [
+    {
+      "col": 1872,
+      "row": 3264,
+      "key": "1872_3264"
+    },
+    {
+      "col": 1873,
+      "row": 3264,
+      "key": "1873_3264"
+    }
+  ],
+  "box-edge-on-line": [
+    {
+      "col": 1874,
+      "row": 3264,
+      "key": "1874_3264"
+    }
+  ],
+  "box-zero-width": [
+    {
+      "col": 1873,
+      "row": 3264,
+      "key": "1873_3264"
+    }
+  ],
+  "box-spans-four": [
+    {
+      "col": 1874,
+      "row": 3249,
+      "key": "1874_3249"
+    },
+    {
+      "col": 1875,
+      "row": 3249,
+      "key": "1875_3249"
+    },
+    {
+      "col": 1874,
+      "row": 3250,
+      "key": "1874_3250"
+    },
+    {
+      "col": 1875,
+      "row": 3250,
+      "key": "1875_3250"
+    }
+  ],
+  "box-invalid-order": [],
+  "box-out-of-range": [],
+  "box-nan": [],
+  "box-size-zero-throws": "Invalid square size",
+  "box-size-negative-throws": "Invalid square size",
+  "rect-size-nan-throws": "Invalid square size",
+  "boxes-union-dedupe": [
+    {
+      "col": 1872,
+      "row": 3264,
+      "key": "1872_3264"
+    },
+    {
+      "col": 1873,
+      "row": 3264,
+      "key": "1873_3264"
+    },
+    {
+      "col": 1874,
+      "row": 3264,
+      "key": "1874_3264"
+    },
+    {
+      "col": 1873,
+      "row": 3265,
+      "key": "1873_3265"
+    },
+    {
+      "col": 1874,
+      "row": 3265,
+      "key": "1874_3265"
+    }
+  ],
+  "boxes-not-array": [],
+  "rect-basic": [
+    -105.12,
+    40.56,
+    -105.08,
+    40.599999999999994
+  ],
+  "rect-roundtrip": [
+    {
+      "col": 1872,
+      "row": 3264,
+      "key": "1872_3264"
+    }
+  ],
+  "reach-fort-collins": [
+    -105.09640923715924,
+    40.57182568053973,
+    -105.05619076284077,
+    40.602574319460274
+  ],
+  "reach-equator": [
+    -0.008983111749910169,
+    -0.009043717329571148,
+    0.008983111749910169,
+    0.009043717329571148
+  ],
+  "reach-pole": [
+    -180,
+    89.99095628267042,
+    180,
+    90
+  ],
+  "reach-negative-km": null,
+  "reach-nan": null,
+  "order-by-distance": [
+    {
+      "col": 1874,
+      "row": 3250,
+      "key": "1874_3250"
+    },
+    {
+      "col": 1875,
+      "row": 3250,
+      "key": "1875_3250"
+    },
+    {
+      "col": 1874,
+      "row": 3249,
+      "key": "1874_3249"
+    },
+    {
+      "col": 1875,
+      "row": 3249,
+      "key": "1875_3249"
+    }
+  ],
+  "order-ties": [
+    {
+      "col": 160,
+      "row": 180,
+      "key": "160_180"
+    },
+    {
+      "col": 161,
+      "row": 180,
+      "key": "161_180"
+    }
+  ],
+  "to-fetch-filters": [
+    {
+      "col": 3,
+      "row": 1,
+      "key": "3_1"
+    },
+    {
+      "col": 4,
+      "row": 1,
+      "key": "4_1"
+    }
+  ],
+  "to-fetch-no-sets": [
+    {
+      "col": 1,
+      "row": 1,
+      "key": "1_1"
+    },
+    {
+      "col": 2,
+      "row": 1,
+      "key": "2_1"
+    },
+    {
+      "col": 3,
+      "row": 1,
+      "key": "3_1"
+    },
+    {
+      "col": 4,
+      "row": 1,
+      "key": "4_1"
+    },
+    {
+      "col": 5,
+      "row": 1,
+      "key": "5_1"
+    }
+  ]
+}
