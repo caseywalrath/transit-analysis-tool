@@ -6,7 +6,7 @@
  * any service. It never touches the live road network (a prefetch must never
  * replace loaded streets or mark results stale) and never shows messages: its
  * state is read by the sources' dialogs through statusLine()/stats().
- * Squares live in memory only. Detail: docs/street-prefetch-plan.md and
+ * Squares live in memory only. Detail: docs/archive/street-prefetch-plan.md and
  * docs/reference/road-network.md.
  *
  * adapter = {

@@ -1,6 +1,6 @@
 # Street prefetch: background downloads around placed points (test feature)
 
-**Status:** Phases 0–5 done (2026-11-30); Phase 6 (manual timing) pending. Follows `AGENTS.md` (roles, card format, review
+**Status:** complete (2026-11-30). Phases 0–5 built and tested; Phase 6 (manual timing) dropped by the user, who will report any problems from their own use. Follows `AGENTS.md` (roles, card format, review
 gates, progress log). It builds on the Local FeatureServer source
 (`docs/archive/local-featureserver-plan.md`).
 
@@ -326,6 +326,8 @@ building the graph in advance.
   off path.
 
 ## Progress log
+
+- 2026-11-30: Phase 6 dropped by the user. Not run: timing with prefetch on/off on real files and the real CDOT service, so the gain and the share of graph-build time are unmeasured. Plan archived.
 
 - 2026-11-30: P1 and P2 approved; orchestration started.
 - 2026-11-30: Phases 0–5 done; Phase 6 (manual timing on real files and real CDOT) waits for the user.
