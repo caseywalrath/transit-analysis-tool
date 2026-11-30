@@ -1361,6 +1361,7 @@
     var lodesPopup = document.getElementById("lodes-popup");
     var walkTilesPopup = document.getElementById("walk-tiles-popup");
     var cdotPopup = document.getElementById("cdot-popup");
+    var fsPopup = document.getElementById("featureserver-popup");
 
     // Build state checkbox list once
     var LODES_STATES = [
@@ -1411,6 +1412,7 @@
       addDataDropdown.style.display = "none";
       if (walkTilesPopup) walkTilesPopup.style.display = "none";
       if (cdotPopup) cdotPopup.style.display = "none";
+      if (fsPopup) fsPopup.style.display = "none";
       lodesPopup.style.display = lodesPopup.style.display === "none" ? "block" : "none";
     });
     document.getElementById("lodes-popup-close").addEventListener("click", function () {
@@ -1424,6 +1426,7 @@
         addDataDropdown.style.display = "none";
         lodesPopup.style.display = "none";
         if (cdotPopup) cdotPopup.style.display = "none";
+        if (fsPopup) fsPopup.style.display = "none";
         var opening = walkTilesPopup.style.display === "none";
         walkTilesPopup.style.display = opening ? "block" : "none";
         if (opening && App.walkTilesSource) App.walkTilesSource.renderInfo();
@@ -1437,9 +1440,24 @@
         addDataDropdown.style.display = "none";
         lodesPopup.style.display = "none";
         if (walkTilesPopup) walkTilesPopup.style.display = "none";
+        if (fsPopup) fsPopup.style.display = "none";
         var opening = cdotPopup.style.display === "none";
         cdotPopup.style.display = opening ? "block" : "none";
         if (opening && App.cdotSource) App.cdotSource.renderInfo();
+      });
+    }
+
+    // ---- Local FeatureServer dialog (behaviour lives in js/core/featureserver-source.js) ----
+    var fsBtn = document.getElementById("ad-featureserver");
+    if (fsBtn && fsPopup) {
+      fsBtn.addEventListener("click", function () {
+        addDataDropdown.style.display = "none";
+        lodesPopup.style.display = "none";
+        if (walkTilesPopup) walkTilesPopup.style.display = "none";
+        if (cdotPopup) cdotPopup.style.display = "none";
+        var opening = fsPopup.style.display === "none";
+        fsPopup.style.display = opening ? "block" : "none";
+        if (opening && App.featureServerSource) App.featureServerSource.renderInfo();
       });
     }
 
@@ -1581,6 +1599,11 @@
         btnId: "ad-cdot-roads",
         isLoaded: function () { return !!(App.cdotSource && App.cdotSource.isActive()); },
         clear: function () { if (App.cdotSource) App.cdotSource.setActive(false); }
+      },
+      {
+        btnId: "ad-featureserver",
+        isLoaded: function () { return !!(App.featureServerSource && App.featureServerSource.isActive()); },
+        clear: function () { if (App.featureServerSource) App.featureServerSource.setActive(false); }
       },
       {
         btnId: "gtfs-load-btn",
@@ -2085,6 +2108,9 @@
     // CDOT first, so the tile dialog knows at once that it is paused.
     if (App.cdotSource && typeof App.cdotSource.restore === "function") {
       App.cdotSource.restore();
+    }
+    if (App.featureServerSource && typeof App.featureServerSource.restore === "function") {
+      App.featureServerSource.restore();
     }
 
     // The FLM tile source is a per-browser setting (a URL), not session data, so
