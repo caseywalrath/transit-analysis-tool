@@ -42,8 +42,8 @@ const { chromium } = loadPlaywright("test/browser/street-prefetch.test.mjs");
 
 const FIXTURE_SCRIPT = join(REPO_ROOT, "test", "fixtures", "make-featureserver-fixture.py");
 const SERVER_SCRIPT = join(REPO_ROOT, "tools", "featureserver", "gpkg_featureserver.py");
-// Same box and point as featureserver-source.test.mjs. The point's reach box and
-// BOX touch the same four 0.04-degree grid squares, so a warm store covers BOX.
+// Same box and point as featureserver-source.test.mjs. The point's reach box
+// holds every grid square BOX touches, so a warm store covers BOX.
 const BOX = [-105.0011, 39.9989, -104.9939, 40.0031];
 const POINT = [-104.999, 40.001];
 // The fixture's far-away edge (fid 17 in the grid's extra edges) lies near here.
@@ -161,6 +161,10 @@ async function newApp(browser, layer, opts = {}) {
   await page.evaluate(({ layer, limits, prefetch }) => {
     App.streetPrefetch._limits.debounceMs = 100;
     Object.assign(App.streetPrefetch._limits, limits);
+    // The source's own limits win over the shared ones, so a check that
+    // tightens a limit must tighten it there too.
+    if (limits.perMinute) App.featureServerSource.PREFETCH_LIMITS.perMinute = limits.perMinute;
+    if (limits.maxSquaresPerPoint) App.featureServerSource.PREFETCH_LIMITS.maxSquaresPerPoint = limits.maxSquaresPerPoint;
     App.featureServerSource.setUrl(layer);
     App.featureServerSource.setActive(true);
     if (prefetch) App.featureServerSource.setPrefetch(true);
@@ -370,7 +374,7 @@ async function openFsDialog(page) {
       const size = App.featureServerSource.SQUARE_DEG;
       const box = PrefetchGrid.reachBox(c[0], c[1], km);
       const squares = PrefetchGrid.orderByDistance(PrefetchGrid.squaresForBox(box, size), c[0], c[1], size);
-      return PrefetchGrid.squaresToFetch(squares, Object.create(null), Object.create(null), 16).length;
+      return PrefetchGrid.squaresToFetch(squares, Object.create(null), Object.create(null), App.featureServerSource.PREFETCH_LIMITS.maxSquaresPerPoint).length;
     });
     const s9 = await fsStats(g.page);
     const post9 = queriesSince(g.reqs, mark9);
