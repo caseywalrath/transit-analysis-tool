@@ -20,7 +20,11 @@
   var TIMEOUT_MS = 60000;
   var MAX_PAGES = 500;
   // Prefetch grid square size in degrees (about 4 km); also part of the engine's store key.
-  var SQUARE_DEG = 0.04;
+  // Small squares (about 0.85 x 1.1 km in Colorado) keep a load close to the
+  // walk box it needs; with large ones a dense city loads several times that.
+  // Many small requests are cheap here: the server is normally on this computer.
+  var SQUARE_DEG = 0.01;
+  var PREFETCH_LIMITS = { perMinute: 120, maxSquaresPerPoint: 80 };
 
   var FAILED = "Local FeatureServer download failed: ";
   var STOPPED = "Local FeatureServer download stopped: ";
@@ -72,6 +76,7 @@
       prefetchEnabled: prefetchEnabled,
       storeKey: function () { return key(); },
       sizeDeg: SQUARE_DEG,
+      limits: PREFETCH_LIMITS,
       fetchSquare: fetchSquare
     });
     App.streetPrefetch.onSourceChanged();
@@ -593,7 +598,8 @@
     renderInfo: renderInfo,
     _timeoutMs: TIMEOUT_MS,
     _maxPages: MAX_PAGES,
-    SQUARE_DEG: SQUARE_DEG
+    SQUARE_DEG: SQUARE_DEG,
+    PREFETCH_LIMITS: PREFETCH_LIMITS
   };
 
   wireDialog();
