@@ -14,6 +14,8 @@
  *   prefetchEnabled() -> bool     the user's test switch
  *   storeKey() -> string          configuration the squares depend on (address, layers)
  *   sizeDeg                       square size in degrees
+ *   limits                        optional per-source overrides of perMinute and
+ *                                 maxSquaresPerPoint (small squares need more of both)
  *   fetchSquare(rect, signal, opts) -> Promise<{ok:true, payload, requests}
  *                                  | {ok:false, error, tooBig?, requests}>, never rejects;
  *                                  opts.pageCap: stop and report tooBig past this many pages
@@ -28,7 +30,10 @@
     concurrency: 1,          // one request stream per source; kept as a setting for the record
     perMinute: 15,           // square downloads started per rolling minute, per source
     maxSquaresPerPoint: 16,
-    maxSquares: 400,         // all sources together; least recently used dropped first
+    maxSquares: 4000,        // all sources together; least recently used dropped first
+    // Memory guard. Square counts alone are no measure: a dense city square
+    // holds thousands of segments, a rural one a handful.
+    maxStoredFeatures: 400000,
     debounceMs: 2000,
     pauseAfterErrorMs: 300000,
     pageCapPerSquare: 25,
@@ -66,15 +71,45 @@
 
   function hasPayload(s, sq) { return _store.has(fullKey(s, sq)); }
 
+  var _storedFeatures = 0;
+
+  function featureCount(payload) {
+    if (!payload) return 0;
+    if (Array.isArray(payload.features)) return payload.features.length;
+    var n = 0;
+    if (payload.layers && typeof payload.layers === "object") {
+      for (var id in payload.layers) {
+        if (Array.isArray(payload.layers[id])) n += payload.layers[id].length;
+      }
+    }
+    return n;
+  }
+
+  function dropKey(k) {
+    var entry = _store.get(k);
+    if (!entry) return;
+    _storedFeatures -= entry.n;
+    _store.delete(k);
+  }
+
   function putPayload(s, sq, payload) {
     var k = fullKey(s, sq);
-    _store.delete(k);
-    _store.set(k, { id: s.id, payload: payload });
-    var cap = limits().maxSquares;
-    while (_store.size > cap) {
-      var oldest = _store.keys().next().value;
-      _store.delete(oldest);
+    dropKey(k);
+    var n = featureCount(payload);
+    _store.set(k, { id: s.id, payload: payload, n: n });
+    _storedFeatures += n;
+    var cap = limits().maxSquares, capF = limits().maxStoredFeatures;
+    // Never drops the square just stored: a Calculate needs it this moment.
+    while (_store.size > 1 && (_store.size > cap || _storedFeatures > capF)) {
+      dropKey(_store.keys().next().value);
     }
+  }
+
+  // A per-source override wins over the shared setting.
+  function lim(s, name) {
+    var o = s.adapter.limits;
+    if (o && typeof o[name] === "number" && o[name] > 0) return o[name];
+    return limits()[name];
   }
 
   function readyCount(s) {
@@ -145,7 +180,7 @@
       for (var j = 0; j < squares.length; j++) {
         if (seen[squares[j].key] || hasPayload(s, squares[j])) ready[squares[j].key] = true;
       }
-      var pick = PrefetchGrid.squaresToFetch(squares, ready, s.bad, limits().maxSquaresPerPoint);
+      var pick = PrefetchGrid.squaresToFetch(squares, ready, s.bad, lim(s, "maxSquaresPerPoint"));
       for (var k = 0; k < pick.length; k++) {
         seen[pick[k].key] = true;
         queue.push(pick[k]);
@@ -166,7 +201,7 @@
     var t = now();
     if (s.pausedUntil > t) { schedule(s, s.pausedUntil - t); return; }
     s.starts = s.starts.filter(function (x) { return t - x < 60000; });
-    if (s.starts.length >= limits().perMinute) { schedule(s, 60000 - (t - s.starts[0]) + 10); return; }
+    if (s.starts.length >= lim(s, "perMinute")) { schedule(s, 60000 - (t - s.starts[0]) + 10); return; }
 
     var sq = s.queue.shift();
     if (hasPayload(s, sq) || s.bad[sq.key]) { pump(s); return; }
@@ -282,7 +317,7 @@
     reset(s);
     var drop = [];
     _store.forEach(function (v, k) { if (v.id === id) drop.push(k); });
-    drop.forEach(function (k) { _store.delete(k); });
+    drop.forEach(dropKey);
     s.bad = Object.create(null);
     emit();
   }
@@ -298,6 +333,7 @@
       };
     }
     out.stored = _store.size;
+    out.storedFeatures = _storedFeatures;
     return out;
   }
 
