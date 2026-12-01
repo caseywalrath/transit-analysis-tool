@@ -20,7 +20,11 @@
   // Read at call time through App.cdotSource._timeoutMs so a test can shorten it.
   var TIMEOUT_MS = 60000;
   // Prefetch grid square size in degrees (about 4 km); also part of the engine's store key.
-  var SQUARE_DEG = 0.04;
+  // A compromise for a shared public server: smaller squares load less than
+  // a walk box needs to overshoot, but each one is a request, and background
+  // requests are rate-limited (see street-prefetch.js).
+  var SQUARE_DEG = 0.02;
+  var PREFETCH_LIMITS = { maxSquaresPerPoint: 30 };
 
   // In-memory value: still works for the session when storage throws.
   var _active = false;
@@ -79,6 +83,7 @@
       prefetchEnabled: prefetchEnabled,
       storeKey: function () { return layersKey(); },
       sizeDeg: SQUARE_DEG,
+      limits: PREFETCH_LIMITS,
       fetchSquare: fetchSquare
     });
     App.streetPrefetch.onSourceChanged();
@@ -489,7 +494,8 @@
     restore: restore,
     renderInfo: renderInfo,
     _timeoutMs: TIMEOUT_MS,
-    SQUARE_DEG: SQUARE_DEG
+    SQUARE_DEG: SQUARE_DEG,
+    PREFETCH_LIMITS: PREFETCH_LIMITS
   };
 
   wireDialog();
