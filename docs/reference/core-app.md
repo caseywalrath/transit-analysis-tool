@@ -167,7 +167,7 @@ Startup, module registry, event wiring. Exports: `drawMode`, `registerModule(con
 
 ## osm.js / osm-pois.js
 
-`App.osmActiveCategory()` → the active OSM reference category id (or null). `App.osmPoiLoaded()` → true when the POI map layer exists; `App.setOsmPoiLayerVisible(v)` → shows/hides it.
+`App.osmIsCategoryActive(id)` → true while OSM reference category `"bus_stops"` or `"transit_routes"` is on; the two are independent (stops own `osm-points-layer`, routes own `osm-lines-layer`, drawn below the stops) and can be on together. `App.osmPoiLoaded()` → true when the POI map layer exists; `App.setOsmPoiLayerVisible(v)` → shows/hides it.
 
 ## search.js
 
