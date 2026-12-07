@@ -328,6 +328,7 @@
       var list = g.key ? known[g.key] : other;
       if (!list.length) return;
       list.sort(byName);
+      if (html.indexOf("add-data-heading") !== -1) html += '<div class="add-data-divider"></div>';
       html += '<div class="add-data-heading">' + g.label + '</div>';
       list.forEach(function (e) { html += renderEntry(e); });
     });
