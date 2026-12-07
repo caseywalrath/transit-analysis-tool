@@ -1819,6 +1819,7 @@
 
   App.registerModule({
     id:         "transit-travelshed",
+    menuGroup: "access",          // Analysis menu heading (app.js ANALYSIS_GROUPS)
     name:       "Transit Travelshed",
     enabled:    true,
     popupWidth: 940,

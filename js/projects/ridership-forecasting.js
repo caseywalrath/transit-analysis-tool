@@ -4011,6 +4011,7 @@
 
   App.registerModule({
     id: "ridership-forecasting",
+    menuGroup: "demand",          // Analysis menu heading (app.js ANALYSIS_GROUPS)
     name: "Ridership Forecasting",
     enabled: true,
     popupWidth: 1000,

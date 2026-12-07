@@ -3052,6 +3052,7 @@
   // ---- Register analysis module ----
   App.registerModule({
     id:         "gtfs",
+    menuGroup: "service",          // Analysis menu heading (app.js ANALYSIS_GROUPS)
     name:       "GTFS Feed Attributes",
     enabled:    true,
     popupWidth: 1000,

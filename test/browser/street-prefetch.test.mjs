@@ -182,7 +182,7 @@ async function addPoint(page, xy = POINT) {
 
 async function openFsDialog(page) {
   await page.click("#add-data-btn");
-  await page.click("#ad-featureserver");
+  await page.evaluate(() => App.openStreetNetwork("fs"));
 }
 
 (async () => {

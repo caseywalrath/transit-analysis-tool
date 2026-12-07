@@ -88,7 +88,7 @@ async function setInput(page, id, value) {
 
 async function openFsDialog(page) {
   await page.click("#add-data-btn");
-  await page.click("#ad-featureserver");
+  await page.evaluate(() => App.openStreetNetwork("fs"));
 }
 
 const finishedExpr = "/Calculated|No walksheds produced|could not|failed/i.test(document.getElementById('wsStatusText').textContent)";

@@ -68,6 +68,7 @@
             <div id="save-state-dropdown" class="save-state-dropdown" style="display:none;">
               <button id="save-state-save">Save State</button>
               <button id="save-state-load">Load State</button>
+              <button id="save-state-share">Share Link</button>
               <div id="save-state-recents" class="save-state-recents" style="display:none;"></div>
             </div>
           </div>
@@ -80,21 +81,19 @@
               </svg>
             </button>
             <div id="add-data-dropdown" class="add-data-dropdown" style="display:none;">
-              <div class="add-data-heading">LOCAL</div>
-              <button id="import-file-btn">Spatial Data</button>
-              <button id="ad-gpkg">GeoPackage (.gpkg)…</button>
-              <button id="ad-walk-tiles">FLM Walk Tiles…</button>
-              <button id="gtfs-load-btn">GTFS Feed</button>
-              <button id="lodes-employment-btn">LODES Employment</button>
+              <div class="add-data-heading">FROM A FILE</div>
+              <button id="import-file-btn" title="GeoJSON, JSON, CSV, KML/KMZ, Shapefile (.zip) or GeoPackage (.gpkg)">Spatial Data…</button>
+              <button id="gtfs-load-btn">GTFS Feed…</button>
               <div class="add-data-divider"></div>
               <div class="add-data-heading">ONLINE</div>
-              <button data-osm="bus_stops">Bus Stops (Open Street Maps)</button>
-              <button data-osm="transit_routes">Transit Routes (Open Street Maps)</button>
-              <button id="osm-poi-btn">Points of Interest (OSM)</button>
-              <button id="road-net-download">Area Roads for Street Routing</button>
-              <button id="ad-cdot-roads">CDOT Roads for Street Routing…</button>
-              <button id="ad-featureserver">Local FeatureServer for Street Routing…</button>
+              <button id="lodes-employment-btn">LODES Employment…</button>
+              <button id="ad-street-network">Street Network (walk routing)…</button>
               <button id="muni-boundaries-btn">Municipal Boundaries</button>
+              <div class="add-data-divider"></div>
+              <div class="add-data-heading">OPENSTREETMAP</div>
+              <button data-osm="bus_stops">Bus Stops</button>
+              <button data-osm="transit_routes">Transit Routes</button>
+              <button id="osm-poi-btn">Points of Interest…</button>
             </div>
             <div id="osm-poi-popup" style="display:none;">
               <div class="lodes-popup-header">
@@ -123,75 +122,86 @@
                 <button id="lodes-popup-add">Add to Map</button>
               </div>
             </div>
-            <div id="walk-tiles-popup" style="display:none;">
+            <div id="street-net-popup" style="display:none;">
               <div class="lodes-popup-header">
-                <span>FLM Walk Tiles</span>
-                <button id="walk-tiles-popup-close" class="lodes-popup-x" aria-label="Close FLM walk tiles dialog">&#10005;</button>
+                <span>Street Network</span>
+                <button id="street-net-popup-close" class="lodes-popup-x" aria-label="Close street network dialog">&#10005;</button>
               </div>
-              <div class="lodes-popup-body">
-                <label class="lodes-popup-label" for="wtUrl">Tile folder address (URL)</label>
-                <input id="wtUrl" type="text" class="rf-number-input" style="width:100%;box-sizing:border-box;" placeholder="http://localhost:8000/walk-tiles/&lt;release-id&gt;" />
-                <div class="lodes-popup-footer" style="padding:6px 0 0;border-top:none;">
-                  <button id="wtUseUrl" type="button">Use this address</button>
+              <div class="lodes-popup-body sn-head">
+                <div id="snStatus" class="sn-status"></div>
+                <div class="lodes-popup-label">Where streets come from</div>
+                <div class="sn-sources" role="radiogroup" aria-label="Street source">
+                  <label><input type="radio" name="sn-source" value="osm"> OpenStreetMap</label>
+                  <label><input type="radio" name="sn-source" value="tiles"> FLM Walk Tiles</label>
+                  <label><input type="radio" name="sn-source" value="cdot"> CDOT road layers</label>
+                  <label><input type="radio" name="sn-source" value="fs"> Local FeatureServer</label>
                 </div>
-                <div class="lodes-popup-label" style="text-align:center;margin:8px 0 2px;">or</div>
-                <div class="lodes-popup-footer" style="padding:0;border-top:none;">
-                  <button id="wtPickFolder" type="button">Choose folder…</button>
+              </div>
+              <div id="sn-panel-osm" class="sn-panel" style="display:none;">
+                <div class="lodes-popup-body">
+                  <div class="lodes-loaded-info">Downloads streets, sidewalks and paths from OpenStreetMap for the area on screen, plus a margin. OpenStreetMap is used whenever no other source is switched on.</div>
+                  <div class="lodes-popup-footer" style="padding:6px 0 0;border-top:none;">
+                    <button id="road-net-download" type="button">Download streets for this area</button>
+                  </div>
                 </div>
-                <div class="lodes-loaded-info">A chosen folder is remembered only until the page is reloaded; an address is remembered in this browser.</div>
-                <div id="wtInfo" class="lodes-loaded-info"></div>
               </div>
-              <div class="lodes-popup-footer">
-                <button id="wtClear" type="button">Forget source</button>
-              </div>
-            </div>
-            <div id="cdot-popup" style="display:none;">
-              <div class="lodes-popup-header">
-                <span>CDOT Road Layers</span>
-                <button id="cdot-popup-close" class="lodes-popup-x" aria-label="Close CDOT road layers dialog">&#10005;</button>
-              </div>
-              <div class="lodes-popup-body">
-                <div class="lodes-loaded-info">Street downloads will come from CDOT's public road layers instead of OpenStreetMap. CDOT layers contain road centerlines only: no sidewalks, paths or pedestrian bridges.</div>
-                <label class="lodes-popup-label" style="display:block;"><input type="checkbox" id="cdotLayer14" checked> Local Roads (layer 14)</label>
-                <label class="lodes-popup-label" style="display:block;"><input type="checkbox" id="cdotLayer17" checked> Major Roads (layer 17)</label>
-                <label class="lodes-popup-label" style="display:block;"><input type="checkbox" id="cdotLayer7"> Highways (layer 7)</label>
-                <div class="lodes-loaded-info">Highway lines do not connect to local streets in this data. Turn on only to inspect them.</div>
-                <div id="cdotLayerMsg" class="lodes-loaded-info" style="display:none;"></div>
-                <div class="lodes-popup-footer" style="padding:6px 0 0;border-top:none;">
-                  <button id="cdotUse" type="button">Use CDOT for street downloads</button>
+              <div id="walk-tiles-popup" class="sn-panel" style="display:none;">
+                <div class="lodes-popup-body">
+                  <label class="lodes-popup-label" for="wtUrl">Tile folder address (URL)</label>
+                  <input id="wtUrl" type="text" class="rf-number-input" style="width:100%;box-sizing:border-box;" placeholder="http://localhost:8000/walk-tiles/&lt;release-id&gt;" />
+                  <div class="lodes-popup-footer" style="padding:6px 0 0;border-top:none;">
+                    <button id="wtUseUrl" type="button">Use this address</button>
+                  </div>
+                  <div class="lodes-popup-label" style="text-align:center;margin:8px 0 2px;">or</div>
+                  <div class="lodes-popup-footer" style="padding:0;border-top:none;">
+                    <button id="wtPickFolder" type="button">Choose folder…</button>
+                  </div>
+                  <div class="lodes-loaded-info">A chosen folder is remembered only until the page is reloaded; an address is remembered in this browser.</div>
+                  <div id="wtInfo" class="lodes-loaded-info"></div>
                 </div>
-                <label class="lodes-popup-label" style="display:block;"><input type="checkbox" id="cdotPrefetch"> Download streets around points in the background (test)</label>
-                <div id="cdotPrefetchNote" class="lodes-loaded-info">While on, the areas around placed points are sent to CDOT's server as soon as points are placed, before any analysis runs. Requests are limited to about 15 a minute.</div>
-                <div id="cdotPrefetchInfo" class="lodes-loaded-info"></div>
-                <div id="cdotInfo" class="lodes-loaded-info"></div>
-              </div>
-            </div>
-            <div id="featureserver-popup" style="display:none;">
-              <div class="lodes-popup-header">
-                <span>Local FeatureServer</span>
-                <button id="featureserver-popup-close" class="lodes-popup-x" aria-label="Close Local FeatureServer dialog">&#10005;</button>
-              </div>
-              <div class="lodes-popup-body">
-                <div class="lodes-loaded-info">Street downloads will come from a FeatureServer line layer, for example the local GeoPackage server in tools/featureserver. Paste the layer address (ending /FeatureServer/0).</div>
-                <label class="lodes-popup-label" for="fsUrl">Layer address (URL)</label>
-                <input id="fsUrl" type="text" class="rf-number-input" style="width:100%;box-sizing:border-box;" />
-                <div class="lodes-popup-footer" style="padding:6px 0 0;border-top:none;">
-                  <button id="fsUrlSave" type="button">Save address</button>
+                <div class="lodes-popup-footer">
+                  <button id="wtClear" type="button">Forget source</button>
                 </div>
-                <div id="fsUrlMsg" class="lodes-loaded-info" style="display:none;"></div>
-                <div class="lodes-popup-footer" style="padding:6px 0 0;border-top:none;">
-                  <button id="fsUse" type="button">Use Local FeatureServer for street downloads</button>
+              </div>
+              <div id="cdot-popup" class="sn-panel" style="display:none;">
+                <div class="lodes-popup-body">
+                  <div class="lodes-loaded-info">Street downloads will come from CDOT's public road layers instead of OpenStreetMap. CDOT layers contain road centerlines only: no sidewalks, paths or pedestrian bridges.</div>
+                  <label class="lodes-popup-label" style="display:block;"><input type="checkbox" id="cdotLayer14" checked> Local Roads (layer 14)</label>
+                  <label class="lodes-popup-label" style="display:block;"><input type="checkbox" id="cdotLayer17" checked> Major Roads (layer 17)</label>
+                  <label class="lodes-popup-label" style="display:block;"><input type="checkbox" id="cdotLayer7"> Highways (layer 7)</label>
+                  <div class="lodes-loaded-info">Highway lines do not connect to local streets in this data. Turn on only to inspect them.</div>
+                  <div id="cdotLayerMsg" class="lodes-loaded-info" style="display:none;"></div>
+                  <div class="lodes-popup-footer" style="padding:6px 0 0;border-top:none;">
+                    <button id="cdotUse" type="button">Use CDOT for street downloads</button>
+                  </div>
+                  <label class="lodes-popup-label" style="display:block;"><input type="checkbox" id="cdotPrefetch"> Download streets around points in the background (test)</label>
+                  <div id="cdotPrefetchNote" class="lodes-loaded-info">While on, the areas around placed points are sent to CDOT's server as soon as points are placed, before any analysis runs. Requests are limited to about 15 a minute.</div>
+                  <div id="cdotPrefetchInfo" class="lodes-loaded-info"></div>
+                  <div id="cdotInfo" class="lodes-loaded-info"></div>
                 </div>
-                <label class="lodes-popup-label" style="display:block;"><input type="checkbox" id="fsPrefetch"> Download streets around points in the background (test)</label>
-                <div id="fsPrefetchNote" class="lodes-loaded-info">While on, the areas around placed points are sent to this service as soon as points are placed, before any analysis runs.</div>
-                <div id="fsPrefetchInfo" class="lodes-loaded-info"></div>
-                <div id="fsInfo" class="lodes-loaded-info"></div>
+              </div>
+              <div id="featureserver-popup" class="sn-panel" style="display:none;">
+                <div class="lodes-popup-body">
+                  <div class="lodes-loaded-info">Street downloads will come from a FeatureServer line layer, for example the local GeoPackage server in tools/featureserver. Paste the layer address (ending /FeatureServer/0).</div>
+                  <label class="lodes-popup-label" for="fsUrl">Layer address (URL)</label>
+                  <input id="fsUrl" type="text" class="rf-number-input" style="width:100%;box-sizing:border-box;" />
+                  <div class="lodes-popup-footer" style="padding:6px 0 0;border-top:none;">
+                    <button id="fsUrlSave" type="button">Save address</button>
+                  </div>
+                  <div id="fsUrlMsg" class="lodes-loaded-info" style="display:none;"></div>
+                  <div class="lodes-popup-footer" style="padding:6px 0 0;border-top:none;">
+                    <button id="fsUse" type="button">Use Local FeatureServer for street downloads</button>
+                  </div>
+                  <label class="lodes-popup-label" style="display:block;"><input type="checkbox" id="fsPrefetch"> Download streets around points in the background (test)</label>
+                  <div id="fsPrefetchNote" class="lodes-loaded-info">While on, the areas around placed points are sent to this service as soon as points are placed, before any analysis runs.</div>
+                  <div id="fsPrefetchInfo" class="lodes-loaded-info"></div>
+                  <div id="fsInfo" class="lodes-loaded-info"></div>
+                </div>
               </div>
             </div>
             <input id="lodesFile" type="file" accept=".gz,.csv.gz" style="display:none" />
             <input id="fp-import-file" type="file" accept=".json,.csv,.kml,.kmz,.shp,.zip,.geojson,.gpkg" style="display:none" />
             <input id="gtfs-file-input" type="file" accept=".zip" style="display:none" />
-            <input id="ad-gpkg-file" type="file" accept=".gpkg" style="display:none" />
             <input id="wtFolderInput" type="file" webkitdirectory style="display:none" />
           </div>
           <div class="export-wrapper">
@@ -202,21 +212,21 @@
               </svg>
             </button>
             <div id="export-dropdown" class="export-dropdown" style="display:none;">
+              <div class="add-data-heading">FEATURES</div>
               <div class="export-scope-row" id="export-scope-row">
                 <label><input type="radio" name="export-scope" value="all" checked> All</label>
                 <label><input type="radio" name="export-scope" value="visible"> Visible only</label>
                 <label><input type="radio" name="export-scope" value="selected"> Selected</label>
               </div>
-              <div class="export-dropdown-divider"></div>
-              <button data-format="json-features">JSON (Features only)</button>
-              <button data-format="json-all">JSON (All data)</button>
+              <button data-format="json-features">JSON</button>
               <button data-format="csv">CSV</button>
               <button data-format="kml">KML</button>
               <button data-format="shp">Shapefile (SHP)</button>
-              <button data-format="share-link">Share Link</button>
-              <button data-format="road-network" style="display:none;" id="export-road-net">Local Map Data</button>
+              <div class="export-dropdown-divider"></div>
+              <div class="add-data-heading">TRANSIT &amp; NETWORK</div>
+              <button data-format="gtfs-export">Drawn Services as GTFS (ZIP)…</button>
               <button data-format="gtfs-stops" style="display:none;" id="export-gtfs-stops">Selected GTFS stops (CSV)</button>
-              <button data-format="gtfs-export">Drawn Services as GTFS (ZIP)</button>
+              <button data-format="road-network" style="display:none;" id="export-road-net">Downloaded Streets (JSON)</button>
             </div>
           </div>
           <div class="analysis-wrapper">

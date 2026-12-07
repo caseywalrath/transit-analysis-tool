@@ -196,11 +196,7 @@ body { margin: 0; font-family: var(--font-sans); background: var(--bg); -webkit-
   color: var(--text-primary);
   white-space: nowrap;
 }
-.export-dropdown-divider {
-  height: 1px;
-  background: var(--border);
-  margin: 2px 0 4px;
-}
+
 #draw-tools {
   display: flex;
   gap: 4px;
@@ -1289,13 +1285,16 @@ body.dark-mode .pm-title-text { color: #f7fafc; }
   min-width: 220px;
   padding: 4px 0;
 }
+/* Group headings in the toolbar menus (Add Data, Export, Analysis). Accent
+   colour, a divider above every group but the first, and indented items under
+   them keep a grouped menu from reading as one long list. */
 .add-data-heading {
-  padding: 6px 14px 4px;
+  padding: 8px 14px 4px;
   font-size: var(--text-2xs);
   font-weight: var(--weight-semibold);
   text-transform: uppercase;
   letter-spacing: var(--tracking-md);
-  color: var(--muted);
+  color: var(--accent);
 }
 #toolbar .add-data-dropdown button {
   display: flex;
@@ -1340,10 +1339,18 @@ body.dark-mode .pm-title-text { color: #f7fafc; }
   color: var(--accent);
   background: var(--accent-soft);
 }
-.add-data-divider {
+.add-data-divider,
+.export-dropdown-divider {
   height: 1px;
   background: var(--border);
-  margin: 4px 0;
+  margin: 6px 0 2px;
+}
+/* Items under a heading sit 8px in from it. */
+#toolbar .add-data-dropdown .add-data-heading ~ button,
+#toolbar .export-dropdown .add-data-heading ~ button,
+#toolbar .analysis-dropdown .add-data-heading ~ button,
+.export-dropdown .add-data-heading ~ .export-scope-row {
+  padding-left: 22px;
 }
 #toolbar .add-data-dropdown button.add-data-clear {
   color: var(--danger);
@@ -1530,10 +1537,11 @@ body.dark-mode .pm-title-text { color: #f7fafc; }
 }
 .lodes-popup-footer button:hover { background: var(--surface-hover); }
 
-/* ---- FLM walk tiles source dialog ---- */
+/* ---- Street Network dialog (all street sources) ---- */
 /* Positioned by its own id rule: the shared .lodes-popup-* classes style only
-   the inside of a dialog, never its box. */
-#walk-tiles-popup {
+   the inside of a dialog, never its box. The source panels inside
+   (#walk-tiles-popup, #cdot-popup, #featureserver-popup) are plain blocks. */
+#street-net-popup {
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
@@ -1542,24 +1550,31 @@ body.dark-mode .pm-title-text { color: #f7fafc; }
   border: 1px solid var(--border);
   border-radius: 6px;
   box-shadow: 0 4px 16px rgba(0,0,0,0.12);
-  width: 320px;
+  width: 340px;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
   font-size: var(--text-sm);
 }
+#street-net-popup .sn-head { border-bottom: 1px solid var(--border); }
+#street-net-popup .sn-status {
+  background: var(--surface-alt);
+  border-radius: 4px;
+  padding: var(--space-1) var(--space-2);
+  margin-bottom: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+#street-net-popup .sn-status strong { color: var(--text-primary); }
+#street-net-popup .sn-sources {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px var(--space-2);
+  margin-top: 2px;
+}
+#street-net-popup .sn-sources label { cursor: pointer; white-space: nowrap; }
 #walk-tiles-popup #wtInfo ul { margin: 4px 0 0; padding-left: 16px; }
 #walk-tiles-popup #wtInfo a { color: var(--accent); }
-#cdot-popup,
-#featureserver-popup {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  z-index: 1200;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
-  width: 320px;
-  font-size: var(--text-sm);
-}
 
 /* ---- OSM POI category picker ---- */
 #osm-poi-popup {

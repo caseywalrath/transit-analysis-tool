@@ -1470,6 +1470,7 @@
 
   App.registerModule({
     id: "buffer-summary",
+    menuGroup: "general",          // Analysis menu heading (app.js ANALYSIS_GROUPS)
     name: "Feature Area Analysis",
     enabled: true,
     popupWidth: 1000,

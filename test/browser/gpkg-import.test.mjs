@@ -391,8 +391,8 @@ function allPositions(c) {
     // file goes in through the hidden Add Data input, the same path the menu uses.
     const GPKG_FIXTURE = fileURLToPath(new URL("../fixtures/sample.gpkg", import.meta.url));
     const openPicker = async () => {
-      await page.evaluate(() => { document.getElementById("ad-gpkg-file").value = ""; });
-      await page.setInputFiles("#ad-gpkg-file", GPKG_FIXTURE);
+      await page.evaluate(() => { document.getElementById("fp-import-file").value = ""; });
+      await page.setInputFiles("#fp-import-file", GPKG_FIXTURE);
       return page.locator("#gp-dialog").waitFor({ state: "visible", timeout: 15000 }).then(() => true, () => false);
     };
     const pickerRows = () => page.evaluate(() => Array.from(document.querySelectorAll("#gp-layer-list label.gp-row")).map((row) => {
@@ -626,8 +626,8 @@ function allPositions(c) {
     await page.evaluate(() => App.gpkgClearAll());
 
     // ---- Attribute tables: a layer's own table and a table without geometry ----
-    await page.evaluate(() => { document.getElementById("ad-gpkg-file").value = ""; });
-    await page.setInputFiles("#ad-gpkg-file", GPKG_FIXTURE);
+    await page.evaluate(() => { document.getElementById("fp-import-file").value = ""; });
+    await page.setInputFiles("#fp-import-file", GPKG_FIXTURE);
     await page.locator("#gp-dialog").waitFor({ state: "visible", timeout: 15000 });
     await page.evaluate(() => {
       document.querySelectorAll("#gp-layer-list label.gp-row").forEach((row) => {

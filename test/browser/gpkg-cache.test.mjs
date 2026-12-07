@@ -73,7 +73,7 @@ async function load(page, url) {
     await page.evaluate(() => App.gpkgStore.clear());
 
     // Import pts_utm and polys_utm through the real picker.
-    await page.setInputFiles("#ad-gpkg-file", FIXTURE);
+    await page.setInputFiles("#fp-import-file", FIXTURE);
     await page.waitForFunction(() => !document.getElementById("gp-dialog").hidden, null, { timeout: 20000 });
     await page.evaluate(() => {
       document.querySelectorAll("#gp-layer-list label.gp-row").forEach((row) => {
@@ -218,8 +218,8 @@ async function load(page, url) {
     check("5. removing a file's last layer deletes its stored copy", gone.length === 0, JSON.stringify(gone));
 
     // Re-import, then toolbar Clear.
-    await page.evaluate(() => { document.getElementById("ad-gpkg-file").value = ""; });
-    await page.setInputFiles("#ad-gpkg-file", FIXTURE);
+    await page.evaluate(() => { document.getElementById("fp-import-file").value = ""; });
+    await page.setInputFiles("#fp-import-file", FIXTURE);
     await page.waitForFunction(() => !document.getElementById("gp-dialog").hidden, null, { timeout: 20000 });
     await page.evaluate(() => document.getElementById("gp-add").click());
     await waitStored(page, (s) => s.length === 1);
@@ -232,8 +232,8 @@ async function load(page, url) {
       cleared.length === 0 && afterClear.length === 0, JSON.stringify({ cleared, afterClear }));
 
     // A table without geometry is stored with its file and back after a reload.
-    await page.evaluate(() => { document.getElementById("ad-gpkg-file").value = ""; });
-    await page.setInputFiles("#ad-gpkg-file", FIXTURE);
+    await page.evaluate(() => { document.getElementById("fp-import-file").value = ""; });
+    await page.setInputFiles("#fp-import-file", FIXTURE);
     await page.waitForFunction(() => !document.getElementById("gp-dialog").hidden, null, { timeout: 20000 });
     await page.evaluate(() => {
       document.querySelectorAll("#gp-layer-list label.gp-row").forEach((row) => {
