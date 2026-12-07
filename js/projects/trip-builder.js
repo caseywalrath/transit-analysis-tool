@@ -1149,6 +1149,7 @@
 
   App.registerModule({
     id:         "trip-builder",
+    menuGroup: "service",          // Analysis menu heading (app.js ANALYSIS_GROUPS)
     name:       "Trip Builder",
     enabled:    true,
     popupWidth: 1140,

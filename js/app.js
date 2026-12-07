@@ -293,11 +293,16 @@
 
   // ---- Analysis toolbar menu HTML ----
 
-  function buildAnalysisButtonsHTML() {
-    var html = '<div class="analysis-module-list">';
-    var generalIds = ["buffer-summary", "walkshed"];
-    var rendered = {};
+  // Menu headings in display order. A module picks one with `menuGroup`;
+  // modules without one (or with an unknown key) land under "Other" at the end.
+  var ANALYSIS_GROUPS = [
+    { key: "general", label: "General" },
+    { key: "access",  label: "Access" },
+    { key: "demand",  label: "Demand & Land Use" },
+    { key: "service", label: "Service & Cost" }
+  ];
 
+  function buildAnalysisButtonsHTML() {
     function renderEntry(entry) {
       var isEnabled = entry.enabled !== false;
       var disabledAttr = isEnabled ? '' : ' disabled';
@@ -308,32 +313,25 @@
               '</button>';
     }
 
-    var generalHtml = "";
-    generalIds.forEach(function (id) {
-      var entry = _modules.get(id);
-      if (!entry || entry.system === true) return;
-      rendered[id] = true;
-      generalHtml += renderEntry(entry);
-    });
-    if (generalHtml) {
-      html += '<div class="add-data-heading">General</div>' + generalHtml;
-    }
-
-    // All other non-system analyses belong to Transit Planning. Sorting by the
-    // visible module name keeps the menu stable as modules are registered in
-    // script-load order and automatically includes future modules.
-    var transitEntries = [];
+    var known = {};
+    ANALYSIS_GROUPS.forEach(function (g) { known[g.key] = []; });
+    var other = [];
     for (var entry of _modules.values()) {
-      if (entry.system === true || rendered[entry.id]) continue;
-      transitEntries.push(entry);
+      if (entry.system === true) continue;
+      (known[entry.menuGroup] || other).push(entry);
     }
-    transitEntries.sort(function (a, b) {
-      return String(a.name || a.id).localeCompare(String(b.name || b.id));
+    // Sorting by visible name keeps each group stable whatever the script order.
+    function byName(a, b) { return String(a.name || a.id).localeCompare(String(b.name || b.id)); }
+
+    var html = '<div class="analysis-module-list">';
+    ANALYSIS_GROUPS.concat([{ key: "", label: "Other" }]).forEach(function (g) {
+      var list = g.key ? known[g.key] : other;
+      if (!list.length) return;
+      list.sort(byName);
+      if (html.indexOf("add-data-heading") !== -1) html += '<div class="add-data-divider"></div>';
+      html += '<div class="add-data-heading">' + g.label + '</div>';
+      list.forEach(function (e) { html += renderEntry(e); });
     });
-    if (transitEntries.length) {
-      html += '<div class="add-data-heading">Transit Planning</div>';
-      transitEntries.forEach(function (entry) { html += renderEntry(entry); });
-    }
     html += '</div>';
     return html;
   }
@@ -1362,9 +1360,7 @@
     // ---- LODES handlers (Add Data dropdown → LODES popup) ----
     var lodesFileInput = document.getElementById("lodesFile");
     var lodesPopup = document.getElementById("lodes-popup");
-    var walkTilesPopup = document.getElementById("walk-tiles-popup");
-    var cdotPopup = document.getElementById("cdot-popup");
-    var fsPopup = document.getElementById("featureserver-popup");
+    var streetNetPopup = document.getElementById("street-net-popup");
 
     // Build state checkbox list once
     var LODES_STATES = [
@@ -1413,54 +1409,92 @@
     // Open/close LODES popup
     document.getElementById("lodes-employment-btn").addEventListener("click", function () {
       addDataDropdown.style.display = "none";
-      if (walkTilesPopup) walkTilesPopup.style.display = "none";
-      if (cdotPopup) cdotPopup.style.display = "none";
-      if (fsPopup) fsPopup.style.display = "none";
+      if (streetNetPopup) streetNetPopup.style.display = "none";
       lodesPopup.style.display = lodesPopup.style.display === "none" ? "block" : "none";
     });
     document.getElementById("lodes-popup-close").addEventListener("click", function () {
       lodesPopup.style.display = "none";
     });
 
-    // ---- FLM walk tiles source dialog (behaviour lives in js/core/walk-tiles-source.js) ----
-    var walkTilesBtn = document.getElementById("ad-walk-tiles");
-    if (walkTilesBtn && walkTilesPopup) {
-      walkTilesBtn.addEventListener("click", function () {
-        addDataDropdown.style.display = "none";
-        lodesPopup.style.display = "none";
-        if (cdotPopup) cdotPopup.style.display = "none";
-        if (fsPopup) fsPopup.style.display = "none";
-        var opening = walkTilesPopup.style.display === "none";
-        walkTilesPopup.style.display = opening ? "block" : "none";
-        if (opening && App.walkTilesSource) App.walkTilesSource.renderInfo();
+    // ---- Street Network dialog: one place for every street source ----
+    // Each source keeps its own panel (#walk-tiles-popup, #cdot-popup,
+    // #featureserver-popup) wired by its *-source.js; this only picks which
+    // panel shows and keeps the status line current. The radio chooses a
+    // panel to look at; each panel's own button switches its source on.
+    var SN_PANELS = { osm: "sn-panel-osm", tiles: "walk-tiles-popup", cdot: "cdot-popup", fs: "featureserver-popup" };
+    var SN_NAMES = { osm: "OpenStreetMap", tiles: "FLM Walk Tiles", cdot: "CDOT road layers", fs: "Local FeatureServer" };
+    // Same precedence as road-network.js: tiles, then FeatureServer, then CDOT.
+    function snActiveSource() {
+      if (App.walkTilesSource && App.walkTilesSource.isActive()) return "tiles";
+      if (App.featureServerSource && App.featureServerSource.isActive()) return "fs";
+      if (App.cdotSource && App.cdotSource.isActive()) return "cdot";
+      return "osm";
+    }
+    var SN_LOADED_NAMES = { overpass: "OpenStreetMap", "walk-tiles": "FLM Walk Tiles", cdot: "CDOT road layers", featureserver: "Local FeatureServer", file: "a file" };
+    function snRenderStatus() {
+      var el = document.getElementById("snStatus");
+      if (!el) return;
+      var line1 = "Next downloads use: " + SN_NAMES[snActiveSource()];
+      var line2;
+      if (typeof App.roadNetworkLoaded === "function" && App.roadNetworkLoaded()) {
+        var src = typeof App.roadNetworkSource === "function" ? App.roadNetworkSource() : "";
+        line2 = "Streets loaded" + (SN_LOADED_NAMES[src] ? " from " + SN_LOADED_NAMES[src] : "") + ".";
+      } else {
+        line2 = "No streets loaded yet. Analyses download them when needed.";
+      }
+      el.textContent = "";
+      var b = document.createElement("strong"); b.textContent = line1;
+      el.appendChild(b);
+      el.appendChild(document.createElement("br"));
+      el.appendChild(document.createTextNode(line2));
+    }
+    function snShowPanel(key) {
+      Object.keys(SN_PANELS).forEach(function (k) {
+        var p = document.getElementById(SN_PANELS[k]);
+        if (p) p.style.display = k === key ? "block" : "none";
+      });
+      var rb = streetNetPopup && streetNetPopup.querySelector('input[name="sn-source"][value="' + key + '"]');
+      if (rb) rb.checked = true;
+      if (key === "tiles" && App.walkTilesSource) App.walkTilesSource.renderInfo();
+      if (key === "cdot" && App.cdotSource) App.cdotSource.renderInfo();
+      if (key === "fs" && App.featureServerSource) App.featureServerSource.renderInfo();
+    }
+    function snClose() {
+      if (!streetNetPopup) return;
+      streetNetPopup.style.display = "none";
+      // Hide the panels too: the source modules redraw a panel only while it shows.
+      Object.keys(SN_PANELS).forEach(function (k) {
+        var p = document.getElementById(SN_PANELS[k]);
+        if (p) p.style.display = "none";
       });
     }
-
-    // ---- CDOT road layers dialog (behaviour lives in js/core/cdot-source.js) ----
-    var cdotBtn = document.getElementById("ad-cdot-roads");
-    if (cdotBtn && cdotPopup) {
-      cdotBtn.addEventListener("click", function () {
-        addDataDropdown.style.display = "none";
-        lodesPopup.style.display = "none";
-        if (walkTilesPopup) walkTilesPopup.style.display = "none";
-        if (fsPopup) fsPopup.style.display = "none";
-        var opening = cdotPopup.style.display === "none";
-        cdotPopup.style.display = opening ? "block" : "none";
-        if (opening && App.cdotSource) App.cdotSource.renderInfo();
+    // App.openStreetNetwork(key?) opens the dialog on a source's panel (default: the active one).
+    App.openStreetNetwork = function (key) {
+      if (!streetNetPopup) return;
+      addDataDropdown.style.display = "none";
+      lodesPopup.style.display = "none";
+      streetNetPopup.style.display = "block";
+      snShowPanel(SN_PANELS[key] ? key : snActiveSource());
+      snRenderStatus();
+    };
+    var snBtn = document.getElementById("ad-street-network");
+    if (snBtn && streetNetPopup) {
+      snBtn.addEventListener("click", function () {
+        if (streetNetPopup.style.display !== "none") snClose();
+        else App.openStreetNetwork();
       });
-    }
-
-    // ---- Local FeatureServer dialog (behaviour lives in js/core/featureserver-source.js) ----
-    var fsBtn = document.getElementById("ad-featureserver");
-    if (fsBtn && fsPopup) {
-      fsBtn.addEventListener("click", function () {
-        addDataDropdown.style.display = "none";
-        lodesPopup.style.display = "none";
-        if (walkTilesPopup) walkTilesPopup.style.display = "none";
-        if (cdotPopup) cdotPopup.style.display = "none";
-        var opening = fsPopup.style.display === "none";
-        fsPopup.style.display = opening ? "block" : "none";
-        if (opening && App.featureServerSource) App.featureServerSource.renderInfo();
+      document.getElementById("street-net-popup-close").addEventListener("click", snClose);
+      streetNetPopup.querySelectorAll('input[name="sn-source"]').forEach(function (rb) {
+        rb.addEventListener("change", function () { if (rb.checked) snShowPanel(rb.value); });
+      });
+      document.getElementById("road-net-download").addEventListener("click", async function () {
+        if (typeof App.fetchRoadNetwork === "function") await App.fetchRoadNetwork();
+        snRenderStatus();
+      });
+      ["street-source-changed", "walk-tiles-source-changed"].forEach(function (ev) {
+        document.addEventListener(ev, function () {
+          if (streetNetPopup.style.display !== "none") snRenderStatus();
+        });
       });
     }
 
@@ -1535,21 +1569,6 @@
       importFileInput.click();
     });
 
-    // GeoPackage menu item → its own hidden file input, so the picked file goes straight
-    // to the GeoPackage loader and never through the extension router
-    var gpkgFileInput = document.getElementById("ad-gpkg-file");
-    document.getElementById("ad-gpkg").addEventListener("click", function () {
-      addDataDropdown.style.display = "none";
-      gpkgFileInput.value = "";
-      gpkgFileInput.click();
-    });
-    gpkgFileInput.addEventListener("change", function (e) {
-      var file = e.target.files && e.target.files[0];
-      if (!file) return;
-      if (typeof App.gpkgOpenFile === "function") App.gpkgOpenFile(file);
-      e.target.value = "";
-    });
-
     // Municipal Boundaries toggle
     var _muniBoundariesActive = false;
     // Any caller that hides the boundaries (the Layers panel's Remove layer, too)
@@ -1580,35 +1599,6 @@
 
     var _adClrCfgs = [
       {
-        // One Add Data row for every GeoPackage import: the eye toggles them
-        // all, × removes them all; the Layers panel handles them one by one.
-        btnId: "ad-gpkg",
-        isLoaded: function () { return typeof App.gpkgLoaded === "function" && App.gpkgLoaded(); },
-        clear: function () { if (typeof App.gpkgClearAll === "function") App.gpkgClearAll(); },
-        hasEye: true,
-        isVisible: function () { return typeof App.gpkgVisible === "function" && App.gpkgVisible(); },
-        setVisible: function (v) { if (typeof App.gpkgSetVisible === "function") App.gpkgSetVisible(v); }
-      },
-      {
-        // × forgets the tile source only; streets already loaded from it stay
-        // (Area Roads × unloads those).
-        btnId: "ad-walk-tiles",
-        isLoaded: function () { return !!(App.walkTilesSource && App.walkTilesSource.hasSource()); },
-        clear: function () { if (App.walkTilesSource) App.walkTilesSource.clear(); }
-      },
-      {
-        // × switches CDOT back off (OpenStreetMap or tiles supply streets again);
-        // streets already loaded stay.
-        btnId: "ad-cdot-roads",
-        isLoaded: function () { return !!(App.cdotSource && App.cdotSource.isActive()); },
-        clear: function () { if (App.cdotSource) App.cdotSource.setActive(false); }
-      },
-      {
-        btnId: "ad-featureserver",
-        isLoaded: function () { return !!(App.featureServerSource && App.featureServerSource.isActive()); },
-        clear: function () { if (App.featureServerSource) App.featureServerSource.setActive(false); }
-      },
-      {
         btnId: "gtfs-load-btn",
         isLoaded: function () {
           return !!(App.map && typeof App.map.getLayer === "function" && App.map.getLayer("gtfs-shapes-layer"));
@@ -1635,7 +1625,7 @@
       {
         osmCat: "bus_stops",
         isLoaded: function () {
-          return typeof App.osmActiveCategory === "function" && App.osmActiveCategory() === "bus_stops";
+          return typeof App.osmIsCategoryActive === "function" && App.osmIsCategoryActive("bus_stops");
         },
         clear: function () {
           if (typeof App.osmToggleCategory === "function") App.osmToggleCategory("bus_stops");
@@ -1653,7 +1643,7 @@
       {
         osmCat: "transit_routes",
         isLoaded: function () {
-          return typeof App.osmActiveCategory === "function" && App.osmActiveCategory() === "transit_routes";
+          return typeof App.osmIsCategoryActive === "function" && App.osmIsCategoryActive("transit_routes");
         },
         clear: function () {
           if (typeof App.osmToggleCategory === "function") App.osmToggleCategory("transit_routes");
@@ -1686,7 +1676,8 @@
         }
       },
       {
-        btnId: "road-net-download",
+        // × unloads the streets; the chosen source stays (switch it in the dialog).
+        btnId: "ad-street-network",
         isLoaded: function () {
           return typeof App.roadNetworkLoaded === "function" && App.roadNetworkLoaded();
         },
@@ -1844,11 +1835,9 @@
       if (fmt === "gtfs-export") { if (typeof App.openGtfsExportDialog === "function") App.openGtfsExportDialog(); return; }
       if (typeof App.cache === "undefined") return;
       if (fmt === "json-features") App.cache.exportFeaturesOnly(exportScope);
-      else if (fmt === "json-all") App.cache.exportToFile(exportScope);
       else if (fmt === "csv") App.cache.exportCSV(exportScope);
       else if (fmt === "kml") App.cache.exportKML(exportScope);
       else if (fmt === "shp") App.cache.exportSHP(exportScope);
-      else if (fmt === "share-link") App.cache.exportShareLink();
     });
 
     // ---- Add Data dropdown ----
@@ -1857,27 +1846,21 @@
       exportDropdown.style.display = "none";
       if (analysisDropdown) analysisDropdown.style.display = "none";
       if (saveStateDropdown) saveStateDropdown.style.display = "none";
-      // The tile dialog opens at the menu's own position, so the two would overlap.
-      if (walkTilesPopup) walkTilesPopup.style.display = "none";
+      // The street dialog opens at the menu's own position, so the two would overlap.
+      if (streetNetPopup && streetNetPopup.style.display !== "none") snClose();
       var isOpen = addDataDropdown.style.display !== "none";
       addDataDropdown.style.display = isOpen ? "none" : "block";
       // Highlight active category
       if (!isOpen) {
-        var active = typeof App.osmActiveCategory === "function" ? App.osmActiveCategory() : null;
         addDataDropdown.querySelectorAll("button[data-osm]").forEach(function (btn) {
-          btn.classList.toggle("add-data-active", btn.getAttribute("data-osm") === active);
+          btn.classList.toggle("add-data-active", typeof App.osmIsCategoryActive === "function" &&
+            App.osmIsCategoryActive(btn.getAttribute("data-osm")));
         });
         updateAddDataClearIcons();
       }
     });
 
     addDataDropdown.addEventListener("click", function (e) {
-      // Road network download
-      if (e.target.id === "road-net-download") {
-        addDataDropdown.style.display = "none";
-        if (typeof App.fetchRoadNetwork === "function") App.fetchRoadNetwork();
-        return;
-      }
       // OSM layer buttons
       var btn = e.target.closest("button[data-osm]");
       if (!btn) return;
@@ -1960,6 +1943,14 @@
           if (App.cache && typeof App.cache.exportFullState === "function") {
             App.cache.exportFullState();
           }
+        });
+      }
+
+      var shareBtn = document.getElementById("save-state-share");
+      if (shareBtn) {
+        shareBtn.addEventListener("click", function () {
+          saveStateDropdown.style.display = "none";
+          if (App.cache && typeof App.cache.exportShareLink === "function") App.cache.exportShareLink();
         });
       }
 

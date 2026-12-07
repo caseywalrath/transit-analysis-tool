@@ -107,7 +107,7 @@ async function load(page, url) {
     await page.evaluate(() => App.gpkgStore.clear());
 
     // Import pts_utm and polys_utm through the real picker.
-    await page.setInputFiles("#ad-gpkg-file", FIXTURE);
+    await page.setInputFiles("#fp-import-file", FIXTURE);
     await page.waitForFunction(() => !document.getElementById("gp-dialog").hidden, null, { timeout: 20000 });
     await page.evaluate(() => {
       document.querySelectorAll("#gp-layer-list label.gp-row").forEach((row) => {

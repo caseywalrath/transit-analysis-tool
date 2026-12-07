@@ -1291,6 +1291,7 @@
 
   App.registerModule({
     id:         "corridor-scoring",
+    menuGroup: "demand",          // Analysis menu heading (app.js ANALYSIS_GROUPS)
     name:       "Corridor Scoring",
     enabled:    true,
     popupWidth: 1000,

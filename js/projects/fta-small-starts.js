@@ -985,6 +985,7 @@
 
   App.registerModule({
     id:         "fta-small-starts",
+    menuGroup: "demand",          // Analysis menu heading (app.js ANALYSIS_GROUPS)
     name:       "FTA Small Starts (Land Use)",
     enabled:    true,
     popupWidth: 1000,

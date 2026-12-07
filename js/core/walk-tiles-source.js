@@ -505,16 +505,11 @@
     var popup = document.getElementById("walk-tiles-popup");
     if (!popup) return;
 
-    var closeBtn = document.getElementById("walk-tiles-popup-close");
     var useBtn = document.getElementById("wtUseUrl");
     var urlInput = document.getElementById("wtUrl");
     var pickBtn = document.getElementById("wtPickFolder");
     var folderInput = document.getElementById("wtFolderInput");
     var clearBtn = document.getElementById("wtClear");
-
-    if (closeBtn) {
-      closeBtn.addEventListener("click", function () { popup.style.display = "none"; });
-    }
 
     async function submitUrl() {
       // The disabled check also stops Enter from starting a second read.

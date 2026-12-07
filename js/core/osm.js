@@ -1,6 +1,6 @@
 // js/core/osm.js
 // OpenStreetMap data pull via Overpass API.
-// Fetches bus stops, transit routes, or POIs within the current map viewport
+// Fetches bus stops and/or transit routes within the current map viewport
 // and renders them as non-editable reference layers.
 // Depends on: App.map (map.js), App.setStatus (utils.js).
 
@@ -56,10 +56,13 @@
 
   // ---- Private state ----
 
-  var _activeCategory = null;
+  // Bus stops and transit routes are independent: each owns one map layer
+  // (stops → points, routes → lines), so both can be on at once.
+  var CATEGORY_LAYER = { bus_stops: "points", transit_routes: "lines" };
+  var _active = {};        // category → true while switched on
   var _moveHandler = null;
   var _debounceTimer = null;
-  var _loading = false;
+  var _loading = {};       // category → true while its fetch runs
   var _hoverPopup = null;  // maplibregl.Popup for hover tooltip
   var _clickPopup = null;  // maplibregl.Popup for click detail
 
@@ -125,7 +128,7 @@
   // ---- Fetch from Overpass ----
 
   async function fetchOverpassData(category) {
-    if (_loading) return;
+    if (_loading[category]) return;
     if (!QUERIES[category]) return;
 
     var zoom = App.map.getZoom();
@@ -134,7 +137,7 @@
       return;
     }
 
-    _loading = true;
+    _loading[category] = true;
     var label = LABELS[category] || category;
     App.setStatus("Fetching " + label + "\u2026");
 
@@ -156,11 +159,8 @@
 
       if (total === 0) {
         App.setStatus("No " + label + " found in this area");
-        renderLayers(
-          { type: "FeatureCollection", features: [] },
-          { type: "FeatureCollection", features: [] }
-        );
-        _loading = false;
+        if (_active[category]) renderCategory(category, emptyFC());
+        _loading[category] = false;
         return;
       }
 
@@ -170,7 +170,9 @@
       }
 
       var geojson = overpassToGeoJSON(data);
-      renderLayers(geojson.points, geojson.lines);
+      // Switched off while the request ran: draw nothing.
+      if (!_active[category]) { _loading[category] = false; return; }
+      renderCategory(category, CATEGORY_LAYER[category] === "lines" ? geojson.lines : geojson.points);
 
       var nPts = geojson.points.features.length;
       var nLns = geojson.lines.features.length;
@@ -184,7 +186,7 @@
       App.setStatus("OSM fetch failed: " + (e.message || e));
     }
 
-    _loading = false;
+    _loading[category] = false;
   }
 
   // ---- Popup helpers ----
@@ -340,32 +342,32 @@
 
   function emptyFC() { return { type: "FeatureCollection", features: [] }; }
 
-  function renderLayers(pointFC, lineFC) {
+  function renderCategory(category, fc) {
     var map = App.map;
-
-    // Points (circle layer)
-    if (!map.getSource(PT_SOURCE)) {
-      map.addSource(PT_SOURCE, { type: "geojson", data: pointFC });
-      map.addLayer({
-        id: PT_LAYER,
-        type: "circle",
-        source: PT_SOURCE,
-        paint: {
-          "circle-radius": 5,
-          "circle-color": "#e74c3c",
-          "circle-stroke-width": 1.5,
-          "circle-stroke-color": "#fff",
-          "circle-opacity": 0.85
-        }
-      });
-      wireLayerEvents(PT_LAYER, HOVER_KEYS_POINT);
-    } else {
-      map.getSource(PT_SOURCE).setData(pointFC);
+    if (CATEGORY_LAYER[category] === "points") {
+      if (!map.getSource(PT_SOURCE)) {
+        map.addSource(PT_SOURCE, { type: "geojson", data: fc });
+        map.addLayer({
+          id: PT_LAYER,
+          type: "circle",
+          source: PT_SOURCE,
+          paint: {
+            "circle-radius": 5,
+            "circle-color": "#e74c3c",
+            "circle-stroke-width": 1.5,
+            "circle-stroke-color": "#fff",
+            "circle-opacity": 0.85
+          }
+        });
+        wireLayerEvents(PT_LAYER, HOVER_KEYS_POINT);
+      } else {
+        map.getSource(PT_SOURCE).setData(fc);
+      }
+      return;
     }
-
-    // Lines
     if (!map.getSource(LN_SOURCE)) {
-      map.addSource(LN_SOURCE, { type: "geojson", data: lineFC });
+      map.addSource(LN_SOURCE, { type: "geojson", data: fc });
+      // Below the stops, so stops on a route stay clickable.
       map.addLayer({
         id: LN_LAYER,
         type: "line",
@@ -375,75 +377,72 @@
           "line-width": 2.5,
           "line-opacity": 0.7
         }
-      });
+      }, map.getLayer(PT_LAYER) ? PT_LAYER : undefined);
       wireLayerEvents(LN_LAYER, HOVER_KEYS_LINE);
     } else {
-      map.getSource(LN_SOURCE).setData(lineFC);
+      map.getSource(LN_SOURCE).setData(fc);
     }
+  }
+
+  function removeCategoryLayer(category) {
+    var map = App.map;
+    var layer = CATEGORY_LAYER[category] === "lines" ? LN_LAYER : PT_LAYER;
+    var source = CATEGORY_LAYER[category] === "lines" ? LN_SOURCE : PT_SOURCE;
+    if (map.getLayer(layer)) map.removeLayer(layer);
+    if (map.getSource(source)) map.removeSource(source);
+  }
+
+  function anyActive() {
+    return Object.keys(_active).some(function (k) { return _active[k]; });
+  }
+
+  // Map moves refresh every active category; stopped once none is on.
+  function syncMoveHandler() {
+    var map = App.map;
+    if (anyActive()) {
+      if (_moveHandler) return;
+      _moveHandler = function () {
+        if (_debounceTimer) clearTimeout(_debounceTimer);
+        _debounceTimer = setTimeout(function () {
+          Object.keys(_active).forEach(function (k) { if (_active[k]) fetchOverpassData(k); });
+        }, DEBOUNCE_MS);
+      };
+      map.on("moveend", _moveHandler);
+      return;
+    }
+    if (_moveHandler) { map.off("moveend", _moveHandler); _moveHandler = null; }
+    if (_debounceTimer) { clearTimeout(_debounceTimer); _debounceTimer = null; }
   }
 
   // ---- Clear / toggle ----
 
   function clearLayers() {
-    var map = App.map;
     removePopups();
-    if (map.getLayer(PT_LAYER))  map.removeLayer(PT_LAYER);
-    if (map.getSource(PT_SOURCE)) map.removeSource(PT_SOURCE);
-    if (map.getLayer(LN_LAYER))  map.removeLayer(LN_LAYER);
-    if (map.getSource(LN_SOURCE)) map.removeSource(LN_SOURCE);
-
-    if (_moveHandler) {
-      map.off("moveend", _moveHandler);
-      _moveHandler = null;
-    }
-    if (_debounceTimer) {
-      clearTimeout(_debounceTimer);
-      _debounceTimer = null;
-    }
-
-    _activeCategory = null;
+    Object.keys(CATEGORY_LAYER).forEach(removeCategoryLayer);
+    _active = {};
+    syncMoveHandler();
     App.setStatus("OSM layer cleared");
   }
 
   function toggleCategory(category) {
-    // Same category → clear (toggle off)
-    if (_activeCategory === category) {
-      clearLayers();
+    if (!CATEGORY_LAYER[category]) return;
+    if (_active[category]) {
+      _active[category] = false;
+      removePopups();
+      removeCategoryLayer(category);
+      syncMoveHandler();
+      App.setStatus("OSM " + LABELS[category] + " cleared");
       return;
     }
-
-    // Different category or first load → clean up old layers first
-    if (_activeCategory) {
-      var map = App.map;
-      if (map.getLayer(PT_LAYER))  map.removeLayer(PT_LAYER);
-      if (map.getSource(PT_SOURCE)) map.removeSource(PT_SOURCE);
-      if (map.getLayer(LN_LAYER))  map.removeLayer(LN_LAYER);
-      if (map.getSource(LN_SOURCE)) map.removeSource(LN_SOURCE);
-    }
-
-    _activeCategory = category;
-
-    // Fetch immediately
+    _active[category] = true;
     fetchOverpassData(category);
-
-    // Set up debounced moveend refresh
-    if (_moveHandler) {
-      App.map.off("moveend", _moveHandler);
-    }
-    _moveHandler = function () {
-      if (!_activeCategory) return;
-      if (_debounceTimer) clearTimeout(_debounceTimer);
-      _debounceTimer = setTimeout(function () {
-        fetchOverpassData(_activeCategory);
-      }, DEBOUNCE_MS);
-    };
-    App.map.on("moveend", _moveHandler);
+    syncMoveHandler();
   }
 
   // ---- Expose on App namespace ----
 
   App.osmToggleCategory = toggleCategory;
   App.osmClearLayers = clearLayers;
-  App.osmActiveCategory = function () { return _activeCategory; };
+  App.osmIsCategoryActive = function (category) { return !!_active[category]; };
 
 })();

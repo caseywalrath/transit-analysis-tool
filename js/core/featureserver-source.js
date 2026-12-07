@@ -529,8 +529,6 @@
     var popup = document.getElementById("featureserver-popup");
     if (!popup) return;
 
-    var closeBtn = document.getElementById("featureserver-popup-close");
-    if (closeBtn) closeBtn.addEventListener("click", function () { popup.style.display = "none"; });
 
     var input = document.getElementById("fsUrl");
     var msg = document.getElementById("fsUrlMsg");
