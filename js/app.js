@@ -1652,7 +1652,7 @@
       {
         osmCat: "bus_stops",
         isLoaded: function () {
-          return typeof App.osmActiveCategory === "function" && App.osmActiveCategory() === "bus_stops";
+          return typeof App.osmIsCategoryActive === "function" && App.osmIsCategoryActive("bus_stops");
         },
         clear: function () {
           if (typeof App.osmToggleCategory === "function") App.osmToggleCategory("bus_stops");
@@ -1670,7 +1670,7 @@
       {
         osmCat: "transit_routes",
         isLoaded: function () {
-          return typeof App.osmActiveCategory === "function" && App.osmActiveCategory() === "transit_routes";
+          return typeof App.osmIsCategoryActive === "function" && App.osmIsCategoryActive("transit_routes");
         },
         clear: function () {
           if (typeof App.osmToggleCategory === "function") App.osmToggleCategory("transit_routes");
@@ -1881,9 +1881,9 @@
       addDataDropdown.style.display = isOpen ? "none" : "block";
       // Highlight active category
       if (!isOpen) {
-        var active = typeof App.osmActiveCategory === "function" ? App.osmActiveCategory() : null;
         addDataDropdown.querySelectorAll("button[data-osm]").forEach(function (btn) {
-          btn.classList.toggle("add-data-active", btn.getAttribute("data-osm") === active);
+          btn.classList.toggle("add-data-active", typeof App.osmIsCategoryActive === "function" &&
+            App.osmIsCategoryActive(btn.getAttribute("data-osm")));
         });
         updateAddDataClearIcons();
       }
