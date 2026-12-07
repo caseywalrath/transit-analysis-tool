@@ -1454,6 +1454,7 @@
 
   App.registerModule({
     id:         "transit-propensity",
+    menuGroup: "demand",          // Analysis menu heading (app.js ANALYSIS_GROUPS)
     name:       "Transit Propensity Index",
     enabled:    true,
     popupWidth: 1000,

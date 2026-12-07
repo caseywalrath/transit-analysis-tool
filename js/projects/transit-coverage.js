@@ -1846,6 +1846,7 @@
 
   App.registerModule({
     id:         "transit-coverage",
+    menuGroup: "access",          // Analysis menu heading (app.js ANALYSIS_GROUPS)
     name:       "Transit Coverage",
     enabled:    true,
     popupWidth: 1000,

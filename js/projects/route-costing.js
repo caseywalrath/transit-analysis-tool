@@ -1718,6 +1718,7 @@
 
   App.registerModule({
     id:         "route-costing",
+    menuGroup: "service",          // Analysis menu heading (app.js ANALYSIS_GROUPS)
     name:       "Route Costing",
     enabled:    true,
     popupWidth: 1240,

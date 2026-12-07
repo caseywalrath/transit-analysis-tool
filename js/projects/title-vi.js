@@ -2204,6 +2204,7 @@
 
   App.registerModule({
     id: "title-vi",
+    menuGroup: "service",          // Analysis menu heading (app.js ANALYSIS_GROUPS)
     name: "Title VI Service Equity",
     enabled: true,
     popupWidth: 1000,

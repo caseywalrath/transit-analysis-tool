@@ -318,7 +318,7 @@ async function captureTheme(browser, theme, port) {
     record(theme + "_shell", "fail", e.message);
   }
 
-  // ---- Phase 7 grouped Analysis menu ----
+  // ---- Grouped Analysis menu ----
   try {
     await page.locator("#analysis-btn").click();
     const analysisMenuCheck = await page.locator("#analysis-dropdown").evaluate((dropdown) => {
@@ -334,16 +334,15 @@ async function captureTheme(browser, theme, port) {
       });
       return groups;
     });
-    if (analysisMenuCheck.length !== 2 || analysisMenuCheck[0].label !== "General" ||
-        analysisMenuCheck[1].label !== "Transit Planning") {
-      throw new Error("Analysis menu groups are not General and Transit Planning");
-    }
-    if (analysisMenuCheck[0].buttons.join("|") !== "Feature Area Analysis|Walkshed Analysis") {
-      throw new Error("General Analysis menu order is incorrect");
-    }
-    const transitSorted = analysisMenuCheck[1].buttons.slice().sort((a, b) => a.localeCompare(b));
-    if (transitSorted.join("|") !== analysisMenuCheck[1].buttons.join("|")) {
-      throw new Error("Transit Planning menu is not alphabetized");
+    const expected = [
+      ["General", "Feature Area Analysis"],
+      ["Access", "Transit Coverage|Transit Travelshed|Walkshed Analysis"],
+      ["Demand & Land Use", "Corridor Scoring|FTA Small Starts (Land Use)|Ridership Forecasting|Transit Propensity Index"],
+      ["Service & Cost", "GTFS Feed Attributes|GTFS Service Analysis|Route Costing|Title VI Service Equity"]
+    ];
+    const got = analysisMenuCheck.map((g) => [g.label, g.buttons.join("|")]);
+    if (JSON.stringify(got) !== JSON.stringify(expected)) {
+      throw new Error("Analysis menu groups differ: " + JSON.stringify(got));
     }
     await shootLocator(
       page,
@@ -556,8 +555,8 @@ async function captureTheme(browser, theme, port) {
   // Fed through the hidden Add Data input with the committed fixture; Escape
   // closes it again so the later captures see the page as before.
   try {
-    await page.evaluate(() => { document.getElementById("ad-gpkg-file").value = ""; });
-    await page.setInputFiles("#ad-gpkg-file", join(HERE, "..", "fixtures", "sample.gpkg"));
+    await page.evaluate(() => { document.getElementById("fp-import-file").value = ""; });
+    await page.setInputFiles("#fp-import-file", join(HERE, "..", "fixtures", "sample.gpkg"));
     await shootLocator(page, "#gp-dialog", join(OUT_DIR, theme + "_gpkg-dialog.png"), theme + "_gpkg-dialog");
   } catch (e) {
     record(theme + "_gpkg-dialog", "fail", e.message);

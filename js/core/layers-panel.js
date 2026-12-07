@@ -65,7 +65,8 @@
     { id: "sidewalk-coverage-line", label: "Sidewalk coverage",  layers: [{ id: "sidewalk-coverage-line", op: "line-opacity" }],
       clear: callIf("removeSidewalkCoverageLayer") },
     { id: "gtfs-shapes-layer",    label: "GTFS routes",          layers: [{ id: "gtfs-shapes-layer", op: "line-opacity" }],
-      clear: callIf("clearGTFS"), styleKey: "gtfs-shapes" },
+      clear: callIf("clearGTFS"), styleKey: "gtfs-shapes",
+      menuItems: function () { return [gtfsFeedMenuItem()]; } },
     { id: "gtfs-stops-layer",     label: "GTFS stops",           layers: [{ id: "gtfs-stops-layer", op: "circle-opacity" },
       { id: "gtfs-stops-selected", op: "circle-opacity" }],
       clear: callIf("clearGTFS"), styleKey: "gtfs-stops",
@@ -78,7 +79,7 @@
         return { text: c.total + (missing > 0 ? "*" : "") + " sel.",
                  title: c.total + " selected" + (missing > 0 ? " · " + missing + " not in this feed" : "") };
       },
-      menuItems: function () { return gtfsStopMenuItems(); } },
+      menuItems: function () { return [gtfsFeedMenuItem()].concat(gtfsStopMenuItems()); } },
     { id: "osm-points-layer",     label: "OSM points",           layers: [{ id: "osm-points-layer", op: "circle-opacity" }],
       clear: function () { if (typeof App.osmToggleCategory === "function") App.osmToggleCategory("bus_stops"); } },
     { id: "osm-lines-layer",      label: "OSM lines",            layers: [{ id: "osm-lines-layer", op: "line-opacity" }],
@@ -872,6 +873,14 @@
     }
     _stopListInput.click();
   }
+  // The feed viewer is a module, but it describes the loaded feed, so its
+  // layer rows open it directly as well as the Analysis menu.
+  function gtfsFeedMenuItem() {
+    return { label: "Feed attributes…", action: function () {
+      if (typeof App.openModulePopup === "function") App.openModulePopup("gtfs");
+    } };
+  }
+
   function gtfsStopMenuItems() {
     if (!App.gtfsStops) return [];
     var items = [

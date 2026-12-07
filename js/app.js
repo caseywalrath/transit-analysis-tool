@@ -293,11 +293,16 @@
 
   // ---- Analysis toolbar menu HTML ----
 
-  function buildAnalysisButtonsHTML() {
-    var html = '<div class="analysis-module-list">';
-    var generalIds = ["buffer-summary", "walkshed"];
-    var rendered = {};
+  // Menu headings in display order. A module picks one with `menuGroup`;
+  // modules without one (or with an unknown key) land under "Other" at the end.
+  var ANALYSIS_GROUPS = [
+    { key: "general", label: "General" },
+    { key: "access",  label: "Access" },
+    { key: "demand",  label: "Demand & Land Use" },
+    { key: "service", label: "Service & Cost" }
+  ];
 
+  function buildAnalysisButtonsHTML() {
     function renderEntry(entry) {
       var isEnabled = entry.enabled !== false;
       var disabledAttr = isEnabled ? '' : ' disabled';
@@ -308,32 +313,24 @@
               '</button>';
     }
 
-    var generalHtml = "";
-    generalIds.forEach(function (id) {
-      var entry = _modules.get(id);
-      if (!entry || entry.system === true) return;
-      rendered[id] = true;
-      generalHtml += renderEntry(entry);
-    });
-    if (generalHtml) {
-      html += '<div class="add-data-heading">General</div>' + generalHtml;
-    }
-
-    // All other non-system analyses belong to Transit Planning. Sorting by the
-    // visible module name keeps the menu stable as modules are registered in
-    // script-load order and automatically includes future modules.
-    var transitEntries = [];
+    var known = {};
+    ANALYSIS_GROUPS.forEach(function (g) { known[g.key] = []; });
+    var other = [];
     for (var entry of _modules.values()) {
-      if (entry.system === true || rendered[entry.id]) continue;
-      transitEntries.push(entry);
+      if (entry.system === true) continue;
+      (known[entry.menuGroup] || other).push(entry);
     }
-    transitEntries.sort(function (a, b) {
-      return String(a.name || a.id).localeCompare(String(b.name || b.id));
+    // Sorting by visible name keeps each group stable whatever the script order.
+    function byName(a, b) { return String(a.name || a.id).localeCompare(String(b.name || b.id)); }
+
+    var html = '<div class="analysis-module-list">';
+    ANALYSIS_GROUPS.concat([{ key: "", label: "Other" }]).forEach(function (g) {
+      var list = g.key ? known[g.key] : other;
+      if (!list.length) return;
+      list.sort(byName);
+      html += '<div class="add-data-heading">' + g.label + '</div>';
+      list.forEach(function (e) { html += renderEntry(e); });
     });
-    if (transitEntries.length) {
-      html += '<div class="add-data-heading">Transit Planning</div>';
-      transitEntries.forEach(function (entry) { html += renderEntry(entry); });
-    }
     html += '</div>';
     return html;
   }
@@ -1571,21 +1568,6 @@
       importFileInput.click();
     });
 
-    // GeoPackage menu item → its own hidden file input, so the picked file goes straight
-    // to the GeoPackage loader and never through the extension router
-    var gpkgFileInput = document.getElementById("ad-gpkg-file");
-    document.getElementById("ad-gpkg").addEventListener("click", function () {
-      addDataDropdown.style.display = "none";
-      gpkgFileInput.value = "";
-      gpkgFileInput.click();
-    });
-    gpkgFileInput.addEventListener("change", function (e) {
-      var file = e.target.files && e.target.files[0];
-      if (!file) return;
-      if (typeof App.gpkgOpenFile === "function") App.gpkgOpenFile(file);
-      e.target.value = "";
-    });
-
     // Municipal Boundaries toggle
     var _muniBoundariesActive = false;
     // Any caller that hides the boundaries (the Layers panel's Remove layer, too)
@@ -1615,16 +1597,6 @@
     var _EYESVG_CLOSED = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1 6s2.5-4 5-4 5 4 5 4-2.5 4-5 4-5-4-5-4z"/><circle cx="6" cy="6" r="1.5"/><line x1="2" y1="10" x2="10" y2="2"/></svg>';
 
     var _adClrCfgs = [
-      {
-        // One Add Data row for every GeoPackage import: the eye toggles them
-        // all, × removes them all; the Layers panel handles them one by one.
-        btnId: "ad-gpkg",
-        isLoaded: function () { return typeof App.gpkgLoaded === "function" && App.gpkgLoaded(); },
-        clear: function () { if (typeof App.gpkgClearAll === "function") App.gpkgClearAll(); },
-        hasEye: true,
-        isVisible: function () { return typeof App.gpkgVisible === "function" && App.gpkgVisible(); },
-        setVisible: function (v) { if (typeof App.gpkgSetVisible === "function") App.gpkgSetVisible(v); }
-      },
       {
         btnId: "gtfs-load-btn",
         isLoaded: function () {
@@ -1862,11 +1834,9 @@
       if (fmt === "gtfs-export") { if (typeof App.openGtfsExportDialog === "function") App.openGtfsExportDialog(); return; }
       if (typeof App.cache === "undefined") return;
       if (fmt === "json-features") App.cache.exportFeaturesOnly(exportScope);
-      else if (fmt === "json-all") App.cache.exportToFile(exportScope);
       else if (fmt === "csv") App.cache.exportCSV(exportScope);
       else if (fmt === "kml") App.cache.exportKML(exportScope);
       else if (fmt === "shp") App.cache.exportSHP(exportScope);
-      else if (fmt === "share-link") App.cache.exportShareLink();
     });
 
     // ---- Add Data dropdown ----
@@ -1972,6 +1942,14 @@
           if (App.cache && typeof App.cache.exportFullState === "function") {
             App.cache.exportFullState();
           }
+        });
+      }
+
+      var shareBtn = document.getElementById("save-state-share");
+      if (shareBtn) {
+        shareBtn.addEventListener("click", function () {
+          saveStateDropdown.style.display = "none";
+          if (App.cache && typeof App.cache.exportShareLink === "function") App.cache.exportShareLink();
         });
       }
 
