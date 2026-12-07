@@ -2,7 +2,7 @@
 
 ## Dormant legacy sidebar
 
-`#sidebar-wrap` ships `display:none`; nothing calls `App.sidebar.render()`. It is retained code, not navigation. Data actions live in the toolbar Add Data menu; analyses in the toolbar Analysis menu (General / Transit Planning). Selecting an analysis opens a non-modal floating panel over the live map; active choropleths show a floating legend at bottom-left.
+`#sidebar-wrap` ships `display:none`; nothing calls `App.sidebar.render()`. It is retained code, not navigation. Data actions live in the toolbar Add Data menu; analyses in the toolbar Analysis menu (General / Access / Demand & Land Use / Service & Cost, set by each module's `menuGroup`). Selecting an analysis opens a non-modal floating panel over the live map; active choropleths show a floating legend at bottom-left.
 
 ## Feature panel (right)
 

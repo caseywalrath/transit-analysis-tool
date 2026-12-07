@@ -209,6 +209,7 @@ App.registerModule({
   id: "my-analysis",
   name: "Human-readable Name",
   enabled: true,                                  // false = button shown grayed out
+  menuGroup: "access",                            // Analysis menu heading: general | access | demand | service
   popupWidth: 720,                                // dialog width in px
   panelWidths: { setup: 520, results: 760 },      // optional adaptive widths; popupWidth is fallback
   popupHTML: "projects/my-analysis-popup.html",   // popup body HTML fragment path
@@ -243,7 +244,7 @@ Adaptive panel widths and the `core` object passed to these hooks: `docs/referen
 1. Create `js/projects/my-analysis.js` with an `App.registerModule({...})` call
 2. Create `projects/my-analysis-popup.html` with the popup body markup
 3. Add `<script src="js/projects/my-analysis.js"></script>` to `index.html` (after `app.js`)
-4. The module button automatically appears in the toolbar Analysis menu. Feature Area Analysis and Walkshed Analysis are in **General**; every other non-system module is alphabetized in **Transit Planning** by `buildAnalysisButtonsHTML()`.
+4. The module button automatically appears in the toolbar Analysis menu. Its heading comes from the module's `menuGroup` (`"general"`, `"access"`, `"demand"` or `"service"`, shown in that order as General / Access / Demand & Land Use / Service & Cost; see `ANALYSIS_GROUPS` in `js/app.js`); entries are alphabetized within a group and a module with no `menuGroup` lands under **Other**.
 
 Multiple modules can be active simultaneously. No core code needs to change.
 

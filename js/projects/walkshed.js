@@ -1621,6 +1621,7 @@
 
   App.registerModule({
     id:         "walkshed",
+    menuGroup: "access",          // Analysis menu heading (app.js ANALYSIS_GROUPS)
     name:       "Walkshed Analysis",
     enabled:    true,
     popupWidth: 460,

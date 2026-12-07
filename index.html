@@ -68,6 +68,7 @@
             <div id="save-state-dropdown" class="save-state-dropdown" style="display:none;">
               <button id="save-state-save">Save State</button>
               <button id="save-state-load">Load State</button>
+              <button id="save-state-share">Share Link</button>
               <div id="save-state-recents" class="save-state-recents" style="display:none;"></div>
             </div>
           </div>
@@ -81,8 +82,7 @@
             </button>
             <div id="add-data-dropdown" class="add-data-dropdown" style="display:none;">
               <div class="add-data-heading">FROM A FILE</div>
-              <button id="import-file-btn">Spatial Data…</button>
-              <button id="ad-gpkg">GeoPackage (.gpkg)…</button>
+              <button id="import-file-btn" title="GeoJSON, JSON, CSV, KML/KMZ, Shapefile (.zip) or GeoPackage (.gpkg)">Spatial Data…</button>
               <button id="gtfs-load-btn">GTFS Feed…</button>
               <div class="add-data-divider"></div>
               <div class="add-data-heading">ONLINE</div>
@@ -202,7 +202,6 @@
             <input id="lodesFile" type="file" accept=".gz,.csv.gz" style="display:none" />
             <input id="fp-import-file" type="file" accept=".json,.csv,.kml,.kmz,.shp,.zip,.geojson,.gpkg" style="display:none" />
             <input id="gtfs-file-input" type="file" accept=".zip" style="display:none" />
-            <input id="ad-gpkg-file" type="file" accept=".gpkg" style="display:none" />
             <input id="wtFolderInput" type="file" webkitdirectory style="display:none" />
           </div>
           <div class="export-wrapper">
@@ -213,21 +212,21 @@
               </svg>
             </button>
             <div id="export-dropdown" class="export-dropdown" style="display:none;">
+              <div class="add-data-heading">FEATURES</div>
               <div class="export-scope-row" id="export-scope-row">
                 <label><input type="radio" name="export-scope" value="all" checked> All</label>
                 <label><input type="radio" name="export-scope" value="visible"> Visible only</label>
                 <label><input type="radio" name="export-scope" value="selected"> Selected</label>
               </div>
-              <div class="export-dropdown-divider"></div>
-              <button data-format="json-features">JSON (Features only)</button>
-              <button data-format="json-all">JSON (All data)</button>
+              <button data-format="json-features">JSON</button>
               <button data-format="csv">CSV</button>
               <button data-format="kml">KML</button>
               <button data-format="shp">Shapefile (SHP)</button>
-              <button data-format="share-link">Share Link</button>
-              <button data-format="road-network" style="display:none;" id="export-road-net">Local Map Data</button>
+              <div class="export-dropdown-divider"></div>
+              <div class="add-data-heading">TRANSIT &amp; NETWORK</div>
+              <button data-format="gtfs-export">Drawn Services as GTFS (ZIP)…</button>
               <button data-format="gtfs-stops" style="display:none;" id="export-gtfs-stops">Selected GTFS stops (CSV)</button>
-              <button data-format="gtfs-export">Drawn Services as GTFS (ZIP)</button>
+              <button data-format="road-network" style="display:none;" id="export-road-net">Downloaded Streets (JSON)</button>
             </div>
           </div>
           <div class="analysis-wrapper">

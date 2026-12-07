@@ -1855,6 +1855,7 @@
 
   App.registerModule({
     id: MODULE_ID,
+    menuGroup: "service",          // Analysis menu heading (app.js ANALYSIS_GROUPS)
     name: "GTFS Service Analysis",
     enabled: true,
     popupWidth: 900,
