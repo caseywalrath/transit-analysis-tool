@@ -158,7 +158,7 @@ async function setInput(page, id, value) {
 
     // ---- 1. Configure the source by URL through the Add Data dialog ----
     await page.click("#add-data-btn");
-    await page.click("#ad-walk-tiles");
+    await page.evaluate(() => App.openStreetNetwork("tiles"));
     check("dialog opens from the Add Data menu",
       await page.evaluate(() => document.getElementById("walk-tiles-popup").style.display !== "none"));
     await page.fill("#wtUrl", fixtureUrl + "/");
@@ -195,7 +195,7 @@ async function setInput(page, id, value) {
       wrongFolder.error === 'This folder is not a walk-tiles release: manifest.json not found in "step3". It contains: denver.geojson, export-manifest.json.',
       JSON.stringify(wrongFolder));
 
-    await page.click("#walk-tiles-popup-close");
+    await page.click("#street-net-popup-close");
     check("dialog closes",
       await page.evaluate(() => document.getElementById("walk-tiles-popup").style.display === "none"));
 
@@ -412,7 +412,7 @@ async function setInput(page, id, value) {
     check("an unreadable remembered address is reported at startup",
       reported && unreadable.includes(badUrl) && !(await page.evaluate(() => App.walkTilesSource.isActive())), unreadable.slice(0, 160));
     await page.click("#add-data-btn");
-    await page.click("#ad-walk-tiles");
+    await page.evaluate(() => App.openStreetNetwork("tiles"));
     check("the dialog offers the remembered address back for a retry",
       await page.evaluate(() => document.getElementById("wtUrl").value) === badUrl);
 

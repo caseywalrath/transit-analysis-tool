@@ -1362,9 +1362,7 @@
     // ---- LODES handlers (Add Data dropdown → LODES popup) ----
     var lodesFileInput = document.getElementById("lodesFile");
     var lodesPopup = document.getElementById("lodes-popup");
-    var walkTilesPopup = document.getElementById("walk-tiles-popup");
-    var cdotPopup = document.getElementById("cdot-popup");
-    var fsPopup = document.getElementById("featureserver-popup");
+    var streetNetPopup = document.getElementById("street-net-popup");
 
     // Build state checkbox list once
     var LODES_STATES = [
@@ -1413,54 +1411,92 @@
     // Open/close LODES popup
     document.getElementById("lodes-employment-btn").addEventListener("click", function () {
       addDataDropdown.style.display = "none";
-      if (walkTilesPopup) walkTilesPopup.style.display = "none";
-      if (cdotPopup) cdotPopup.style.display = "none";
-      if (fsPopup) fsPopup.style.display = "none";
+      if (streetNetPopup) streetNetPopup.style.display = "none";
       lodesPopup.style.display = lodesPopup.style.display === "none" ? "block" : "none";
     });
     document.getElementById("lodes-popup-close").addEventListener("click", function () {
       lodesPopup.style.display = "none";
     });
 
-    // ---- FLM walk tiles source dialog (behaviour lives in js/core/walk-tiles-source.js) ----
-    var walkTilesBtn = document.getElementById("ad-walk-tiles");
-    if (walkTilesBtn && walkTilesPopup) {
-      walkTilesBtn.addEventListener("click", function () {
-        addDataDropdown.style.display = "none";
-        lodesPopup.style.display = "none";
-        if (cdotPopup) cdotPopup.style.display = "none";
-        if (fsPopup) fsPopup.style.display = "none";
-        var opening = walkTilesPopup.style.display === "none";
-        walkTilesPopup.style.display = opening ? "block" : "none";
-        if (opening && App.walkTilesSource) App.walkTilesSource.renderInfo();
+    // ---- Street Network dialog: one place for every street source ----
+    // Each source keeps its own panel (#walk-tiles-popup, #cdot-popup,
+    // #featureserver-popup) wired by its *-source.js; this only picks which
+    // panel shows and keeps the status line current. The radio chooses a
+    // panel to look at; each panel's own button switches its source on.
+    var SN_PANELS = { osm: "sn-panel-osm", tiles: "walk-tiles-popup", cdot: "cdot-popup", fs: "featureserver-popup" };
+    var SN_NAMES = { osm: "OpenStreetMap", tiles: "FLM Walk Tiles", cdot: "CDOT road layers", fs: "Local FeatureServer" };
+    // Same precedence as road-network.js: tiles, then FeatureServer, then CDOT.
+    function snActiveSource() {
+      if (App.walkTilesSource && App.walkTilesSource.isActive()) return "tiles";
+      if (App.featureServerSource && App.featureServerSource.isActive()) return "fs";
+      if (App.cdotSource && App.cdotSource.isActive()) return "cdot";
+      return "osm";
+    }
+    var SN_LOADED_NAMES = { overpass: "OpenStreetMap", "walk-tiles": "FLM Walk Tiles", cdot: "CDOT road layers", featureserver: "Local FeatureServer", file: "a file" };
+    function snRenderStatus() {
+      var el = document.getElementById("snStatus");
+      if (!el) return;
+      var line1 = "Next downloads use: " + SN_NAMES[snActiveSource()];
+      var line2;
+      if (typeof App.roadNetworkLoaded === "function" && App.roadNetworkLoaded()) {
+        var src = typeof App.roadNetworkSource === "function" ? App.roadNetworkSource() : "";
+        line2 = "Streets loaded" + (SN_LOADED_NAMES[src] ? " from " + SN_LOADED_NAMES[src] : "") + ".";
+      } else {
+        line2 = "No streets loaded yet. Analyses download them when needed.";
+      }
+      el.textContent = "";
+      var b = document.createElement("strong"); b.textContent = line1;
+      el.appendChild(b);
+      el.appendChild(document.createElement("br"));
+      el.appendChild(document.createTextNode(line2));
+    }
+    function snShowPanel(key) {
+      Object.keys(SN_PANELS).forEach(function (k) {
+        var p = document.getElementById(SN_PANELS[k]);
+        if (p) p.style.display = k === key ? "block" : "none";
+      });
+      var rb = streetNetPopup && streetNetPopup.querySelector('input[name="sn-source"][value="' + key + '"]');
+      if (rb) rb.checked = true;
+      if (key === "tiles" && App.walkTilesSource) App.walkTilesSource.renderInfo();
+      if (key === "cdot" && App.cdotSource) App.cdotSource.renderInfo();
+      if (key === "fs" && App.featureServerSource) App.featureServerSource.renderInfo();
+    }
+    function snClose() {
+      if (!streetNetPopup) return;
+      streetNetPopup.style.display = "none";
+      // Hide the panels too: the source modules redraw a panel only while it shows.
+      Object.keys(SN_PANELS).forEach(function (k) {
+        var p = document.getElementById(SN_PANELS[k]);
+        if (p) p.style.display = "none";
       });
     }
-
-    // ---- CDOT road layers dialog (behaviour lives in js/core/cdot-source.js) ----
-    var cdotBtn = document.getElementById("ad-cdot-roads");
-    if (cdotBtn && cdotPopup) {
-      cdotBtn.addEventListener("click", function () {
-        addDataDropdown.style.display = "none";
-        lodesPopup.style.display = "none";
-        if (walkTilesPopup) walkTilesPopup.style.display = "none";
-        if (fsPopup) fsPopup.style.display = "none";
-        var opening = cdotPopup.style.display === "none";
-        cdotPopup.style.display = opening ? "block" : "none";
-        if (opening && App.cdotSource) App.cdotSource.renderInfo();
+    // App.openStreetNetwork(key?) opens the dialog on a source's panel (default: the active one).
+    App.openStreetNetwork = function (key) {
+      if (!streetNetPopup) return;
+      addDataDropdown.style.display = "none";
+      lodesPopup.style.display = "none";
+      streetNetPopup.style.display = "block";
+      snShowPanel(SN_PANELS[key] ? key : snActiveSource());
+      snRenderStatus();
+    };
+    var snBtn = document.getElementById("ad-street-network");
+    if (snBtn && streetNetPopup) {
+      snBtn.addEventListener("click", function () {
+        if (streetNetPopup.style.display !== "none") snClose();
+        else App.openStreetNetwork();
       });
-    }
-
-    // ---- Local FeatureServer dialog (behaviour lives in js/core/featureserver-source.js) ----
-    var fsBtn = document.getElementById("ad-featureserver");
-    if (fsBtn && fsPopup) {
-      fsBtn.addEventListener("click", function () {
-        addDataDropdown.style.display = "none";
-        lodesPopup.style.display = "none";
-        if (walkTilesPopup) walkTilesPopup.style.display = "none";
-        if (cdotPopup) cdotPopup.style.display = "none";
-        var opening = fsPopup.style.display === "none";
-        fsPopup.style.display = opening ? "block" : "none";
-        if (opening && App.featureServerSource) App.featureServerSource.renderInfo();
+      document.getElementById("street-net-popup-close").addEventListener("click", snClose);
+      streetNetPopup.querySelectorAll('input[name="sn-source"]').forEach(function (rb) {
+        rb.addEventListener("change", function () { if (rb.checked) snShowPanel(rb.value); });
+      });
+      document.getElementById("road-net-download").addEventListener("click", async function () {
+        if (typeof App.fetchRoadNetwork === "function") await App.fetchRoadNetwork();
+        snRenderStatus();
+      });
+      ["street-source-changed", "walk-tiles-source-changed"].forEach(function (ev) {
+        document.addEventListener(ev, function () {
+          if (streetNetPopup.style.display !== "none") snRenderStatus();
+        });
       });
     }
 
@@ -1590,25 +1626,6 @@
         setVisible: function (v) { if (typeof App.gpkgSetVisible === "function") App.gpkgSetVisible(v); }
       },
       {
-        // × forgets the tile source only; streets already loaded from it stay
-        // (Area Roads × unloads those).
-        btnId: "ad-walk-tiles",
-        isLoaded: function () { return !!(App.walkTilesSource && App.walkTilesSource.hasSource()); },
-        clear: function () { if (App.walkTilesSource) App.walkTilesSource.clear(); }
-      },
-      {
-        // × switches CDOT back off (OpenStreetMap or tiles supply streets again);
-        // streets already loaded stay.
-        btnId: "ad-cdot-roads",
-        isLoaded: function () { return !!(App.cdotSource && App.cdotSource.isActive()); },
-        clear: function () { if (App.cdotSource) App.cdotSource.setActive(false); }
-      },
-      {
-        btnId: "ad-featureserver",
-        isLoaded: function () { return !!(App.featureServerSource && App.featureServerSource.isActive()); },
-        clear: function () { if (App.featureServerSource) App.featureServerSource.setActive(false); }
-      },
-      {
         btnId: "gtfs-load-btn",
         isLoaded: function () {
           return !!(App.map && typeof App.map.getLayer === "function" && App.map.getLayer("gtfs-shapes-layer"));
@@ -1686,7 +1703,8 @@
         }
       },
       {
-        btnId: "road-net-download",
+        // × unloads the streets; the chosen source stays (switch it in the dialog).
+        btnId: "ad-street-network",
         isLoaded: function () {
           return typeof App.roadNetworkLoaded === "function" && App.roadNetworkLoaded();
         },
@@ -1857,8 +1875,8 @@
       exportDropdown.style.display = "none";
       if (analysisDropdown) analysisDropdown.style.display = "none";
       if (saveStateDropdown) saveStateDropdown.style.display = "none";
-      // The tile dialog opens at the menu's own position, so the two would overlap.
-      if (walkTilesPopup) walkTilesPopup.style.display = "none";
+      // The street dialog opens at the menu's own position, so the two would overlap.
+      if (streetNetPopup && streetNetPopup.style.display !== "none") snClose();
       var isOpen = addDataDropdown.style.display !== "none";
       addDataDropdown.style.display = isOpen ? "none" : "block";
       // Highlight active category
@@ -1872,12 +1890,6 @@
     });
 
     addDataDropdown.addEventListener("click", function (e) {
-      // Road network download
-      if (e.target.id === "road-net-download") {
-        addDataDropdown.style.display = "none";
-        if (typeof App.fetchRoadNetwork === "function") App.fetchRoadNetwork();
-        return;
-      }
       // OSM layer buttons
       var btn = e.target.closest("button[data-osm]");
       if (!btn) return;
