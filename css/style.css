@@ -196,11 +196,7 @@ body { margin: 0; font-family: var(--font-sans); background: var(--bg); -webkit-
   color: var(--text-primary);
   white-space: nowrap;
 }
-.export-dropdown-divider {
-  height: 1px;
-  background: var(--border);
-  margin: 2px 0 4px;
-}
+
 #draw-tools {
   display: flex;
   gap: 4px;
@@ -1289,13 +1285,16 @@ body.dark-mode .pm-title-text { color: #f7fafc; }
   min-width: 220px;
   padding: 4px 0;
 }
+/* Group headings in the toolbar menus (Add Data, Export, Analysis). Accent
+   colour, a divider above every group but the first, and indented items under
+   them keep a grouped menu from reading as one long list. */
 .add-data-heading {
-  padding: 6px 14px 4px;
+  padding: 8px 14px 4px;
   font-size: var(--text-2xs);
   font-weight: var(--weight-semibold);
   text-transform: uppercase;
   letter-spacing: var(--tracking-md);
-  color: var(--muted);
+  color: var(--accent);
 }
 #toolbar .add-data-dropdown button {
   display: flex;
@@ -1340,10 +1339,18 @@ body.dark-mode .pm-title-text { color: #f7fafc; }
   color: var(--accent);
   background: var(--accent-soft);
 }
-.add-data-divider {
+.add-data-divider,
+.export-dropdown-divider {
   height: 1px;
   background: var(--border);
-  margin: 4px 0;
+  margin: 6px 0 2px;
+}
+/* Items under a heading sit 8px in from it. */
+#toolbar .add-data-dropdown .add-data-heading ~ button,
+#toolbar .export-dropdown .add-data-heading ~ button,
+#toolbar .analysis-dropdown .add-data-heading ~ button,
+.export-dropdown .add-data-heading ~ .export-scope-row {
+  padding-left: 22px;
 }
 #toolbar .add-data-dropdown button.add-data-clear {
   color: var(--danger);
