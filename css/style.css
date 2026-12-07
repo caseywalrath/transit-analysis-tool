@@ -1530,10 +1530,11 @@ body.dark-mode .pm-title-text { color: #f7fafc; }
 }
 .lodes-popup-footer button:hover { background: var(--surface-hover); }
 
-/* ---- FLM walk tiles source dialog ---- */
+/* ---- Street Network dialog (all street sources) ---- */
 /* Positioned by its own id rule: the shared .lodes-popup-* classes style only
-   the inside of a dialog, never its box. */
-#walk-tiles-popup {
+   the inside of a dialog, never its box. The source panels inside
+   (#walk-tiles-popup, #cdot-popup, #featureserver-popup) are plain blocks. */
+#street-net-popup {
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
@@ -1542,24 +1543,31 @@ body.dark-mode .pm-title-text { color: #f7fafc; }
   border: 1px solid var(--border);
   border-radius: 6px;
   box-shadow: 0 4px 16px rgba(0,0,0,0.12);
-  width: 320px;
+  width: 340px;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
   font-size: var(--text-sm);
 }
+#street-net-popup .sn-head { border-bottom: 1px solid var(--border); }
+#street-net-popup .sn-status {
+  background: var(--surface-alt);
+  border-radius: 4px;
+  padding: var(--space-1) var(--space-2);
+  margin-bottom: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+#street-net-popup .sn-status strong { color: var(--text-primary); }
+#street-net-popup .sn-sources {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px var(--space-2);
+  margin-top: 2px;
+}
+#street-net-popup .sn-sources label { cursor: pointer; white-space: nowrap; }
 #walk-tiles-popup #wtInfo ul { margin: 4px 0 0; padding-left: 16px; }
 #walk-tiles-popup #wtInfo a { color: var(--accent); }
-#cdot-popup,
-#featureserver-popup {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  z-index: 1200;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
-  width: 320px;
-  font-size: var(--text-sm);
-}
 
 /* ---- OSM POI category picker ---- */
 #osm-poi-popup {

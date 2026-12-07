@@ -199,7 +199,7 @@ async function addPoint(page, xy = POINT) {
     // ---- 7. Dialog switch and status line ----
     const d = await newApp(browser, port);
     await d.page.click("#add-data-btn");
-    await d.page.click("#ad-cdot-roads");
+    await d.page.evaluate(() => App.openStreetNetwork("cdot"));
     const before7 = await d.page.evaluate(() => App.cdotSource.prefetchEnabled());
     await d.page.check("#cdotPrefetch");
     const after7 = await d.page.evaluate(() => ({

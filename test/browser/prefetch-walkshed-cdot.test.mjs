@@ -99,7 +99,7 @@ async function openCdotDialog(page) {
   const open = await page.evaluate(() => document.getElementById("cdot-popup").style.display !== "none");
   if (open) return;
   await page.click("#add-data-btn");
-  await page.click("#ad-cdot-roads");
+  await page.evaluate(() => App.openStreetNetwork("cdot"));
 }
 
 const finishedExpr = "/Calculated|No walksheds produced|could not|failed/i.test(document.getElementById('wsStatusText').textContent)";
@@ -200,7 +200,7 @@ const finishedExpr = "/Calculated|No walksheds produced|could not|failed/i.test(
       JSON.stringify(refused));
     await page.click("#cdotLayer14");
     check("layers back to 14+17", await page.evaluate(() => App.cdotSource.layersKey()) === "14+17");
-    await page.click("#cdot-popup-close");
+    await page.click("#street-net-popup-close");
 
     // ---- 2. With prefetch on, one Calculate press downloads squares and runs ----
     await page.evaluate(() => { App.cdotSource.setPrefetch(true); App.streetPrefetch._limits.debounceMs = 100; });

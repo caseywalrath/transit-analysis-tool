@@ -444,8 +444,6 @@
     var popup = document.getElementById("cdot-popup");
     if (!popup) return;
 
-    var closeBtn = document.getElementById("cdot-popup-close");
-    if (closeBtn) closeBtn.addEventListener("click", function () { popup.style.display = "none"; });
 
     var msg = document.getElementById("cdotLayerMsg");
     ALLOWED.forEach(function (id) {
