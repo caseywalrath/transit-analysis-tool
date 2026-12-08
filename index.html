@@ -271,6 +271,14 @@
               <line x1="18" y1="6" x2="18" y2="13" stroke="#6b46c1" stroke-width="1.5"/>
             </svg>
           </button>
+          <button class="tool-btn" data-mode="coords" title="Coordinates (C) — click the map for lat/lon, or type a pair to mark it" aria-label="Coordinates">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c05621" stroke-width="1.8" stroke-linecap="round">
+              <circle cx="12" cy="12" r="6.5"/>
+              <line x1="12" y1="2" x2="12" y2="7"/><line x1="12" y1="17" x2="12" y2="22"/>
+              <line x1="2" y1="12" x2="7" y2="12"/><line x1="17" y1="12" x2="22" y2="12"/>
+              <circle cx="12" cy="12" r="1.4" fill="#c05621" stroke="none"/>
+            </svg>
+          </button>
           <button class="tool-btn" data-mode="box-select" title="Select by box (A) — Shift adds, Ctrl removes, Alt = fully inside" aria-label="Select features by box">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
               <rect x="3" y="3" width="16" height="16" rx="1" stroke="#2b6cb0" stroke-width="1.8" stroke-dasharray="3 2.5"/>
@@ -495,6 +503,7 @@
     <script src="js/core/utils.js"></script>
     <script src="js/core/sidebar.js"></script>
     <script src="js/core/map.js"></script>
+    <script src="js/core/coord-parse.js"></script>
     <script src="js/core/search.js"></script>
     <script src="js/core/walk-cost.js"></script>
     <script src="js/core/walk-tiles.js"></script>
