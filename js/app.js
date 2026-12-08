@@ -9,7 +9,7 @@
 
   // ---- Draw mode ----
 
-  App.drawMode = null; // null | "point" | "line" | "route" | "polygon" | "label" | "measure" | "box-select"
+  App.drawMode = null; // null | "point" | "line" | "route" | "polygon" | "label" | "measure" | "coords" | "box-select"
 
   // ---- Module registry ----
 
@@ -790,6 +790,7 @@
         if (prevMode === "measure" && App.drawMode !== "measure") {
           if (typeof App.clearMeasure === "function") App.clearMeasure();
         }
+        if (App.coordPin) App.coordPin.onModeChange();
 
         // Clear any lingering preview coordinates
         if (typeof App.setLinePreview === "function") App.setLinePreview(null);
@@ -813,6 +814,8 @@
 
         App.setStatus(App.drawMode === "box-select"
           ? "Box select: drag to select (Shift adds, Ctrl removes, Alt = fully inside)"
+          : App.drawMode === "coords"
+          ? "" // the status bar would cover the tool's box on the scale-bar row
           : App.drawMode
           ? App.drawMode.charAt(0).toUpperCase() + App.drawMode.slice(1) + " mode"
           : "Ready");
@@ -826,6 +829,7 @@
         b.classList.remove("active");
       });
       App.map.getCanvas().style.cursor = "default";
+      if (App.coordPin) App.coordPin.onModeChange();
     };
 
     // Finish (commit) the in-progress line/route/polygon — the same commit path as
@@ -960,11 +964,11 @@
       }
     });
 
-    // Draw-tool shortcuts (S/L/R/P/M/T/B/A) + Enter-to-finish. Kept as a separate
+    // Draw-tool shortcuts (S/L/R/P/M/T/B/C/A) + Enter-to-finish. Kept as a separate
     // listener so it stays isolated from the Escape/Ctrl+Z/Delete handler above.
     var TOOL_KEYS = {
       s: "point", l: "line", r: "route", p: "polygon",
-      b: "label", t: "textbox", m: "measure", a: "box-select"
+      b: "label", t: "textbox", m: "measure", c: "coords", a: "box-select"
     };
     document.addEventListener("keydown", function (e) {
       // Never hijack typing, dropdown navigation, or modifier combos (Ctrl+Z etc.).

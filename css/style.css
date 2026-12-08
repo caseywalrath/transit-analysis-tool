@@ -2886,7 +2886,19 @@ code { font-family: var(--font-mono); }
   font: 11px/1.4 var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
 }
 #map .maplibregl-ctrl-bottom-left .coord-pin[hidden] { display: none; }
-.coord-pin-text { user-select: text; cursor: text; white-space: nowrap; }
+.coord-pin-order, .coord-pin-input {
+  font: inherit; color: var(--text-primary);
+  background: transparent; border: none; outline: none;
+}
+.coord-pin-order { padding: 0 2px; cursor: pointer; color: var(--text-secondary); font-family: var(--font-sans, inherit); }
+.coord-pin-input {
+  width: 190px; padding: 1px 4px;
+  border-left: 1px solid var(--border);
+}
+.coord-pin-input:focus { background: var(--surface-hover, transparent); }
+.coord-pin-note { padding: 0 4px; color: var(--text-secondary); white-space: nowrap; font-family: var(--font-sans); }
+.coord-pin-input.coord-pin-bad + .coord-pin-note { color: var(--danger); }
+.coord-pin-input.coord-pin-bad { color: var(--danger, #c53030); text-decoration: underline wavy; }
 .coord-pin-btn {
   display: flex; align-items: center; justify-content: center;
   width: 18px; height: 18px; padding: 0;
@@ -2899,6 +2911,13 @@ code { font-family: var(--font-mono); }
   width: 8px; height: 8px; border-radius: 50%;
   background: #e8453c; border: 2px solid #fff;
   box-shadow: 0 0 0 1px rgba(0,0,0,0.4);
+  pointer-events: none;
+}
+/* Typed or searched location: a ring, distinct from the click dot. */
+.coord-pin-target {
+  width: 18px; height: 18px; border-radius: 50%;
+  border: 3px solid #c05621; background: rgba(192,86,33,0.15);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(0,0,0,0.35);
   pointer-events: none;
 }
 

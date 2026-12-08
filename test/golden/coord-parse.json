@@ -1,0 +1,84 @@
+{
+  "dec-comma": {
+    "lat": 39.7392,
+    "lon": -104.9903,
+    "ambiguous": false,
+    "alt": null
+  },
+  "dec-space": {
+    "lat": 39.7392,
+    "lon": -104.9903,
+    "ambiguous": false,
+    "alt": null
+  },
+  "dec-lonlat-auto": {
+    "lat": 39.7392,
+    "lon": -104.9903,
+    "ambiguous": false,
+    "alt": null
+  },
+  "dec-ambiguous": {
+    "lat": 39.7,
+    "lon": 45.2,
+    "ambiguous": true,
+    "alt": {
+      "lat": 45.2,
+      "lon": 39.7
+    }
+  },
+  "dec-forced-lonlat": {
+    "lat": 45.2,
+    "lon": 39.7,
+    "ambiguous": false,
+    "alt": null
+  },
+  "dec-forced-latlon": null,
+  "dec-hemi": {
+    "lat": 39.7392,
+    "lon": -104.9903,
+    "ambiguous": false,
+    "alt": null
+  },
+  "dec-hemi-reversed": {
+    "lat": 39.7392,
+    "lon": -104.9903,
+    "ambiguous": false,
+    "alt": null
+  },
+  "dms-symbols": {
+    "lat": 39.73916667,
+    "lon": -104.98444444,
+    "ambiguous": false,
+    "alt": null
+  },
+  "dms-leading-hemi": {
+    "lat": 39.73916667,
+    "lon": -104.98444444,
+    "ambiguous": false,
+    "alt": null
+  },
+  "dms-plain-six": {
+    "lat": 39.73916667,
+    "lon": -104.98444444,
+    "ambiguous": false,
+    "alt": null
+  },
+  "dm-decimal-minutes": {
+    "lat": 39.73916667,
+    "lon": -104.9845,
+    "ambiguous": false,
+    "alt": null
+  },
+  "dms-unicode-primes": {
+    "lat": 39.73916667,
+    "lon": -104.98444444,
+    "ambiguous": false,
+    "alt": null
+  },
+  "rej-address": null,
+  "rej-one-number": null,
+  "rej-minutes-60": null,
+  "rej-same-axis": null,
+  "rej-sign-and-hemi": null,
+  "rej-out-of-range": null
+}
