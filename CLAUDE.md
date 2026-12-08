@@ -111,7 +111,7 @@ js/core/
   measure.js                Temporary distance/area measure tool
   osm.js / osm-pois.js      Overpass reference layers (stops, routes, POIs)
   editing.js                Vertex editing, drag, map right-click feature menu   [drawing-and-features]
-  coord-pin.js              App.coordPin — Coordinates tool (C): click reads lat/lon, typed pair marks the spot; box beside the scale bar; right-click "Copy coordinates" (not saved)
+  coord-pin.js              App.coordPin — Coordinates tool (C): toolbar drop-down panel (go to a typed pair, clicked point, recent); labelled marker; right-click "Copy coordinates" (not saved)
   selection.js              Selection state and highlighting   [drawing-and-features]
   box-select.js             Box select tool + App.bulkFeatures group actions   [drawing-and-features]
   features.js               Features panel list, sorting, context menu, color picker   [drawing-and-features]

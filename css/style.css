@@ -2862,52 +2862,86 @@ code { font-family: var(--font-mono); }
   justify-content: center;
 }
 
-/* ---- Pinned click coordinates (coord-pin.js) ---- */
-/* clear:none lets it float on the scale bar's row instead of stacking a new one. */
-#map .maplibregl-ctrl-bottom-left .coord-pin {
-  clear: none;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: 6px;
-  padding: 1px 2px 1px 6px;
-  background: var(--surface);
+/* ---- Coordinates tool (coord-pin.js) ---- */
+/* Drops down from the toolbar button like the other toolbar menus. */
+.cp-panel {
+  position: fixed;
+  z-index: 1000;
+  width: 300px;
+  padding: 4px 0 var(--space-2);
+  background: var(--panel);
   color: var(--text-primary);
   border: 1px solid var(--border);
-  border-radius: 4px;
-  font: 11px/1.4 var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  border-radius: 6px;
+  box-shadow: var(--shadow-md);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
 }
-#map .maplibregl-ctrl-bottom-left .coord-pin[hidden] { display: none; }
-.coord-pin-order, .coord-pin-input {
-  font: inherit; color: var(--text-primary);
-  background: transparent; border: none; outline: none;
+.cp-panel[hidden], body.present-mode .cp-panel { display: none; }
+.cp-body { padding: 0 14px var(--space-2); }
+.cp-row { display: flex; align-items: center; gap: var(--space-2); }
+.cp-row[hidden] { display: none; }
+.cp-input { flex: 1; min-width: 0; font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); }
+.cp-input.cp-input-bad { border-color: var(--danger); }
+.cp-coords { font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: var(--text-xs); user-select: text; }
+.cp-clicked .cp-coords { flex: 1; }
+.cp-order { display: flex; align-items: center; gap: 4px; margin-top: var(--space-2); }
+.cp-label { color: var(--text-secondary); font-size: var(--text-xs); margin-right: 4px; }
+.cp-order-btn {
+  padding: 2px 8px;
+  font: inherit; font-size: var(--text-xs);
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
 }
-.coord-pin-order { padding: 0 2px; cursor: pointer; color: var(--text-secondary); font-family: var(--font-sans, inherit); }
-.coord-pin-input {
-  width: 190px; padding: 1px 4px;
-  border-left: 1px solid var(--border);
+.cp-order-btn:hover { color: var(--text-primary); background: var(--surface-hover, transparent); }
+.cp-order-btn.active { color: var(--accent); border-color: var(--accent); background: var(--accent-soft, transparent); }
+.cp-hint { margin-top: 4px; color: var(--text-secondary); font-size: var(--text-xs); }
+.cp-hint[hidden], .cp-msg[hidden], .cp-recent-wrap[hidden] { display: none; }
+.cp-msg { margin-top: 4px; font-size: var(--text-xs); color: var(--text-secondary); }
+.cp-msg.cp-msg-bad { color: var(--danger); }
+.cp-copied { color: var(--accent) !important; }
+.cp-recent-row { display: flex; align-items: center; padding: 0 8px 0 14px; }
+.cp-recent-row:hover { background: var(--surface-hover, transparent); }
+.cp-recent-go {
+  flex: 1; text-align: left; padding: 4px 0;
+  color: var(--text-primary); background: none; border: none; cursor: pointer;
 }
-.coord-pin-input:focus { background: var(--surface-hover, transparent); }
-.coord-pin-note { padding: 0 4px; color: var(--text-secondary); white-space: nowrap; font-family: var(--font-sans); }
-.coord-pin-input.coord-pin-bad + .coord-pin-note { color: var(--danger); }
-.coord-pin-input.coord-pin-bad { color: var(--danger, #c53030); text-decoration: underline wavy; }
-.coord-pin-btn {
-  display: flex; align-items: center; justify-content: center;
-  width: 18px; height: 18px; padding: 0;
-  background: transparent; border: none; border-radius: 3px;
-  color: var(--text-secondary); cursor: pointer; font-size: 14px; line-height: 1;
+.cp-recent-row.cp-current .cp-recent-go { color: #c05621; font-weight: var(--weight-semibold); }
+.cp-recent-del, .cp-target-x {
+  width: 20px; height: 20px; padding: 0;
+  font-size: 15px; line-height: 1;
+  color: var(--text-secondary); background: none; border: none; border-radius: 3px; cursor: pointer;
 }
-.coord-pin-btn:hover { background: var(--surface-hover, var(--border)); color: var(--text-primary); }
-.coord-pin-btn.copied { color: var(--accent); }
+.cp-recent-del:hover { color: var(--text-primary); background: var(--border); }
+
+/* The marked spot: a ring with its coordinates labelled above it. Fixed orange
+   on purpose (a map symbol, like Measure's purple labels). */
+.cp-target { display: flex; flex-direction: column; align-items: center; }
+.cp-target-label {
+  display: flex; align-items: center; gap: 2px;
+  margin-bottom: 4px; padding: 1px 2px 1px 6px;
+  background: #c05621; border-radius: 4px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+.cp-target-text {
+  padding: 0; background: none; border: none; cursor: copy;
+  color: #fff; white-space: nowrap;
+  font: 600 11px/1.5 var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+}
+.cp-target-text.cp-copied { color: #fde3cf !important; }
+.cp-target-x { width: 16px; height: 16px; color: #fff; }
+.cp-target-x:hover { background: rgba(255,255,255,0.2); }
 .coord-pin-marker {
   width: 8px; height: 8px; border-radius: 50%;
   background: #e8453c; border: 2px solid #fff;
   box-shadow: 0 0 0 1px rgba(0,0,0,0.4);
   pointer-events: none;
 }
-/* Typed or searched location: a ring, distinct from the click dot. */
 .coord-pin-target {
-  width: 18px; height: 18px; border-radius: 50%;
+  box-sizing: border-box; width: 24px; height: 24px; border-radius: 50%;
   border: 3px solid #c05621; background: rgba(192,86,33,0.15);
   box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(0,0,0,0.35);
   pointer-events: none;
