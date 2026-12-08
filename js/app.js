@@ -815,7 +815,7 @@
         App.setStatus(App.drawMode === "box-select"
           ? "Box select: drag to select (Shift adds, Ctrl removes, Alt = fully inside)"
           : App.drawMode === "coords"
-          ? "" // the status bar would cover the tool's box on the scale-bar row
+          ? "Coordinates: click the map to read lat/lon, or type a pair to go there"
           : App.drawMode
           ? App.drawMode.charAt(0).toUpperCase() + App.drawMode.slice(1) + " mode"
           : "Ready");
