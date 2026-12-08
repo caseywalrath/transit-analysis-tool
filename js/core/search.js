@@ -116,9 +116,9 @@
       row.className = "search-result-item";
       row.setAttribute("role", "option");
 
-      var tl = typeLabel(r);
-      var name = r.display_name.split(",")[0];
-      var ctx = contextLine(r);
+      var tl = r._coord ? "coordinates" : typeLabel(r);
+      var name = r._coord ? "Go to " + coordText(r._coord) : r.display_name.split(",")[0];
+      var ctx = r._coord ? r._coord.note : contextLine(r);
 
       var html = '<div class="search-result-body">' +
         '<span class="search-result-name">' + escHtml(name) + '</span>';
@@ -150,7 +150,26 @@
     _highlightIdx = idx;
   }
 
+  function coordText(c) { return c.lat.toFixed(6) + ", " + c.lon.toFixed(6); }
+
+  // A typed coordinate pair (window.CoordParse) becomes its own dropdown rows,
+  // with no address lookup: Nominatim would only snap it to the nearest place.
+  function coordRows(q) {
+    var p = window.CoordParse && window.CoordParse.parse(q, "auto");
+    if (!p) return null;
+    var rows = [{ _coord: { lat: p.lat, lon: p.lon, note: p.ambiguous ? "Read as Lat, Lon" : "" } }];
+    if (p.alt) rows.push({ _coord: { lat: p.alt.lat, lon: p.alt.lon, note: "Read as Lon, Lat" } });
+    return rows;
+  }
+
   function selectResult(r) {
+    if (r._coord) {
+      _input.value = coordText(r._coord);
+      _clearBtn.style.display = "";
+      hideDropdown();
+      if (App.coordPin) App.coordPin.goTo(r._coord.lat, r._coord.lon);
+      return;
+    }
     var name = r.display_name.split(",")[0];
     _input.value = name;
     _clearBtn.style.display = "";
@@ -160,6 +179,7 @@
   }
 
   function clearSearch() {
+    if (App.coordPin) App.coordPin.clearTarget();
     _input.value = "";
     _clearBtn.style.display = "none";
     hideDropdown();
@@ -177,6 +197,9 @@
       hideDropdown();
       return;
     }
+
+    var coords = coordRows(q);
+    if (coords) { showDropdown(coords); return; }
 
     _dropdown.innerHTML = '<div class="search-loading">Searching…</div>';
     _dropdown.style.display = "block";
