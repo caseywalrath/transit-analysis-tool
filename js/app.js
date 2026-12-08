@@ -1904,7 +1904,8 @@
           saveStateRecents.innerHTML = "";
           return;
         }
-        var html = '<div class="save-state-recents-header">RECENT PROJECTS</div>';
+        // Same heading style as the other toolbar menus' groups.
+        var html = '<div class="add-data-heading">Recent Projects</div>';
         for (var i = 0; i < entries.length; i++) {
           var e = entries[i];
           var nameEsc = String(e.name).replace(/[&<>"']/g, function (c) {
