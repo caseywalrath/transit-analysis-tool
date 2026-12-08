@@ -1390,24 +1390,16 @@ body.dark-mode .pm-title-text { color: #f7fafc; }
 }
 .save-state-recents {
   border-top: 1px solid var(--border);
-  margin-top: 4px;
-  padding-top: 4px;
+  margin-top: 6px;
+  padding-top: 2px;
   max-height: 260px;
   overflow-y: auto;
-}
-.save-state-recents-header {
-  padding: 6px 14px 4px;
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-semibold);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-md);
-  color: var(--muted);
 }
 .save-state-recent-item {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 10px 6px 14px;
+  padding: 6px 10px 6px 22px;   /* indented under its heading, like the other menus */
   cursor: pointer;
   font-size: var(--text-sm);
   color: var(--text-primary);
