@@ -78,7 +78,8 @@ js/core/
   utils.js                  VAR_META, feature IDs/refs, color cascade, line-style helpers, feature-usage hook   [core-app]
   sidebar.js                Dormant legacy sidebar manager   [core-app]
   map.js                    MapLibre map, basemap registry/switcher, CARTO key handling   [core-app]
-  search.js                 Toolbar location search
+  coord-parse.js            window.CoordParse — typed lat/lon pair reader: decimal or DMS, either order (pure)
+  search.js                 Toolbar location search; a typed coordinate pair goes to App.coordPin.goTo instead of Nominatim
   walk-cost.js              window.WalkCost — crossing-penalty math (pure)   [road-network]
   walk-tiles.js             window.WalkTiles — FLM walk-tile reader: cells, manifest, merge, GeoJSON (pure)   [road-network]
   cdot-roads.js             window.CdotRoads — CDOT road-layer query URLs, page checks, class mapping (pure)   [road-network]
@@ -110,7 +111,7 @@ js/core/
   measure.js                Temporary distance/area measure tool
   osm.js / osm-pois.js      Overpass reference layers (stops, routes, POIs)
   editing.js                Vertex editing, drag, map right-click feature menu   [drawing-and-features]
-  coord-pin.js              App.coordPin — click empty map to pin lat/lon beside the scale bar; right-click "Copy coordinates" (not saved)
+  coord-pin.js              App.coordPin — Coordinates tool (C): click reads lat/lon, typed pair marks the spot; box beside the scale bar; right-click "Copy coordinates" (not saved)
   selection.js              Selection state and highlighting   [drawing-and-features]
   box-select.js             Box select tool + App.bulkFeatures group actions   [drawing-and-features]
   features.js               Features panel list, sorting, context menu, color picker   [drawing-and-features]
@@ -163,10 +164,10 @@ tools/featureserver/        Developer tool (Python, stdlib): serves a GeoPackage
 
 ## Script Load Order
 
-Plain `<script>` tags in `index.html`; a file may only use what loads before it at load time. Engine files (`walk-cost`, `gtfs-schedule`, `analysis-network`, `gtfs-export`, `raptor`, `walk-tiles`, `cdot-roads`, `featureserver-roads`, `prefetch-grid`, `gpkg-reader`, `gpkg-filter`, `layer-palettes`, `point-icons`, `travelshed`, `connector-graph`, `walk-shape`, `attr-bulk`, `apportion`, `service-equity`, `service-compare`, `choropleth`) read `App`/map only at call time so the golden harness can load them alone. Full per-file dependencies: `docs/reference/script-load-order.md`.
+Plain `<script>` tags in `index.html`; a file may only use what loads before it at load time. Engine files (`coord-parse`, `walk-cost`, `gtfs-schedule`, `analysis-network`, `gtfs-export`, `raptor`, `walk-tiles`, `cdot-roads`, `featureserver-roads`, `prefetch-grid`, `gpkg-reader`, `gpkg-filter`, `layer-palettes`, `point-icons`, `travelshed`, `connector-graph`, `walk-shape`, `attr-bulk`, `apportion`, `service-equity`, `service-compare`, `choropleth`) read `App`/map only at call time so the golden harness can load them alone. Full per-file dependencies: `docs/reference/script-load-order.md`.
 
 ```
-config → utils → sidebar → map → search → walk-cost → walk-tiles → cdot-roads → featureserver-roads → prefetch-grid → layer-palettes → network-store → gtfs-store → gtfs-schedule → analysis-network → raptor → gtfs-export → gpkg-store → walk-tiles-source → cdot-source → featureserver-source → street-prefetch → road-network
+config → utils → sidebar → map → coord-parse → search → walk-cost → walk-tiles → cdot-roads → featureserver-roads → prefetch-grid → layer-palettes → network-store → gtfs-store → gtfs-schedule → analysis-network → raptor → gtfs-export → gpkg-store → walk-tiles-source → cdot-source → featureserver-source → street-prefetch → road-network
 → network-connectors → walk-audit → travelshed → connector-graph → walk-shape → gpkg-reader → gpkg-filter → point-icons → points → lines → routes → polygons
 → labels → textboxes → measure → osm → osm-pois → editing → coord-pin → selection → box-select → features
 → feature-appearance → attr-bulk → feature-attributes → merge → split → layers-panel → gpkg-layers → gpkg-table → gpkg-filter-ui → apportion → service-equity → service-compare → census → lodes → projections
@@ -183,7 +184,7 @@ Hard ordering rules: `config.js` first (map.js/census.js read the keys at init);
 ## Conventions
 
 - **No build tools.** Plain `<script>` tags in dependency order; external libraries come from CDN (MapLibre GL JS, Turf.js, pako, PapaParse, JSZip, shapefile.js, sql.js and proj4 (lazy-loaded by gpkg-layers.js)).
-- **Global namespace.** Shared state and functions live on `window.App`; each file is an IIFE that reads `var App = window.App` and assigns its exports. Pure engines use their own namespaces (`window.TPI`, `window.RidershipModel`, `window.TitleVI`, `window.Travelshed`, `window.WalkCost`, `window.WalkTiles`, `window.CdotRoads`, `window.FeatureServerRoads`, `window.PrefetchGrid`, `window.ConnectorGraph`, `window.WalkShape`, `window.WalkAudit`, `window.LayerPalette`, `window.AttrBulk`, `window.Apportion`, `window.ServiceEquity`, `window.ServiceCompare`, `window.GtfsSchedule`, `window.AnalysisNetwork`, `window.GtfsExport`, `window.Raptor`, `window.GpkgReader`, `window.GpkgFilter`).
+- **Global namespace.** Shared state and functions live on `window.App`; each file is an IIFE that reads `var App = window.App` and assigns its exports. Pure engines use their own namespaces (`window.CoordParse`, `window.TPI`, `window.RidershipModel`, `window.TitleVI`, `window.Travelshed`, `window.WalkCost`, `window.WalkTiles`, `window.CdotRoads`, `window.FeatureServerRoads`, `window.PrefetchGrid`, `window.ConnectorGraph`, `window.WalkShape`, `window.WalkAudit`, `window.LayerPalette`, `window.AttrBulk`, `window.Apportion`, `window.ServiceEquity`, `window.ServiceCompare`, `window.GtfsSchedule`, `window.AnalysisNetwork`, `window.GtfsExport`, `window.Raptor`, `window.GpkgReader`, `window.GpkgFilter`).
 - **Module-local state stays private** inside the IIFE closure (`_lastResult`, `_stale`, `_running`, …), never on `App`.
 - **Dormant sidebar.** `#sidebar-wrap`, `sidebar-v2.css` and `js/core/sidebar.js` ship hidden and unused. Data actions live in the toolbar Add Data menu and analyses in the toolbar Analysis menu. Never describe the sidebar as live.
 - **Analysis panels** are non-modal floating panels over a live map, managed by `App.popup` (load, init/open/close, Escape, docking, collapse). Single-step modules declare `panelWidths` and call `App.popup.setLayoutMode("setup" | "results" | "workspace")`; a successful run collapses Inputs via `App.renderModuleInputs()` (failed runs leave them open). Keep movable input sections in `data-input-group` wrappers and Run buttons in `.module-input-actions`. Width rules: `docs/reference/analysis-modules.md`.

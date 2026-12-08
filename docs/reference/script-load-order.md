@@ -10,7 +10,8 @@ config.js            MUST be first — App.CARTO_API_KEY / CENSUS_API_KEY read b
 utils.js             no deps; defines the App namespace helpers (VAR_META, feature IDs/refs, usage hook)
 sidebar.js           dormant legacy sidebar
 map.js               creates App.map + basemap switcher; reads App.CARTO_API_KEY
-search.js            needs App.map
+coord-parse.js       pure, no deps; window.CoordParse (read at call time by search.js and coord-pin.js)
+search.js            needs App.map; App.coordPin at call time
 walk-cost.js         pure, no deps; window.WalkCost (before road-network.js)
 walk-tiles.js        pure, no deps; window.WalkTiles (before walk-tiles-source.js and road-network.js)
 cdot-roads.js        pure, no deps; window.CdotRoads (before cdot-source.js)
