@@ -13,6 +13,9 @@ import { Tabs } from './controls/Tabs.tsx'
 import { MODES } from './details/modes.ts'
 import { useProject, useView } from './hooks.ts'
 import { DataTable, type Cell, type Column } from './table/DataTable.tsx'
+import { LayerTable } from './table/LayerTable.tsx'
+import { shownTable } from './table/shownTable.ts'
+import { toCSV } from './table/tableModel.ts'
 
 export type TableKind = 'transitRoutes' | 'stops' | 'features'
 type Thing = Feature | TransitRoute
@@ -126,23 +129,36 @@ export function TableArea({ height, max, onResize }: TableAreaProps) {
   const project = useProject((current) => current)
   const selected = useView((current) => current.selected)
   const rows = useMemo(() => tableRows(project), [project])
+  const shapes = useView((current) => current.shapes)
   const kinds = (Object.keys(LABELS) as TableKind[]).filter((kind) => rows[kind].length)
-  const [tab, setTab] = useState<TableKind | null>(() => (selected[0] ? tableKind(project, selected[0]) : null))
+  const layerIn = (ids: readonly Id[]) => ids.find((id) => project.layers[id])
+  const [tab, setTab] = useState<TableKind | 'layer' | null>(() => (layerIn(selected) ? 'layer' : selected[0] ? tableKind(project, selected[0]) : null))
+  const [layerId, setLayerId] = useState(() => layerIn(selected))
   const own = useRef(selected)
-  const shown = tab && rows[tab].length ? tab : kinds[0]
+  // One layer at a time: the last one selected, or the highest when there is nothing else to show.
+  const layer = project.layers[layerId ?? ''] ?? (kinds.length ? undefined : project.layers[layerIn(project.order) ?? ''])
+  const shown = tab === 'layer' ? (layer ? tab : kinds[0]) : tab && rows[tab].length ? tab : kinds[0] ?? (layer && 'layer')
 
   useEffect(() => {
     if (selected === own.current) return
     own.current = selected
-    const kind = selected[0] ? tableKind(project, selected[0]) : null
+    const id = layerIn(selected)
+    const kind = id ? 'layer' : selected[0] ? tableKind(project, selected[0]) : null
+    if (id) setLayerId(id)
     if (kind) setTab(kind)
   }, [selected])
 
-  const columns = useMemo(() => (shown ? columnsFor(project, shown) : []), [project, shown])
+  const columns = useMemo(() => (shown && shown !== 'layer' ? columnsFor(project, shown) : []), [project, shown])
+  const label = shown === 'layer' ? layer!.name : shown ? LABELS[shown] : ''
+  const order = useRef<{ columns: Column<never>[]; rows: never[] }>(null)
+  useEffect(() => {
+    shownTable.current = () => ({ name: label, csv: order.current ? toCSV(order.current.columns, order.current.rows) : '' })
+    return () => { shownTable.current = null }
+  }, [label])
 
-  const choose = (ids: string[]) => {
+  const choose = (ids: string[], picked: readonly number[] = []) => {
     leaveDrawing()
-    select(ids)
+    select(ids, picked)
     own.current = view.get().selected
   }
   const resize = (next: number) => {
@@ -179,13 +195,26 @@ export function TableArea({ height, max, onResize }: TableAreaProps) {
         onPointerDown={onPointerDown}
         onKeyDown={onKeyDown}
       />
-      <Tabs label="Table" tabs={kinds.map((kind) => ({ value: kind, label: LABELS[kind] }))} value={shown} onChange={setTab} />
+      <Tabs label="Table" tabs={[...kinds.map((kind) => ({ value: kind, label: LABELS[kind] })), ...(layer ? [{ value: 'layer' as const, label: layer.name }] : [])]} value={shown} onChange={setTab} />
       <div className="table-holder">
-        <DataTable
+        {shown === 'layer' ? (
+          <LayerTable
+            key={layer!.id}
+            layer={layer!}
+            shapes={selected.length === 1 && selected[0] === layer!.id ? shapes : []}
+            order={order}
+            onSelect={(picked) => choose([layer!.id], picked)}
+            onRowMenu={(at, picked) => {
+              if (!picked.every((shape) => view.get().shapes.includes(shape))) choose([layer!.id], picked)
+              view.set({ menu: at })
+            }}
+          />
+        ) : <DataTable
           key={shown}
-          label={LABELS[shown]}
+          label={label}
           columns={columns}
           rows={rows[shown]}
+          order={order as never}
           rowId={(thing) => thing.id}
           selected={selected}
           onSelect={choose}
@@ -196,7 +225,7 @@ export function TableArea({ height, max, onResize }: TableAreaProps) {
             if (!ids.every((id) => view.get().selected.includes(id))) choose(ids)
             view.set({ menu: at })
           }}
-        />
+        />}
       </div>
     </section>
   )

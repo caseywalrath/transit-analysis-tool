@@ -7,6 +7,12 @@ const unlist = (draft: Project, gone: ReadonlySet<Id>) => { draft.order = draft.
 /** Adds an id at the top of the list. */
 export const listFirst = (draft: Project, id: Id): void => { draft.order.unshift(id) }
 
+/** A file is kept only while a layer or a network uses it. */
+function dropUnusedFiles(draft: Project): void {
+  const used = new Set([...Object.values(draft.layers).map(({ source }) => source.fileId), ...Object.values(draft.networks).map(({ feed }) => feed?.fileId)])
+  for (const id of Object.keys(draft.files)) if (!used.has(id)) delete draft.files[id]
+}
+
 /** A group exists only while something is in it. */
 export function dropEmptyGroups(draft: Project): void {
   const empty = Object.keys(draft.groups).filter((id) => !membersOf(draft, id).length)
@@ -52,6 +58,7 @@ export function removeItems(draft: Project, ids: readonly Id[]): void {
   if (draft.study.future && gone.has(draft.study.future.layerId)) draft.study.future = null
   unlist(draft, gone)
   dropEmptyGroups(draft)
+  dropUnusedFiles(draft)
 }
 
 /** Puts things just above another one, or last when `before` is null, and into a group or out of any. They keep their order. */

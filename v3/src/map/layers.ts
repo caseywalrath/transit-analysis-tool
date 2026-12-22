@@ -11,7 +11,7 @@ const glowOpacity: ExpressionSpecification = ['case', get('strong'), 0.5, 0.25]
 const lineShape = { 'line-cap': ['match', get('dash'), 'dashed', 'butt', 'round'] as ExpressionSpecification, 'line-join': 'round' as const }
 
 const from = (source: SourceName) => ({ source })
-export const SOURCES: readonly SourceName[] = ['polygons', 'lines', 'points', 'texts', 'glow', 'draft', 'handles']
+export const SOURCES: readonly SourceName[] = ['polygons', 'lines', 'points', 'texts', 'glow', 'preview', 'draft', 'handles']
 export const LAYERS: LayerSpecification[] = [
   { id: 'polygon-fill', type: 'fill', ...from('polygons'), layout: { 'fill-sort-key': get('sort') }, paint: { 'fill-color': get('color'), 'fill-opacity': get('fill') } },
   { id: 'polygon-edge', type: 'line', ...from('polygons'), layout: { 'line-sort-key': get('sort'), ...lineShape }, paint: { 'line-color': get('color'), 'line-width': get('width'), 'line-opacity': get('opacity'), 'line-dasharray': DASHES } },
@@ -24,6 +24,9 @@ export const LAYERS: LayerSpecification[] = [
   { id: 'site-ring', type: 'circle', ...from('points'), filter: kindIs('site'), layout: { 'circle-sort-key': get('sort') }, paint: { 'circle-radius': ['+', ['/', get('size'), 2], 3], 'circle-color': 'transparent', 'circle-stroke-color': get('color'), 'circle-stroke-width': 1.5, 'circle-stroke-opacity': get('opacity') } },
   { id: 'icon', type: 'symbol', ...from('points'), filter: kindIs('icon'), layout: { 'symbol-sort-key': get('sort'), 'icon-image': get('icon'), 'icon-size': ['/', get('size'), 12], 'icon-anchor': get('anchor'), 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: { 'icon-opacity': get('opacity') } },
   { id: 'text', type: 'symbol', ...from('texts'), layout: { 'symbol-sort-key': get('sort'), 'text-field': get('text'), 'text-font': ['Inter'], 'text-size': get('size'), 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': get('color'), 'text-halo-color': '#ffffff', 'text-halo-width': 1.6, 'text-opacity': get('opacity') } },
+  { id: 'preview-area', type: 'fill', ...from('preview'), filter: kindIs('polygon'), paint: { 'fill-color': DRAFT, 'fill-opacity': 0.12 } },
+  { id: 'preview-line', type: 'line', ...from('preview'), filter: kindIs('polygon', 'line'), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': DRAFT, 'line-width': 2 } },
+  { id: 'preview-point', type: 'circle', ...from('preview'), filter: kindIs('point'), paint: { 'circle-radius': 4, 'circle-color': DRAFT, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5 } },
   { id: 'draft-area', type: 'fill', ...from('draft'), filter: kindIs('area'), paint: { 'fill-color': DRAFT, 'fill-opacity': 0.12 } },
   { id: 'draft-line', type: 'line', ...from('draft'), filter: kindIs('line'), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': DRAFT, 'line-width': 3 } },
   { id: 'draft-next', type: 'line', ...from('draft'), filter: kindIs('next'), paint: { 'line-color': DRAFT, 'line-width': 2, 'line-dasharray': [2, 2] } },

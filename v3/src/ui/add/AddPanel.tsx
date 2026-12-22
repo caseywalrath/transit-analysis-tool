@@ -1,0 +1,86 @@
+import { X } from 'lucide-react'
+import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import type { ShapeSet } from '../../data/openFile.ts'
+import { boundsOf } from '../../engines/paths.ts'
+import { mapCommands } from '../../view.ts'
+import { Button } from '../controls/Button.tsx'
+import { IconButton } from '../controls/IconButton.tsx'
+import { Notice } from '../controls/Notice.tsx'
+import { Progress } from '../controls/Progress.tsx'
+import { Row } from '../controls/Row.tsx'
+import { Section } from '../controls/Section.tsx'
+import { Segmented } from '../controls/Segmented.tsx'
+import { SelectField } from '../controls/SelectField.tsx'
+import { unreadText, warnings } from '../warnings.ts'
+import { adding, choosePlace, columnsOf, countOf, finishAdding, MOST_FEATURES, nameColumnOf, stopAdding, type Adding } from './adding.ts'
+
+export const useAdding = <T,>(pick: (state: Adding) => T): T => useSyncExternalStore(adding.subscribe, () => pick(adding.get()))
+
+const KINDS = [
+  { value: 'features', label: 'Features' },
+  { value: 'layer', label: 'Layer' },
+] as const
+
+const option = (column: string) => ({ value: column, label: column })
+
+function FileSet({ set }: { set: ShapeSet }) {
+  const names = useAdding((state) => state.names)
+  const places = useAdding((state) => state.places[set.name])
+  const columns = useMemo(() => columnsOf(set.shapes), [set])
+  // Once asked for, they stay to be corrected.
+  const isAsking = !!set.table && (!set.table.places || !!places)
+  const place = (axis: 'lat' | 'lng', label: string) => (
+    <SelectField label={label} value={places?.[axis] ?? ''} options={[...(places?.[axis] ? [] : [{ value: '', label: '' }]), ...set.table!.columns.map(option)]} onChange={(column) => choosePlace(set.name, axis, column)} />
+  )
+  return (
+    <Section title={set.name}>
+      {isAsking && place('lat', 'Latitude')}
+      {isAsking && place('lng', 'Longitude')}
+      {columns.length > 0 && (
+        <SelectField label="Names" value={nameColumnOf(set, names) ?? ''} options={[{ value: '', label: 'None' }, ...columns.map(option)]} onChange={(column) => adding.set({ names: { ...names, [set.name]: column } })} />
+      )}
+      {set.skipped > 0 && <Notice kind="warn" text={warnings.noPlace(set.skipped, set.table ? 'row' : 'shape')} />}
+    </Section>
+  )
+}
+
+/** What was read from some files, before it is added. The map shows it meanwhile. */
+export function AddPanel() {
+  const { step, sets, unread, as, noRoom } = useAdding((state) => state)
+  const count = countOf(sets)
+  useEffect(() => {
+    const bounds = boundsOf(sets.flatMap(({ shapes }) => shapes.flatMap(({ geometry }) => (geometry.type === 'point' ? [geometry.at] : geometry.type === 'line' ? geometry.path : geometry.parts.flat(2)))))
+    if (bounds) mapCommands.send({ do: 'goTo', at: bounds[0], bounds })
+  }, [sets])
+  return (
+    <>
+      <div className="details-head">
+        <h2>Add</h2>
+        <IconButton icon={X} label="Close" onClick={stopAdding} />
+      </div>
+      <div className="details-body">
+        {step === 'reading' && <Progress label="Reading" share={null} />}
+        {unread.length > 0 && (
+          <div className="c-section">
+            {unread.map((one) => <Notice key={one.name} kind="error" text={unreadText(one)} />)}
+          </div>
+        )}
+        {sets.map((set) => <FileSet key={set.name} set={set} />)}
+        {count > 0 && (
+          <div className="c-section">
+            {count <= MOST_FEATURES && (
+              <Row label="Add as">
+                <Segmented label="Add as" options={[...KINDS]} value={as} onChange={(value) => adding.set({ as: value })} />
+              </Row>
+            )}
+            {noRoom && <Notice kind="error" text={warnings.noRoom} />}
+            <div className="add-actions">
+              <Button onClick={stopAdding}>Cancel</Button>
+              <Button kind="main" disabled={step !== 'ready'} onClick={() => void finishAdding()}>Add</Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </>
+  )
+}

@@ -42,3 +42,13 @@ export function nearestOnSegment(p: LngLat, a: LngLat, b: LngLat): { t: number; 
   const y = ay + dy * t
   return { t, distFt: Math.sqrt(x * x + y * y) * MI_PER_DEG * FT_PER_MI }
 }
+
+/** The southwest and northeast corners around some places, or null without any. */
+export function boundsOf(places: Iterable<LngLat>): [LngLat, LngLat] | null {
+  let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity
+  for (const [lng, lat] of places) {
+    west = Math.min(west, lng); east = Math.max(east, lng)
+    south = Math.min(south, lat); north = Math.max(north, lat)
+  }
+  return west <= east ? [[west, south], [east, north]] : null
+}

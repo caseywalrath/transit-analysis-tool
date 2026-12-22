@@ -1,6 +1,6 @@
 # Transit Analysis Tool 3.0: implementation plan
 
-**Status:** phases 0 to 3 built. Gates G2 and G3 are answered. Next: release `alpha.1`, then phase 4.
+**Status:** phases 0 to 3 are built and on the preview. Phase 4 is built but not finished: start from [where it stopped](plans/4-files.md#where-this-stopped). Gates G2 and G3 are answered. The pre-release `v3.0.0-alpha.1` has not been made on GitHub yet.
 **Sources:** [audit.md](audit.md), the nine-screen prototype set ([private link](https://claude.ai/artifact/9EGhGyN8qbBES9BsUw22js)), and the project lead's notes and answers of 2026-12-22.
 **Order of authority:** section 1 of this plan, then the rest of this plan, then the audit, then the prototypes. The prototypes predate several decisions; section 6 lists what changed.
 
@@ -834,6 +834,8 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-22, phase 4, paused** Opening, adding, layers, several projects and every export work. What is left is in the [sub-plan](plans/4-files.md#where-this-stopped).
+  - *Who:* reading and writing CSV, GeoJSON, KML and Shapefile: I, no send-backs. Everything else: P.
 - **2026-12-22, phase 3** Built all of 9.3. Choices are in the [sub-plan](plans/3-transit-routes.md).
   - *Who:* rules, cost, stop placing, cross streets, panels, table columns: P. Schedule control: I. One send-back, to make several transit routes differ day by day.
   - *Different from this plan:* a transit route's direction names and its loop are worked out from its path instead of saved. A short turn runs between two stops of the same drawing. Stops are placed from the details, not from the drawing bar.

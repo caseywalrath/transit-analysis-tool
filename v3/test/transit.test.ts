@@ -79,7 +79,7 @@ test('a short turn runs between two stops, both ways, and follows the path when 
   // Deleting the stop it starts from gives it the whole way again.
   const without = after((draft) => removeItems(draft, ['s-broadway']), project)
   assert.deepEqual(transit.stopsOf(without, transit.patternsOf(without.transitRoutes.r15!)[1]!), ['s-federal', 's-york'])
-  const removed = after((draft) => transit.removePattern(draft, 'r15', 1), project)
+  const removed = after((draft) => transit.removePattern(draft, 'r15', { direction: null, pattern: 1 }), project)
   assert.deepEqual(removed.transitRoutes, sampleProject().transitRoutes)
 })
 test('the way back can have its own path, and share one again', () => {
@@ -259,4 +259,17 @@ test('only patterns that loop save the way back', () => {
   near(hours(loop).deadheadHours, 0.15 * hours(loop).runningHours)
   const branch = transit.runMinutesOf(mixed, mixed.transitRoutes[id]!, transit.patternsOf(mixed.transitRoutes[id]!)[1]!)
   near(hours(mixed).deadheadHours, 0.15 * hours(mixed).runningHours + 32 * branch / 60)
+})
+test('a pattern can belong to one direction only', () => {
+  const project = after((draft) => {
+    assert.equal(transit.addPattern(draft, 'r15', 1), 1)
+    // Added to both, it pairs only where there is something to pair with.
+    assert.equal(transit.addPattern(draft, 'r15'), 2)
+  })
+  const counts = (route = project.transitRoutes.r15!) => route.directions.map(({ patterns }) => patterns.length)
+  assert.deepEqual(counts(), [1, 3])
+  assert.deepEqual(transit.scopeIn(project.transitRoutes.r15!, { direction: 0, pattern: 2 }), { direction: 0, pattern: 0 })
+  assert.deepEqual(transit.scopeIn(project.transitRoutes.r15!, { direction: null, pattern: 2 }), { direction: null, pattern: 2 })
+  const removed = after((draft) => transit.removePattern(draft, 'r15', { direction: 1, pattern: 2 }), project)
+  assert.deepEqual(counts(removed.transitRoutes.r15!), [1, 2])
 })

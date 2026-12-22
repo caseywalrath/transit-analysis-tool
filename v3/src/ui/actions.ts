@@ -158,11 +158,11 @@ const transitMenu = (project: Project, ids: readonly Id[]): (MenuItem | false)[]
   return [
     { label: 'Add pattern', icon: ListPlus, onSelect: () => {
       let index = 0
-      store.edit('Add pattern', (draft) => { index = addPattern(draft, route.id) })
+      store.edit('Add pattern', (draft) => { index = addPattern(draft, route.id, direction) })
       setScope({ direction, pattern: index })
     } },
     pattern > 0 && { label: 'Delete pattern', icon: ListX, onSelect: () => {
-      store.edit('Delete pattern', (draft) => removePattern(draft, route.id, pattern))
+      store.edit('Delete pattern', (draft) => removePattern(draft, route.id, { direction, pattern }))
       setScope(WHOLE)
     } },
     { label: 'Change to drawing', icon: Slash, onSelect: () => {
@@ -183,9 +183,11 @@ export function itemMenu(ids: readonly Id[], spot: LngLat | null = null): MenuIt
   const merge = merging(project, ids)
   const split = spot && splitting(project, ids, spot)
   const removePoint = pointRemoval(project)
+  // With one of its shapes chosen, it has to be clear that these are about the layer.
+  const what = ids.length === 1 && project.layers[ids[0]!] && view.get().shapes.length ? ' layer' : ''
   const items: (MenuItem | false | null)[] = [
     { label: 'Zoom to', icon: Maximize, onSelect: () => mapCommands.send({ do: 'fit', ids }) },
-    !!named && { label: 'Rename', icon: Pencil, shortcut: 'F2', onSelect: () => startRename(named) },
+    !!named && { label: `Rename${what}`, icon: Pencil, shortcut: 'F2', onSelect: () => startRename(named) },
     copyable && { label: 'Duplicate', icon: Copy, shortcut: 'Ctrl+D', onSelect: () => duplicate(ids) },
     !!merge && { label: 'Merge', icon: Combine, onSelect: merge },
     !!split && { label: 'Split here', icon: Scissors, onSelect: split },
@@ -193,9 +195,9 @@ export function itemMenu(ids: readonly Id[], spot: LngLat | null = null): MenuIt
     ...transitMenu(project, ids),
     !whole && groupable(project, ids) && { label: 'Group', icon: Group, onSelect: () => makeGroup(ids) },
     !!whole && { label: 'Ungroup', icon: Ungroup, onSelect: () => store.edit('Ungroup', (draft) => ungroup(draft, whole)) },
-    { label: hidden ? 'Show' : 'Hide', icon: hidden ? Eye : EyeOff, shortcut: 'H', onSelect: () => toggleHidden(ids) },
+    { label: `${hidden ? 'Show' : 'Hide'}${what}`, icon: hidden ? Eye : EyeOff, shortcut: 'H', onSelect: () => toggleHidden(ids) },
     'line',
-    { label: 'Delete', icon: Trash2, shortcut: removePoint ? undefined : 'Del', danger: true, onSelect: () => deleteItems(ids) },
+    { label: `Delete${what}`, icon: Trash2, shortcut: removePoint ? undefined : 'Del', danger: true, onSelect: () => deleteItems(ids) },
   ]
   return items.filter((item) => !!item)
 }

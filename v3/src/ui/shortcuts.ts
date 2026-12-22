@@ -2,6 +2,7 @@
 import { sections } from '../project/list.ts'
 import { store } from '../session.ts'
 import { mapCommands, select, view, type Drawing, type Tool } from '../view.ts'
+import { adding, stopAdding } from './add/adding.ts'
 import { chooseTool, deleteChosen, duplicate, startRename, toggleHidden } from './actions.ts'
 import { groupOf } from './visibility.ts'
 
@@ -18,10 +19,11 @@ const everything = () =>
     .filter(({ kind }) => kind === 'feature' || kind === 'transitRoute')
     .map(({ id }) => id)
 
-/** One step back at a time: the chosen point, then the tool, then the selection. */
+/** One step back at a time: a file not added yet, the chosen point, the tool, the selection. */
 function escape(): void {
   const { handle, tool, selected } = view.get()
-  if (handle) view.set({ handle: null })
+  if (adding.get().step !== 'closed') stopAdding()
+  else if (handle) view.set({ handle: null })
   else if (tool !== 'select') view.set({ tool: 'select' })
   else if (selected.length) select([])
   else view.set({ projectOpen: false })

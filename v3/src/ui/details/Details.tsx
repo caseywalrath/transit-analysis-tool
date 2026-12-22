@@ -5,12 +5,14 @@ import { lengthMi } from '../../engines/paths.ts'
 import { itemOf, kindOf, nameOf, usedBy } from '../../project/items.ts'
 import { isPath } from '../../project/shape.ts'
 import { setRole } from '../../project/transit.ts'
-import type { Id, PointFeature, Project } from '../../project/types.ts'
+import type { Id, Layer, PointFeature, Project } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { select } from '../../view.ts'
 import { itemMenu, makeTransit } from '../actions.ts'
 import { IconButton } from '../controls/IconButton.tsx'
 import { MenuButton, type MenuItem } from '../controls/Menu.tsx'
+import { Notice } from '../controls/Notice.tsx'
+import { showNumber } from '../controls/number.ts'
 import { Section } from '../controls/Section.tsx'
 import { Segmented } from '../controls/Segmented.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
@@ -19,6 +21,8 @@ import { TextField } from '../controls/TextField.tsx'
 import { miles, squareMiles } from '../../format.ts'
 import { useProject, useView } from '../hooks.ts'
 import { Badge, Mark } from '../list/Mark.tsx'
+import { cellOf, layerColumns, useLayerData } from '../table/LayerTable.tsx'
+import { warnings } from '../warnings.ts'
 import { LookSection } from './LookSection.tsx'
 import { TransitRouteDetails, TransitRoutesDetails } from './TransitRouteDetails.tsx'
 import { Value } from './Value.tsx'
@@ -157,6 +161,25 @@ function StopRoutes({ id }: { id: Id }) {
   )
 }
 
+/** What is known about the shape of a layer that was chosen. */
+function LayerDetails({ layer }: { layer: Layer }) {
+  const data = useLayerData(layer)
+  const [shape, ...more] = useView((current) => current.shapes)
+  if (data === null) return <div className="c-section"><Notice kind="error" text={warnings.missingFile} /></div>
+  const properties = shape === undefined || more.length ? undefined : data?.features[shape]?.properties
+  if (!data || !properties) return null
+  const { nameColumn } = layer.source
+  const rows = layerColumns(layer, data).flatMap((column) => {
+    const value = cellOf(properties[column])
+    return value === null || value === '' || column === nameColumn ? [] : [{ column, text: typeof value === 'number' ? showNumber(value) : value }]
+  })
+  return (
+    <Section title={String((nameColumn && properties[nameColumn]) || 'Shape')}>
+      {rows.map(({ column, text }) => <Value key={column} label={column}>{text}</Value>)}
+    </Section>
+  )
+}
+
 const Actions = ({ items }: { items: MenuItem[] }) => (
   <>
     <MenuButton iconOnly icon={Ellipsis} label="More" items={items} />
@@ -206,7 +229,8 @@ function Single({ id }: { id: Id }) {
             {isPath(feature) && <TransitRouteRow ids={ids} />}
           </div>
         )}
-        {drawn && <LookSection ids={ids} />}
+        {project.layers[id] && <LayerDetails layer={project.layers[id]} />}
+        {(drawn || kind === 'layer') && <LookSection ids={ids} />}
         {feature?.type === 'point' && feature.role === 'stop' && <StopRoutes id={id} />}
         {(added || hasNotes) && drawn && <Notes ids={ids} focus={added && !hasNotes} />}
       </div>

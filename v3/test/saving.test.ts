@@ -64,6 +64,17 @@ test('files no project uses are deleted after a day', async () => {
   assert.equal(await library.readFile('orphan'), null)
   assert.ok(await library.readFile(used))
   assert.ok(await library.readFile('fresh'))
+  // Used again within the day, then not: the day starts over.
+  const holder = { ...newProject(), files: { fresh: { id: 'fresh', name: 'parks', kind: 'data' as const, bytes: 4 } } }
+  await library.save(holder, 0)
+  await library.clearUnusedFiles()
+  await library.save({ ...holder, files: {} }, 1)
+  mock.timers.setTime(1_800_000_000_000 + 75 * 3_600_000)
+  await library.clearUnusedFiles()
+  assert.ok(await library.readFile('fresh'))
+  mock.timers.setTime(1_800_000_000_000 + 100 * 3_600_000)
+  await library.clearUnusedFiles()
+  assert.equal(await library.readFile('fresh'), null)
 })
 
 test('autosave saves the latest state once changes stop', async () => {
