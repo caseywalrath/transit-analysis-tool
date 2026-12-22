@@ -1,7 +1,8 @@
 // What is under the pointer.
 import type { Map as LibreMap, MapGeoJSONFeature, Point } from 'maplibre-gl'
 import type { Id } from '../project/types.ts'
-import { HIT_LAYERS } from './layers.ts'
+import type { Street } from '../view.ts'
+import { HIT_LAYERS, STREET_LAYERS } from './layers.ts'
 
 /** Ids of what is at a point, best first: exactly there before nearby, points before lines before polygons, higher in the list first. */
 export function pick(map: LibreMap, at: Point, reach: number): Id[] {
@@ -18,3 +19,11 @@ const isFilled = ({ layer, properties }: MapGeoJSONFeature) => layer.id !== 'pol
 /** The first of these, or on another click at the same spot the one after what is selected. */
 export const nextOf = (found: readonly Id[], selected: Id | undefined, again: boolean): Id | null =>
   found[again && selected ? (found.indexOf(selected) + 1) % found.length : 0] ?? null
+
+/** A street around the selected site. */
+export function pickStreet(map: LibreMap, at: Point, reach: number): Street | null {
+  const [found] = map.queryRenderedFeatures([[at.x - reach, at.y - reach], [at.x + reach, at.y + reach]], { layers: [...STREET_LAYERS] })
+  if (!found) return null
+  const { street, name, kind } = found.properties
+  return { id: street as number, ...(name && { name: name as string }), closed: kind === 'closed' }
+}

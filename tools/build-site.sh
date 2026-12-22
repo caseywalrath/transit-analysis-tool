@@ -10,4 +10,6 @@ cp index.html favicon.svg _site/
 cp -r css js projects _site/
 cp v3/index.html v3/mark.svg _site/v3/
 cp -r v3/dist _site/v3/
+# Jobs by census block, when there is a copy.
+[ ! -d v3/data ] || cp -r v3/data _site/v3/
 touch _site/.nojekyll

@@ -1,5 +1,5 @@
 // What can be done to the selected things. The right-click menu, the ⋯ menu and the keyboard all come here.
-import { CircleMinus, Combine, Copy, Eye, EyeOff, Group, ListPlus, ListX, Maximize, Pencil, Scissors, Slash, Trash2, Ungroup, Waypoints } from 'lucide-react'
+import { Ban, CircleMinus, Combine, Copy, Eye, EyeOff, Group, ListPlus, ListX, Maximize, Pencil, RotateCcw, Scissors, Slash, Trash2, Ungroup, Waypoints } from 'lucide-react'
 import { streetsAlong } from '../data/crossStreets.ts'
 import { crossings, placeStops as stopsAlong } from '../engines/stopPlacing.ts'
 import { nextName } from '../project/add.ts'
@@ -11,7 +11,7 @@ import { editable, handlesOf, isPath, legNear, mergePaths, mergePolygons, neares
 import { addPath, addPattern, drawingAt, drawingsOf, makeTransitRoute, patternsIn, removePattern, scopeIn, setStops, unmakeTransitRoute, WHOLE, type Scope } from '../project/transit.ts'
 import type { Id, LngLat, PolygonFeature, Project } from '../project/types.ts'
 import { store } from '../session.ts'
-import { mapCommands, select, view, type Tool } from '../view.ts'
+import { mapCommands, select, view, type Street, type Tool } from '../view.ts'
 import type { MenuItem } from './controls/Menu.tsx'
 import { groupOf, visibility } from './visibility.ts'
 
@@ -214,4 +214,15 @@ export function itemMenu(ids: readonly Id[], spot: LngLat | null = null): MenuIt
     { label: `Delete${what}`, icon: Trash2, shortcut: removePoint ? undefined : 'Del', danger: true, onSelect: () => deleteItems(ids) },
   ]
   return items.filter((item) => !!item)
+}
+
+/** For a stretch of street around a site: nobody can walk along a closed one. It can still be crossed. A street has many. */
+export function streetMenu({ id, name, closed }: Street): MenuItem[] {
+  const label = `${closed ? 'Open' : 'Close'} ${name ? `stretch of ${name}` : 'this stretch'}`
+  return [{
+    label, icon: closed ? RotateCcw : Ban,
+    onSelect: () => store.edit(closed ? 'Open street' : 'Close street', ({ study: { walking } }) => {
+      walking.closedStreets = closed ? walking.closedStreets.filter((one) => one !== id) : [...walking.closedStreets, id]
+    }),
+  }]
 }

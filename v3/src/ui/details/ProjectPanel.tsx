@@ -14,6 +14,7 @@ import { useProject } from '../hooks.ts'
 import { ask, createProject, openProject } from '../projects.ts'
 import { warnings } from '../warnings.ts'
 import { CostSection } from './CostSection.tsx'
+import { StudySections } from './StudySections.tsx'
 import { useField } from './useField.ts'
 
 /** Why a project in the list did not open. */
@@ -61,6 +62,7 @@ export function ProjectPanel() {
         <div className="c-section">
           <TextField label="Name" {...name} />
         </div>
+        <StudySections />
         <CostSection />
         <Section
           title="Projects"

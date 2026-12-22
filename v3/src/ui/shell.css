@@ -29,8 +29,11 @@
 .details-body>.c-section+.c-section,.details-body>.c-section+.notes>.c-section,.details-body>.c-section+div{border-top:1px solid var(--rule)}
 .details .c-row .c-segmented{justify-self:start}
 .details .row{margin-inline:calc(-1 * var(--sp-8));width:calc(100% + 2 * var(--sp-8))}
-.project{display:flex;align-items:center;gap:var(--sp-4)}
-.project .row{flex:1;min-width:0}
+.near-rule{display:grid;grid-template-columns:60px minmax(0,1fr);gap:var(--sp-8)}
+.near-rule .c-field{margin:0}
+.project,.with-action{display:flex;align-items:center;gap:var(--sp-4)}
+.project .row,.with-action .row{flex:1;min-width:0}
+.with-action:hover{background:var(--panel)}
 .add-actions{display:flex;justify-content:flex-end;gap:var(--sp-8);margin-top:var(--sp-16)}
 .drop-area{position:fixed;z-index:10;inset:0;border:3px solid var(--navy);background:color-mix(in srgb,var(--navy) 10%,transparent);pointer-events:none}
 .project-note{margin-left:auto;color:var(--warn);font-size:var(--fs-12)}

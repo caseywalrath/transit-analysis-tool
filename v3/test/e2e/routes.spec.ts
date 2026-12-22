@@ -14,10 +14,10 @@ async function openSample(page: Page, streets = true) {
     const ends = decodeURIComponent(new URL(route.request().url()).pathname.split('/').at(-1)!).split(';').map((pair) => pair.split(',').map(Number))
     return route.fulfill(reply({ code: 'Ok', routes: [{ geometry: { coordinates: ends } }] }))
   })
+  await openApp(page)
   await page.context().route(/overpass/, (route) => (streets
     ? route.fulfill(reply({ elements: [-6, -4, -1.5].map((east, i) => ({ type: 'way', tags: { name: ['Ash', 'Birch', 'Cedar'][i] }, geometry: [p(east, 9), p(east, -9)].map(([lon, lat]) => ({ lat, lon })) })) }))
     : route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, body: 'busy' })))
-  await openApp(page)
   await page.evaluate((project) => window.session.openNew(project), sampleProject())
   await drawn(page)
   await page.evaluate((center) => window.map.jumpTo({ center, zoom: 14 }), C)

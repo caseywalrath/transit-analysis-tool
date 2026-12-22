@@ -10,6 +10,19 @@ Versions are published as GitHub pre-releases until 3.0.0.
 - Open sessions from the current app: drawings, transit routes and schedules. The project already open is left alone.
 - Keep several projects, and save one as a file to open elsewhere.
 - Export the map as an image, the table as CSV, and shapes as GeoJSON, CSV, KML or Shapefile.
+- Select a site to see the residents and jobs near it and the area on the map, in a straight line, along streets or in minutes of walking. They follow the site as it moves. Census figures, jobs and streets load by themselves.
+- Close a stretch of street with a right-click, or make a drawn line a walk link.
+- Add the outline of a city or county from its search result.
+
+### Fixed
+
+- Something chosen in the list can be dragged on the map right away.
+- The page loads about 140 KB less code.
+
+### Different from the current app on purpose
+
+- Areas are 0.22% smaller. The current app measured them on a slightly larger Earth than its distances.
+- Waiting at a crossing is not added where only paths meet, and only counts when walking is timed.
 
 ## 3.0.0-alpha.1
 

@@ -33,6 +33,8 @@ export interface View {
   pixel: LngLat
   /** Where the right-click menu was opened on the map. */
   spot: LngLat | null
+  /** The street the right-click menu is about instead, one of those around the selected site. */
+  street: Street | null
   /** A drawing in progress, for the bar above the map. */
   drawing: Drawing | null
   /** The point of the selected drawing that Delete removes. */
@@ -44,6 +46,7 @@ export interface View {
   /** Legs waiting for a street answer, or left straight because there was none. */
   streets: 'waiting' | 'failed' | null
 }
+export interface Street { id: number; name?: string; closed: boolean }
 export interface Drawing {
   tool: Exclude<Tool, 'select' | 'point' | 'text'>
   miles: number
@@ -77,14 +80,14 @@ export function createStore<T extends object>(initial: T): Store<T> {
 export const view = createStore<View>({
   selected: [], hover: null, shapes: [], preview: null, tool: 'select', projectOpen: false, listOpen: true, tableOpen: false, menu: null, renaming: null, baseMap: '',
   covered: { right: 0, bottom: 0 }, center: [-104.9903, 39.7392], pixel: [0.0005, 0.0004],
-  spot: null, drawing: null, handle: null, scope: WHOLE, drawingId: null, streets: null,
+  spot: null, street: null, drawing: null, handle: null, scope: WHOLE, drawingId: null, streets: null,
 })
 
 const NONE: readonly number[] = []
 /** Replaces the selection. Closes the project panel, which would be hidden behind the details anyway. `shapes` are for one layer. */
 export function select(ids: readonly Id[], shapes = NONE): void {
   const same = ids.length === view.get().selected.length && ids.every((id, i) => id === view.get().selected[i])
-  view.set({ selected: same ? view.get().selected : ids, projectOpen: false, menu: null, handle: null, shapes, ...(!same && { scope: WHOLE, drawingId: null }) })
+  view.set({ selected: same ? view.get().selected : ids, projectOpen: false, menu: null, street: null, handle: null, shapes, ...(!same && { scope: WHOLE, drawingId: null }) })
 }
 /** Adds what is not selected; if all of it already is, takes it out. */
 export function toggleSelected(ids: readonly Id[]): void {

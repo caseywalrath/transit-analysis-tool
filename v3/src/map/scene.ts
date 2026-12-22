@@ -2,13 +2,14 @@
 import type { Feature as GeoFeature, Geometry } from 'geojson'
 import type { FileShape } from '../engines/files/shapes.ts'
 import { get, imageId, SHAPES } from '../engines/pointIcons.ts'
+import type { Walked } from '../engines/streets.ts'
 import { membersOf, usedBy, visibleIds } from '../project/items.ts'
 import { listedOrder } from '../project/list.ts'
 import { featureLook, routeLook, type FullLook } from '../project/looks.ts'
 import { drawingsOf, patternsIn, patternsOf, scopeIn, tripPath, WHOLE, type Scope } from '../project/transit.ts'
 import type { Feature, Id, LngLat, Project, TransitRoute } from '../project/types.ts'
 
-export type SourceName = 'polygons' | 'lines' | 'points' | 'texts' | 'glow' | 'preview' | 'draft' | 'handles'
+export type SourceName = 'polygons' | 'lines' | 'points' | 'texts' | 'near' | 'glow' | 'preview' | 'draft' | 'handles'
 export interface Drawn extends GeoFeature {
   properties: { key: string; owner: Id } & Record<string, unknown>
 }
@@ -102,3 +103,13 @@ export const buildPreview = (shapes: readonly FileShape[]): Drawn[] => shapes.ma
   const kind = geometry.type
   return draw(String(i), '', kind === 'point' ? { type: 'Point', coordinates: geometry.at } : kind === 'line' ? lineOf(geometry.path) : { type: 'MultiPolygon', coordinates: geometry.parts }, { kind })
 })
+
+/** The area around the selected site and the streets walked to fill it. */
+export function buildNear({ parts, streets }: { parts: LngLat[][][] | null; streets: readonly Walked[] }, site: Feature): Drawn[] {
+  const { color } = featureLook(site)
+  const { id } = site
+  return [
+    ...(parts?.length ? [draw('area', id, { type: 'MultiPolygon', coordinates: parts }, { kind: 'area', color })] : []),
+    ...streets.map((street) => draw(`street:${street.id}`, id, { type: 'MultiLineString', coordinates: street.paths }, { kind: street.closed ? 'closed' : 'street', color, street: street.id, name: street.name ?? '' })),
+  ]
+}

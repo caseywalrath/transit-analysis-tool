@@ -7,7 +7,7 @@ import { drawingAt, linkStops } from '../../project/transit.ts'
 import type { Feature, Id, LngLat } from '../../project/types.ts'
 import { select, toggleSelected, view } from '../../view.ts'
 import { pickShape } from '../layerShapes.ts'
-import { nextOf, pick } from '../pick.ts'
+import { nextOf, pick, pickStreet } from '../pick.ts'
 import { onPress, type Drag, type Press } from '../press.ts'
 import { draw, type Drawn, type Scene } from '../scene.ts'
 import { snap, stretchAt } from '../snap.ts'
@@ -224,11 +224,14 @@ export function editTool(tools: MapTools): () => void {
     if (!isActive()) return
     const held = handleAt(point)
     const found = pick(map, point, REACH)
+    // Streets lie over an area drawn around them.
+    const street = held || found.some((id) => store.get().features[id]?.type !== 'polygon') ? null : pickStreet(map, point, REACH)
+    if (street) return view.set({ handle: null, street, menu: { x: originalEvent.clientX, y: originalEvent.clientY } })
     const under = held || found.length ? null : pickShape(map, point, REACH)
     if (under) {
       if (view.get().selected[0] !== under.id || !view.get().shapes.includes(under.shape)) select([under.id], [under.shape])
     } else if (!held && !found.some((id) => view.get().selected.includes(id))) select(found.slice(0, 1))
-    if (held || found.length || under) view.set({ handle: held?.handle ?? null, spot: [lngLat.lng, lngLat.lat], menu: { x: originalEvent.clientX, y: originalEvent.clientY } })
+    if (held || found.length || under) view.set({ handle: held?.handle ?? null, street: null, spot: [lngLat.lng, lngLat.lat], menu: { x: originalEvent.clientX, y: originalEvent.clientY } })
   })
 
   let frame = 0

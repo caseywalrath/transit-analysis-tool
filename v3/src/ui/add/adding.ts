@@ -1,5 +1,5 @@
 // Bringing files in: what was read, and the choices made before it is added.
-import { type Found, type GivenFile, type ShapeSet, type Unread } from '../../data/openFile.ts'
+import type { Found, GivenFile, ShapeSet, Unread } from '../../data/openFile.ts'
 import type { Places } from '../../engines/files/csv.ts'
 import { nameField } from '../../engines/files/fields.ts'
 import type { FileShape } from '../../engines/files/shapes.ts'

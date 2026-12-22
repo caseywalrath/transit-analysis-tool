@@ -5,15 +5,16 @@ import { parseImageId } from '../engines/pointIcons.ts'
 import { boundsOf } from '../engines/paths.ts'
 import { iconCanvas } from '../iconArt.ts'
 import { extentOf } from '../project/items.ts'
+import { nearby } from '../nearby.ts'
 import type { ProjectStore } from '../project/store.ts'
-import type { LngLat, Project } from '../project/types.ts'
+import type { Feature, LngLat, Project } from '../project/types.ts'
 import { readValue, writeValue } from '../storage.ts'
 import { theme } from '../theme.ts'
 import { mapCommands, view } from '../view.ts'
 import { LAYERS } from './layers.ts'
 import { layerBounds, shapeGlow, showLayers } from './layerShapes.ts'
 import { takePicture } from './picture.ts'
-import { buildGlow, buildPreview, buildScene, type Scene } from './scene.ts'
+import { buildGlow, buildNear, buildPreview, buildScene, type Scene } from './scene.ts'
 import { createSources } from './sources.ts'
 import { drawTool } from './tools/draw.ts'
 import { editTool } from './tools/edit.ts'
@@ -71,15 +72,24 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
       const { preview } = view.get()
       if (preview !== previewed) send('preview', buildPreview((previewed = preview) ?? []))
     }
+    let near: { around: ReturnType<typeof nearby.get>; site: Feature | undefined } | null = null
+    const drawNear = () => {
+      const around = nearby.get()
+      const site = around.id ? project!.features[around.id] : undefined
+      if (near?.around === around && near.site === site) return
+      near = { around, site }
+      send('near', site && !site.hidden ? buildNear(around, site) : [])
+    }
     const drawProject = () => {
       if (store.get() === project) return
       project = store.get()
       scene = buildScene(project)
       for (const name of ['polygons', 'lines', 'points', 'texts'] as const) send(name, scene[name])
       drawGlow()
+      drawNear()
     }
     drawProject()
-    stops.push(store.subscribe(drawProject), view.subscribe(drawGlow), view.subscribe(drawPreview), showLayers(map, store))
+    stops.push(store.subscribe(drawProject), nearby.subscribe(drawNear), view.subscribe(drawGlow), view.subscribe(drawPreview), showLayers(map, store))
     const tools = { map, store, send, scene: () => scene! }
     stops.push(editTool(tools), drawTool(tools))
   })

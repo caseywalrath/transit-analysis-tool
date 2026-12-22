@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { itemOf } from '../project/items.ts'
 import { store } from '../session.ts'
 import { view } from '../view.ts'
-import { itemMenu } from './actions.ts'
+import { itemMenu, streetMenu } from './actions.ts'
 import { AddPanel, useAdding } from './add/AddPanel.tsx'
 import { DropArea } from './add/DropArea.tsx'
 import { Menu } from './controls/Menu.tsx'
@@ -40,6 +40,7 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
   const listOpen = useView((current) => current.listOpen)
   const tableOpen = useView((current) => current.tableOpen)
   const menu = useView((current) => current.menu)
+  const street = useView((current) => current.street)
   const isAdding = useAdding(({ step }) => step !== 'closed')
   const hasRows = useProject((project) => Object.keys(project.features).length + Object.keys(project.transitRoutes).length + Object.keys(project.layers).length > 0)
   const narrow = useMedia('(max-width: 859px)')
@@ -103,7 +104,7 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
           <MapControls />
         </section>
       </main>
-      {menu && selected.length > 0 && <Menu items={itemMenu(selected, view.get().spot)} at={menu} label="Actions" onClose={() => view.set({ menu: null, spot: null })} />}
+      {menu && selected.length > 0 && <Menu items={street ? streetMenu(street) : itemMenu(selected, view.get().spot)} at={menu} label="Actions" onClose={() => view.set({ menu: null, spot: null, street: null })} />}
       <DropArea />
       <QuestionHost />
     </div>
