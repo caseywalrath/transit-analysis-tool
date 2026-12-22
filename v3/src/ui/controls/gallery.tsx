@@ -1,0 +1,259 @@
+// A development page showing every control in every state. Never published.
+import { Ellipsis, Hand, MapPin, Pencil, Redo2, Spline, Trash2, Undo2 } from 'lucide-react'
+import { useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { Button } from './Button.tsx'
+import { Dialog } from './Dialog.tsx'
+import { IconButton } from './IconButton.tsx'
+import { Menu, MenuButton } from './Menu.tsx'
+import type { MenuItem } from './Menu.tsx'
+import { MIXED } from './mixed.ts'
+import type { Mixed } from './mixed.ts'
+import { Notice } from './Notice.tsx'
+import { NumberField } from './NumberField.tsx'
+import { Popover } from './Popover.tsx'
+import { Progress } from './Progress.tsx'
+import { Row } from './Row.tsx'
+import { Section } from './Section.tsx'
+import { Segmented } from './Segmented.tsx'
+import { SelectField } from './SelectField.tsx'
+import { Slider } from './Slider.tsx'
+import { Switch } from './Switch.tsx'
+import { Tabs } from './Tabs.tsx'
+import { TextField } from './TextField.tsx'
+import { ToolButton } from './ToolButton.tsx'
+
+const LONG = 'A very long name that has to wrap onto a second line somewhere'
+const nothing = () => {}
+type Day = 'weekday' | 'saturday' | 'sunday'
+const DAYS: { value: Day; label: string }[] = [
+  { value: 'weekday', label: 'Weekday' },
+  { value: 'saturday', label: 'Saturday' },
+  { value: 'sunday', label: 'Sunday' },
+]
+const ITEMS: MenuItem[] = [
+  { heading: 'Feature' },
+  { label: 'Rename', icon: Pencil, shortcut: 'F2', onSelect: nothing },
+  { label: 'Show label', checked: true, onSelect: nothing },
+  { label: 'Merge', disabled: true, onSelect: nothing },
+  { label: LONG, onSelect: nothing },
+  'line',
+  { label: 'Delete', icon: Trash2, shortcut: 'Del', danger: true, onSelect: nothing },
+]
+
+const Group = ({ title, children }: { title: string; children: ReactNode }) => (
+  <div className="column">
+    <Section title={title}>{children}</Section>
+  </div>
+)
+
+const Line = ({ children, focus }: { children: ReactNode; focus?: boolean }) => (
+  <div className="line" data-focus={focus || undefined}>
+    {children}
+  </div>
+)
+
+function Buttons() {
+  return (
+    <Group title="Buttons">
+      {(['main', 'plain', 'quiet', 'danger'] as const).map((kind) => (
+        <Line key={kind}>
+          <Button kind={kind} onClick={nothing}>
+            Update
+          </Button>
+          <Button kind={kind} icon={Pencil} onClick={nothing}>
+            Rename
+          </Button>
+          <Button kind={kind} disabled onClick={nothing}>
+            Disabled
+          </Button>
+        </Line>
+      ))}
+      <Line focus>
+        <Button onClick={nothing}>Focused</Button>
+        <IconButton icon={Undo2} label="Undo" onClick={nothing} />
+      </Line>
+      <Line>
+        <Button onClick={nothing}>{LONG}</Button>
+      </Line>
+      <Line>
+        <IconButton icon={Undo2} label="Undo" shortcut="Ctrl+Z" onClick={nothing} />
+        <IconButton icon={Redo2} label="Redo" disabled onClick={nothing} />
+        <IconButton icon={Hand} label="Pan" pressed onClick={nothing} />
+      </Line>
+      <Line>
+        <ToolButton icon={MapPin} label="Point" shortcut="P" onClick={nothing} />
+        <ToolButton icon={Spline} label="Line" shortcut="L" pressed onClick={nothing} />
+        <ToolButton icon={Pencil} label="Polygon" onClick={nothing} />
+      </Line>
+    </Group>
+  )
+}
+
+function Fields() {
+  const [name, setName] = useState('Colfax')
+  const [speed, setSpeed] = useState<number | null>(12.5)
+  const [cost, setCost] = useState<number | null>(1234.5)
+  const [spells, setSpells] = useState<string[]>([])
+  const log = (word: string) => () => setSpells((all) => [...all, word])
+  const [mode, setMode] = useState<'bus' | 'rail' | Mixed>('bus')
+  return (
+    <Group title="Fields">
+      <TextField label="Name" value={name} onChange={setName} />
+      <TextField label="Mixed" value={MIXED} onChange={nothing} />
+      <TextField label="Empty" value="" placeholder="Number" onChange={nothing} />
+      <TextField label={LONG} value={LONG} onChange={nothing} />
+      <TextField label="Notes" value={LONG} lines={3} onChange={nothing} />
+      <TextField label="Hidden label" hideLabel value="No visible label" onChange={nothing} />
+      <div data-testid="speed">
+        <NumberField label="Speed" unit="mph" value={speed} min={1} max={60} step={0.5} onChange={setSpeed} onStart={log('start')} onEnd={log('end')} onCancel={log('cancel')} />
+      </div>
+      <output data-testid="spells" className="sr-only">
+        {spells.join(' ')}
+      </output>
+      <NumberField label="Cost per hour" unit="$" value={cost} decimals={2} optional onChange={setCost} />
+      <NumberField label="Mixed" unit="min" value={MIXED} onChange={nothing} />
+      <div data-testid="invalid">
+        <NumberField label="Invalid" unit="mi" value={1} max={5} onChange={nothing} />
+      </div>
+      <div data-focus>
+        <TextField label="Focused" value="Focused" onChange={nothing} />
+      </div>
+      <SelectField
+        label="Mode"
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: 'bus', label: 'Bus' },
+          { value: 'rail', label: 'Rail' },
+        ]}
+      />
+      <SelectField label="Mixed" value={MIXED} onChange={nothing} options={DAYS} />
+      <SelectField label="Long" value="a" onChange={nothing} options={[{ value: 'a', label: LONG }]} />
+    </Group>
+  )
+}
+
+function Choices() {
+  const [day, setDay] = useState<Day>('weekday')
+  const [on, setOn] = useState(true)
+  const [miles, setMiles] = useState(0.5)
+  return (
+    <Group title="Choices">
+      <Tabs label="Day" tabs={DAYS} value={day} onChange={setDay} />
+      <Row label="Day">
+        <Segmented label="Day" options={DAYS} value={day} onChange={setDay} />
+      </Row>
+      <Row label="Mixed">
+        <Segmented label="Mixed day" options={DAYS} value={MIXED} onChange={nothing} />
+      </Row>
+      <Row label="With icons">
+        <Segmented
+          label="Kind"
+          value="point"
+          onChange={nothing}
+          options={[
+            { value: 'point', label: 'Point', icon: MapPin },
+            { value: 'line', label: 'Line', icon: Spline },
+          ]}
+        />
+      </Row>
+      <Switch label="Study area" checked={on} onChange={setOn} />
+      <Switch label="Off" checked={false} onChange={nothing} />
+      <Switch label="Mixed" checked={MIXED} onChange={nothing} />
+      <div data-focus>
+        <Switch label="Focused" checked onChange={nothing} />
+      </div>
+      <Switch label={LONG} checked={false} onChange={nothing} />
+      <Slider label="Near" value={miles} min={0.1} max={2} step={0.05} format={(value) => `${value.toFixed(2)} mi`} onChange={setMiles} />
+      <Slider label="Mixed" value={MIXED} min={0} max={10} step={1} onChange={nothing} />
+    </Group>
+  )
+}
+
+function Floating() {
+  const [popover, setPopover] = useState<DOMRect | null>(null)
+  const [dialog, setDialog] = useState(false)
+  const [point, setPoint] = useState<{ x: number; y: number } | null>(null)
+  const opener = useRef<HTMLButtonElement>(null)
+  return (
+    <Group title="Floating">
+      <Line>
+        <MenuButton label="Actions" items={ITEMS} />
+        <MenuButton label="More" icon={Ellipsis} iconOnly items={ITEMS} />
+        <Button ref={opener} onClick={() => setPopover(popover ? null : opener.current!.getBoundingClientRect())}>
+          Popover
+        </Button>
+        <Button onClick={() => setDialog(true)}>Dialog</Button>
+      </Line>
+      <div
+        className="context"
+        data-testid="context"
+        onContextMenu={(event) => {
+          event.preventDefault()
+          setPoint({ x: event.clientX, y: event.clientY })
+        }}
+      >
+        Right-click here
+      </div>
+      {point && <Menu label="Context" items={ITEMS} at={point} onClose={() => setPoint(null)} />}
+      {popover && (
+        <Popover at={popover} label="Look" onClose={() => setPopover(null)}>
+          <TextField label="Name" value="Colfax" onChange={nothing} />
+          <Switch label="Label" checked onChange={nothing} />
+        </Popover>
+      )}
+      {dialog && (
+        <Dialog
+          title="Add layer"
+          onClose={() => setDialog(false)}
+          actions={
+            <>
+              <Button onClick={() => setDialog(false)}>Cancel</Button>
+              <Button kind="main" onClick={() => setDialog(false)}>
+                Add
+              </Button>
+            </>
+          }
+        >
+          <TextField label="Name" value="Jobs" onChange={nothing} />
+        </Dialog>
+      )}
+    </Group>
+  )
+}
+
+function Status() {
+  return (
+    <Group title="Status">
+      <Line>
+        <Progress label="Streets" share={0.4} onStop={nothing} />
+      </Line>
+      <Line>
+        <Progress label="Census" share={null} />
+      </Line>
+      <Notice kind="warn" text="Out of date" action={{ label: 'Update', onClick: nothing }} />
+      <Notice kind="warn" text={LONG} />
+      <Notice kind="error" text="Streets did not load" action={{ label: 'Retry', onClick: nothing }} />
+      <Notice kind="error" text={LONG} />
+    </Group>
+  )
+}
+
+const half = (theme: 'light' | 'dark') => (
+  <div className="half" data-theme={theme}>
+    <Buttons />
+    <Fields />
+    <Choices />
+    <Floating />
+    <Status />
+  </div>
+)
+
+createRoot(document.getElementById('root')!).render(
+  <>
+    {half('light')}
+    {half('dark')}
+  </>,
+)

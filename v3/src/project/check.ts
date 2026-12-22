@@ -1,0 +1,43 @@
+import type { Id, Project } from './types.ts'
+
+/** Lists every broken link inside a project. Empty means it is sound. Run on opened files and in tests. */
+export function brokenLinks(project: Project): string[] {
+  const { features, transitRoutes, groups, networks, layers, results, files, order, study } = project
+  const found: string[] = []
+  const need = (ok: unknown, message: string) => { if (!ok) found.push(message) }
+
+  const listed = { ...features, ...transitRoutes, ...groups, ...layers, ...results }
+  const seen = new Set<Id>()
+  for (const id of order) {
+    need(listed[id], `order has unknown ${id}`)
+    need(!seen.has(id), `order repeats ${id}`)
+    seen.add(id)
+  }
+  for (const id of Object.keys(listed)) need(seen.has(id), `${id} is missing from order`)
+  const tables = [features, transitRoutes, groups, networks, layers, results, files]
+  need(new Set(tables.flatMap(Object.keys)).size === tables.flatMap(Object.keys).length, 'an id is used twice')
+  for (const table of tables) for (const [key, item] of Object.entries(table)) need(item.id === key, `${key} is stored under the wrong id`)
+
+  for (const item of [...Object.values(features), ...Object.values(transitRoutes)]) {
+    need(!item.groupId || groups[item.groupId], `${item.id} is in a missing group`)
+  }
+  for (const route of Object.values(transitRoutes)) {
+    need(route.directions.length === 1 || (!route.loop && route.directions.length === 2), `${route.id} has the wrong number of directions`)
+    for (const direction of route.directions) {
+      need(direction.patterns.length > 0, `${route.id} has a direction without a path`)
+      for (const { path, stopIds } of direction.patterns) {
+        const type = features[path.featureId]?.type
+        need(type === 'line' || type === 'route', `${route.id} follows a missing drawing`)
+        for (const id of stopIds) need(features[id]?.type === 'point', `${route.id} has a missing stop`)
+      }
+    }
+  }
+  for (const network of Object.values(networks)) {
+    need(!network.feed || files[network.feed.fileId], `${network.id} uses a missing feed`)
+    if (network.transitRouteIds !== 'all') for (const id of network.transitRouteIds) need(transitRoutes[id], `${network.id} has a missing transit route`)
+  }
+  for (const layer of Object.values(layers)) need(!layer.source.fileId || files[layer.source.fileId], `${layer.id} uses a missing file`)
+  need(!study.areaId || features[study.areaId]?.type === 'polygon', 'the study area is missing')
+  need(!study.future || layers[study.future.layerId], 'the population forecast is missing')
+  return found
+}

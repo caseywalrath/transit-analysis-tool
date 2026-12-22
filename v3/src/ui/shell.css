@@ -1,0 +1,8 @@
+.app{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.header{flex:none;display:flex;align-items:center;gap:var(--sp-8);height:var(--header);padding:0 var(--sp-12);border-bottom:1px solid var(--rule)}
+.header h1{font-size:var(--fs-14)}
+.header-end{margin-left:auto;display:flex;align-items:center;gap:var(--sp-8)}
+.workspace{flex:1;min-height:0;display:flex}
+.map{flex:1;min-width:0;background:var(--panel)}
+.side{flex:none;width:var(--left);border-right:1px solid var(--rule);overflow-y:auto}
+.unsaved{padding:var(--sp-4) var(--sp-8);border-radius:var(--r-control);background:var(--warn-soft);color:var(--warn);font-size:var(--fs-12);font-weight:var(--fw-500)}

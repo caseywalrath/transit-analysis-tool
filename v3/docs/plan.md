@@ -1,6 +1,6 @@
 # Transit Analysis Tool 3.0: implementation plan
 
-**Status:** approved direction, not started. Next: phase 0.
+**Status:** phase 0 built. Next: phase 1 ([sub-plan](plans/1-frame-and-map.md)) and gate G1.
 **Sources:** [audit.md](audit.md), the nine-screen prototype set ([private link](https://claude.ai/artifact/9EGhGyN8qbBES9BsUw22js)), and the project lead's notes and answers of 2026-12-22.
 **Order of authority:** section 1 of this plan, then the rest of this plan, then the audit, then the prototypes. The prototypes predate several decisions; section 6 lists what changed.
 
@@ -833,4 +833,10 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-22, phase 0** Built all of 9.0.
+  - *Who:* tokens, project store, saving, worker, recorded-value options: P. Controls, browser tests, timetable engine, line geometry: I. Wording and import checks, the other nine ports: S. No send-backs.
+  - *Ports finished early* (9.11): coord-parse, point-icons, layer-palettes, merge and split (geometry), box-select, gpkg-reader, gpkg-filter, prefetch-grid, connector-graph, apportion, choropleth, gtfs-schedule. `attr-bulk` is not ported: shared fields follow the new types in phase 2. Not yet: walk-shape (phase 5, needs recorded results first), analysis-network, route-costing.
+  - *Different from this plan:* the Turf rule is unused so far. Text on the map can use page fonts, so no font files are needed.
+  - *Found by tests:* a failed database write kept its first half; a change in the last half second before closing was lost. Both fixed.
+  - *For the next phase:* `store` (`get`, `edit`, `derive`, `beginGesture`, `endGesture`, `cancelGesture`, `undo`, `redo`), `library`, `autosave`, `openSaved`, `openNew` in `src/session.ts`; `run(job, input, { signal, onProgress, slot })` in `src/worker/run.ts`; `checkGolden(name, functions, { skip, changed, tolerance })`; `openApp`, `stub`, `checkAccess`, `useTheme` in `test/e2e/helpers.ts`; `window.session` exists only in the browser-test build.
 - **2026-12-22** Starter page, publishing, storage prefix, recorded-value checks and the crossing-delay port are live. Plan written.

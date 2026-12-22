@@ -1,0 +1,97 @@
+// Edits that touch several places at once. Each takes a draft inside edit().
+import { findUsage, kindOf, membersOf, tableOf } from './items.ts'
+import type { Id, Project } from './types.ts'
+
+const unlist = (draft: Project, gone: ReadonlySet<Id>) => { draft.order = draft.order.filter((id) => !gone.has(id)) }
+
+/** Adds an id at the top of the list. */
+export const listFirst = (draft: Project, id: Id): void => { draft.order.unshift(id) }
+
+/** A group exists only while something is in it. */
+function dropEmptyGroups(draft: Project): void {
+  const empty = Object.keys(draft.groups).filter((id) => !membersOf(draft, id).length)
+  for (const id of empty) delete draft.groups[id]
+  if (empty.length) unlist(draft, new Set(empty))
+}
+
+/**
+ * Deletes things and every mention of them. A group takes its members with it. Drawings and stops go with the transit route
+ * they belong to, unless another one uses them. So does a transit route whose last path is deleted.
+ */
+export function removeItems(draft: Project, ids: readonly Id[]): void {
+  const gone = new Set(ids.flatMap((id) => (draft.groups[id] ? [id, ...membersOf(draft, id)] : [id])))
+  const before = findUsage(draft.transitRoutes)
+  for (const route of Object.values(draft.transitRoutes)) {
+    for (const direction of route.directions) {
+      direction.patterns = direction.patterns.filter(({ path }) => !gone.has(path.featureId))
+      for (const pattern of direction.patterns) pattern.stopIds = pattern.stopIds.filter((id) => !gone.has(id))
+    }
+    route.directions = route.directions.filter(({ patterns }) => patterns.length)
+    if (!route.directions.length) gone.add(route.id)
+    if (gone.has(route.id)) delete draft.transitRoutes[route.id]
+  }
+  const after = findUsage(draft.transitRoutes)
+  for (const id of before.keys()) if (!after.has(id)) gone.add(id)
+
+  for (const id of gone) {
+    const kind = kindOf(draft, id)
+    if (kind) delete tableOf(draft, kind)[id]
+  }
+  for (const network of Object.values(draft.networks)) {
+    if (network.transitRouteIds !== 'all') network.transitRouteIds = network.transitRouteIds.filter((id) => !gone.has(id))
+  }
+  if (draft.study.areaId && gone.has(draft.study.areaId)) draft.study.areaId = null
+  if (draft.study.future && gone.has(draft.study.future.layerId)) draft.study.future = null
+  unlist(draft, gone)
+  dropEmptyGroups(draft)
+}
+
+/** Puts things just above another one, or last when `before` is null, and into a group or out of any. They keep their order. */
+export function moveItems(draft: Project, ids: readonly Id[], { before, groupId }: { before: Id | null; groupId?: Id }): void {
+  const moving = new Set(ids)
+  const block = draft.order.filter((id) => moving.has(id))
+  const rest = draft.order.filter((id) => !moving.has(id))
+  const at = before === null ? rest.length : rest.indexOf(before)
+  if (at < 0) return
+  draft.order = [...rest.slice(0, at), ...block, ...rest.slice(at)]
+  for (const id of block) {
+    const item = draft.features[id] ?? draft.transitRoutes[id]
+    if (!item) continue
+    if (groupId) item.groupId = groupId
+    else delete item.groupId
+  }
+  dropEmptyGroups(draft)
+}
+
+/** Puts features and transit routes in a new group, where the first of them was. */
+export function groupItems(draft: Project, groupId: Id, name: string, ids: readonly Id[]): void {
+  const members = draft.order.filter((id) => ids.includes(id) && (draft.features[id] || draft.transitRoutes[id]))
+  if (!members.length) return
+  draft.groups[groupId] = { id: groupId, name }
+  draft.order.splice(draft.order.indexOf(members[0]!), 0, groupId)
+  for (const id of members) (draft.features[id] ?? draft.transitRoutes[id])!.groupId = groupId
+  dropEmptyGroups(draft)
+}
+
+/** Dissolves a group. Its members stay where they are. */
+export function ungroup(draft: Project, groupId: Id): void {
+  for (const id of membersOf(draft, groupId)) delete (draft.features[id] ?? draft.transitRoutes[id])!.groupId
+  delete draft.groups[groupId]
+  unlist(draft, new Set([groupId]))
+}
+
+export function setHidden(draft: Project, ids: readonly Id[], hidden: boolean): void {
+  for (const id of ids) {
+    const kind = kindOf(draft, id)
+    const item = kind && tableOf(draft, kind)[id]
+    if (!item) continue
+    if (hidden) item.hidden = true
+    else delete item.hidden
+  }
+}
+
+export function rename(draft: Project, id: Id, name: string): void {
+  const kind = kindOf(draft, id)
+  const item = kind && tableOf(draft, kind)[id]
+  if (item && name.trim()) item.name = name.trim()
+}
