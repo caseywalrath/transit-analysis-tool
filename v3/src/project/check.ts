@@ -21,6 +21,15 @@ export function brokenLinks(project: Project): string[] {
   for (const item of [...Object.values(features), ...Object.values(transitRoutes)]) {
     need(!item.groupId || groups[item.groupId], `${item.id} is in a missing group`)
   }
+  for (const { id, ...feature } of Object.values(features)) {
+    if (feature.type === 'line' || feature.type === 'route') need(feature.path.length > 1, `${id} has no path`)
+    if (feature.type === 'polygon') need(feature.parts.length > 0 && feature.parts.every((rings) => rings.length > 0 && rings.every((ring) => ring.length > 3 && String(ring[0]) === String(ring.at(-1)))), `${id} has an open or empty ring`)
+    if (feature.type === 'route') {
+      const { waypoints, path, straight = [] } = feature
+      need(waypoints[0] === 0 && waypoints.at(-1) === path.length - 1 && waypoints.every((at, i) => i === 0 || at > waypoints[i - 1]!), `${id} has misplaced waypoints`)
+      need(straight.every((leg) => leg >= 0 && leg < waypoints.length - 1), `${id} has a missing leg`)
+    }
+  }
   for (const route of Object.values(transitRoutes)) {
     need(route.directions.length === 1 || (!route.loop && route.directions.length === 2), `${route.id} has the wrong number of directions`)
     for (const direction of route.directions) {

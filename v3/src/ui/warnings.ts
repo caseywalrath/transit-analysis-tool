@@ -3,4 +3,6 @@
 export const warnings = {
   notSaved: 'Not saved',
   outOfDate: 'Out of date',
+  searchFailed: 'Search failed',
+  noPlaces: 'No places found',
 } as const

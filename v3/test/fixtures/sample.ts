@@ -18,8 +18,8 @@ export function sampleProject(): Project {
   const colfax = line([-105.0251, 39.7402], [-104.9403, 39.7402], 16)
   const broadway = line([-104.9875, 39.7600], [-104.9875, 39.7000], 12)
   const features: Feature[] = [
-    { type: 'route', id: 'colfax-path', name: 'Colfax', path: colfax, waypoints: [colfax[0]!, colfax.at(-1)!] },
-    { type: 'route', id: 'broadway-path', name: 'Broadway', path: broadway, waypoints: [broadway[0]!, broadway.at(-1)!] },
+    { type: 'route', id: 'colfax-path', name: 'Colfax', path: colfax, waypoints: [0, 16] },
+    { type: 'route', id: 'broadway-path', name: 'Broadway', path: broadway, waypoints: [0, 12] },
     stop('s-federal', 'Colfax & Federal', [-105.0251, 39.7402]),
     stop('s-broadway', 'Colfax & Broadway', [-104.9875, 39.7402]),
     stop('s-york', 'Colfax & York', [-104.9598, 39.7402]),
@@ -27,7 +27,7 @@ export function sampleProject(): Project {
     { type: 'point', id: 'site', name: 'Union Station', at: [-105.0002, 39.7527], role: 'site' },
     { type: 'point', id: 'note-point', name: 'Vacant lot', at: [-104.9700, 39.7250], role: null, groupId: 'ideas' },
     { type: 'line', id: 'trail', name: 'Cherry Creek Trail', path: line([-105.0010, 39.7480], [-104.9450, 39.7110]), groupId: 'ideas', look: { color: '#2f855a', dash: 'dashed' } },
-    { type: 'polygon', id: 'downtown', name: 'Downtown', rings: [[[-105.0080, 39.7560], [-104.9830, 39.7560], [-104.9830, 39.7390], [-105.0080, 39.7390], [-105.0080, 39.7560]]] },
+    { type: 'polygon', id: 'downtown', name: 'Downtown', parts: [[[[-105.0080, 39.7560], [-104.9830, 39.7560], [-104.9830, 39.7390], [-105.0080, 39.7390], [-105.0080, 39.7560]]]] },
     { type: 'text', id: 'label', name: 'Civic Center', at: [-104.9890, 39.7365], text: 'Civic Center' },
   ]
   const routes = [

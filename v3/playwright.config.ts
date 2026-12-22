@@ -18,6 +18,6 @@ export default defineConfig({
     env: { PORT: String(port) },
     reuseExistingServer: !process.env.CI,
   },
-  use: { baseURL: `http://127.0.0.1:${port}`, trace: 'off' },
+  use: { baseURL: `http://127.0.0.1:${port}`, trace: 'off', contextOptions: { reducedMotion: 'reduce' } },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, launchOptions: { executablePath } } }],
 })

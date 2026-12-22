@@ -1,0 +1,14 @@
+/* Things the map library draws, and the selection box. */
+.maplibregl-map{position:absolute;inset:0;font:inherit}
+.maplibregl-canvas:focus{outline:none}
+.maplibregl-canvas:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.map .maplibregl-canvas-container{cursor:default}
+.map .maplibregl-ctrl-bottom-left{bottom:var(--covered-bottom,0);display:flex;flex-direction:column;align-items:start;gap:var(--sp-4);padding:var(--sp-8)}
+.map .maplibregl-ctrl-bottom-left .maplibregl-ctrl{margin:0}
+.map .maplibregl-ctrl-attrib{order:-1;font-size:var(--fs-11);color:var(--ink-2)}
+.map .maplibregl-ctrl-attrib.maplibregl-compact{background-color:color-mix(in srgb,var(--surface) 85%,transparent)}
+.map .maplibregl-ctrl-attrib a{color:inherit}
+.map .maplibregl-ctrl-attrib-button{background-color:transparent}
+:root[data-theme=dark] .map .maplibregl-ctrl-attrib-button{filter:invert(1)}
+.map .maplibregl-ctrl-scale{border-color:var(--ink-2);background:color-mix(in srgb,var(--surface) 85%,transparent);color:var(--ink-2);font-size:var(--fs-11)}
+.map-box{position:absolute;border:1px solid var(--navy);background:color-mix(in srgb,var(--navy) 12%,transparent);pointer-events:none}

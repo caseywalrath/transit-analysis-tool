@@ -65,14 +65,16 @@ export interface LineFeature extends Drawn {
 }
 export interface RouteFeature extends Drawn {
   type: 'route'
-  /** The clicked points. `path` follows streets between them. */
-  waypoints: LngLat[]
   path: LngLat[]
+  /** The points that were clicked, as positions in `path`. Always holds the first and the last. The legs between them follow streets. */
+  waypoints: number[]
+  /** Legs that do not follow streets. Leg 0 joins the first two waypoints. */
+  straight?: number[]
 }
 export interface PolygonFeature extends Drawn {
   type: 'polygon'
-  /** Outer ring first, then holes. */
-  rings: LngLat[][]
+  /** One or more areas. Each is its outer ring, then any holes. Rings end where they start. */
+  parts: LngLat[][][]
 }
 export interface TextFeature extends Drawn {
   type: 'text'

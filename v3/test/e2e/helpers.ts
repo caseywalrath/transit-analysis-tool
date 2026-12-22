@@ -39,7 +39,12 @@ export const stub = (page: Page, urlPart: string, response: StubResponse) =>
     (route) => route.fulfill({ ...response, headers: { 'Access-Control-Allow-Origin': '*' } }),
   )
 
+/** A plain gray map tile. */
+const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGN48eoVAAV6Ar3kCGKKAAAAAElFTkSuQmCC', 'base64')
+
 export const openApp = async (page: Page) => {
+  for (const host of ['basemaps.cartocdn.com', 'server.arcgisonline.com', 'tile.openstreetmap.org']) await stub(page, host, { contentType: 'image/png', body: TILE })
+  await page.addInitScript(() => { window.mapPixelRatio = 0.25 })
   await page.goto('/v3/')
   await expect(page.locator('header')).toBeVisible()
 }

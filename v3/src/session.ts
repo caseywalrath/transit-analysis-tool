@@ -45,10 +45,11 @@ export async function openSaved(id: Id, waitMs = 0): Promise<boolean> {
   return false
 }
 
-/** Opens a project that is not saved yet: a new one, or one read from a file. */
+/** Opens a project that is not saved yet: a new one, or one read from a file. An empty one is saved once something is in it. */
 export async function openNew(project: Project = newProject()): Promise<void> {
   await autosave.flush()
-  show(project, 0, (await claim(claimName(project.id))) ?? (() => {}))
+  const revision = project.order.length ? await library.save(project, 0).catch(() => 0) : 0
+  show(project, revision, (await claim(claimName(project.id))) ?? (() => {}))
 }
 
 // The browser abandons a database write when its page closes, but finishes writeValue(). So the last change is also left
