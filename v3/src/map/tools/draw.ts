@@ -4,10 +4,12 @@ import { wayBetween } from '../../data/streetRouting.ts'
 import { areaSqMi } from '../../engines/areas.ts'
 import { lengthMi } from '../../engines/paths.ts'
 import { miles } from '../../format.ts'
-import { addFeature } from '../../project/add.ts'
+import { addFeature, nextName } from '../../project/add.ts'
 import { waitingIn } from '../../project/pendingLegs.ts'
 import { fillLeg, joinLegs, legsOf } from '../../project/shape.ts'
+import { linkStops, makeTransitRoute } from '../../project/transit.ts'
 import type { Id, LngLat, RouteFeature } from '../../project/types.ts'
+import { readValue, writeValue } from '../../storage.ts'
 import { streets } from '../../streets.ts'
 import { mapCommands, select, view, type Drawing, type Tool } from '../../view.ts'
 import { draw, type Drawn } from '../scene.ts'
@@ -24,6 +26,9 @@ interface Draft {
   route: Omit<RouteFeature, 'id' | 'name'> | null
   closed: boolean
 }
+/** Whether what is drawn becomes a transit route, as last chosen for each tool. */
+const canBeTransit = (tool: Tool) => tool === 'route' || tool === 'line'
+const isTransit = (tool: Tool) => canBeTransit(tool) && (readValue(`transit:${tool}`) ?? (tool === 'route' ? 'yes' : 'no')) === 'yes'
 const isDrawn = (tool: Tool): tool is Drawing['tool'] => tool !== 'select' && tool !== 'point' && tool !== 'text'
 
 export function drawTool(tools: MapTools): () => void {
@@ -58,7 +63,7 @@ export function drawTool(tools: MapTools): () => void {
     send('draft', items)
     view.set({
       drawing: {
-        tool: draft.tool, miles: lengthMi(path), straight,
+        tool: draft.tool, miles: lengthMi(path), straight, transit: canBeTransit(draft.tool) ? isTransit(draft.tool) : null,
         squareMiles: closed ? areaSqMi([[path]]) : draft.tool === 'polygon' && points.length > 2 ? areaSqMi([[[...points, points[0]!]]]) : null,
         canFinish: draft.tool !== 'measure' && points.length >= (draft.tool === 'polygon' ? 3 : 2),
       },
@@ -135,10 +140,12 @@ export function drawTool(tools: MapTools): () => void {
     }
     if (mine && canFinish) {
       let id: Id = ''
-      store.edit(`Draw ${mine.tool}`, (project) => {
+      const transit = isTransit(mine.tool)
+      store.edit(transit ? 'Draw transit route' : `Draw ${mine.tool}`, (project) => {
         if (mine.tool === 'polygon') id = addFeature(project, { type: 'polygon', parts: [[[...mine.points, mine.points[0]!]]] })
         else if (mine.route) id = addFeature(project, mine.route)
-        else id = addFeature(project, { type: 'line', path: pathOf(mine) })
+        else id = addFeature(project, { type: 'line', path: pathOf(mine), ...(transit && { name: nextName(project, 'Route') }) })
+        if (transit) id = makeTransitRoute(project, id)!
       })
       select([id])
     }
@@ -150,7 +157,10 @@ export function drawTool(tools: MapTools): () => void {
   const place = (at: LngLat) => {
     const isText = tool() === 'text'
     let id: Id = ''
-    store.edit(isText ? 'Add text' : 'Add point', (project) => { id = addFeature(project, isText ? { type: 'text', at, text: 'Text' } : { type: 'point', at, role: null }) })
+    store.edit(isText ? 'Add text' : 'Add point', (project) => { 
+      id = addFeature(project, isText ? { type: 'text', at, text: 'Text' } : { type: 'point', at, role: null })
+      linkStops(project, [id])
+    })
     select([id])
     if (isText) view.set({ tool: 'select' })
   }
@@ -218,6 +228,9 @@ export function drawTool(tools: MapTools): () => void {
       else if (command.do === 'straight') {
         straight = command.on
         ahead = null
+        show()
+      } else if (command.do === 'transit') {
+        writeValue(`transit:${tool()}`, command.on ? 'yes' : 'no')
         show()
       }
     }),

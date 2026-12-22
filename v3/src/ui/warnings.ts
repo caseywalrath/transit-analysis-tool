@@ -9,4 +9,6 @@ export const warnings = {
   newer: 'Made by a newer version',
   damaged: 'Damaged',
   streetsFailed: 'Street routing failed',
+  crossStreetsFailed: 'Cross streets not found',
+  strayStops: 'Stops are off the path',
 } as const

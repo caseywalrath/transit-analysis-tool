@@ -1,4 +1,4 @@
-// Lengths and areas as the interface writes them.
+// Lengths, areas and money as the interface writes them.
 import { FT_PER_MI } from './engines/paths.ts'
 
 const ACRES_PER_SQ_MI = 640
@@ -6,3 +6,5 @@ const fixed = (value: number, digits: number) => value.toLocaleString('en-US', {
 
 export const miles = (value: number): string => (value < 0.2 ? `${fixed(value * FT_PER_MI, 0)} ft` : `${fixed(value, value < 10 ? 2 : 1)} mi`)
 export const squareMiles = (value: number): string => (value < 0.1 ? `${fixed(value * ACRES_PER_SQ_MI, 1)} acres` : `${fixed(value, value < 10 ? 2 : 1)} sq mi`)
+/** To three meaningful digits: more would claim a precision no plan has. */
+export const dollars = (value: number): string => `$${Number(value.toPrecision(3)).toLocaleString('en-US', { maximumFractionDigits: 0 })}`

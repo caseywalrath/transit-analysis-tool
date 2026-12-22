@@ -70,8 +70,8 @@ export function handleShortcut(event: KeyboardEvent): void {
   // Shift only matters for redo; "/" needs it on some keyboards.
   const name = `${event.ctrlKey || event.metaKey ? 'mod+' : ''}${event.shiftKey && key === 'z' ? 'shift+' : ''}${key}`
   const { drawing } = view.get()
-  // Enter presses a focused button. The tool in use is the exception: pressing it again would leave the drawing.
-  const pressing = name === 'enter' && (event.target as Element).closest?.('button:not([role="toolbar"] [aria-pressed="true"]), a')
+  // Enter presses a focused button. Not the tool in use, which would leave the drawing, nor a switch just clicked, which Space turns.
+  const pressing = name === 'enter' && (event.target as Element).closest?.('button:not([role="toolbar"] [aria-pressed="true"], [role="switch"]), a')
   const step = drawing && !pressing ? DRAWING[name] : undefined
   const run = step ? () => step(drawing!) : SHORTCUTS[name]
   if (!run) return

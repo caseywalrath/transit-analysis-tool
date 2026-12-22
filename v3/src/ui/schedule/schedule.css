@@ -1,5 +1,5 @@
 /* The schedule control. Tokens only; fixed sizes are the control's own dimensions. */
-.sch{container-type:inline-size}
+.sch{container-type:inline-size;margin-block:var(--sp-8)}
 .sch-head{display:flex;align-items:center;gap:var(--sp-8);margin-block-end:var(--sp-8);border-bottom:1px solid var(--rule)}
 .sch-head .c-tabs{flex:1;min-width:0;border-bottom:0}
 .sch>.c-row{margin-block-end:var(--sp-8)}

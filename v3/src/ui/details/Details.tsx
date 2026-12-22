@@ -2,14 +2,15 @@ import { Ellipsis, StickyNote, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { areaSqMi } from '../../engines/areas.ts'
 import { lengthMi } from '../../engines/paths.ts'
-import { itemOf, kindOf, usedBy } from '../../project/items.ts'
-import type { Id, Mode, PointFeature, Project } from '../../project/types.ts'
+import { itemOf, kindOf, nameOf, usedBy } from '../../project/items.ts'
+import { isPath } from '../../project/shape.ts'
+import { setRole } from '../../project/transit.ts'
+import type { Id, PointFeature, Project } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { select } from '../../view.ts'
-import { itemMenu } from '../actions.ts'
+import { itemMenu, makeTransit } from '../actions.ts'
 import { IconButton } from '../controls/IconButton.tsx'
 import { MenuButton, type MenuItem } from '../controls/Menu.tsx'
-import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
 import { Segmented } from '../controls/Segmented.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
@@ -19,7 +20,8 @@ import { miles, squareMiles } from '../../format.ts'
 import { useProject, useView } from '../hooks.ts'
 import { Badge, Mark } from '../list/Mark.tsx'
 import { LookSection } from './LookSection.tsx'
-import { MODES } from './modes.ts'
+import { TransitRouteDetails, TransitRoutesDetails } from './TransitRouteDetails.tsx'
+import { Value } from './Value.tsx'
 import { useField } from './useField.ts'
 
 type Ids = { ids: readonly Id[] }
@@ -30,22 +32,6 @@ function NameField({ id }: { id: Id }) {
     if (item) item.name = value.trim() || was
   })
   return <TextField label="Name" hideLabel {...name} />
-}
-
-function NumberRow({ ids }: Ids) {
-  const number = useField('Set number', ids, (project, id) => project.transitRoutes[id]?.number ?? '', (draft, id, value) => {
-    const route = draft.transitRoutes[id]
-    if (route) route.number = value
-  })
-  return <TextField label="Number" {...number} />
-}
-
-function ModeRow({ ids }: Ids) {
-  const mode = useField<Mode>('Set mode', ids, (project, id) => project.transitRoutes[id]?.mode ?? 'bus', (draft, id, value) => {
-    const route = draft.transitRoutes[id]
-    if (route) route.mode = value
-  })
-  return <SelectField label="Mode" options={MODES} {...mode} />
 }
 
 const ROLES = [
@@ -60,8 +46,7 @@ function TypeRow({ ids }: Ids) {
     ids,
     (project, id) => (project.features[id] as PointFeature | undefined)?.role ?? 'none',
     (draft, id, value) => {
-      const point = draft.features[id]
-      if (point?.type === 'point') point.role = value === 'none' ? null : value
+      setRole(draft, id, value === 'none' ? null : value)
     },
   )
   return (
@@ -112,20 +97,29 @@ function TextRow({ ids }: Ids) {
   )
 }
 
-const Value = ({ label, children }: { label: string; children: string }) => (
-  <Row label={label}>
-    <span className="num">{children}</span>
-  </Row>
-)
-
-/** The length of a line, or of a transit route that has one path; the area of a polygon. */
+/** The length of a line, or the area of a polygon. */
 function Measures({ id }: { id: Id }) {
-  const project = useProject((current) => current)
-  const paths = project.transitRoutes[id]?.directions.flatMap(({ patterns }) => patterns.map(({ path }) => path.featureId))
-  const feature = project.features[paths ? (new Set(paths).size === 1 ? paths[0]! : '') : id]
+  const feature = useProject((project) => project.features[id])
   if (feature?.type === 'polygon') return <Value label="Area">{squareMiles(areaSqMi(feature.parts))}</Value>
   if (feature?.type !== 'line' && feature?.type !== 'route') return null
   return <Value label="Length">{miles(lengthMi(feature.path))}</Value>
+}
+
+/** Makes lines and route features into transit routes, or adds them to one. */
+function TransitRouteRow({ ids }: Ids) {
+  const project = useProject((current) => current)
+  const used = usedBy(project)
+  // A drawing of a transit route is reached through that transit route.
+  if (ids.some((id) => used.has(id))) return null
+  const routes = project.order.flatMap((id) => project.transitRoutes[id] ?? [])
+  return (
+    <SelectField
+      label="Transit route"
+      value="none"
+      options={[{ value: 'none', label: 'None' }, { value: 'new', label: 'New' }, ...routes.map((route) => ({ value: route.id, label: nameOf(route) }))]}
+      onChange={(choice) => { if (choice !== 'none') makeTransit(ids, choice) }}
+    />
+  )
 }
 
 function Notes({ ids, focus }: Ids & { focus: boolean }) {
@@ -197,15 +191,7 @@ function Single({ id }: { id: Id }) {
         <Actions items={items} />
       </div>
       <div className="details-body">
-        {kind === 'transitRoute' && (
-          <div className="c-section">
-            <NumberRow ids={ids} />
-            <div className="c-field">
-              <ModeRow ids={ids} />
-            </div>
-            <Measures id={id} />
-          </div>
-        )}
+        {kind === 'transitRoute' && <TransitRouteDetails id={id} />}
         {feature && (
           <div className="c-section">
             {feature.type === 'point' && (
@@ -217,6 +203,7 @@ function Single({ id }: { id: Id }) {
             {feature.type === 'polygon' && <StudyRow ids={ids} />}
             {feature.type === 'text' && <TextRow ids={ids} />}
             <Measures id={id} />
+            {isPath(feature) && <TransitRouteRow ids={ids} />}
           </div>
         )}
         {drawn && <LookSection ids={ids} />}
@@ -233,6 +220,7 @@ function Several({ ids }: Ids) {
   const project = useProject((current) => current)
   const routes = all(project, ids, (current, id) => id in current.transitRoutes)
   const points = all(project, ids, (current, id) => current.features[id]?.type === 'point')
+  const paths = all(project, ids, (current, id) => isPath(current.features[id]))
   return (
     <>
       <div className="details-head">
@@ -240,10 +228,11 @@ function Several({ ids }: Ids) {
         <Actions items={itemMenu(ids)} />
       </div>
       <div className="details-body">
-        {(routes || points) && (
+        {routes && <TransitRoutesDetails ids={ids} />}
+        {(points || paths) && (
           <div className="c-section">
-            {routes && <ModeRow ids={ids} />}
             {points && <TypeRow ids={ids} />}
+            {paths && <TransitRouteRow ids={ids} />}
           </div>
         )}
         <LookSection ids={ids} />

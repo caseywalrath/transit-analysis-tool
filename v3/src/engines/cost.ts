@@ -6,10 +6,11 @@ import { bestEvery, DAY_TYPES, roundUp, tripsOn, type Band, type DayType } from 
 export interface CostPattern {
   miles: number
   runMinutes: number
+  /** Ends where it starts, so a vehicle that has gone around is ready for the next trip. */
+  loop?: boolean
   bands: Record<DayType, readonly Band[]>
 }
 export interface CostRoute {
-  loop: boolean
   /** The patterns of each direction. */
   directions: CostPattern[][]
 }
@@ -47,22 +48,24 @@ export function costRoute(route: CostRoute, settings: CostSettings): RouteCost {
   const patterns = route.directions.flat()
   const isPair = route.directions.length === 2 && patterns.length === 2
   // One direction that does not loop: vehicles come back empty, which takes hours and vehicles but carries nobody.
-  const isOneWay = !route.loop && route.directions.length === 1
+  const isOneWay = ({ loop }: CostPattern) => !loop && route.directions.length === 1
   const pairLayover = isPair ? layover(patterns[0]!.runMinutes + patterns[1]!.runMinutes) / 2 : 0
   // Each trip carries half of the layover of a round trip. Once around a loop is a round trip.
-  const layovers = patterns.map(({ runMinutes }) => (isPair ? pairLayover : route.loop ? layover(runMinutes) : layover(2 * runMinutes) / 2))
+  const layovers = patterns.map(({ runMinutes, loop }) => (isPair ? pairLayover : loop ? layover(runMinutes) : layover(2 * runMinutes) / 2))
 
   const on = (day: DayType): DayCost => {
     let [trips, miles, running, resting, empty, vehicles] = [0, 0, 0, 0, 0, 0]
-    patterns.forEach(({ miles: length, runMinutes, bands }, i) => {
+    patterns.forEach((pattern, i) => {
+      const { miles: length, runMinutes, bands } = pattern
+      const ways = isOneWay(pattern) ? 2 : 1
       const count = tripsOn(bands[day])
       trips += count
       miles += count * length
       running += count * runMinutes
       resting += count * layovers[i]!
-      if (isOneWay) empty += count * runMinutes
+      if (ways === 2) empty += count * runMinutes
       const every = bestEvery(bands[day])
-      if (every && !isPair) vehicles += (runMinutes * (isOneWay ? 2 : 1) + layovers[i]! * (isOneWay ? 2 : 1)) / every
+      if (every && !isPair) vehicles += (runMinutes + layovers[i]!) * ways / every
     })
     if (isPair) {
       // Every vehicle goes out and back, so the busier direction sets how many there are.

@@ -75,7 +75,7 @@ button.row{cursor:pointer}
 .toolbar{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-4);padding:var(--sp-4)}
 .toolbar .c-tool-button{height:48px}
 .drawing-bar{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--sp-12);min-height:36px;padding:0 var(--sp-4) 0 var(--sp-12);white-space:nowrap}
-.drawing-bar .c-row{display:flex;min-height:0}
+.drawing-bar .c-row{display:flex;min-height:0;margin:0}
 .drawing-bar .c-button{min-height:28px}
 .drawing-bar .c-progress{position:absolute;left:var(--r-float);right:var(--r-float);bottom:0}
 .drawing-bar .c-progress-track{height:2px}

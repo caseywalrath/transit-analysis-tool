@@ -1,11 +1,14 @@
 // What can be done to the selected things. The right-click menu, the ⋯ menu and the keyboard all come here.
-import { CircleMinus, Combine, Copy, Eye, EyeOff, Group, Maximize, Pencil, Scissors, Trash2, Ungroup } from 'lucide-react'
+import { CircleMinus, Combine, Copy, Eye, EyeOff, Group, ListPlus, ListX, Maximize, Pencil, Scissors, Slash, Trash2, Ungroup } from 'lucide-react'
+import { streetsAlong } from '../data/crossStreets.ts'
+import { crossings, placeStops as stopsAlong } from '../engines/stopPlacing.ts'
 import { nextName } from '../project/add.ts'
 import { groupItems, removeItems, setHidden, ungroup } from '../project/arrange.ts'
 import { newId } from '../project/create.ts'
 import { duplicateItems } from '../project/duplicate.ts'
 import { usedBy } from '../project/items.ts'
 import { editable, handlesOf, isPath, mergePaths, mergePolygons, nearestOn, removeHandle, splitPath, type PathFeature } from '../project/shape.ts'
+import { addPath, addPattern, drawingsOf, makeTransitRoute, patternsIn, removePattern, scopeIn, setStops, unmakeTransitRoute, WHOLE, type Scope } from '../project/transit.ts'
 import type { Id, LngLat, PolygonFeature, Project } from '../project/types.ts'
 import { store } from '../session.ts'
 import { mapCommands, select, view, type Tool } from '../view.ts'
@@ -57,8 +60,8 @@ export function duplicate(ids: readonly Id[]): void {
 
 /** Removes the chosen point of a drawing, or null when there is none that can go. */
 function pointRemoval(project: Project): (() => void) | null {
-  const { handle, selected } = view.get()
-  const shape = handle && editable(project, selected)
+  const { handle, selected, drawingId } = view.get()
+  const shape = handle && editable(project, selected, drawingId)
   // Undo can leave the chosen point pointing past the end.
   if (!shape || !handlesOf(shape).some(({ handle: h }) => h.index === handle.index && h.part === handle.part && h.ring === handle.ring)) return null
   const result = removeHandle(shape, handle)
@@ -117,6 +120,59 @@ function merging(project: Project, ids: readonly Id[]): (() => void) | null {
   }
 }
 
+// ---- Transit routes ----
+
+/** Shows one direction or pattern of the selected transit route, on the map too. */
+export function setScope(scope: Scope): void {
+  const route = store.get().transitRoutes[view.get().selected[0]!]
+  if (route) view.set({ scope, drawingId: patternsIn(route, scopeIn(route, scope))[0]!.path.featureId, handle: null })
+}
+/** Makes a transit route of each drawing, or adds them all to one there is. */
+export function makeTransit(drawings: readonly Id[], routeId: Id | 'new'): void {
+  let made: Id[] = []
+  store.edit(routeId === 'new' ? 'Make transit route' : 'Add to transit route', (draft) => {
+    made = drawings.flatMap((id) => (routeId === 'new' ? makeTransitRoute(draft, id) : (addPath(draft, id, routeId), routeId)) ?? [])
+  })
+  select([...new Set(made)])
+}
+/** `every` is in miles. Fails when the cross streets are needed but no server answers. */
+export async function placeStops(routeId: Id, every: number | 'crossings' | 'none'): Promise<void> {
+  const drawings = () => {
+    const { features, transitRoutes } = store.get()
+    const route = transitRoutes[routeId]
+    return route ? drawingsOf(route).flatMap((id) => (isPath(features[id]) ? [{ id, path: features[id].path }] : [])) : []
+  }
+  const streets = every === 'none' ? [] : await Promise.all(drawings().map(({ path }) => streetsAlong(path).catch((error: unknown) => {
+    // At a spacing they only give names, and a corner to move to.
+    if (every === 'crossings') throw error
+    return []
+  })))
+  const named = streets.flat()
+  store.edit('Place stops', (draft) => setStops(draft, routeId, new Map(drawings().map(({ id, path }) =>
+    [id, every === 'none' ? [] : stopsAlong(path, every === 'crossings' ? every : every * 5280, crossings(path, named))]))))
+}
+const transitMenu = (project: Project, ids: readonly Id[]): (MenuItem | false)[] => {
+  const route = ids.length === 1 ? project.transitRoutes[ids[0]!] : undefined
+  if (!route) return []
+  const { direction, pattern } = scopeIn(route, view.get().scope)
+  return [
+    { label: 'Add pattern', icon: ListPlus, onSelect: () => {
+      let index = 0
+      store.edit('Add pattern', (draft) => { index = addPattern(draft, route.id) })
+      setScope({ direction, pattern: index })
+    } },
+    pattern > 0 && { label: 'Delete pattern', icon: ListX, onSelect: () => {
+      store.edit('Delete pattern', (draft) => removePattern(draft, route.id, pattern))
+      setScope(WHOLE)
+    } },
+    { label: 'Change to drawing', icon: Slash, onSelect: () => {
+      let made: Id[] = []
+      store.edit('Change to drawing', (draft) => { made = unmakeTransitRoute(draft, route.id) })
+      select(made)
+    } },
+  ]
+}
+
 /** The menu for some selected things. `spot` is where on the map it was opened, if it was. */
 export function itemMenu(ids: readonly Id[], spot: LngLat | null = null): MenuItem[] {
   const project = store.get()
@@ -134,6 +190,7 @@ export function itemMenu(ids: readonly Id[], spot: LngLat | null = null): MenuIt
     !!merge && { label: 'Merge', icon: Combine, onSelect: merge },
     !!split && { label: 'Split here', icon: Scissors, onSelect: split },
     !!removePoint && { label: 'Delete point', icon: CircleMinus, shortcut: 'Del', onSelect: removePoint },
+    ...transitMenu(project, ids),
     !whole && groupable(project, ids) && { label: 'Group', icon: Group, onSelect: () => makeGroup(ids) },
     !!whole && { label: 'Ungroup', icon: Ungroup, onSelect: () => store.edit('Ungroup', (draft) => ungroup(draft, whole)) },
     { label: hidden ? 'Show' : 'Hide', icon: hidden ? Eye : EyeOff, shortcut: 'H', onSelect: () => toggleHidden(ids) },

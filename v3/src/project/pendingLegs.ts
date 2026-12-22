@@ -3,6 +3,7 @@
 import type { LngLat } from '../engines/paths.ts'
 import { endsOf, fillLeg, type Legs } from './shape.ts'
 import type { ProjectStore } from './store.ts'
+import { followedStreets } from './transit.ts'
 
 export type Ends = [LngLat, LngLat]
 /** Null when there is no way. Fails when nothing answers. */
@@ -77,7 +78,13 @@ export function followProject(follower: LegFollower, store: ProjectStore): () =>
     waiting: () => (store.inGesture() ? [] : routes().flatMap(waitingIn)),
     fill(ends, way) {
       const filled = routes().flatMap((route) => fillLeg(route, ends, way) ?? [])
-      if (filled.length) store.derive(({ features }) => { for (const route of filled) features[route.id] = route })
+      if (!filled.length) return
+      store.derive((draft) => {
+        for (const route of filled) {
+          draft.features[route.id] = route
+          if (!route.pending) followedStreets(draft, route.id)
+        }
+      })
     },
   })
   const stop = store.subscribe(follower.look)

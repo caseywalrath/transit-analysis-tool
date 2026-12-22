@@ -4,6 +4,7 @@ import { setImmediate as later } from 'node:timers/promises'
 import { followLegs, followProject } from '../src/project/pendingLegs.ts'
 import { moveHandle } from '../src/project/shape.ts'
 import { createProjectStore } from '../src/project/store.ts'
+import { makeTransitRoute } from '../src/project/transit.ts'
 import type { LngLat, RouteFeature } from '../src/project/types.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
@@ -80,4 +81,32 @@ test('legs that were waiting when the project was closed are asked for when it o
   store.open({ ...store.get(), features: { ...store.get().features, r: { ...route, pending: [1] } } })
   await later()
   assert.deepEqual([asked, now().pending], [['0,1 1,1'], undefined])
+})
+test('stops along the streets join once the streets are known', async () => {
+  const { store, net, now } = setUp()
+  let answer = () => {}
+  net.wait = new Promise<void>((resolve) => { answer = resolve })
+  let id = ''
+  store.edit('Draw transit route', (draft) => {
+    draft.features.r = { ...route, path: [[0, 0], [0.01, 0.01]], waypoints: [0, 1], pending: [0] }
+    // One where the streets run, and one on the straight line drawn meanwhile.
+    draft.features.corner = { type: 'point', id: 'corner', name: 'Corner', at: [0, 0.005], role: 'stop' }
+    draft.features.chord = { type: 'point', id: 'chord', name: 'Chord', at: [0.005, 0.005], role: 'stop' }
+    draft.order.push('corner', 'chord')
+    id = makeTransitRoute(draft, 'r')!
+  })
+  answer()
+  await later()
+  assert.equal(now().pending, undefined)
+  assert.deepEqual(store.get().transitRoutes[id]!.directions.map(({ patterns }) => patterns[0]!.stopIds), [['corner'], ['corner']])
+})
+test('a street answer that moves a shared point asks again for the leg beside it', async () => {
+  const sample = sampleProject()
+  const store = createProjectStore({ ...sample, features: { ...sample.features, r: { ...route, pending: [0, 1] } }, order: ['r', ...sample.order] })
+  const snapTo = ([x, y]: LngLat): LngLat => (y === 1 ? [x, 1.0001] : [x, y])
+  followProject(followLegs(async (from, to) => [snapTo(from), snapTo(to)], () => {}), store)
+  await later()
+  await later()
+  const now = store.get().features.r as RouteFeature
+  assert.deepEqual([now.pending, now.path], [undefined, [[0, 0], [0, 1.0001], [1, 1.0001], [2, 1]]])
 })

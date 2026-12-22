@@ -4,6 +4,7 @@ import { get, imageId, SHAPES } from '../engines/pointIcons.ts'
 import { membersOf, usedBy } from '../project/items.ts'
 import { listedOrder } from '../project/list.ts'
 import { featureLook, routeLook, type FullLook } from '../project/looks.ts'
+import { drawingsOf, patternsIn, patternsOf, scopeIn, tripPath, WHOLE, type Scope } from '../project/transit.ts'
 import type { Feature, Id, LngLat, Project, TransitRoute } from '../project/types.ts'
 
 export type SourceName = 'polygons' | 'lines' | 'points' | 'texts' | 'glow' | 'draft' | 'handles'
@@ -51,7 +52,7 @@ const drawRoute = remember((route: TransitRoute, sort: number, ...paths: (Featur
   paths.flatMap((path) => (path?.type === 'line' || path?.type === 'route' ? [draw(`${route.id}|${path.id}`, route.id, lineOf(path.path), { sort, kind: 'transitRoute', ...strokeOf(routeLook(route)) })] : [])))
 
 const pathsOf = (project: Project, route: TransitRoute): (Feature | undefined)[] =>
-  [...new Set(route.directions.flatMap(({ patterns }) => patterns.map(({ path }) => path.featureId)))].map((id) => project.features[id])
+  drawingsOf(route).map((id) => project.features[id])
 
 /** Everything on the map except what is hidden, by itself, with its group, or with every transit route that uses it. */
 function visibleIds(project: Project): Set<Id> {
@@ -87,11 +88,16 @@ export function buildScene(project: Project): Scene {
 }
 const LISTS = { point: 'points', text: 'texts', polygon: 'polygons', line: 'lines', route: 'lines' } as const
 
-/** The halo around what is selected, and a fainter one around what the pointer is on. */
-export function buildGlow(project: Project, scene: Scene, selected: readonly Id[], hover: Id | null): Drawn[] {
+/** The halo around what is selected, and a fainter one around what the pointer is on. Of one transit route, only the part in scope. */
+export function buildGlow(project: Project, scene: Scene, selected: readonly Id[], hover: Id | null, scope: Scope = WHOLE): Drawn[] {
   const strong = new Set(selected)
   const hovered = !hover ? [] : project.groups[hover] ? membersOf(project, hover) : [hover]
-  return [...new Set([...selected, ...hovered])].flatMap((id) => (scene.of.get(id) ?? []).map((item) => glowOf(item, strong.has(id))))
+  const route = selected.length === 1 ? project.transitRoutes[selected[0]!] : undefined
+  return [...new Set([...selected, ...hovered])].flatMap((id) => {
+    const drawn = scene.of.get(id) ?? []
+    if (id !== route?.id || !drawn.length || (scope.direction === null && patternsOf(route).length <= route.directions.length)) return drawn.map((item) => glowOf(item, strong.has(id)))
+    return patternsIn(route, scopeIn(route, scope)).map((pattern) => draw(pattern.id, id, lineOf(tripPath(project, pattern)), { strong: true, width: routeLook(route).width, size: 0 }))
+  })
 }
 const glowOf = remember((item: Drawn, strong: boolean): Drawn => {
   const { key, owner, width = 0, size = 0, kind } = item.properties

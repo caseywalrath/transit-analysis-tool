@@ -12,6 +12,7 @@ import { Section } from '../controls/Section.tsx'
 import { TextField } from '../controls/TextField.tsx'
 import { useProject } from '../hooks.ts'
 import { warnings } from '../warnings.ts'
+import { CostSection } from './CostSection.tsx'
 import { useField } from './useField.ts'
 
 /** Another project shares no ids with this one. */
@@ -70,6 +71,7 @@ export function ProjectPanel() {
         <div className="c-section">
           <TextField label="Name" {...name} />
         </div>
+        <CostSection />
         {others.length > 0 && (
           <Section title="Projects">
             <ul>

@@ -27,6 +27,10 @@ test('the second server is asked when the first fails, and an answer is remember
   await streetsAlong(path)
   assert.deepEqual(asked, ['overpass-api.de', 'overpass.kumi.systems'])
 })
+test('an answer cut short counts as none', async () => {
+  mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ elements: [], remark: 'runtime error: Query timed out in "query" at line 1 after 21 seconds.' })))
+  await assert.rejects(streetsAlong([[5, 5], [6, 5]]))
+})
 test('when no server answers it fails', async () => {
   mock.method(globalThis, 'fetch', async () => new Response('', { status: 504 }))
   await assert.rejects(streetsAlong([[0, 0], [1, 0]]))
