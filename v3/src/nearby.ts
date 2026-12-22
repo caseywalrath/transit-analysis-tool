@@ -30,6 +30,8 @@ const STALE_MS = 300
 const SLOW_MS = 150
 
 let current: { key: string; question: Question } | null = null
+/** The question that the area on show answers. */
+let shownKey = ''
 /** The question being worked on. */
 let running: { key: string; since: number; stop: AbortController } | null = null
 let expiry: ReturnType<typeof setTimeout> | undefined
@@ -63,11 +65,18 @@ function update(): void {
   if (!question) {
     stop()
     nearby.set(NOTHING)
+    shownKey = ''
     return
   }
-  if (nearby.get().id !== question.id) nearby.set({ ...NOTHING, id: question.id })
+  if (nearby.get().id !== question.id) {
+    nearby.set({ ...NOTHING, id: question.id })
+    shownKey = ''
+  }
   // This needs no working out, so it keeps up with the pointer.
-  if (!question.walk) nearby.set({ parts: straight(question), streets: [], problem: null })
+  if (!question.walk) {
+    nearby.set({ parts: straight(question), streets: [], problem: null })
+    shownKey = key
+  }
   expiry ??= setTimeout(expire, STALE_MS)
   clearTimeout(next)
   if (running) next = setTimeout(begin, Math.max(0, running.since + SLOW_MS - performance.now()))
@@ -81,10 +90,10 @@ function stop(): void {
   clearTimeout(expiry)
   expiry = undefined
 }
-/** The last answer is too old to go on showing. */
+/** The last answer is too old to go on showing. An area that is already the new one stays while its figures are awaited. */
 function expire(): void {
   expiry = undefined
-  nearby.set({ counts: null, isWaiting: true, ...(current?.question.walk && { parts: null, streets: [], problem: null }) })
+  nearby.set({ counts: null, isWaiting: true, ...(current?.question.walk && current.key !== shownKey && { parts: null, streets: [], problem: null }) })
 }
 
 type Area = Pick<Nearby, 'parts' | 'streets' | 'problem'>
@@ -106,7 +115,11 @@ function begin(): void {
   const { signal } = own.stop
   const isWanted = () => running === own && current !== null
   /** Skips the area when a newer straight line is already on the map. */
-  const show = (answer: Partial<Nearby>) => { if (current!.key === key || current!.question.walk) nearby.set(answer) }
+  const show = (answer: Area) => {
+    if (current!.key !== key && !current!.question.walk) return
+    nearby.set(answer)
+    shownKey = key
+  }
   const work = async () => {
     const area = await areaOf(question, signal)
     if (!isWanted()) return
@@ -134,6 +147,7 @@ function begin(): void {
 /** Asks again, after something could not be downloaded. */
 export function retryNearby(): void {
   if (current) current.key = ''
+  shownKey = ''
   update()
 }
 
