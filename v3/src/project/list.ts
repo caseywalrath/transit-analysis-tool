@@ -1,0 +1,61 @@
+// What the project list shows.
+import { itemOf, kindOf, nameOf, usedBy, type Item, type Kind } from './items.ts'
+import type { Id, Project } from './types.ts'
+
+export interface Row {
+  id: Id
+  kind: Kind
+  item: Item
+  /** Only for groups. */
+  members?: Row[]
+}
+export type SectionId = 'results' | 'transitRoutes' | 'features' | 'layers'
+export interface Section { id: SectionId; rows: Row[] }
+
+/** The sections in their fixed order, without empty ones. Drawings and stops of a transit route are left out: it stands for them. */
+export function sections(project: Project): Section[] {
+  const used = usedBy(project)
+  const rows: Record<SectionId, Row[]> = { results: [], transitRoutes: [], features: [], layers: [] }
+  const groups = new Map<Id, Row & { members: Row[] }>()
+  const top: Row[] = []
+  for (const id of project.order) {
+    const kind = kindOf(project, id)
+    const item = itemOf(project, id)
+    if (!kind || !item || used.has(id)) continue
+    if (kind === 'group') {
+      const row = groups.get(id) ?? { id, kind, item, members: [] }
+      groups.set(id, row)
+      top.push(row)
+      continue
+    }
+    const groupId = 'groupId' in item ? item.groupId : undefined
+    if (!groupId) { top.push({ id, kind, item }); continue }
+    const group = groups.get(groupId) ?? { id: groupId, kind: 'group' as const, item: project.groups[groupId]!, members: [] }
+    groups.set(groupId, group)
+    group.members.push({ id, kind, item })
+  }
+  for (const row of top) {
+    const lead = row.kind === 'group' ? (row.members!.some(({ kind }) => kind === 'transitRoute') ? 'transitRoute' : 'feature') : row.kind
+    rows[lead === 'result' ? 'results' : lead === 'transitRoute' ? 'transitRoutes' : lead === 'layer' ? 'layers' : 'features'].push(row)
+  }
+  return (Object.keys(rows) as SectionId[]).filter((id) => rows[id].length).map((id) => ({ id, rows: rows[id] }))
+}
+
+/** Ids as the list shows them from top to bottom, members after their group. */
+export const listedOrder = (project: Project): Id[] =>
+  sections(project).flatMap(({ rows }) => rows.flatMap(({ id, members = [] }) => [id, ...members.map((row) => row.id)]))
+
+/** Everything whose name, number or stop code contains the text, including drawings and stops of transit routes. Names that start with it come first. */
+export function search(project: Project, text: string): Row[] {
+  const wanted = text.trim().toLowerCase()
+  if (!wanted) return []
+  const found: { row: Row; starts: boolean }[] = []
+  for (const id of project.order) {
+    const kind = kindOf(project, id)
+    const item = itemOf(project, id)
+    if (!kind || !item) continue
+    const names = [nameOf(item), item.name, 'stopCode' in item ? item.stopCode ?? '' : ''].map((name) => name.toLowerCase())
+    if (names.some((name) => name.includes(wanted))) found.push({ row: { id, kind, item }, starts: names.some((name) => name.startsWith(wanted)) })
+  }
+  return [...found.filter(({ starts }) => starts), ...found.filter(({ starts }) => !starts)].map(({ row }) => row)
+}
