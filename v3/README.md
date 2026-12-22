@@ -7,7 +7,7 @@ The rebuild, developed in this folder while the current app stays at the reposit
 | Current app | https://caseywalrath.github.io/transit-analysis-tool/ |
 | 3.0 preview | https://caseywalrath.github.io/transit-analysis-tool/v3/ |
 
-Every merge to `main` publishes both (`.github/workflows/pages.yml`). The design is in [docs/audit.md](docs/audit.md).
+Every merge to `main` publishes both (`.github/workflows/pages.yml`). The plan is in [docs/plan.md](docs/plan.md), and the audit of the current app behind it in [docs/audit.md](docs/audit.md).
 
 ## Folders
 

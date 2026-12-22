@@ -1,0 +1,836 @@
+# Transit Analysis Tool 3.0: implementation plan
+
+**Status:** approved direction, not started. Next: phase 0.
+**Sources:** [audit.md](audit.md), the nine-screen prototype set ([private link](https://claude.ai/artifact/9EGhGyN8qbBES9BsUw22js)), and the project lead's notes and answers of 2026-12-22.
+**Order of authority:** section 1 of this plan, then the rest of this plan, then the audit, then the prototypes. The prototypes predate several decisions; section 6 lists what changed.
+
+| If you are | Read |
+|---|---|
+| The project lead | Sections 1, 2, 9 and 12 |
+| Planning or building a phase | Everything, once. Then sections 2 to 8 and your phase |
+| Building one task card | The card, sections 2 to 4, and what the card names |
+
+## Contents
+
+1. [Decisions](#1-decisions)
+2. [Design rules](#2-design-rules)
+3. [Words](#3-words)
+4. [Look](#4-look)
+5. [How it is built](#5-how-it-is-built)
+6. [Screens](#6-screens)
+7. [Calculation rules](#7-calculation-rules)
+8. [The analyses](#8-the-analyses)
+9. [Phases](#9-phases)
+10. [How agents work on this](#10-how-agents-work-on-this)
+11. [Testing](#11-testing)
+12. [Still to decide](#12-still-to-decide)
+13. [Left out](#13-left-out)
+14. [Risks](#14-risks)
+15. [Coverage check](#15-coverage-check)
+16. [Progress log](#16-progress-log)
+
+---
+
+## 1. Decisions
+
+Settled by the project lead. Do not reopen them in a sub-plan. If one turns out to be unworkable, stop and explain why.
+
+| # | Subject | Decision | What it means for the build |
+|---|---|---|---|
+| L1 | Transit terms | "Services" goes. Drawing features keep their names; transit routes are their own thing | Section 3 |
+| L2 | Color | Muted navy, close to 2.x. Not the Transit Map tool's purple | Section 4 |
+| L3 | Parsimony | No explanatory text, unnecessary counts or other filler. If the user must be told what to do, change the design | Section 2. Checked at every review |
+| L4 | Old projects | A 2.x session brings its drawings and schedules only | No migration of analysis settings, results, feeds, jobs or layers |
+| L5 | Layout | Project list on the left, details on the right, table along the bottom | Section 6 |
+| L6 | FTA Small Starts | Not in 3.0 until FTA's rules are final | Area profile must still report the station-area figures it would need |
+| L7 | Streets | OpenStreetMap only | No CDOT, First and Last Mile tiles, FeatureServer or street-file import |
+| L8 | Title VI | One equity tool driven by Compare, with editable policy limits, named Service equity | Section 8.9 |
+| L9 | Ridership | Two cases: change an existing route, or add a new one. Always a range. No estimate without real counts | Section 8.8 |
+| L10 | Future population | Any agency's file, any years. The app does the crosswalk. Any analysis can use a future year | Section 7.4 |
+| L11 | First goal | Draw, Coverage and Reach | Phases 0 to 6 |
+| L12 | Near a stop | Straight line by default; along streets is a switch | Section 7.1 |
+| L13 | 2.x | Left alone while 3.0 is built. No fixes, no features | Do not edit anything outside `v3/`, except shared workflow files a task names |
+| L14 | Sharing | Project file, map image and PDF. No share link | Section 6.7 |
+
+Two facts behind L6 and L8, checked on 2026-12-22:
+
+- U.S. DOT removed disparate-impact liability from its Title VI regulations, effective June 11, 2026 ([Federal Register 2026-11790](https://www.federalregister.gov/documents/2026/06/11/2026-11790/rescinding-portions-of-department-of-transportations-title-vi-regulations-to-conform-more-closely)). Whether FTA has revised Circular 4702.1B was not confirmed. Agencies may still test equity under board policy, state law or grant terms.
+- FTA proposed new Capital Investment Grants guidance on October 1, 2026, with one cost-effectiveness measure for all project types and changed land use scoring. It takes effect as soon as it is final ([notice 2026-20179](https://www.govinfo.gov/content/pkg/FR-2026-10-01/pdf/2026-20179.pdf)).
+
+---
+
+## 2. Design rules
+
+### 2.1 What may appear on screen
+
+Every visible word or number is one of these, or it is removed:
+
+1. A **name** the user or the data gave something.
+2. A **value** that answers a question the user asked.
+3. A **label** for a control or a value, three words or fewer where possible.
+4. A **warning** that a number is wrong, incomplete or out of date.
+
+### 2.2 What does not appear
+
+- Subtitles or descriptions under titles, and instructions ("Select a route to…").
+- Counts of things the user can see: features in a group, stops on a route, areas on a map, rows in a file.
+- Notes about how the app works ("Used by every analysis", "Nothing is replaced").
+- Success messages. The result appearing is the message.
+- Empty-state text. An empty section is not drawn at all, heading included.
+- Info buttons, tours and tips.
+- Settings that repeat the study setup, or that nearly nobody changes.
+
+### 2.3 Where necessary information goes instead
+
+| Information | Place |
+|---|---|
+| Method, sources, dates, settings used | Exports, and **Method** in a result's ⋯ menu |
+| A problem with a number | Beside that number, in a few words, with the action that fixes it if there is one |
+| Something the user cannot do yet | The control is not shown. If its absence would puzzle, show it disabled with a tooltip |
+| A long-running step | A thin progress bar on the thing being worked on, with Stop |
+| An action that failed | One line where the action was taken, with Retry |
+
+### 2.4 Behavior that replaces explanation
+
+- Show the effect while the user is choosing: buffers, stops, lengths and costs update live.
+- Good defaults, so a first result needs no setup.
+- Everything can be undone, so no "are you sure" except when leaving unsaved files behind.
+- Results refresh by themselves when they can be computed locally. When a refresh needs a download, the old result stays, marked **Out of date**, with **Update**.
+
+### 2.5 The review question
+
+At every review gate, list the visible words and numbers in each new screenshot and mark each one name, value, label or warning. Anything unmarked is removed or the control is redesigned. Record the count removed in the progress log.
+
+A test enforces the mechanical part (`test/copy.test.ts`, phase 0): text in `src/ui/` longer than six words fails unless it is defined in `src/ui/warnings.ts`, and the banned terms in section 3 fail anywhere in `src/ui/`.
+
+---
+
+## 3. Words
+
+### On screen
+
+| Term | Means |
+|---|---|
+| **Point, Line, Route, Polygon, Text** | The drawing tools and what they make |
+| **Transit route** | The thing riders use: number, name, mode, schedule, cost. Same word for bus and rail, as in GTFS |
+| **Direction** | Eastbound, Inbound and so on, within a transit route |
+| **Pattern** | One path that trips follow. Shown only when a direction has more than one |
+| **Stop** | A point where a transit route stops |
+| **Site** | A point studied for what is around it |
+| **Study area** | The polygon that results are limited to |
+| **Frequency, Hours** | How often, and from when to when. "Headway" is accepted in tables and exports |
+| **Network** | A set of transit routes to analyze or compare |
+| **Service** | The general sense only: "frequent service", "service equity" |
+
+Banned in the interface: "Service" or "Services" for a thing that can be created, chosen or listed; "service area" for the area around a stop; "CDI", "TPI", "MSC", "LODES", "ACS", "GEOID" outside Method and exports; "isochrone", "travelshed", "walkshed" (use **Reach**).
+
+"Route" alone is fine on the drawing tool and where only one meaning is possible. Otherwise write "transit route". The prototypes' "Area" tool goes back to **Polygon**.
+
+### Between people and agents
+
+"Line feature", "route feature", "polygon feature" and "point feature" for drawings. "Transit route" for transit. Never "route" alone in a task card. In code: `LineFeature`, `RouteFeature`, `TransitRoute`, `Direction`, `Pattern`.
+
+---
+
+## 4. Look
+
+2.x's family: white surfaces, cool grays, one restrained navy, Inter. The accent marks what is active or selected and the one main action on a surface. It never decorates.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--ink` | `#263245` | `#e4e9f0` | Text |
+| `--ink-2` | `#445064` | `#c9d2de` | Secondary text, icons |
+| `--muted` | `#5b6779` | `#a3afc0` | Labels |
+| `--surface` | `#ffffff` | `#1a2230` | Panels, header |
+| `--panel` | `#f4f6f8` | `#232d3d` | Table headers, inset areas |
+| `--rule` | `#e2e6eb` | `#303b4d` | Dividers |
+| `--control-edge` | `#7c8a9e` | `#7a899e` | Input borders |
+| `--navy` | `#2b4a70` | `#a9c3e3` | Active text and icons, links |
+| `--navy-fill` | `#2b4a70` | `#3d6491` | The main button |
+| `--navy-hover` | `#213a59` | `#4a729f` | |
+| `--soft` | `#e6ecf3` | `#2b3a50` | Selected row, active tool |
+| `--focus` | `#6f88a8` | `#7f97b5` | Focus outline |
+| `--danger` | `#b3363e` | `#f0959b` | Errors, delete |
+| `--warn` on `--warn-soft` | `#7a5210` on `#fbf3e0` | `#e8c77a` on `#3a3220` | Out of date, incomplete |
+
+Checked in both modes: text colors reach 4.5 to 1 on `--surface` and `--panel`, `--muted` also on `--soft`, and white on both button fills. Control edges and focus reach 3 to 1 on `--surface` and `--panel`.
+
+- Type: Inter, 11 / 12 / 13 / 14 / 17 / 22 px, weights 400, 500, 600. Numbers in tables and values use tabular figures. The starter page's DM Sans is replaced.
+- Space 4 / 8 / 12 / 16 / 24. Corners 6 px on controls, 10 px on floating map elements. One shadow, for things that float over the map.
+- Icons: one outline set (Lucide, as in the Transit Map tool). Drawing tools have a word under the icon. Other icon buttons have a tooltip.
+- Map data colors are separate from interface colors and never use the interface navy. Ramps and the 31 point icons carry over from 2.x (`js/core/layer-palettes.js`, `js/core/point-icons.js`).
+- Dark mode exists from phase 0, through tokens only.
+- Transit routes default to eight distinct colors in a fixed order. Any can be changed.
+
+---
+
+## 5. How it is built
+
+### 5.1 Shape
+
+```
+v3/src/
+  project/     The saved project: types, edits, undo, file format, 2.x import
+  engines/     Calculations. Pure: no page, map, network or React
+  data/        Fetching and caching: census, jobs, streets, places, basemaps
+  worker/      Runs heavy engines off the page's main thread
+  analyses/    One folder per analysis: inputs, run, result, panel, map layers, export
+  map/         MapLibre: layers, drawing, editing, hit testing. No React
+  ui/          React: shell, panels, table, controls, warnings.ts
+  storage.ts   All browser storage
+  styles.css   Tokens and shared styles
+```
+
+Dependency direction, enforced by a test in phase 0: `engines` imports nothing outside itself. `project` may import `engines`. `data` and `worker` may import `project` and `engines`. `analyses` may import all of those. `map` and `ui` may import anything except each other; they communicate through the project store and `src/view.ts`.
+
+Libraries allowed: MapLibre GL, React, Turf (separate packages), Immer, fflate (ZIP), Lucide, a shapefile reader, and sql.js with proj4 loaded only when a GeoPackage is opened. Anything else needs a reason in the sub-plan. All are bundled; nothing loads from a CDN.
+
+### 5.2 The project
+
+One plain, immutable object. Results, exports, undo and saving all read it.
+
+```ts
+interface Project {
+  format: 'transit-analysis'; version: 1
+  id: string; name: string
+  study: Study
+  features: Record<Id, Feature>            // point | line | route | polygon | text
+  transitRoutes: Record<Id, TransitRoute>
+  groups: Record<Id, Group>                // hold features and transit routes
+  networks: Record<Id, Network>
+  layers: Record<Id, Layer>                // reference data
+  results: Record<Id, Result>
+  order: Id[]                              // list and drawing order
+  files: Record<Id, FileRef>               // feeds and GeoPackages, stored apart
+}
+
+interface PointFeature  { type: 'point'; at: LngLat; role: 'stop' | 'site' | null; stopCode?: string; near?: NearRule }
+interface LineFeature   { type: 'line'; path: LngLat[]; walkLink?: boolean }
+interface RouteFeature  { type: 'route'; waypoints: LngLat[]; path: LngLat[] }
+interface PolygonFeature{ type: 'polygon'; rings: LngLat[][] }
+interface TextFeature   { type: 'text'; at: LngLat; text: string }
+// every feature: id, name, groupId?, look?, notes?, hidden?
+
+interface TransitRoute {
+  id: Id; number: string; name: string; mode: Mode; color: string; groupId?: Id
+  loop: boolean
+  directions: Direction[]                  // one if loop, else two unless one-way
+  schedule: Schedule
+  speedMph: number; costPerHour?: number; hidden?: boolean
+}
+interface Direction { id: 0 | 1; name: string; patterns: Pattern[] }
+interface Pattern {
+  id: Id; name?: string
+  path: { featureId: Id; reversed: boolean }
+  stopIds: Id[]                            // point features; order comes from the path
+  schedule?: Schedule; runMinutes?: number // only where it differs
+}
+interface Schedule { weekday: Band[]; saturday: Band[] | 'none'; sunday: Band[] | 'saturday' | 'none' }
+interface Band { from: Minutes; to: Minutes; everyMin: number }   // may pass midnight
+
+interface Network { id: Id; name: string; feed?: { fileId: Id; removedRouteIds: string[] }; transitRouteIds: Id[] | 'all' }
+
+interface Study {
+  areaId: Id | null
+  census: { level: 'blockGroup' | 'tract'; year: number; partial: 'residents' | 'land' | 'whole' }
+  future: { layerId: Id; year: number } | null
+  near: { bus: NearRule; rail: NearRule; site: NearRule }
+  day: 'weekday' | 'saturday' | 'sunday'; feedDate: string | null; dayParts: DayParts
+  walking: { speedMph: number; majorCrossingSec: number; minorCrossingSec: number; closedStreets: number[] }
+  cost: CostSettings
+  lowIncome: 'poverty' | 'twicePoverty'
+}
+interface NearRule { along: 'straight' | 'streets'; miles?: number; minutes?: number }
+
+interface Result { id: Id; kind: AnalysisKind; name: string; inputs: unknown; inputsHash: string; output: unknown; look?: Look; hidden?: boolean }
+```
+
+Rules the types cannot show:
+
+- **IDs are random strings**, never positions in a list, and are never reused.
+- **A two-way path is one drawing used by two directions**, the second with `reversed: true`. This removes the "Both" value and the half-price error with it.
+- **A drawing used by a transit route is not listed separately.** The transit route represents it.
+- **Stops are shared.** One stop can belong to many patterns. Deleting it removes it from each.
+- **A network can be a feed, drawn transit routes, or a feed with some routes replaced.** That last case is how a proposal is tested against today's service.
+- **No analysis invents data.** A transit route without stops uses its path and says so in the result. An analysis that needs stops offers to add them.
+- **Shared settings live in `study` once.** An analysis stores a different value only if the user changed it there.
+
+### 5.3 Changing the project, and undo
+
+`edit(label, change)` is the only way to change a project. It keeps the previous object for undo, so undo cannot miss an edit. That is the 2.x fault this design exists to prevent.
+
+- A drag, a slider or typing in one field is one step, through `beginGesture()` and `endGesture()`.
+- The view (selection, open panel, map position) is kept apart and is not undone.
+- Saving a result, deleting one, importing a file and removing a layer are all ordinary edits.
+- Undo keeps 100 steps. Large files stay in the file store and are referred to by ID.
+
+### 5.4 Saving
+
+- Projects autosave to the browser as `mat3:projects`, and files as `mat3:files`. Downloaded data sits in `mat3:cache` and can always be cleared without loss.
+- **Project file:** `.transitproject`, a ZIP of `project.json` and the original data files. Opening one never replaces the current project; it opens as another.
+- `version` starts at 1. Any change to the saved shape adds a migration and a saved sample to `test/fixtures/projects/`.
+- If storage is full, the header shows **Not saved** with **Save file**.
+
+### 5.5 Heavy work
+
+Streets, walking areas, large unions, feed reading and trip routing run in one worker with `run(job, input, { signal, onProgress })`. A newer request for the same thing cancels the older one. Engines receive and return plain data, so they run the same way in tests.
+
+Targets on an ordinary laptop, carried over from 2.x where it had them:
+
+| Action | Target |
+|---|---|
+| Any drag or slider | No visible lag; no page freeze over 100 ms |
+| Load a feed the size of Denver's RTD | 15 s, freezes under 250 ms |
+| Coverage for 100 stops, data already downloaded | 2 s |
+| First load of the app | 600 KB compressed, not counting maps and data |
+
+### 5.6 Outside data
+
+Every source goes through `src/data/`, with a cache, a timeout, one retry, cancellation and a typed failure. No analysis calls `fetch`.
+
+| Data | Source | Notes |
+|---|---|---|
+| Census boundaries, block populations | TIGERweb | Works from the browser |
+| Census figures | Census API | Same public key as 2.x, in `src/config.ts` |
+| Jobs | Our own site | The Census jobs server does not allow browser downloads (checked 2026-12-22), which is why 2.x needs a download and re-upload. A manually run workflow fetches each state's file, keeps the block code, total jobs and earnings columns, and saves them to a `data` branch. `pages.yml` copies that branch to `/v3/data/`. Colorado shrinks from 1.2 MB to 0.3 MB; all states are about 56 MB before trimming. The newest year differs by state: 2023 for most, 2021 for Michigan, 2016 for Alaska, none for Puerto Rico. The workflow takes each state's newest year and records it; a study crossing states with different years gets a warning |
+| Streets | Overpass (OpenStreetMap) | Fetched in fixed map squares around what is needed and cached, reusing `js/core/prefetch-grid.js`. 2.x has one server and fails when it is busy; add a fallback server, chosen and tested in phase 5. One request at a time |
+| Snapping a route feature to streets | Cached streets where present, otherwise OSRM | As in 2.x |
+| Places, transit stops, city boundaries | Overpass, TIGERweb | Added as a layer that stays put. **Refresh** in its ⋯ menu |
+| Location search | Nominatim | On Enter only, never as you type |
+| Base maps | CARTO, Esri, OpenStreetMap | As in 2.x |
+
+---
+
+## 6. Screens
+
+Prototype names in parentheses. "Changed" lists what the build must do differently from the prototype.
+
+### 6.1 Frame (Main)
+
+```
+[mark] Project name   undo redo            Add   Analyze   Export   Present
++--------------+-------------------------------------+------------------+
+| Search       |  Select Point Line Route Polygon    |  Details         |
+| Results      |         Text Measure                |  (only when      |
+| Transit      |                                     |   something is   |
+|  routes      |              Map                    |   selected)      |
+| Features     |                                     |                  |
+| Layers       |  legend                    zoom     |                  |
+|              +-------------------------------------+                  |
+|              |  Table (only when opened)           |                  |
++--------------+-------------------------------------+------------------+
+```
+
+- Left panel 280 px, right panel 340 px, both can be folded away. The map keeps at least 600 px at a 1,280 px window; below 1,100 px the left panel folds by default.
+- **Project name** opens the project in the right panel: name, and the study setup. This replaces the separate study setup screen.
+- **Search** finds things in the project as you type, and places or coordinates on Enter. It replaces the location search box and the Coordinates tool's "go to".
+- **Changed:** no counts, lengths or percentages in the list. No "Edit all" links: clicking a group selects its members. No subtitles. Eye icons appear on hover and stay visible only for hidden things. Polygon, not Area. A Transit routes section, separate from Features.
+
+### 6.2 List
+
+- Sections in fixed order: Results, Transit routes, Features, Layers. An empty section is not drawn.
+- Click selects. Double-click renames. Drag reorders or moves into a group. Right-click or ⋯ gives the same menu as on the map.
+- Groups can hold transit routes and features, and can be chosen in any analysis.
+- An out-of-date result has a small dot. Nothing else is appended to rows.
+
+### 6.3 Details (Main, DrawRoute)
+
+Selecting several things shows the fields they share, with "Mixed" where they differ (rules from `js/core/attr-bulk.js`).
+
+| Selected | Shows |
+|---|---|
+| **Transit route** | Number, name, color, mode. Schedule. Directions (patterns only if more than one). Length, vehicles, cost per year. Look |
+| **Stop** | Name, stop code, transit routes serving it. Near distance if changed |
+| **Site** | Name. Residents, jobs. Near distance |
+| **Line or route feature** | Name, length, **Transit route** (None, New, or an existing one). Look |
+| **Polygon** | Name, area. **Study area** switch. Look |
+| **Layer** | Color by, filter, look |
+| **Result** | Section 8 |
+
+Notes sit behind ⋯ until there is one. Merge, split and duplicate are in ⋯ and in the right-click menu.
+
+**Schedule control.** Weekday, Saturday, Sunday tabs over a bar of time periods. Drag an edge to change hours, click a period to set its frequency, click a gap to add one. The same control edits one transit route, one direction or several at once. It is the only schedule editor.
+
+### 6.4 Drawing (DrawRoute)
+
+- One bar above the map while drawing: length, Undo point, Follow streets (route feature), Finish. Esc cancels; Enter or double-click finishes.
+- New points snap to existing features, transit routes and stops.
+- **Stops along a route feature:** Cross streets, a spacing, or None. Stops appear on the map as the choice changes and are named by cross street.
+- **Changed:** no stop list in the panel (the map and table show it) and no "Click to add…" text.
+- How a drawing becomes a transit route is gate G2.
+
+### 6.5 Add (AddData)
+
+- One drop zone and a short list: Transit feed, Jobs, Places, Boundaries, Population forecast, Ridership counts. Dropping any file anywhere on the window does the same thing.
+- A city, county or other boundary arrives as a polygon feature, so it can be the study area.
+- The app recognizes the file. It asks only what it cannot work out, such as which column holds the name, and previews the result on the map before adding.
+- Adding never replaces anything and is one undo step.
+- Jobs load by themselves for the states in view when an analysis needs them, so the Jobs entry is only for choosing a year.
+- **Changed:** no cards with descriptions, no file-type lists, no row and column counts. A row without coordinates is shown as a warning.
+
+### 6.6 Analyze (Analyses)
+
+A menu, not a screen: nine names under four headings. Choosing one creates a result with default inputs and runs it.
+
+| Who is nearby | Where to run | What it takes | What changes |
+|---|---|---|---|
+| Area profile | Demand map | Service and cost | Service equity |
+| Coverage | Corridor scores | Stops | Ridership |
+| Reach | | | |
+
+Compare is not here. It appears in the project panel once there are two networks.
+
+### 6.7 Results, table, export, present
+
+- **Result panel order:** name, answer, breakdown, inputs. Inputs stay visible and live; there is no separate setup step.
+- **Table:** opened from a button at the map's bottom edge. Follows what is selected: transit routes, stops, features, a layer's rows, or a result's detail. Sort, edit in place, copy and paste cells, export. Replaces Attribute Summary and the GeoPackage table.
+- **Legend:** one, showing visible layers and results only. It is the same one that is presented and exported.
+- **Export:** map image, PDF, table, features (GeoJSON, CSV, KML, Shapefile), GTFS, project file. The menu lists only what the project can export.
+- **PDF:** one page: title, map, legend, main figures, method line. Made with the browser's own print to PDF.
+- **Present:** hides everything but map, legend, title and north arrow. Esc leaves.
+
+### 6.8 Smaller windows, keyboard and access
+
+Built for laptop and desktop. At tablet width, panels slide over the map. Phone editing is not supported, but the project must open and be readable. All panel functions work by keyboard, focus is always visible, and automated accessibility checks run in CI. 2.x's shortcuts carry over where the tool still exists.
+
+---
+
+## 7. Calculation rules
+
+Shared by every analysis. Each lives in one engine and nowhere else.
+
+### 7.1 Near
+
+`near(thing, rule)` returns the area around a stop, site, path or polygon. It replaces four separate ways that 2.x captures walking areas: the Walkshed module, the hidden setting on points, Coverage's along-streets option and Travelshed's walking legs.
+
+- Defaults: bus stops ¼ mile, rail stops ½ mile, sites ½ mile, all straight line.
+- Along streets takes a distance or a time and uses one walking model everywhere: contour shape (`js/core/walk-shape.js`), crossing delays (`walkCost.ts`), walk links and closed streets.
+- Hole filling, grid detail and off-street reach become fixed values, set to 2.x's defaults.
+- A stop that cannot reach the street network falls back to straight line, and the result names those stops.
+
+### 7.2 Counting people and jobs
+
+- Residents of partly covered areas are counted by 2020 census block, as in 2.x, falling back to land area with a warning.
+- **Only counts are scaled.** Percentages and densities always come from the whole census area. 2.x shrinks them too, which is wrong.
+- Jobs are counted by whole block.
+- Figures published only for tracts are spread to block groups by rate multiplied by residents, never copied.
+
+### 7.3 One demand score
+
+- Nine factors and default weights from `js/projects/tpi-scoring.js`, each scored 1 to 5 by quintile.
+- **Compared against:** every census area in the study area or, without one, every area near anything visible in the project. 2.x compares only within the selected features, so a route's score changes with what else is ticked.
+- Weights are relative. They need not add up to 100.
+- The demand map, corridor scores and ridership all read the same score table, so one corridor has one score.
+- If jobs data is missing, the jobs factor is left out in the first run and in every rescoring, and its row says so.
+
+### 7.4 Future years
+
+- Input: polygons with a base and one or more future population fields (traffic zones, tracts, districts), or a table by tract or block group. Fields may be totals or changes. Jobs fields are optional.
+- Each zone's **change** is spread over census areas by shared land area and added to current residents. No area goes below zero. The total change is preserved, apart from amounts held at zero, which are reported.
+- Percentages stay at current values. Method says so.
+- `study.future` applies to every analysis. A result using a future year has the year in its name.
+
+### 7.5 Transit service
+
+- Drawn transit routes become trips from their schedules, using `js/core/analysis-network.js`. From there, drawn and feed trips are treated the same.
+- Every timetable question (trips, hours, spans, frequency at a stop) goes through one schedule engine, ported from `js/core/gtfs-schedule.js`.
+- Cost covers both directions, always. Rate times revenue hours by default, or platform hours.
+
+### 7.6 Known errors that must not be carried over
+
+Each needs a test that would fail with the 2.x behavior.
+
+| 2.x error | Test in 3.0 |
+|---|---|
+| A two-way line costs half | One two-way path and two separate directions give the same cost, vehicles and hours |
+| "Apportion" shrinks percentages and densities | An area half inside keeps its poverty rate and density |
+| Demand differs between first run and reweighting without jobs data | Run then reweight equals reweight then run |
+| Forecast growth copied to every block group in a tract | Added residents equal the file's total |
+| Compare ignores hidden routes on one side | Identical networks give no changes, whatever is hidden |
+| Title VI "existing" area includes proposed routes | A new route does not change the existing network's figures |
+| An uncalibrated forecast shows 1 to 5 riders | Without counts there is no number |
+| Results look current when they are not | Changing any input in `inputs` or `study` that a result uses marks it out of date |
+| Undo misses attribute edits | Every field in the details panel is undone by one step |
+
+---
+
+## 8. The analyses
+
+"Decide" items belong to the sub-plan for that phase. Items marked ◆ go to the project lead (section 12).
+
+### 8.1 Area profile
+- **Answers:** who lives and works around this?
+- **Inputs:** any features, transit routes or groups; distance.
+- **Shows:** residents, jobs, households, residents and jobs per square mile, then themes (income, vehicles, age, housing, commuting). Selecting any row shades the map by it.
+- **Table:** one row per feature, one column per figure, plus a total that counts shared areas once.
+- **From 2.x:** `buffer-summary.js`, `choropleth.js`, `VAR_META` in `utils.js`. The checklist of about 60 variables goes: everything is fetched as needed and shown in the table.
+- **Decide:** which figures lead each theme. Must include the station-area figures FTA land use scoring uses.
+
+### 8.2 Coverage
+- **Answers:** what share of people and jobs is near transit?
+- **Inputs:** network or group; day; frequent means every *n* minutes; distance; straight line or streets.
+- **Shows:** percent of residents and of jobs, each as a bar split into frequent, other and not covered, in the map's colors.
+- **Table:** transit routes with residents, jobs, and residents nobody else serves.
+- **From 2.x:** `transit-coverage.js`, `multiWalkPolygon`, `unionManyPolygons`.
+- **Changed from the prototype:** the figure and its label, not a sentence.
+
+### 8.3 Reach
+- **Answers:** how far can people get from here?
+- **Inputs:** one or more sites; on foot, or on foot and transit; up to three times; for transit, a departure period.
+- **Shows:** for each site, residents, jobs and square miles at the selected time.
+- **From 2.x:** `walk-shape.js`, `raptor.js`, `computeScheduleTravelshed`. The separate frequency-based mode is dropped: drawn schedules become trips and use the same router.
+- **Decide:** default departure period and the typical-time statistic (2.x: 7 to 8 am, median).
+
+### 8.4 Demand map
+- **Answers:** where is transit demand likely highest?
+- **Inputs:** weights, with presets. Moving a weight recolors the map at once.
+- **Shows:** the map and legend. Selecting an area shows its name by nearest cross street or place, its score and its factors.
+- **From 2.x:** `tpi-scoring.js`.
+- **Changed:** no counts over the legend bands. Clicking a band isolates it.
+- **Decide:** preset weights beyond the 2.x defaults ◆ G5.
+
+### 8.5 Corridor scores
+- **Answers:** which corridor is strongest?
+- **Inputs:** transit routes, line or route features, or a group; distance. Weights are shared with the demand map.
+- **Shows:** corridors ranked with their score. **Table:** all factors side by side, shaded.
+- **Decide:** what the average is weighted by ◆ G5. 2.x weights by residents, so a downtown with few residents and many jobs barely counts. Residents plus jobs is recommended.
+
+### 8.6 Service and cost
+- **Answers:** what does this network take to run?
+- **Inputs:** network or group; cost settings from the project.
+- **Shows:** cost per year, vehicles, revenue hours. **Table:** transit routes by day type and year.
+- **From 2.x:** `route-costing.js` for drawn routes, `routeServiceDay` and `serviceYear` in `gtfs-schedule.js` for feeds. Same columns and rate basis for both.
+- **Decide:** peak vehicles for drawn routes from the cycle formula or from overlapping trips. Recommended: the formula, since it matches planning practice and needs no blocks. State the method in exports.
+
+### 8.7 Stops
+- **Answers:** are stops well spaced, and which ones matter?
+- **Shows:** spacing along each direction, trips and frequency per stop, and pairs that are close enough to combine.
+- **From 2.x:** the Stops tab of `gtfs-service-analysis.js` and `stopSpacingStats`.
+
+### 8.8 Ridership
+- **Answers:** how many riders would this change or this new route bring?
+- **Needs:** real average weekday boardings, typed on a transit route or added from a file and matched by number or name.
+- **Existing route:** start from its boardings and adjust for the change in frequency, hours and speed, by period. The range comes from low and high published responses, not a flat percentage.
+- **New route:** find the project's counted routes most like it in demand score, frequency and setting, and apply their range of boardings per revenue hour. The peers used are listed, and any can be excluded. Fewer than three peers gives no estimate.
+- **Shows:** a range first, then cost per rider.
+- **Sub-plan must:** cite the source for every response value; test the peer method by predicting each known route from the others and report the error; widen the range when that error is large; handle one-way loops (see the directionality note in `features.md`); and say when a change is too large for the method.
+- ◆ G6 before building.
+- **From 2.x:** `computeFrequencyEffect` and `computeSpanEffect` only. Calibration factors, service-type premiums, the five tabs and the four scenario columns go.
+
+### 8.9 Compare and Service equity
+**Compare** pairs two networks. Once a second network exists, the project panel offers which is **Existing** and which is **Proposed**, and Coverage, Reach, Service and cost, Demand and Ridership can show both and the difference. Transit routes are matched by number, then name (`js/core/service-compare.js`), and can be re-paired in the table.
+
+**Service equity**
+- **Answers:** who gains and who loses service?
+- **Inputs:** the two networks; the agency's policy: what counts as a major change, and the limit for a finding.
+- **Shows:** for minority and low-income residents, their share of trips gained and lost beside their share of residents, and whether the difference passes the limit. **Table:** changed transit routes, with miles, hours, span, trips and which rule each one triggers.
+- **Method:** trips within reach of each census block, times residents, before and after. With one network it shows today's trips per resident for each group, which replaces 2.x's separate Service Equity tab.
+- **Sub-plan must:** support a limit as percentage points or as a ratio, since agency policies use both; reproduce the hand-calculated figures in `test/browser/title-vi-service-equity.test.mjs` for the single-network case; record new hand-calculated cases for the comparison; and recheck the federal position at that date.
+- ◆ G7 before building.
+
+---
+
+## 9. Phases
+
+Each phase ends merged to `main`, visible at `/v3/`, with the lead having looked at it. Classes are defined in `AGENTS.md`: **P** planner, **I** implementer, **S** structural.
+
+| Phase | You can then… | Needs | Size | Release |
+|---|---|---|---|---|
+| 0. Groundwork | See the navy starter | | M | |
+| 1. Frame and map | Move around the map, open and fold panels | 0 | M | |
+| 2. Drawing | Draw, style, group, edit, undo, save | 1 | L | |
+| 3. Transit routes | Give routes schedules and stops, see cost | 2 | L | `alpha.1` |
+| 4. In and out | Open 2.x drawings, add files, export | 2, 3 for schedules | M | |
+| 5. People, jobs, streets | See residents and jobs around a site | 1; engines can start after 0 | L | |
+| 6. Area profile, Coverage, Reach on foot | **Use 3.0 on real work** | 3, 5 | M | `alpha.2` |
+| 7. Feeds, stops, cost | Load GTFS, copy routes, reach by transit | 6 | L | `alpha.3` |
+| 8. Demand and corridors | Map demand, rank corridors, use forecasts | 6 | M | `alpha.4` |
+| 9. Compare, equity, ridership | Test a proposal against today | 7, 8 | L | `beta.1` |
+| 10. Finish | Present and print; switch over | 9 | M | `3.0.0` |
+
+Sizes are relative to each other. Phases 7 and 8 can run side by side after 6. Engine ports (table in 9.11) can run beside phases 1 to 4, because they touch only `src/engines/` and `test/`.
+
+### 9.0 Groundwork
+No sub-plan needed.
+
+| Task | Class | Done when |
+|---|---|---|
+| 0.1 Replace the starter's tokens and font with section 4; add dark mode | I | Contrast test covers every listed pair in both modes |
+| 0.2 Project types, `edit`, undo, gestures | P | Property test: any sequence of edits, undone, returns the original; redone, the final |
+| 0.3 Project storage: projects, files, cache, "Not saved" | P | A browser test reloads and finds the project; a second tab does not overwrite the first |
+| 0.4 `test/copy.test.ts` and the import-direction test | S | Each fails on a planted violation |
+| 0.5 `checkGolden` accepts `skip` and `changed` lists, each entry with a reason | S | An unlisted missing port still fails |
+| 0.6 Browser tests with Playwright and accessibility checks, network stubbed; added to `ci.yml` | I | CI runs them |
+| 0.7 Shared controls: button, icon button, segmented choice, field, number with unit, select, menu, tooltip, slider, tabs, progress, warning | I | A page at `/v3/controls.html`, not published, shows every state |
+| 0.8 Worker with cancel and progress | P | A canceled job never delivers a result |
+
+Gate G1.
+
+### 9.1 Frame and map
+Sub-plan: short.
+
+Layout and folding; MapLibre with base maps and the CARTO key fallback; layer order (reference, results, drawings, highlights) owned by one module; selection shared by map, list and table; list with groups, renaming, reordering and menus; details panel; table shell; search; keyboard shortcuts.
+
+Map layer order, selection and hit testing are P. Everything else is I.
+
+**Done when:** a sample project loads and every part of 6.1 to 6.3 responds; the map has at least 600 px at a 1,280 px window with both panels open.
+
+### 9.2 Drawing
+Sub-plan: yes. It must cover hit testing, snapping, editing and what each gesture commits.
+
+Point, Line, Route, Polygon, Text and Measure; vertex editing, drag, midpoint insert, delete; box select within Select; duplicate, merge, split; groups; Look section with color, icon, line style, size and opacity; right-click menu; multi-select editing.
+
+Ports: point icons, layer palettes, merge, split, box select, bulk-edit rules, coordinate reading.
+
+**Done when:** every edit above is one undo step; Esc cancels any drawing; drawing 500 features stays smooth.
+
+### 9.3 Transit routes
+Sub-plan: yes.
+
+Transit route details; directions and patterns, including a different return path and loops; the schedule control; stops along a path, by cross street or spacing; stop linking by dragging or drawing; live length, run time, vehicles and cost; the table for transit routes and stops.
+
+**Done when:** the first test in 7.6 passes; a transit route with a short turn and a separate return path can be built without help; a schedule passing midnight costs correctly.
+
+Gate G2 at the start, G3 at the end. Release `alpha.1`.
+
+### 9.4 In and out
+Sub-plan: yes, for the 2.x import.
+
+- **2.x sessions** (saved files, format version 4). Older versions show "Open in 2.x and save again".
+
+| 2.x | 3.0 |
+|---|---|
+| Points, lines, routes, polygons, labels, text boxes | Same drawings; labels and text boxes become Text. Name, resolved color, group and hidden state kept |
+| Lines and routes sharing a `serviceId` | One transit route. Opposite directions pair up; several in one direction become patterns |
+| One line or route, direction "Both" or blank, with a schedule, stops or a service name | One transit route, both directions on one path |
+| Loop, CW, CCW | Loop |
+| A single one-way direction | One direction only |
+| None of schedule, stops or service name | Stays a plain drawing |
+| `service` bands, `mode`, `avgSpeed`, `runTime` | Schedule, mode, speed, run minutes. Bands go on the direction or pattern where they differ |
+| Points with `associatedRoutes` or a stop ID | Stops, linked |
+| Lines marked as walk connectors | Walk links |
+| Name such as "15 Colfax" | Number 15, name Colfax |
+| Everything else | Not imported |
+
+- **Files:** CSV, GeoJSON, KML and KMZ, Shapefile as drawings or as a layer; project file.
+- **Exports:** features in four formats, table, project file, map image.
+
+**Done when:** a set of real 2.x sessions, including one with three-pattern routes, opens with the right number of transit routes, directions and stops, and the same weekday trips per direction as 2.x.
+
+### 9.5 People, jobs, streets
+Sub-plan: yes. Mostly P: wrong answers here still look right.
+
+Census client and cache; jobs workflow and loader; city and county boundaries as polygon features; block-level counting (7.2); streets by map square; walking model; `near` (7.1); the study setup panel; walk links and closed streets.
+
+Before porting anything without recorded values (street graph, walking areas, area counting), record results from 2.x for a small fixed street extract and census sample, and test the port against them.
+
+**Done when:** selecting a site shows residents, jobs and its area, matching 2.x for the same inputs within rounding; pulling the network cable gives a warning, never a wrong number.
+
+### 9.6 Area profile, Coverage, Reach on foot
+Sub-plan: one, covering all three and the shared result frame: create, refresh, out of date, rename, hide, duplicate, delete, table, Method, export.
+
+**Done when:** the Denver test project gives 2.x's Coverage figures for the same settings; a result refreshes as a stop is dragged; each analysis works with keyboard only.
+
+Gate G4. Release `alpha.2`, the first goal (L11).
+
+### 9.7 Feeds, stops, cost
+Sub-plan: yes.
+
+Feed loading in the worker; the feed as a layer with its transit routes, date, parts of the day and problems; copying a transit route with schedule and stops; feeds as networks; Service and cost; Stops; Reach by transit; GTFS export.
+
+**Done when:** copied trips per day equal the timetable's; two feeds can be open at once; an exported feed loads back with the same trips.
+
+### 9.8 Demand and corridors
+Sub-plan: yes.
+
+One score (7.3); Demand map; Corridor scores; population forecasts (7.4); GeoPackage layers with filter, color and table; places and OpenStreetMap transit layers.
+
+**Done when:** with the same pool and weights, scores match 2.x's recorded values; a forecast's total is preserved; the PPACG file loads without ArcGIS.
+
+Gate G5.
+
+### 9.9 Compare, equity, ridership
+Two sub-plans: Compare with Service equity, then Ridership. Each starts with a written method for the lead (G6, G7) before any building.
+
+**Done when:** sections 8.8 and 8.9 are met, and the method notes for both are in `v3/docs/methods/`. Release `beta.1`.
+
+### 9.10 Finish
+Sub-plan: short.
+
+Present; PDF; a pass over every screen against section 2; performance targets; accessibility review by hand; tablet layout; a short user guide in the repository, not in the app; the switch: 3.0 to the main address, 2.x to `/v2/`, old addresses still working.
+
+Gate G8. Release `3.0.0`.
+
+### 9.11 Engine ports
+
+Mechanical, one task card each, class S unless noted. File names are under `js/core/` or `js/projects/`; test names are in `test/cases/`.
+
+| 2.x engine | Recorded cases | For phase | Notes |
+|---|---|---|---|
+| walk-cost | 17 | done | |
+| coord-parse | 19 | 1 | |
+| point-icons, layer-palettes | 36, 44 | 2 | Skip 2.x style-cascade cases |
+| merge, split, box-select, attr-bulk | 79, 64, 58, 14 | 2 | I. Geometry only; transit fields follow the new model |
+| analysis-network | 26 | 3 | I. Input becomes `TransitRoute` |
+| route-costing | 29 | 3 | P. `changed`: both directions always counted |
+| gpkg-reader, gpkg-filter | 87, 47 | 8 | |
+| prefetch-grid, connector-graph, walk-shape | 28, 20, 7 | 5 | |
+| apportion, choropleth | 20, 17 | 5, 6 | |
+| gtfs-schedule | 226 | 3 | I. Largest port; split reading, storing and querying |
+| gtfs-browse, gtfs-export, raptor | 43, 19, 14 | 7 | |
+| tpi-scoring | 7 | 8 | P. New comparison pool; add cases |
+| service-compare, service-equity | 9, 24 | 9 | |
+| ridership-scoring | 25 | 9 | Only the frequency and span functions; skip the rest |
+| transit-coverage | 34 | 6 | Only the frequency functions; skip text formatting |
+
+Not ported: cdot-roads, featureserver-roads, walk-tiles, walk-audit, travelshed, trip-builder, module-buffers, corridor-scoring, feature-ids, feature-refs.
+
+---
+
+## 10. How agents work on this
+
+`AGENTS.md` governs roles, card format, the rules block and review gates. Additions for 3.0:
+
+- **The lead agent is planner class.** It writes sub-plans, owns `src/project/`, `src/worker/`, map layer order, selection and every calculation change, reviews everything, and verifies in a browser. It hands bounded work to smaller agents when a complete card costs less than doing the task.
+- **One phase, one branch, one pull request** (two or three for a large phase, each leaving `/v3/` working). The lead merges.
+- **`v3/` conventions replace the 2.x ones** in cards: TypeScript, not ES5; `pnpm typecheck`, `pnpm test`, `pnpm build` and the browser tests as "Done when" commands.
+- **2.x is the reference, not a template.** Read its engine for the math and its reference doc for past bugs. Do not copy its interface or its state handling.
+
+### Sub-plans
+In `v3/docs/plans/<phase>.md`, no longer than needed, containing: what the user can do afterward; choices made and why; anything that differs from this plan; task cards; tests with expected values; gate questions. Settle its open questions before cards are launched.
+
+### What an agent decides, and what it asks
+
+| Decide and record | Ask the project lead |
+|---|---|
+| Code structure, library use within 5.1, file names | Anything that changes a published number compared with 2.x, beyond 7.6 |
+| Spacing, wording within section 3, control choice | A new screen, panel or menu entry |
+| Default values that match 2.x | A default that differs from 2.x |
+| Performance trade-offs that do not change results | Dropping something in section 8, or adding something in section 13 |
+
+Ask one question at a time, or up to four as multiple choice. Give the choices, what each means in use, and a recommendation. No code terms. Show it working at `/v3/` where possible, since a live choice beats a described one.
+
+---
+
+## 11. Testing
+
+| Kind | Covers | Runs |
+|---|---|---|
+| Recorded values | Ported engines against `test/golden/` | Every change |
+| Correctness tests | Section 7.6, each with a hand-checked figure | Every change |
+| Reference project | The Denver test network from the audit, stored in `v3/test/fixtures/projects/` with stubbed data. One expected-results file for every analysis | Every change from phase 6 |
+| Project files | One saved sample per format version still opens | Every change from phase 4 |
+| Browser | Drawing, undo, saving, each analysis from start to export, two tabs | Every pull request |
+| Access | Automated check on each screen, light and dark | Every pull request |
+| Screens | Pictures of each screen at 1,280 and 1,440 px, looked at by the reviewer against section 2 | Every phase |
+| Live services | Census, TIGERweb, Overpass and jobs files respond as expected | Weekly, and never blocking |
+
+Never edit `test/golden/*.json` for 3.0. A deliberate difference goes in the test's `changed` list, in `CHANGELOG.md`, and in the affected analysis's Method.
+
+---
+
+## 12. Still to decide
+
+Raised at the time shown, as a live preview or a short method note, one at a time.
+
+| Gate | Phase | Question | Recommendation going in |
+|---|---|---|---|
+| G1 | 0 | Does the navy look right, light and dark? | Section 4 |
+| G2 | 3, start | How does a drawing become a transit route? | A **Transit route** switch on the drawing bar: on for the Route tool, off for Line, remembered. Any drawing can be changed later in its details |
+| G3 | 3, end | Cost defaults: hourly rate, layover, spare vehicles, days per year | 2.x's values |
+| G4 | 6 | Are Area profile, Coverage and Reach ready for real work? What is missing? | |
+| G5 | 8 | Demand presets, and whether corridor averages count jobs as well as residents | Residents plus jobs |
+| G6 | 9 | Ridership method note: response values, peer rules, how the range is shown | Section 8.8 |
+| G7 | 9 | Equity method note: measure, limits and names, given federal rules at that date | Section 8.9 |
+| G8 | 10 | Switch 3.0 to the main address? | When a real project has been finished in it |
+
+Outside the phases: add FTA Small Starts when FTA's guidance is final (L6). Check the [CIG page](https://www.transit.dot.gov/CIG) at the start of phases 6 and 9.
+
+---
+
+## 13. Left out
+
+Not in 3.0 unless the project lead asks. Items marked • were chosen by the planner, not the lead, so they are worth a look.
+
+| Left out | Instead |
+|---|---|
+| CDOT roads, First and Last Mile tiles, FeatureServer (L7) | OpenStreetMap |
+| • Importing or exporting a street file | OpenStreetMap |
+| • Sidewalk coverage layer | Walk links and closed streets stay |
+| • Comparing a walking area with earlier settings | Two results side by side |
+| Share link (L14) | Project file, image, PDF |
+| 2.x analysis settings, results, feeds, jobs and layers (L4) | Added again; 2.x stays online |
+| • Frequency-only transit reach | One method, using schedules |
+| • Browsing a feed's raw files | The feed's transit routes and stops in the table |
+| • Fare-change rule in Title VI | Service changes only. Fare equity needs rider survey data the app does not have |
+| • Impact area drawn by hand in Title VI | Computed from the two networks |
+| • Ridership calibration files and service-type premiums | Real counts and peers |
+| • Interlining groups | Were switched off in 2.x |
+| Trip Builder, Mitigation Needs, old sidebar | Retired in 2.x |
+
+Later ideas from `features.md` that this design leaves room for: jobs reachable by the average resident, transit against driving, frequency maps, snapping to feed shapes, notes on the map.
+
+---
+
+## 14. Risks
+
+| Risk | Response |
+|---|---|
+| Numbers differ from 2.x and nobody can say why | Every deliberate difference is listed (7.6, `changed`, Method). The reference project shows both |
+| Overpass is slow or refuses requests | Straight line is the default, squares are cached, there is a fallback server, and requests are queued. No analysis depends on streets unless asked |
+| OpenStreetMap is missing paths | Walk links, and unreachable stops are named |
+| The rebuild stalls halfway | Every phase ships something usable. 2.x stays online and unchanged |
+| 2.x's costing error is used in the meantime (L13) | Draw both directions in 2.x, or double the cost of a two-way line |
+| Browser storage is cleared | "Not saved" warning, project files, and `navigator.storage.persist()` |
+| The jobs data copy goes out of date | Year shown in Method. The workflow is rerun yearly |
+| CARTO's free base maps are for non-commercial use, as `js/core/config.js` notes | The lead confirms their work qualifies, or 3.0 starts on a map that needs no key |
+| Filler creeps back in | Section 2.5 at every gate, and `copy.test.ts` |
+
+---
+
+## 15. Coverage check
+
+Where each part of 2.x lands. A sub-plan that finds something missing from this table adds it here before building.
+
+| 2.x | 3.0 | Phase |
+|---|---|---|
+| Point, line, route, polygon | Same | 2 |
+| Labels, text boxes | Text | 2 |
+| Measure, Coordinates | Measure; Search for "go to" | 1, 2 |
+| Box select, bulk edit | Select | 2 |
+| Merge, unmerge, split | ⋯ and right-click menus. Unmerge becomes undo | 2 |
+| Attributes dock, Appearance, style drawers | Details | 1, 2 |
+| Attribute Summary, GeoPackage table | Table | 1, 3, 8 |
+| Features and Layers tabs | List | 1 |
+| Services, time bands, directions | Transit routes and the schedule control | 3 |
+| Display and analysis buffers, walkshed points | Near | 5 |
+| Save State, autosave, recents | Project file, autosave, project list | 0, 4 |
+| CSV, KML, Shapefile, GeoJSON import and export | Add, Export | 4 |
+| GeoPackage | Layer | 8 |
+| GTFS viewer, route browser, stop selection, day parts | Feed layer, groups, study setup | 7 |
+| GTFS export | Export | 7 |
+| City boundaries | Polygon features | 5 |
+| OSM stops, routes, places | Layers | 8 |
+| LODES upload | Automatic | 5 |
+| Projections CSV | Population forecast | 8 |
+| Feature Area Analysis | Area profile | 6 |
+| Transit Coverage | Coverage | 6 |
+| Walkshed | Reach, and Near | 5, 6 |
+| Transit Travelshed | Reach, by transit | 7 |
+| Transit Propensity | Demand map | 8 |
+| Corridor Scoring | Corridor scores | 8 |
+| Route Costing, GTFS Service & Cost | Service and cost | 3, 7 |
+| GTFS stop reports | Stops | 7 |
+| GTFS Compare | Compare | 9 |
+| Title VI | Service equity | 9 |
+| Ridership Forecasting | Ridership | 9 |
+| Present mode, legends | Present, one legend | 1, 10 |
+| FTA Small Starts | Waiting on FTA | |
+
+---
+
+## 16. Progress log
+
+Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
+
+- **2026-12-22** Starter page, publishing, storage prefix, recorded-value checks and the crossing-delay port are live. Plan written.
