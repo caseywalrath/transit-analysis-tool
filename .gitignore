@@ -1,3 +1,8 @@
 # UI screenshot harness output (regenerated per run; see test/ui-screens/README.md).
 test/ui-screens/out/
 __pycache__/
+
+# Version 3 build output (built and published by .github/workflows/pages.yml)
+v3/node_modules/
+v3/dist/
+_site/

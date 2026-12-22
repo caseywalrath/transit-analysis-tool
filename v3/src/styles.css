@@ -1,0 +1,36 @@
+/* Every color, size and radius comes from the tokens below. Names and values follow the
+   Transit Map tool so the two apps look like one family. */
+@font-face{font-family:DM;src:url(../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2) format("woff2");font-weight:100 1000;font-display:swap}
+:root{
+  --side:300px;--details:360px;--header:56px;
+  --ink:#1c2438;--muted:#56617a;
+  --surface:#fff;--canvas:#f4f5f9;--rule:#e4e7ef;
+  --violet-ink:#5636d0;--soft:#efecfd;--focus-ring:#a995f9;
+  --fs-sm:12px;--fs-md:13px;--fs-lg:14px;--fs-2xl:17px;
+  --fw-regular:500;--fw-medium:600;--fw-semibold:700;
+  --sp-4:4px;--sp-8:8px;--sp-12:12px;--sp-16:16px;
+  --r-sm:7px;
+}
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}
+body{background:var(--surface);color:var(--ink);font:var(--fw-regular) var(--fs-lg)/1.45 DM,"Segoe UI",sans-serif}
+a{color:var(--violet-ink)}
+a:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}
+.app{height:100dvh;display:flex;flex-direction:column}
+.header{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-8) var(--sp-12);min-height:var(--header);padding:var(--sp-8) var(--sp-16);border-bottom:1px solid var(--rule)}
+.header h1{font-size:var(--fs-2xl);font-weight:var(--fw-semibold)}
+.badge{padding:var(--sp-4) var(--sp-8);border-radius:var(--r-sm);background:var(--soft);color:var(--violet-ink);font-size:var(--fs-sm);font-weight:var(--fw-medium)}
+.current{margin-left:auto;font-weight:var(--fw-medium)}
+.workspace{flex:1;min-height:0;display:flex}
+.panel{flex:none;width:var(--side);padding:var(--sp-16);overflow-y:auto}
+.panel:first-child{border-right:1px solid var(--rule)}
+.panel:last-child{width:var(--details);border-left:1px solid var(--rule)}
+.panel h2{font-size:var(--fs-md);font-weight:var(--fw-semibold)}
+.panel p{margin-bottom:var(--sp-16);color:var(--muted);font-size:var(--fs-md)}
+.map{flex:1;min-width:0;display:grid;place-items:center;background:var(--canvas);color:var(--muted)}
+@media (max-width:860px){
+  .app{height:auto;min-height:100dvh}
+  .workspace{flex-direction:column}
+  .map{order:-1;min-height:50vh}
+  .panel,.panel:last-child{width:auto;border:0;border-top:1px solid var(--rule)}
+}
