@@ -20,14 +20,14 @@ const everything = () =>
     .filter(({ kind }) => kind === 'feature' || kind === 'transitRoute')
     .map(({ id }) => id)
 
-/** One step back at a time: a file not added yet, the chosen point, the tool, the selection. */
+/** One step back at a time: a file not added yet, the chosen point, the tool, the settings, the selection. */
 function escape(): void {
-  const { handle, tool, selected } = view.get()
+  const { handle, tool, settingsOpen } = view.get()
   if (adding.get().step !== 'closed') stopAdding()
   else if (handle) view.set({ handle: null })
   else if (tool !== 'select') view.set({ tool: 'select' })
-  else if (selected.length) select([])
-  else view.set({ projectOpen: false })
+  else if (settingsOpen) view.set({ settingsOpen: false })
+  else select([])
 }
 function rename(): void {
   const { selected } = view.get()

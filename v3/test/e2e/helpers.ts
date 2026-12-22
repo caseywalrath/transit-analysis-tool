@@ -52,16 +52,29 @@ const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQV
 const sample = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL(`../fixtures/near/${name}.json.gz`, import.meta.url))).toString()) as Record<string, unknown>
 const census = sample('census') as { blockGroups: unknown; tracts: unknown; blocks: unknown; residents: Record<string, string>; jobs: Record<string, number> }
 export const STREETS = sample('streets')
-/** Residents, jobs and streets of a mile of central Denver, as recorded in fixtures/near. Selecting a site asks for them. */
+const TILES = readFileSync(new URL('../fixtures/near/streets.pmtiles', import.meta.url))
+export const OVERTURE = 'overturemaps'
+/** A list of releases, and the parts of the newest one that are asked for. */
+const stubOverture = async (page: Page) => {
+  await stub(page, `${OVERTURE}-extras`, { contentType: 'application/xml', body: '<ListBucketResult><CommonPrefixes><Prefix>tiles/2026-12-16.0/</Prefix></CommonPrefixes></ListBucketResult>' })
+  await page.context().route((url) => url.href.includes('.pmtiles'), (route) => {
+    const [from, to] = /bytes=(\d+)-(\d+)/.exec(route.request().headers().range ?? '')!.slice(1).map(Number) as [number, number]
+    return route.fulfill({ status: 206, body: TILES.subarray(from, to + 1), headers: { 'Access-Control-Allow-Origin': '*', 'Content-Range': `bytes ${from}-${Math.min(to, TILES.length - 1)}/${TILES.length}` } })
+  })
+}
+/** Every server that streets come from. */
+export const STREET_SERVERS = [OVERTURE, 'overpass-api.de', 'overpass.private.coffee']
+/** Residents, jobs and streets of a mile of central Denver, as recorded in fixtures/near. Selecting a point asks for them. The margins are made up. */
 const stubNear = async (page: Page) => {
   for (const [layer, json] of [['11', census.blockGroups], ['10', census.tracts], ['2', census.blocks]]) await stub(page, `Tracts_Blocks/MapServer/${layer as string}/query`, { json })
   for (const [level, digits] of [['tract', 11], ['block%20group', 12]] as const) {
-    const rows = Object.entries(census.residents).filter(([id]) => id.length === digits).map(([id, residents]) => [residents, id.slice(0, 2), id.slice(2, 5), id.slice(5, 11), ...(digits > 11 ? [id.slice(11)] : [])])
-    await stub(page, `B01003_001E&for=${level}`, { json: [['B01003_001E', 'state', 'county', 'tract', 'block group'], ...rows] })
+    const rows = Object.entries(census.residents).filter(([id]) => id.length === digits).map(([id, residents]) => [residents, String(Math.round(Number(residents) / 5)), id.slice(0, 2), id.slice(2, 5), id.slice(5, 11), ...(digits > 11 ? [id.slice(11)] : [])])
+    await stub(page, `B01003_001M&for=${level}`, { json: [['B01003_001E', 'B01003_001M', 'state', 'county', 'tract', 'block group'], ...rows] })
   }
   await stub(page, '/data/jobs/years.json', { json: { '08': 2024 } })
   await stub(page, '/data/jobs/08.csv.gz', { body: gzipSync(['w_geocode,C000,CE01,CE02,CE03', ...Object.entries(census.jobs).map(([block, jobs]) => `${block},${jobs},0,0,${jobs}`)].join('\n')) })
   for (const server of ['overpass-api.de', 'overpass.private.coffee']) await stub(page, server, { json: STREETS })
+  await stubOverture(page)
 }
 
 export const openApp = async (page: Page) => {

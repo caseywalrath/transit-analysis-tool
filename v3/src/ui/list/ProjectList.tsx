@@ -10,7 +10,7 @@ import { search, type Row } from '../../project/list.ts'
 import { store } from '../../session.ts'
 import { mapCommands, select, view } from '../../view.ts'
 import { leaveDrawing } from '../actions.ts'
-import { IconButton } from '../controls/IconButton.tsx'
+import { Button } from '../controls/Button.tsx'
 import { Notice } from '../controls/Notice.tsx'
 import { Progress } from '../controls/Progress.tsx'
 import { nextIndex } from '../controls/roving.ts'
@@ -84,6 +84,7 @@ export function ProjectList() {
     mapCommands.send({ do: 'fit', ids })
   }
 
+  const field = () => document.querySelector<HTMLInputElement>('.search input')!
   const buttons = () => [...(results.current?.querySelectorAll<HTMLButtonElement>('.found') ?? [])]
 
   const onFieldKey = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -104,7 +105,7 @@ export function ProjectList() {
     const index = all.indexOf(event.target as HTMLButtonElement)
     if (index < 0 || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return
     event.preventDefault()
-    if (index === 0 && event.key === 'ArrowUp') document.querySelector<HTMLInputElement>('.search input')!.focus()
+    if (index === 0 && event.key === 'ArrowUp') field().focus()
     else all[nextIndex(event.key, index, all.length)!]!.focus()
   }
 
@@ -129,6 +130,12 @@ export function ProjectList() {
                 </button>
               )
             })}
+            {looked === null && (
+              <button type="button" className="row found" onClick={() => { field().focus(); void lookUp() }}>
+                <Search className="mark" size={16} strokeWidth={1.75} aria-hidden />
+                <span className="row-name">Search places</span>
+              </button>
+            )}
             {looked === 'waiting' && <Progress label="Searching" share={null} />}
             {looked === 'failed' && <Notice kind="error" text={warnings.searchFailed} action={{ label: 'Retry', onClick: () => void lookUp() }} />}
             {looked === 'none' && <Notice kind="error" text={warnings.noPlaces} />}
@@ -137,13 +144,17 @@ export function ProjectList() {
                 <h2 className="heading">Places</h2>
                 {looked.map((place) => (
                   <Fragment key={`${place.name}|${place.context}`}>
-                    <div className="with-action">
-                      <button type="button" className="row found place" onClick={() => goTo(place)}>
-                        <span className="row-name">{place.name}</span>
-                        {place.context && <span className="row-context" title={place.context}>{place.context}</span>}
-                      </button>
-                      {place.boundary && <IconButton icon={SquarePlus} label={`Add boundary of ${place.name}`} disabled={outline?.failed === false} onClick={() => void addBoundary(place)} />}
-                    </div>
+                    <button type="button" className="row found place" onClick={() => goTo(place)}>
+                      <span className="row-name">{place.name}</span>
+                      {place.context && <span className="row-context" title={place.context}>{place.context}</span>}
+                    </button>
+                    {place.boundary && (
+                      <div className="place-action">
+                        <Button kind="quiet" icon={SquarePlus} disabled={outline?.failed === false} onClick={() => void addBoundary(place)}>
+                          Add boundary<span className="sr-only"> of {place.name}</span>
+                        </Button>
+                      </div>
+                    )}
                     {outline?.place === place && (outline.failed ? <Notice kind="error" text={warnings.noBoundary} /> : <Progress label="Adding boundary" share={null} />)}
                   </Fragment>
                 ))}

@@ -23,16 +23,16 @@ function Amount({ label, unit, max, get, set }: AmountProps) {
   return <NumberField label={label} unit={unit} min={0} max={max} {...amount} />
 }
 
-/** What running transit routes costs, for the whole project. Nothing without a transit route. */
+/** What running transit routes costs, for the whole project. */
 export function CostSection() {
-  const { id, transitRoutes, study: { cost } } = useProject((project) => project)
+  const id = useProject((project) => project.id)
+  const covers = useProject((project) => project.study.cost.hours)
   const hours = useField<Cost['hours']>('Set cost hours', [id], ({ study }) => study.cost.hours, ({ study }, _, value) => { study.cost.hours = value })
-  if (!Object.keys(transitRoutes).length) return null
   return (
     <Section title="Cost">
       <Amount label="Rate per hour" unit="$" max={10_000} get={({ perHour }) => perHour} set={(draft, value) => { draft.perHour = value }} />
       <SelectField label="Rate covers" options={HOURS} {...hours} />
-      {cost.hours === 'platform' && <Amount label="Deadhead" unit="%" max={200} get={({ deadheadPercent }) => deadheadPercent} set={(draft, value) => { draft.deadheadPercent = value }} />}
+      {covers === 'platform' && <Amount label="Deadhead" unit="%" max={200} get={({ deadheadPercent }) => deadheadPercent} set={(draft, value) => { draft.deadheadPercent = value }} />}
       <Amount label="Layover" unit="%" max={100} get={({ layover }) => layover.percent} set={(draft, percent) => { draft.layover = { percent } }} />
       {DAYS.map(({ day, label }) => <Amount key={day} label={label} unit="per year" max={366} get={({ days }) => days[day]} set={(draft, value) => { draft.days[day] = value }} />)}
     </Section>

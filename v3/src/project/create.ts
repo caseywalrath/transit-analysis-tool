@@ -10,7 +10,7 @@ export const defaultStudy = (): Study => ({
   areaId: null,
   census: { level: 'blockGroup', year: 2024, partial: 'residents' },
   future: null,
-  near: { bus: { along: 'straight', miles: 0.25 }, rail: { along: 'straight', miles: 0.5 }, site: { along: 'straight', miles: 0.5 } },
+  near: { point: { along: 'straight', miles: 0.5 }, bus: { along: 'straight', miles: 0.25 }, rail: { along: 'straight', miles: 0.5 } },
   day: 'weekday',
   feedDate: null,
   dayParts: [
@@ -28,7 +28,7 @@ export const defaultStudy = (): Study => ({
 
 export const newProject = (name = 'Untitled'): Project => ({
   format: 'transit-analysis',
-  version: 1,
+  version: 2,
   id: newId(),
   name,
   study: defaultStudy(),

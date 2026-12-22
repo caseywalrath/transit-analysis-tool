@@ -60,10 +60,10 @@ test('new drawings are named for what they are, lines alike whether they follow 
   store.edit('Draw', (draft) => {
     ids = [
       addFeature(draft, { type: 'line', path }), addFeature(draft, { type: 'route', path, waypoints: [0, 1] }),
-      ...(['stop', 'site', null, 'stop'] as const).map((role) => addFeature(draft, { type: 'point', at: [0, 0], role })),
+      ...(['stop', null, null, 'stop'] as const).map((role) => addFeature(draft, { type: 'point', at: [0, 0], role })),
     ]
   })
-  assert.deepEqual(ids.map((id) => store.get().features[id]!.name), ['Line 1', 'Line 2', 'Stop 1', 'Site 1', 'Point 1', 'Stop 2'])
+  assert.deepEqual(ids.map((id) => store.get().features[id]!.name), ['Line 1', 'Line 2', 'Stop 1', 'Point 1', 'Point 2', 'Stop 2'])
 })
 
 test('street routing asks a second server, remembers, and knows no way from no answer', async () => {

@@ -5,9 +5,11 @@ import { parseImageId } from '../engines/pointIcons.ts'
 import { boundsOf } from '../engines/paths.ts'
 import { iconCanvas } from '../iconArt.ts'
 import { extentOf } from '../project/items.ts'
-import { nearby } from '../nearby.ts'
+import { nearby, NOTHING, type Nearby } from '../nearby.ts'
+import { nearOf } from '../project/near.ts'
 import type { ProjectStore } from '../project/store.ts'
 import type { Feature, LngLat, Project } from '../project/types.ts'
+import { creditOf, SOURCES } from '../sources.ts'
 import { readValue, writeValue } from '../storage.ts'
 import { theme } from '../theme.ts'
 import { mapCommands, view } from '../view.ts'
@@ -17,7 +19,7 @@ import { takePicture } from './picture.ts'
 import { buildGlow, buildNear, buildPreview, buildScene, type Scene } from './scene.ts'
 import { createSources } from './sources.ts'
 import { drawTool } from './tools/draw.ts'
-import { editTool } from './tools/edit.ts'
+import { editTool, xy, type MapTools } from './tools/edit.ts'
 
 const EDGE = 48
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -72,13 +74,15 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
       const { preview } = view.get()
       if (preview !== previewed) send('preview', buildPreview((previewed = preview) ?? []))
     }
-    let near: { around: ReturnType<typeof nearby.get>; site: Feature | undefined } | null = null
+    let near: { around: Nearby; first: Feature | undefined } | null = null
     const drawNear = () => {
       const around = nearby.get()
-      const site = around.id ? project!.features[around.id] : undefined
-      if (near?.around === around && near.site === site) return
-      near = { around, site }
-      send('near', site && !site.hidden ? buildNear(around, site) : [])
+      // Any that can be seen speaks for the rest.
+      const first = around.ids.map((id) => project!.features[id]).find((one) => one && !one.hidden)
+      if (near?.around === around && near.first === first) return
+      near = { around, first }
+      creditSources(map, first ? around : NOTHING)
+      send('near', first?.type === 'point' ? buildNear(around, first) : [])
     }
     const drawProject = () => {
       if (store.get() === project) return
@@ -90,8 +94,8 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
     }
     drawProject()
     stops.push(store.subscribe(drawProject), nearby.subscribe(drawNear), view.subscribe(drawGlow), view.subscribe(drawPreview), showLayers(map, store))
-    const tools = { map, store, send, scene: () => scene! }
-    stops.push(editTool(tools), drawTool(tools))
+    const tools = { map, store, send, scene: () => scene!, clicked: '' }
+    stops.push(editTool(tools), drawTool(tools), showSmallAreas(tools))
   })
 
   stops.push(showBaseMap(map), keepCamera(map, store), followCommands(map, store), panWithMiddleButton(map), followPanels(map))
@@ -100,6 +104,15 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
     for (const stop of stops) stop()
     map.remove()
   }
+}
+
+/** Names whose streets and figures show. The map reads it again whenever something is sent to it. */
+function creditSources(map: LibreMap, { streetsFrom, counts }: Nearby): void {
+  const { openStreetMap, overture, census } = SOURCES
+  const hasFigures = counts && (counts.residents.value !== null || counts.jobs.value !== null)
+  // Apart from the others, so that the map leaves it out when the background names it too.
+  map.getSource('glow')!.attribution = streetsFrom ? creditOf(openStreetMap) : ''
+  map.getSource('near')!.attribution = [streetsFrom === 'overture' && overture, hasFigures && census].flatMap((one) => (one ? creditOf(one) : [])).join(' ')
 }
 
 /** The background, from the choice in the view or else the theme. */
@@ -174,11 +187,42 @@ function keepCamera(map: LibreMap, { get, subscribe }: ProjectStore): () => void
   return () => { for (const stop of stops) stop() }
 }
 
-function followCommands(map: LibreMap, { get }: ProjectStore): () => void {
-  const goTo = (bounds: [LngLat, LngLat], maxZoom: number) => {
+/** Moves these into the part of the map that nothing covers. */
+function goTo(map: LibreMap, bounds: [LngLat, LngLat], maxZoom: number): void {
+  // What was just selected opens its details by the next frame.
+  requestAnimationFrame(() => {
     const { right, bottom } = view.get().covered
     map.fitBounds(bounds, { padding: { top: EDGE, left: EDGE, right: right + EDGE, bottom: bottom + EDGE }, maxZoom, duration: 600 })
+  })
+}
+
+/** Narrower than this, the area around a point is lost behind it. */
+const TOO_SMALL = 40
+/** Moves the map in when the area around a point is new and too small to see. Not when the point was clicked where it is, on the map. */
+function showSmallAreas(tools: MapTools): () => void {
+  const { map, store } = tools
+  let seen = ''
+  const check = () => {
+    // While points are being placed, the next one may belong anywhere.
+    if (view.get().tool !== 'select') return
+    const { ids: [id, ...more], parts } = nearby.get()
+    if (!id) seen = ''
+    // The view changes before what is near the new selection does.
+    if (!id || more.length || !parts?.length || view.get().selected[0] !== id) return
+    const now = JSON.stringify([id, nearOf(store.get(), id)])
+    if (now === seen) return
+    seen = now
+    const wasClicked = tools.clicked === id
+    tools.clicked = ''
+    const bounds = boundsOf(parts.flatMap(([outer]) => outer!))!
+    const [[west, south], [east, north]] = bounds.map(xy(map)) as [[number, number], [number, number]]
+    if (!wasClicked && Math.max(east - west, south - north) < TOO_SMALL) goTo(map, bounds, 14)
   }
+  const stops = [nearby.subscribe(check), view.subscribe(check)]
+  return () => { for (const stop of stops) stop() }
+}
+
+function followCommands(map: LibreMap, { get }: ProjectStore): () => void {
   const zoom = (by: number) => {
     const { right, bottom } = view.get().covered
     const { clientWidth, clientHeight } = map.getContainer()
@@ -194,14 +238,14 @@ function followCommands(map: LibreMap, { get }: ProjectStore): () => void {
         const drawn = extentOf(get(), command.ids)
         const go = (all: ([LngLat, LngLat] | null)[]) => {
           const bounds = boundsOf(all.flatMap((one) => one ?? []))
-          if (bounds) goTo(bounds, 16)
+          if (bounds) goTo(map, bounds, 16)
         }
         if (layers.length) void Promise.all(layers.map((layer) => layerBounds(layer, layer.id === selected[0] ? shapes : []))).then((found) => go([drawn, ...found]))
         else go([drawn])
         break
       }
       case 'picture': void takePicture(map).then(command.give, () => command.give(null)); break
-      case 'goTo': goTo(command.bounds ?? [command.at, command.at], command.bounds ? 18 : command.zoom ?? 14)
+      case 'goTo': goTo(map, command.bounds ?? [command.at, command.at], command.bounds ? 18 : command.zoom ?? 14)
     }
   })
 }

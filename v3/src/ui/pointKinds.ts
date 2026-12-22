@@ -4,5 +4,4 @@ import type { PointKind } from '../drawSettings.ts'
 export const POINT_KINDS: { value: PointKind; label: string }[] = [
   { value: 'point', label: 'Point' },
   { value: 'stop', label: 'Stop' },
-  { value: 'site', label: 'Site' },
 ]

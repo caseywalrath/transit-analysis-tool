@@ -5,6 +5,13 @@ function outline(shape: ShapeId): Path2D {
   const path = new Path2D()
   switch (shape) {
     case 'dot': path.arc(8, 8, 6, 0, Math.PI * 2); break
+    case 'ring':
+      // The inner edge runs the other way round, which leaves the gap empty.
+      for (const [radius, back] of [[9.5, false], [7.5, true], [5, false]] as const) {
+        path.moveTo(11 + radius, 11)
+        path.arc(11, 11, radius, 0, Math.PI * 2, back)
+      }
+      break
     case 'badge': path.arc(13, 13, 11, 0, Math.PI * 2); break
     case 'square': path.roundRect(2.5, 2.5, 21, 21, 4); break
     case 'diamond': path.moveTo(14, 2.5); path.lineTo(25.5, 14); path.lineTo(14, 25.5); path.lineTo(2.5, 14); path.closePath(); break
