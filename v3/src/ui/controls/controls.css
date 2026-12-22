@@ -113,3 +113,9 @@ textarea.c-input{resize:vertical}
   .c-slider input{appearance:auto;height:auto;background:none}
 }
 .c-unit[data-before]{order:-1;padding-inline-start:var(--sp-8)}
+
+/* Color swatches. The fill is the choice itself, so forced colors must keep it. */
+.c-swatches{display:flex;flex-wrap:wrap;gap:var(--sp-4)}
+.c-swatch{forced-color-adjust:none;width:20px;height:20px;padding:0;border:1px solid var(--control-edge);border-radius:50%;cursor:pointer}
+.c-swatch[aria-checked="true"]{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--navy)}
+.c-swatches-mixed{display:block;color:var(--muted);font-size:var(--fs-12)}

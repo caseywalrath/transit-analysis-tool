@@ -43,7 +43,7 @@ export function pointsOf(feature: Feature): readonly LngLat[] {
   switch (feature.type) {
     case 'point': case 'text': return [feature.at]
     case 'line': case 'route': return feature.path
-    case 'polygon': return feature.rings[0] ?? []
+    case 'polygon': return feature.parts.flatMap(([outer = []]) => outer)
   }
 }
 

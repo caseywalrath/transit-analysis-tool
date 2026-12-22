@@ -3,6 +3,8 @@ import { Ellipsis, Hand, MapPin, Pencil, Redo2, Spline, Trash2, Undo2 } from 'lu
 import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { DataTable } from '../table/DataTable.tsx'
+import type { Column } from '../table/DataTable.tsx'
 import { Button } from './Button.tsx'
 import { Dialog } from './Dialog.tsx'
 import { IconButton } from './IconButton.tsx'
@@ -241,6 +243,69 @@ function Status() {
   )
 }
 
+type TableRow = { id: string; name: string; mode: string; speed: number | null; cost: number }
+const MODES = [
+  { value: 'bus', label: 'Bus' },
+  { value: 'rail', label: 'Rail' },
+]
+const ROUTES: TableRow[] = ['Route 2', 'Route 10', 'Route 1', LONG, 'Route 15L'].map((name, index) => ({
+  id: `r${index}`,
+  name,
+  mode: index === 3 ? 'rail' : 'bus',
+  speed: index === 2 ? null : 12.5 + index,
+  cost: 1234.5 * (index + 1),
+}))
+const MANY: TableRow[] = Array.from({ length: 50_000 }, (_, index) => ({ id: `m${index}`, name: `Route ${index + 1}`, mode: 'bus', speed: index % 40, cost: index }))
+
+function Tables() {
+  const [rows, setRows] = useState(ROUTES)
+  const [selected, setSelected] = useState<string[]>([])
+  const [calls, setCalls] = useState<string[]>([])
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
+  const [many, setMany] = useState(false)
+
+  const write = (changes: { id: string; column: string; value: unknown }[]) =>
+    setRows((all) => all.map((row) => changes.filter((change) => change.id === row.id).reduce((next, change) => ({ ...next, [change.column]: change.value }), row)))
+  const edit = (column: string) => (targets: TableRow[], value: unknown) => {
+    setCalls((all) => [...all, `${column}:${targets.map((row) => row.id).join(',')}`])
+    write(targets.map(({ id }) => ({ id, column, value })))
+  }
+  const columns: Column<TableRow>[] = [
+    { id: 'name', label: 'Name', value: (row) => row.name, width: 140, edit: { kind: 'text' }, onEdit: edit('name') },
+    { id: 'mode', label: 'Mode', value: (row) => row.mode, width: 90, edit: { kind: 'choice', options: MODES }, onEdit: edit('mode') },
+    { id: 'speed', label: 'Speed', value: (row) => row.speed, decimals: 1, width: 90, edit: { kind: 'number', min: 1, max: 60, optional: true }, onEdit: edit('speed') },
+    { id: 'cost', label: 'Cost', value: (row) => row.cost, decimals: 2 },
+  ]
+
+  return (
+    <div className="column">
+      <Section title="Table">
+        <div data-testid="table" style={{ height: 210 }}>
+          <DataTable
+            label="Transit routes"
+            columns={columns}
+            rows={many ? MANY : rows}
+            rowId={(row) => row.id}
+            selected={selected}
+            onSelect={setSelected}
+            onPaste={(changes) => {
+              setCalls((all) => [...all, `paste:${changes.length}`])
+              write(changes.map(({ row, column, value }) => ({ id: row.id, column: column.id, value })))
+            }}
+            onRowMenu={setMenu}
+            total={many ? undefined : { name: 'Total', cost: rows.reduce((sum, row) => sum + row.cost, 0) }}
+          />
+        </div>
+        <Switch label="50,000 rows" checked={many} onChange={setMany} />
+        <output data-testid="calls" className="sr-only">
+          {calls.join(' ')}
+        </output>
+        {menu && <Menu label="Row" items={ITEMS} at={menu} onClose={() => setMenu(null)} />}
+      </Section>
+    </div>
+  )
+}
+
 const half = (theme: 'light' | 'dark') => (
   <div className="half" data-theme={theme}>
     <Buttons />
@@ -248,6 +313,7 @@ const half = (theme: 'light' | 'dark') => (
     <Choices />
     <Floating />
     <Status />
+    <Tables />
   </div>
 )
 

@@ -1,0 +1,92 @@
+import { Eye, EyeOff } from 'lucide-react'
+import { memo, useId, useRef } from 'react'
+import type { ReactNode } from 'react'
+import { rename } from '../../project/arrange.ts'
+import { nameOf, type Item, type Kind } from '../../project/items.ts'
+import type { Id } from '../../project/types.ts'
+import { store } from '../../session.ts'
+import { view } from '../../view.ts'
+import { Mark } from './Mark.tsx'
+
+function NameEditor({ id, name, onDone }: { id: Id; name: string; onDone: (refocus: boolean) => void }) {
+  const done = useRef(false)
+  const finish = (value: string | null, refocus: boolean) => {
+    if (done.current) return
+    done.current = true
+    if (value !== null) store.edit('Rename', (draft) => rename(draft, id, value))
+    view.set({ renaming: null })
+    onDone(refocus)
+  }
+  return (
+    <input
+      className="row-input"
+      aria-label="Name"
+      defaultValue={name}
+      autoFocus
+      onFocus={(event) => event.target.select()}
+      onBlur={(event) => finish(event.target.value, false)}
+      onKeyDown={(event) => {
+        event.stopPropagation()
+        if (event.nativeEvent.isComposing) return
+        if (event.key === 'Enter') finish(event.currentTarget.value, true)
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          finish(null, true)
+        }
+      }}
+    />
+  )
+}
+
+interface ListRowProps {
+  id: Id
+  kind: Kind
+  item: Item
+  selected: boolean
+  hovered: boolean
+  muted: boolean
+  focusable: boolean
+  editing: boolean
+  /** Drawn as the target of a drag. */
+  target: boolean
+  member?: boolean
+  folded?: boolean
+  /** A group's rows. */
+  children?: ReactNode
+  onDone: (refocus: boolean) => void
+}
+
+/** One line of the list. */
+export const ListRow = memo(function ListRow({ id, kind, item, selected, hovered, muted, focusable, editing, target, member, folded, children, onDone }: ListRowProps) {
+  const hidden = !!item.hidden
+  const EyeIcon = hidden ? EyeOff : Eye
+  const classes = ['row', 'item', member && 'row-member', selected && 'row-selected', hovered && 'row-hover', muted && 'row-muted', target && 'row-target']
+  const group = useId()
+  return (
+    <>
+      {/* The group's rows sit beside it and are owned by it, so its name is its own text alone. */}
+      <div
+        role="treeitem"
+        className={classes.filter(Boolean).join(' ')}
+        data-id={id}
+        aria-label={nameOf(item)}
+        aria-selected={selected}
+        aria-expanded={kind === 'group' ? !folded : undefined}
+        aria-owns={children ? group : undefined}
+        tabIndex={focusable ? 0 : -1}
+      >
+        <Mark kind={kind} item={item} folded={folded} />
+        {kind === 'transitRoute' && ' '}
+        {editing ? <NameEditor id={id} name={item.name} onDone={onDone} /> : <span className="row-name">{item.name}</span>}
+        <button type="button" className="eye" data-eye tabIndex={-1} data-on={hidden || undefined} aria-label={`${hidden ? 'Show' : 'Hide'} ${nameOf(item)}`} title={hidden ? 'Show' : 'Hide'}>
+          <EyeIcon size={14} strokeWidth={1.75} aria-hidden />
+        </button>
+      </div>
+      {children && (
+        <div role="group" id={group}>
+          {children}
+        </div>
+      )}
+    </>
+  )
+})

@@ -206,8 +206,9 @@ interface Project {
 
 interface PointFeature  { type: 'point'; at: LngLat; role: 'stop' | 'site' | null; stopCode?: string; near?: NearRule }
 interface LineFeature   { type: 'line'; path: LngLat[]; walkLink?: boolean }
-interface RouteFeature  { type: 'route'; waypoints: LngLat[]; path: LngLat[] }
-interface PolygonFeature{ type: 'polygon'; rings: LngLat[][] }
+interface RouteFeature  { type: 'route'; path: LngLat[]; waypoints: number[]; straight?: number[] }
+                                         // waypoints are positions in path; straight lists legs that leave the streets
+interface PolygonFeature{ type: 'polygon'; parts: LngLat[][][] }   // cities and counties can have several areas
 interface TextFeature   { type: 'text'; at: LngLat; text: string }
 // every feature: id, name, groupId?, look?, notes?, hidden?
 
@@ -833,6 +834,12 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-22, phase 1** Built all of 9.1: map, project list, details, project panel, table, search, shortcuts.
+  - *Who:* view store, list order and edits, map: P. Frame, list, details, table: I. Place search: S. No send-backs.
+  - *Different from this plan:* panels lie over the map, which glides when they would cover what was clicked. The map stays north up. A route feature keeps its clicked points as positions in its path, and a polygon can have several areas (cities do). Deleting a project asks first, since it is the one deletion that cannot be undone. A folded list is not remembered per project.
+  - *Found by tests:* a list row lost its highlight when the pointer came from the map; the map's credits covered the Table button.
+  - *Words removed under 2.5:* none; every visible word is a name, value, label or warning. "4 selected" stays as a warning about what an edit will touch.
+  - *For the next phase:* `useField` in `src/ui/details/`, `itemMenu` in `src/ui/actions.ts`, `SHORTCUTS` in `src/ui/shortcuts.ts`, `DataTable` (its parent needs a set height), `searchPlaces` and `fetchJson` in `src/data/`, `buildScene` and `LAYERS` in `src/map/`, `sampleProject()` in `test/fixtures/`. Browser tests: `window.map`, a coarse map through `window.mapPixelRatio`.
 - **2026-12-22, phase 0** Built all of 9.0.
   - *Who:* tokens, project store, saving, worker, recorded-value options: P. Controls, browser tests, timetable engine, line geometry: I. Wording and import checks, the other nine ports: S. No send-backs.
   - *Ports finished early* (9.11): coord-parse, point-icons, layer-palettes, merge and split (geometry), box-select, gpkg-reader, gpkg-filter, prefetch-grid, connector-graph, apportion, choropleth, gtfs-schedule. `attr-bulk` is not ported: shared fields follow the new types in phase 2. Not yet: walk-shape (phase 5, needs recorded results first), analysis-network, route-costing.

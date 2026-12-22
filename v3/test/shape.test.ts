@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { cutAt } from '../src/engines/cutLines.ts'
+import { lengthMi } from '../src/engines/paths.ts'
+import { brokenLinks } from '../src/project/check.ts'
+import { handlesOf, insertHandle, legsOf, mergePaths, mergePolygons, moveHandle, nearestOn, removeHandle, setLeg, splitPath, type Shape } from '../src/project/shape.ts'
+import type { Feature, LineFeature, LngLat, PolygonFeature, RouteFeature } from '../src/project/types.ts'
+import { sampleProject } from './fixtures/sample.ts'
+
+const at = (index: number, part = 0, ring = 0) => ({ part, ring, index })
+const line = (path: LngLat[], id = 'line'): LineFeature => ({ type: 'line', id, name: id, path })
+/** Three legs: 0-2 on streets, 2-3 straight, 3-5 on streets. */
+const route = (): RouteFeature => ({ type: 'route', id: 'route', name: 'Route', path: [[0, 0], [0, 1], [0, 2], [1, 2], [1, 3], [1, 4]], waypoints: [0, 2, 3, 5], straight: [1] })
+const square = (x: number, y: number, id = 'square', size = 2): PolygonFeature => ({ type: 'polygon', id, name: id, parts: [[[[x, y], [x + size, y], [x + size, y + size], [x, y + size], [x, y]]]] })
+/** Sound by the same check that opened files go through. */
+const isSound = (feature: Feature) => {
+  const project = sampleProject()
+  assert.deepEqual(brokenLinks({ ...project, features: { ...project.features, [feature.id]: feature }, order: [...project.order, feature.id] }), [])
+}
+
+test('moving a line point, and a closed line stays closed', () => {
+  assert.deepEqual((moveHandle(line([[0, 0], [1, 0]]), at(1), [2, 2]).feature as LineFeature).path, [[0, 0], [2, 2]])
+  const loop = line([[0, 0], [1, 0], [1, 1], [0, 0]])
+  assert.equal(handlesOf(loop).length, 3)
+  assert.deepEqual((moveHandle(loop, at(0), [9, 9]).feature as LineFeature).path, [[9, 9], [1, 0], [1, 1], [9, 9]])
+})
+
+test('moving a route waypoint straightens the legs beside it and asks for the ones on streets', () => {
+  const { feature, stale } = moveHandle(route(), at(1), [5, 5])
+  const moved = feature as RouteFeature
+  assert.deepEqual(moved.path, [[0, 0], [5, 5], [1, 2], [1, 3], [1, 4]])
+  assert.deepEqual([moved.waypoints, moved.straight, stale], [[0, 1, 2, 4], [1], [0]])
+  isSound(moved)
+})
+
+test('a street answer moves nearby ends onto the street and keeps far ones', () => {
+  const near: LngLat = [0.0001, 0]
+  const answered = setLeg(route(), 0, [near, [0, 1.5], [0, 2]])
+  assert.deepEqual(answered.path.slice(0, 3), [near, [0, 1.5], [0, 2]])
+  const far = setLeg(route(), 0, [[0.5, 0], [0, 2]])
+  assert.deepEqual(far.path.slice(0, 3), [[0, 0], [0.5, 0], [0, 2]])
+  const middle = setLeg(route(), 2, [[1.0001, 2], [1, 4]])
+  assert.deepEqual(middle.path, [[0, 0], [0, 1], [0, 2], [1.0001, 2], [1, 4]])
+  for (const feature of [answered, far, middle]) isSound(feature)
+})
+
+test('a route that crosses itself keeps its legs apart', () => {
+  const crossing: RouteFeature = { type: 'route', id: 'x', name: 'x', path: [[0, 0], [1, 1], [2, 2], [2, 0], [1, 1], [0, 2]], waypoints: [0, 4, 5] }
+  assert.deepEqual(legsOf(crossing).map(({ path }) => path.length), [5, 2])
+})
+
+test('adding a point', () => {
+  assert.deepEqual((insertHandle(line([[0, 0], [2, 0]]), { part: 0, ring: 0, segIndex: 0 }, [1, 1]).feature as LineFeature).path, [[0, 0], [1, 1], [2, 0]])
+  const added = insertHandle(square(0, 0), { part: 0, ring: 0, segIndex: 3 }, [-1, 1])
+  assert.deepEqual(added.handle, at(4))
+  assert.deepEqual((added.feature as PolygonFeature).parts[0]![0], [[0, 0], [2, 0], [2, 2], [0, 2], [-1, 1], [0, 0]])
+  const inRoute = insertHandle(route(), { part: 0, ring: 0, segIndex: 4 }, [3, 3])
+  assert.deepEqual([(inRoute.feature as RouteFeature).waypoints, inRoute.stale, inRoute.handle], [[0, 2, 3, 4, 5], [2, 3], at(3)])
+  const inStraight = insertHandle(route(), { part: 0, ring: 0, segIndex: 2 }, [3, 3])
+  assert.deepEqual([(inStraight.feature as RouteFeature).straight, inStraight.stale], [[1, 2], []])
+  for (const { feature } of [added, inRoute, inStraight]) isSound(feature)
+})
+
+test('removing a point, down to the fewest a drawing can have', () => {
+  assert.equal(removeHandle(line([[0, 0], [1, 1]]), at(0)), null)
+  const middle = removeHandle(route(), at(1))!
+  assert.deepEqual([(middle.feature as RouteFeature).waypoints, middle.stale], [[0, 1, 3], [0]])
+  const first = removeHandle(route(), at(0))!.feature as RouteFeature
+  assert.deepEqual([first.path[0], first.waypoints, first.straight], [[0, 2], [0, 1, 3], [0]])
+  const last = removeHandle(route(), at(3))!.feature as RouteFeature
+  assert.deepEqual([last.path.at(-1), last.waypoints, last.straight], [[1, 2], [0, 2, 3], [1]])
+  const triangle: PolygonFeature = { ...square(0, 0), parts: [[[[0, 0], [2, 0], [1, 1], [0, 0]]]] }
+  assert.equal(removeHandle(triangle, at(0)), null)
+  assert.equal((removeHandle({ ...triangle, parts: [...triangle.parts, ...square(5, 5).parts] }, at(0))!.feature as PolygonFeature).parts.length, 1)
+  const loop = removeHandle(line([[0, 0], [1, 0], [1, 1], [0, 0]]), at(0))!.feature as LineFeature
+  assert.deepEqual(loop.path, [[1, 0], [1, 1]])
+  for (const feature of [middle.feature, first, last] as Shape[]) isSound(feature)
+})
+
+test('merging lines goes end to end from the first one’s look', () => {
+  const merged = mergePaths([{ ...line([[0, 0], [1, 0]], 'a'), look: { color: '#123456' } }, line([[2, 0], [1, 0]], 'b')])
+  assert.deepEqual((merged.feature as LineFeature).path, [[0, 0], [1, 0], [2, 0]])
+  assert.equal(merged.feature.id, 'a')
+  assert.equal(merged.feature.look?.color, '#123456')
+})
+
+test('merging routes keeps their waypoints and asks for streets across a gap', () => {
+  const next: RouteFeature = { ...route(), id: 'next', path: [[2, 4], [3, 4], [4, 4]], waypoints: [0, 2], straight: undefined }
+  const { feature, stale } = mergePaths([route(), next])
+  const merged = feature as RouteFeature
+  assert.deepEqual([merged.waypoints, merged.straight, stale], [[0, 2, 3, 5, 6, 8], [1], [3]])
+  isSound(merged)
+  const withLine = mergePaths([route(), line([[1, 4], [2, 5], [3, 4]])])
+  assert.deepEqual([(withLine.feature as RouteFeature).straight, withLine.stale], [[1, 3, 4], []])
+  isSound(withLine.feature)
+})
+
+test('merging polygons joins what overlaps and keeps separate areas', () => {
+  const overlapping = mergePolygons([square(0, 0), square(1, 1)])
+  assert.equal(overlapping.parts.length, 1)
+  assert.equal(overlapping.parts[0]![0]!.length, 9)
+  assert.equal(mergePolygons([square(0, 0), square(5, 5)]).parts.length, 2)
+  isSound(overlapping)
+})
+
+test('splitting, then merging, gives the drawing back', () => {
+  const whole = route()
+  for (const cut of [{ segIndex: 0, t: 0.5 }, { segIndex: 2, t: 0.25 }, { segIndex: 4, t: 0.5 }, { segIndex: 1, t: 1 }, { segIndex: 0, t: 1 }, { segIndex: 3, t: 0 }]) {
+    const pieces = splitPath(whole, cut, 'tail')!
+    for (const piece of pieces) isSound(piece)
+    assert.ok(Math.abs(lengthMi(pieces[0].path) + lengthMi(pieces[1].path) - lengthMi(whole.path)) < 0.05)
+    const back = mergePaths(pieces).feature as RouteFeature
+    assert.deepEqual([back.path[0], back.path.at(-1)], [whole.path[0], whole.path.at(-1)])
+    assert.deepEqual(pieces.map(({ path }) => path.length), cutAt(whole.path, [cut]).map((path) => path.length))
+  }
+  assert.equal(splitPath(whole, { segIndex: 0, t: 0 }, 'tail'), null)
+  assert.equal(splitPath(whole, { segIndex: 4, t: 1 }, 'tail'), null)
+  const [head, tail] = splitPath(whole, { segIndex: 2, t: 0.5 }, 'tail')!
+  assert.deepEqual([head.waypoints, head.straight, tail.waypoints, tail.straight], [[0, 2, 3], [1], [0, 1, 3], [0]])
+  assert.deepEqual(nearestOn(whole.path, [0.5, 2.1]).segIndex, 2)
+})
