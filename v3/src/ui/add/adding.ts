@@ -23,12 +23,12 @@ export interface Adding {
   files: readonly GivenFile[]
   sets: readonly ShapeSet[]
   unread: readonly Unread[]
-  /** Place columns chosen by hand, by the name of the set. */
+  /** Place columns chosen by hand, by the key of the set. */
   places: Readonly<Record<string, Partial<Record<'lat' | 'lng', string>>>>
   as: 'features' | 'layer'
-  /** The column that names the shapes, by the name of the set. An empty one is none. */
+  /** The column that names the shapes, by the key of the set. An empty one is none. */
   names: Readonly<Record<string, string>>
-  /** The browser would not take the file. */
+  /** The browser would not store a file. */
   noRoom: boolean
 }
 const CLOSED: Adding = { step: 'closed', files: [], sets: [], unread: [], places: {}, as: 'features', names: {}, noRoom: false }
@@ -37,7 +37,7 @@ export const adding = createStore<Adding>(CLOSED)
 export const columnsOf = (shapes: readonly FileShape[]): string[] => [...new Set(shapes.flatMap(({ fields }) => Object.keys(fields)))]
 export const countOf = (sets: readonly ShapeSet[]): number => sets.reduce((sum, { shapes }) => sum + shapes.length, 0)
 /** The column in use for a set's names. */
-export const nameColumnOf = ({ name, shapes }: ShapeSet, names: Adding['names']): string | undefined => (name in names ? names[name] || undefined : nameField(columnsOf(shapes)))
+export const nameColumnOf = ({ key, shapes }: ShapeSet, names: Adding['names']): string | undefined => (key in names ? names[key] || undefined : nameField(columnsOf(shapes)))
 
 /** Opens the browser's own file chooser. */
 export function chooseFiles(): void {
@@ -68,8 +68,12 @@ async function read(): Promise<void> {
   // Closed meanwhile, or given other files.
   if (adding.get().files !== files || adding.get().step === 'closed') return
   if (found.project) {
-    stopAdding()
-    return openFromFile(found.project.project, found.project.files)
+    try {
+      await openFromFile(found.project.project, found.project.files)
+      return stopAdding()
+    } catch {
+      return adding.set({ step: 'ready', noRoom: true })
+    }
   }
   const { sets, unread } = found
   adding.set({ step: 'ready', sets, unread, as: countOf(sets) > FEW ? 'layer' : 'features' })
@@ -77,10 +81,10 @@ async function read(): Promise<void> {
 }
 
 /** Reads a CSV again with a place column chosen by hand. */
-export function choosePlace(set: string, axis: 'lat' | 'lng', column: string): void {
+export function choosePlace(key: string, axis: 'lat' | 'lng', column: string): void {
   const { places } = adding.get()
-  adding.set({ places: { ...places, [set]: { ...places[set], [axis]: column } } })
-  if (adding.get().places[set]!.lat && adding.get().places[set]!.lng) void read()
+  adding.set({ places: { ...places, [key]: { ...places[key], [axis]: column } } })
+  if (adding.get().places[key]!.lat && adding.get().places[key]!.lng) void read()
 }
 
 export function stopAdding(): void {
@@ -92,7 +96,7 @@ export async function finishAdding(): Promise<void> {
   const { sets, as, names } = adding.get()
   const chosen = sets.filter(({ shapes }) => shapes.length).map((set) => {
     const column = nameColumnOf(set, names)
-    const shapes = set.name in names ? set.shapes.map(({ name: _, ...shape }) => ({ ...shape, name: nameIn(shape, column) })) : set.shapes
+    const shapes = set.key in names ? set.shapes.map(({ name: _, ...shape }) => ({ ...shape, name: nameIn(shape, column) })) : set.shapes
     return { ...set, shapes, column }
   })
   if (!chosen.length) return

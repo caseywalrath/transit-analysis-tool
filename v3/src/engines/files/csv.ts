@@ -1,6 +1,6 @@
 // CSV tables with places in latitude and longitude columns or in well-known text.
 import type { LngLat } from '../paths.ts'
-import { inRange, nameField, NUMBER, partShapes, takeColor, valueOf } from './fields.ts'
+import { gather, inRange, nameField, NUMBER, partShapes, takeColor, valueOf } from './fields.ts'
 import { geometryParts } from './geojson.ts'
 import { FileError } from './shapes.ts'
 import type { FieldValue, FileShape, FileShapes, Geometry } from './shapes.ts'
@@ -158,18 +158,13 @@ export function placeColumns({ columns, rows }: Table): Places | null {
   return wkt === undefined ? null : { wkt }
 }
 
-function rowParts(wkt: string, lat: string, lng: string): { geometries: Geometry[]; skipped: number; isElsewhere?: boolean } {
+function rowParts(wkt: string, lat: string, lng: string): { geometries: Geometry[]; skipped: number } {
   const parsed = parseWkt(wkt)
-  if (parsed !== undefined) {
-    try {
-      return geometryParts(parsed)
-    } catch (error) {
-      if (!(error instanceof FileError)) throw error
-      return { geometries: [], skipped: 1, isElsewhere: true }
-    }
-  }
+  if (parsed !== undefined) return geometryParts(parsed)
   const at: LngLat = [Number(lng.trim() || NaN), Number(lat.trim() || NaN)]
-  return inRange(...at) ? { geometries: [{ type: 'point', at }], skipped: 0 } : { geometries: [], skipped: 1, isElsewhere: at.every(Number.isFinite) }
+  if (!at.every(Number.isFinite)) return { geometries: [], skipped: 1 }
+  if (!inRange(...at)) throw new FileError('projection')
+  return { geometries: [{ type: 'point', at }], skipped: 0 }
 }
 
 /** Turns each row into shapes, placed by the given columns. The other columns become fields. */
@@ -177,22 +172,14 @@ export function shapesFrom({ columns, rows }: Table, places: Places): FileShapes
   const [wkt, lat, lng] = [places.wkt, places.lat, places.lng].map((name) => (name === undefined ? -1 : columns.indexOf(name)))
   const named = nameField(columns)
   const nameAt = named === undefined ? -1 : columns.indexOf(named)
-  const shapes: FileShape[] = []
-  let skipped = 0
-  let isElsewhere = false
-  for (const row of rows) {
-    const parts = rowParts(row[wkt!] ?? '', row[lat!] ?? '', row[lng!] ?? '')
-    skipped += parts.skipped
-    isElsewhere ||= !!parts.isElsewhere
+  return gather(rows, (row) => {
+    const { geometries, skipped } = rowParts(row[wkt!] ?? '', row[lat!] ?? '', row[lng!] ?? '')
     const fields = Object.fromEntries(
       columns.flatMap((column, i) => (i === wkt || i === lat || i === lng || !row[i]!.trim() ? [] : [[column, valueOf(row[i]!)] as const])),
     )
     const color = takeColor(fields)
-    shapes.push(...partShapes(parts.geometries, row[nameAt]?.trim() || undefined, color, fields))
-  }
-  // One place out of range is a mistake in its row. All of them are another projection.
-  if (isElsewhere && !shapes.length) throw new FileError('projection')
-  return { shapes, skipped }
+    return { shapes: partShapes(geometries, row[nameAt]?.trim() || undefined, color, fields), skipped }
+  })
 }
 
 const ringText = (ring: readonly LngLat[]) => `(${ring.map(([lng, lat]) => `${lng} ${lat}`).join(', ')})`

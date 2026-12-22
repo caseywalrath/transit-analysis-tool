@@ -1,6 +1,6 @@
 // GeoJSON (RFC 7946) to and from file shapes.
 import type { LngLat } from '../paths.ts'
-import { closeRing, inRange, nameField, partShapes, signedArea, toHex } from './fields.ts'
+import { closeRing, gather, inRange, nameField, partShapes, signedArea, toHex } from './fields.ts'
 import { FileError } from './shapes.ts'
 import type { FieldValue, FileShape, FileShapes, Geometry } from './shapes.ts'
 
@@ -76,7 +76,7 @@ function featureShapes(geometry: unknown, properties: unknown): FileShapes {
   const color = COLOR_KEYS.map((key) => toHex(all[key])).find(Boolean)
   const fields: Record<string, FieldValue> = Object.fromEntries(
     Object.entries(all)
-      .filter(([key, value]) => !COLOR_KEYS.includes(key) && value !== null && value !== undefined && value !== '')
+      .filter(([key, value]) => !(COLOR_KEYS.includes(key) && toHex(value)) && value !== null && value !== undefined && value !== '')
       .map(([key, value]) => [key, typeof value === 'object' ? JSON.stringify(value) : (value as FieldValue)]),
   )
   const column = nameField(Object.keys(fields))
@@ -100,8 +100,7 @@ export function shapesFromGeoJson(data: unknown): FileShapes {
   else if (typeof data.type === 'string' && GEOMETRIES.has(data.type)) features = [{ geometry: data }]
   else throw new FileError('unreadable')
 
-  const read = features.map((feature) => (isObject(feature) ? featureShapes(feature.geometry, feature.properties) : featureShapes(null, null)))
-  return { shapes: read.flatMap((one) => one.shapes), skipped: read.reduce((sum, one) => sum + one.skipped, 0) }
+  return gather(features, (feature) => (isObject(feature) ? featureShapes(feature.geometry, feature.properties) : featureShapes(null, null)))
 }
 
 const wind = (ring: LngLat[], counterclockwise: boolean): LngLat[] => (signedArea(ring) > 0 === counterclockwise ? ring : ring.toReversed())

@@ -29,7 +29,8 @@ test('shapefiles are read from a ZIP or as loose parts, and converted from feet'
   const parts = Object.entries(unzipSync(packed)).map(([name, bytes]) => file(name, bytes))
   const [zipped, loose] = [await open(file('lines-feet.zip', packed)), await open(...parts)]
   assert.equal(zipped.sets.length, 1)
-  assert.deepEqual(loose, zipped)
+  const keyless = ({ sets, unread }: Awaited<ReturnType<typeof open>>) => ({ sets: sets.map(({ key: _, ...set }) => set), unread })
+  assert.deepEqual(keyless(loose), keyless(zipped))
   const paths = zipped.sets[0]!.shapes.map(({ geometry }) => (geometry.type === 'line' ? geometry.path : []))
   assert.deepEqual(paths.map((path) => path.map((at) => at.map((value) => Number(value.toFixed(5))))), expected)
   // Several in one ZIP stay apart.
@@ -41,15 +42,28 @@ test('a CSV without clear place columns waits to be told them', async () => {
   const given = file('trees.csv', 'kind,northing,easting\nElm,39.7,-105\nOak,39.8,-105.1\n')
   const [set] = (await open(given)).sets
   assert.deepEqual([set!.shapes, set!.table], [[], { columns: ['kind', 'northing', 'easting'], places: null }])
-  const [placed] = (await openFiles({ files: [given], places: { trees: { lat: 'northing', lng: 'easting' } } })).sets
+  const [placed] = (await openFiles({ files: [given], places: { [set!.key]: { lat: 'northing', lng: 'easting' } } })).sets
   assert.deepEqual(placed!.shapes.map(({ geometry }) => geometry), [{ type: 'point', at: [-105, 39.7] }, { type: 'point', at: [-105.1, 39.8] }])
+})
+
+test('files of the same name are kept apart', async () => {
+  const [one, two] = [file('trees.csv', 'kind,a,b\nElm,39.7,-105\n'), file('trees.csv', 'kind,a,b\nOak,-105,39.7\n')]
+  const { sets } = await open(one, two, file('trees.json', point('Ash')))
+  assert.equal(new Set(sets.map(({ key }) => key)).size, 3)
+  const again = await openFiles({ files: [one, two], places: { [sets[0]!.key]: { lat: 'a', lng: 'b' }, [sets[1]!.key]: { lat: 'b', lng: 'a' } } })
+  assert.deepEqual(again.sets.map(({ shapes }) => shapes[0]!.geometry), Array(2).fill({ type: 'point', at: [-105, 39.7] }))
+})
+
+test('a session that makes no sense leaves the other files alone', async () => {
+  const { sets, unread } = await open(file('session.json', JSON.stringify({ version: 4, polygons: [{ properties: {}, geometry: { type: 'Polygon', coordinates: 5 } }] })), file('good.json', point('G')))
+  assert.deepEqual([sets.length, unread], [1, [{ name: 'session.json', problem: 'damaged' }]])
 })
 
 test('place columns that hold no places can be chosen again', async () => {
   const given = file('trees.csv', 'kind,code,lat,lng\nElm,1700000,,\nOak,1700001,,\n')
   const columns = ['kind', 'code', 'lat', 'lng']
   const read = async (places?: { lat: string; lng: string }) => {
-    const { sets: [set], unread } = await openFiles({ files: [given], ...(places && { places: { trees: places } }) })
+    const { sets: [set], unread } = await openFiles({ files: [given], ...(places && { places: { 0: places } }) })
     assert.deepEqual([unread, set!.shapes], [[], []])
     return [set!.skipped, set!.table]
   }
@@ -94,8 +108,10 @@ test('a project file holds the project and its files', async () => {
   assert.deepEqual(back.project, project)
   assert.deepEqual(brokenLinks(back.project), [])
   assert.deepEqual(back.files.map(({ id, bytes }) => [id, new TextDecoder().decode(bytes)]), [['f', 'abc']])
+  // A file that is missing keeps nobody from the rest.
   const { 'project.json': json } = unzipSync(packed)
-  assert.equal((await open(file('x', zipSync({ 'project.json': json! })))).unread[0]!.problem, 'damaged')
+  assert.deepEqual((await open(file('x', zipSync({ 'project.json': json! })))).project, { project, files: [] })
+  assert.equal((await open(file('x', zipSync({ 'project.json': json!.slice(0, -9) })))).unread[0]!.problem, 'damaged')
 })
 
 // Never made again: each file was written by the version it is named for, and has to open forever.

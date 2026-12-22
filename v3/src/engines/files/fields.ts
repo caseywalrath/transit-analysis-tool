@@ -1,6 +1,7 @@
 // What the readers and writers of every format agree on: names, colors, places and rings.
 import type { LngLat } from '../paths.ts'
-import type { FieldValue, FileShape, Geometry } from './shapes.ts'
+import { FileError } from './shapes.ts'
+import type { FieldValue, FileShape, FileShapes, Geometry } from './shapes.ts'
 
 const NAMES = ['name', 'stop_name', 'route_long_name', 'route_name', 'label', 'title']
 
@@ -56,6 +57,28 @@ export function signedArea(ring: readonly LngLat[]): number {
     sum += (ax - x0) * (by - y0) - (bx - x0) * (ay - y0)
   }
   return sum / 2
+}
+
+/**
+ * Reads the rows or shapes of a file one by one. A place out of range is a mistake in its row, which is skipped. When most
+ * are, the file is in another projection.
+ */
+export function gather<T>(records: Iterable<T>, read: (record: T) => FileShapes): FileShapes {
+  const shapes: FileShape[] = []
+  let skipped = 0
+  let elsewhere = 0
+  for (const record of records) {
+    try {
+      const one = read(record)
+      shapes.push(...one.shapes)
+      skipped += one.skipped
+    } catch (error) {
+      if (!(error instanceof FileError && error.problem === 'projection')) throw error
+      elsewhere++
+    }
+  }
+  if (elsewhere > shapes.length) throw new FileError('projection')
+  return { shapes, skipped: skipped + elsewhere }
 }
 
 /** One shape per geometry; names after the first are numbered so the parts can be told apart. */

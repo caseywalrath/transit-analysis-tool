@@ -1,6 +1,6 @@
 # Transit Analysis Tool 3.0: implementation plan
 
-**Status:** phases 0 to 3 are built and on the preview. The Line and Point tools of L15 and L16 are built. Phase 4 is built but not finished: next is [what is left of it](plans/4-files.md#where-this-stopped). Gates G2 and G3 are answered. The pre-release `v3.0.0-alpha.1` has not been made on GitHub yet.
+**Status:** phases 0 to 4 are built, with the Line and Point tools of L15 and L16. Phases 0 to 3 are on the preview; phase 4 is on the branch `claude/vigilant-albattani-h9cu63` until it is merged. Next is phase 5. Gates G2 and G3 are answered. The pre-release `v3.0.0-alpha.1` has not been made on GitHub yet.
 **Sources:** [audit.md](audit.md), the nine-screen prototype set ([private link](https://claude.ai/artifact/9EGhGyN8qbBES9BsUw22js)), and the project lead's notes and answers of 2026-12-22.
 **Order of authority:** section 1 of this plan, then the rest of this plan, then the audit, then the prototypes. The prototypes predate several decisions; section 6 lists what changed.
 
@@ -600,7 +600,7 @@ Gate G2 at the start, G3 at the end. Release `alpha.1`.
 ### 9.4 In and out
 Sub-plan: yes, for the 2.x import.
 
-- **2.x sessions** (saved files, format version 4). Older versions show "Open in 2.x and save again".
+- **2.x sessions** (saved files of every format version, 1 to 4).
 
 | 2.x | 3.0 |
 |---|---|
@@ -837,12 +837,17 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-22, phase 4** Finished 9.4. Choices are in the [sub-plan](plans/4-files.md).
+  - *Who:* reading and writing CSV, GeoJSON, KML and Shapefile: I, no send-backs. Everything else: P.
+  - *Different from this plan:* sessions of all four 2.x formats open, not only the last. No Add screen: the button opens the computer's file chooser. A project file whose layer file is missing still opens, and the layer says so.
+  - *Fixed after review:* one bad point made a whole map file "in another projection"; two files of the same name shared their settings; a project file the browser had no room for did nothing; exporting the table of a layer without its file gave the table before it.
+  - *Not verified:* real 2.x sessions from the lead's own work. The test sessions were made by driving 2.x.
+  - *Words removed under 2.5:* none.
+  - *For the next phase:* `openFiles` in `src/data/openFile.ts` recognizes files, `gather` in `src/engines/files/fields.ts` skips bad rows, `library.addFile` and `readFile` hold large files, `layerData` in `src/layerData.ts` shares a layer's shapes, and `Notice` with `warnings` says what is wrong. `test/fixtures/projects/version-1.transitproject` must open forever.
 - **2026-12-22, Line and Point tools** Built L15 and L16 as in the [sub-plan](plans/4a-drawing-tools.md), after a mock-up.
   - *Who:* P.
   - *Added while building:* a closed line along streets stays closed when its first point is moved or deleted, since closing one is now ordinary. Merging a plain line with one along streets keeps the streets, whichever was selected first.
   - *For the next phase:* `src/drawSettings.ts` holds what the tools make next. `savedAs` in `src/project/shape.ts` is the only place that decides between `line` and `route`, and `typeOf` in `src/project/items.ts` the only one that names a drawing's kind.
-- **2026-12-22, phase 4, paused** Opening, adding, layers, several projects and every export work. What is left is in the [sub-plan](plans/4-files.md#where-this-stopped).
-  - *Who:* reading and writing CSV, GeoJSON, KML and Shapefile: I, no send-backs. Everything else: P.
 - **2026-12-22, phase 3** Built all of 9.3. Choices are in the [sub-plan](plans/3-transit-routes.md).
   - *Who:* rules, cost, stop placing, cross streets, panels, table columns: P. Schedule control: I. One send-back, to make several transit routes differ day by day.
   - *Different from this plan:* a transit route's direction names and its loop are worked out from its path instead of saved. A short turn runs between two stops of the same drawing. Stops are placed from the details, not from the drawing bar.

@@ -1,6 +1,6 @@
 // ESRI Shapefile: the .shp shapes and the .dbf table beside them.
 import type { LngLat } from '../paths.ts'
-import { closeRing, inRange, nameField, partShapes, signedArea, takeColor } from './fields.ts'
+import { closeRing, gather, inRange, nameField, partShapes, signedArea, takeColor } from './fields.ts'
 import { FileError } from './shapes.ts'
 import type { FieldValue, FileShape, FileShapes, Geometry } from './shapes.ts'
 
@@ -136,10 +136,21 @@ function recordParts(record: DataView, kind: number | undefined, place: (x: numb
   return { geometries, skipped: skipped || (geometries.length ? 0 : 1) }
 }
 
+/** The records of a .shp file, each with its position in the table. */
+function* recordsOf(shp: Uint8Array): Generator<{ record: DataView; index: number }> {
+  const view = viewOf(shp)
+  for (let offset = HEADER, index = 0; offset + 8 <= shp.length; index++) {
+    const length = view.getInt32(offset + 4) * 2
+    offset += 8
+    if (length < 4 || offset + length > shp.length) throw new FileError('unreadable')
+    yield { record: new DataView(shp.buffer, shp.byteOffset + offset, length), index }
+    offset += length
+  }
+}
+
 /** Reads shapes from a .shp file, with their fields from the .dbf file when there is one. */
 export function shapesFromShapefile(shp: Uint8Array, dbf?: Uint8Array, { encoding, toLngLat }: ShapefileOptions = {}): FileShapes {
-  const view = viewOf(shp)
-  if (shp.length < HEADER || view.getInt32(0) !== FILE_CODE) throw new FileError('unreadable')
+  if (shp.length < HEADER || viewOf(shp).getInt32(0) !== FILE_CODE) throw new FileError('unreadable')
   const table = dbf ? readDbf(dbf, encoding) : { columns: [], rows: [] }
   const column = nameField(table.columns)
   const place = (x: number, y: number): LngLat => {
@@ -147,16 +158,9 @@ export function shapesFromShapefile(shp: Uint8Array, dbf?: Uint8Array, { encodin
     if (!inRange(at[0], at[1])) throw new FileError('projection')
     return [at[0], at[1]]
   }
-  const shapes: FileShape[] = []
-  let skipped = 0
-  for (let offset = HEADER, index = 0; offset + 8 <= shp.length; index++) {
-    const length = view.getInt32(offset + 4) * 2
-    offset += 8
-    if (length < 4 || offset + length > shp.length) throw new FileError('unreadable')
-    const record = new DataView(shp.buffer, shp.byteOffset + offset, length)
-    offset += length
+  return gather(recordsOf(shp), ({ record, index }) => {
     const row = table.rows[index]
-    if (row?.deleted) continue
+    if (row?.deleted) return { shapes: [], skipped: 0 }
     let parts
     try {
       parts = recordParts(record, KINDS.get(record.getInt32(0, true)), place)
@@ -164,13 +168,11 @@ export function shapesFromShapefile(shp: Uint8Array, dbf?: Uint8Array, { encodin
       // Reading past the end of a record means its counts are wrong.
       throw error instanceof RangeError ? new FileError('unreadable') : error
     }
-    skipped += parts.skipped
     const fields = { ...row?.fields }
     const color = takeColor(fields)
     const name = column === undefined ? undefined : fields[column]
-    shapes.push(...partShapes(parts.geometries, name === undefined ? undefined : String(name).trim(), color, fields))
-  }
-  return { shapes, skipped }
+    return { shapes: partShapes(parts.geometries, name === undefined ? undefined : String(name).trim(), color, fields), skipped: parts.skipped }
+  })
 }
 
 /** The paths one shape is written as, with polygon outlines clockwise and holes counterclockwise. */
