@@ -193,5 +193,7 @@ export interface Study {
   lowIncome: 'poverty' | 'twicePoverty'
 }
 export interface CostSettings extends CostRates {
+  /** A share of each round trip's run time. */
+  layover: { percent: number }
   sparePercent: number
 }

@@ -1,6 +1,6 @@
 # Transit Analysis Tool 3.0: implementation plan
 
-**Status:** phases 0 to 3 built. Next: gate G3, release `alpha.1`, then phase 4.
+**Status:** phases 0 to 3 built. Gates G2 and G3 are answered. Next: release `alpha.1`, then phase 4.
 **Sources:** [audit.md](audit.md), the nine-screen prototype set ([private link](https://claude.ai/artifact/9EGhGyN8qbBES9BsUw22js)), and the project lead's notes and answers of 2026-12-22.
 **Order of authority:** section 1 of this plan, then the rest of this plan, then the audit, then the prototypes. The prototypes predate several decisions; section 6 lists what changed.
 
@@ -738,7 +738,7 @@ Raised at the time shown, as a live preview or a short method note, one at a tim
 |---|---|---|---|
 | G1 | 0 | Does the navy look right, light and dark? | Section 4 |
 | G2 | 3, start | How does a drawing become a transit route? | **Decided 2026-12-22:** a **Transit route** switch on the drawing bar: on for the Route tool, off for Line, remembered. Any drawing can be changed later in its details |
-| G3 | 3, end | Cost defaults: hourly rate, layover, spare vehicles, days per year | 2.x's values |
+| G3 | 3, end | Cost defaults: hourly rate, layover, spare vehicles, days per year | **Decided 2026-12-22:** $200 per revenue hour; layover a share of the round trip, 15%, adjustable; 255 weekdays, 52 Saturdays, 58 Sundays; deadhead 15% when the rate covers platform hours |
 | G4 | 6 | Are Area profile, Coverage and Reach ready for real work? What is missing? | |
 | G5 | 8 | Demand presets, and whether corridor averages count jobs as well as residents | Residents plus jobs |
 | G6 | 9 | Ridership method note: response values, peer rules, how the range is shown | Section 8.8 |

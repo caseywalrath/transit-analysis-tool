@@ -27,7 +27,8 @@
 ### Speed, run time and cost
 15. **Speed and run time are one thing seen two ways.** Typing a run time changes the speed shown, and typing a speed replaces run times. An unchanged speed follows the mode.
 16. **Cost settings** are in the project panel once there is a transit route. A rate for one transit route is set in the table.
-17. **Method:** the current app's formulas, with both directions always counted. A one-way path that is not a loop also pays for vehicles coming back empty.
+17. **Gate G3:** $200 per revenue hour, layover 15% of the round trip, 255 weekdays, 52 Saturdays and 58 Sundays.
+18. **Method:** the current app's formulas, with both directions always counted. A one-way path that is not a loop also pays for vehicles coming back empty.
 
 ## Files
 
