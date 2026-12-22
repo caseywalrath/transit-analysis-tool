@@ -6,6 +6,7 @@ import type { ProjectStore } from '../../project/store.ts'
 import { drawingAt, linkStops } from '../../project/transit.ts'
 import type { Feature, Id, LngLat } from '../../project/types.ts'
 import { select, toggleSelected, view } from '../../view.ts'
+import { pickShape } from '../layerShapes.ts'
 import { nextOf, pick } from '../pick.ts'
 import { onPress, type Drag, type Press } from '../press.ts'
 import { draw, type Drawn, type Scene } from '../scene.ts'
@@ -201,8 +202,15 @@ export function editTool(tools: MapTools): () => void {
     const again = originalEvent.detail === 1 && Math.hypot(point.x - last.x, point.y - last.y) < 4
     last = { x: point.x, y: point.y, at: lngLat, time: performance.now() }
     const found = pick(map, point, REACH)
-    const { selected } = view.get()
-    if (originalEvent.shiftKey || originalEvent.ctrlKey || originalEvent.metaKey) {
+    const { selected, shapes } = view.get()
+    const more = originalEvent.shiftKey || originalEvent.ctrlKey || originalEvent.metaKey
+    const under = found.length ? null : pickShape(map, point, REACH)
+    if (under) {
+      const { id, shape } = under
+      const isSame = more && selected.length === 1 && selected[0] === id
+      return select([id], !isSame ? [shape] : shapes.includes(shape) ? shapes.filter((one) => one !== shape) : [...shapes, shape])
+    }
+    if (more) {
       if (found[0]) toggleSelected([found[0]])
       return
     }
@@ -216,8 +224,11 @@ export function editTool(tools: MapTools): () => void {
     if (!isActive()) return
     const held = handleAt(point)
     const found = pick(map, point, REACH)
-    if (!held && !found.some((id) => view.get().selected.includes(id))) select(found.slice(0, 1))
-    if (held || found.length) view.set({ handle: held?.handle ?? null, spot: [lngLat.lng, lngLat.lat], menu: { x: originalEvent.clientX, y: originalEvent.clientY } })
+    const under = held || found.length ? null : pickShape(map, point, REACH)
+    if (under) {
+      if (view.get().selected[0] !== under.id || !view.get().shapes.includes(under.shape)) select([under.id], [under.shape])
+    } else if (!held && !found.some((id) => view.get().selected.includes(id))) select(found.slice(0, 1))
+    if (held || found.length || under) view.set({ handle: held?.handle ?? null, spot: [lngLat.lng, lngLat.lat], menu: { x: originalEvent.clientX, y: originalEvent.clientY } })
   })
 
   let frame = 0

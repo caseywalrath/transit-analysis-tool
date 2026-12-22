@@ -32,7 +32,7 @@ const plain = <T>(value: T): T => (isDraft(value) ? current(value as never) : va
 const LOOP_FT = 300
 /** A stop this far from a path is not on it. */
 const OFF_FT = 150
-const isClosed = (path: readonly LngLat[]) => path.length > 2 && distFt(path[0]!, path.at(-1)!) < LOOP_FT
+export const isClosed = (path: readonly LngLat[]) => path.length > 2 && distFt(path[0]!, path.at(-1)!) < LOOP_FT
 
 const pathOf = (project: Pick<Project, 'features'>, id: Id): readonly LngLat[] => {
   const feature = project.features[id]
@@ -79,7 +79,10 @@ export const scheduleOf = (route: TransitRoute, pattern: Pattern): Schedule => p
 export const drawingsOf = (route: TransitRoute): Id[] => [...new Set(patternsOf(route).map(({ path }) => path.featureId))]
 /** The same scope, or the nearest there still is after a direction or pattern went away. */
 export const scopeIn = (route: TransitRoute, { direction, pattern }: Scope): Scope =>
-  ({ direction: route.directions.length > 1 ? direction : null, pattern: Math.min(pattern, Math.min(...route.directions.map(({ patterns }) => patterns.length)) - 1) })
+  ({ direction: route.directions.length > 1 ? direction : null, pattern: Math.min(pattern, choicesIn(route, route.directions.length > 1 ? direction : null).length - 1) })
+/** The patterns to choose from: those of a direction, or of the one with the most. */
+export const choicesIn = ({ directions }: TransitRoute, direction: Scope['direction']): Pattern[] =>
+  (direction === null ? directions.reduce((most, one) => (one.patterns.length > most.patterns.length ? one : most)) : directions[direction]!).patterns
 /** The drawing nearest to a place. */
 export const drawingAt = (project: Pick<Project, 'features'>, route: TransitRoute, at: LngLat): Id =>
   drawingsOf(route).map((id) => ({ id, away: along(pathOf(project, id), at).away })).reduce((best, one) => (one.away < best.away ? one : best)).id
@@ -109,7 +112,8 @@ export function directionName(project: Pick<Project, 'features'>, { name, patter
   if (Math.abs(east) > Math.abs(north)) return east > 0 ? 'Eastbound' : 'Westbound'
   return north > 0 ? 'Northbound' : 'Southbound'
 }
-const turnOf = (path: readonly LngLat[]) => path.reduce((sum, [x, y], i) => {
+/** Above zero when a closed path runs counterclockwise. */
+export const turnOf = (path: readonly LngLat[]) => path.reduce((sum, [x, y], i) => {
   const [nextX, nextY] = path[(i + 1) % path.length]!
   return sum + x * nextY - nextX * y
 }, 0)
@@ -135,15 +139,20 @@ const nextColor = ({ transitRoutes }: Project) => {
 }
 const newPattern = (featureId: Id, reversed: boolean, more: Partial<Pattern> = {}): Pattern => ({ id: newId(), path: { featureId, reversed }, stopIds: [], ...more })
 
-/** Makes a transit route that follows a drawing: both ways, or once around if it is a loop. "15 Colfax" gives a number and a name. */
+/** "15 Colfax" is number 15, and "16th Street" has none. */
+export function numberAndName(title: string): { number: string; name: string } {
+  const [, number = '', name = title] = /^(\d+(?!(?:st|nd|rd|th)\b)[A-Za-z]{0,2})\s+(\S.*)$/i.exec(title) ?? []
+  return { number, name }
+}
+
+/** Makes a transit route that follows a drawing: both ways, or once around if it is a loop. */
 export function makeTransitRoute(draft: Project, featureId: Id): Id | null {
   const feature = draft.features[featureId]
   if (!isPath(feature)) return null
   const id = newId()
-  const [, number = '', name = feature.name] = /^(\d+(?!(?:st|nd|rd|th)\b)[A-Za-z]{0,2})\s+(\S.*)$/i.exec(feature.name) ?? []
   const { color, ...look } = feature.look ?? {}
   draft.transitRoutes[id] = {
-    id, number, name, mode: 'bus', color: color ?? nextColor(draft), schedule: newSchedule(), speedMph: SPEEDS.bus,
+    id, ...numberAndName(feature.name), mode: 'bus', color: color ?? nextColor(draft), schedule: newSchedule(), speedMph: SPEEDS.bus,
     directions: [{ id: 0, patterns: [newPattern(featureId, false)] }, ...(isClosed(feature.path) ? [] : [{ id: 1 as const, patterns: [newPattern(featureId, true)] }])],
     ...(feature.groupId && { groupId: feature.groupId }), ...(feature.notes && { notes: feature.notes }), ...(feature.hidden && { hidden: true }),
     ...(Object.keys(look).length && { look: copy({ width: look.width, opacity: look.opacity, dash: look.dash }) }),
@@ -247,20 +256,23 @@ const mirrored = (pattern: Pattern): Pattern => {
   return { ...rest, id: newId(), path: { featureId, reversed: !reversed, ...(to && { from: to }), ...(from && { to: from }) } }
 }
 
-/** Adds a pattern to every direction, on the main path and with a schedule of its own. Returns its position. */
-export function addPattern(draft: Project, routeId: Id): number {
+/** Adds a pattern to one direction, or a pair to both, on the main path and with a schedule of its own. Returns its position. */
+export function addPattern(draft: Project, routeId: Id, direction: Scope['direction'] = null): number {
   const route = draft.transitRoutes[routeId]!
-  for (const { patterns } of route.directions) {
+  const index = choicesIn(route, direction).length
+  for (const { id, patterns } of route.directions) {
+    // One with fewer patterns than the other has no pair for this one.
+    if (patterns.length !== index || (direction !== null && id !== direction)) continue
     const [{ path, stopIds }] = patterns as [Pattern]
     patterns.push(newPattern(path.featureId, path.reversed, { stopIds: [...stopIds] }))
   }
-  return route.directions[0]!.patterns.length - 1
+  return index
 }
-export function removePattern(draft: Project, routeId: Id, index: number): void {
+export function removePattern(draft: Project, routeId: Id, { direction, pattern }: Scope): void {
   const route = draft.transitRoutes[routeId]
-  if (!route || route.directions.some(({ patterns }) => patterns.length < 2)) return
+  if (!route) return
   const before = findUsage(draft.transitRoutes)
-  for (const { patterns } of route.directions) patterns.splice(index, 1)
+  for (const { id, patterns } of route.directions) if (patterns.length > 1 && (direction === null || id === direction)) patterns.splice(pattern, 1)
   tidy(draft, before)
 }
 /** Where trips start or end, as stops of the first direction. The way back starts where the way out ends. */

@@ -139,8 +139,16 @@ export interface Network {
   transitRouteIds: Id[] | 'all'
 }
 
+/** Reference shapes from a file, drawn below everything else. Too many, or too plain, to be features. */
 export interface Layer extends Listed {
-  source: { kind: string; fileId?: Id }
+  source: {
+    kind: 'shapes'
+    /** GeoJSON, whatever the original was. */
+    fileId: Id
+    has: ('point' | 'line' | 'polygon')[]
+    /** The column that names each shape. */
+    nameColumn?: string
+  }
   look?: Look
 }
 

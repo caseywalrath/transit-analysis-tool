@@ -1,5 +1,5 @@
 // How things are drawn when nothing was chosen for them.
-import type { Feature, Look, TransitRoute } from './types.ts'
+import type { Feature, Layer, Look, TransitRoute } from './types.ts'
 
 export type FullLook = Required<Omit<Look, 'dash'>> & Pick<Look, 'dash'>
 
@@ -15,6 +15,7 @@ const DEFAULTS = {
   polygon: { ...base, color: '#5a7fa8', width: 2 },
   text: { ...base, color: '#1a202c', size: 15 },
   transitRoute: { ...base, width: 4 },
+  layer: { ...base, color: '#64748b', width: 1.5, size: 7 },
 } satisfies Record<string, Omit<FullLook, 'color'> & { color?: string }>
 
 export function featureLook(feature: Feature): FullLook {
@@ -22,3 +23,4 @@ export function featureLook(feature: Feature): FullLook {
   return { ...DEFAULTS[kind], ...feature.look }
 }
 export const routeLook = (route: TransitRoute): FullLook => ({ ...DEFAULTS.transitRoute, ...route.look, color: route.color })
+export const layerLook = ({ look }: Pick<Layer, 'look'>): FullLook => ({ ...DEFAULTS.layer, ...look })

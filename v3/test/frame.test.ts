@@ -73,7 +73,8 @@ test('keyboard steps move among siblings and out of a group at its ends', () => 
 test('badge ink reads on every route color and on light ones', () => {
   assert.equal(new Set(ROUTE_COLORS.map(({ value }) => value)).size, 8)
   assert.equal(inkOn('#222222'), '#ffffff')
-  assert.equal(inkOn('#ffee88'), '#111722')
+  assert.equal(inkOn('#ffee88'), '#000000')
+  assert.equal(inkOn('#e53e3e'), '#000000')
 })
 
 test('lengths and areas are written in the unit that reads best', () => {

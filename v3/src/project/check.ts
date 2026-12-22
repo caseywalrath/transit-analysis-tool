@@ -47,7 +47,7 @@ export function brokenLinks(project: Project): string[] {
     need(!network.feed || files[network.feed.fileId], `${network.id} uses a missing feed`)
     if (network.transitRouteIds !== 'all') for (const id of network.transitRouteIds) need(transitRoutes[id], `${network.id} has a missing transit route`)
   }
-  for (const layer of Object.values(layers)) need(!layer.source.fileId || files[layer.source.fileId], `${layer.id} uses a missing file`)
+  for (const layer of Object.values(layers)) need(files[layer.source.fileId], `${layer.id} uses a missing file`)
   need(!study.areaId || features[study.areaId]?.type === 'polygon', 'the study area is missing')
   need(!study.future || layers[study.future.layerId], 'the population forecast is missing')
   return found

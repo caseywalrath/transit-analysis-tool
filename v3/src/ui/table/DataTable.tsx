@@ -20,6 +20,8 @@ export interface DataTableProps<R> {
   onRowMenu?: (at: { x: number; y: number }, ids: string[]) => void
   /** A pinned last row, by column id. */
   total?: Partial<Record<string, Cell>>
+  /** Filled with what is shown, in its sorted order, for exporting. */
+  order?: { current: { columns: Column<R>[]; rows: R[] } | null }
 }
 
 // The same heights as in table.css.
@@ -39,7 +41,7 @@ interface Edit<R> {
 }
 
 /** A grid with sorting, editing in place, copy and paste. It fills its parent, whose height must be bounded. */
-export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, onPaste, onRowMenu, total }: DataTableProps<R>) {
+export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, onPaste, onRowMenu, total, order }: DataTableProps<R>) {
   const id = useId()
   const grid = useRef<HTMLDivElement>(null)
   const [sort, setSort] = useState<{ columnId: string; direction: SortDirection } | null>(null)
@@ -75,6 +77,7 @@ export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, 
     })
     return [...kept, ...left.values()]
   }, [sorted, held])
+  if (order) order.current = { columns, rows: shown }
   const chosen = useMemo(() => new Set(selected), [selected])
   const numeric = useMemo(
     () =>

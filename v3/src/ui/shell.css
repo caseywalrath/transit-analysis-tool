@@ -28,6 +28,8 @@
 .details .row{margin-inline:calc(-1 * var(--sp-8));width:calc(100% + 2 * var(--sp-8))}
 .project{display:flex;align-items:center;gap:var(--sp-4)}
 .project .row{flex:1;min-width:0}
+.add-actions{display:flex;justify-content:flex-end;gap:var(--sp-8);margin-top:var(--sp-16)}
+.drop-area{position:fixed;z-index:10;inset:0;border:3px solid var(--navy);background:color-mix(in srgb,var(--navy) 10%,transparent);pointer-events:none}
 .project-note{margin-left:auto;color:var(--warn);font-size:var(--fs-12)}
 
 .search{flex:none;position:relative;padding:var(--sp-8) var(--sp-12)}

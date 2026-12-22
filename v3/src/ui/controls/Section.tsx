@@ -14,7 +14,7 @@ export function Section({ title, children, actions }: SectionProps) {
     <section className="c-section" aria-labelledby={id}>
       <div className="c-section-head">
         <h3 id={id}>{title}</h3>
-        {actions}
+        {actions && <div className="c-section-actions">{actions}</div>}
       </div>
       {children}
     </section>

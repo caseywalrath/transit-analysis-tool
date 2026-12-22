@@ -3,8 +3,8 @@ import { useEffect, useRef } from 'react'
 import { iconCanvas } from '../../iconArt.ts'
 import { inkOn } from '../../project/colors.ts'
 import type { Item, Kind } from '../../project/items.ts'
-import { featureLook, routeLook } from '../../project/looks.ts'
-import type { Feature, TransitRoute } from '../../project/types.ts'
+import { featureLook, layerLook, routeLook } from '../../project/looks.ts'
+import type { Feature, Layer, TransitRoute } from '../../project/types.ts'
 
 /** A transit route's number on its color. */
 export function Badge({ route }: { route: TransitRoute }) {
@@ -47,10 +47,23 @@ function Drawing({ feature }: { feature: Feature }) {
   )
 }
 
-/** The small picture in front of a listed thing's name. Layers and results have none. */
+/** The kinds of shapes a layer has, one over the other. */
+function LayerMark({ layer }: { layer: Layer }) {
+  const { has } = layer.source
+  return (
+    <svg className="mark mark-data" style={{ '--data': layerLook(layer).color } as React.CSSProperties} width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+      {has.includes('polygon') && <path d="M2.5 5.5 8 2.5l5.5 3v5l-5.5 3-5.5-3z" fill="currentColor" fillOpacity="0.4" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />}
+      {has.includes('line') && !has.includes('polygon') && <path d="M2 11c4 0 3-6 6-6s2 6 6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />}
+      {has.includes('point') && has.length === 1 && [[4, 5], [11, 4], [8, 11]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="2" fill="currentColor" />)}
+    </svg>
+  )
+}
+
+/** The small picture in front of a listed thing's name. Results have none. */
 export function Mark({ kind, item, folded }: { kind: Kind; item: Item; folded?: boolean }) {
   if (kind === 'transitRoute') return <Badge route={item as TransitRoute} />
   if (kind === 'feature') return <Drawing feature={item as Feature} />
+  if (kind === 'layer') return <LayerMark layer={item as Layer} />
   if (kind !== 'group') return null
   const Chevron = folded ? ChevronRight : ChevronDown
   return (

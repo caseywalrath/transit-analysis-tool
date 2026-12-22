@@ -4,6 +4,11 @@ Versions are published as GitHub pre-releases until 3.0.0.
 
 ## Unreleased
 
+- Add GeoJSON, CSV, KML, KMZ and Shapefiles with the Add button or by dropping them on the window, in any projection. They become features, or a layer that keeps every column and shows them in the table.
+- Open sessions from the current app: drawings, transit routes and schedules. The project already open is left alone.
+- Keep several projects, and save one as a file to open elsewhere.
+- Export the map as an image, the table as CSV, and shapes as GeoJSON, CSV, KML or Shapefile.
+
 ## 3.0.0-alpha.1
 
 - Preview site at `/v3/`.
