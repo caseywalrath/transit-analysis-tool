@@ -2,6 +2,13 @@
 
 Project onboarding for Claude Code sessions. Read this first.
 
+## Two Versions
+
+- **Current app (2.x):** everything outside `v3/`. Live at the site root. The rest of this file describes it.
+- **Version 3 (preview):** the rebuild in `v3/`, live at `/v3/`. Read `v3/CLAUDE.md` before working there.
+- Say which version you are changing before you start. Unless the user says otherwise, "3.0", "v3" or "the rebuild" means `v3/`, and anything else means the current app.
+- Both publish on every merge to `main` through `.github/workflows/pages.yml` and `tools/build-site.sh`. A new top-level file or folder the current app loads must be added to `tools/build-site.sh`, or it will be missing from the live site.
+
 ## Developer Context
 
 **User Experience Level**: Beginner/non-coder
@@ -157,6 +164,8 @@ js/projects/                Analysis modules, one reference doc each under docs/
 projects/*.html             Popup bodies and legend fragments, documented with their module
 docs/                       Feature plans (historical design records) and docs/reference/
 test/                       Golden, browser and UI-screenshot harnesses, comment guard
+tools/build-site.sh         Collects both versions into _site/ for publishing
+v3/                         Version 3 rebuild (TypeScript, React panels); see v3/README.md
 tools/featureserver/        Developer tool (Python, stdlib): serves a GeoPackage read-only as a local FeatureServer; not part of the app   [road-network]
 ```
 
