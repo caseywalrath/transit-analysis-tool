@@ -48,14 +48,14 @@ const clickShape = (page: Page, at: [number, number], name: string) => expect(as
   await clickPlace(page, at)
   await expect(details(page).getByRole('heading', { name, exact: true })).toBeVisible({ timeout: 500 })
 }).toPass()
-async function clickPlace(page: Page, at: [number, number]) {
+async function clickPlace(page: Page, at: [number, number], button: 'left' | 'right' = 'left') {
   const point = await page.evaluate((place) => {
     const { map } = window as never as { map: { project: (p: unknown) => { x: number; y: number }; getContainer: () => HTMLElement } }
     const { x, y } = map.project(place)
     const { left, top } = map.getContainer().getBoundingClientRect()
     return { x: x + left, y: y + top }
   }, at)
-  await page.mouse.click(point.x, point.y)
+  await page.mouse.click(point.x, point.y, { button })
 }
 
 test('a few shapes become features in a group, as one step', async ({ page }) => {
@@ -101,14 +101,56 @@ test('many shapes become a layer with a table, and stay after a reload', async (
   await expect(page.getByRole('treeitem')).toHaveCount(0)
 })
 
+test('a right-click on a shape is about its layer, and the shape is forgotten with it', async ({ page }) => {
+  await openApp(page)
+  await dropFiles(page, areas)
+  await details(page).getByRole('button', { name: 'Add', exact: true }).click()
+  await clickShape(page, [-105.045, 39.705], 'Area 1')
+  await clickPlace(page, [-105.035, 39.705], 'right')
+  await expect(details(page).getByRole('heading', { name: 'Area 2', exact: true })).toBeVisible()
+  await expect(page.getByRole('menuitem')).toHaveText([/^Zoom to/, /^Rename layer/, /^Hide layer/, /^Delete layer/])
+  await page.getByRole('menuitem', { name: 'Hide layer' }).click()
+  await expect(list(page).getByRole('button', { name: 'Show' })).toBeVisible()
+  await page.keyboard.press('Control+z')
+  // Undoing the layer takes the choice of a shape along, so doing it again brings back only the layer.
+  await page.keyboard.press('Control+z')
+  await expect(page.getByRole('treeitem')).toHaveCount(0)
+  await page.keyboard.press('Control+y')
+  await list(page).getByRole('treeitem', { name: 'areas' }).click()
+  await expect(details(page).getByRole('textbox', { name: 'Name' })).toHaveValue('areas')
+  await expect(details(page).getByRole('heading', { name: 'Area 2', exact: true })).toHaveCount(0)
+})
+
+test('a layer whose file is missing says so, and the rest works', async ({ page }) => {
+  await openApp(page)
+  const project = sampleProject()
+  project.files.gone = { id: 'gone', name: 'parks', kind: 'data', bytes: 3 }
+  project.layers.parks = { id: 'parks', name: 'Parks', source: { kind: 'shapes', fileId: 'gone', has: ['polygon'] } }
+  project.order.push('parks')
+  await page.evaluate((one) => (window as never as { session: { openNew: (p: unknown) => unknown } }).session.openNew(one), project as never)
+  await list(page).getByRole('treeitem', { name: 'Parks' }).click()
+  await expect(details(page).getByRole('alert')).toHaveText('File is missing')
+  await page.getByRole('button', { name: 'Table' }).click()
+  await expect(page.getByRole('tab', { name: 'Parks' })).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveText(['File is missing', 'File is missing'])
+  await checkAccess(page)
+  await page.keyboard.press('Delete')
+  await expect(list(page).getByRole('treeitem', { name: 'Parks' })).toHaveCount(0)
+  await expect(list(page).getByRole('treeitem', { name: '15 Colfax' })).toBeVisible()
+})
+
 test('unclear place columns are asked for, and what cannot be read is named', async ({ page }) => {
   await openApp(page)
   await addFiles(page, given('trees.csv', 'kind,northing,easting\nElm,39.74,-104.98\nOak,39.75,-104.97\n'), given('notes.txt', 'Call the city'))
   const panel = details(page)
   await expect(panel.getByRole('alert')).toHaveText('Cannot read notes.txt')
   await expect(panel.getByRole('button', { name: 'Add', exact: true })).toHaveCount(0)
-  await panel.getByRole('combobox', { name: 'Latitude' }).selectOption('northing')
+  // The wrong ones can be corrected.
+  await panel.getByRole('combobox', { name: 'Latitude' }).selectOption('kind')
   await panel.getByRole('combobox', { name: 'Longitude' }).selectOption('easting')
+  await expect(panel.getByText('2 rows without a place')).toBeVisible()
+  await expect(panel.getByRole('button', { name: 'Add', exact: true })).toHaveCount(0)
+  await panel.getByRole('combobox', { name: 'Latitude' }).selectOption('northing')
   await panel.getByRole('combobox', { name: 'Names' }).selectOption('kind')
   await panel.getByRole('button', { name: 'Add', exact: true }).click()
   await expect(list(page).getByRole('treeitem')).toHaveText(['trees', 'Elm', 'Oak'])

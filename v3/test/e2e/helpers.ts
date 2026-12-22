@@ -39,6 +39,11 @@ export const stub = (page: Page, urlPart: string, response: StubResponse) =>
     (route) => route.fulfill({ ...response, headers: { 'Access-Control-Allow-Origin': '*' } }),
   )
 
+/** Call before the app loads: the Line tool starts out plain, neither along streets nor as a transit route. Later choices stay. */
+export const plainLines = (page: Page) => page.addInitScript(() => {
+  for (const name of ['mat3:draw:streets', 'mat3:draw:transit']) if (!localStorage.getItem(name)) localStorage.setItem(name, 'no')
+})
+
 /** A plain gray map tile. */
 const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGN48eoVAAV6Ar3kCGKKAAAAAElFTkSuQmCC', 'base64')
 

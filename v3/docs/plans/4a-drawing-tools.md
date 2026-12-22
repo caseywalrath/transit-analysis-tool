@@ -1,6 +1,6 @@
 # Line and Point tools
 
-**Status:** decided on 2026-12-22 (L15 and L16), not started. Do this first, before the rest of [phase 4](4-files.md#where-this-stopped).
+**Status:** decided and built on 2026-12-22 (L15 and L16).
 
 **Afterward you can:** see and choose what you are about to draw before drawing it: whether a line follows streets and becomes a transit route, and whether a point is a plain point, a stop or a site. One line can run partly along streets and partly not.
 
@@ -23,7 +23,7 @@ Pictures from a working mock-up. The tools and words are as decided; the mock-up
 6. **All four combinations are normal:** a bus route, a rail line, a bike route along streets, a plain line.
 7. **Keys:** L chooses Line. R flips Follow streets while Line is chosen, so the pointer can stay on the map. R does nothing with another tool.
 8. **A stretch can be changed afterward:** right-click it, **Follow streets**, checked when it does. One undo step. This is new; today a stretch keeps what it was drawn with.
-9. **Clicking the first point closes the line and finishes it,** as Line does today, along streets when that is on. Alt still places a point there without closing.
+9. **Clicking the first point closes the line and finishes it,** as Line does today, along streets when that is on. Alt still places a point there without closing. Its first point is then its last one too: moving it keeps the line closed.
 
 ### Point
 10. **Choosing Point opens the bar with Point, Stop and Site,** one of them chosen. Point the first time, then as last left. No other words or buttons: each click places one, and the tool stays.
@@ -41,14 +41,15 @@ Saved projects do not change, so there is no migration. A line with at least one
 
 | File | Change |
 |---|---|
+| `src/drawSettings.ts` | The two switches and the kind of point, kept through `src/storage.ts` under new keys, so an earlier Transit route choice for one tool does not carry over |
 | `src/ui/toolbar/Toolbar.tsx`, `src/ui/shortcuts.ts` | No Route tool; R flips Follow streets |
 | `src/ui/toolbar/DrawingBar.tsx`, `src/ui/shell.css` | Switches first and always there for Line; the rest once something is drawn. `Segmented` for Point. Left edge with the toolbar |
-| `src/view.ts` | `Tool` loses `route`. The switches and the kind of point live apart from `drawing`, which stays null until the first click |
-| `src/map/tools/draw.ts` | Line always draws in legs. `finish` picks the saved type. `place` gives a point its `role`. The settings are kept through `src/storage.ts` under new keys, so an earlier Transit route choice for one tool does not carry over |
+| `src/view.ts` | `Tool` loses `route`. `drawing` stays null until the first click |
+| `src/map/tools/draw.ts` | Line always draws in legs. `finish` picks the saved type. `place` gives a point its `role` |
 | `src/project/transit.ts` | `joinStops` takes only points that are stops already, and no longer turns others into stops |
-| `src/project/shape.ts` | Setting whether one leg follows streets. For a `line`, every point becomes a clicked point first, under the same id, so transit routes keep it |
-| `src/ui/actions.ts` | Follow streets in the right-click menu of one line, for the stretch under the pointer |
-| `src/project/add.ts`, `src/project/shapesOut.ts`, `src/ui/TableArea.tsx`, `src/ui/list/Mark.tsx` | "Line" as the name and type of both, one mark. New ones are numbered together. New points are named for their kind |
+| `src/project/shape.ts` | Setting whether one leg follows streets. For a `line`, every point becomes a clicked point first, under the same id, so transit routes keep it. Loops along streets stay closed |
+| `src/ui/actions.ts` | Follow streets in the right-click menu of one line or transit route, for the stretch under the pointer. Not at a point, where two stretches meet, nor for walking links |
+| `src/project/items.ts`, `src/project/add.ts`, `src/project/shapesOut.ts`, `src/ui/TableArea.tsx`, `src/ui/list/Mark.tsx` | "Line" as the name and type of both, one mark. New ones are numbered together. New points are named for their kind |
 | `src/ui/details/Details.tsx` | "Point" instead of "None" under Type |
 
 ## Done when

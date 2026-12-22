@@ -1,7 +1,7 @@
 // Recognizes files by what is in them, whatever they are called. Runs in the worker.
 import { unzipSync } from 'fflate'
 import proj4 from 'proj4'
-import { placeColumns, readTable, shapesFrom, type Places } from '../engines/files/csv.ts'
+import { placeColumns, readTable, shapesFrom, type Places, type Table } from '../engines/files/csv.ts'
 import { shapesFromGeoJson } from '../engines/files/geojson.ts'
 import { shapesFromKml } from '../engines/files/kml.ts'
 import { shapesFromShapefile } from '../engines/files/shapefile.ts'
@@ -103,10 +103,9 @@ function readZip(name: string, bytes: Uint8Array, places: Record<string, Places>
 /** One file, or a shapefile with its parts. */
 function readEntries([entry, ...parts]: Entry[], places: Record<string, Places>): Found {
   const { name, bytes } = entry!
-  const as = (shapes: FileShapes, table?: ShapeSet['table']): Found => {
-    // A CSV with no places yet is still to be asked about.
-    if (!shapes.shapes.length && !(table && !table.places)) throw new FileError('empty')
-    return { sets: [{ name: stem(name), ...shapes, ...(table && { table }) }], unread: [] }
+  const as = (shapes: FileShapes): Found => {
+    if (!shapes.shapes.length) throw new FileError('empty')
+    return { sets: [{ name: stem(name), ...shapes }], unread: [] }
   }
   if (isShp(entry!)) {
     const part = (kind: string) => parts.find((one) => ending(one.name) === kind)?.bytes
@@ -129,8 +128,22 @@ function readEntries([entry, ...parts]: Entry[], places: Record<string, Places>)
   if (start === '<') return as(shapesFromKml(text))
   const table = readTable(text)
   if (table.columns.length < 2 || !table.rows.length) throw new FileError('unreadable')
-  const chosen = places[stem(name)] ?? placeColumns(table)
-  return as(chosen ? shapesFrom(table, chosen) : { shapes: [], skipped: 0 }, { columns: table.columns, places: chosen })
+  return { sets: [{ name: stem(name), ...placeRows(table, places[stem(name)]) }], unread: [] }
+}
+
+/** Without places, a table is still to be asked about: its columns come back with no shapes. */
+function placeRows(table: Table, byHand: Places | undefined): FileShapes & Pick<ShapeSet, 'table'> {
+  const chosen = byHand ?? placeColumns(table)
+  const { columns } = table
+  if (!chosen) return { shapes: [], skipped: 0, table: { columns, places: null } }
+  try {
+    const found = shapesFrom(table, chosen)
+    return { ...found, table: { columns, places: byHand ?? (found.shapes.length ? chosen : null) } }
+  } catch (error) {
+    // Columns chosen by hand that hold something else can be chosen again.
+    if (!byHand || !(error instanceof FileError)) throw error
+    return { shapes: [], skipped: table.rows.length, table: { columns, places: byHand } }
+  }
 }
 
 /** UTF-8, else what Excel and older Windows programs write. */

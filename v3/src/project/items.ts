@@ -1,6 +1,6 @@
 // Reading any listed thing by its id, whatever its kind.
 import { boundsOf } from '../engines/paths.ts'
-import type { Feature, Group, Id, Layer, LngLat, Project, Result, TransitRoute } from './types.ts'
+import type { Feature, FeatureType, Group, Id, Layer, LngLat, PointFeature, Project, Result, TransitRoute } from './types.ts'
 
 export type Kind = 'feature' | 'transitRoute' | 'group' | 'layer' | 'result'
 export type Item = Feature | TransitRoute | Group | Layer | Result
@@ -18,6 +18,10 @@ export const tableOf = (project: Tables, kind: Kind) => project[TABLE[kind]] as 
 
 /** "15 Colfax" for a transit route, the name for anything else. */
 export const nameOf = (item: Item): string => ('number' in item ? [item.number, item.name].filter(Boolean).join(' ') : item.name)
+
+const TYPES = { point: 'Point', stop: 'Stop', site: 'Site', line: 'Line', route: 'Line', polygon: 'Polygon', text: 'Text' }
+/** What kind of drawing it is, in words. */
+export const typeOf = (feature: { type: FeatureType; role?: PointFeature['role'] }): string => TYPES[feature.role ?? feature.type]
 
 /** Which transit routes use each drawing or stop. */
 export function findUsage(routes: Project['transitRoutes']): Map<Id, Id[]> {

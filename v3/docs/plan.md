@@ -1,6 +1,6 @@
 # Transit Analysis Tool 3.0: implementation plan
 
-**Status:** phases 0 to 3 are built and on the preview. Phase 4 is built but not finished. Next, in order: [the Line and Point tools](plans/4a-drawing-tools.md) (L15, L16), then [what is left of phase 4](plans/4-files.md#where-this-stopped). Gates G2 and G3 are answered. The pre-release `v3.0.0-alpha.1` has not been made on GitHub yet.
+**Status:** phases 0 to 3 are built and on the preview. The Line and Point tools of L15 and L16 are built. Phase 4 is built but not finished: next is [what is left of it](plans/4-files.md#where-this-stopped). Gates G2 and G3 are answered. The pre-release `v3.0.0-alpha.1` has not been made on GitHub yet.
 **Sources:** [audit.md](audit.md), the nine-screen prototype set ([private link](https://claude.ai/artifact/9EGhGyN8qbBES9BsUw22js)), and the project lead's notes and answers of 2026-12-22.
 **Order of authority:** section 1 of this plan, then the rest of this plan, then the audit, then the prototypes. The prototypes predate several decisions; section 6 lists what changed.
 
@@ -314,8 +314,8 @@ Prototype names in parentheses. "Changed" lists what the build must do different
 ```
 [mark] Project name   undo redo            Add   Analyze   Export   Present
 +--------------+-------------------------------------+------------------+
-| Search       |  Select Point Line Route Polygon    |  Details         |
-| Results      |         Text Measure                |  (only when      |
+| Search       |  Select Point Line Polygon Text     |  Details         |
+| Results      |             Measure                 |  (only when      |
 | Transit      |                                     |   something is   |
 |  routes      |              Map                    |   selected)      |
 | Features     |                                     |                  |
@@ -582,7 +582,7 @@ Map layer order, selection and hit testing are P. Everything else is I.
 ### 9.2 Drawing
 Sub-plan: yes. It must cover hit testing, snapping, editing and what each gesture commits.
 
-Point, Line, Route, Polygon, Text and Measure; vertex editing, drag, midpoint insert, delete; box select within Select; duplicate, merge, split; groups; Look section with color, icon, line style, size and opacity; right-click menu; multi-select editing.
+Point, Line, Polygon, Text and Measure (Line and Route were two tools until L15); vertex editing, drag, midpoint insert, delete; box select within Select; duplicate, merge, split; groups; Look section with color, icon, line style, size and opacity; right-click menu; multi-select editing.
 
 Ports: point icons, layer palettes, merge, split, box select, bulk-edit rules, coordinate reading.
 
@@ -837,7 +837,10 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
-- **2026-12-22, decisions L15 and L16** One Line tool replaces Line and Route, and Point offers Point, Stop and Site before placing, after a mock-up. Not built yet: [sub-plan](plans/4a-drawing-tools.md).
+- **2026-12-22, Line and Point tools** Built L15 and L16 as in the [sub-plan](plans/4a-drawing-tools.md), after a mock-up.
+  - *Who:* P.
+  - *Added while building:* a closed line along streets stays closed when its first point is moved or deleted, since closing one is now ordinary. Merging a plain line with one along streets keeps the streets, whichever was selected first.
+  - *For the next phase:* `src/drawSettings.ts` holds what the tools make next. `savedAs` in `src/project/shape.ts` is the only place that decides between `line` and `route`, and `typeOf` in `src/project/items.ts` the only one that names a drawing's kind.
 - **2026-12-22, phase 4, paused** Opening, adding, layers, several projects and every export work. What is left is in the [sub-plan](plans/4-files.md#where-this-stopped).
   - *Who:* reading and writing CSV, GeoJSON, KML and Shapefile: I, no send-backs. Everything else: P.
 - **2026-12-22, phase 3** Built all of 9.3. Choices are in the [sub-plan](plans/3-transit-routes.md).

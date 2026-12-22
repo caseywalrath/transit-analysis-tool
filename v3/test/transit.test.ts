@@ -6,7 +6,7 @@ import { removeItems } from '../src/project/arrange.ts'
 import { brokenLinks } from '../src/project/check.ts'
 import { createProjectStore } from '../src/project/store.ts'
 import * as transit from '../src/project/transit.ts'
-import type { Id, Project, RouteFeature } from '../src/project/types.ts'
+import type { Id, PointFeature, Project, RouteFeature } from '../src/project/types.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
 /** Makes a change to the sample project, and checks that nothing in it is left dangling. */
@@ -180,20 +180,20 @@ test('new stops replace the old ones but use what is already there', () => {
   assert.deepEqual(transit.patternsOf(none.transitRoutes.r15!).map(({ stopIds }) => stopIds), [[], []])
   assert.ok(none.features['s-broadway'])
 })
-test('a point put on a path becomes a stop, and one dragged away is no longer on it', () => {
+test('only a stop put on a path joins it, and one dragged away is no longer on it', () => {
   const joined = after((draft) => {
-    draft.features['note-point'] = { type: 'point', id: 'note-point', name: 'Race', at: [-104.965, 39.7402], role: null }
-    transit.linkStops(draft, ['note-point'])
-    draft.features.site = { type: 'point', id: 'site', name: 'Union Station', at: [-104.964, 39.7402], role: 'site' }
-    transit.linkStops(draft, ['site'])
+    const roles = { race: 'stop', 'note-point': null, site: 'site' } as const
+    for (const [id, role] of Object.entries(roles)) draft.features[id] = { type: 'point', id, name: id, at: [-104.965, 39.7402], role }
+    draft.order.push('race')
+    transit.linkStops(draft, Object.keys(roles))
   })
-  assert.equal((joined.features['note-point'] as { role: string }).role, 'stop')
-  assert.deepEqual(transit.stopsOf(joined, transit.patternsOf(joined.transitRoutes.r15!)[0]!), ['s-federal', 's-broadway', 'note-point', 's-york'])
+  assert.deepEqual(['note-point', 'site'].map((id) => (joined.features[id] as PointFeature).role), [null, 'site'])
+  assert.deepEqual(transit.stopsOf(joined, transit.patternsOf(joined.transitRoutes.r15!)[0]!), ['s-federal', 's-broadway', 'race', 's-york'])
   const left = after((draft) => {
     ;(draft.features['s-york'] as { at: LngLat }).at = [-104.9598, 39.75]
     transit.linkStops(draft, ['s-york'])
   }, joined)
-  assert.deepEqual(transit.stopsOf(left, transit.patternsOf(left.transitRoutes.r15!)[0]!), ['s-federal', 's-broadway', 'note-point'])
+  assert.deepEqual(transit.stopsOf(left, transit.patternsOf(left.transitRoutes.r15!)[0]!), ['s-federal', 's-broadway', 'race'])
 })
 test('stops the path no longer passes are found', () => {
   const project = after((draft) => { (draft.features['colfax-path'] as RouteFeature).path = [[-105.0251, 39.7402], [-104.98, 39.7402]]; (draft.features['colfax-path'] as RouteFeature).waypoints = [0, 1] })

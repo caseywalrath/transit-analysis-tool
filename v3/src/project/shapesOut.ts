@@ -5,13 +5,11 @@ import type { FieldValue, FileShape, Geometry } from '../engines/files/shapes.ts
 import { lengthMi } from '../engines/paths.ts'
 import { bandsOn, tripsOn } from '../engines/schedule.ts'
 import { nameIn } from './addShapes.ts'
-import { usedBy } from './items.ts'
+import { typeOf, usedBy } from './items.ts'
 import { featureLook, layerLook, routeLook } from './looks.ts'
 import { MODE_NAMES } from './modes.ts'
 import { costOf, directionName, milesOf, runMinutesOf, scheduleOf, tripPath } from './transit.ts'
 import type { Feature, Id, Layer, Project, TransitRoute } from './types.ts'
-
-const TYPES = { point: 'Point', stop: 'Stop', site: 'Site', line: 'Line', route: 'Route', polygon: 'Polygon', text: 'Text' }
 
 const round = (value: number, digits: number) => Number(value.toFixed(digits))
 const known = (fields: Record<string, FieldValue | undefined>): Record<string, FieldValue> =>
@@ -33,7 +31,7 @@ function fromFeature(project: Project, feature: Feature): FileShape {
     name: feature.name,
     color: featureLook(feature).color,
     fields: known({
-      type: TYPES[isPoint && feature.role ? feature.role : feature.type],
+      type: typeOf(feature),
       text: feature.type === 'text' ? feature.text : undefined,
       stop_code: isPoint ? feature.stopCode : undefined,
       routes: numbers.join(', '),

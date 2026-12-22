@@ -1,5 +1,6 @@
 import { Ellipsis, StickyNote, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import type { PointKind } from '../../drawSettings.ts'
 import { areaSqMi } from '../../engines/areas.ts'
 import { lengthMi } from '../../engines/paths.ts'
 import { itemOf, kindOf, nameOf, usedBy } from '../../project/items.ts'
@@ -21,6 +22,7 @@ import { TextField } from '../controls/TextField.tsx'
 import { miles, squareMiles } from '../../format.ts'
 import { useProject, useView } from '../hooks.ts'
 import { Badge, Mark } from '../list/Mark.tsx'
+import { POINT_KINDS } from '../pointKinds.ts'
 import { cellOf, layerColumns, useLayerData } from '../table/LayerTable.tsx'
 import { warnings } from '../warnings.ts'
 import { LookSection } from './LookSection.tsx'
@@ -38,25 +40,19 @@ function NameField({ id }: { id: Id }) {
   return <TextField label="Name" hideLabel {...name} />
 }
 
-const ROLES = [
-  { value: 'none', label: 'None' },
-  { value: 'stop', label: 'Stop' },
-  { value: 'site', label: 'Site' },
-] as const
-
 function TypeRow({ ids }: Ids) {
-  const role = useField<(typeof ROLES)[number]['value']>(
+  const kind = useField<PointKind>(
     'Set type',
     ids,
-    (project, id) => (project.features[id] as PointFeature | undefined)?.role ?? 'none',
+    (project, id) => (project.features[id] as PointFeature | undefined)?.role ?? 'point',
     (draft, id, value) => {
-      setRole(draft, id, value === 'none' ? null : value)
+      setRole(draft, id, value === 'point' ? null : value)
     },
   )
   return (
     <div className="c-row">
       <span className="c-row-label">Type</span>
-      <Segmented label="Type" options={[...ROLES]} {...role} />
+      <Segmented label="Type" options={POINT_KINDS} {...kind} />
     </div>
   )
 }
@@ -105,11 +101,11 @@ function TextRow({ ids }: Ids) {
 function Measures({ id }: { id: Id }) {
   const feature = useProject((project) => project.features[id])
   if (feature?.type === 'polygon') return <Value label="Area">{squareMiles(areaSqMi(feature.parts))}</Value>
-  if (feature?.type !== 'line' && feature?.type !== 'route') return null
+  if (!isPath(feature)) return null
   return <Value label="Length">{miles(lengthMi(feature.path))}</Value>
 }
 
-/** Makes lines and route features into transit routes, or adds them to one. */
+/** Makes lines into transit routes, or adds them to one. */
 function TransitRouteRow({ ids }: Ids) {
   const project = useProject((current) => current)
   const used = usedBy(project)
