@@ -3,6 +3,10 @@ import { Ellipsis, Hand, MapPin, Pencil, Redo2, Spline, Trash2, Undo2 } from 'lu
 import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import type { Schedule } from '../../engines/schedule.ts'
+import { mixSchedules } from '../schedule/mix.ts'
+import type { MixedSchedule } from '../schedule/mix.ts'
+import { ScheduleField } from '../schedule/ScheduleField.tsx'
 import { DataTable } from '../table/DataTable.tsx'
 import type { Column } from '../table/DataTable.tsx'
 import { Button } from './Button.tsx'
@@ -306,6 +310,105 @@ function Tables() {
   )
 }
 
+const PEAKS: Schedule = {
+  weekday: [
+    { from: 300, to: 390, everyMin: 30 },
+    { from: 390, to: 540, everyMin: 10 },
+    { from: 540, to: 930, everyMin: 30 },
+    { from: 930, to: 1110, everyMin: 15 },
+    { from: 1200, to: 1440, everyMin: 60 },
+  ],
+  saturday: 'none',
+  sunday: 'none',
+}
+const SHORT: Schedule = {
+  weekday: [
+    { from: 360, to: 720, everyMin: 30 },
+    { from: 720, to: 735, everyMin: 7.5 },
+    { from: 735, to: 1080, everyMin: 30 },
+  ],
+  saturday: [{ from: 480, to: 1200, everyMin: 20 }],
+  sunday: 'saturday',
+}
+const BLANK: Schedule = { weekday: [], saturday: 'none', sunday: 'none' }
+
+/** A schedule with a record of what the control reported. Ctrl+Z takes back the last change. */
+function ScheduleDemo({ name, start }: { name: string; start: MixedSchedule }) {
+  const [value, setValue] = useState(start)
+  const [sent, setSent] = useState<Partial<Schedule>>({})
+  const history = useRef<MixedSchedule[]>([])
+  const [events, setEvents] = useState<string[]>([])
+  const before = useRef(start)
+  const log = (word: string) => setEvents((all) => [...all, word])
+  const change = (next: Partial<Schedule>) => {
+    history.current.push(value)
+    setValue({ ...value, ...next })
+    setSent(next)
+    log('change')
+  }
+  return (
+    <div
+      data-testid={`schedule-${name}`}
+      onKeyDown={(event) => {
+        if (!event.ctrlKey || event.key !== 'z') return
+        event.preventDefault()
+        const last = history.current.pop()
+        if (last) setValue(last)
+      }}
+    >
+      <ScheduleField
+        value={value}
+        onChange={change}
+        onStart={() => {
+          before.current = value
+          log('start')
+        }}
+        onEnd={() => log('end')}
+        onCancel={() => {
+          setValue(before.current)
+          log('cancel')
+        }}
+      />
+      <output data-part="value" className="sr-only">
+        {JSON.stringify(value, (_, part: unknown) => (part === MIXED ? 'mixed' : part))}
+      </output>
+      <output data-part="sent" className="sr-only">
+        {JSON.stringify(sent)}
+      </output>
+      <output data-part="events" className="sr-only">
+        {events.join(' ')}
+      </output>
+    </div>
+  )
+}
+
+function Schedules() {
+  return (
+    <>
+      <Group title="Schedule">
+        <ScheduleDemo name="peaks" start={PEAKS} />
+      </Group>
+      <Group title="Short period">
+        <ScheduleDemo name="short" start={SHORT} />
+      </Group>
+      <Group title="Empty">
+        <ScheduleDemo name="empty" start={BLANK} />
+      </Group>
+      <Group title="Mixed">
+        <ScheduleDemo name="mixed" start={mixSchedules([PEAKS, { ...PEAKS, weekday: SHORT.weekday, sunday: 'saturday' }])} />
+      </Group>
+      <Group title="Mixed Saturday">
+        <ScheduleDemo name="follows" start={mixSchedules([SHORT, { ...SHORT, saturday: 'none' }])} />
+      </Group>
+      <div className="column" style={{ width: 634 }}>
+        <Section title="Wide">
+          <ScheduleDemo name="wide" start={PEAKS} />
+        </Section>
+      </div>
+    </>
+  )
+}
+
 const half = (theme: 'light' | 'dark') => (
   <div className="half" data-theme={theme}>
     <Buttons />
@@ -314,6 +417,7 @@ const half = (theme: 'light' | 'dark') => (
     <Floating />
     <Status />
     <Tables />
+    <Schedules />
   </div>
 )
 

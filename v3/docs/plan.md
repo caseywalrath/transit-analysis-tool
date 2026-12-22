@@ -1,6 +1,6 @@
 # Transit Analysis Tool 3.0: implementation plan
 
-**Status:** phase 0 built. Next: phase 1 ([sub-plan](plans/1-frame-and-map.md)) and gate G1.
+**Status:** phases 0 to 2 built; phase 3 under way ([sub-plan](plans/3-transit-routes.md)). Gate G2 is answered.
 **Sources:** [audit.md](audit.md), the nine-screen prototype set ([private link](https://claude.ai/artifact/9EGhGyN8qbBES9BsUw22js)), and the project lead's notes and answers of 2026-12-22.
 **Order of authority:** section 1 of this plan, then the rest of this plan, then the audit, then the prototypes. The prototypes predate several decisions; section 6 lists what changed.
 
@@ -737,7 +737,7 @@ Raised at the time shown, as a live preview or a short method note, one at a tim
 | Gate | Phase | Question | Recommendation going in |
 |---|---|---|---|
 | G1 | 0 | Does the navy look right, light and dark? | Section 4 |
-| G2 | 3, start | How does a drawing become a transit route? | A **Transit route** switch on the drawing bar: on for the Route tool, off for Line, remembered. Any drawing can be changed later in its details |
+| G2 | 3, start | How does a drawing become a transit route? | **Decided 2026-12-22:** a **Transit route** switch on the drawing bar: on for the Route tool, off for Line, remembered. Any drawing can be changed later in its details |
 | G3 | 3, end | Cost defaults: hourly rate, layover, spare vehicles, days per year | 2.x's values |
 | G4 | 6 | Are Area profile, Coverage and Reach ready for real work? What is missing? | |
 | G5 | 8 | Demand presets, and whether corridor averages count jobs as well as residents | Residents plus jobs |
@@ -834,6 +834,13 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-22, phase 2** Built all of 9.2: drawing, street following, reshaping, box select, merge, split, duplicate, looks, measuring.
+  - *Who:* shapes, street legs, snapping, map tools, saving fixes: P. Toolbar, drawing bar, Look section, icon picker, menus: I. No send-backs.
+  - *Different from this plan:* a leg waiting for streets is saved as part of the drawing (`pending`), so undo, a drag or closing the page cannot leave it straight for good. The list's eye shows what a click will do.
+  - *Fixed after review:* switching projects could lose unsaved work; undo after a save conflict led back to the other tab's copy; the last edit before closing could be lost; a project open in another tab could be deleted. The project panel now says why a project cannot be opened.
+  - *Measured:* a drag step with 500 route features of 300 points each takes under 5 ms before drawing.
+  - *Words removed under 2.5:* none.
+  - *For the next phase:* `streets` in `src/streets.ts` (retry, dismiss), `shape.ts` functions return the drawing itself, `store.inGesture()`, `miles` and `squareMiles` in `src/format.ts`, `LookSection`, `itemMenu`, `ScheduleField` in `src/ui/schedule/`.
 - **2026-12-22, phase 1** Built all of 9.1: map, project list, details, project panel, table, search, shortcuts.
   - *Who:* view store, list order and edits, map: P. Frame, list, details, table: I. Place search: S. No send-backs.
   - *Different from this plan:* panels lie over the map, which glides when they would cover what was clicked. The map stays north up. A route feature keeps its clicked points as positions in its path, and a polygon can have several areas (cities do). Deleting a project asks first, since it is the one deletion that cannot be undone. A folded list is not remembered per project.

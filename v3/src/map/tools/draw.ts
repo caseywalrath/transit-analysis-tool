@@ -3,10 +3,12 @@ import type { Map as LibreMap, MapMouseEvent } from 'maplibre-gl'
 import { wayBetween } from '../../data/streetRouting.ts'
 import { areaSqMi } from '../../engines/areas.ts'
 import { lengthMi } from '../../engines/paths.ts'
+import { miles } from '../../format.ts'
 import { addFeature } from '../../project/add.ts'
-import { endsOf, joinLegs, removeHandle, setLeg } from '../../project/shape.ts'
+import { waitingIn } from '../../project/pendingLegs.ts'
+import { fillLeg, joinLegs, legsOf } from '../../project/shape.ts'
 import type { Id, LngLat, RouteFeature } from '../../project/types.ts'
-import { askStreets } from '../../streets.ts'
+import { streets } from '../../streets.ts'
 import { mapCommands, select, view, type Drawing, type Tool } from '../../view.ts'
 import { draw, type Drawn } from '../scene.ts'
 import { snapped, xy, type MapTools } from './edit.ts'
@@ -18,9 +20,8 @@ const REST_MS = 450
 interface Draft {
   tool: Drawing['tool']
   points: LngLat[]
-  /** For Route, once it has a leg. Its legs still without an answer are in `stale`. */
-  route: RouteFeature | null
-  stale: Set<string>
+  /** For Route, once it has a leg. */
+  route: Omit<RouteFeature, 'id' | 'name'> | null
   closed: boolean
 }
 const isDrawn = (tool: Tool): tool is Drawing['tool'] => tool !== 'select' && tool !== 'point' && tool !== 'text'
@@ -53,7 +54,7 @@ export function drawTool(tools: MapTools): () => void {
     if (next) items.push(draw('next', '', { type: 'LineString', coordinates: next }, { kind: 'next' }))
     const corners = draft.route ? draft.route.waypoints.map((position) => draft!.route!.path[position]!) : points
     corners.forEach((at, i) => items.push(draw(`corner${i}`, '', { type: 'Point', coordinates: at }, { kind: 'corner' })))
-    if (draft.tool === 'measure') items.push(draw('label', '', { type: 'Point', coordinates: closed ? last : cursor ?? last }, { kind: 'label', text: distance(lengthMi(total)) }))
+    if (draft.tool === 'measure') items.push(draw('label', '', { type: 'Point', coordinates: closed ? last : cursor ?? last }, { kind: 'label', text: miles(lengthMi(total)) }))
     send('draft', items)
     view.set({
       drawing: {
@@ -66,24 +67,15 @@ export function drawTool(tools: MapTools): () => void {
 
   // ---- Legs along streets, while drawing ----
 
-  const askLeg = (route: RouteFeature, leg: number) => {
-    const mine = draft!
-    const ends = endsOf(route, leg)
-    const key = String(ends)
-    mine.stale.add(key)
-    view.set({ streets: 'waiting' })
-    wayBetween(...ends).then(
-      (way) => {
-        if (draft !== mine || !mine.route) return
-        const now = mine.route.waypoints.slice(1).findIndex((_, i) => String(endsOf(mine.route!, i)) === key)
-        mine.stale.delete(key)
-        if (way && now >= 0) mine.route = setLeg(mine.route, now, way)
-        view.set({ streets: mine.stale.size ? 'waiting' : null })
-        show()
-      },
-      () => { if (draft === mine && mine.stale.size) view.set({ streets: 'failed' }) },
-    )
-  }
+  const stopFollowing = streets.add({
+    waiting: () => (draft?.route ? waitingIn(draft.route) : []),
+    fill(ends, way) {
+      const filled = draft?.route && fillLeg(draft.route, ends, way)
+      if (!filled) return
+      draft!.route = filled
+      show()
+    },
+  })
   const preview = () => {
     clearTimeout(rest)
     ahead = null
@@ -100,41 +92,37 @@ export function drawTool(tools: MapTools): () => void {
 
   // ---- Adding and taking back points ----
 
+  const changed = () => {
+    ahead = null
+    show()
+    streets.look()
+  }
+
   const addPoint = (at: LngLat) => {
-    draft ??= { tool: tool() as Drawing['tool'], points: [], route: null, stale: new Set(), closed: false }
+    draft ??= { tool: tool() as Drawing['tool'], points: [], route: null, closed: false }
     if (String(draft.points.at(-1)) === String(at)) return
     draft.points = [...draft.points, at]
     if (draft.tool === 'route' && draft.points.length > 1) {
+      const legs = draft.route ? legsOf(draft.route) : []
       const from = draft.route?.path.at(-1) ?? draft.points[0]!
-      const added = joinLegs([{ path: [from, at], straight }])
-      if (!draft.route) draft.route = { type: 'route', id: '', name: '', path: added.path, waypoints: added.waypoints, ...(straight && { straight: [0] }) }
-      else {
-        const { path, waypoints, straight: before = [] } = draft.route
-        const legs = straight ? [...before, waypoints.length - 1] : before
-        draft.route = { ...draft.route, path: [...path, at], waypoints: [...waypoints, path.length], ...(legs.length && { straight: legs }) }
-      }
-      if (!straight) askLeg(draft.route, draft.route.waypoints.length - 2)
+      draft.route = { type: 'route', ...joinLegs([...legs, { path: [from, at], kind: straight ? 'straight' : 'pending' }]) }
     }
-    ahead = null
-    show()
+    changed()
   }
   const undoPoint = () => {
     if (!draft) return
     if (draft.closed) draft.closed = false
     else {
       draft.points = draft.points.slice(0, -1)
-      if (draft.route) draft.route = draft.points.length < 2 ? null : (removeHandle(draft.route, { part: 0, ring: 0, index: draft.route.waypoints.length - 1 })!.feature as RouteFeature)
+      if (draft.route) draft.route = draft.points.length < 2 ? null : { type: 'route', ...joinLegs(legsOf(draft.route).slice(0, -1)) }
       if (!draft.points.length) draft = null
     }
-    ahead = null
-    show()
+    changed()
   }
   const drop = () => {
     clearTimeout(rest)
     draft = null
-    ahead = null
-    if (view.get().streets) view.set({ streets: null })
-    show()
+    changed()
   }
   /** Saves the drawing if it has enough points. */
   const finish = (goTo: Tool | null = 'select') => {
@@ -145,18 +133,17 @@ export function drawTool(tools: MapTools): () => void {
       cursor = null
       return show()
     }
-    drop()
     if (mine && canFinish) {
       let id: Id = ''
       store.edit(`Draw ${mine.tool}`, (project) => {
         if (mine.tool === 'polygon') id = addFeature(project, { type: 'polygon', parts: [[[...mine.points, mine.points[0]!]]] })
-        else if (mine.route) id = addFeature(project, { type: 'route', path: mine.route.path, waypoints: mine.route.waypoints, ...(mine.route.straight && { straight: mine.route.straight }) })
+        else if (mine.route) id = addFeature(project, mine.route)
         else id = addFeature(project, { type: 'line', path: pathOf(mine) })
       })
-      const { route, stale } = mine
-      if (route) askStreets(id, route.waypoints.slice(1).flatMap((_, leg) => (stale.has(String(endsOf(route, leg))) ? [leg] : [])))
       select([id])
     }
+    // After saving, so that legs still waiting for streets are always in one place or the other.
+    drop()
     if (goTo) view.set({ tool: goTo })
   }
 
@@ -168,10 +155,19 @@ export function drawTool(tools: MapTools): () => void {
     if (isText) view.set({ tool: 'select' })
   }
 
+  const isAtStart = ({ point }: MapMouseEvent) => {
+    if (!draft || draft.points.length < 3) return false
+    const [x, y] = xy(map)(draft.points[0]!)
+    return Math.hypot(x - point.x, y - point.y) <= CLOSE_REACH
+  }
+  /** Where a click would put the next point. A route feature ends right where it started to become a loop. */
+  const placeAt = (event: MapMouseEvent) =>
+    isAtStart(event) && !event.originalEvent.altKey ? draft!.points[0]! : snapped(tools, { point: event.point, lngLat: event.lngLat, alt: event.originalEvent.altKey })
+
   const click = (event: MapMouseEvent) => {
     const now = tool()
     if (now === 'select') return
-    const at = snapped(tools, { point: event.point, lngLat: event.lngLat, alt: event.originalEvent.altKey })
+    const at = placeAt(event)
     if (now === 'point' || now === 'text') {
       if (event.originalEvent.detail === 1) place(at)
       return
@@ -179,9 +175,7 @@ export function drawTool(tools: MapTools): () => void {
     // The first click of a double-click has added its point already.
     if (event.originalEvent.detail > 1) return finish()
     if (draft?.closed) drop()
-    const [first] = draft?.points ?? []
-    const [x, y] = first ? xy(map)(first) : [Infinity, Infinity]
-    const closes = draft && draft.tool !== 'route' && draft.points.length > 2 && Math.hypot(x - event.point.x, y - event.point.y) <= CLOSE_REACH
+    const closes = draft && draft.tool !== 'route' && isAtStart(event)
     if (!closes) return addPoint(at)
     draft!.closed = true
     if (draft!.tool === 'measure') show()
@@ -195,7 +189,7 @@ export function drawTool(tools: MapTools): () => void {
     if (event.originalEvent.buttons) return
     map.getCanvasContainer().style.cursor = 'crosshair'
     if (!draft || draft.closed) return
-    cursor = snapped(tools, { point: event.point, lngLat: event.lngLat, alt: event.originalEvent.altKey })
+    cursor = placeAt(event)
     preview()
     show()
   }
@@ -230,8 +224,7 @@ export function drawTool(tools: MapTools): () => void {
   ]
   return () => {
     clearTimeout(rest)
+    stopFollowing()
     for (const stop of stops) stop()
   }
 }
-
-const distance = (miles: number) => (miles < 0.2 ? `${Math.round(miles * 5280).toLocaleString('en-US')} ft` : `${miles.toFixed(miles < 10 ? 2 : 1)} mi`)

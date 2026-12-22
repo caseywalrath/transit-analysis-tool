@@ -5,7 +5,8 @@ import type { Id, Project } from './types.ts'
 
 /** What the project list shows, kept apart so listing does not load every project. */
 export interface Card { id: Id; name: string; savedAt: number; fileIds: Id[] }
-interface Saved { revision: number; project: Project }
+/** `writer` is the page that saved it, to tell its own later copy from another tab's work. */
+interface Saved { revision: number; project: Project; writer?: string }
 interface StoredFile { id: Id; addedAt: number; data: Blob | ArrayBuffer }
 
 /** Another tab saved this project since it was opened here. */
@@ -17,9 +18,9 @@ const DAY_MS = 86_400_000
 
 export interface Library {
   cards: () => Promise<Card[]>
-  load: (id: Id) => Promise<{ project: Project; revision: number } | null>
+  load: (id: Id) => Promise<{ project: Project; revision: number; writer?: string } | null>
   /** Saves over `revision`, the one last loaded or saved here (0 if never), and returns the new one. */
-  save: (project: Project, revision: number) => Promise<number>
+  save: (project: Project, revision: number, writer?: string) => Promise<number>
   remove: (id: Id) => Promise<void>
   addFile: (id: Id, data: Blob | ArrayBuffer) => Promise<void>
   readFile: (id: Id) => Promise<Blob | ArrayBuffer | null>
@@ -36,16 +37,16 @@ export function openLibrary(): Library {
     cards,
     async load(id) {
       const saved = await projects.get<Saved>('projects', id)
-      return saved ? { project: readProject(saved.project), revision: saved.revision } : null
+      return saved ? { ...saved, project: readProject(saved.project) } : null
     },
-    async save(project, revision) {
+    async save(project, revision, writer) {
       let conflict = false
       await projects.change<Saved>('projects', project.id, (current): Write[] => {
         conflict = (current?.revision ?? 0) !== revision
         if (conflict) return []
         const card: Card = { id: project.id, name: project.name, savedAt: Date.now(), fileIds: Object.keys(project.files) }
         return [
-          { store: 'projects', key: project.id, value: { revision: revision + 1, project } satisfies Saved },
+          { store: 'projects', key: project.id, value: { revision: revision + 1, project, ...(writer && { writer }) } satisfies Saved },
           { store: 'cards', key: project.id, value: card },
         ]
       })

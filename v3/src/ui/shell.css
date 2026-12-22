@@ -28,7 +28,7 @@
 .details .row{margin-inline:calc(-1 * var(--sp-8));width:calc(100% + 2 * var(--sp-8))}
 .project{display:flex;align-items:center;gap:var(--sp-4)}
 .project .row{flex:1;min-width:0}
-.project .row[aria-disabled]{color:var(--muted);cursor:default}
+.project-note{margin-left:auto;color:var(--warn);font-size:var(--fs-12)}
 
 .search{flex:none;position:relative;padding:var(--sp-8) var(--sp-12)}
 .search svg{position:absolute;left:calc(var(--sp-12) + var(--sp-8));top:50%;translate:0 -50%;color:var(--muted);pointer-events:none}
@@ -70,6 +70,25 @@ button.row{cursor:pointer}
 .float .c-icon-button:focus-visible{outline-offset:-3px}
 .map-zoom .c-icon-button+.c-icon-button{border-top-color:var(--rule)}
 .map-controls{position:absolute;z-index:1;right:calc(var(--details) + var(--sp-12));bottom:calc(var(--table-height) + var(--sp-24));display:flex;flex-direction:column;gap:var(--sp-8)}
+.toolbars{position:absolute;z-index:3;top:var(--sp-12);left:calc((100% - var(--details)) / 2);translate:-50% 0;width:max-content;max-width:calc(100% - var(--details) - var(--sp-24));display:flex;flex-direction:column;align-items:center;gap:var(--sp-8);pointer-events:none}
+.toolbar,.drawing-bar,.streets-failed{pointer-events:auto;max-width:100%;border:1px solid var(--rule);border-radius:var(--r-float);background:var(--surface);box-shadow:var(--shadow)}
+.toolbar{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-4);padding:var(--sp-4)}
+.toolbar .c-tool-button{height:48px}
+.drawing-bar{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--sp-12);min-height:36px;padding:0 var(--sp-4) 0 var(--sp-12);white-space:nowrap}
+.drawing-bar .c-row{display:flex;min-height:0}
+.drawing-bar .c-button{min-height:28px}
+.drawing-bar .c-progress{position:absolute;left:var(--r-float);right:var(--r-float);bottom:0}
+.drawing-bar .c-progress-track{height:2px}
+.streets-failed .c-notice{padding-right:var(--sp-4)}
+.details .c-section-head .c-button{min-height:0;margin-block:calc(-1 * var(--sp-4));padding:var(--sp-4) var(--sp-8);color:var(--navy);font-size:var(--fs-12)}
+.icon-button{display:inline-flex;align-items:center;justify-content:center;min-width:var(--control);min-height:36px;padding:0 var(--sp-4);border:1px solid var(--control-edge);border-radius:var(--r-control);background:var(--surface);cursor:pointer}
+.icon-button:hover,.icon-choice:hover{background:var(--soft)}
+.icon-grid .c-menu-heading{padding-inline:0}
+.icon-line{display:grid;grid-template-columns:repeat(var(--columns),28px);gap:var(--sp-4)}
+.icon-choice{display:flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:1px solid transparent;border-radius:var(--r-control);background:none;cursor:pointer}
+.icon-choice[aria-checked="true"]{border-color:var(--navy);background:var(--soft)}
+.icon-picture{display:flex}
+.icon-picture canvas{max-width:24px;max-height:24px;width:auto;height:auto}
 .table-button{position:absolute;z-index:3;left:calc((100% - var(--details)) / 2);bottom:var(--table-height);translate:-50% 0;display:flex;align-items:center;gap:var(--sp-4);height:28px;padding:0 var(--sp-12);border:1px solid var(--rule);border-bottom:0;border-radius:var(--r-control) var(--r-control) 0 0;background:var(--surface);box-shadow:var(--shadow);font-weight:var(--fw-500);cursor:pointer}
 .table-button:hover{background:var(--soft)}
 .table-area{position:absolute;z-index:1;left:0;right:var(--details);bottom:0;height:var(--table-height);display:flex;flex-direction:column;border-top:1px solid var(--rule);background:var(--surface)}
@@ -83,4 +102,8 @@ button.row{cursor:pointer}
   .side{position:absolute;z-index:4;top:0;bottom:0;left:0;box-shadow:var(--shadow)}
   .side:not([hidden])+.stage .list-handle{left:calc(var(--left) - 8px);z-index:5}
   .details{box-shadow:var(--shadow)}
+  .toolbar .c-tool-button{width:40px}
+  /* The word stays as the button's name. */
+  .toolbar .c-tool-button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .toolbar .c-tool-button{position:relative}
 }

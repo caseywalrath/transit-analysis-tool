@@ -6,8 +6,9 @@ import type { Id } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { readValue, writeValue } from '../../storage.ts'
 import { select, toggleSelected, view } from '../../view.ts'
-import { startRename, toggleHidden } from '../actions.ts'
+import { startRename, toggleHidden, leaveDrawing } from '../actions.ts'
 import { useProject, useView } from '../hooks.ts'
+import { visibility } from '../visibility.ts'
 import { ListRow } from './ListRow.tsx'
 import { dropAt, idsOf, movingWith, stepMove, visibleRows, type Drop, type VisibleRow } from './moves.ts'
 
@@ -49,6 +50,7 @@ export function Tree() {
     element(id)?.focus()
   }
   const choose = (ids: readonly Id[]) => {
+    leaveDrawing()
     select(ids)
     own.current = view.get().selected
   }
@@ -98,6 +100,7 @@ export function Tree() {
     if (event.shiftKey) return extendTo(row)
     anchor.current = row.id
     if (event.ctrlKey || event.metaKey) {
+      leaveDrawing()
       toggleSelected(idsOf(row))
       own.current = view.get().selected
     } else choose(idsOf(row))
@@ -150,6 +153,7 @@ export function Tree() {
       else if (parent) focus(parent.id)
     } else if (key === ' ') {
       anchor.current = row.id
+      leaveDrawing()
       toggleSelected(idsOf(row))
       own.current = view.get().selected
     } else if (key === 'Enter') {
@@ -252,6 +256,7 @@ export function Tree() {
         item={row.item}
         selected={members ? members.every(({ id }) => chosen.has(id)) : chosen.has(row.id)}
         hovered={hover === row.id}
+        hidden={visibility(project, [row.id]).hidden}
         muted={!!row.item.hidden || !!parent?.item.hidden}
         focusable={tabStop === row.id}
         editing={renaming === row.id}

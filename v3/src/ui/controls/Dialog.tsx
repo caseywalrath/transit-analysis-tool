@@ -6,7 +6,7 @@ import { IconButton } from './IconButton.tsx'
 interface DialogProps {
   title: string
   onClose: () => void
-  children: ReactNode
+  children?: ReactNode
   actions?: ReactNode
 }
 

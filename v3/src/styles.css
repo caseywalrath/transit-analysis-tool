@@ -3,6 +3,7 @@
 @import "../node_modules/maplibre-gl/dist/maplibre-gl.css";
 @import "./ui/controls/controls.css";
 @import "./ui/table/table.css";
+@import "./ui/schedule/schedule.css";
 @import "./ui/shell.css";
 @import "./map/map.css";
 

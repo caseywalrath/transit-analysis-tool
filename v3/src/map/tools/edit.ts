@@ -1,10 +1,9 @@
 // The Select tool: choosing, hovering, moving what is selected, reshaping one drawing, and selecting with a box.
 import type { Map as LibreMap, Point } from 'maplibre-gl'
 import { lineHits, normRect, pointInRect, polygonHits, type XY } from '../../engines/boxHits.ts'
-import { handlesOf, insertHandle, isShape, moveHandle, type Handle, type Shape } from '../../project/shape.ts'
+import { editable, handlesOf, insertHandle, moveHandle, type Handle, type Shape } from '../../project/shape.ts'
 import type { ProjectStore } from '../../project/store.ts'
-import type { Feature, Id, LngLat, Project } from '../../project/types.ts'
-import { askStreets } from '../../streets.ts'
+import type { Feature, Id, LngLat } from '../../project/types.ts'
 import { select, toggleSelected, view } from '../../view.ts'
 import { nextOf, pick } from '../pick.ts'
 import { onPress, type Drag, type Press } from '../press.ts'
@@ -38,15 +37,6 @@ export function snapped({ map, store, scene }: MapTools, { point, lngLat, alt }:
   const near = pick(map, point, SNAP).flatMap((id) => transitRoutes[id]?.directions.flatMap(({ patterns }) => patterns.map(({ path }) => path.featureId)) ?? [id])
   const found = [...new Set(near)].filter((id) => !except.includes(id) && (features[id]?.type === 'point' || scene().of.has(id) || features[id]?.type !== 'text')).flatMap((id) => features[id] ?? [])
   return snap([point.x, point.y], found, xy(map), SNAP)?.at ?? free
-}
-
-/** The one drawing whose points can be moved: the selected one, or that of the selected transit route when it has just one. */
-export function editable(project: Project, selected: readonly Id[]): Shape | null {
-  const [id] = selected
-  if (selected.length !== 1 || !id) return null
-  const paths = project.transitRoutes[id]?.directions.flatMap(({ patterns }) => patterns.map(({ path }) => path.featureId))
-  const feature = project.features[paths ? (new Set(paths).size === 1 ? paths[0]! : '') : id]
-  return isShape(feature) ? feature : null
 }
 
 export function editTool(tools: MapTools): () => void {
@@ -105,7 +95,7 @@ export function editTool(tools: MapTools): () => void {
 
   // ---- Dragging ----
 
-  const gesture = (label: string, move: (now: Press) => void, end = () => {}): Drag => {
+  const gesture = (label: string, move: (now: Press) => void): Drag => {
     let begun = false
     return {
       move(now) {
@@ -119,7 +109,6 @@ export function editTool(tools: MapTools): () => void {
       end() {
         store.endGesture()
         busy = false
-        end()
       },
       cancel() {
         store.cancelGesture()
@@ -128,16 +117,14 @@ export function editTool(tools: MapTools): () => void {
     }
   }
   const dragHandle = (start: Shape, handle: Handle, prepare: (at: LngLat) => { feature: Shape; handle: Handle } = () => ({ feature: start, handle })): Drag => {
-    let stale: number[] = []
     let from: { feature: Shape; handle: Handle } | null = null
     return gesture('Move point', (now) => {
       const at = snapped(tools, now, [start.id, ...view.get().selected])
       from ??= prepare(at)
-      const moved = moveHandle(from.feature, from.handle, at)
-      stale = moved.stale
-      store.edit('Move point', (draft) => { draft.features[start.id] = moved.feature })
-      view.set({ handle: from.handle })
-    }, () => askStreets(start.id, stale))
+      const { feature, handle: held } = from
+      store.edit('Move point', (draft) => { draft.features[start.id] = moveHandle(feature, held, at) })
+      view.set({ handle: held })
+    })
   }
   const dragPoints = (ids: readonly Id[], grabbed: Id, press: Press): Drag => {
     const { features } = store.get()

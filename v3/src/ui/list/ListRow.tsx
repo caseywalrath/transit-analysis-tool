@@ -45,6 +45,8 @@ interface ListRowProps {
   selected: boolean
   hovered: boolean
   muted: boolean
+  /** What the eye shows and undoes. */
+  hidden: boolean
   focusable: boolean
   editing: boolean
   /** Drawn as the target of a drag. */
@@ -57,8 +59,7 @@ interface ListRowProps {
 }
 
 /** One line of the list. */
-export const ListRow = memo(function ListRow({ id, kind, item, selected, hovered, muted, focusable, editing, target, member, folded, children, onDone }: ListRowProps) {
-  const hidden = !!item.hidden
+export const ListRow = memo(function ListRow({ id, kind, item, selected, hovered, muted, hidden, focusable, editing, target, member, folded, children, onDone }: ListRowProps) {
   const EyeIcon = hidden ? EyeOff : Eye
   const classes = ['row', 'item', member && 'row-member', selected && 'row-selected', hovered && 'row-hover', muted && 'row-muted', target && 'row-target']
   const group = useId()

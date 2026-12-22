@@ -1,7 +1,7 @@
 // Holds the open project and its undo history. edit() is the only way to change a project, so undo
 // cannot miss a change. Each step keeps the whole previous object; unchanged parts are shared, not copied.
 import { freeze, produce } from 'immer'
-import type { Project } from './types.ts'
+import type { Id, Project } from './types.ts'
 
 type Change = (draft: Project) => void
 interface Step { label: string; project: Project }
@@ -16,6 +16,8 @@ export interface ProjectStore {
   /** Starts a drag, slider move or spell of typing: every edit until endGesture() is one undo step. */
   beginGesture: (label: string) => void
   endGesture: () => void
+  /** Whether a drag, slider move or spell of typing is under way. */
+  inGesture: () => boolean
   /** Puts the project back as it was when the gesture began. */
   cancelGesture: () => void
   undo: () => void
@@ -23,6 +25,8 @@ export interface ProjectStore {
   /** What undo or redo would do next, or null. */
   undoLabel: () => string | null
   redoLabel: () => string | null
+  /** Makes this a separate project, in its undo history too, so undo cannot lead back to the other one. */
+  setId: (id: Id) => void
   /** Opens another project, with an empty history. */
   open: (project: Project) => void
   subscribe: (listener: () => void) => () => void
@@ -81,6 +85,7 @@ export function createProjectStore(initial: Project): ProjectStore {
       closeGesture()
       notify()
     },
+    inGesture: () => gesture !== null,
     cancelGesture() {
       if (!gesture) return
       current = gesture.project
@@ -99,6 +104,15 @@ export function createProjectStore(initial: Project): ProjectStore {
     },
     undoLabel: () => (gesture && gesture.project !== current ? gesture.label : past.at(-1)?.label ?? null),
     redoLabel: () => (gesture && gesture.project !== current ? null : future.at(-1)?.label ?? null),
+    setId(id) {
+      const renamed = (step: Step): Step => ({ ...step, project: freeze({ ...step.project, id }) })
+      const before = current
+      current = freeze({ ...current, id })
+      past = past.map(renamed)
+      future = future.map(renamed)
+      if (gesture) gesture = gesture.project === before ? { ...gesture, project: current } : renamed(gesture)
+      notify()
+    },
     open(project) {
       current = freeze(project, true)
       past = []

@@ -2,7 +2,7 @@ import { Ellipsis, Trash2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Card } from '../../project/library.ts'
 import type { Id } from '../../project/types.ts'
-import { library, openNew, openSaved } from '../../session.ts'
+import { deleteSaved, library, openNew, openSaved, type Opened } from '../../session.ts'
 import { view } from '../../view.ts'
 import { Button } from '../controls/Button.tsx'
 import { Dialog } from '../controls/Dialog.tsx'
@@ -11,34 +11,51 @@ import { MenuButton } from '../controls/Menu.tsx'
 import { Section } from '../controls/Section.tsx'
 import { TextField } from '../controls/TextField.tsx'
 import { useProject } from '../hooks.ts'
+import { warnings } from '../warnings.ts'
 import { useField } from './useField.ts'
 
 /** Another project shares no ids with this one. */
 const forget = () => view.set({ selected: [], renaming: null, hover: null, menu: null })
 
+/** Why a project in the list did not open. */
+const reasons: Partial<Record<Opened, string>> = { elsewhere: warnings.inOtherTab, newer: warnings.newer, damaged: warnings.damaged, notProject: warnings.damaged }
+
 /** The open project, and the others saved in this browser. */
 export function ProjectPanel() {
   const id = useProject((project) => project.id)
+  const openName = useProject((project) => project.name)
   const name = useField('Rename', [id], (project) => project.name, (draft, _, value, was) => {
     draft.name = value.trim() || was
   })
   const [cards, setCards] = useState<Card[]>([])
   const [doomed, setDoomed] = useState<Card | null>(null)
-  const [busy, setBusy] = useState<ReadonlySet<Id>>(new Set())
+  /** Opens what was asked for after all, giving up changes that cannot be saved. */
+  const [discard, setDiscard] = useState<(() => void) | null>(null)
+  const [notes, setNotes] = useState<Readonly<Record<Id, string>>>({})
   const reload = () => library.cards().then(setCards, () => setCards([]))
   useEffect(() => {
     void reload()
   }, [id])
 
-  const open = async (other: Id) => {
-    if (await openSaved(other)) return forget()
-    setBusy(new Set([...busy, other]))
+  const open = async (other: Id, options = {}) => {
+    setDiscard(null)
+    setNotes({})
+    const opened = await openSaved(other, options).catch((): Opened => 'damaged')
+    if (opened === 'opened') return forget()
+    if (opened === 'notSaved') return setDiscard(() => () => void open(other, { discard: true }))
+    setNotes({ [other]: reasons[opened] ?? '' })
     await reload()
+  }
+  const create = async (options = {}) => {
+    setDiscard(null)
+    if (await openNew(undefined, options) === 'opened') forget()
+    else setDiscard(() => () => void create({ discard: true }))
   }
   // The one deletion that cannot be undone, so the only one that asks.
   const remove = async (other: Id) => {
     setDoomed(null)
-    await library.remove(other)
+    const isDeleted = await deleteSaved(other).catch(() => false)
+    setNotes(isDeleted ? {} : { [other]: warnings.inOtherTab })
     await reload()
   }
   const others = cards.filter((card) => card.id !== id)
@@ -58,14 +75,9 @@ export function ProjectPanel() {
             <ul>
               {others.map((card) => (
                 <li key={card.id} className="project">
-                  <button
-                    type="button"
-                    className="row"
-                    aria-disabled={busy.has(card.id) || undefined}
-                    title={busy.has(card.id) ? 'Open in another tab' : undefined}
-                    onClick={() => void open(card.id)}
-                  >
+                  <button type="button" className="row" onClick={() => void open(card.id)}>
                     <span className="row-name">{card.name}</span>
+                    {notes[card.id] && <span className="project-note">{notes[card.id]}</span>}
                   </button>
                   <MenuButton iconOnly icon={Ellipsis} label={`More for ${card.name}`} items={[{ label: 'Delete', icon: Trash2, danger: true, onSelect: () => setDoomed(card) }]} />
                 </li>
@@ -74,23 +86,26 @@ export function ProjectPanel() {
           </Section>
         )}
         <div className="c-section">
-          <Button onClick={() => void openNew().then(forget)}>New project</Button>
+          <Button onClick={() => void create()}>New project</Button>
         </div>
       </div>
-      {doomed && (
-        <Dialog
-          title={`Delete ${doomed.name}?`}
-          onClose={() => setDoomed(null)}
-          actions={
-            <>
-              <Button onClick={() => setDoomed(null)}>Cancel</Button>
-              <Button kind="danger" onClick={() => void remove(doomed.id)}>Delete</Button>
-            </>
-          }
-        >
-          {null}
-        </Dialog>
-      )}
+      {doomed && <Confirm title={`Delete ${doomed.name}?`} action="Delete" onConfirm={() => void remove(doomed.id)} onClose={() => setDoomed(null)} />}
+      {discard && <Confirm title={`${openName} is not saved`} action="Discard" onConfirm={discard} onClose={() => setDiscard(null)} />}
     </>
+  )
+}
+
+function Confirm({ title, action, onConfirm, onClose }: { title: string; action: string; onConfirm: () => void; onClose: () => void }) {
+  return (
+    <Dialog
+      title={title}
+      onClose={onClose}
+      actions={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button kind="danger" onClick={onConfirm}>{action}</Button>
+        </>
+      }
+    />
   )
 }

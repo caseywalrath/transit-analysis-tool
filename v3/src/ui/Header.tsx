@@ -2,12 +2,15 @@ import { Moon, Redo2, Sun, Undo2 } from 'lucide-react'
 import { store } from '../session.ts'
 import { setTheme } from '../theme.ts'
 import { view } from '../view.ts'
+import { leaveDrawing } from './actions.ts'
 import { IconButton } from './controls/IconButton.tsx'
 import { useProject, useRedoLabel, useSaveStatus, useTheme, useUndoLabel, useView } from './hooks.ts'
 import { warnings } from './warnings.ts'
 
 const toggleProject = () => {
   const { projectOpen, selected } = view.get()
+  // The project shows only with Select, and leaving a tool may select what it drew, so that goes first.
+  leaveDrawing()
   view.set({ projectOpen: selected.length > 0 || !projectOpen, selected: [], menu: null })
 }
 

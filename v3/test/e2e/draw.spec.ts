@@ -1,0 +1,497 @@
+import type { Page } from '@playwright/test'
+import type { Map as LibreMap } from 'maplibre-gl'
+import type * as Session from '../../src/session.ts'
+import type { Feature, LngLat, Project } from '../../src/project/types.ts'
+import { sampleProject } from '../fixtures/sample.ts'
+import { checkAccess, expect, openApp, stub, test, useTheme } from './helpers.ts'
+
+declare global {
+  interface Window { session: typeof Session; map: LibreMap }
+}
+
+const SHOTS = '/tmp/claude-0/s/058436752119/scratchpad/shots'
+/** An empty part of the map, and places around it. */
+const C: LngLat = [-104.9, 39.68]
+const p = (east: number, north: number): LngLat => [C[0] + east / 1000, C[1] + north / 1000]
+
+/** OSRM's answer: from one end to the other by way of a corner. */
+const routing = (page: Page) =>
+  page.context().route(/router\.project-osrm\.org|routing\.openstreetmap\.de/, (route) => {
+    const [from, to] = decodeURIComponent(new URL(route.request().url()).pathname.split('/').at(-1)!).split(';').map((pair) => pair.split(',').map(Number))
+    return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: { code: 'Ok', routes: [{ geometry: { coordinates: [from, [from![0], to![1]], to] } }] } })
+  })
+
+const drawn = (page: Page) => page.waitForFunction(() => window.map?.getLayer('handle') && window.map.loaded() && !window.map.isMoving())
+const openSample = async (page: Page, center: LngLat | null = C) => {
+  await routing(page)
+  await openApp(page)
+  await page.evaluate((project) => window.session.openNew(project), sampleProject())
+  await expect(page.getByRole('treeitem', { name: '15 Colfax' })).toBeVisible()
+  await drawn(page)
+  if (center) await page.evaluate((at) => window.map.jumpTo({ center: at, zoom: 14 }), center)
+  await drawn(page)
+}
+const at = (page: Page, place: LngLat) =>
+  page.evaluate(([lng, lat]) => {
+    const { left, top } = window.map.getContainer().getBoundingClientRect()
+    const { x, y } = window.map.project([lng, lat])
+    return { x: left + x, y: top + y }
+  }, place)
+const click = async (page: Page, place: LngLat, options: Parameters<Page['mouse']['click']>[2] & { modifier?: string } = {}) => {
+  await drawn(page)
+  const { x, y } = await at(page, place)
+  if (options.modifier) await page.keyboard.down(options.modifier)
+  await page.mouse.click(x, y, options)
+  if (options.modifier) await page.keyboard.up(options.modifier)
+}
+const clicks = async (page: Page, ...places: LngLat[]) => {
+  for (const place of places) await click(page, place)
+}
+const press = async (page: Page, from: LngLat, to: LngLat) => {
+  await drawn(page)
+  const [a, b] = [await at(page, from), await at(page, to)]
+  await page.mouse.move(a.x, a.y)
+  await page.mouse.down()
+  await page.mouse.move(b.x, b.y, { steps: 4 })
+}
+const drag = async (page: Page, from: LngLat, to: LngLat) => {
+  await press(page, from, to)
+  await page.mouse.up()
+}
+
+const project = (page: Page): Promise<Project> => page.evaluate(() => window.session.store.get())
+/** The features the sample does not have, oldest first. */
+const made = async (page: Page) => {
+  const known = sampleProject().features
+  return Object.values((await project(page)).features).filter(({ id }) => !(id in known))
+}
+const count = async (page: Page) => (await made(page)).length
+const lengthOf = (feature: Feature | undefined) => (feature && 'path' in feature ? feature.path.length : 0)
+const add = (page: Page, ...features: Feature[]) =>
+  page.evaluate((list) => window.session.store.edit('Add', (draft) => {
+    for (const feature of list) {
+      draft.features[feature.id] = feature
+      draft.order.unshift(feature.id)
+    }
+  }), features)
+const line = (id: string, name: string, ...path: LngLat[]): Feature => ({ type: 'line', id, name, path })
+const point = (id: string, name: string, place: LngLat): Feature => ({ type: 'point', id, name, at: place, role: null })
+
+const tool = (page: Page, name: string) => page.getByRole('toolbar', { name: 'Tools' }).getByRole('button', { name, exact: true })
+const bar = (page: Page) => page.getByRole('group', { name: 'Drawing' })
+const details = (page: Page) => page.getByRole('complementary', { name: 'Details' })
+const item = (page: Page, name: string) => page.getByRole('treeitem', { name, exact: true })
+const menuItem = (page: Page, name: string) => page.getByRole('menuitem', { name })
+const undo = (page: Page) => page.keyboard.press('Control+z')
+
+test('tools are chosen by button and key; points and text are placed', async ({ page }) => {
+  await openSample(page)
+  await tool(page, 'Select').focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(tool(page, 'Point')).toBeFocused()
+  await expect(page.locator('[role="toolbar"] [tabindex="0"]')).toHaveCount(1)
+  await page.getByRole('textbox', { name: 'Search' }).pressSequentially('slrp')
+  await expect(tool(page, 'Select')).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('textbox', { name: 'Search' }).press('Escape')
+  await page.getByRole('textbox', { name: 'Search' }).blur()
+
+  await page.keyboard.press('s')
+  await expect(tool(page, 'Point')).toHaveAttribute('aria-pressed', 'true')
+  await clicks(page, p(-6, 2), p(-4, 2))
+  await expect.poll(() => count(page)).toBe(2)
+  await expect(details(page)).toBeVisible()
+  await undo(page)
+  await expect.poll(() => count(page)).toBe(1)
+  await tool(page, 'Point').click()
+  await expect(tool(page, 'Select')).toHaveAttribute('aria-pressed', 'true')
+
+  await page.keyboard.press('t')
+  await click(page, p(-6, -2))
+  const field = details(page).getByRole('textbox', { name: 'Text' })
+  await expect(field).toBeFocused()
+  await expect(tool(page, 'Select')).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.type('Depot')
+  await expect.poll(async () => (await made(page)).at(-1)).toMatchObject({ type: 'text', text: 'Depot' })
+  await field.blur()
+  await undo(page)
+  await expect.poll(async () => (await made(page)).at(-1)).toMatchObject({ text: 'Text' })
+  await undo(page)
+  await expect.poll(() => count(page)).toBe(1)
+
+  // The list stays usable while a tool is active.
+  await page.keyboard.press('l')
+  await item(page, 'Downtown').click()
+  await expect(tool(page, 'Select')).toHaveAttribute('aria-pressed', 'true')
+  await expect(details(page).getByText(/sq mi/)).toBeVisible()
+  await page.keyboard.press('a')
+  await page.keyboard.press('Escape')
+  await expect(details(page)).toHaveCount(0)
+})
+
+test('a line finishes by double-click, Enter or button, and can be cancelled', async ({ page }) => {
+  await openSample(page)
+  await page.keyboard.press('l')
+  await clicks(page, p(-8, 3), p(-5, 3))
+  await expect(bar(page)).toContainText('843 ft')
+  const last = await at(page, p(-2, 1))
+  await page.mouse.dblclick(last.x, last.y)
+  await expect.poll(async () => lengthOf((await made(page))[0])).toBe(3)
+  await expect(tool(page, 'Select')).toHaveAttribute('aria-pressed', 'true')
+  await expect(details(page).getByText('Length')).toBeVisible()
+
+  // Enter right after choosing the tool with the mouse, so the tool button still may have focus.
+  await tool(page, 'Line').click()
+  await clicks(page, p(-8, 1), p(-5, 1))
+  await page.keyboard.press('Enter')
+  await expect.poll(() => count(page)).toBe(2)
+
+  await page.keyboard.press('l')
+  await click(page, p(-8, -1))
+  await expect(bar(page).getByRole('button', { name: 'Finish' })).toBeDisabled()
+  await clicks(page, p(-5, -1), p(-3, -1))
+  await page.keyboard.press('Backspace')
+  await clicks(page, p(-2, -2))
+  await undo(page)
+  await bar(page).getByRole('button', { name: 'Undo point' }).click()
+  await clicks(page, p(-2, -3))
+  await bar(page).getByRole('button', { name: 'Finish' }).click()
+  // Three points, less one by Backspace, plus one, less one by Ctrl+Z and one by the button, plus one.
+  await expect.poll(async () => lengthOf((await made(page))[2])).toBe(2)
+
+  await page.keyboard.press('l')
+  await clicks(page, p(-8, -4), p(-5, -4))
+  await page.keyboard.press('Escape')
+  await expect(bar(page)).toHaveCount(0)
+  await expect(tool(page, 'Line')).toHaveAttribute('aria-pressed', 'true')
+  expect(await count(page)).toBe(3)
+  // Choosing another tool keeps what was drawn.
+  await clicks(page, p(-8, -4), p(-5, -4))
+  await page.keyboard.press('s')
+  await expect.poll(() => count(page)).toBe(4)
+  await expect(tool(page, 'Point')).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Escape')
+  await expect(tool(page, 'Select')).toHaveAttribute('aria-pressed', 'true')
+  await undo(page)
+  await expect.poll(() => count(page)).toBe(3)
+})
+
+test('a polygon closes on its first point, and measuring saves nothing', async ({ page }) => {
+  await openSample(page)
+  await page.keyboard.press('p')
+  await clicks(page, p(-8, 3), p(-3, 3), p(-3, -1))
+  await expect(bar(page)).toContainText(/sq mi|acres/)
+  await click(page, p(-8, 3))
+  await expect.poll(async () => (await made(page))[0]?.type).toBe('polygon')
+  await expect(details(page).getByText('Area', { exact: true })).toBeVisible()
+
+  await page.keyboard.press('m')
+  await clicks(page, p(-8, -3), p(-3, -3))
+  await expect(bar(page)).toContainText('mi')
+  await expect(bar(page).getByRole('button', { name: 'Finish' })).toHaveCount(0)
+  await page.keyboard.press('Enter')
+  await expect(bar(page)).toBeVisible()
+  await bar(page).getByRole('button', { name: 'Close measure' }).click()
+  await expect(bar(page)).toHaveCount(0)
+  expect(await count(page)).toBe(1)
+})
+
+test('new points snap to a stop, but not with Alt', async ({ page }) => {
+  const york: LngLat = [-104.9598, 39.7402]
+  await openSample(page, york)
+  await page.keyboard.press('s')
+  const { x, y } = await at(page, york)
+  await page.mouse.click(x + 6, y + 4)
+  await expect.poll(async () => (await made(page))[0]).toMatchObject({ at: york })
+  await page.waitForTimeout(600)
+  await page.keyboard.down('Alt')
+  await page.mouse.click(x - 7, y + 5)
+  await page.keyboard.up('Alt')
+  await expect.poll(() => count(page)).toBe(2)
+  expect((await made(page))[1]).not.toMatchObject({ at: york })
+})
+
+test('a route follows streets, and a failed answer can be retried', async ({ page }) => {
+  await openSample(page)
+  await page.keyboard.press('r')
+  await clicks(page, p(-8, 3), p(-4, 1))
+  const follow = bar(page).getByRole('switch', { name: 'Follow streets' })
+  await expect(follow).toBeChecked()
+  await follow.click()
+  await click(page, p(-2, -1))
+  await bar(page).getByRole('button', { name: 'Finish' }).click()
+  await expect.poll(async () => (await made(page))[0]).toMatchObject({ type: 'route', waypoints: [0, 2, 3], straight: [1] })
+
+  await stub(page, 'router.project-osrm.org', { body: 'no' })
+  await stub(page, 'routing.openstreetmap.de', { body: 'no' })
+  await page.keyboard.press('r')
+  await clicks(page, p(-8, -2), p(-4, -4))
+  await expect(page.getByRole('alert')).toContainText('Street routing failed')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => count(page)).toBe(2)
+  await expect(page.getByRole('alert')).toContainText('Street routing failed')
+  expect(lengthOf((await made(page))[1])).toBe(2)
+  await routing(page)
+  await page.getByRole('alert').getByRole('button', { name: 'Retry' }).click()
+  await expect.poll(async () => lengthOf((await made(page))[1])).toBe(3)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  // The answer joined the step that drew it.
+  await undo(page)
+  await expect.poll(() => count(page)).toBe(1)
+
+  await stub(page, 'router.project-osrm.org', { body: 'no' })
+  await stub(page, 'routing.openstreetmap.de', { body: 'no' })
+  await page.keyboard.press('r')
+  await clicks(page, p(-7, -3), p(-3, -5))
+  await page.getByRole('alert').getByRole('button', { name: 'Dismiss' }).click()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  // Retry works before the route is finished too.
+  await clicks(page, p(-1, -3))
+  await expect(page.getByRole('alert')).toBeVisible()
+  await routing(page)
+  await page.getByRole('alert').getByRole('button', { name: 'Retry' }).click()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await page.keyboard.press('Enter')
+  await expect.poll(async () => (await made(page))[1]).toMatchObject({ waypoints: [0, 2, 4] })
+  expect((await made(page))[1]).not.toHaveProperty('pending')
+})
+
+test('points of a drawing are moved, pulled out and deleted', async ({ page }) => {
+  await openSample(page)
+  await add(page, line('a', 'Trail', p(-8, 2), p(-5, 2), p(-2, 2)))
+  const path = async () => ((await project(page)).features.a as { path: LngLat[] }).path
+  await click(page, p(-6.5, 2))
+  await expect(details(page).getByRole('textbox', { name: 'Name' })).toHaveValue('Trail')
+
+  await drag(page, p(-5, 2), p(-5, 4))
+  await expect.poll(async () => (await path())[1]![1]).toBeCloseTo(p(0, 4)[1], 3)
+  await undo(page)
+  await expect.poll(async () => (await path())[1]).toEqual(p(-5, 2))
+
+  await drag(page, p(-3.5, 2), p(-3.5, 0))
+  await expect.poll(async () => (await path()).length).toBe(4)
+  await page.keyboard.press('Delete')
+  await expect.poll(async () => (await path()).length).toBe(3)
+  await undo(page)
+  await expect.poll(async () => (await path()).length).toBe(4)
+
+  await page.waitForTimeout(400)
+  await click(page, p(-3.5, 0), { button: 'right' })
+  await expect(menuItem(page, 'Delete point')).toBeVisible()
+  await expect(menuItem(page, 'Split here')).toBeVisible()
+  await menuItem(page, 'Delete point').click()
+  await expect.poll(async () => (await path()).length).toBe(3)
+
+  // Escape clears the chosen point first, and then the selection.
+  await click(page, p(-5, 2))
+  await page.keyboard.press('Escape')
+  await expect(details(page)).toBeVisible()
+  await press(page, p(-5, 2), p(-5, 5))
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await expect.poll(path).toEqual([p(-8, 2), p(-5, 2), p(-2, 2)])
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await expect(details(page)).toHaveCount(0)
+})
+
+test('only what is selected moves; a box selects', async ({ page }) => {
+  await openSample(page)
+  await add(page, point('a', 'One', p(-7, 1)), point('b', 'Two', p(-5, 1)))
+  const places = async () => {
+    const { features } = await project(page)
+    return ['a', 'b'].map((id) => (features[id] as { at: LngLat }).at)
+  }
+  const center = () => page.evaluate(() => window.map.getCenter().lat)
+  const before = await center()
+  await drag(page, p(-7, 1), p(-7, -1))
+  await expect.poll(center).not.toBe(before)
+  expect((await places())[0]).toEqual(p(-7, 1))
+
+  await click(page, p(-7, 1))
+  await click(page, p(-5, 1), { modifier: 'Shift' })
+  await expect(details(page).getByRole('heading', { name: '2 selected' })).toBeVisible()
+  await drag(page, p(-7, 1), p(-7, 3))
+  await expect.poll(async () => (await places())[1]![1]).toBeCloseTo(p(0, 3)[1], 3)
+  await undo(page)
+  await expect.poll(places).toEqual([p(-7, 1), p(-5, 1)])
+
+  await page.keyboard.press('Escape')
+  await page.keyboard.down('Shift')
+  await drag(page, p(-8, 2), p(-4, 0))
+  await page.keyboard.up('Shift')
+  await expect(details(page).getByRole('heading', { name: '2 selected' })).toBeVisible()
+})
+
+test('merge, split and duplicate', async ({ page }) => {
+  await openSample(page)
+  await add(page, line('b', 'East', p(-4, 2), p(-1, 2)), line('a', 'Colfax', p(-8, 2), p(-5, 2)))
+  await item(page, 'Colfax').click()
+  await item(page, 'East').click({ modifiers: ['Control'] })
+  await item(page, 'East').click({ button: 'right' })
+  await menuItem(page, 'Merge').click()
+  await expect.poll(async () => (await made(page)).map(({ name }) => name)).toEqual(['Colfax'])
+  await undo(page)
+  await expect.poll(() => count(page)).toBe(2)
+  await expect(details(page).getByRole('textbox', { name: 'Name' })).toHaveValue('Colfax')
+
+  await details(page).getByRole('button', { name: 'More' }).click()
+  await expect(menuItem(page, 'Duplicate')).toBeVisible()
+  await expect(menuItem(page, 'Split here')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await click(page, p(-6.5, 2), { button: 'right' })
+  await menuItem(page, 'Split here').click()
+  await expect(details(page).getByRole('heading', { name: '2 selected' })).toBeVisible()
+  const { order, features } = await project(page)
+  const second = order[order.indexOf('a') + 1]!
+  expect(features[second]!.name).toBe('Colfax 2')
+  await undo(page)
+  await expect.poll(() => count(page)).toBe(2)
+
+  await item(page, 'Colfax').click()
+  await page.keyboard.press('Control+d')
+  await expect(item(page, 'Colfax copy')).toHaveAttribute('aria-selected', 'true')
+  await undo(page)
+  await expect.poll(() => count(page)).toBe(2)
+})
+
+test('the look of several things is set at once', async ({ page }) => {
+  await openSample(page)
+  await add(page, point('a', 'One', p(-7, 1)), point('b', 'Two', p(-5, 1)), line('c', 'Trail', p(-7, -1), p(-5, -1)))
+  const looks = async (...ids: string[]) => {
+    const { features } = await project(page)
+    return ids.map((id) => features[id]!.look)
+  }
+  await item(page, 'One').click()
+  await item(page, 'Two').click({ modifiers: ['Control'] })
+  await details(page).getByRole('radio', { name: 'Green' }).click()
+  await details(page).getByLabel('Custom color').fill('#123456')
+  await details(page).getByLabel('Custom color').blur()
+  await expect.poll(() => looks('a', 'b')).toEqual([{ color: '#123456' }, { color: '#123456' }])
+  await details(page).getByRole('button', { name: /^Icon/ }).click()
+  await page.getByRole('radio', { name: 'Rail', exact: true }).click()
+  await details(page).getByRole('button', { name: 'Icon: Rail' }).click()
+  await expect(page.getByRole('dialog', { name: 'Icon' }).locator('[aria-checked="true"]')).toHaveCount(1)
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('radio', { name: 'Metro / subway' })).toBeFocused()
+  await page.keyboard.press('Escape')
+
+  const size = details(page).getByRole('slider', { name: 'Size' })
+  const box = (await size.boundingBox())!
+  await page.mouse.move(box.x + 10, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(async () => (await looks('a'))[0]).toMatchObject({ icon: 'rail', size: 40 })
+  await page.getByRole('button', { name: 'Undo size' }).click()
+  await expect.poll(async () => (await looks('a'))[0]).toEqual({ color: '#123456', icon: 'rail' })
+  await details(page).getByRole('button', { name: 'Reset' }).click()
+  await expect.poll(() => looks('a', 'b')).toEqual([undefined, undefined])
+  await expect(details(page).getByRole('button', { name: 'Reset' })).toHaveCount(0)
+
+  await item(page, 'Trail').click()
+  await details(page).getByRole('radio', { name: 'Dotted' }).click()
+  await details(page).getByRole('slider', { name: 'Width' }).fill('6.5')
+  await details(page).getByRole('slider', { name: 'Opacity' }).fill('50')
+  await expect.poll(() => looks('c')).toEqual([{ dash: 'dotted', width: 6.5, opacity: 0.5 }])
+  await item(page, '15 Colfax').click({ modifiers: ['Control'] })
+  await expect(details(page).getByRole('slider', { name: 'Width' })).toBeVisible()
+  await expect(details(page).getByRole('slider', { name: 'Size' })).toHaveCount(0)
+
+  // Five hundred at once.
+  await add(page, ...Array.from({ length: 500 }, (_, i) => point(`n${i}`, `N${i}`, p(-9 - (i % 20) / 10, 3 - i / 200))))
+  await item(page, 'One').click()
+  await item(page, 'N0').click({ modifiers: ['Shift'] })
+  await expect(details(page).getByRole('heading', { name: /selected/ })).toBeVisible()
+  const took = await page.evaluate(() => {
+    const swatch = document.querySelector<HTMLButtonElement>('.details [aria-label="Red"]')!
+    const start = performance.now()
+    swatch.click()
+    return performance.now() - start
+  })
+  console.log(`color of 500 things: ${Math.round(took)} ms`)
+})
+
+test('the toolbar, bar and notice stay clear of the panels at three widths', async ({ page }) => {
+  await openApp(page)
+  await stub(page, 'router.project-osrm.org', { body: 'no' })
+  await stub(page, 'routing.openstreetmap.de', { body: 'no' })
+  await page.evaluate((next) => window.session.openNew(next), sampleProject())
+  const box = async (name: string) => (await page.locator(name).boundingBox())!
+  for (const width of [1280, 1000, 860]) {
+    await page.setViewportSize({ width, height: 800 })
+    // With details open, then drawing: choosing a tool closes them again.
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Control+a')
+    await expect(details(page)).toBeVisible()
+    await expect.poll(async () => {
+      const [bars, panel] = [await box('.toolbar'), (await details(page).boundingBox())!]
+      return bars.x + bars.width - panel.x
+    }).toBeLessThanOrEqual(0)
+    await drawn(page)
+    await page.evaluate((center) => window.map.jumpTo({ center, zoom: 14 }), C)
+    await page.keyboard.press('r')
+    await clicks(page, p(-3, 1), p(-1, -1))
+    await expect(page.getByRole('alert')).toBeVisible()
+    const stack = [await box('.toolbar'), await box('.drawing-bar'), await box('.streets-failed')]
+    stack.forEach((one, i) => {
+      expect(one.x).toBeGreaterThanOrEqual(8)
+      expect(one.x + one.width).toBeLessThanOrEqual(width)
+      if (i) expect(one.y).toBeGreaterThanOrEqual(stack[i - 1]!.y + stack[i - 1]!.height)
+    })
+    await page.keyboard.press('Escape')
+  }
+})
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`accessibility with the drawing bar open, and screenshots, ${theme}`, async ({ page }) => {
+    await useTheme(page, theme)
+    await openSample(page)
+    const shot = async (name: string) => {
+      await drawn(page)
+      await page.screenshot({ path: `${SHOTS}/draw-${theme}-${name}.png` })
+    }
+    await add(page, line('a', 'Trail', p(-8, 3), p(-5, 4), p(-2, 3)), point('b', 'One', p(-7, -3)), point('c', 'Two', p(-5, -3)))
+    await shot('1-toolbar')
+    await page.keyboard.press('r')
+    await clicks(page, p(-8, 1), p(-4, -1))
+    const next = await at(page, p(-2, -2))
+    await page.mouse.move(next.x, next.y)
+    await checkAccess(page)
+    await shot('2-route')
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+
+    await click(page, p(-6.5, 3.5))
+    await expect(details(page).getByRole('textbox', { name: 'Name' })).toHaveValue('Trail')
+    await page.mouse.move(600, 600)
+    await checkAccess(page)
+    await shot('3-line')
+    await item(page, 'One').click()
+    await details(page).getByRole('button', { name: /^Icon/ }).click()
+    await page.getByRole('radio', { name: 'Rail', exact: true }).hover()
+    await expect(page.locator('.c-tooltip')).toHaveText('Rail')
+    await checkAccess(page)
+    await shot('4-icons')
+    await page.keyboard.press('Escape')
+    await item(page, 'Two').click({ modifiers: ['Control'] })
+    await page.mouse.move(600, 600)
+    await checkAccess(page)
+    await shot('5-several')
+    await page.keyboard.press('Escape')
+
+    await page.keyboard.press('m')
+    await clicks(page, p(-8, 1), p(-3, 1), p(-3, -2), p(-8, 1))
+    await checkAccess(page)
+    await shot('6-measure')
+    await page.keyboard.press('Escape')
+
+    await stub(page, 'router.project-osrm.org', { body: 'no' })
+    await stub(page, 'routing.openstreetmap.de', { body: 'no' })
+    await page.keyboard.press('r')
+    await clicks(page, p(-8, -1), p(-4, -4))
+    await expect(page.getByRole('alert')).toBeVisible()
+    await checkAccess(page)
+    await shot('7-notice')
+  })
+}
