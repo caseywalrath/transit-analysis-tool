@@ -25,3 +25,120 @@ export function writeValue(name: string, value: string): boolean {
     return false
   }
 }
+
+export function removeValue(name: string): void {
+  try {
+    localStorage.removeItem(PREFIX + name)
+  } catch {
+    // Nothing was saved there either.
+  }
+}
+
+/** The names of saved values that start with `start`. */
+export function valueNames(start: string): string[] {
+  try {
+    return Object.keys(localStorage).filter((key) => key.startsWith(PREFIX + start)).map((key) => key.slice(PREFIX.length))
+  } catch {
+    return []
+  }
+}
+
+/** Values kept by this tab alone, through reloads. */
+export function readTabValue(name: string): string | null {
+  try {
+    return sessionStorage.getItem(PREFIX + name)
+  } catch {
+    return null
+  }
+}
+export function writeTabValue(name: string, value: string): void {
+  try {
+    sessionStorage.setItem(PREFIX + name, value)
+  } catch {
+    // Without it, a reload opens the most recent project instead.
+  }
+}
+
+/** Takes a name no other tab holds and returns a function that gives it back, or null if another tab keeps it for `waitMs`. */
+export function claim(name: string, waitMs = 0): Promise<(() => void) | null> {
+  if (!navigator.locks) return Promise.resolve(() => {})
+  return new Promise((resolve) => {
+    const hold = (lock: Lock | null) => new Promise<void>((release) => {
+      resolve(lock ? release : null)
+      if (!lock) release()
+    })
+    const asked = waitMs ? navigator.locks.request(PREFIX + name, { signal: AbortSignal.timeout(waitMs) }, hold) : navigator.locks.request(PREFIX + name, { ifAvailable: true }, hold)
+    asked.catch(() => resolve(null))
+  })
+}
+
+export type Write = { store: string; key: string; value: unknown } | { store: string; key: string; remove: true }
+
+export interface Database {
+  get: <T>(store: string, key: string) => Promise<T | undefined>
+  all: <T>(store: string) => Promise<T[]>
+  keys: (store: string) => Promise<string[]>
+  /** Makes all the writes or none of them. */
+  write: (writes: Write[]) => Promise<void>
+  /** Reads one value and makes the writes `decide` returns, with no other tab able to change it in between. */
+  change: <T>(store: string, key: string, decide: (current: T | undefined) => Write[]) => Promise<void>
+}
+
+/** A version 3 database. Opens on first use, and again after the browser closes it. */
+export function openDatabase(name: string, stores: readonly string[]): Database {
+  let opening: Promise<IDBDatabase> | null = null
+
+  const connect = () => opening ??= new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open(databaseName(name), 1)
+    request.onupgradeneeded = () => { for (const store of stores) request.result.createObjectStore(store) }
+    request.onsuccess = () => {
+      const database = request.result
+      const forget = () => { opening = null }
+      database.onclose = forget
+      database.onversionchange = () => { database.close(); forget() }
+      resolve(database)
+    }
+    request.onerror = () => { opening = null; reject(request.error) }
+  })
+
+  // The transaction ends as soon as it has no request waiting, so `work` must queue its requests
+  // without awaiting anything. The result is handed over only once the data is safely stored.
+  async function transact<T>(store: string | readonly string[], mode: IDBTransactionMode, work: (transaction: IDBTransaction, answer: (value: T) => void) => void): Promise<T> {
+    const database = await connect()
+    return new Promise<T>((resolve, reject) => {
+      const transaction = database.transaction(store, mode)
+      let result: T
+      transaction.oncomplete = () => resolve(result)
+      transaction.onabort = () => reject(transaction.error ?? new Error('Storage was interrupted'))
+      // A value that cannot be stored throws here, after earlier writes were queued. Aborting drops those too.
+      try {
+        work(transaction, (value) => { result = value })
+      } catch (error) {
+        transaction.abort()
+        reject(error)
+      }
+    })
+  }
+  function apply(transaction: IDBTransaction, writes: Write[]): void {
+    for (const write of writes) {
+      const store = transaction.objectStore(write.store)
+      if ('remove' in write) store.delete(write.key)
+      else store.put(write.value, write.key)
+    }
+  }
+  const read = <T>(store: string, ask: (from: IDBObjectStore) => IDBRequest) => transact<T>(store, 'readonly', (transaction, answer) => {
+    const request = ask(transaction.objectStore(store))
+    request.onsuccess = () => answer(request.result as T)
+  })
+
+  return {
+    get: (store, key) => read(store, (from) => from.get(key)),
+    all: (store) => read(store, (from) => from.getAll()),
+    keys: (store) => read(store, (from) => from.getAllKeys()),
+    write: (writes) => transact(stores, 'readwrite', (transaction) => apply(transaction, writes)),
+    change: <T>(store: string, key: string, decide: (current: T | undefined) => Write[]) => transact<void>(stores, 'readwrite', (transaction) => {
+      const request = transaction.objectStore(store).get(key)
+      request.onsuccess = () => apply(transaction, decide(request.result as T | undefined))
+    }),
+  }
+}

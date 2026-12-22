@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Controls</title>
+<link rel="stylesheet" href="dist/styles.css">
+<style>
+  .half{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--sp-16);padding:var(--sp-16);color:var(--ink);background:var(--panel)}
+  .half[data-theme="light"]{color-scheme:light}
+  .half[data-theme="dark"]{color-scheme:dark}
+  .column{width:340px;background:var(--surface);border:1px solid var(--rule)}
+  .line{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-8);margin-block-end:var(--sp-8)}
+  .line .c-progress{flex:1}
+  .context{padding:var(--sp-16);border:1px dashed var(--control-edge);color:var(--muted);text-align:center}
+  .column :is([data-testid=speed],[data-testid=invalid],[data-testid=speed]+output+.c-row,[data-testid=invalid]+div,[data-focus]+.c-row,.c-tabs+.c-row){margin-block-start:var(--sp-8)}
+  [data-focus] :is(button,input:not(.c-number),.c-box){outline:2px solid var(--focus);outline-offset:1px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="dist/gallery.js"></script>
+</body>
+</html>

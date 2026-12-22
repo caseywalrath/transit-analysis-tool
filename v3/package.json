@@ -4,23 +4,32 @@
   "version": "3.0.0-alpha.0",
   "type": "module",
   "packageManager": "pnpm@10.28.0",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "build": "tsc --noEmit && node build.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
     "start": "node serve.mjs",
-    "test": "node --experimental-strip-types --test test/*.test.ts"
+    "test": "node --experimental-strip-types --test test/*.test.ts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@fontsource-variable/dm-sans": "5.2.6",
+    "@fontsource-variable/inter": "5.3.2",
+    "immer": "11.2.26",
+    "lucide-react": "1.95.0",
+    "maplibre-gl": "6.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.63.0",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "esbuild": "0.25.11",
+    "fake-indexeddb": "6.2.9",
     "typescript": "5.9.3"
   }
 }

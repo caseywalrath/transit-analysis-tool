@@ -1,0 +1,115 @@
+/* The shared controls. Tokens only; fixed sizes are the controls' own dimensions. */
+
+/* Buttons. The transparent border is what forced colors draws around a borderless button. */
+.c-button,.c-icon-button,.c-tool-button{display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:var(--r-control);background:none;font-weight:var(--fw-500);cursor:pointer}
+.c-button{gap:var(--sp-4);min-height:var(--control);padding:0 var(--sp-12);font-size:var(--fs-13)}
+.c-button-main{background:var(--navy-fill);color:var(--on-navy)}
+.c-button-main:hover{background:var(--navy-hover)}
+.c-button-plain{border-color:var(--control-edge);background:var(--surface)}
+.c-button-plain:hover,.c-button-quiet:hover,.c-button-danger:hover{background:var(--soft)}
+.c-button-danger{color:var(--danger)}
+.c-icon-button{flex:none;width:var(--control);height:var(--control);padding:0;color:var(--ink-2)}
+.c-tool-button{flex-direction:column;gap:var(--sp-4);width:52px;height:44px;padding:0;font-size:var(--fs-11);line-height:1;color:var(--ink-2)}
+.c-icon-button:hover,.c-tool-button:hover{background:var(--soft)}
+.c-icon-button[aria-pressed="true"],.c-tool-button[aria-pressed="true"]{background:var(--soft);color:var(--navy)}
+.c-button:disabled,.c-icon-button:disabled{opacity:.45;cursor:default;pointer-events:none}
+
+/* Rows and sections */
+.c-row{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;column-gap:var(--sp-8);min-height:var(--control)}
+.c-row-label{color:var(--muted);font-size:var(--fs-12);overflow-wrap:anywhere}
+.c-row-control{min-width:0}
+.c-row+.c-row,.c-row+.c-field,.c-field+.c-row,.c-field+.c-field{margin-block-start:var(--sp-8)}
+.c-section{padding:var(--sp-16)}
+.c-section+.c-section{border-top:1px solid var(--rule)}
+.c-section-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-8);margin-block-end:var(--sp-8)}
+.c-section-head h3{font-size:var(--fs-13);min-width:0;overflow-wrap:anywhere}
+
+/* Fields */
+.c-input,.c-box{width:100%;min-height:var(--control);border:1px solid var(--control-edge);border-radius:var(--r-control);background:var(--surface)}
+.c-input{display:block;padding:var(--sp-4) var(--sp-8)}
+textarea.c-input{resize:vertical}
+.c-input::placeholder,.c-number::placeholder{color:var(--muted)}
+.c-box{display:flex;align-items:center;gap:var(--sp-4);padding-inline-end:var(--sp-8)}
+.c-box:focus-within{outline:2px solid var(--focus);outline-offset:1px}
+.c-box[data-invalid]{border-color:var(--danger)}
+.c-number{flex:1;width:0;border:0;outline:0;background:none;padding:var(--sp-4) 0 var(--sp-4) var(--sp-8);text-align:end;font-variant-numeric:tabular-nums}
+.c-number:focus-visible{outline:0}
+.c-unit{color:var(--muted);font-size:var(--fs-12)}
+.c-select{position:relative}
+.c-select select{appearance:none;padding-inline-end:var(--sp-24);text-overflow:ellipsis}
+.c-select svg{position:absolute;inset-inline-end:var(--sp-8);top:50%;translate:0 -50%;pointer-events:none;color:var(--ink-2)}
+
+/* Switch */
+.c-switch{display:block;position:relative;width:32px;height:18px;padding:0;border:1px solid var(--control-edge);border-radius:9px;background:var(--surface);cursor:pointer}
+.c-switch::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:12px;height:12px;border-radius:50%;background:var(--control-edge);transition:inset-inline-start .12s}
+.c-switch[aria-checked="true"]{border-color:var(--navy-fill);background:var(--navy-fill)}
+.c-switch[aria-checked="true"]::after{inset-inline-start:16px;background:var(--on-navy)}
+.c-switch[data-mixed]{background:var(--soft)}
+.c-switch[data-mixed]::after{inset-inline-start:9px;top:7px;height:2px;border-radius:0}
+
+/* Slider */
+.c-slider{display:flex;align-items:center;gap:var(--sp-8)}
+.c-slider input{flex:1;min-width:0;height:4px;margin:var(--sp-8) 0;appearance:none;border-radius:2px;background:linear-gradient(to right,var(--navy-fill) var(--filled),var(--soft) var(--filled));cursor:pointer}
+.c-slider input::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border:2px solid var(--surface);border-radius:50%;background:var(--navy-fill);box-shadow:0 0 0 1px var(--control-edge)}
+.c-slider input::-moz-range-thumb{width:10px;height:10px;border:2px solid var(--surface);border-radius:50%;background:var(--navy-fill);box-shadow:0 0 0 1px var(--control-edge)}
+.c-slider-value{min-width:56px;text-align:end;font-variant-numeric:tabular-nums}
+
+/* Segmented and tabs */
+.c-segmented{display:inline-flex;max-width:100%;border:1px solid var(--control-edge);border-radius:var(--r-control)}
+.c-segmented button{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-4);min-width:0;min-height:28px;padding:var(--sp-4) var(--sp-12);border:0;background:none;cursor:pointer;border-radius:calc(var(--r-control) - 1px)}
+.c-segmented button+button{border-inline-start:1px solid var(--control-edge);border-start-start-radius:0;border-end-start-radius:0}
+.c-segmented button:hover{background:var(--panel)}
+.c-segmented button[aria-checked="true"]{background:var(--soft);color:var(--navy);font-weight:var(--fw-600)}
+.c-tabs{display:flex;gap:var(--sp-16);border-bottom:1px solid var(--rule);overflow-x:auto}
+.c-tabs button{flex:none;padding:var(--sp-8) 0;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font-weight:var(--fw-500);cursor:pointer}
+.c-tabs button:focus-visible{outline-offset:-2px}
+.c-tabs button[aria-selected="true"]{border-bottom-color:var(--navy);color:var(--navy)}
+
+/* Top layer: tooltip, menu, popover. Position is set from placement.ts. */
+.c-tooltip,.c-float{position:fixed;inset:auto;margin:0;color:var(--ink);background:var(--surface);border:1px solid var(--rule);box-shadow:var(--shadow)}
+.c-tooltip{max-width:240px;padding:var(--sp-4) var(--sp-8);border-radius:var(--r-control);font-size:var(--fs-12);pointer-events:none}
+.c-float{border-radius:var(--r-float);max-width:calc(100vw - 8px);max-height:calc(100dvh - 8px);overflow:auto}
+.c-menu{min-width:180px;max-width:320px;padding:var(--sp-4);overflow-wrap:anywhere}
+.c-popover{width:300px;padding:var(--sp-12)}
+.c-menu-item{display:flex;align-items:center;gap:var(--sp-8);width:100%;min-height:var(--control);padding:var(--sp-4) var(--sp-8);border:0;border-radius:var(--r-control);background:none;text-align:start;cursor:pointer}
+.c-menu-item:hover:enabled,.c-menu-item:focus{background:var(--soft)}
+.c-menu-item:disabled{opacity:.45;cursor:default}
+.c-menu-danger{color:var(--danger)}
+.c-menu-mark{flex:none;display:flex;width:16px}
+.c-menu-label{flex:1;min-width:0}
+.c-menu-shortcut{color:var(--muted);font-size:var(--fs-12)}
+.c-menu-heading{padding:var(--sp-8) var(--sp-8) var(--sp-4);color:var(--muted);font-size:var(--fs-11);font-weight:var(--fw-600)}
+.c-menu-line{height:1px;margin:var(--sp-4) 0;background:var(--rule)}
+
+/* Dialog */
+.c-dialog{width:440px;max-width:calc(100vw - 32px);padding:var(--sp-16);color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:var(--r-float);box-shadow:var(--shadow)}
+.c-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-8);margin-block-end:var(--sp-12)}
+.c-dialog-head h2{font-size:var(--fs-17);min-width:0;overflow-wrap:anywhere}
+.c-dialog-actions{display:flex;justify-content:flex-end;gap:var(--sp-8);margin-block-start:var(--sp-16)}
+
+/* Progress and notice */
+.c-progress{display:flex;align-items:center;gap:var(--sp-8)}
+.c-progress-track{flex:1;height:3px;overflow:hidden;background:var(--soft)}
+.c-progress-fill,.c-progress-moving{height:100%;background:var(--navy-fill)}
+.c-progress-moving{width:40%;animation:c-slide 1.2s linear infinite}
+@keyframes c-slide{from{translate:-100% 0}to{translate:250% 0}}
+.c-notice{display:flex;align-items:center;gap:var(--sp-8);min-height:var(--control);padding:0 var(--sp-8);border-radius:var(--r-control)}
+.c-notice svg{flex:none}
+.c-notice-text{flex:1;min-width:0;padding-block:var(--sp-4)}
+.c-notice-warn{color:var(--warn);background:var(--warn-soft)}
+.c-notice-error{color:var(--danger)}
+
+@media (prefers-reduced-motion:reduce){
+  .c-switch::after{transition:none}
+  .c-progress-moving{width:100%;animation:none;opacity:.5}
+}
+/* Backgrounds are dropped here, so anything that shows state by fill needs a system color. */
+@media (forced-colors:active){
+  .c-icon-button[aria-pressed="true"],.c-tool-button[aria-pressed="true"],.c-segmented button[aria-checked="true"],.c-menu-item:focus{forced-color-adjust:none;background:Highlight;color:HighlightText}
+  .c-switch::after{background:CanvasText}
+  .c-switch[aria-checked="true"]{background:Highlight}
+  .c-switch[aria-checked="true"]::after{background:HighlightText}
+  .c-progress-fill,.c-progress-moving,.c-menu-line{background:CanvasText}
+  .c-slider input{appearance:auto;height:auto;background:none}
+}
+.c-unit[data-before]{order:-1;padding-inline-start:var(--sp-8)}
