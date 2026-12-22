@@ -17,6 +17,7 @@ Versions are published as GitHub pre-releases until 3.0.0.
 ### Fixed
 
 - Something chosen in the list can be dragged on the map right away.
+- A name can be edited again right after Escape.
 - The page loads about 140 KB less code.
 
 ### Different from the current app on purpose

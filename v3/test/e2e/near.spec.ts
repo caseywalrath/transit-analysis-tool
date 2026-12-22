@@ -83,6 +83,7 @@ test('streets and residents seen before stay without a connection', async ({ pag
   await page.reload()
   await page.getByRole('treeitem', { name: 'Capitol' }).click()
   await expect(value(page, 'Residents')).toHaveText(before!)
+  await expect(value(page, 'Area')).toHaveText('0.15 sq mi')
   await expect(near(page).getByRole('alert')).toHaveCount(0)
 })
 
@@ -184,5 +185,6 @@ test('a site in the dark theme can be read', async ({ page }) => {
   await useTheme(page, 'dark')
   await openSite(page, ({ features }) => { (features.site as { near?: unknown }).near = { along: 'streets', miles: 0.25 } })
   await expect(value(page, 'Residents')).not.toHaveText('')
+  await expect(value(page, 'Area')).toHaveText(/sq mi/)
   await checkAccess(page)
 })
