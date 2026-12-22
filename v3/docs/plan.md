@@ -492,6 +492,7 @@ Each needs a test that would fail with the 2.x behavior.
 - **From 2.x:** `tpi-scoring.js`.
 - **Changed:** no counts over the legend bands. Clicking a band isolates it.
 - **Decide:** preset weights beyond the 2.x defaults ◆ G5.
+- **Decide:** census areas or hexagons ◆ G5. Recommended: hexagons for the map, filled from census blocks and never by land area ([why](plans/5a-after-testing.md#census-areas-that-are-only-partly-inside)). They stop large, nearly empty areas from dominating the map. They do not add detail: rates are still those of the block group, so hexagons must not be so small that they suggest otherwise, and ones where nobody lives or works stay out of the 1 to 5 scoring.
 
 ### 8.5 Corridor scores
 - **Answers:** which corridor is strongest?
@@ -743,7 +744,7 @@ Raised at the time shown, as a live preview or a short method note, one at a tim
 | G2 | 3, start | How does a drawing become a transit route? | **Decided 2026-12-22:** a **Transit route** switch on the drawing bar: on for the Route tool, off for Line, remembered. Any drawing can be changed later in its details. **Changed the same day by L15:** one Line tool, with the switch showing before drawing |
 | G3 | 3, end | Cost defaults: hourly rate, layover, spare vehicles, days per year | **Decided 2026-12-22:** $200 per revenue hour; layover a share of the round trip, 15%, adjustable; 255 weekdays, 52 Saturdays, 58 Sundays; deadhead 15% when the rate covers platform hours |
 | G4 | 6 | Are Area profile, Coverage and Reach ready for real work? What is missing? | |
-| G5 | 8 | Demand presets, and whether corridor averages count jobs as well as residents | Residents plus jobs |
+| G5 | 8 | Demand presets, hexagons or census areas on the demand map, and whether corridor averages count jobs as well as residents | Hexagons filled from blocks; residents plus jobs |
 | G6 | 9 | Ridership method note: response values, peer rules, how the range is shown | Section 8.8 |
 | G7 | 9 | Equity method note: measure, limits and names, given federal rules at that date | Section 8.9 |
 | G8 | 10 | Switch 3.0 to the main address? | When a real project has been finished in it |
