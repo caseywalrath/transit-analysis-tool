@@ -5,4 +5,8 @@ export const warnings = {
   outOfDate: 'Out of date',
   searchFailed: 'Search failed',
   noPlaces: 'No places found',
+  inOtherTab: 'Open in another tab',
+  newer: 'Made by a newer version',
+  damaged: 'Damaged',
+  streetsFailed: 'Street routing failed',
 } as const

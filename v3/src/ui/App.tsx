@@ -13,6 +13,8 @@ import { ProjectList } from './list/ProjectList.tsx'
 import { MapControls } from './MapControls.tsx'
 import { handleShortcut } from './shortcuts.ts'
 import { clampHeight, savedHeight, TableArea } from './TableArea.tsx'
+import { DrawingBar } from './toolbar/DrawingBar.tsx'
+import { Toolbar } from './toolbar/Toolbar.tsx'
 
 /** Undo, redo and deleting can take away what the view points at. */
 function dropMissing(): void {
@@ -29,7 +31,7 @@ function dropMissing(): void {
 /** The app frame. `mountMap` draws the map into the element it is given and returns how to take it out. */
 export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => void }) {
   const selected = useView((current) => current.selected)
-  const projectOpen = useView((current) => current.projectOpen)
+  const projectOpen = useView((current) => current.projectOpen && current.tool === 'select')
   const listOpen = useView((current) => current.listOpen)
   const tableOpen = useView((current) => current.tableOpen)
   const menu = useView((current) => current.menu)
@@ -76,6 +78,10 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
             {listOpen ? <ChevronLeft size={12} strokeWidth={2} aria-hidden /> : <ChevronRight size={12} strokeWidth={2} aria-hidden />}
           </button>
           <div ref={map} className="map" />
+          <div className="toolbars">
+            <Toolbar />
+            <DrawingBar />
+          </div>
           {panel && (
             <aside ref={details} className="details" aria-label="Details">
               {panel === 'selection' ? <Details ids={selected} /> : <ProjectPanel />}
@@ -91,7 +97,7 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
           <MapControls />
         </section>
       </main>
-      {menu && selected.length > 0 && <Menu items={itemMenu(selected)} at={menu} label="Actions" onClose={() => view.set({ menu: null })} />}
+      {menu && selected.length > 0 && <Menu items={itemMenu(selected, view.get().spot)} at={menu} label="Actions" onClose={() => view.set({ menu: null, spot: null })} />}
     </div>
   )
 }

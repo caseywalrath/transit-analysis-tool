@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { moveItems } from '../src/project/arrange.ts'
+import { moveItems, setHidden } from '../src/project/arrange.ts'
 import { inkOn, ROUTE_COLORS } from '../src/project/colors.ts'
 import { sections } from '../src/project/list.ts'
 import type { Id, Project } from '../src/project/types.ts'
+import { miles, squareMiles } from '../src/format.ts'
 import { dropAt, movingWith, stepMove, visibleRows } from '../src/ui/list/moves.ts'
+import { visibility } from '../src/ui/visibility.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
 // The list reads: transit routes r15, r0; features label, site, Ideas (note-point, trail), downtown.
@@ -72,4 +74,34 @@ test('badge ink reads on every route color and on light ones', () => {
   assert.equal(new Set(ROUTE_COLORS.map(({ value }) => value)).size, 8)
   assert.equal(inkOn('#222222'), '#ffffff')
   assert.equal(inkOn('#ffee88'), '#111722')
+})
+
+test('lengths and areas are written in the unit that reads best', () => {
+  assert.deepEqual([0.159, 0.2, 3.236, 12.34, 1234.5].map(miles), ['840 ft', '0.20 mi', '3.24 mi', '12.3 mi', '1,234.5 mi'])
+  assert.deepEqual([0.019375, 0.1, 1.416, 1500].map(squareMiles), ['12.4 acres', '0.10 sq mi', '1.42 sq mi', '1,500.0 sq mi'])
+})
+
+/** What the Hide or Show entry says for these, and the flags left after choosing it. */
+const toggled = (draft: Project, ids: Id[]) => {
+  const { hidden, targets } = visibility(draft, ids)
+  setHidden(draft, targets, !hidden)
+  const flags = ['ideas', 'note-point', 'trail'].filter((id) => (draft.groups[id] ?? draft.features[id])!.hidden)
+  return [hidden ? 'Show' : 'Hide', flags]
+}
+
+test('members hidden one by one are shown, not hidden again as a group', () => {
+  const draft = structuredClone(project)
+  setHidden(draft, ['note-point', 'trail'], true)
+  assert.deepEqual(toggled(draft, ['note-point', 'trail']), ['Show', []])
+  assert.deepEqual(toggled(draft, ['note-point', 'trail']), ['Hide', ['ideas']])
+})
+
+test('one member of a hidden group is shown by clearing the group too', () => {
+  const draft = structuredClone(project)
+  setHidden(draft, ['ideas'], true)
+  assert.deepEqual(toggled(draft, ['trail']), ['Show', []])
+  assert.deepEqual(toggled(draft, ['trail']), ['Hide', ['trail']])
+  // The eye on a group row passes the group itself.
+  setHidden(draft, ['note-point'], true)
+  assert.deepEqual(toggled(draft, ['ideas']), ['Show', []])
 })

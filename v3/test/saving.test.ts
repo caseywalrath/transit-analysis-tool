@@ -118,6 +118,34 @@ test('a project another tab saved over continues as a separate project', async (
   assert.equal((await library.load(project.id))?.project.name, 'Theirs')
   assert.equal((await library.load(store.get().id))?.project.name, 'Mine, edited')
   assert.equal(store.undoLabel(), 'rename')
+  // Undo must not lead back to the other tab's project.
+  const { id } = store.get()
+  store.undo()
+  assert.deepEqual([store.get().id, store.get().name], [id, 'Mine'])
+  assert.equal(await autosave.flush(), true)
+  assert.equal((await library.load(project.id))?.project.name, 'Theirs')
+})
+
+test('flush says whether everything is saved, with changes made meanwhile', async () => {
+  let full = false
+  const store = createProjectStore(newProject('A'))
+  const saves: string[] = []
+  const autosave = createAutosave(store, { save: async ({ name }, revision) => {
+    if (full) throw new DOMException('Full', 'QuotaExceededError')
+    saves.push(name)
+    if (name === 'B') store.edit('rename', rename('C'))
+    return revision + 1
+  } }, 0, 5)
+  store.edit('rename', rename('B'))
+  assert.deepEqual(await Promise.all([autosave.flush(), autosave.flush()]), [true, true])
+  assert.deepEqual(saves, ['B', 'C'])
+  full = true
+  store.edit('rename', rename('D'))
+  assert.equal(await autosave.flush(), false)
+  assert.equal(autosave.unsaved()?.project.name, 'D')
+  // Ends the retries, which would keep the test running.
+  full = false
+  assert.equal(await autosave.flush(), true)
 })
 
 test('a new project is not saved until it is changed', async () => {

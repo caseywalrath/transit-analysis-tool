@@ -1,8 +1,9 @@
 // Every keyboard shortcut that works anywhere in the app.
 import { sections } from '../project/list.ts'
 import { store } from '../session.ts'
-import { select, view } from '../view.ts'
-import { deleteItems, groupOf, startRename, toggleHidden } from './actions.ts'
+import { mapCommands, select, view, type Drawing, type Tool } from '../view.ts'
+import { chooseTool, deleteChosen, duplicate, startRename, toggleHidden } from './actions.ts'
+import { groupOf } from './visibility.ts'
 
 function focusSearch(): void {
   view.set({ listOpen: true })
@@ -17,8 +18,12 @@ const everything = () =>
     .filter(({ kind }) => kind === 'feature' || kind === 'transitRoute')
     .map(({ id }) => id)
 
+/** One step back at a time: the chosen point, then the tool, then the selection. */
 function escape(): void {
-  if (view.get().selected.length) select([])
+  const { handle, tool, selected } = view.get()
+  if (handle) view.set({ handle: null })
+  else if (tool !== 'select') view.set({ tool: 'select' })
+  else if (selected.length) select([])
   else view.set({ projectOpen: false })
 }
 function rename(): void {
@@ -27,19 +32,34 @@ function rename(): void {
   if (target) startRename(target)
 }
 
+const TOOL_KEYS: Record<string, Tool> = { v: 'select', a: 'select', s: 'point', l: 'line', r: 'route', p: 'polygon', t: 'text', m: 'measure' }
+
+const undoPoint = () => mapCommands.send({ do: 'undoPoint' })
+/** While something is being drawn, these come first. */
+const DRAWING: Record<string, (drawing: Drawing) => void> = {
+  // Finishing with too few points would throw the drawing away.
+  enter: ({ tool, canFinish }) => { if (canFinish || tool === 'measure') mapCommands.send({ do: 'finish' }) },
+  escape: () => mapCommands.send({ do: 'cancel' }),
+  backspace: undoPoint,
+  delete: undoPoint,
+  'mod+z': undoPoint,
+}
+
 /** `mod` is Ctrl, or Cmd on a Mac. */
 const SHORTCUTS: Record<string, () => void> = {
   'mod+z': () => store.undo(),
   'mod+shift+z': () => store.redo(),
   'mod+y': () => store.redo(),
-  delete: () => deleteItems(view.get().selected),
-  backspace: () => deleteItems(view.get().selected),
+  delete: deleteChosen,
+  backspace: deleteChosen,
+  'mod+d': () => duplicate(view.get().selected),
   escape,
   'mod+a': () => select(everything()),
   h: () => toggleHidden(view.get().selected),
   f2: rename,
   '/': focusSearch,
   'mod+f': focusSearch,
+  ...Object.fromEntries(Object.entries(TOOL_KEYS).map(([key, tool]) => [key, () => chooseTool(tool)])),
 }
 
 const OWN_KEYS = 'input, textarea, select, [contenteditable], dialog, [role="menu"], [role="dialog"]'
@@ -49,7 +69,11 @@ export function handleShortcut(event: KeyboardEvent): void {
   const key = event.key.toLowerCase()
   // Shift only matters for redo; "/" needs it on some keyboards.
   const name = `${event.ctrlKey || event.metaKey ? 'mod+' : ''}${event.shiftKey && key === 'z' ? 'shift+' : ''}${key}`
-  const run = SHORTCUTS[name]
+  const { drawing } = view.get()
+  // Enter presses a focused button. The tool in use is the exception: pressing it again would leave the drawing.
+  const pressing = name === 'enter' && (event.target as Element).closest?.('button:not([role="toolbar"] [aria-pressed="true"]), a')
+  const step = drawing && !pressing ? DRAWING[name] : undefined
+  const run = step ? () => step(drawing!) : SHORTCUTS[name]
   if (!run) return
   event.preventDefault()
   run()

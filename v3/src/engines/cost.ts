@@ -1,0 +1,90 @@
+// What running a transit route takes: trips, hours, miles, vehicles and money, per day and per year.
+// The method is the current app's Route Costing (docs/reference/modules/route-costing.md), with both directions always counted.
+import { bestEvery, DAY_TYPES, roundUp, tripsOn, type Band, type DayType } from './schedule.ts'
+
+/** One path that trips follow, one way. For a loop, once around. */
+export interface CostPattern {
+  miles: number
+  runMinutes: number
+  bands: Record<DayType, readonly Band[]>
+}
+export interface CostRoute {
+  loop: boolean
+  /** The patterns of each direction. */
+  directions: CostPattern[][]
+}
+export interface CostSettings {
+  perHour: number
+  /** Which hours the rate buys. Platform hours add the trips to and from the garage. */
+  hours: 'revenue' | 'platform'
+  layover: { minutes: number } | { percent: number }
+  deadheadPercent: number
+  days: Record<DayType, number>
+}
+export interface DayCost {
+  trips: number
+  miles: number
+  /** With riders, moving. */
+  runningHours: number
+  layoverHours: number
+  /** Running and layover. */
+  revenueHours: number
+  deadheadHours: number
+  platformHours: number
+  cost: number
+  /** The most vehicles out at once. */
+  vehicles: number
+}
+export interface RouteCost {
+  perDay: Record<DayType, DayCost>
+  perYear: Omit<DayCost, 'vehicles'>
+  /** On the busiest type of day, without spares. */
+  vehicles: number
+}
+
+export function costRoute(route: CostRoute, settings: CostSettings): RouteCost {
+  const layover = (minutes: number) => ('minutes' in settings.layover ? settings.layover.minutes : minutes * settings.layover.percent / 100)
+  const patterns = route.directions.flat()
+  const isPair = route.directions.length === 2 && patterns.length === 2
+  // One direction that does not loop: vehicles come back empty, which takes hours and vehicles but carries nobody.
+  const isOneWay = !route.loop && route.directions.length === 1
+  const pairLayover = isPair ? layover(patterns[0]!.runMinutes + patterns[1]!.runMinutes) / 2 : 0
+  // Each trip carries half of the layover of a round trip. Once around a loop is a round trip.
+  const layovers = patterns.map(({ runMinutes }) => (isPair ? pairLayover : route.loop ? layover(runMinutes) : layover(2 * runMinutes) / 2))
+
+  const on = (day: DayType): DayCost => {
+    let [trips, miles, running, resting, empty, vehicles] = [0, 0, 0, 0, 0, 0]
+    patterns.forEach(({ miles: length, runMinutes, bands }, i) => {
+      const count = tripsOn(bands[day])
+      trips += count
+      miles += count * length
+      running += count * runMinutes
+      resting += count * layovers[i]!
+      if (isOneWay) empty += count * runMinutes
+      const every = bestEvery(bands[day])
+      if (every && !isPair) vehicles += (runMinutes * (isOneWay ? 2 : 1) + layovers[i]! * (isOneWay ? 2 : 1)) / every
+    })
+    if (isPair) {
+      // Every vehicle goes out and back, so the busier direction sets how many there are.
+      const every = bestEvery(patterns.flatMap(({ bands }) => bands[day]))
+      if (every) vehicles = (patterns[0]!.runMinutes + patterns[1]!.runMinutes + 2 * pairLayover) / every
+    }
+    const revenue = (running + resting) / 60
+    const deadhead = (running * settings.deadheadPercent / 100 + empty) / 60
+    return {
+      trips, miles, runningHours: running / 60, layoverHours: resting / 60, revenueHours: revenue, deadheadHours: deadhead,
+      platformHours: revenue + deadhead, cost: (settings.hours === 'revenue' ? revenue : revenue + deadhead) * settings.perHour, vehicles: roundUp(vehicles),
+    }
+  }
+
+  const perDay = Object.fromEntries(DAY_TYPES.map((day) => [day, on(day)])) as Record<DayType, DayCost>
+  const year = (key: keyof DayCost) => DAY_TYPES.reduce((sum, day) => sum + perDay[day][key] * settings.days[day], 0)
+  return {
+    perDay,
+    perYear: {
+      trips: year('trips'), miles: year('miles'), runningHours: year('runningHours'), layoverHours: year('layoverHours'), revenueHours: year('revenueHours'),
+      deadheadHours: year('deadheadHours'), platformHours: year('platformHours'), cost: year('cost'),
+    },
+    vehicles: Math.max(...DAY_TYPES.map((day) => perDay[day].vehicles)),
+  }
+}

@@ -25,19 +25,20 @@ export function brokenLinks(project: Project): string[] {
     if (feature.type === 'line' || feature.type === 'route') need(feature.path.length > 1, `${id} has no path`)
     if (feature.type === 'polygon') need(feature.parts.length > 0 && feature.parts.every((rings) => rings.length > 0 && rings.every((ring) => ring.length > 3 && String(ring[0]) === String(ring.at(-1)))), `${id} has an open or empty ring`)
     if (feature.type === 'route') {
-      const { waypoints, path, straight = [] } = feature
+      const { waypoints, path, straight = [], pending = [] } = feature
       need(waypoints[0] === 0 && waypoints.at(-1) === path.length - 1 && waypoints.every((at, i) => i === 0 || at > waypoints[i - 1]!), `${id} has misplaced waypoints`)
-      need(straight.every((leg) => leg >= 0 && leg < waypoints.length - 1), `${id} has a missing leg`)
+      need([...straight, ...pending].every((leg) => leg >= 0 && leg < waypoints.length - 1), `${id} has a missing leg`)
     }
   }
   for (const route of Object.values(transitRoutes)) {
-    need(route.directions.length === 1 || (!route.loop && route.directions.length === 2), `${route.id} has the wrong number of directions`)
+    need(route.directions.length === 1 || route.directions.length === 2, `${route.id} has the wrong number of directions`)
     for (const direction of route.directions) {
       need(direction.patterns.length > 0, `${route.id} has a direction without a path`)
       for (const { path, stopIds } of direction.patterns) {
         const type = features[path.featureId]?.type
         need(type === 'line' || type === 'route', `${route.id} follows a missing drawing`)
         for (const id of stopIds) need(features[id]?.type === 'point', `${route.id} has a missing stop`)
+        for (const id of [path.from, path.to]) need(!id || stopIds.includes(id), `${route.id} starts or ends at a stop it does not have`)
       }
     }
   }

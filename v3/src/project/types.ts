@@ -1,9 +1,11 @@
 // The saved project. One plain, immutable object that every screen, analysis, export and undo reads.
 // Change it only through edit() in store.ts.
 
+import type { CostSettings as CostRates } from '../engines/cost.ts'
 import type { LngLat } from '../engines/paths.ts'
+import type { Band, DayType, Schedule } from '../engines/schedule.ts'
 
-export type { LngLat }
+export type { Band, DayType, LngLat, Schedule }
 /** Random and permanent. Never a position in a list, never reused. */
 export type Id = string
 /** Minutes after midnight. May pass 1440 for service that runs into the next day. */
@@ -70,6 +72,8 @@ export interface RouteFeature extends Drawn {
   waypoints: number[]
   /** Legs that do not follow streets. Leg 0 joins the first two waypoints. */
   straight?: number[]
+  /** Legs that are drawn straight until the streets between their ends are known. */
+  pending?: number[]
 }
 export interface PolygonFeature extends Drawn {
   type: 'polygon'
@@ -94,8 +98,7 @@ export interface TransitRoute extends Listed {
   groupId?: Id
   look?: Pick<Look, 'width' | 'opacity' | 'dash'>
   notes?: string
-  loop: boolean
-  /** One if it is a loop or runs one way, otherwise two. */
+  /** One if it runs one way, such as around a loop, otherwise two. */
   directions: Direction[]
   schedule: Schedule
   speedMph: number
@@ -104,7 +107,8 @@ export interface TransitRoute extends Listed {
 }
 export interface Direction {
   id: 0 | 1
-  name: string
+  /** Only when it was renamed. Otherwise it is named by where the path goes. */
+  name?: string
   /** At least one. */
   patterns: Pattern[]
 }
@@ -112,25 +116,19 @@ export interface Pattern {
   id: Id
   name?: string
   /** One line or route feature can serve both directions: the second uses it reversed. */
-  path: { featureId: Id; reversed: boolean }
+  path: {
+    featureId: Id
+    reversed: boolean
+    /** The first and last stop of a short turn, which runs along part of the path. */
+    from?: Id
+    to?: Id
+  }
   /** Point features. Their order comes from the path. */
   stopIds: Id[]
   /** Only where it differs from the transit route's. */
   schedule?: Schedule
   runMinutes?: number
 }
-export interface Schedule {
-  weekday: Band[]
-  saturday: Band[] | 'none'
-  sunday: Band[] | 'saturday' | 'none'
-}
-/** A departure every `everyMin` minutes from `from` until before `to`. */
-export interface Band {
-  from: Minutes
-  to: Minutes
-  everyMin: number
-}
-
 export interface Group extends Listed {}
 
 /** Transit routes to analyze or compare: drawn ones, a feed's, or a feed with some replaced by drawn ones. */
@@ -168,7 +166,6 @@ export interface Result extends Listed {
   look?: Look
 }
 
-export type DayType = 'weekday' | 'saturday' | 'sunday'
 export interface DayPart {
   name: string
   from: Minutes
@@ -195,11 +192,6 @@ export interface Study {
   cost: CostSettings
   lowIncome: 'poverty' | 'twicePoverty'
 }
-export interface CostSettings {
-  perHour: number
-  hours: 'revenue' | 'platform'
-  layover: { minutes: number } | { percent: number }
-  deadheadPercent: number
+export interface CostSettings extends CostRates {
   sparePercent: number
-  days: Record<DayType, number>
 }

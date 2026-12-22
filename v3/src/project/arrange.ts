@@ -1,6 +1,6 @@
 // Edits that touch several places at once. Each takes a draft inside edit().
 import { findUsage, kindOf, membersOf, tableOf } from './items.ts'
-import type { Id, Project } from './types.ts'
+import type { Id, Pattern, Project } from './types.ts'
 
 const unlist = (draft: Project, gone: ReadonlySet<Id>) => { draft.order = draft.order.filter((id) => !gone.has(id)) }
 
@@ -14,6 +14,13 @@ function dropEmptyGroups(draft: Project): void {
   if (empty.length) unlist(draft, new Set(empty))
 }
 
+/** Takes stops out of a pattern, and out of where it starts and ends. */
+export function keepOnly(path: Pattern['path'], stopIds: Id[], stays: (id: Id) => boolean): void {
+  stopIds.splice(0, stopIds.length, ...stopIds.filter(stays))
+  if (path.from && !stays(path.from)) delete path.from
+  if (path.to && !stays(path.to)) delete path.to
+}
+
 /**
  * Deletes things and every mention of them. A group takes its members with it. Drawings and stops go with the transit route
  * they belong to, unless another one uses them. So does a transit route whose last path is deleted.
@@ -24,7 +31,7 @@ export function removeItems(draft: Project, ids: readonly Id[]): void {
   for (const route of Object.values(draft.transitRoutes)) {
     for (const direction of route.directions) {
       direction.patterns = direction.patterns.filter(({ path }) => !gone.has(path.featureId))
-      for (const pattern of direction.patterns) pattern.stopIds = pattern.stopIds.filter((id) => !gone.has(id))
+      for (const { path, stopIds } of direction.patterns) keepOnly(path, stopIds, (id) => !gone.has(id))
     }
     route.directions = route.directions.filter(({ patterns }) => patterns.length)
     if (!route.directions.length) gone.add(route.id)

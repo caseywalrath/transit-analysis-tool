@@ -7,10 +7,10 @@ const line = (from: LngLat, to: LngLat, steps = 8): LngLat[] =>
   Array.from({ length: steps + 1 }, (_, i) => [from[0] + ((to[0] - from[0]) * i) / steps, from[1] + ((to[1] - from[1]) * i) / steps])
 const stop = (id: string, name: string, at: LngLat): Feature => ({ type: 'point', id, name, at, role: 'stop' })
 const route = (id: string, number: string, name: string, color: string, featureId: string, stopIds: string[]): TransitRoute => ({
-  id, number, name, color, mode: 'bus', loop: false, schedule, speedMph: 12,
+  id, number, name, color, mode: 'bus', schedule, speedMph: 12,
   directions: [
-    { id: 0, name: 'Eastbound', patterns: [{ id: `${id}-0`, path: { featureId, reversed: false }, stopIds }] },
-    { id: 1, name: 'Westbound', patterns: [{ id: `${id}-1`, path: { featureId, reversed: true }, stopIds }] },
+    { id: 0, patterns: [{ id: `${id}-0`, path: { featureId, reversed: false }, stopIds }] },
+    { id: 1, patterns: [{ id: `${id}-1`, path: { featureId, reversed: true }, stopIds }] },
   ],
 })
 

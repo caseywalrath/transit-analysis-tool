@@ -6,6 +6,7 @@ import type { Feature, Id, Mode, Project, TransitRoute } from '../project/types.
 import { store } from '../session.ts'
 import { readValue, writeValue } from '../storage.ts'
 import { select, view } from '../view.ts'
+import { leaveDrawing } from './actions.ts'
 import { Tabs } from './controls/Tabs.tsx'
 import { MODES } from './details/modes.ts'
 import { useProject, useView } from './hooks.ts'
@@ -117,6 +118,7 @@ export function TableArea({ height, max, onResize }: TableAreaProps) {
   const columns = useMemo(() => (shown ? columnsFor(project, shown) : []), [project, shown])
 
   const choose = (ids: string[]) => {
+    leaveDrawing()
     select(ids)
     own.current = view.get().selected
   }

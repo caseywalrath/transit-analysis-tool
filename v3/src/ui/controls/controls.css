@@ -116,6 +116,12 @@ textarea.c-input{resize:vertical}
 
 /* Color swatches. The fill is the choice itself, so forced colors must keep it. */
 .c-swatches{display:flex;flex-wrap:wrap;gap:var(--sp-4)}
-.c-swatch{forced-color-adjust:none;width:20px;height:20px;padding:0;border:1px solid var(--control-edge);border-radius:50%;cursor:pointer}
+/* The choices and the custom swatch wrap as one row. */
+.c-swatches>.c-swatches{display:contents}
+.c-swatch{forced-color-adjust:none;width:18px;height:18px;padding:0;border:1px solid var(--control-edge);border-radius:50%;cursor:pointer}
 .c-swatch[aria-checked="true"]{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--navy)}
+.c-swatch-custom{position:relative;display:flex;align-items:center;justify-content:center;color:var(--ink-2)}
+.c-swatch-custom input{position:absolute;inset:0;width:100%;height:100%;padding:0;opacity:0;cursor:pointer}
+.c-swatch-custom[data-chosen]{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--navy)}
+.c-swatch-custom:focus-within{outline:2px solid var(--focus);outline-offset:1px}
 .c-swatches-mixed{display:block;color:var(--muted);font-size:var(--fs-12)}

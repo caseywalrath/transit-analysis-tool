@@ -1,15 +1,17 @@
 // The open project, where it is saved, and which project a tab starts with.
 import { createAutosave } from './project/autosave.ts'
-import { newProject } from './project/create.ts'
+import { newId, newProject } from './project/create.ts'
 import { openLibrary, SavedElsewhere } from './project/library.ts'
-import { OpenError, readProject } from './project/open.ts'
+import { OpenError, readProject, type OpenProblem } from './project/open.ts'
 import { createProjectStore } from './project/store.ts'
 import type { Id, Project } from './project/types.ts'
 import { claim, readTabValue, readValue, removeValue, valueNames, writeTabValue, writeValue } from './storage.ts'
 
 export const library = openLibrary()
 export const store = createProjectStore(newProject())
-export const autosave = createAutosave(store, library)
+/** This page, as the one that saved something. */
+const WRITER = newId()
+export const autosave = createAutosave(store, library, 0, undefined, WRITER)
 
 const claimName = (id: Id) => `project:${id}`
 /** Gives the open project back for other tabs to use. */
@@ -25,57 +27,94 @@ function show(project: Project, revision: number, giveBack: () => void): void {
   writeTabValue('project', project.id)
 }
 
-/** Opens a saved project. False when it is open in another tab or no longer exists. */
-export async function openSaved(id: Id, waitMs = 0): Promise<boolean> {
-  if (id === claimed) return true
+/** `elsewhere`: open in another tab. `notSaved`: the project open now would lose changes, so it stays. */
+export type Opened = 'opened' | 'elsewhere' | 'gone' | 'notSaved' | OpenProblem
+
+/** Opens a saved project. `discard` gives up changes to the open one that cannot be saved. */
+export async function openSaved(id: Id, { waitMs = 0, discard = false } = {}): Promise<Opened> {
+  if (id === claimed) return 'opened'
   const giveBack = await claim(claimName(id), waitMs)
-  if (!giveBack) return false
+  if (!giveBack) return 'elsewhere'
+  let opened: Opened = 'gone'
   try {
-    await autosave.flush()
+    await recover(LEFT + id)
     const saved = await library.load(id)
-    if (saved) {
+    if (saved) opened = (await autosave.flush()) || discard ? 'opened' : 'notSaved'
+    if (saved && opened === 'opened') {
       show(saved.project, saved.revision, giveBack)
-      return true
+      return opened
     }
   } catch (error) {
     giveBack()
+    if (error instanceof OpenError) return error.problem
     throw error
   }
   giveBack()
-  return false
+  return opened
 }
 
 /** Opens a project that is not saved yet: a new one, or one read from a file. An empty one is saved once something is in it. */
-export async function openNew(project: Project = newProject()): Promise<void> {
-  await autosave.flush()
-  const revision = project.order.length ? await library.save(project, 0).catch(() => 0) : 0
+export async function openNew(project: Project = newProject(), { discard = false } = {}): Promise<Opened> {
+  if (!(await autosave.flush()) && !discard) return 'notSaved'
+  const revision = project.order.length ? await library.save(project, 0, WRITER).catch(() => 0) : 0
   show(project, revision, (await claim(claimName(project.id))) ?? (() => {}))
+  return 'opened'
+}
+
+/** Deletes a saved project for good. False when another tab has it open. */
+export async function deleteSaved(id: Id): Promise<boolean> {
+  const giveBack = await claim(claimName(id))
+  if (!giveBack) return false
+  try {
+    await library.remove(id)
+    removeValue(LEFT + id)
+  } finally {
+    giveBack()
+  }
+  return true
 }
 
 // The browser abandons a database write when its page closes, but finishes writeValue(). So the last change is also left
 // there on the way out, and put in the library on the next visit.
 const LEFT = 'left:'
+interface Left { project: unknown; revision: number; writer: string }
 function leave(): void {
   const waiting = autosave.unsaved()
-  if (waiting) writeValue(LEFT + waiting.project.id, JSON.stringify(waiting))
+  if (waiting) writeValue(LEFT + waiting.project.id, JSON.stringify({ ...waiting, writer: WRITER } satisfies Left))
   void autosave.flush()
 }
-async function recover(): Promise<void> {
-  for (const name of valueNames(LEFT)) {
+/** Back on a page the browser had kept: it still has everything, so what it left is not needed. */
+function comeBack({ persisted }: PageTransitionEvent): void {
+  if (persisted) removeValue(LEFT + store.get().id)
+}
+async function recover(name: string): Promise<void> {
+  const text = readValue(name)
+  if (!text) return
+  try {
+    const { project: data, revision, writer } = JSON.parse(text) as Left
+    const project = readProject(data)
     try {
-      const { project, revision } = JSON.parse(readValue(name) ?? '') as { project: unknown; revision: number }
-      await library.save(readProject(project), revision)
+      await library.save(project, revision, writer)
     } catch (error) {
-      // The write finished after all, or the copy cannot be read. Anything else is worth another try next time.
-      if (!(error instanceof SavedElsewhere || error instanceof SyntaxError || error instanceof OpenError)) continue
+      if (!(error instanceof SavedElsewhere)) throw error
+      const saved = await library.load(project.id)
+      const isSame = JSON.stringify(saved?.project) === JSON.stringify(project)
+      // A write under way when the page closed was finished after all, but without the last change.
+      if (saved && !isSame && saved.writer === writer && saved.revision === revision + 1) await library.save(project, saved.revision, writer)
+      // Another tab's work is in the way, so both are kept.
+      else if (saved && !isSame && saved.writer !== writer) await library.save({ ...project, id: newId() }, 0, writer)
     }
-    removeValue(name)
+  } catch (error) {
+    // A copy that cannot be read is no use later either. Anything else is worth another try next time.
+    if (!(error instanceof SyntaxError || error instanceof OpenError)) return
   }
+  removeValue(name)
 }
 
 /** Opens the project this tab had before a reload, or the latest one, or a new one if another tab has it. */
 export async function start(): Promise<void> {
   addEventListener('pagehide', leave)
+  addEventListener('pageshow', comeBack)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void autosave.flush() })
   // Autosave gives a project a new id when another tab saved over it.
   store.subscribe(() => {
@@ -86,14 +125,14 @@ export async function start(): Promise<void> {
     void claim(claimName(id)).then((giveBack) => { if (giveBack) { release(); release = giveBack } })
   })
   try {
-    await recover()
+    for (const name of valueNames(LEFT)) await recover(name)
     const own = readTabValue('project')
     // The page being reloaded can hold on to its project for a moment.
-    if (own && await openSaved(own, 1000)) return
+    if (own && await openSaved(own, { waitMs: 1000 }) === 'opened') return
     const [latest] = await library.cards()
-    if (latest && await openSaved(latest.id)) return
+    if (latest && await openSaved(latest.id) === 'opened') return
   } catch {
-    // Storage is unavailable or the project is damaged: start with a new one and leave the old one where it is.
+    // Storage is unavailable: start with a new project.
   }
   await openNew()
 }

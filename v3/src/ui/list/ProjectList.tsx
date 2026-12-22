@@ -6,6 +6,7 @@ import { parse } from '../../engines/coordParse.ts'
 import { membersOf, usedBy } from '../../project/items.ts'
 import { search, type Row } from '../../project/list.ts'
 import { mapCommands, select, view } from '../../view.ts'
+import { leaveDrawing } from '../actions.ts'
 import { Notice } from '../controls/Notice.tsx'
 import { Progress } from '../controls/Progress.tsx'
 import { nextIndex } from '../controls/roving.ts'
@@ -56,6 +57,7 @@ export function ProjectList() {
 
   const open = (row: Row) => {
     const ids = row.kind === 'group' ? membersOf(project, row.id) : [row.id]
+    leaveDrawing()
     select(ids)
     mapCommands.send({ do: 'fit', ids })
   }

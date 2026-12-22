@@ -1,21 +1,24 @@
 import { Ellipsis, StickyNote, X } from 'lucide-react'
-import { useState } from 'react'
-import { ROUTE_COLORS } from '../../project/colors.ts'
+import { useEffect, useRef, useState } from 'react'
+import { areaSqMi } from '../../engines/areas.ts'
+import { lengthMi } from '../../engines/paths.ts'
 import { itemOf, kindOf, usedBy } from '../../project/items.ts'
-import { featureLook, routeLook } from '../../project/looks.ts'
 import type { Id, Mode, PointFeature, Project } from '../../project/types.ts'
+import { store } from '../../session.ts'
 import { select } from '../../view.ts'
 import { itemMenu } from '../actions.ts'
-import { ColorField } from '../controls/ColorField.tsx'
 import { IconButton } from '../controls/IconButton.tsx'
 import { MenuButton, type MenuItem } from '../controls/Menu.tsx'
+import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
 import { Segmented } from '../controls/Segmented.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
 import { Switch } from '../controls/Switch.tsx'
 import { TextField } from '../controls/TextField.tsx'
-import { useProject } from '../hooks.ts'
+import { miles, squareMiles } from '../../format.ts'
+import { useProject, useView } from '../hooks.ts'
 import { Badge, Mark } from '../list/Mark.tsx'
+import { LookSection } from './LookSection.tsx'
 import { MODES } from './modes.ts'
 import { useField } from './useField.ts'
 
@@ -27,21 +30,6 @@ function NameField({ id }: { id: Id }) {
     if (item) item.name = value.trim() || was
   })
   return <TextField label="Name" hideLabel {...name} />
-}
-
-function ColorRow({ ids }: Ids) {
-  const color = useField<string>(
-    'Set color',
-    ids,
-    (project, id) => (project.transitRoutes[id] ? routeLook(project.transitRoutes[id]).color : project.features[id] ? featureLook(project.features[id]).color : ''),
-    (draft, id, value) => {
-      const route = draft.transitRoutes[id]
-      const feature = draft.features[id]
-      if (route) route.color = value
-      else if (feature) feature.look = { ...feature.look, color: value }
-    },
-  )
-  return <ColorField label="Color" colors={ROUTE_COLORS} {...color} />
 }
 
 function NumberRow({ ids }: Ids) {
@@ -109,7 +97,35 @@ function TextRow({ ids }: Ids) {
     const feature = draft.features[id]
     if (feature?.type === 'text') feature.text = value
   })
-  return <TextField label="Text" lines={2} {...text} />
+  const holder = useRef<HTMLDivElement>(null)
+  // A text just placed still says "Text": typing should replace it.
+  useEffect(() => {
+    if (ids.length !== 1 || text.value !== 'Text' || store.undoLabel() !== 'Add text') return
+    const field = holder.current!.querySelector('textarea')!
+    field.focus()
+    field.select()
+  }, [])
+  return (
+    <div ref={holder}>
+      <TextField label="Text" lines={2} {...text} />
+    </div>
+  )
+}
+
+const Value = ({ label, children }: { label: string; children: string }) => (
+  <Row label={label}>
+    <span className="num">{children}</span>
+  </Row>
+)
+
+/** The length of a line, or of a transit route that has one path; the area of a polygon. */
+function Measures({ id }: { id: Id }) {
+  const project = useProject((current) => current)
+  const paths = project.transitRoutes[id]?.directions.flatMap(({ patterns }) => patterns.map(({ path }) => path.featureId))
+  const feature = project.features[paths ? (new Set(paths).size === 1 ? paths[0]! : '') : id]
+  if (feature?.type === 'polygon') return <Value label="Area">{squareMiles(areaSqMi(feature.parts))}</Value>
+  if (feature?.type !== 'line' && feature?.type !== 'route') return null
+  return <Value label="Length">{miles(lengthMi(feature.path))}</Value>
 }
 
 function Notes({ ids, focus }: Ids & { focus: boolean }) {
@@ -158,6 +174,8 @@ function Single({ id }: { id: Id }) {
   const project = useProject((current) => current)
   // Set by "Add notes"; afterwards the field stays while it is being emptied.
   const [added, setAdded] = useState(false)
+  // The menu offers to delete the chosen point.
+  useView((current) => current.handle)
   const kind = kindOf(project, id)
   const item = itemOf(project, id)
   const drawn = project.features[id] ?? project.transitRoutes[id]
@@ -183,11 +201,9 @@ function Single({ id }: { id: Id }) {
           <div className="c-section">
             <NumberRow ids={ids} />
             <div className="c-field">
-              <ColorRow ids={ids} />
-            </div>
-            <div className="c-field">
               <ModeRow ids={ids} />
             </div>
+            <Measures id={id} />
           </div>
         )}
         {feature && (
@@ -200,9 +216,10 @@ function Single({ id }: { id: Id }) {
             )}
             {feature.type === 'polygon' && <StudyRow ids={ids} />}
             {feature.type === 'text' && <TextRow ids={ids} />}
-            <ColorRow ids={ids} />
+            <Measures id={id} />
           </div>
         )}
+        {drawn && <LookSection ids={ids} />}
         {feature?.type === 'point' && feature.role === 'stop' && <StopRoutes id={id} />}
         {(added || hasNotes) && drawn && <Notes ids={ids} focus={added && !hasNotes} />}
       </div>
@@ -216,7 +233,6 @@ function Several({ ids }: Ids) {
   const project = useProject((current) => current)
   const routes = all(project, ids, (current, id) => id in current.transitRoutes)
   const points = all(project, ids, (current, id) => current.features[id]?.type === 'point')
-  const colored = all(project, ids, (current, id) => id in current.transitRoutes || id in current.features)
   return (
     <>
       <div className="details-head">
@@ -224,13 +240,13 @@ function Several({ ids }: Ids) {
         <Actions items={itemMenu(ids)} />
       </div>
       <div className="details-body">
-        {colored && (
+        {(routes || points) && (
           <div className="c-section">
             {routes && <ModeRow ids={ids} />}
             {points && <TypeRow ids={ids} />}
-            <ColorRow ids={ids} />
           </div>
         )}
+        <LookSection ids={ids} />
       </div>
     </>
   )
