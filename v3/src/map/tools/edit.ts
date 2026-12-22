@@ -3,6 +3,7 @@ import type { Map as LibreMap, Point } from 'maplibre-gl'
 import { lineHits, normRect, pointInRect, polygonHits, type XY } from '../../engines/boxHits.ts'
 import { editable, handlesOf, insertHandle, moveHandle, type Handle, type Shape } from '../../project/shape.ts'
 import type { ProjectStore } from '../../project/store.ts'
+import { drawingAt, linkStops } from '../../project/transit.ts'
 import type { Feature, Id, LngLat } from '../../project/types.ts'
 import { select, toggleSelected, view } from '../../view.ts'
 import { nextOf, pick } from '../pick.ts'
@@ -49,7 +50,7 @@ export function editTool(tools: MapTools): () => void {
 
   // ---- Handles ----
 
-  const shape = () => (isActive() ? editable(store.get(), view.get().selected) : null)
+  const shape = () => (isActive() ? editable(store.get(), view.get().selected, view.get().drawingId) : null)
   const drawHandles = () => {
     const feature = shape()
     const active = view.get().handle
@@ -95,7 +96,7 @@ export function editTool(tools: MapTools): () => void {
 
   // ---- Dragging ----
 
-  const gesture = (label: string, move: (now: Press) => void): Drag => {
+  const gesture = (label: string, move: (now: Press) => void, finish = () => {}): Drag => {
     let begun = false
     return {
       move(now) {
@@ -107,6 +108,7 @@ export function editTool(tools: MapTools): () => void {
         move(now)
       },
       end() {
+        finish()
         store.endGesture()
         busy = false
       },
@@ -141,7 +143,7 @@ export function editTool(tools: MapTools): () => void {
           if (feature && 'at' in feature && before && 'at' in before) feature.at = [before.at[0] + to[0] - start[0], before.at[1] + to[1] - start[1]]
         }
       })
-    })
+    }, () => store.edit('Move', (draft) => linkStops(draft, ids)))
   }
   const box = document.createElement('div')
   box.className = 'map-box'
@@ -206,6 +208,8 @@ export function editTool(tools: MapTools): () => void {
     }
     const id = nextOf(found, selected.length === 1 ? selected[0] : undefined, again)
     select(id ? [id] : [])
+    const route = id && store.get().transitRoutes[id]
+    if (route) view.set({ drawingId: drawingAt(store.get(), route, [lngLat.lng, lngLat.lat]) })
   })
   map.on('contextmenu', ({ point, lngLat, originalEvent }) => {
     originalEvent.preventDefault()
@@ -266,7 +270,7 @@ export function editTool(tools: MapTools): () => void {
       const [was] = [before, (before = now)]
       if (now.covered !== was.covered && (now.covered.right || now.covered.bottom)) reveal()
       if (now.tool !== was.tool && !isActive()) ghost = null
-      if (now.selected !== was.selected || now.tool !== was.tool || now.handle !== was.handle) drawHandles()
+      if (now.selected !== was.selected || now.tool !== was.tool || now.handle !== was.handle || now.drawingId !== was.drawingId) drawHandles()
     }),
   ]
   drawHandles()

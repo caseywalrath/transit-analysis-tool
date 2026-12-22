@@ -188,9 +188,9 @@ test('a column resizes by its edge and fits on double-click', async ({ page }) =
   await page.mouse.down()
   await page.mouse.move(box.x - 37, box.y + 10)
   await page.mouse.up()
-  expect(await width()).toBe(100)
+  await expect.poll(width).toBe(100)
   await edge.dblclick()
-  expect(await width()).toBeGreaterThan(300)
+  await expect.poll(width).toBeGreaterThan(300)
   await expect(column).toHaveAttribute('aria-sort', 'none')
 })
 

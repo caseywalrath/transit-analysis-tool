@@ -1,6 +1,6 @@
 # Transit Analysis Tool 3.0: implementation plan
 
-**Status:** phases 0 to 2 built; phase 3 under way ([sub-plan](plans/3-transit-routes.md)). Gate G2 is answered.
+**Status:** phases 0 to 3 built. Next: gate G3, release `alpha.1`, then phase 4.
 **Sources:** [audit.md](audit.md), the nine-screen prototype set ([private link](https://claude.ai/artifact/9EGhGyN8qbBES9BsUw22js)), and the project lead's notes and answers of 2026-12-22.
 **Order of authority:** section 1 of this plan, then the rest of this plan, then the audit, then the prototypes. The prototypes predate several decisions; section 6 lists what changed.
 
@@ -356,9 +356,9 @@ Notes sit behind ⋯ until there is one. Merge, split and duplicate are in ⋯ a
 
 - One bar above the map while drawing: length, Undo point, Follow streets (route feature), Finish. Esc cancels; Enter or double-click finishes.
 - New points snap to existing features, transit routes and stops.
-- **Stops along a route feature:** Cross streets, a spacing, or None. Stops appear on the map as the choice changes and are named by cross street.
+- **Stops along a transit route:** Cross streets, a spacing, or None, in its details. Stops are named by cross street.
 - **Changed:** no stop list in the panel (the map and table show it) and no "Click to add…" text.
-- How a drawing becomes a transit route is gate G2.
+- **Transit route** switch on the same bar: on for the Route tool, off for Line, remembered.
 
 ### 6.5 Add (AddData)
 
@@ -834,6 +834,13 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-22, phase 3** Built all of 9.3. Choices are in the [sub-plan](plans/3-transit-routes.md).
+  - *Who:* rules, cost, stop placing, cross streets, panels, table columns: P. Schedule control: I. One send-back, to make several transit routes differ day by day.
+  - *Different from this plan:* a transit route's direction names and its loop are worked out from its path instead of saved. A short turn runs between two stops of the same drawing. Stops are placed from the details, not from the drawing bar.
+  - *Fixed after review:* eleven mistakes, among them stops not joining a transit route whose streets arrived late, settings of the way back lost on Separate paths, and an answer from a busy street server taken as "no cross streets".
+  - *Not verified:* cross streets were tested with prepared answers only. The building environment cannot reach OpenStreetMap's query servers, so check Place, Cross streets on the published preview.
+  - *Words removed under 2.5:* spare vehicles, until something shows them.
+  - *For the next phase:* `src/project/transit.ts` is the only place that changes transit routes (`makeTransitRoute`, `addPath`, `setWays`, `setSchedule`, `setStops`, `joinStops`, `costOf`, `tripPath`, `stopsOf`). `brokenLinks` requires directions numbered in order.
 - **2026-12-22, phase 2** Built all of 9.2: drawing, street following, reshaping, box select, merge, split, duplicate, looks, measuring.
   - *Who:* shapes, street legs, snapping, map tools, saving fixes: P. Toolbar, drawing bar, Look section, icon picker, menus: I. No send-backs.
   - *Different from this plan:* a leg waiting for streets is saved as part of the drawing (`pending`), so undo, a drag or closing the page cannot leave it straight for good. The list's eye shows what a click will do.

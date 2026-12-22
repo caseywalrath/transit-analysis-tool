@@ -58,7 +58,7 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
     for (const layer of LAYERS) map.addLayer(layer)
     let project: Project | null = null
     let scene: Scene | null = null
-    const drawGlow = () => { send('glow', buildGlow(project!, scene!, view.get().selected, view.get().hover)) }
+    const drawGlow = () => { send('glow', buildGlow(project!, scene!, view.get().selected, view.get().hover, view.get().scope)) }
     const drawProject = () => {
       if (store.get() === project) return
       project = store.get()

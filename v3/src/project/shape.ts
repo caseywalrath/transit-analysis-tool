@@ -19,12 +19,12 @@ const isClosed = (path: readonly LngLat[]) => path.length > 3 && same(path[0], p
 export const isPath = (feature: Feature | undefined): feature is PathFeature => feature?.type === 'line' || feature?.type === 'route'
 export const isShape = (feature: Feature | undefined): feature is Shape => isPath(feature) || feature?.type === 'polygon'
 
-/** The one drawing whose points can be moved: the selected one, or that of the selected transit route when it has just one. */
-export function editable(project: Project, selected: readonly Id[]): Shape | null {
+/** The one drawing whose points can be moved: the selected one, or of a selected transit route the one asked for, else its main one. */
+export function editable(project: Project, selected: readonly Id[], drawingId: Id | null = null): Shape | null {
   const [id] = selected
   if (selected.length !== 1 || !id) return null
   const paths = project.transitRoutes[id]?.directions.flatMap(({ patterns }) => patterns.map(({ path }) => path.featureId))
-  const feature = project.features[paths ? (new Set(paths).size === 1 ? paths[0]! : '') : id]
+  const feature = project.features[!paths ? id : drawingId && paths.includes(drawingId) ? drawingId : paths[0]!]
   return isShape(feature) ? feature : null
 }
 
@@ -59,15 +59,11 @@ export const endsOf = (feature: Legs, leg: number): [LngLat, LngLat] => [feature
 /** An answer moves the points at its ends onto the street when that is this close. */
 const CLOSE_FT = 160
 /**
- * Puts the streets between two places into the pending leg that asked for them, or leaves it straight when there are none.
- * The answer to the leg beside it may have moved an end meanwhile. Null when no leg is waiting for this.
+ * Puts the streets between two places into the pending leg between exactly those, or leaves it straight when there are none.
+ * Null when no leg is waiting for this: its ends may have moved since.
  */
-export function fillLeg<T extends Legs>(feature: T, [from, to]: [LngLat, LngLat], streets: readonly LngLat[] | null): T | null {
-  const apart = (leg: number) => {
-    const [a, b] = endsOf(feature, leg)
-    return Math.max(distFt(a, from), distFt(b, to))
-  }
-  const [leg] = (feature.pending ?? []).filter((one) => apart(one) < CLOSE_FT).sort((a, b) => apart(a) - apart(b))
+export function fillLeg<T extends Legs>(feature: T, ends: [LngLat, LngLat], streets: readonly LngLat[] | null): T | null {
+  const leg = feature.pending?.find((one) => String(endsOf(feature, one)) === String(ends))
   if (leg === undefined) return null
   const legs = legsOf(feature)
   const target = legs[leg]!

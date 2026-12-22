@@ -122,7 +122,13 @@ export async function start(): Promise<void> {
     if (claimed === null || claimed === id) return
     claimed = id
     writeTabValue('project', id)
-    void claim(claimName(id)).then((giveBack) => { if (giveBack) { release(); release = giveBack } })
+    void claim(claimName(id)).then((giveBack) => {
+      // Another project may have been opened meanwhile.
+      if (claimed !== id) return giveBack?.()
+      if (!giveBack) return
+      release()
+      release = giveBack
+    })
   })
   try {
     for (const name of valueNames(LEFT)) await recover(name)

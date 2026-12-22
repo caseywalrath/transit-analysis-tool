@@ -38,7 +38,7 @@ assert.equal(recorded.length, 6)
 for (const { id, args: [{ patterns }, old] } of recorded) {
   test(`route-costing: ${id}`, () => {
     const [first, ...rest] = patterns.map((pattern) => patternFrom(pattern, old))
-    const now = costRoute({ loop: false, directions: [[first!], rest] }, settingsFrom(old))
+    const now = costRoute({ directions: [[first!], rest] }, settingsFrom(old))
     const { perDay, annual, peakVehiclesRounded } = golden[id]!
     for (const [mine, theirs, what] of [...DAY_TYPES.map((day) => [now.perDay[day], perDay[day], day] as const), [now.perYear, annual, 'year'] as const]) {
       near(mine.trips, theirs.trips, `${what} trips`)
@@ -65,25 +65,25 @@ const cost = (route: CostRoute, change: Partial<CostSettings> = {}) => costRoute
 test('a two-way path costs the same as two separate directions, and twice one direction', () => {
   // 6 a.m. to 9 a.m. every 15 minutes: 12 trips each way of 30 minutes. 12 running hours, 12 round trips of 10 minutes' layover.
   const path = pattern(6, 30, allDay(360, 540, 15))
-  const both = cost({ loop: false, directions: [[path], [path]] })
+  const both = cost({ directions: [[path], [path]] })
   near(both.perDay.weekday.trips, 24, 'trips')
   near(both.perDay.weekday.revenueHours, 14, 'revenue hours')
   near(both.perDay.weekday.cost, 1400, 'cost')
   // 70 minutes around, every 15: 4.67, so 5.
   near(both.vehicles, 5, 'vehicles')
   near(both.perYear.cost, 357_000, 'cost per year')
-  const slowerBack = cost({ loop: false, directions: [[path], [pattern(6, 30, allDay(360, 540, 15))]] })
+  const slowerBack = cost({ directions: [[path], [pattern(6, 30, allDay(360, 540, 15))]] })
   assert.deepEqual(slowerBack, both)
 })
 test('one direction on its own counts the way back in vehicles and platform hours only', () => {
   const path = pattern(6, 30, allDay(360, 540, 15))
-  const one = cost({ loop: false, directions: [[path]] })
+  const one = cost({ directions: [[path]] })
   near(one.perDay.weekday.revenueHours, 7, 'revenue hours')
   near(one.perDay.weekday.platformHours, 7 + 0.6 + 6, 'platform hours')
   near(one.vehicles, 5, 'vehicles')
 })
 test('a loop is one round trip', () => {
-  const loop = cost({ loop: true, directions: [[pattern(10, 50, allDay(360, 720, 20))]] })
+  const loop = cost({ directions: [[{ ...pattern(10, 50, allDay(360, 720, 20)), loop: true }]] })
   near(loop.perDay.weekday.trips, 18, 'trips')
   near(loop.perDay.weekday.revenueHours, 18, 'revenue hours')
   near(loop.vehicles, 3, 'vehicles')
@@ -91,12 +91,12 @@ test('a loop is one round trip', () => {
 test('a schedule that passes midnight', () => {
   // 10 p.m. until 2 a.m. every 30 minutes.
   const late = pattern(6, 30, allDay(1320, 1560, 30))
-  near(cost({ loop: false, directions: [[late], [late]] }).perDay.weekday.trips, 16, 'trips')
+  near(cost({ directions: [[late], [late]] }).perDay.weekday.trips, 16, 'trips')
 })
 test('a short turn adds its own trips and vehicles', () => {
   const full = pattern(6, 30, allDay(360, 1080, 15))
   const short = pattern(3, 15, allDay(360, 540, 15))
-  const now = cost({ loop: false, directions: [[full, short], [full, short]] })
+  const now = cost({ directions: [[full, short], [full, short]] })
   near(now.perDay.weekday.trips, 96 + 24, 'trips')
   // 70 / 15 + 40 / 15 = 7.33
   near(now.vehicles, 8, 'vehicles')
@@ -104,12 +104,12 @@ test('a short turn adds its own trips and vehicles', () => {
 test('a whole number of vehicles is not rounded up', () => {
   // 25.1 + 24.9 + 10 minutes, every 10: exactly 6, which decimal arithmetic makes 6.000000000000001 with some lengths.
   for (const run of [25, 25.1, 12.3 + 12.7, 0.1 + 24.9]) {
-    const now = cost({ loop: false, directions: [[pattern(5, run, allDay(360, 540, 10))], [pattern(5, 50 - run, allDay(360, 540, 10))]] })
+    const now = cost({ directions: [[pattern(5, run, allDay(360, 540, 10))], [pattern(5, 50 - run, allDay(360, 540, 10))]] })
     near(now.vehicles, 6, `vehicles for ${run}`)
   }
 })
 test('nothing runs without a schedule', () => {
   const idle = pattern(6, 30, { weekday: [], saturday: [], sunday: [] })
-  const now = cost({ loop: false, directions: [[idle], [idle]] })
+  const now = cost({ directions: [[idle], [idle]] })
   assert.deepEqual([now.vehicles, now.perYear.cost, now.perYear.trips], [0, 0, 0])
 })

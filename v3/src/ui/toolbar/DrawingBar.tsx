@@ -22,6 +22,7 @@ export function DrawingBar() {
           {drawing.squareMiles !== null && <span className="num">{squareMiles(drawing.squareMiles)}</span>}
           <IconButton icon={Undo2} label="Undo point" onClick={() => mapCommands.send({ do: 'undoPoint' })} />
           {drawing.tool === 'route' && <Switch label="Follow streets" checked={!drawing.straight} onChange={(follow) => mapCommands.send({ do: 'straight', on: !follow })} />}
+          {drawing.transit !== null && <Switch label="Transit route" checked={drawing.transit} onChange={(on) => mapCommands.send({ do: 'transit', on })} />}
           {drawing.tool === 'measure' ? (
             <IconButton icon={X} label="Close measure" onClick={() => mapCommands.send({ do: 'cancel' })} />
           ) : (

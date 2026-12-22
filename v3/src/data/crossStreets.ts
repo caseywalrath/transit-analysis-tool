@@ -30,7 +30,9 @@ export async function streetsAlong(path: readonly LngLat[], signal?: AbortSignal
 }
 
 export function parseStreets(data: unknown): Street[] {
-  const { elements = [] } = (data ?? {}) as { elements?: { tags?: { name?: string }; geometry?: ({ lat: number; lon: number } | null)[] }[] }
+  const { elements = [], remark } = (data ?? {}) as { remark?: string; elements?: { tags?: { name?: string }; geometry?: ({ lat: number; lon: number } | null)[] }[] }
+  // Out of time or memory, it still answers, with only some of the streets.
+  if (remark?.includes('error')) throw new Error(remark)
   return elements.flatMap(({ tags, geometry }) => {
     const path = (geometry ?? []).flatMap((point): LngLat[] => (point ? [[point.lon, point.lat]] : []))
     return tags?.name && path.length > 1 ? [{ name: tags.name, path }] : []

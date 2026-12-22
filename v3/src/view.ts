@@ -1,6 +1,7 @@
 // What this tab is looking at: selection, open panels, the active tool. Not saved in the project and not undone.
 // The map and the interface never import each other; they meet here and in the project store.
 import type { Handle } from './project/shape.ts'
+import { WHOLE, type Scope } from './project/transit.ts'
 import type { Id, LngLat } from './project/types.ts'
 
 export type Tool = 'select' | 'point' | 'line' | 'route' | 'polygon' | 'text' | 'measure'
@@ -31,6 +32,10 @@ export interface View {
   drawing: Drawing | null
   /** The point of the selected drawing that Delete removes. */
   handle: Handle | null
+  /** Which direction and pattern of the selected transit route its details are about. */
+  scope: Scope
+  /** The drawing of the selected transit route that was clicked, when it has several. */
+  drawingId: Id | null
   /** Legs waiting for a street answer, or left straight because there was none. */
   streets: 'waiting' | 'failed' | null
 }
@@ -42,6 +47,8 @@ export interface Drawing {
   canFinish: boolean
   /** Whether the next legs of a route go straight instead of along streets. */
   straight: boolean
+  /** Whether it becomes a transit route. Null for what cannot. */
+  transit: boolean | null
 }
 
 export interface Store<T> {
@@ -69,13 +76,13 @@ export function createStore<T extends object>(initial: T): Store<T> {
 export const view = createStore<View>({
   selected: [], hover: null, tool: 'select', projectOpen: false, listOpen: true, tableOpen: false, menu: null, renaming: null, baseMap: '',
   covered: { right: 0, bottom: 0 }, center: [-104.9903, 39.7392], pixel: [0.0005, 0.0004],
-  spot: null, drawing: null, handle: null, streets: null,
+  spot: null, drawing: null, handle: null, scope: WHOLE, drawingId: null, streets: null,
 })
 
 /** Replaces the selection. Closes the project panel, which would be hidden behind the details anyway. */
 export function select(ids: readonly Id[]): void {
   const same = ids.length === view.get().selected.length && ids.every((id, i) => id === view.get().selected[i])
-  view.set({ selected: same ? view.get().selected : ids, projectOpen: false, menu: null, handle: null })
+  view.set({ selected: same ? view.get().selected : ids, projectOpen: false, menu: null, handle: null, ...(!same && { scope: WHOLE, drawingId: null }) })
 }
 /** Adds what is not selected; if all of it already is, takes it out. */
 export function toggleSelected(ids: readonly Id[]): void {
@@ -89,7 +96,7 @@ export type MapCommand =
   | { do: 'fit'; ids: readonly Id[] }
   | { do: 'goTo'; at: LngLat; zoom?: number; bounds?: [LngLat, LngLat] }
   /** For the drawing in progress. */
-  | { do: 'finish' } | { do: 'undoPoint' } | { do: 'cancel' } | { do: 'straight'; on: boolean }
+  | { do: 'finish' } | { do: 'undoPoint' } | { do: 'cancel' } | { do: 'straight'; on: boolean } | { do: 'transit'; on: boolean }
 const receivers = new Set<(command: MapCommand) => void>()
 export const mapCommands = {
   send(command: MapCommand): void { for (const receive of [...receivers]) receive(command) },

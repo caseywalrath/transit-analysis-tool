@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
+import { bandsOn, bestEvery } from '../engines/schedule.ts'
 import { rename } from '../project/arrange.ts'
 import { usedBy } from '../project/items.ts'
+import { costOf, milesOf, patternsOf, setMode, setSpeed, speedOf } from '../project/transit.ts'
 import type { Feature, Id, Mode, Project, TransitRoute } from '../project/types.ts'
 import { store } from '../session.ts'
 import { readValue, writeValue } from '../storage.ts'
@@ -18,6 +20,7 @@ type Thing = Feature | TransitRoute
 const LABELS: Record<TableKind, string> = { transitRoutes: 'Transit routes', stops: 'Stops', features: 'Features' }
 const TYPES: Record<Feature['type'], string> = { point: 'Point', line: 'Line', route: 'Route', polygon: 'Polygon', text: 'Text' }
 const MIN = 120
+const round = (value: number, digits: number) => Number(value.toFixed(digits))
 
 export const tableKind = (project: Project, id: Id): TableKind | null => {
   if (project.transitRoutes[id]) return 'transitRoutes'
@@ -48,6 +51,8 @@ function columnsFor(project: Project, kind: TableKind): TableColumn[] {
   })
   const name = editable({ id: 'name', label: 'Name', value: (thing) => thing.name, width: 220, edit: { kind: 'text' }, write: writeName })
   if (kind === 'transitRoutes') {
+    const costs = new Map(Object.values(project.transitRoutes).map((one) => [one, costOf(project, one)]))
+    const number = (id: string, label: string, value: (one: TransitRoute) => number | null): TableColumn => ({ id, label, value: (thing) => value(route(thing)) })
     return [
       editable({
         id: 'number', label: 'Number', value: (thing) => route(thing).number, width: 90, edit: { kind: 'text' },
@@ -60,10 +65,28 @@ function columnsFor(project: Project, kind: TableKind): TableColumn[] {
       editable({
         id: 'mode', label: 'Mode', value: (thing) => route(thing).mode, width: 140, edit: { kind: 'choice', options: MODES },
         write: (draft, id, value) => {
-          const found = draft.transitRoutes[id]
-          if (found) found.mode = value as Mode
+          if (draft.transitRoutes[id]) setMode(draft, id, value as Mode)
         },
       }),
+      number('length', 'Length (mi)', (one) => round(milesOf(project, patternsOf(one)[0]!), 2)),
+      editable({
+        id: 'speed', label: 'Speed (mph)', value: (thing) => round(speedOf(project, route(thing)), 1), edit: { kind: 'number', min: 1, max: 150 },
+        write: (draft, id, value) => { if (Number(value) > 0) setSpeed(draft, id, Number(value)) },
+      }),
+      number('every', 'Weekday every (min)', (one) => bestEvery(bandsOn(one.schedule, 'weekday'))),
+      number('trips', 'Weekday trips', (one) => costs.get(one)!.perDay.weekday.trips),
+      number('vehicles', 'Vehicles', (one) => costs.get(one)!.vehicles),
+      number('hours', 'Revenue hours per year', (one) => Math.round(costs.get(one)!.perYear.revenueHours)),
+      editable({
+        id: 'rate', label: 'Rate per hour ($)', value: (thing) => route(thing).costPerHour ?? project.study.cost.perHour, edit: { kind: 'number', min: 0 },
+        write: (draft, id, value) => {
+          const found = draft.transitRoutes[id]
+          if (!found) return
+          if (value === null || value === draft.study.cost.perHour) delete found.costPerHour
+          else found.costPerHour = Number(value)
+        },
+      }),
+      number('cost', 'Cost per year ($)', (one) => Math.round(costs.get(one)!.perYear.cost)),
     ]
   }
   if (kind === 'stops') {

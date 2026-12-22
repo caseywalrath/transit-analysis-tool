@@ -44,15 +44,12 @@ test('a street answer moves nearby ends onto the street and keeps far ones', () 
   for (const feature of [answered, far, middle]) isSound(feature)
 })
 
-test('an answer still finds its leg after the one beside it moved the point between them', () => {
-  const both = moveHandle({ ...route(), straight: undefined }, at(1), [5, 5]) as RouteFeature
-  assert.deepEqual(both.pending, [0, 1])
-  const first = fillLeg(both, [[0, 0], [5, 5]], [[0, 0], [5, 0], [5.0001, 5]])!
-  const second = fillLeg(first, [[5, 5], [1, 2]], [[5, 5], [1, 5], [1, 2]])!
-  assert.deepEqual([second.path.slice(0, 5), second.pending], [[[0, 0], [5, 0], [5, 5], [1, 5], [1, 2]], undefined])
-  isSound(second)
-  // No way there leaves it straight, and nothing takes an answer for somewhere else.
-  assert.deepEqual([fillLeg(first, [[5, 5], [1, 2]], null)!.pending, fillLeg(first, [[9, 9], [1, 2]], null)], [undefined, null])
+test('an answer for where a point was before does not move it back', () => {
+  const first = moveHandle(route(), at(1), [0.0001, 2]) as RouteFeature
+  const second = moveHandle(first, at(1), [0.0002, 2]) as RouteFeature
+  assert.equal(fillLeg(second, [[0, 0], [0.0001, 2]], [[0, 0], [0.0001, 2]]), null)
+  // No way there leaves the leg straight.
+  assert.equal(fillLeg(second, [[0, 0], [0.0002, 2]], null)!.pending, undefined)
 })
 
 test('a route that crosses itself keeps its legs apart', () => {

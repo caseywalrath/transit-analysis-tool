@@ -8,7 +8,7 @@ const unlist = (draft: Project, gone: ReadonlySet<Id>) => { draft.order = draft.
 export const listFirst = (draft: Project, id: Id): void => { draft.order.unshift(id) }
 
 /** A group exists only while something is in it. */
-function dropEmptyGroups(draft: Project): void {
+export function dropEmptyGroups(draft: Project): void {
   const empty = Object.keys(draft.groups).filter((id) => !membersOf(draft, id).length)
   for (const id of empty) delete draft.groups[id]
   if (empty.length) unlist(draft, new Set(empty))
@@ -34,6 +34,7 @@ export function removeItems(draft: Project, ids: readonly Id[]): void {
       for (const { path, stopIds } of direction.patterns) keepOnly(path, stopIds, (id) => !gone.has(id))
     }
     route.directions = route.directions.filter(({ patterns }) => patterns.length)
+    route.directions.forEach((direction, i) => { direction.id = i as 0 | 1 })
     if (!route.directions.length) gone.add(route.id)
     if (gone.has(route.id)) delete draft.transitRoutes[route.id]
   }
