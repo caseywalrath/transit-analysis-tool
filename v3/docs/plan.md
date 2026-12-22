@@ -1,6 +1,6 @@
 # Transit Analysis Tool 3.0: implementation plan
 
-**Status:** phases 0 to 5 are built, with the Line and Point tools of L15 and L16. Phases 0 to 3 are on the preview; phases 4 and 5 are on the branch `claude/vigilant-albattani-h9cu63` until it is merged. Next is phase 6. Gates G2 and G3 are answered. The pre-release `v3.0.0-alpha.1` has not been made on GitHub yet.
+**Status:** phases 0 to 5 are built and on the preview. The lead tested them on 2026-12-22. Next are the fixes in [phase 5a](plans/5a-after-testing.md), then phase 6. Gates G1, G2 and G3 are answered. The pre-release `v3.0.0-alpha.1` has not been made on GitHub yet.
 **Sources:** [audit.md](audit.md), the nine-screen prototype set ([private link](https://claude.ai/artifact/9EGhGyN8qbBES9BsUw22js)), and the project lead's notes and answers of 2026-12-22.
 **Order of authority:** section 1 of this plan, then the rest of this plan, then the audit, then the prototypes. The prototypes predate several decisions; section 6 lists what changed.
 
@@ -739,7 +739,7 @@ Raised at the time shown, as a live preview or a short method note, one at a tim
 
 | Gate | Phase | Question | Recommendation going in |
 |---|---|---|---|
-| G1 | 0 | Does the navy look right, light and dark? | Section 4 |
+| G1 | 0 | Does the navy look right, light and dark? | **Decided 2026-12-22:** yes |
 | G2 | 3, start | How does a drawing become a transit route? | **Decided 2026-12-22:** a **Transit route** switch on the drawing bar: on for the Route tool, off for Line, remembered. Any drawing can be changed later in its details. **Changed the same day by L15:** one Line tool, with the switch showing before drawing |
 | G3 | 3, end | Cost defaults: hourly rate, layover, spare vehicles, days per year | **Decided 2026-12-22:** $200 per revenue hour; layover a share of the round trip, 15%, adjustable; 255 weekdays, 52 Saturdays, 58 Sundays; deadhead 15% when the rate covers platform hours |
 | G4 | 6 | Are Area profile, Coverage and Reach ready for real work? What is missing? | |
@@ -837,6 +837,7 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-22, the lead's first test** Phases 4 and 5 work on the preview, live streets and jobs included, which settles what phase 5 could not verify. Seven fixes, two additions and a sturdier source for streets are in [phase 5a](plans/5a-after-testing.md).
 - **2026-12-22, phase 5** Built all of 9.5. Choices are in the [sub-plan](plans/5-people-jobs-streets.md).
   - *Who:* P.
   - *Different from this plan:* distances for bus and rail stops are saved but have no rows until Coverage uses them. The study setup sits in the project panel and shows only what changes something. Where a line follows streets it still asks OSRM.
