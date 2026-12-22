@@ -1,6 +1,6 @@
 // KML, read with a small XML reader of its own: there is no DOMParser outside the page.
 import type { LngLat } from '../paths.ts'
-import { nameField, partShapes, valueOf } from './fields.ts'
+import { gather, nameField, partShapes, valueOf } from './fields.ts'
 import { geometryParts } from './geojson.ts'
 import { FileError } from './shapes.ts'
 import type { FieldValue, FileShape, FileShapes } from './shapes.ts'
@@ -149,24 +149,19 @@ function fieldsOf(placemark: Element): Record<string, FieldValue> {
 export function shapesFromKml(text: string): FileShapes {
   const all = descendants(parseXml(text))
   const stylesOf = styleFinder(all)
-  const shapes: FileShape[] = []
-  let skipped = 0
-  for (const placemark of all.filter(({ name }) => name === 'Placemark')) {
-    const parts = geometryParts(geometriesOf(placemark))
-    skipped += parts.skipped
+  return gather(all.filter(({ name }) => name === 'Placemark'), (placemark) => {
+    const { geometries, skipped } = geometryParts(geometriesOf(placemark))
     const fields = fieldsOf(placemark)
     const column = nameField(Object.keys(fields))
     const styles = stylesOf(placemark)
     const color = (kind: StyleKind) => styles.map((style) => styleColor(style, kind)).find(Boolean)
-    shapes.push(
-      ...partShapes(parts.geometries, column === undefined ? undefined : String(fields[column]), undefined, fields).map((shape) => {
-        const { type } = shape.geometry
-        const found = type === 'point' ? color('IconStyle') : type === 'line' ? color('LineStyle') : (color('PolyStyle') ?? color('LineStyle'))
-        return found ? { ...shape, color: found } : shape
-      }),
-    )
-  }
-  return { shapes, skipped }
+    const shapes = partShapes(geometries, column === undefined ? undefined : String(fields[column]), undefined, fields).map((shape) => {
+      const { type } = shape.geometry
+      const found = type === 'point' ? color('IconStyle') : type === 'line' ? color('LineStyle') : (color('PolyStyle') ?? color('LineStyle'))
+      return found ? { ...shape, color: found } : shape
+    })
+    return { shapes, skipped }
+  })
 }
 
 const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }

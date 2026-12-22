@@ -40,6 +40,8 @@ export function LayerTable({ layer, shapes, onSelect, onRowMenu, order }: LayerT
   const data = useLayerData(layer)
   const rows = useMemo(() => (data?.features ?? []).map((shape, i): Line => ({ id: String(i), shape })), [data])
   const columns = useMemo(() => (data ? layerColumns(layer, data) : []).map((key): Column<Line> => ({ id: key, label: key, value: ({ shape }) => cellOf(shape.properties?.[key]) })), [data, layer])
+  // What the table before this one showed is not this layer's.
+  if (!columns.length) order.current = null
   if (data === null) return <div className="c-section"><Notice kind="error" text={warnings.missingFile} /></div>
   if (!columns.length) return null
   return (

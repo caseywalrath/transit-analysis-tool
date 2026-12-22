@@ -21,10 +21,10 @@ export function unpackProject(entries: readonly { name: string; bytes: Uint8Arra
     throw new OpenError('damaged')
   }
   const project = readProject(data)
-  const files = Object.keys(project.files).map((id) => {
+  // One may have been missing when the project was saved. What needs it says so.
+  const files = Object.keys(project.files).flatMap((id) => {
     const bytes = contents.get(`files/${id}`)
-    if (!bytes) throw new OpenError('damaged', `${id} is missing`)
-    return { id, bytes }
+    return bytes ? [{ id, bytes }] : []
   })
   return { project, files }
 }

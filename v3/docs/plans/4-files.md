@@ -2,13 +2,13 @@
 
 **Afterward you can:** open what you saved in the current app, drop any common map file on the window, keep several projects, and take your work out as a project file, map files, a table or a picture.
 
-**Status:** started on 2026-12-22, paused before the end. [Where this stopped](#where-this-stopped) has what is left.
+**Status:** built 2026-12-22.
 
 ## Choices
 
 ### Projects
 1. **The Projects section of the project panel** lists every saved project, the open one marked, with New and Open above and Delete on each. Saving a file is under Export. No start screen.
-2. **Project file:** `.transitproject`, a ZIP of `project.json` and the files it uses. Opening one, or a session from the current app, always opens another project and never changes the one that is open.
+2. **Project file:** `.transitproject`, a ZIP of `project.json` and the files it uses. One that is missing does not stop the rest. Opening one, or a session from the current app, always opens another project and never changes the one that is open.
 3. **Sessions of every format the current app has had** (1 to 4) open. Only one newer than those is refused.
 
 ### Adding
@@ -46,16 +46,7 @@
 
 New packages: fflate (ZIP) and proj4 (projections), both loaded with the worker and not with the page.
 
-## Where this stopped
-
-Everything in the list of choices is built, and browser tests cover the main paths. It is on the branch `claude/vigilant-albattani-h9cu63`, not on `main`, so the published preview does not have it.
-
-### Left to do, in this order
-1. **Look at the screens again** in light and dark: the map image's credits and scale (their colors were fixed after the last look, and not looked at since), the Projects section's head, and the Add panel's warning.
-2. **Code review** of everything since `c902d2a`, then fixes.
-3. **Close the phase:** a progress log entry and status in `docs/plan.md`, and `CHANGELOG.md`.
-
-### Worth knowing
+## Worth knowing
 - `test/fixtures/sessions/` was made by driving the current app. `test/fixtures/files/` was made with a separate Shapefile library, so reading is checked against something other than our own writing. Neither script is kept.
 - Written Shapefile, KML and CSV files were opened with other programs' libraries and were correct.
 - A file no project uses is marked first and deleted a day later, so undo and other tabs never lose one.

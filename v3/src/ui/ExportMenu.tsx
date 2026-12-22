@@ -30,12 +30,9 @@ const write = async (wanted: Wanted, name: string) => save(await run('writeFile'
 
 async function saveProject(): Promise<void> {
   const project = store.get()
-  const files = await Promise.all(Object.keys(project.files).map(async (id) => {
-    const data = await library.readFile(id)
-    if (!data) throw new Error(`${id} is missing`)
-    return { id, data }
-  }))
-  await write({ format: 'project', project, files }, `${project.name}.transitproject`)
+  const files = await Promise.all(Object.keys(project.files).map(async (id) => ({ id, data: await library.readFile(id) })))
+  // One that is missing keeps nobody from saving the rest.
+  await write({ format: 'project', project, files: files.flatMap(({ id, data }) => (data ? [{ id, data }] : [])) }, `${project.name}.transitproject`)
 }
 async function savePicture(): Promise<void> {
   const picture = await new Promise<Blob | null>((give) => mapCommands.send({ do: 'picture', give }))
@@ -44,6 +41,7 @@ async function savePicture(): Promise<void> {
 }
 function saveTable(): void {
   const { name, csv } = shownTable.current!()
+  if (!csv) throw new Error('Nothing in the table')
   save(new Blob(['\uFEFF', csv], { type: 'text/csv' }), `${name}.csv`)
 }
 

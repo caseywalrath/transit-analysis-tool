@@ -80,9 +80,9 @@ test('a color that is not a color stays a field', () => {
 })
 
 test('rows outside the world are skipped and counted', () => {
-  const { shapes, skipped } = read('lat,lon\n95,10\n10,200\nabc,1\n10,20')
+  const { shapes, skipped } = read('lat,lon\n95,10\n10,200\nabc,1\n10,20\n11,21')
   assert.equal(skipped, 3)
-  assert.equal(shapes.length, 1)
+  assert.equal(shapes.length, 2)
 })
 
 test('well-known text wins, and latitude and longitude fill in where it is empty', () => {

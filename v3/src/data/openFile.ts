@@ -14,6 +14,8 @@ import type { LngLat, Project } from '../project/types.ts'
 export interface GivenFile { name: string; data: Blob }
 /** The shapes of one file, or of one file in a ZIP. */
 export interface ShapeSet {
+  /** Tells apart files of the same name, and stays the same when they are read again. */
+  key: string
   name: string
   shapes: FileShape[]
   skipped: number
@@ -28,9 +30,9 @@ export interface Found {
   unread: Unread[]
 }
 
-interface Entry { name: string; bytes: Uint8Array }
+interface Entry { key: string; name: string; bytes: Uint8Array }
 
-/** Reads everything it can. `places` gives the place columns of a CSV by its name. */
+/** Reads everything it can. `places` gives the place columns of a CSV by its key. */
 export async function openFiles({ files, places = {} }: { files: GivenFile[]; places?: Record<string, Places> }): Promise<Found> {
   const loose: Entry[] = []
   const found: Found = { sets: [], unread: [] }
@@ -46,10 +48,10 @@ export async function openFiles({ files, places = {} }: { files: GivenFile[]; pl
       found.unread.push({ name: from, problem: error.problem })
     }
   }
-  for (const { name, data } of files) {
-    const bytes = new Uint8Array(await data.arrayBuffer())
-    if (isZip(bytes)) await read(name, () => readZip(name, bytes, places))
-    else loose.push({ name, bytes })
+  for (const [i, { name, data }] of files.entries()) {
+    const entry: Entry = { key: String(i), name, bytes: new Uint8Array(await data.arrayBuffer()) }
+    if (isZip(entry.bytes)) await read(name, () => readZip(entry, places))
+    else loose.push(entry)
   }
   // Dropped together, so that the parts of a shapefile find each other.
   for (const group of together(loose)) await read(group[0]!.name, () => readEntries(group, places))
@@ -71,10 +73,10 @@ function together(entries: Entry[]): Entry[][] {
   return [...shapefiles, ...entries.filter((entry) => !taken.has(entry)).map((entry) => [entry])]
 }
 
-function readZip(name: string, bytes: Uint8Array, places: Record<string, Places>): Found {
+function readZip({ key, name, bytes }: Entry, places: Record<string, Places>): Found {
   let entries: Entry[]
   try {
-    entries = Object.entries(unzipSync(bytes, { filter: (file) => !/(^|\/)(__MACOSX\/|\.)|\/$/.test(file.name) })).map(([path, data]) => ({ name: path, bytes: data }))
+    entries = Object.entries(unzipSync(bytes, { filter: (file) => !/(^|\/)(__MACOSX\/|\.)|\/$/.test(file.name) })).map(([path, data]) => ({ key: `${key}/${path}`, name: path, bytes: data }))
   } catch {
     throw new FileError('unreadable')
   }
@@ -102,10 +104,10 @@ function readZip(name: string, bytes: Uint8Array, places: Record<string, Places>
 
 /** One file, or a shapefile with its parts. */
 function readEntries([entry, ...parts]: Entry[], places: Record<string, Places>): Found {
-  const { name, bytes } = entry!
+  const { key, name, bytes } = entry!
   const as = (shapes: FileShapes): Found => {
     if (!shapes.shapes.length) throw new FileError('empty')
-    return { sets: [{ name: stem(name), ...shapes }], unread: [] }
+    return { sets: [{ key, name: stem(name), ...shapes }], unread: [] }
   }
   if (isShp(entry!)) {
     const part = (kind: string) => parts.find((one) => ending(one.name) === kind)?.bytes
@@ -122,13 +124,22 @@ function readEntries([entry, ...parts]: Entry[], places: Record<string, Places>)
     } catch {
       throw new FileError('unreadable')
     }
-    if (isSession(data)) return { project: { project: readSession(data, stem(name)), files: [] }, sets: [], unread: [] }
+    if (isSession(data)) return { project: { project: sessionFrom(data, stem(name)), files: [] }, sets: [], unread: [] }
     return as(shapesFromGeoJson(data))
   }
   if (start === '<') return as(shapesFromKml(text))
   const table = readTable(text)
   if (table.columns.length < 2 || !table.rows.length) throw new FileError('unreadable')
-  return { sets: [{ name: stem(name), ...placeRows(table, places[stem(name)]) }], unread: [] }
+  return { sets: [{ key, name: stem(name), ...placeRows(table, places[key]) }], unread: [] }
+}
+
+/** Anything can be wrong in a file someone has edited. */
+function sessionFrom(data: Parameters<typeof readSession>[0], name: string): Project {
+  try {
+    return readSession(data, name)
+  } catch (error) {
+    throw error instanceof OpenError ? error : new OpenError('damaged')
+  }
 }
 
 /** Without places, a table is still to be asked about: its columns come back with no shapes. */

@@ -33,13 +33,21 @@ test('rings are closed; short rings, short lines and missing geometry are skippe
   assert.deepEqual(bad, { shapes: [], skipped: 3 })
 })
 
-test('color comes from the first usable color key; those keys are not fields', () => {
+test('color comes from the first usable color key; what is not a color stays a field', () => {
   const { shapes } = shapesFromGeoJson(
     feature({ type: 'Point', coordinates: [0, 0] }, { color: 'red', 'marker-color': '#0F0', stroke: '#000000', fill: 'x', Title: 'T', tags: { a: [1] }, none: null, blank: '', on: false }),
   )
-  assert.deepEqual(shapes, [{ geometry: { type: 'point', at: [0, 0] }, name: 'T', color: '#00ff00', fields: { Title: 'T', tags: '{"a":[1]}', on: false } }])
+  assert.deepEqual(shapes, [{ geometry: { type: 'point', at: [0, 0] }, name: 'T', color: '#00ff00', fields: { color: 'red', fill: 'x', Title: 'T', tags: '{"a":[1]}', on: false } }])
 })
 
+test('one place out of range is a mistake in its shape', () => {
+  const at = (...coordinates: number[]) => feature({ type: 'Point', coordinates })
+  const read = (...features: unknown[]) => shapesFromGeoJson({ type: 'FeatureCollection', features })
+  // What some programs write for a point that has none.
+  const { shapes, skipped } = read(at(-105, 39.7), at(-1.7976931348623157e308, -1.7976931348623157e308))
+  assert.deepEqual([shapes.length, skipped], [1, 1])
+  assert.throws(() => read(at(0, 0), at(3140000, 1700000), at(3140100, 1700100)), problem('projection'))
+})
 test('other projections and things that are not GeoJSON are refused', () => {
   const point = { type: 'Point', coordinates: [0, 0] }
   for (const coordinates of [[181, 0], [0, -91], [3100000, 1700000]]) assert.throws(() => shapesFromGeoJson({ type: 'Point', coordinates }), problem('projection'))
