@@ -33,7 +33,7 @@ export function CostSection() {
       <Amount label="Rate per hour" unit="$" max={10_000} get={({ perHour }) => perHour} set={(draft, value) => { draft.perHour = value }} />
       <SelectField label="Rate covers" options={HOURS} {...hours} />
       {cost.hours === 'platform' && <Amount label="Deadhead" unit="%" max={200} get={({ deadheadPercent }) => deadheadPercent} set={(draft, value) => { draft.deadheadPercent = value }} />}
-      {'minutes' in cost.layover && <Amount label="Layover" unit="min" max={120} get={({ layover }) => ('minutes' in layover ? layover.minutes : 0)} set={(draft, minutes) => { draft.layover = { minutes } }} />}
+      <Amount label="Layover" unit="%" max={100} get={({ layover }) => layover.percent} set={(draft, percent) => { draft.layover = { percent } }} />
       {DAYS.map(({ day, label }) => <Amount key={day} label={label} unit="per year" max={366} get={({ days }) => days[day]} set={(draft, value) => { draft.days[day] = value }} />)}
     </Section>
   )

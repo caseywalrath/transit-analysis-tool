@@ -17,6 +17,7 @@ Versions are published as GitHub pre-releases until 3.0.0.
 ### Different from the current app on purpose
 
 - A two-way line costs what two one-way lines cost. The current app counted one direction. A one-way line that is not a loop also pays for its vehicles coming back.
+- New projects start at $200 per revenue hour with layover as 15% of the round trip. The current app starts at $150 and 10 minutes.
 - Transit routes replace Services. Direction names come from the path until renamed.
 - Undo replaces Unmerge. Splitting out a section is two splits. Delete does not ask first, because undo brings everything back.
 - Every length uses one Earth radius. Splitting a line used to measure 0.12% longer than everything else.

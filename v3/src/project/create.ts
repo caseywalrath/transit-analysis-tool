@@ -22,7 +22,7 @@ export const defaultStudy = (): Study => ({
     { name: 'Night', from: 21 * 60 },
   ],
   walking: { speedMph: 3.1, majorCrossingSec: 0, minorCrossingSec: 0, closedStreets: [] },
-  cost: { perHour: 150, hours: 'revenue', layover: { minutes: 10 }, deadheadPercent: 15, sparePercent: 15, days: { weekday: 255, saturday: 52, sunday: 58 } },
+  cost: { perHour: 200, hours: 'revenue', layover: { percent: 15 }, deadheadPercent: 15, sparePercent: 15, days: { weekday: 255, saturday: 52, sunday: 58 } },
   lowIncome: 'poverty',
 })
 

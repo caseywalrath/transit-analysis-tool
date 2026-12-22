@@ -157,12 +157,12 @@ test('cost counts both directions, and is the same with a path for each', () => 
   const project = sampleProject()
   const cost = transit.costOf(project, project.transitRoutes.r15!)
   const miles = lengthMi((project.features['colfax-path'] as RouteFeature).path)
-  // 6 a.m. to 10 p.m. every 15 minutes: 64 trips each way at 12 miles per hour, 5 minutes of layover each.
+  // 6 a.m. to 10 p.m. every 15 minutes: 64 trips each way at 12 miles per hour, and 15% layover.
   near(cost.perDay.weekday.trips, 128)
-  near(cost.perDay.weekday.cost, 128 * (miles / 12 + 5 / 60) * 150)
+  near(cost.perDay.weekday.cost, 128 * (miles / 12) * 1.15 * 200)
   const own = after((draft) => transit.setWays(draft, 'r15', 'separate'))
   near(transit.costOf(own, own.transitRoutes.r15!).perYear.cost, cost.perYear.cost, 1e-3)
-  const dearer = after((draft) => { draft.transitRoutes.r15!.costPerHour = 300 })
+  const dearer = after((draft) => { draft.transitRoutes.r15!.costPerHour = 400 })
   near(transit.costOf(dearer, dearer.transitRoutes.r15!).perYear.cost, cost.perYear.cost * 2, 1e-3)
 })
 

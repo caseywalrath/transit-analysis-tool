@@ -207,9 +207,14 @@ test('several transit routes, the table and the cost settings', async ({ page })
   await page.getByRole('treeitem', { name: '15 Colfax' }).click()
   const cost = Number((await value(page, 'Cost per year').textContent())!.replace(/\D/g, ''))
   await page.getByRole('button', { name: 'Colfax study' }).click()
-  await details(page).getByRole('textbox', { name: 'Rate per hour' }).fill('300')
+  await details(page).getByRole('textbox', { name: 'Rate per hour' }).fill('400')
   await page.getByRole('treeitem', { name: '15 Colfax' }).click()
   await expect.poll(async () => Number((await value(page, 'Cost per year').textContent())!.replace(/\D/g, '')) / cost).toBeCloseTo(2, 1)
+  // 15% to 38% layover is a fifth more.
+  await page.getByRole('button', { name: 'Colfax study' }).click()
+  await details(page).getByRole('textbox', { name: 'Layover' }).fill('38')
+  await page.getByRole('treeitem', { name: '15 Colfax' }).click()
+  await expect.poll(async () => Number((await value(page, 'Cost per year').textContent())!.replace(/\D/g, '')) / cost).toBeCloseTo(2.4, 1)
 })
 
 for (const theme of ['light', 'dark'] as const) {
