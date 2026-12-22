@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { dollars, miles } from '../../format.ts'
 import {
-  costOf, directionName, milesOf, patternName, patternsIn, patternsOf, runMinutesOf, scheduleOf, scopeIn, setMode, setRange, setRunMinutes,
+  choicesIn, costOf, directionName, milesOf, patternName, patternsIn, patternsOf, runMinutesOf, scheduleOf, scopeIn, setMode, setRange, setRunMinutes,
   setSchedule, setSpeed, setWays, speedOf, stopsOf, strayStops, unlinkStops, waysOf, WHOLE, type Scope, type Ways,
 } from '../../project/transit.ts'
 import type { Id, Mode, Project, Schedule, TransitRoute } from '../../project/types.ts'
@@ -64,15 +64,14 @@ function ScheduleRow({ ids, scope }: Ids & { scope: Scope }) {
 }
 
 function ScopeRows({ project, route, scope }: Routed) {
-  const [out, back] = route.directions
+  const back = route.directions[1]
   const chosen = scope.direction === null ? null : route.directions[scope.direction]!
   const name = useField('Rename direction', [route.id], () => (chosen ? directionName(project, chosen) : ''), (draft, id, value) => {
     const direction = draft.transitRoutes[id]!.directions[scope.direction ?? 0]!
     if (value.trim()) direction.name = value
     else delete direction.name
   })
-  const several = out!.patterns.length > 1
-  const patterns = (chosen ?? out!).patterns
+  const patterns = choicesIn(route, scope.direction)
   const pattern = patterns[scope.pattern]!
   // In the order of travel, of the whole path even when this pattern covers part of it.
   const { from: _, to: __, ...path } = pattern.path
@@ -98,7 +97,7 @@ function ScopeRows({ project, route, scope }: Routed) {
         </div>
       )}
       {chosen && <TextField key={scope.direction} label="Direction" {...name} />}
-      {several && (
+      {patterns.length > 1 && (
         <>
           <SelectField
             label="Pattern"

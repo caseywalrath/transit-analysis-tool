@@ -1,16 +1,20 @@
 import { Ellipsis, StickyNote, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import type { PointKind } from '../../drawSettings.ts'
 import { areaSqMi } from '../../engines/areas.ts'
 import { lengthMi } from '../../engines/paths.ts'
 import { itemOf, kindOf, nameOf, usedBy } from '../../project/items.ts'
+import { usesStreets } from '../../project/near.ts'
 import { isPath } from '../../project/shape.ts'
 import { setRole } from '../../project/transit.ts'
-import type { Id, PointFeature, Project } from '../../project/types.ts'
+import type { Id, Layer, LineFeature, PointFeature, Project } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { select } from '../../view.ts'
 import { itemMenu, makeTransit } from '../actions.ts'
 import { IconButton } from '../controls/IconButton.tsx'
 import { MenuButton, type MenuItem } from '../controls/Menu.tsx'
+import { Notice } from '../controls/Notice.tsx'
+import { showNumber } from '../controls/number.ts'
 import { Section } from '../controls/Section.tsx'
 import { Segmented } from '../controls/Segmented.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
@@ -19,7 +23,11 @@ import { TextField } from '../controls/TextField.tsx'
 import { miles, squareMiles } from '../../format.ts'
 import { useProject, useView } from '../hooks.ts'
 import { Badge, Mark } from '../list/Mark.tsx'
+import { POINT_KINDS } from '../pointKinds.ts'
+import { cellOf, layerColumns, useLayerData } from '../table/LayerTable.tsx'
+import { warnings } from '../warnings.ts'
 import { LookSection } from './LookSection.tsx'
+import { NearRow, NearSection } from './NearSection.tsx'
 import { TransitRouteDetails, TransitRoutesDetails } from './TransitRouteDetails.tsx'
 import { Value } from './Value.tsx'
 import { useField } from './useField.ts'
@@ -34,25 +42,19 @@ function NameField({ id }: { id: Id }) {
   return <TextField label="Name" hideLabel {...name} />
 }
 
-const ROLES = [
-  { value: 'none', label: 'None' },
-  { value: 'stop', label: 'Stop' },
-  { value: 'site', label: 'Site' },
-] as const
-
 function TypeRow({ ids }: Ids) {
-  const role = useField<(typeof ROLES)[number]['value']>(
+  const kind = useField<PointKind>(
     'Set type',
     ids,
-    (project, id) => (project.features[id] as PointFeature | undefined)?.role ?? 'none',
+    (project, id) => (project.features[id] as PointFeature | undefined)?.role ?? 'point',
     (draft, id, value) => {
-      setRole(draft, id, value === 'none' ? null : value)
+      setRole(draft, id, value === 'point' ? null : value)
     },
   )
   return (
     <div className="c-row">
       <span className="c-row-label">Type</span>
-      <Segmented label="Type" options={[...ROLES]} {...role} />
+      <Segmented label="Type" options={POINT_KINDS} {...kind} />
     </div>
   )
 }
@@ -72,6 +74,18 @@ function StudyRow({ ids }: Ids) {
     draft.study.areaId = value ? id : null
   })
   return <Switch label="Study area" checked={study.value} onChange={study.onChange} />
+}
+
+/** Whether people can walk along lines the street map does not have. Nothing while no distance follows streets. */
+function WalkLinkRow({ ids }: Ids) {
+  const isUsed = useProject((project) => usesStreets(project) || ids.some((id) => (project.features[id] as LineFeature).walkLink))
+  const link = useField('Set walk link', ids, (project, id) => (project.features[id] as LineFeature | undefined)?.walkLink ?? false, (draft, id, value) => {
+    const line = draft.features[id]
+    if (line?.type !== 'line') return
+    if (value) line.walkLink = true
+    else delete line.walkLink
+  })
+  return isUsed && <Switch label="Walk link" checked={link.value} onChange={link.onChange} />
 }
 
 function TextRow({ ids }: Ids) {
@@ -101,11 +115,11 @@ function TextRow({ ids }: Ids) {
 function Measures({ id }: { id: Id }) {
   const feature = useProject((project) => project.features[id])
   if (feature?.type === 'polygon') return <Value label="Area">{squareMiles(areaSqMi(feature.parts))}</Value>
-  if (feature?.type !== 'line' && feature?.type !== 'route') return null
+  if (!isPath(feature)) return null
   return <Value label="Length">{miles(lengthMi(feature.path))}</Value>
 }
 
-/** Makes lines and route features into transit routes, or adds them to one. */
+/** Makes lines into transit routes, or adds them to one. */
 function TransitRouteRow({ ids }: Ids) {
   const project = useProject((current) => current)
   const used = usedBy(project)
@@ -157,6 +171,25 @@ function StopRoutes({ id }: { id: Id }) {
   )
 }
 
+/** What is known about the shape of a layer that was chosen. */
+function LayerDetails({ layer }: { layer: Layer }) {
+  const data = useLayerData(layer)
+  const [shape, ...more] = useView((current) => current.shapes)
+  if (data === null) return <div className="c-section"><Notice kind="error" text={warnings.missingFile} /></div>
+  const properties = shape === undefined || more.length ? undefined : data?.features[shape]?.properties
+  if (!data || !properties) return null
+  const { nameColumn } = layer.source
+  const rows = layerColumns(layer, data).flatMap((column) => {
+    const value = cellOf(properties[column])
+    return value === null || value === '' || column === nameColumn ? [] : [{ column, text: typeof value === 'number' ? showNumber(value) : value }]
+  })
+  return (
+    <Section title={String((nameColumn && properties[nameColumn]) || 'Shape')}>
+      {rows.map(({ column, text }) => <Value key={column} label={column}>{text}</Value>)}
+    </Section>
+  )
+}
+
 const Actions = ({ items }: { items: MenuItem[] }) => (
   <>
     <MenuButton iconOnly icon={Ellipsis} label="More" items={items} />
@@ -204,9 +237,12 @@ function Single({ id }: { id: Id }) {
             {feature.type === 'text' && <TextRow ids={ids} />}
             <Measures id={id} />
             {isPath(feature) && <TransitRouteRow ids={ids} />}
+            {feature.type === 'line' && <WalkLinkRow ids={ids} />}
           </div>
         )}
-        {drawn && <LookSection ids={ids} />}
+        {feature?.type === 'point' && feature.role === 'site' && <NearSection id={id} />}
+        {project.layers[id] && <LayerDetails layer={project.layers[id]} />}
+        {(drawn || kind === 'layer') && <LookSection ids={ids} />}
         {feature?.type === 'point' && feature.role === 'stop' && <StopRoutes id={id} />}
         {(added || hasNotes) && drawn && <Notes ids={ids} focus={added && !hasNotes} />}
       </div>
@@ -220,6 +256,7 @@ function Several({ ids }: Ids) {
   const project = useProject((current) => current)
   const routes = all(project, ids, (current, id) => id in current.transitRoutes)
   const points = all(project, ids, (current, id) => current.features[id]?.type === 'point')
+  const sites = points && all(project, ids, (current, id) => (current.features[id] as PointFeature).role === 'site')
   const paths = all(project, ids, (current, id) => isPath(current.features[id]))
   return (
     <>
@@ -232,6 +269,7 @@ function Several({ ids }: Ids) {
         {(points || paths) && (
           <div className="c-section">
             {points && <TypeRow ids={ids} />}
+            {sites && <NearRow ids={ids} label="Within" />}
             {paths && <TransitRouteRow ids={ids} />}
           </div>
         )}

@@ -11,7 +11,8 @@ export const ROUTE_COLORS = [
 ] as const
 
 const WHITE = '#ffffff'
-const DARK = '#111722'
+// Black itself: on middling colors, such as the current app's red, anything lighter falls short of 4.5:1, as white does.
+const DARK = '#000000'
 
 const luminance = (hex: string): number => {
   const [r = 0, g = 0, b = 0] = [1, 3, 5].map((at) => {

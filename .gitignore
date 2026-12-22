@@ -5,6 +5,7 @@ __pycache__/
 # Version 3 build output (built and published by .github/workflows/pages.yml)
 v3/node_modules/
 v3/dist/
+v3/data/
 v3/test-results/
 v3/playwright-report/
 _site/

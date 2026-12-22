@@ -3,7 +3,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { itemOf } from '../project/items.ts'
 import { store } from '../session.ts'
 import { view } from '../view.ts'
-import { itemMenu } from './actions.ts'
+import { itemMenu, streetMenu } from './actions.ts'
+import { AddPanel, useAdding } from './add/AddPanel.tsx'
+import { DropArea } from './add/DropArea.tsx'
 import { Menu } from './controls/Menu.tsx'
 import { Details } from './details/Details.tsx'
 import { ProjectPanel } from './details/ProjectPanel.tsx'
@@ -11,6 +13,7 @@ import { Header } from './Header.tsx'
 import { useMedia, useProject, useView } from './hooks.ts'
 import { ProjectList } from './list/ProjectList.tsx'
 import { MapControls } from './MapControls.tsx'
+import { QuestionHost } from './Question.tsx'
 import { handleShortcut } from './shortcuts.ts'
 import { clampHeight, savedHeight, TableArea } from './TableArea.tsx'
 import { DrawingBar } from './toolbar/DrawingBar.tsx'
@@ -19,10 +22,12 @@ import { Toolbar } from './toolbar/Toolbar.tsx'
 /** Undo, redo and deleting can take away what the view points at. */
 function dropMissing(): void {
   const project = store.get()
-  const { selected, renaming, hover } = view.get()
+  const { selected, shapes, renaming, hover } = view.get()
   const kept = selected.filter((id) => itemOf(project, id))
   view.set({
     selected: kept.length === selected.length ? selected : kept,
+    // They are of the selected layer.
+    shapes: kept.length === selected.length || !shapes.length ? shapes : [],
     renaming: renaming && itemOf(project, renaming) ? renaming : null,
     hover: hover && itemOf(project, hover) ? hover : null,
   })
@@ -35,7 +40,9 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
   const listOpen = useView((current) => current.listOpen)
   const tableOpen = useView((current) => current.tableOpen)
   const menu = useView((current) => current.menu)
-  const hasRows = useProject((project) => Object.keys(project.features).length + Object.keys(project.transitRoutes).length > 0)
+  const street = useView((current) => current.street)
+  const isAdding = useAdding(({ step }) => step !== 'closed')
+  const hasRows = useProject((project) => Object.keys(project.features).length + Object.keys(project.transitRoutes).length + Object.keys(project.layers).length > 0)
   const narrow = useMedia('(max-width: 859px)')
   const map = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLElement>(null)
@@ -43,7 +50,7 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
   const [stageHeight, setStageHeight] = useState(0)
   const [wanted, setWanted] = useState(savedHeight)
 
-  const panel = selected.length ? 'selection' : projectOpen ? 'project' : null
+  const panel = isAdding ? 'add' : selected.length ? 'selection' : projectOpen ? 'project' : null
   const table = tableOpen && hasRows
   const height = clampHeight(wanted, stageHeight)
 
@@ -84,7 +91,7 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
           </div>
           {panel && (
             <aside ref={details} className="details" aria-label="Details">
-              {panel === 'selection' ? <Details ids={selected} /> : <ProjectPanel />}
+              {panel === 'add' ? <AddPanel /> : panel === 'selection' ? <Details ids={selected} /> : <ProjectPanel />}
             </aside>
           )}
           {table && <TableArea height={height} max={clampHeight(Infinity, stageHeight)} onResize={(next) => setWanted(clampHeight(next, stageHeight))} />}
@@ -97,7 +104,9 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
           <MapControls />
         </section>
       </main>
-      {menu && selected.length > 0 && <Menu items={itemMenu(selected, view.get().spot)} at={menu} label="Actions" onClose={() => view.set({ menu: null, spot: null })} />}
+      {menu && selected.length > 0 && <Menu items={street ? streetMenu(street) : itemMenu(selected, view.get().spot)} at={menu} label="Actions" onClose={() => view.set({ menu: null, spot: null, street: null })} />}
+      <DropArea />
+      <QuestionHost />
     </div>
   )
 }

@@ -3,6 +3,7 @@ import { createAutosave } from './project/autosave.ts'
 import { newId, newProject } from './project/create.ts'
 import { openLibrary, SavedElsewhere } from './project/library.ts'
 import { OpenError, readProject, type OpenProblem } from './project/open.ts'
+import type { PackedFile } from './project/projectFile.ts'
 import { createProjectStore } from './project/store.ts'
 import type { Id, Project } from './project/types.ts'
 import { claim, readTabValue, readValue, removeValue, valueNames, writeTabValue, writeValue } from './storage.ts'
@@ -61,9 +62,18 @@ export async function openNew(project: Project = newProject(), { discard = false
   return 'opened'
 }
 
+/** Opens a project from a file as another project, so that what is in the file can never replace what is saved here. */
+export async function openCopy(project: Project, files: readonly PackedFile[], options = {}): Promise<Opened> {
+  for (const { id, bytes } of files) await library.addFile(id, new Blob([bytes as BlobPart]))
+  return openNew({ ...project, id: newId() }, options)
+}
+
 /** Deletes a saved project for good. False when another tab has it open. */
 export async function deleteSaved(id: Id): Promise<boolean> {
-  const giveBack = await claim(claimName(id))
+  const isOpen = id === claimed
+  if (isOpen) await openNew(undefined, { discard: true })
+  // The one just closed takes a moment to be given back.
+  const giveBack = await claim(claimName(id), isOpen ? 1000 : 0)
   if (!giveBack) return false
   try {
     await library.remove(id)
@@ -132,6 +142,7 @@ export async function start(): Promise<void> {
   })
   try {
     for (const name of valueNames(LEFT)) await recover(name)
+    void library.clearUnusedFiles().catch(() => {})
     const own = readTabValue('project')
     // The page being reloaded can hold on to its project for a moment.
     if (own && await openSaved(own, { waitMs: 1000 }) === 'opened') return

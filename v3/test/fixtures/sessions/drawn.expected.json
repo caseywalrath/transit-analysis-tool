@@ -1,0 +1,188 @@
+[
+ {
+  "name": "15 Colfax",
+  "warnings": 0,
+  "patterns": [
+   {
+    "drawing": "15 Colfax",
+    "direction": "Both",
+    "color": "#e53e3e",
+    "miles": 4.781665935852347,
+    "weekday": 80,
+    "saturday": 51,
+    "sunday": 51,
+    "stops": [
+     "Colfax & Broadway",
+     "Colfax & York",
+     "Colfax & Federal"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Circulator",
+  "warnings": 0,
+  "patterns": [
+   {
+    "drawing": "Circulator",
+    "direction": "CW",
+    "color": "#805ad5",
+    "miles": 3.5065906016734454,
+    "weekday": 60,
+    "saturday": 40,
+    "sunday": 40,
+    "stops": []
+   }
+  ]
+ },
+ {
+  "name": "Airport Express",
+  "warnings": 1,
+  "patterns": [
+   {
+    "drawing": "Airport Express",
+    "direction": "EB",
+    "color": "#d53f8c",
+    "miles": 4.217975251601163,
+    "weekday": 4,
+    "saturday": 0,
+    "sunday": 0,
+    "stops": []
+   }
+  ]
+ },
+ {
+  "name": "Night Owl",
+  "warnings": 0,
+  "patterns": [
+   {
+    "drawing": "Night Owl",
+    "direction": "Both",
+    "color": "#00b5d8",
+    "miles": 3.1863890984297334,
+    "weekday": 12,
+    "saturday": 0,
+    "sunday": 0,
+    "stops": []
+   }
+  ]
+ },
+ {
+  "name": "Cherry Creek Trail",
+  "warnings": 1,
+  "patterns": [
+   {
+    "drawing": "Cherry Creek Trail",
+    "direction": "Both",
+    "color": "#276749",
+    "miles": 4.701180354275874,
+    "weekday": 0,
+    "saturday": 0,
+    "sunday": 0,
+    "stops": []
+   }
+  ]
+ },
+ {
+  "name": "Footbridge",
+  "warnings": 1,
+  "patterns": [
+   {
+    "drawing": "Footbridge",
+    "direction": "Both",
+    "color": "#c53030",
+    "miles": 0.13818683915095065,
+    "weekday": 0,
+    "saturday": 0,
+    "sunday": 0,
+    "stops": []
+   }
+  ]
+ },
+ {
+  "name": "3 Alameda",
+  "warnings": 0,
+  "patterns": [
+   {
+    "drawing": "Alameda EB",
+    "direction": "EB",
+    "color": "#805ad5",
+    "miles": 5.3152742499334815,
+    "weekday": 26,
+    "saturday": 0,
+    "sunday": 0,
+    "stops": [
+     "Alameda & Broadway",
+     "Alameda & Federal"
+    ]
+   },
+   {
+    "drawing": "Alameda EB short",
+    "direction": "EB",
+    "color": "#3182ce",
+    "miles": 2.6576371249667408,
+    "weekday": 12,
+    "saturday": 0,
+    "sunday": 0,
+    "stops": [
+     "Alameda & Broadway",
+     "Alameda & Federal"
+    ]
+   },
+   {
+    "drawing": "Alameda WB",
+    "direction": "WB",
+    "color": "#38a169",
+    "miles": 5.315197197693527,
+    "weekday": 39,
+    "saturday": 0,
+    "sunday": 0,
+    "stops": [
+     "Alameda & Broadway"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Blue Line",
+  "warnings": 0,
+  "patterns": [
+   {
+    "drawing": "Blue NB",
+    "direction": "NB",
+    "color": "#319795",
+    "miles": 5.52747356605079,
+    "weekday": 80,
+    "saturday": 32,
+    "sunday": 26,
+    "stops": []
+   },
+   {
+    "drawing": "Blue SB",
+    "direction": "SB",
+    "color": "#d69e2e",
+    "miles": 5.52747356605079,
+    "weekday": 54,
+    "saturday": 32,
+    "sunday": 0,
+    "stops": []
+   }
+  ]
+ },
+ {
+  "name": "Future Line",
+  "warnings": 1,
+  "patterns": [
+   {
+    "drawing": "Someday",
+    "direction": "Both",
+    "color": "#b7791f",
+    "miles": 3.185926193094619,
+    "weekday": 0,
+    "saturday": 0,
+    "sunday": 0,
+    "stops": []
+   }
+  ]
+ }
+]

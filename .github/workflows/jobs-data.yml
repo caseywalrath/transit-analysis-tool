@@ -1,0 +1,47 @@
+# Copies jobs by census block for version 3 to the "data" branch, then publishes the site with them.
+# The Census Bureau adds a year now and then, so it runs once a year and whenever someone starts it.
+name: Update jobs data
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 9 15 1 *'
+  push:
+    branches: [main]
+    paths:
+      - v3/tools/jobs.mjs
+      - .github/workflows/jobs-data.yml
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: jobs-data
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the project
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Copy every state
+        run: node v3/tools/jobs.mjs "$RUNNER_TEMP/data/jobs"
+      # One commit that replaces the last, so old copies do not pile up.
+      - name: Save to the data branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/data"
+          git init -q -b data
+          git add jobs
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m 'Jobs by census block'
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
+      - name: Publish the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main

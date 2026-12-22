@@ -1,12 +1,16 @@
-import { Search } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Search, SquarePlus } from 'lucide-react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
+import { boundaryAt } from '../../data/boundaries.ts'
 import { searchPlaces, type Place } from '../../data/placeSearch.ts'
 import { parse } from '../../engines/coordParse.ts'
+import { addFeature } from '../../project/add.ts'
 import { membersOf, usedBy } from '../../project/items.ts'
 import { search, type Row } from '../../project/list.ts'
+import { store } from '../../session.ts'
 import { mapCommands, select, view } from '../../view.ts'
 import { leaveDrawing } from '../actions.ts'
+import { IconButton } from '../controls/IconButton.tsx'
 import { Notice } from '../controls/Notice.tsx'
 import { Progress } from '../controls/Progress.tsx'
 import { nextIndex } from '../controls/roving.ts'
@@ -25,6 +29,8 @@ export function ProjectList() {
   const renaming = useView((current) => current.renaming)
   const [text, setText] = useState('')
   const [looked, setLooked] = useState<Looked>(null)
+  /** The place whose outline is being fetched, or could not be. */
+  const [outline, setOutline] = useState<{ place: Place; failed: boolean } | null>(null)
   const request = useRef<AbortController>(null)
   const results = useRef<HTMLDivElement>(null)
   const rows = useMemo(() => search(project, text), [project, text])
@@ -33,6 +39,7 @@ export function ProjectList() {
   const change = (next: string) => {
     request.current?.abort()
     setLooked(null)
+    setOutline(null)
     setText(next)
   }
   // Renaming happens in the tree, which a search covers.
@@ -45,6 +52,7 @@ export function ProjectList() {
     request.current?.abort()
     const controller = (request.current = new AbortController())
     setLooked('waiting')
+    setOutline(null)
     try {
       const places = await searchPlaces(text, view.get().center, controller.signal)
       if (controller.signal.aborted) return
@@ -53,6 +61,20 @@ export function ProjectList() {
     } catch {
       if (!controller.signal.aborted) setLooked('failed')
     }
+  }
+
+  /** Adds the outline of a city or county as a polygon. */
+  const addBoundary = async (place: Place) => {
+    setOutline({ place, failed: false })
+    const projectId = project.id
+    const found = await boundaryAt(place.boundary!, place.name, place.at).catch(() => null)
+    setOutline(found ? null : { place, failed: true })
+    if (!found || store.get().id !== projectId) return
+    let id = ''
+    store.edit('Add boundary', (draft) => { id = addFeature(draft, { type: 'polygon', ...found }) })
+    leaveDrawing()
+    select([id])
+    mapCommands.send({ do: 'fit', ids: [id] })
   }
 
   const open = (row: Row) => {
@@ -114,10 +136,16 @@ export function ProjectList() {
               <>
                 <h2 className="heading">Places</h2>
                 {looked.map((place) => (
-                  <button key={`${place.name}|${place.context}`} type="button" className="row found place" onClick={() => goTo(place)}>
-                    <span className="row-name">{place.name}</span>
-                    {place.context && <span className="row-context" title={place.context}>{place.context}</span>}
-                  </button>
+                  <Fragment key={`${place.name}|${place.context}`}>
+                    <div className="with-action">
+                      <button type="button" className="row found place" onClick={() => goTo(place)}>
+                        <span className="row-name">{place.name}</span>
+                        {place.context && <span className="row-context" title={place.context}>{place.context}</span>}
+                      </button>
+                      {place.boundary && <IconButton icon={SquarePlus} label={`Add boundary of ${place.name}`} disabled={outline?.failed === false} onClick={() => void addBoundary(place)} />}
+                    </div>
+                    {outline?.place === place && (outline.failed ? <Notice kind="error" text={warnings.noBoundary} /> : <Progress label="Adding boundary" share={null} />)}
+                  </Fragment>
                 ))}
               </>
             )}

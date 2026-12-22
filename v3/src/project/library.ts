@@ -7,7 +7,8 @@ import type { Id, Project } from './types.ts'
 export interface Card { id: Id; name: string; savedAt: number; fileIds: Id[] }
 /** `writer` is the page that saved it, to tell its own later copy from another tab's work. */
 interface Saved { revision: number; project: Project; writer?: string }
-interface StoredFile { id: Id; addedAt: number; data: Blob | ArrayBuffer }
+/** Beside each file no project uses: when that was first noticed. */
+const SINCE = 'since:'
 
 /** Another tab saved this project since it was opened here. */
 export class SavedElsewhere extends Error {
@@ -24,7 +25,7 @@ export interface Library {
   remove: (id: Id) => Promise<void>
   addFile: (id: Id, data: Blob | ArrayBuffer) => Promise<void>
   readFile: (id: Id) => Promise<Blob | ArrayBuffer | null>
-  /** Deletes files no saved project uses. New files are kept for a day, since a tab may not have saved the project yet. */
+  /** Deletes files no saved project has used for a day. Until then undo can bring back what used them. */
   clearUnusedFiles: () => Promise<void>
 }
 
@@ -54,14 +55,17 @@ export function openLibrary(): Library {
       return revision + 1
     },
     remove: (id) => projects.write([{ store: 'projects', key: id, remove: true }, { store: 'cards', key: id, remove: true }]),
-    addFile: (id, data) => files.write([{ store: 'files', key: id, value: { id, addedAt: Date.now(), data } satisfies StoredFile }]),
-    readFile: async (id) => (await files.get<StoredFile>('files', id))?.data ?? null,
+    addFile: (id, data) => files.write([{ store: 'files', key: id, value: data }]),
+    readFile: async (id) => await files.get<Blob | ArrayBuffer>('files', id) ?? null,
     async clearUnusedFiles() {
       const used = new Set((await cards()).flatMap(({ fileIds }) => fileIds))
-      const unused = (await files.keys('files')).filter((id) => !used.has(id))
-      for (const id of unused) {
-        const file = await files.get<StoredFile>('files', id)
-        if (file && Date.now() - file.addedAt > DAY_MS) await files.write([{ store: 'files', key: id, remove: true }])
+      const keys = await files.keys('files')
+      for (const id of keys.filter((key) => !key.startsWith(SINCE))) {
+        const mark = { store: 'files', key: SINCE + id }
+        const since = await files.get<number>('files', mark.key)
+        if (used.has(id)) { if (since !== undefined) await files.write([{ ...mark, remove: true }]) }
+        else if (since === undefined) await files.write([{ ...mark, value: Date.now() }])
+        else if (Date.now() - since > DAY_MS) await files.write([{ store: 'files', key: id, remove: true }, { ...mark, remove: true }])
       }
     },
   }

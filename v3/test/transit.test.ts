@@ -6,7 +6,7 @@ import { removeItems } from '../src/project/arrange.ts'
 import { brokenLinks } from '../src/project/check.ts'
 import { createProjectStore } from '../src/project/store.ts'
 import * as transit from '../src/project/transit.ts'
-import type { Id, Project, RouteFeature } from '../src/project/types.ts'
+import type { Id, PointFeature, Project, RouteFeature } from '../src/project/types.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
 /** Makes a change to the sample project, and checks that nothing in it is left dangling. */
@@ -79,7 +79,7 @@ test('a short turn runs between two stops, both ways, and follows the path when 
   // Deleting the stop it starts from gives it the whole way again.
   const without = after((draft) => removeItems(draft, ['s-broadway']), project)
   assert.deepEqual(transit.stopsOf(without, transit.patternsOf(without.transitRoutes.r15!)[1]!), ['s-federal', 's-york'])
-  const removed = after((draft) => transit.removePattern(draft, 'r15', 1), project)
+  const removed = after((draft) => transit.removePattern(draft, 'r15', { direction: null, pattern: 1 }), project)
   assert.deepEqual(removed.transitRoutes, sampleProject().transitRoutes)
 })
 test('the way back can have its own path, and share one again', () => {
@@ -180,20 +180,20 @@ test('new stops replace the old ones but use what is already there', () => {
   assert.deepEqual(transit.patternsOf(none.transitRoutes.r15!).map(({ stopIds }) => stopIds), [[], []])
   assert.ok(none.features['s-broadway'])
 })
-test('a point put on a path becomes a stop, and one dragged away is no longer on it', () => {
+test('only a stop put on a path joins it, and one dragged away is no longer on it', () => {
   const joined = after((draft) => {
-    draft.features['note-point'] = { type: 'point', id: 'note-point', name: 'Race', at: [-104.965, 39.7402], role: null }
-    transit.linkStops(draft, ['note-point'])
-    draft.features.site = { type: 'point', id: 'site', name: 'Union Station', at: [-104.964, 39.7402], role: 'site' }
-    transit.linkStops(draft, ['site'])
+    const roles = { race: 'stop', 'note-point': null, site: 'site' } as const
+    for (const [id, role] of Object.entries(roles)) draft.features[id] = { type: 'point', id, name: id, at: [-104.965, 39.7402], role }
+    draft.order.push('race')
+    transit.linkStops(draft, Object.keys(roles))
   })
-  assert.equal((joined.features['note-point'] as { role: string }).role, 'stop')
-  assert.deepEqual(transit.stopsOf(joined, transit.patternsOf(joined.transitRoutes.r15!)[0]!), ['s-federal', 's-broadway', 'note-point', 's-york'])
+  assert.deepEqual(['note-point', 'site'].map((id) => (joined.features[id] as PointFeature).role), [null, 'site'])
+  assert.deepEqual(transit.stopsOf(joined, transit.patternsOf(joined.transitRoutes.r15!)[0]!), ['s-federal', 's-broadway', 'race', 's-york'])
   const left = after((draft) => {
     ;(draft.features['s-york'] as { at: LngLat }).at = [-104.9598, 39.75]
     transit.linkStops(draft, ['s-york'])
   }, joined)
-  assert.deepEqual(transit.stopsOf(left, transit.patternsOf(left.transitRoutes.r15!)[0]!), ['s-federal', 's-broadway', 'note-point'])
+  assert.deepEqual(transit.stopsOf(left, transit.patternsOf(left.transitRoutes.r15!)[0]!), ['s-federal', 's-broadway', 'race'])
 })
 test('stops the path no longer passes are found', () => {
   const project = after((draft) => { (draft.features['colfax-path'] as RouteFeature).path = [[-105.0251, 39.7402], [-104.98, 39.7402]]; (draft.features['colfax-path'] as RouteFeature).waypoints = [0, 1] })
@@ -259,4 +259,17 @@ test('only patterns that loop save the way back', () => {
   near(hours(loop).deadheadHours, 0.15 * hours(loop).runningHours)
   const branch = transit.runMinutesOf(mixed, mixed.transitRoutes[id]!, transit.patternsOf(mixed.transitRoutes[id]!)[1]!)
   near(hours(mixed).deadheadHours, 0.15 * hours(mixed).runningHours + 32 * branch / 60)
+})
+test('a pattern can belong to one direction only', () => {
+  const project = after((draft) => {
+    assert.equal(transit.addPattern(draft, 'r15', 1), 1)
+    // Added to both, it pairs only where there is something to pair with.
+    assert.equal(transit.addPattern(draft, 'r15'), 2)
+  })
+  const counts = (route = project.transitRoutes.r15!) => route.directions.map(({ patterns }) => patterns.length)
+  assert.deepEqual(counts(), [1, 3])
+  assert.deepEqual(transit.scopeIn(project.transitRoutes.r15!, { direction: 0, pattern: 2 }), { direction: 0, pattern: 0 })
+  assert.deepEqual(transit.scopeIn(project.transitRoutes.r15!, { direction: null, pattern: 2 }), { direction: null, pattern: 2 })
+  const removed = after((draft) => transit.removePattern(draft, 'r15', { direction: 1, pattern: 2 }), project)
+  assert.deepEqual(counts(removed.transitRoutes.r15!), [1, 2])
 })

@@ -2,14 +2,19 @@
 // The map and the interface never import each other; they meet here and in the project store.
 import type { Handle } from './project/shape.ts'
 import { WHOLE, type Scope } from './project/transit.ts'
+import type { FileShape } from './engines/files/shapes.ts'
 import type { Id, LngLat } from './project/types.ts'
 
-export type Tool = 'select' | 'point' | 'line' | 'route' | 'polygon' | 'text' | 'measure'
+export type Tool = 'select' | 'point' | 'line' | 'polygon' | 'text' | 'measure'
 export interface View {
   /** In the order chosen. Ids of features, transit routes, layers and results, never groups. */
   selected: readonly Id[]
   /** Under the pointer, on the map or in a list. */
   hover: Id | null
+  /** Chosen shapes of the selected layer, by their place in its file. */
+  shapes: readonly number[]
+  /** Read from a file and not added yet. */
+  preview: readonly FileShape[] | null
   tool: Tool
   /** The project itself in the details panel, shown while nothing is selected. */
   projectOpen: boolean
@@ -28,6 +33,8 @@ export interface View {
   pixel: LngLat
   /** Where the right-click menu was opened on the map. */
   spot: LngLat | null
+  /** The street the right-click menu is about instead, one of those around the selected site. */
+  street: Street | null
   /** A drawing in progress, for the bar above the map. */
   drawing: Drawing | null
   /** The point of the selected drawing that Delete removes. */
@@ -39,16 +46,13 @@ export interface View {
   /** Legs waiting for a street answer, or left straight because there was none. */
   streets: 'waiting' | 'failed' | null
 }
+export interface Street { id: number; name?: string; closed: boolean }
 export interface Drawing {
   tool: Exclude<Tool, 'select' | 'point' | 'text'>
   miles: number
   /** Once closed, for Polygon and Measure. */
   squareMiles: number | null
   canFinish: boolean
-  /** Whether the next legs of a route go straight instead of along streets. */
-  straight: boolean
-  /** Whether it becomes a transit route. Null for what cannot. */
-  transit: boolean | null
 }
 
 export interface Store<T> {
@@ -74,15 +78,16 @@ export function createStore<T extends object>(initial: T): Store<T> {
 }
 
 export const view = createStore<View>({
-  selected: [], hover: null, tool: 'select', projectOpen: false, listOpen: true, tableOpen: false, menu: null, renaming: null, baseMap: '',
+  selected: [], hover: null, shapes: [], preview: null, tool: 'select', projectOpen: false, listOpen: true, tableOpen: false, menu: null, renaming: null, baseMap: '',
   covered: { right: 0, bottom: 0 }, center: [-104.9903, 39.7392], pixel: [0.0005, 0.0004],
-  spot: null, drawing: null, handle: null, scope: WHOLE, drawingId: null, streets: null,
+  spot: null, street: null, drawing: null, handle: null, scope: WHOLE, drawingId: null, streets: null,
 })
 
-/** Replaces the selection. Closes the project panel, which would be hidden behind the details anyway. */
-export function select(ids: readonly Id[]): void {
+const NONE: readonly number[] = []
+/** Replaces the selection. Closes the project panel, which would be hidden behind the details anyway. `shapes` are for one layer. */
+export function select(ids: readonly Id[], shapes = NONE): void {
   const same = ids.length === view.get().selected.length && ids.every((id, i) => id === view.get().selected[i])
-  view.set({ selected: same ? view.get().selected : ids, projectOpen: false, menu: null, handle: null, ...(!same && { scope: WHOLE, drawingId: null }) })
+  view.set({ selected: same ? view.get().selected : ids, projectOpen: false, menu: null, street: null, handle: null, shapes, ...(!same && { scope: WHOLE, drawingId: null }) })
 }
 /** Adds what is not selected; if all of it already is, takes it out. */
 export function toggleSelected(ids: readonly Id[]): void {
@@ -95,8 +100,10 @@ export type MapCommand =
   /** Brings these into view. */
   | { do: 'fit'; ids: readonly Id[] }
   | { do: 'goTo'; at: LngLat; zoom?: number; bounds?: [LngLat, LngLat] }
+  /** A picture of the map as it looks, without what is selected. */
+  | { do: 'picture'; give: (picture: Blob | null) => void }
   /** For the drawing in progress. */
-  | { do: 'finish' } | { do: 'undoPoint' } | { do: 'cancel' } | { do: 'straight'; on: boolean } | { do: 'transit'; on: boolean }
+  | { do: 'finish' } | { do: 'undoPoint' } | { do: 'cancel' }
 const receivers = new Set<(command: MapCommand) => void>()
 export const mapCommands = {
   send(command: MapCommand): void { for (const receive of [...receivers]) receive(command) },

@@ -22,6 +22,8 @@
 .c-section{padding:var(--sp-16)}
 .c-section+.c-section{border-top:1px solid var(--rule)}
 .c-section-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-8);margin-block-end:var(--sp-8)}
+.c-section-actions{flex:none;display:flex;align-items:center;gap:var(--sp-4)}
+.c-section .c-row+.c-notice{margin-block-start:var(--sp-8)}
 .c-section-head h3{font-size:var(--fs-13);min-width:0;overflow-wrap:anywhere}
 
 /* Fields */

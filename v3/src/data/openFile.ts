@@ -1,0 +1,185 @@
+// Recognizes files by what is in them, whatever they are called. Runs in the worker.
+import { unzipSync } from 'fflate'
+import proj4 from 'proj4'
+import { placeColumns, readTable, shapesFrom, type Places, type Table } from '../engines/files/csv.ts'
+import { shapesFromGeoJson } from '../engines/files/geojson.ts'
+import { shapesFromKml } from '../engines/files/kml.ts'
+import { shapesFromShapefile } from '../engines/files/shapefile.ts'
+import { FileError, type FileProblem, type FileShape, type FileShapes } from '../engines/files/shapes.ts'
+import { OpenError, type OpenProblem } from '../project/open.ts'
+import { unpackProject, type PackedFile } from '../project/projectFile.ts'
+import { isSession, readSession } from '../project/readSession.ts'
+import type { LngLat, Project } from '../project/types.ts'
+
+export interface GivenFile { name: string; data: Blob }
+/** The shapes of one file, or of one file in a ZIP. */
+export interface ShapeSet {
+  /** Tells apart files of the same name, and stays the same when they are read again. */
+  key: string
+  name: string
+  shapes: FileShape[]
+  skipped: number
+  /** Set for a CSV: its columns, and which of them place the rows, if that is known. */
+  table?: { columns: string[]; places: Places | null }
+}
+export interface Unread { name: string; problem: FileProblem | OpenProblem }
+export interface Found {
+  /** A project, or a session of the current app. Whatever came with it is left out. */
+  project?: { project: Project; files: PackedFile[] }
+  sets: ShapeSet[]
+  unread: Unread[]
+}
+
+interface Entry { key: string; name: string; bytes: Uint8Array }
+
+/** Reads everything it can. `places` gives the place columns of a CSV by its key. */
+export async function openFiles({ files, places = {} }: { files: GivenFile[]; places?: Record<string, Places> }): Promise<Found> {
+  const loose: Entry[] = []
+  const found: Found = { sets: [], unread: [] }
+  /** The dropped file each entry came from, for naming what could not be read. */
+  const read = async (from: string, work: () => Found | Promise<Found>) => {
+    try {
+      const { project, sets, unread } = await work()
+      if (project) found.project ??= project
+      found.sets.push(...sets)
+      found.unread.push(...unread)
+    } catch (error) {
+      if (!(error instanceof FileError || error instanceof OpenError)) throw error
+      found.unread.push({ name: from, problem: error.problem })
+    }
+  }
+  for (const [i, { name, data }] of files.entries()) {
+    const entry: Entry = { key: String(i), name, bytes: new Uint8Array(await data.arrayBuffer()) }
+    if (isZip(entry.bytes)) await read(name, () => readZip(entry, places))
+    else loose.push(entry)
+  }
+  // Dropped together, so that the parts of a shapefile find each other.
+  for (const group of together(loose)) await read(group[0]!.name, () => readEntries(group, places))
+  return found
+}
+
+const isZip = (bytes: Uint8Array) => bytes[0] === 0x50 && bytes[1] === 0x4b && (bytes[2] === 3 || bytes[2] === 5)
+const isShp = ({ bytes }: Entry) => bytes.length >= 100 && new DataView(bytes.buffer, bytes.byteOffset).getInt32(0) === 9994
+const stem = (name: string) => name.replace(/^.*[/\\]/, '').replace(/\.[^.]*$/, '')
+const ending = (name: string) => /\.([^./\\]*)$/.exec(name)?.[1]?.toLowerCase() ?? ''
+/** The parts of a shapefile share everything but the ending. */
+const whole = (name: string) => name.replace(/(\.shp)?\.[^.]*$/i, '').toLowerCase()
+const PARTS = new Set(['shx', 'dbf', 'prj', 'cpg', 'sbn', 'sbx', 'xml', 'qpj', 'qix', 'qmd', 'fbn', 'fbx', 'ain', 'aih', 'atx', 'ixs', 'mxs', 'lyr'])
+
+/** Each shapefile with its parts, and every other file by itself. */
+function together(entries: Entry[]): Entry[][] {
+  const shapefiles = entries.filter((entry) => isShp(entry) && !PARTS.has(ending(entry.name))).map((shp) => [shp, ...entries.filter((entry) => entry !== shp && PARTS.has(ending(entry.name)) && whole(entry.name) === whole(shp.name))])
+  const taken = new Set(shapefiles.flat())
+  return [...shapefiles, ...entries.filter((entry) => !taken.has(entry)).map((entry) => [entry])]
+}
+
+function readZip({ key, name, bytes }: Entry, places: Record<string, Places>): Found {
+  let entries: Entry[]
+  try {
+    entries = Object.entries(unzipSync(bytes, { filter: (file) => !/(^|\/)(__MACOSX\/|\.)|\/$/.test(file.name) })).map(([path, data]) => ({ key: `${key}/${path}`, name: path, bytes: data }))
+  } catch {
+    throw new FileError('unreadable')
+  }
+  const packed = unpackProject(entries)
+  if (packed) return { project: packed, sets: [], unread: [] }
+  // A transit feed is several tables that only mean something together.
+  if (entries.some((entry) => /(^|\/)stop_times\.txt$/i.test(entry.name))) throw new FileError('unreadable')
+  const found: Found = { sets: [], unread: [] }
+  let problem: FileProblem | OpenProblem = 'unreadable'
+  for (const group of together(entries)) {
+    try {
+      const one = readEntries(group, places)
+      if (one.project) return one
+      // A KMZ holds one file, always called doc.kml.
+      found.sets.push(...one.sets.map((set) => (set.name === 'doc' ? { ...set, name: stem(name) } : set)))
+    } catch (error) {
+      // Pictures, notes and the like.
+      if (!(error instanceof FileError || error instanceof OpenError)) throw error
+      if (error.problem !== 'unreadable') problem = error.problem
+    }
+  }
+  if (!found.sets.length) throw new FileError(problem as FileProblem)
+  return found
+}
+
+/** One file, or a shapefile with its parts. */
+function readEntries([entry, ...parts]: Entry[], places: Record<string, Places>): Found {
+  const { key, name, bytes } = entry!
+  const as = (shapes: FileShapes): Found => {
+    if (!shapes.shapes.length) throw new FileError('empty')
+    return { sets: [{ key, name: stem(name), ...shapes }], unread: [] }
+  }
+  if (isShp(entry!)) {
+    const part = (kind: string) => parts.find((one) => ending(one.name) === kind)?.bytes
+    const [prj, cpg] = [part('prj'), part('cpg')]
+    return as(shapesFromShapefile(bytes, part('dbf'), { encoding: cpg && textOf(cpg).trim(), toLngLat: prj && fromProjection(textOf(prj)) }))
+  }
+  if (PARTS.has(ending(name)) && ending(name) !== 'xml') throw new FileError('unreadable')
+  const text = textOf(bytes)
+  const start = text.trimStart()[0]
+  if (start === '{' || start === '[') {
+    let data: unknown
+    try {
+      data = JSON.parse(text)
+    } catch {
+      throw new FileError('unreadable')
+    }
+    if (isSession(data)) return { project: { project: sessionFrom(data, stem(name)), files: [] }, sets: [], unread: [] }
+    return as(shapesFromGeoJson(data))
+  }
+  if (start === '<') return as(shapesFromKml(text))
+  const table = readTable(text)
+  if (table.columns.length < 2 || !table.rows.length) throw new FileError('unreadable')
+  return { sets: [{ key, name: stem(name), ...placeRows(table, places[key]) }], unread: [] }
+}
+
+/** Anything can be wrong in a file someone has edited. */
+function sessionFrom(data: Parameters<typeof readSession>[0], name: string): Project {
+  try {
+    return readSession(data, name)
+  } catch (error) {
+    throw error instanceof OpenError ? error : new OpenError('damaged')
+  }
+}
+
+/** Without places, a table is still to be asked about: its columns come back with no shapes. */
+function placeRows(table: Table, byHand: Places | undefined): FileShapes & Pick<ShapeSet, 'table'> {
+  const chosen = byHand ?? placeColumns(table)
+  const { columns } = table
+  if (!chosen) return { shapes: [], skipped: 0, table: { columns, places: null } }
+  try {
+    const found = shapesFrom(table, chosen)
+    return { ...found, table: { columns, places: byHand ?? (found.shapes.length ? chosen : null) } }
+  } catch (error) {
+    // Columns chosen by hand that hold something else can be chosen again.
+    if (!byHand || !(error instanceof FileError)) throw error
+    return { shapes: [], skipped: table.rows.length, table: { columns, places: byHand } }
+  }
+}
+
+/** UTF-8, else what Excel and older Windows programs write. */
+function textOf(bytes: Uint8Array): string {
+  const mark = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : null
+  // No text holds a zero, so this is some other kind of file.
+  if (!mark && bytes.subarray(0, 4096).includes(0)) throw new FileError('unreadable')
+  try {
+    return new TextDecoder(mark ?? 'utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes)
+  }
+}
+
+/** Converts from the projection a .prj file describes. */
+function fromProjection(text: string): ((place: [number, number]) => LngLat) | undefined {
+  // Already in degrees. The difference between the common datums is a few meters at most.
+  if (/^\s*GEOGCS/i.test(text)) return undefined
+  try {
+    const { forward } = proj4(text.trim(), 'EPSG:4326')
+    return (place) => {
+      const [lng, lat] = forward(place)
+      return [lng, lat]
+    }
+  } catch {
+    throw new FileError('projection')
+  }
+}

@@ -1,0 +1,40 @@
+// Adding shapes read from a file, as drawings or as a layer.
+import { toGeoJson } from '../engines/files/geojson.ts'
+import type { FileShape } from '../engines/files/shapes.ts'
+import { addFeature } from './add.ts'
+import { listFirst } from './arrange.ts'
+import { newId } from './create.ts'
+import type { FileRef, Id, Layer, Project } from './types.ts'
+
+/** What a shape is called when `column` names the shapes. */
+export const nameIn = ({ fields }: Pick<FileShape, 'fields'>, column: string | undefined): string | undefined => {
+  const value = column === undefined ? undefined : fields[column]
+  return value === undefined ? undefined : String(value).trim() || undefined
+}
+
+/** Adds each shape as a feature, in a group named after the file when there are several. Returns their ids, first in the file first. */
+export function addDrawings(draft: Project, shapes: readonly FileShape[], title: string): Id[] {
+  const groupId = shapes.length > 1 ? newId() : undefined
+  // The list shows the last one added first, so this keeps the order of the file.
+  const ids = shapes.toReversed().map(({ geometry, name, color }) =>
+    addFeature(draft, { ...geometry, ...(geometry.type === 'point' && { role: null }), ...(name && { name }), ...(color && { look: { color } }), ...(groupId && { groupId }) } as Parameters<typeof addFeature>[1])).reverse()
+  if (groupId) {
+    draft.groups[groupId] = { id: groupId, name: title }
+    listFirst(draft, groupId)
+  }
+  return ids
+}
+
+/** The file a layer keeps: every column, with a color of its own as one of them. */
+export const layerFile = (shapes: readonly FileShape[]): Blob =>
+  new Blob([JSON.stringify(toGeoJson(shapes.map(({ geometry, color, fields }) => ({ geometry, fields: color ? { ...fields, color } : fields }))))], { type: 'application/geo+json' })
+
+const KINDS = ['point', 'line', 'polygon'] as const
+export function addLayer(draft: Project, shapes: readonly FileShape[], file: FileRef, nameColumn: string | undefined): Id {
+  const id = newId()
+  const kinds = new Set(shapes.map(({ geometry }) => geometry.type))
+  draft.files[file.id] = file
+  draft.layers[id] = { id, name: file.name, source: { kind: 'shapes', fileId: file.id, has: KINDS.filter((kind) => kinds.has(kind)), ...(nameColumn !== undefined && { nameColumn }) } } satisfies Layer
+  listFirst(draft, id)
+  return id
+}
