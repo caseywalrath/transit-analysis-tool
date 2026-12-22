@@ -84,6 +84,13 @@ export interface Database {
   change: <T>(store: string, key: string, decide: (current: T | undefined) => Write[]) => Promise<void>
 }
 
+/** Holds only downloads, which can be fetched again, so it is emptied when anything needs the room. */
+export const CACHE = 'cache'
+const emptyCache = () => new Promise<void>((resolve) => {
+  const request = indexedDB.deleteDatabase(databaseName(CACHE))
+  request.onsuccess = request.onerror = () => resolve()
+})
+
 /** A version 3 database. Opens on first use, and again after the browser closes it. */
 export function openDatabase(name: string, stores: readonly string[]): Database {
   let opening: Promise<IDBDatabase> | null = null
@@ -126,6 +133,15 @@ export function openDatabase(name: string, stores: readonly string[]): Database 
       else store.put(write.value, write.key)
     }
   }
+  const change = async (work: (transaction: IDBTransaction) => void): Promise<void> => {
+    try {
+      await transact<void>(stores, 'readwrite', work)
+    } catch (error) {
+      if (!(error instanceof DOMException) || error.name !== 'QuotaExceededError') throw error
+      await emptyCache()
+      await transact<void>(stores, 'readwrite', work)
+    }
+  }
   const read = <T>(store: string, ask: (from: IDBObjectStore) => IDBRequest) => transact<T>(store, 'readonly', (transaction, answer) => {
     const request = ask(transaction.objectStore(store))
     request.onsuccess = () => answer(request.result as T)
@@ -135,8 +151,8 @@ export function openDatabase(name: string, stores: readonly string[]): Database 
     get: (store, key) => read(store, (from) => from.get(key)),
     all: (store) => read(store, (from) => from.getAll()),
     keys: (store) => read(store, (from) => from.getAllKeys()),
-    write: (writes) => transact(stores, 'readwrite', (transaction) => apply(transaction, writes)),
-    change: <T>(store: string, key: string, decide: (current: T | undefined) => Write[]) => transact<void>(stores, 'readwrite', (transaction) => {
+    write: (writes) => change((transaction) => apply(transaction, writes)),
+    change: <T>(store: string, key: string, decide: (current: T | undefined) => Write[]) => change((transaction) => {
       const request = transaction.objectStore(store).get(key)
       request.onsuccess = () => apply(transaction, decide(request.result as T | undefined))
     }),

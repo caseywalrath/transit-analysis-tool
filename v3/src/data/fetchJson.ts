@@ -29,7 +29,7 @@ const abortError = () => new DOMException('The request was canceled.', 'AbortErr
 const reasonForStatus = (status: number): FetchReason => (status === 429 || status >= 500 ? 'busy' : 'refused')
 
 // The timeout covers reading the body too, so a slow body fails the same way a slow response does.
-async function attempt(url: string, signal: AbortSignal | undefined, timeoutMs: number): Promise<unknown> {
+async function attempt<T>(url: string, read: (response: Response) => Promise<T>, signal: AbortSignal | undefined, timeoutMs: number): Promise<T> {
   const controller = new AbortController()
   let timedOut = false
   const timer = setTimeout(() => {
@@ -39,11 +39,10 @@ async function attempt(url: string, signal: AbortSignal | undefined, timeoutMs: 
   const cancel = () => controller.abort()
   signal?.addEventListener('abort', cancel)
 
-  let body: string
   try {
     const response = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } })
     if (!response.ok) throw new FetchError(reasonForStatus(response.status), `Request failed with status ${response.status}`)
-    body = await response.text()
+    return await read(response)
   } catch (error) {
     if (error instanceof FetchError) throw error
     // The caller's cancel reaches fetch as this same error, so it is checked before the timeout.
@@ -52,12 +51,6 @@ async function attempt(url: string, signal: AbortSignal | undefined, timeoutMs: 
   } finally {
     clearTimeout(timer)
     signal?.removeEventListener('abort', cancel)
-  }
-
-  try {
-    return JSON.parse(body)
-  } catch {
-    throw new FetchError('badData', 'Response was not JSON')
   }
 }
 
@@ -77,12 +70,12 @@ function pause(ms: number, signal: AbortSignal | undefined): Promise<void> {
   })
 }
 
-/** Fetches a URL and returns its parsed JSON. Retries network failures, timeouts, 429 and 5xx; a canceled request is never retried. */
-export async function fetchJson(url: string, { signal, timeoutMs = 15000, retries = 1, waitMs = 1000 }: FetchOptions = {}): Promise<unknown> {
+/** Retries network failures, timeouts, 429 and 5xx; a canceled request is never retried. */
+async function request<T>(url: string, read: (response: Response) => Promise<T>, { signal, timeoutMs = 15000, retries = 1, waitMs = 1000 }: FetchOptions): Promise<T> {
   for (let tries = 0; ; tries++) {
     if (signal?.aborted) throw abortError()
     try {
-      return await attempt(url, signal, timeoutMs)
+      return await attempt(url, read, signal, timeoutMs)
     } catch (error) {
       const retryable = error instanceof FetchError && RETRY_REASONS.has(error.reason)
       if (!retryable || tries >= retries) throw error
@@ -90,3 +83,15 @@ export async function fetchJson(url: string, { signal, timeoutMs = 15000, retrie
     }
   }
 }
+
+/** Fetches a URL and returns its parsed JSON. */
+export async function fetchJson(url: string, options: FetchOptions = {}): Promise<unknown> {
+  const body = await request(url, (response) => response.text(), options)
+  try {
+    return JSON.parse(body)
+  } catch {
+    throw new FetchError('badData', 'Response was not JSON')
+  }
+}
+
+export const fetchBytes = async (url: string, options: FetchOptions = {}): Promise<Uint8Array> => new Uint8Array(await request(url, (response) => response.arrayBuffer(), options))

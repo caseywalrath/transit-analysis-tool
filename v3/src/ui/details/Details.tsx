@@ -4,9 +4,10 @@ import type { PointKind } from '../../drawSettings.ts'
 import { areaSqMi } from '../../engines/areas.ts'
 import { lengthMi } from '../../engines/paths.ts'
 import { itemOf, kindOf, nameOf, usedBy } from '../../project/items.ts'
+import { usesStreets } from '../../project/near.ts'
 import { isPath } from '../../project/shape.ts'
 import { setRole } from '../../project/transit.ts'
-import type { Id, Layer, PointFeature, Project } from '../../project/types.ts'
+import type { Id, Layer, LineFeature, PointFeature, Project } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { select } from '../../view.ts'
 import { itemMenu, makeTransit } from '../actions.ts'
@@ -26,6 +27,7 @@ import { POINT_KINDS } from '../pointKinds.ts'
 import { cellOf, layerColumns, useLayerData } from '../table/LayerTable.tsx'
 import { warnings } from '../warnings.ts'
 import { LookSection } from './LookSection.tsx'
+import { NearRow, NearSection } from './NearSection.tsx'
 import { TransitRouteDetails, TransitRoutesDetails } from './TransitRouteDetails.tsx'
 import { Value } from './Value.tsx'
 import { useField } from './useField.ts'
@@ -72,6 +74,18 @@ function StudyRow({ ids }: Ids) {
     draft.study.areaId = value ? id : null
   })
   return <Switch label="Study area" checked={study.value} onChange={study.onChange} />
+}
+
+/** Whether people can walk along lines the street map does not have. Nothing while no distance follows streets. */
+function WalkLinkRow({ ids }: Ids) {
+  const isUsed = useProject((project) => usesStreets(project) || ids.some((id) => (project.features[id] as LineFeature).walkLink))
+  const link = useField('Set walk link', ids, (project, id) => (project.features[id] as LineFeature | undefined)?.walkLink ?? false, (draft, id, value) => {
+    const line = draft.features[id]
+    if (line?.type !== 'line') return
+    if (value) line.walkLink = true
+    else delete line.walkLink
+  })
+  return isUsed && <Switch label="Walk link" checked={link.value} onChange={link.onChange} />
 }
 
 function TextRow({ ids }: Ids) {
@@ -223,8 +237,10 @@ function Single({ id }: { id: Id }) {
             {feature.type === 'text' && <TextRow ids={ids} />}
             <Measures id={id} />
             {isPath(feature) && <TransitRouteRow ids={ids} />}
+            {feature.type === 'line' && <WalkLinkRow ids={ids} />}
           </div>
         )}
+        {feature?.type === 'point' && feature.role === 'site' && <NearSection id={id} />}
         {project.layers[id] && <LayerDetails layer={project.layers[id]} />}
         {(drawn || kind === 'layer') && <LookSection ids={ids} />}
         {feature?.type === 'point' && feature.role === 'stop' && <StopRoutes id={id} />}
@@ -240,6 +256,7 @@ function Several({ ids }: Ids) {
   const project = useProject((current) => current)
   const routes = all(project, ids, (current, id) => id in current.transitRoutes)
   const points = all(project, ids, (current, id) => current.features[id]?.type === 'point')
+  const sites = points && all(project, ids, (current, id) => (current.features[id] as PointFeature).role === 'site')
   const paths = all(project, ids, (current, id) => isPath(current.features[id]))
   return (
     <>
@@ -252,6 +269,7 @@ function Several({ ids }: Ids) {
         {(points || paths) && (
           <div className="c-section">
             {points && <TypeRow ids={ids} />}
+            {sites && <NearRow ids={ids} label="Within" />}
             {paths && <TransitRouteRow ids={ids} />}
           </div>
         )}

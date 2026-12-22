@@ -1,6 +1,7 @@
 // Finds places by name through Nominatim (OpenStreetMap's search). A typed coordinate pair is read here and needs no request.
 import { parse } from '../engines/coordParse.ts'
 import type { LngLat } from '../engines/paths.ts'
+import type { BoundaryKind } from './boundaries.ts'
 import { FetchError, fetchJson } from './fetchJson.ts'
 
 export interface Place {
@@ -10,6 +11,8 @@ export interface Place {
   /** Southwest corner, then northeast corner. */
   bounds?: [LngLat, LngLat]
   zoom: number
+  /** Set where the Census Bureau has its outline. */
+  boundary?: BoundaryKind
 }
 
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search'
@@ -37,6 +40,8 @@ interface Address {
   country?: string
   country_code?: string
 }
+
+const SETTLEMENTS: ReadonlySet<string> = new Set(['city', 'town', 'village', 'hamlet', 'borough', 'municipality', 'township'])
 
 // The fields read from each result; the service sends more.
 interface RawResult {
@@ -95,6 +100,8 @@ export function parsePlaces(data: unknown): Place[] {
     const place: Place = { name, context, at: [lon, lat], zoom: ZOOM_BY_KIND.get(kindOf(item)) ?? DEFAULT_ZOOM }
     const bounds = boundsOf(item.boundingbox)
     if (bounds) place.bounds = bounds
+    const kind = kindOf(item)
+    if (item.address?.country_code === 'us' && (kind === 'county' || SETTLEMENTS.has(kind))) place.boundary = kind === 'county' ? 'county' : 'city'
     places.push(place)
   }
   return places

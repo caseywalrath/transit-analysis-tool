@@ -7,12 +7,17 @@ const kindIs = (...kinds: string[]): ExpressionSpecification => ['in', get('kind
 const DASHES: ExpressionSpecification = ['match', get('dash'), 'dashed', ['literal', [2.5, 1.8]], 'dotted', ['literal', [0.1, 2.2]], ['literal', [1, 0]]]
 const GLOW = '#2f9bff'
 const DRAFT = '#1477d4'
+const CLOSED = '#c0392b'
 const glowOpacity: ExpressionSpecification = ['case', get('strong'), 0.5, 0.25]
 const lineShape = { 'line-cap': ['match', get('dash'), 'dashed', 'butt', 'round'] as ExpressionSpecification, 'line-join': 'round' as const }
 
 const from = (source: SourceName) => ({ source })
-export const SOURCES: readonly SourceName[] = ['polygons', 'lines', 'points', 'texts', 'glow', 'preview', 'draft', 'handles']
+export const SOURCES: readonly SourceName[] = ['near', 'polygons', 'lines', 'points', 'texts', 'glow', 'preview', 'draft', 'handles']
 export const LAYERS: LayerSpecification[] = [
+  { id: 'near-area', type: 'fill', ...from('near'), filter: kindIs('area'), paint: { 'fill-color': get('color'), 'fill-opacity': 0.12 } },
+  { id: 'near-street', type: 'line', ...from('near'), filter: kindIs('street'), minzoom: 12, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': get('color'), 'line-width': 1.5, 'line-opacity': 0.35 } },
+  { id: 'near-edge', type: 'line', ...from('near'), filter: kindIs('area'), layout: { 'line-join': 'round' }, paint: { 'line-color': get('color'), 'line-width': 1.5, 'line-opacity': 0.8 } },
+  { id: 'near-closed', type: 'line', ...from('near'), filter: kindIs('closed'), minzoom: 12, paint: { 'line-color': CLOSED, 'line-width': 3, 'line-dasharray': [1.5, 1] } },
   { id: 'polygon-fill', type: 'fill', ...from('polygons'), layout: { 'fill-sort-key': get('sort') }, paint: { 'fill-color': get('color'), 'fill-opacity': get('fill') } },
   { id: 'polygon-edge', type: 'line', ...from('polygons'), layout: { 'line-sort-key': get('sort'), ...lineShape }, paint: { 'line-color': get('color'), 'line-width': get('width'), 'line-opacity': get('opacity'), 'line-dasharray': DASHES } },
   { id: 'glow-line', type: 'line', ...from('glow'), filter: ['!=', ['geometry-type'], 'Point'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': GLOW, 'line-width': ['+', get('width'), 9], 'line-opacity': glowOpacity } },
@@ -37,3 +42,5 @@ export const LAYERS: LayerSpecification[] = [
 ]
 /** What a click can land on, first choice first. */
 export const HIT_LAYERS: readonly string[] = ['icon', 'dot', 'site-ring', 'stop', 'text', 'line', 'polygon-edge', 'polygon-fill']
+/** Streets around the selected site, which only a right-click can land on. */
+export const STREET_LAYERS: readonly string[] = ['near-closed', 'near-street']

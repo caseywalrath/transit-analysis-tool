@@ -17,12 +17,14 @@ Every merge to `main` publishes both (`.github/workflows/pages.yml`). The plan i
 | `src/engines/` | Calculations: plain functions with no page, map or network access |
 | `src/worker/` | Runs heavy calculations off the page's main thread |
 | `src/map/` | The map, what is drawn on it, and the drawing and editing tools. No React |
-| `src/data/` | Requests to outside services (places, streets), and reading and writing files |
+| `src/data/` | Requests to outside services (places, streets, census, jobs), and reading and writing files |
 | `src/ui/` | React panels and dialogs. `src/ui/controls/` has the shared controls |
 | `src/view.ts` | What this tab is looking at: selection, open panels, active tool |
+| `src/nearby.ts` | What is around the selected site |
 | `src/session.ts` | Which project is open and where it is saved |
 | `src/storage.ts` | All browser storage |
 | `src/styles.css` | Design tokens and page basics |
+| `tools/` | Scripts run by hand or by a workflow. `jobs.mjs` copies jobs data from the Census Bureau to `data/`, which is not committed |
 | `test/` | Tests, including checks against the current app's recorded values. `test/e2e/` runs in a browser |
 
 `test/imports.test.ts` enforces which folder may use which. `test/copy.test.ts` enforces the plan's wording rules.

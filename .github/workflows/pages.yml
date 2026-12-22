@@ -40,6 +40,14 @@ jobs:
       - name: Version 3 build
         working-directory: v3
         run: pnpm build
+      # Made by jobs-data.yml, which has not run yet when the branch is missing.
+      - name: Fetch jobs data
+        run: |
+          if [ -n "$(git ls-remote --heads origin data)" ]; then
+            git fetch --depth 1 origin data
+            mkdir -p v3/data
+            git archive FETCH_HEAD jobs | tar -x -C v3/data
+          fi
       - name: Assemble the site
         run: bash tools/build-site.sh
       - name: Upload the site

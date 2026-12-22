@@ -1,6 +1,6 @@
 # Transit Analysis Tool 3.0: implementation plan
 
-**Status:** phases 0 to 4 are built, with the Line and Point tools of L15 and L16. Phases 0 to 3 are on the preview; phase 4 is on the branch `claude/vigilant-albattani-h9cu63` until it is merged. Next is phase 5. Gates G2 and G3 are answered. The pre-release `v3.0.0-alpha.1` has not been made on GitHub yet.
+**Status:** phases 0 to 5 are built, with the Line and Point tools of L15 and L16. Phases 0 to 3 are on the preview; phases 4 and 5 are on the branch `claude/vigilant-albattani-h9cu63` until it is merged. Next is phase 6. Gates G2 and G3 are answered. The pre-release `v3.0.0-alpha.1` has not been made on GitHub yet.
 **Sources:** [audit.md](audit.md), the nine-screen prototype set ([private link](https://claude.ai/artifact/9EGhGyN8qbBES9BsUw22js)), and the project lead's notes and answers of 2026-12-22.
 **Order of authority:** section 1 of this plan, then the rest of this plan, then the audit, then the prototypes. The prototypes predate several decisions; section 6 lists what changed.
 
@@ -296,8 +296,8 @@ Every source goes through `src/data/`, with a cache, a timeout, one retry, cance
 |---|---|---|
 | Census boundaries, block populations | TIGERweb | Works from the browser |
 | Census figures | Census API | Same public key as 2.x, in `src/config.ts` |
-| Jobs | Our own site | The Census jobs server does not allow browser downloads (checked 2026-12-22), which is why 2.x needs a download and re-upload. A manually run workflow fetches each state's file, keeps the block code, total jobs and earnings columns, and saves them to a `data` branch. `pages.yml` copies that branch to `/v3/data/`. Colorado shrinks from 1.2 MB to 0.3 MB; all states are about 56 MB before trimming. The newest year differs by state: 2023 for most, 2021 for Michigan, 2016 for Alaska, none for Puerto Rico. The workflow takes each state's newest year and records it; a study crossing states with different years gets a warning |
-| Streets | Overpass (OpenStreetMap) | Fetched in fixed map squares around what is needed and cached, reusing `js/core/prefetch-grid.js`. 2.x has one server and fails when it is busy; add a fallback server, chosen and tested in phase 5. One request at a time |
+| Jobs | Our own site | The Census jobs server does not allow browser downloads (checked 2026-12-22), which is why 2.x needs a download and re-upload. A workflow fetches each state's file, keeps the block code, total jobs and earnings columns, and saves them to a `data` branch. `pages.yml` copies that branch to `/v3/data/`. All states are 14 MB, 0.3 MB for Colorado. The newest year differs by state: 2024 for most, 2021 for Michigan, 2016 for Alaska, none for Puerto Rico. The workflow takes each state's newest year and records it; a study crossing states with different years gets a warning |
+| Streets | Overpass (OpenStreetMap) | Fetched in fixed map squares around what is needed and cached, reusing `js/core/prefetch-grid.js`. 2.x has one server and fails when it is busy; here a second one is asked. One request at a time |
 | Snapping a route feature to streets | Cached streets where present, otherwise OSRM | As in 2.x |
 | Places, transit stops, city boundaries | Overpass, TIGERweb | Added as a layer that stays put. **Refresh** in its ⋯ menu |
 | Location search | Nominatim | On Enter only, never as you type |
@@ -837,6 +837,13 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-22, phase 5** Built all of 9.5. Choices are in the [sub-plan](plans/5-people-jobs-streets.md).
+  - *Who:* P.
+  - *Different from this plan:* distances for bus and rail stops are saved but have no rows until Coverage uses them. The study setup sits in the project panel and shows only what changes something. Where a line follows streets it still asks OSRM.
+  - *Fixed after review:* a failed street download could be reported as a failed count; a survey with no figures for a place counted as nobody living there; closing "a street" closed only one stretch of it, and now says so. Older than this phase: a thing chosen in the list could not be dragged on the first try, and the page loaded 140 KB of file-reading code meant for the worker, which the import check missed.
+  - *Not verified:* downloading streets. The building environment cannot reach OpenStreetMap's query servers, so check a site with "min walking" on the published preview. The jobs workflow runs only once merged; its script was run by hand for every state.
+  - *Words removed under 2.5:* none.
+  - *For the next phase:* `run('findWalkArea', …)` and `run('countIn', …)` take any number of places, `walkArea` in `src/engines/near.ts` names the places no street reaches (`missed`), `sharesInside` in `src/engines/people.ts` gives each census area's share for other figures, `nearProblems` in `src/ui/warnings.ts` words the warnings, and `openApp` in the browser tests answers for a mile of central Denver.
 - **2026-12-22, phase 4** Finished 9.4. Choices are in the [sub-plan](plans/4-files.md).
   - *Who:* reading and writing CSV, GeoJSON, KML and Shapefile: I, no send-backs. Everything else: P.
   - *Different from this plan:* sessions of all four 2.x formats open, not only the last. No Add screen: the button opens the computer's file chooser. A project file whose layer file is missing still opens, and the layer says so.
