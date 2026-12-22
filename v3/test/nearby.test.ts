@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { beforeEach, mock, test } from 'node:test'
-import type { Counts } from '../src/data/near.ts'
+import type { AreaInput, Counts } from '../src/data/near.ts'
 import type { Reply, Request } from '../src/worker/host.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
@@ -26,9 +26,9 @@ const answer = async (job: string, output: unknown) => {
   await settle()
 }
 const wait = async (ms: number) => { mock.timers.tick(ms); await settle() }
-const area = (size: number) => ({ parts: [[[[0, 0], [size, 0], [size, size], [0, 0]]]], streets: [], missed: [] })
-const counts = (residents: number): Counts => ({ residents: { value: residents }, jobs: { value: 1 } })
-const setMinutes = (minutes: number) => store.edit('Set', (draft) => { draft.features.site = { type: 'point', id: 'site', name: 'Site', at: [0, 0], role: 'site', near: { along: 'streets', minutes } } })
+const area = (size: number) => ({ parts: [[[[0, 0], [size, 0], [size, size], [0, 0]]]], streets: [], streetsFrom: null, isFar: false })
+const counts = (residents: number): Counts => ({ residents: { value: residents, years: [2024], areas: 1 }, jobs: { value: 1, years: [2024], areas: 1 } })
+const setMinutes = (minutes: number) => store.edit('Set', (draft) => { draft.features.site = { type: 'point', id: 'site', name: 'Site', at: [0, 0], role: null, near: { along: 'streets', minutes } } })
 
 beforeEach(async () => {
   select([])
@@ -40,7 +40,7 @@ beforeEach(async () => {
 })
 
 test('an area stays while its figures take longer', async () => {
-  await answer('findWalkArea', area(1))
+  await answer('findArea', area(1))
   assert.deepEqual(nearby.get().parts, area(1).parts)
   await wait(1000)
   assert.deepEqual(nearby.get().parts, area(1).parts)
@@ -52,7 +52,7 @@ test('an area stays while its figures take longer', async () => {
   assert.equal(isWaiting, false)
 })
 test('an area and figures of an earlier question go when the next takes long', async () => {
-  await answer('findWalkArea', area(1))
+  await answer('findArea', area(1))
   await answer('countIn', counts(10))
   setMinutes(10)
   await wait(100)
@@ -60,40 +60,56 @@ test('an area and figures of an earlier question go when the next takes long', a
   await wait(1000)
   assert.equal(nearby.get().parts, null)
   assert.equal(nearby.get().counts, null)
-  await answer('findWalkArea', area(2))
+  await answer('findArea', area(2))
   await answer('countIn', counts(20))
   assert.deepEqual(nearby.get().parts, area(2).parts)
   assert.equal(nearby.get().counts!.residents.value, 20)
 })
 test('trying again clears the warning when it takes long', async () => {
-  await answer('findWalkArea', null)
+  await answer('findArea', null)
   assert.equal(nearby.get().problem, 'failed')
   assert.equal(nearby.get().isWaiting, false)
   retryNearby()
   await wait(1000)
   assert.equal(nearby.get().problem, null)
-  await answer('findWalkArea', area(1))
+  await answer('findArea', area(1))
   await answer('countIn', counts(10))
   assert.deepEqual(nearby.get().parts, area(1).parts)
 })
-test('leaving a site and coming back starts over', async () => {
-  await answer('findWalkArea', area(1))
+test('leaving a point and coming back starts over', async () => {
+  await answer('findArea', area(1))
   select([])
   assert.equal(nearby.get().parts, null)
   select(['site'])
   await settle()
   await wait(1000)
   assert.equal(nearby.get().isWaiting, true)
-  await answer('findWalkArea', area(1))
+  await answer('findArea', area(1))
   await answer('countIn', counts(10))
   assert.deepEqual(nearby.get().parts, area(1).parts)
 })
 test('a circle does not pass for a walk that is asked for again', async () => {
-  await answer('findWalkArea', area(1))
+  await answer('findArea', area(1))
   await answer('countIn', counts(10))
-  store.edit('Set', (draft) => { draft.features.site = { type: 'point', id: 'site', name: 'Site', at: [0, 0], role: 'site', near: { along: 'straight', miles: 1 } } })
+  store.edit('Set', (draft) => { draft.features.site = { type: 'point', id: 'site', name: 'Site', at: [0, 0], role: null, near: { along: 'straight', miles: 1 } } })
   assert.equal(nearby.get().parts![0]![0]!.length, 65)
   setMinutes(5)
   await wait(1000)
   assert.equal(nearby.get().parts, null)
+})
+test('several points are one question, with those of one distance together', async () => {
+  store.edit('Set', (draft) => {
+    draft.features.site!.name = 'Same'
+    draft.features['note-point'] = { type: 'point', id: 'note-point', name: 'Other', at: [1, 1], role: null, near: { along: 'streets', minutes: 5 } }
+  })
+  select(['site', 'note-point', 's-york'])
+  await wait(200)
+  const { straight, walks } = asked.at(-1)!.input as AreaInput
+  assert.deepEqual(walks.map(({ places }) => places), [[[0, 0], [1, 1]]])
+  assert.deepEqual(straight.map(({ miles }) => miles), [store.get().study.near.bus.miles])
+  await answer('findArea', { ...area(1), isFar: true })
+  await answer('countIn', counts(10))
+  assert.deepEqual([nearby.get().ids, nearby.get().problem, nearby.get().counts!.residents.value], [['site', 'note-point', 's-york'], 'far', 10])
+  select(['site', 'downtown'])
+  assert.deepEqual(nearby.get().ids, [])
 })

@@ -31,6 +31,9 @@ const PACKAGE_HOMES: Record<string, string[]> = {
   'react-dom': ['ui', 'analyses', 'main.tsx'],
   'lucide-react': ['ui', 'analyses', 'main.tsx'],
   'maplibre-gl': ['map', 'main.tsx'],
+  pmtiles: ['data'],
+  pbf: ['data'],
+  '@mapbox/vector-tile': ['data'],
 }
 
 const UNREADABLE = '(not a plain string)'
@@ -211,5 +214,5 @@ test('packages for files and walking areas load with the worker, not with the pa
   }
   visit('main.tsx')
   assert.ok(reached.has('ui/add/adding.ts'))
-  for (const name of ['fflate', 'proj4', '@turf/buffer', '@turf/intersect']) assert.ok(!reached.has(name), `${name} is reached from main.tsx`)
+  for (const name of ['fflate', 'proj4', 'pmtiles', '@turf/buffer', '@turf/intersect']) assert.ok(!reached.has(name), `${name} is reached from main.tsx`)
 })

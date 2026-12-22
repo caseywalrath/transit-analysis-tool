@@ -1,10 +1,10 @@
-// How far counts as near, and what is that close to a site.
+// How far counts as near, and what is that close to a point.
 import { areaSqMi } from '../../engines/areas.ts'
 import type { Figure } from '../../data/near.ts'
 import { squareMiles, whole } from '../../format.ts'
-import { retryNearby } from '../../nearby.ts'
-import { amountOf, measureOf, MOST, nearOf, remeasured, ruleOf, setNear, type Measure } from '../../project/near.ts'
-import type { Id, Project } from '../../project/types.ts'
+import { MOST_TOGETHER, retryNearby } from '../../nearby.ts'
+import { amountOf, measureOf, MOST, nearOf, remeasured, ruleOf, setNear, type Measure, type NearKind } from '../../project/near.ts'
+import type { Id, NearRule, Project } from '../../project/types.ts'
 import { MIXED } from '../controls/mixed.ts'
 import { Notice } from '../controls/Notice.tsx'
 import { NumberField } from '../controls/NumberField.tsx'
@@ -12,7 +12,7 @@ import { Progress } from '../controls/Progress.tsx'
 import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
-import { useNearby } from '../hooks.ts'
+import { useNearby, useProject } from '../hooks.ts'
 import { nearProblems } from '../warnings.ts'
 import { useField } from './useField.ts'
 import { Value } from './Value.tsx'
@@ -23,15 +23,12 @@ const MEASURES: { value: Measure; label: string }[] = [
   { value: 'minutes', label: 'min walking' },
 ]
 
-/** The distance of some sites, or the project's when given the project's own id. */
-export function NearRow({ ids, label }: { ids: readonly Id[]; label: string }) {
-  const own = (project: Project, id: Id) => (id === project.id ? null : id)
-  const amount = useField<number | null>('Set distance', ids, (project, id) => amountOf(nearOf(project, own(project, id))), (draft, id, value) => {
-    if (value !== null) setNear(draft, own(draft, id), ruleOf(measureOf(nearOf(draft, own(draft, id))), value))
+interface Rule { label: string; ids: readonly Id[]; get: (project: Project, id: Id) => NearRule; set: (draft: Project, id: Id, rule: NearRule) => void }
+function RuleRow({ label, ids, get, set }: Rule) {
+  const amount = useField<number | null>('Set distance', ids, (project, id) => amountOf(get(project, id)), (draft, id, value) => {
+    if (value !== null) set(draft, id, ruleOf(measureOf(get(draft, id)), value))
   })
-  const measure = useField<Measure>('Set distance', ids, (project, id) => measureOf(nearOf(project, own(project, id))), (draft, id, value) => {
-    setNear(draft, own(draft, id), remeasured(nearOf(draft, own(draft, id)), value, draft.study.walking.speedMph))
-  })
+  const measure = useField<Measure>('Set distance', ids, (project, id) => measureOf(get(project, id)), (draft, id, value) => set(draft, id, remeasured(get(draft, id), value, draft.study.walking.speedMph)))
   const most = measure.value === MIXED ? Math.min(...Object.values(MOST)) : MOST[measure.value]
   const isTimed = measure.value === 'minutes'
   return (
@@ -44,18 +41,28 @@ export function NearRow({ ids, label }: { ids: readonly Id[]; label: string }) {
   )
 }
 
-const Count = ({ label, figure, isWaiting }: { label: string; figure: Figure | undefined; isWaiting: boolean }) =>
-  (isWaiting || (figure && figure.value !== null) ? <Value label={label}>{typeof figure?.value === 'number' ? whole(figure.value) : ''}</Value> : null)
+/** One of the study's distances. */
+export function StudyNearRow({ kind, label }: { kind: NearKind; label: string }) {
+  const id = useProject((project) => project.id)
+  return <RuleRow label={label} ids={[id]} get={({ study }) => study.near[kind]} set={({ study }, _, rule) => { study.near[kind] = rule }} />
+}
 
-/** The figures of the selected site. */
-export function NearSection({ id }: { id: Id }) {
+/** `margin` is its margin of error. */
+const textOf = ({ value, margin }: { value: number; margin?: number }) => (margin && Math.round(margin) ? `${whole(value)} ± ${whole(margin)}` : whole(value))
+const Count = ({ label, figure, isWaiting }: { label: string; figure: Figure | undefined; isWaiting: boolean }) =>
+  (isWaiting || (figure && figure.value !== null) ? <Value label={label}>{figure && figure.value !== null ? textOf(figure) : ''}</Value> : null)
+
+/** What is near the selected points, taken together. */
+export function NearSection({ ids }: { ids: readonly Id[] }) {
   const around = useNearby()
-  const { parts, counts, problem, isWaiting } = around.id === id ? around : { parts: null, counts: null, problem: null, isWaiting: false }
+  const within = <RuleRow label="Within" ids={ids} get={nearOf} set={setNear} />
+  if (ids.length > MOST_TOGETHER) return <Section title="Near">{within}</Section>
+  const { parts, counts, problem, isWaiting } = around.ids.join() === ids.join() ? around : { parts: null, counts: null, problem: null, isWaiting: false }
   // Without an area there is nothing to count. The rows are there from the start, so that nothing moves when figures arrive.
   const isCounting = counts === null && problem !== 'failed'
   return (
     <Section title="Near">
-      <NearRow ids={[id]} label="Within" />
+      {within}
       <Count label="Residents" figure={counts?.residents} isWaiting={isCounting} />
       <Count label="Jobs" figure={counts?.jobs} isWaiting={isCounting} />
       {(parts || isCounting) && <Value label="Area">{parts ? squareMiles(areaSqMi(parts)) : ''}</Value>}

@@ -20,7 +20,8 @@ Every merge to `main` publishes both (`.github/workflows/pages.yml`). The plan i
 | `src/data/` | Requests to outside services (places, streets, census, jobs), and reading and writing files |
 | `src/ui/` | React panels and dialogs. `src/ui/controls/` has the shared controls |
 | `src/view.ts` | What this tab is looking at: selection, open panels, active tool |
-| `src/nearby.ts` | What is around the selected site |
+| `src/nearby.ts` | What is around the selected points |
+| `src/sources.ts` | The datasets behind the figures, by name and link |
 | `src/session.ts` | Which project is open and where it is saved |
 | `src/storage.ts` | All browser storage |
 | `src/styles.css` | Design tokens and page basics |

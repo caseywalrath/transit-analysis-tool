@@ -32,7 +32,7 @@ export function unreadText({ name, problem }: Unread): string {
   }
 }
 
-/** What is wrong with the figures around a site. */
+/** What is wrong with the figures around points. */
 export function nearProblems(area: 'failed' | 'far' | null, counts: Counts | null): { text: string; canRetry?: boolean }[] {
   const found: { text: string; canRetry?: boolean }[] = []
   if (area === 'failed') found.push({ text: 'Streets could not be loaded', canRetry: true })
@@ -45,6 +45,6 @@ export function nearProblems(area: 'failed' | 'far' | null, counts: Counts | nul
   if (residents.problem === 'partial') found.push({ text: 'Residents are incomplete' })
   if (jobs.problem === 'none' && residents.problem !== 'none') found.push({ text: 'No jobs data here' })
   if (jobs.problem === 'partial') found.push({ text: 'Jobs are incomplete' })
-  if (jobs.problem === 'years') found.push({ text: `Jobs are from ${jobs.years!.join(' and ')}` })
+  if (jobs.problem === 'years') found.push({ text: `Jobs are from ${jobs.years.join(' and ')}` })
   return found
 }

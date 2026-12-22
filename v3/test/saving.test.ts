@@ -45,7 +45,7 @@ test('damaged, newer and unrelated data is refused with the reason', () => {
   assert.equal(problem(project), null)
   assert.equal(problem(null), 'notProject')
   assert.equal(problem({ type: 'FeatureCollection' }), 'notProject')
-  assert.equal(problem({ ...project, version: 2 }), 'newer')
+  assert.equal(problem({ ...project, version: 3 }), 'newer')
   assert.equal(problem({ ...project, order: ['gone'] }), 'damaged')
   assert.equal(problem({ ...project, features: undefined }), 'damaged')
 })

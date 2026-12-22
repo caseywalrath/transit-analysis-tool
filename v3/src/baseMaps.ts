@@ -1,5 +1,6 @@
 // The background maps to choose from. All are image tiles.
 import { CARTO_KEY } from './config.ts'
+import { creditOf, SOURCES } from './sources.ts'
 import type { Theme } from './theme.ts'
 
 export interface BaseMap {
@@ -10,7 +11,7 @@ export interface BaseMap {
   maxZoom: number
 }
 
-const OSM = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+const OSM = creditOf(SOURCES.openStreetMap)
 const carto = (id: string, name: string, style: string): BaseMap => ({
   id,
   name,

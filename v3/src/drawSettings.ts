@@ -3,7 +3,7 @@
 import { readValue, writeValue } from './storage.ts'
 import { createStore } from './view.ts'
 
-export type PointKind = 'point' | 'stop' | 'site'
+export type PointKind = 'point' | 'stop'
 interface DrawSettings {
   /** Whether the next stretch of a line follows streets. */
   streets: boolean
@@ -16,7 +16,7 @@ const savedKind = readValue('draw:point')
 export const drawSettings = createStore<DrawSettings>({
   streets: readValue('draw:streets') !== 'no',
   transit: readValue('draw:transit') !== 'no',
-  point: savedKind === 'stop' || savedKind === 'site' ? savedKind : 'point',
+  point: savedKind === 'stop' ? 'stop' : 'point',
 })
 export function setDrawSettings(change: Partial<DrawSettings>): void {
   for (const [key, value] of Object.entries(change)) writeValue(`draw:${key}`, typeof value === 'string' ? value : value ? 'yes' : 'no')

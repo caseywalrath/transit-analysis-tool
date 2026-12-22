@@ -20,6 +20,8 @@ export interface FetchOptions {
   retries?: number
   /** The wait before a retry. Tests pass 0 so they do not sit through the second. */
   waitMs?: number
+  /** The first and last byte wanted, for a part of a file. */
+  bytes?: readonly [number, number]
 }
 
 const RETRY_REASONS: ReadonlySet<FetchReason> = new Set(['offline', 'timeout', 'busy'])
@@ -29,7 +31,7 @@ const abortError = () => new DOMException('The request was canceled.', 'AbortErr
 const reasonForStatus = (status: number): FetchReason => (status === 429 || status >= 500 ? 'busy' : 'refused')
 
 // The timeout covers reading the body too, so a slow body fails the same way a slow response does.
-async function attempt<T>(url: string, read: (response: Response) => Promise<T>, signal: AbortSignal | undefined, timeoutMs: number): Promise<T> {
+async function attempt<T>(url: string, read: (response: Response) => Promise<T>, { signal, timeoutMs, bytes }: FetchOptions): Promise<T> {
   const controller = new AbortController()
   let timedOut = false
   const timer = setTimeout(() => {
@@ -40,8 +42,10 @@ async function attempt<T>(url: string, read: (response: Response) => Promise<T>,
   signal?.addEventListener('abort', cancel)
 
   try {
-    const response = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } })
-    if (!response.ok) throw new FetchError(reasonForStatus(response.status), `Request failed with status ${response.status}`)
+    // Chrome on Windows can mix up the parts of one file it has cached.
+    const response = await fetch(url, { signal: controller.signal, ...(bytes ? { headers: { Range: `bytes=${bytes.join('-')}` }, cache: 'no-store' } : { headers: { Accept: 'application/json' } }) })
+    // A server that knows nothing of parts would send the whole file.
+    if (!response.ok || (bytes && response.status !== 206)) throw new FetchError(reasonForStatus(response.status), `Request failed with status ${response.status}`)
     return await read(response)
   } catch (error) {
     if (error instanceof FetchError) throw error
@@ -71,11 +75,11 @@ function pause(ms: number, signal: AbortSignal | undefined): Promise<void> {
 }
 
 /** Retries network failures, timeouts, 429 and 5xx; a canceled request is never retried. */
-async function request<T>(url: string, read: (response: Response) => Promise<T>, { signal, timeoutMs = 15000, retries = 1, waitMs = 1000 }: FetchOptions): Promise<T> {
+async function request<T>(url: string, read: (response: Response) => Promise<T>, { signal, timeoutMs = 15000, retries = 1, waitMs = 1000, bytes }: FetchOptions): Promise<T> {
   for (let tries = 0; ; tries++) {
     if (signal?.aborted) throw abortError()
     try {
-      return await attempt(url, read, signal, timeoutMs)
+      return await attempt(url, read, { signal, timeoutMs, bytes })
     } catch (error) {
       const retryable = error instanceof FetchError && RETRY_REASONS.has(error.reason)
       if (!retryable || tries >= retries) throw error
@@ -84,9 +88,11 @@ async function request<T>(url: string, read: (response: Response) => Promise<T>,
   }
 }
 
+export const fetchText = (url: string, options: FetchOptions = {}): Promise<string> => request(url, (response) => response.text(), options)
+
 /** Fetches a URL and returns its parsed JSON. */
 export async function fetchJson(url: string, options: FetchOptions = {}): Promise<unknown> {
-  const body = await request(url, (response) => response.text(), options)
+  const body = await fetchText(url, options)
   try {
     return JSON.parse(body)
   } catch {

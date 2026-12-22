@@ -13,7 +13,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 1
+  version: 2
   id: Id
   name: string
   study: Study
@@ -55,8 +55,9 @@ interface Drawn extends Listed {
 export interface PointFeature extends Drawn {
   type: 'point'
   at: LngLat
-  role: 'stop' | 'site' | null
+  role: 'stop' | null
   stopCode?: string
+  /** Its own distance. Otherwise the study's is used. */
   near?: NearRule
 }
 export interface LineFeature extends Drawn {
@@ -191,7 +192,8 @@ export interface Study {
   areaId: Id | null
   census: { level: 'blockGroup' | 'tract'; year: number; partial: 'residents' | 'land' | 'whole' }
   future: { layerId: Id; year: number } | null
-  near: { bus: NearRule; rail: NearRule; site: NearRule }
+  /** How far counts as near a point, and near a stop that only buses serve or that others do. */
+  near: { point: NearRule; bus: NearRule; rail: NearRule }
   day: DayType
   /** YYYYMMDD, for feeds. */
   feedDate: string | null

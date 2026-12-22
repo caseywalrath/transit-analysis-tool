@@ -27,7 +27,7 @@ import { POINT_KINDS } from '../pointKinds.ts'
 import { cellOf, layerColumns, useLayerData } from '../table/LayerTable.tsx'
 import { warnings } from '../warnings.ts'
 import { LookSection } from './LookSection.tsx'
-import { NearRow, NearSection } from './NearSection.tsx'
+import { NearSection } from './NearSection.tsx'
 import { TransitRouteDetails, TransitRoutesDetails } from './TransitRouteDetails.tsx'
 import { Value } from './Value.tsx'
 import { useField } from './useField.ts'
@@ -240,7 +240,7 @@ function Single({ id }: { id: Id }) {
             {feature.type === 'line' && <WalkLinkRow ids={ids} />}
           </div>
         )}
-        {feature?.type === 'point' && feature.role === 'site' && <NearSection id={id} />}
+        {feature?.type === 'point' && <NearSection ids={ids} />}
         {project.layers[id] && <LayerDetails layer={project.layers[id]} />}
         {(drawn || kind === 'layer') && <LookSection ids={ids} />}
         {feature?.type === 'point' && feature.role === 'stop' && <StopRoutes id={id} />}
@@ -256,7 +256,6 @@ function Several({ ids }: Ids) {
   const project = useProject((current) => current)
   const routes = all(project, ids, (current, id) => id in current.transitRoutes)
   const points = all(project, ids, (current, id) => current.features[id]?.type === 'point')
-  const sites = points && all(project, ids, (current, id) => (current.features[id] as PointFeature).role === 'site')
   const paths = all(project, ids, (current, id) => isPath(current.features[id]))
   return (
     <>
@@ -269,10 +268,10 @@ function Several({ ids }: Ids) {
         {(points || paths) && (
           <div className="c-section">
             {points && <TypeRow ids={ids} />}
-            {sites && <NearRow ids={ids} label="Within" />}
             {paths && <TransitRouteRow ids={ids} />}
           </div>
         )}
+        {points && <NearSection ids={ids} />}
         <LookSection ids={ids} />
       </div>
     </>
