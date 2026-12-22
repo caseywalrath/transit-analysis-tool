@@ -391,6 +391,9 @@ Compare is not here. It appears in the project panel once there are two networks
 - **Legend:** one, showing visible layers and results only. It is the same one that is presented and exported.
 - **Export:** map image, PDF, table, features (GeoJSON, CSV, KML, Shapefile), GTFS, project file. The menu lists only what the project can export.
 - **PDF:** one page: title, map, legend, main figures, method line. Made with the browser's own print to PDF.
+- **Maps for reports:** exported and presented maps carry a scale bar, the unit under the legend's title, and the sources with their years.
+- **Transit route sheets:** PDF of the selected transit routes, one page each: map, frequency and hours by day type, revenue hours, trips, stops, transfers, riders where there are counts, and the route's own notes. Nothing extra to fill in.
+- **Hours chart:** the table of transit routes can be shown as bars on one clock, a row per route, colored by frequency, for weekdays, Saturdays or Sundays. It uses the schedule control's bars. A bar ends at the last departure.
 - **Present:** hides everything but map, legend, title and north arrow. Esc leaves.
 
 ### 6.8 Smaller windows, keyboard and access
@@ -426,6 +429,11 @@ Shared by every analysis. Each lives in one engine and nowhere else.
 - Weights are relative. They need not add up to 100.
 - The demand map, corridor scores and ridership all read the same score table, so one corridor has one score.
 - If jobs data is missing, the jobs factor is left out in the first run and in every rescoring, and its row says so.
+- **A second way to score, to compare at G5:** residents per acre, adjusted for how much more or less each group rides here, plus twice the jobs per acre. It has no weights to set, and its classes mean the same in every region. How much a group rides is its share of commutes by transit, divided by everyone's. Rebuilt from census tables B08141, B08119, B08111 and B08105 and checked against a planning study. Before using it:
+  - Count nobody twice. The race tables B to G include Hispanic workers and table I lists them again; use everyone less table H.
+  - The tables cover workers, and B08119 is a worker's own earnings, not household income.
+  - Margins are wide where few people ride: the largest ratio can carry a margin more than half its size. Pull ratios toward 1 by their margin, or join counties.
+  - The four groups overlap, so multiplying their ratios counts the same people several times. Vehicles alone may do.
 
 ### 7.4 Future years
 
@@ -489,10 +497,13 @@ Each needs a test that would fail with the 2.x behavior.
 - **Answers:** where is transit demand likely highest?
 - **Inputs:** weights, with presets. Moving a weight recolors the map at once.
 - **Shows:** the map and legend. Selecting an area shows its name by nearest cross street or place, its score and its factors.
+- **Show:** the score, residents, jobs, or any one group, on the same map. Densities are per acre in fixed classes, so two maps can be compared.
+- **Supported frequency:** one more choice under Show: the frequency an area's residents or jobs per acre can support, whichever is higher. Needs a published source for its classes, cited in the sub-plan.
+- **Not near transit:** a switch that keeps only the areas a network does not reach, by Coverage's own distance and frequency.
 - **From 2.x:** `tpi-scoring.js`.
 - **Changed:** no counts over the legend bands. Clicking a band isolates it.
 - **Decide:** preset weights beyond the 2.x defaults ◆ G5.
-- **Decide:** census areas or hexagons ◆ G5. Recommended: hexagons for the map, filled from census blocks and never by land area ([why](plans/5a-after-testing.md#census-areas-that-are-only-partly-inside)). They stop large, nearly empty areas from dominating the map. They do not add detail: rates are still those of the block group, so hexagons must not be so small that they suggest otherwise, and ones where nobody lives or works stay out of the 1 to 5 scoring.
+- **Decide:** census areas or hexagons ◆ G5. Recommended: hexagons for the map, filled from census blocks and never by land area ([why](plans/5a-after-testing.md#census-areas-that-are-only-partly-inside)). They stop large, nearly empty areas from dominating the map. They do not add detail: rates are still those of the block group, so hexagons must not be so small that they suggest otherwise, and ones where nobody lives or works stay out of the 1 to 5 scoring. Start at about 0.3 square miles each.
 
 ### 8.5 Corridor scores
 - **Answers:** which corridor is strongest?
@@ -504,17 +515,21 @@ Each needs a test that would fail with the 2.x behavior.
 - **Answers:** what does this network take to run?
 - **Inputs:** network or group; cost settings from the project.
 - **Shows:** cost per year, vehicles, revenue hours. **Table:** transit routes by day type and year.
+- **Riders, where there are counts:** weekday, Saturday and Sunday boardings, per revenue hour and per trip. The network's figure is all boardings divided by all hours, never an average of the routes' own figures.
 - **From 2.x:** `route-costing.js` for drawn routes, `routeServiceDay` and `serviceYear` in `gtfs-schedule.js` for feeds. Same columns and rate basis for both.
 - **Decide:** peak vehicles for drawn routes from the cycle formula or from overlapping trips. Recommended: the formula, since it matches planning practice and needs no blocks. State the method in exports.
 
 ### 8.7 Stops
 - **Answers:** are stops well spaced, and which ones matter?
 - **Shows:** spacing along each direction, trips and frequency per stop, and pairs that are close enough to combine.
+- **Riders, where there are counts:** stops sized by boardings, matched by stop code.
+- **Transfers:** for one stop or a group, the usual wait from each transit route to each other, by direction. From an arrival to the next departure that can still be made; the middle wait, with the shortest and longest. Works for a proposal as well as for today.
+- **Decide:** the least time a transfer needs, and that drawn transit routes without set times show no waits, since their clock times are made up.
 - **From 2.x:** the Stops tab of `gtfs-service-analysis.js` and `stopSpacingStats`.
 
 ### 8.8 Ridership
 - **Answers:** how many riders would this change or this new route bring?
-- **Needs:** real average weekday boardings, typed on a transit route or added from a file and matched by number or name.
+- **Needs:** real average weekday boardings, typed on a transit route or added from a file and matched by number or name. The file may also hold Saturdays, Sundays and boardings by stop, which 8.6 and 8.7 use.
 - **Existing route:** start from its boardings and adjust for the change in frequency, hours and speed, by period. The range comes from low and high published responses, not a flat percentage.
 - **New route:** find the project's counted routes most like it in demand score, frequency and setting, and apply their range of boardings per revenue hour. The peers used are listed, and any can be excluded. Fewer than three peers gives no estimate.
 - **Shows:** a range first, then cost per rider.
@@ -641,14 +656,14 @@ Gate G4. Release `alpha.2`, the first goal (L11).
 ### 9.7 Feeds, stops, cost
 Sub-plan: yes.
 
-Feed loading in the worker; the feed as a layer with its transit routes, date, parts of the day and problems; copying a transit route with schedule and stops; feeds as networks; Service and cost; Stops; Reach by transit; GTFS export.
+Feed loading in the worker; the feed as a layer with its transit routes, date, parts of the day and problems; copying a transit route with schedule and stops; feeds as networks; Service and cost; Stops with transfers; the hours chart; ridership counts by route, day type and stop; Reach by transit; GTFS export.
 
 **Done when:** copied trips per day equal the timetable's; two feeds can be open at once; an exported feed loads back with the same trips.
 
 ### 9.8 Demand and corridors
 Sub-plan: yes.
 
-One score (7.3); Demand map; Corridor scores; population forecasts (7.4); GeoPackage layers with filter, color and table; places and OpenStreetMap transit layers.
+One score (7.3); Demand map with its measures, supported frequency and Not near transit; Corridor scores; population forecasts (7.4); GeoPackage layers with filter, color and table; places and OpenStreetMap transit layers.
 
 **Done when:** with the same pool and weights, scores match 2.x's recorded values; a forecast's total is preserved; the PPACG file loads without ArcGIS.
 
@@ -662,7 +677,7 @@ Two sub-plans: Compare with Service equity, then Ridership. Each starts with a w
 ### 9.10 Finish
 Sub-plan: short.
 
-Present; PDF; a pass over every screen against section 2; performance targets; accessibility review by hand; tablet layout; a short user guide in the repository, not in the app; the switch: 3.0 to the main address, 2.x to `/v2/`, old addresses still working.
+Present; PDF; transit route sheets; a pass over every screen against section 2; performance targets; accessibility review by hand; tablet layout; a short user guide in the repository, not in the app; the switch: 3.0 to the main address, 2.x to `/v2/`, old addresses still working.
 
 Gate G8. Release `3.0.0`.
 
@@ -744,7 +759,7 @@ Raised at the time shown, as a live preview or a short method note, one at a tim
 | G2 | 3, start | How does a drawing become a transit route? | **Decided 2026-12-22:** a **Transit route** switch on the drawing bar: on for the Route tool, off for Line, remembered. Any drawing can be changed later in its details. **Changed the same day by L15:** one Line tool, with the switch showing before drawing |
 | G3 | 3, end | Cost defaults: hourly rate, layover, spare vehicles, days per year | **Decided 2026-12-22:** $200 per revenue hour; layover a share of the round trip, 15%, adjustable; 255 weekdays, 52 Saturdays, 58 Sundays; deadhead 15% when the rate covers platform hours |
 | G4 | 6 | Are Area profile, Coverage and Reach ready for real work? What is missing? | |
-| G5 | 8 | Demand presets, hexagons or census areas on the demand map, and whether corridor averages count jobs as well as residents | Hexagons filled from blocks; residents plus jobs |
+| G5 | 8 | Which demand score: nine weighted factors, or adjusted residents plus twice the jobs. Presets, hexagons or census areas on the demand map, and whether corridor averages count jobs as well as residents | Show both scores for one real place before choosing. Hexagons filled from blocks; residents plus jobs |
 | G6 | 9 | Ridership method note: response values, peer rules, how the range is shown | Section 8.8 |
 | G7 | 9 | Equity method note: measure, limits and names, given federal rules at that date | Section 8.9 |
 | G8 | 10 | Switch 3.0 to the main address? | When a real project has been finished in it |
@@ -774,6 +789,19 @@ Not in 3.0 unless the project lead asks. Items marked • were chosen by the pla
 | Trip Builder, Mitigation Needs, old sidebar | Retired in 2.x |
 
 Later ideas from `features.md` that this design leaves room for: jobs reachable by the average resident, transit against driving, frequency maps, snapping to feed shapes, notes on the map.
+
+Later ideas from a planning study the lead supplied (2026-12-22):
+
+| Idea | Why it waits |
+|---|---|
+| Riders by transit route and hour | Comes after counts by day type, and few agencies share it in one form |
+| Frequency on streets several transit routes share | Useful and can be computed; nothing asks for it yet |
+| Share of groceries, clinics and schools near transit | Easy once places are layers (phase 8) |
+| Hexagons filled by address | Better than 2020 blocks where homes are new. Overture publishes addresses beside its streets |
+| On-time share on the route sheet | A figure to copy in, nothing to work out |
+| Sidewalk gaps along a transit route | Left out above; the study names them on many routes, so ask the lead again |
+| Street corners per square mile | Needs every street of a county |
+| Peer agencies, ten-year trends, passenger loads | Not from a map or a schedule |
 
 ---
 
@@ -838,6 +866,7 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-22, a planning study** The lead supplied a study as a guide to what the tool should do. An agent (I) compared it with this plan; P checked its findings, rebuilt the study's ratios from census tables and wrote the changes: 6.7, 7.3, 8.4, 8.6 to 8.8, 9.7, 9.8, 9.10, G5 and section 13. The study is not public: keep it, its agency's name and its figures out of this repository.
 - **2026-12-22, the lead's first test** Phases 4 and 5 work on the preview, live streets and jobs included, which settles what phase 5 could not verify. Seven fixes, two additions and a sturdier source for streets are in [phase 5a](plans/5a-after-testing.md).
 - **2026-12-22, phase 5** Built all of 9.5. Choices are in the [sub-plan](plans/5-people-jobs-streets.md).
   - *Who:* P.
