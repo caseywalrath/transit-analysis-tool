@@ -1,0 +1,34 @@
+/* The data table. Row and header heights match DataTable.tsx. */
+.c-table{position:relative;width:100%;height:100%;overflow:auto;overscroll-behavior:contain;font-size:var(--fs-12);background:var(--surface);user-select:none}
+.c-table:focus-visible{outline:0}
+.c-table-row{display:grid;grid-template-columns:var(--columns);width:var(--width);min-width:100%;height:28px;background:var(--surface);border-bottom:1px solid var(--rule)}
+.c-table-row[aria-selected="true"]{background:var(--soft)}
+.c-table-head{position:sticky;top:0;z-index:2;width:var(--width);min-width:100%}
+.c-table-head .c-table-row{height:30px;background:var(--panel);color:var(--ink-2);font-weight:var(--fw-500)}
+.c-table-body{position:relative;width:var(--width);min-width:100%}
+.c-table-body .c-table-row{position:absolute;inset-inline-start:0}
+.c-table-total{position:sticky;bottom:0;margin-block-start:-1px;z-index:2;width:var(--width);min-width:100%}
+.c-table-total .c-table-row{height:28px;border-block-start:1px solid var(--rule);border-block-end:0;font-weight:var(--fw-600)}
+
+.c-table-cell{display:flex;align-items:center;gap:var(--sp-4);min-width:0;padding-inline:var(--sp-8);background:inherit;white-space:nowrap}
+.c-table-cell:first-child{position:sticky;inset-inline-start:0;z-index:1}
+.c-table-number{justify-content:flex-end;font-variant-numeric:tabular-nums}
+.c-table-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.c-table-cell[data-editable]:not(:has(.c-table-editor)):hover{box-shadow:inset 0 0 0 1px var(--control-edge)}
+.c-table:focus .c-table-cell[data-active]{outline:2px solid var(--focus);outline-offset:-2px}
+
+.c-table-head .c-table-cell{position:relative;cursor:pointer}
+.c-table-head .c-table-cell:first-child{position:sticky}
+.c-table-head svg{flex:none}
+.c-table-resize{position:absolute;inset-block:0;inset-inline-end:0;width:6px;cursor:col-resize;touch-action:none}
+.c-table-resize:hover{background:var(--control-edge)}
+
+.c-table-editor{width:100%;height:24px;padding:0 var(--sp-4);border:1px solid var(--control-edge);border-radius:var(--r-control);background:var(--surface);color:var(--ink);font-weight:var(--fw-400)}
+.c-table-number .c-table-editor{text-align:end}
+.c-table-editor:focus-visible{outline-offset:-1px}
+.c-table-editor[aria-invalid]{border-color:var(--danger)}
+.c-table-cell:has(.c-table-editor){padding-inline:var(--sp-4)}
+
+@media (forced-colors:active){
+  .c-table-row[aria-selected="true"]{forced-color-adjust:none;background:Highlight;color:HighlightText}
+}

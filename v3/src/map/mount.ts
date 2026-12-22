@@ -1,0 +1,211 @@
+// The map. It draws the open project and reports what is clicked; panels never touch it directly.
+import { AttributionControl, Map as LibreMap, ScaleControl, setWorkerUrl, type LngLatBoundsLike } from 'maplibre-gl'
+import { baseMapFor, refuseCarto } from '../baseMaps.ts'
+import { parseImageId } from '../engines/pointIcons.ts'
+import { iconCanvas } from '../iconArt.ts'
+import { extentOf } from '../project/items.ts'
+import type { ProjectStore } from '../project/store.ts'
+import type { LngLat, Project } from '../project/types.ts'
+import { readValue, writeValue } from '../storage.ts'
+import { theme } from '../theme.ts'
+import { mapCommands, view } from '../view.ts'
+import { LAYERS } from './layers.ts'
+import { buildGlow, buildScene, type Scene } from './scene.ts'
+import { createSources } from './sources.ts'
+import { drawTool } from './tools/draw.ts'
+import { editTool } from './tools/edit.ts'
+
+const EDGE = 48
+const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches
+const DENVER: LngLat = [-104.9903, 39.7392]
+
+export function mountMap(element: HTMLElement, store: ProjectStore): () => void {
+  setWorkerUrl(new URL('dist/map-worker.js', document.baseURI).href)
+  const map = new LibreMap({
+    container: element,
+    style: { version: 8, sources: {}, layers: [] },
+    ...cameraOf(store.get()),
+    attributionControl: false,
+    ...(CALM && { fadeDuration: 0 }),
+    // Browser tests draw a coarse map, since they run without a graphics card.
+    ...(TESTING && window.mapPixelRatio && { pixelRatio: window.mapPixelRatio }),
+    // Shift and drag selects a box.
+    boxZoom: false,
+    doubleClickZoom: false,
+    // North stays up.
+    dragRotate: false,
+    pitchWithRotate: false,
+    touchPitch: false,
+    maxPitch: 0,
+    locale: { 'Map.Title': 'Map' },
+  })
+  // Half the usual step, for finer zooming.
+  map.scrollZoom.setWheelZoomRate(1 / 900)
+  map.touchZoomRotate.disableRotation()
+  map.keyboard.disableRotation()
+  map.addControl(new AttributionControl({ compact: true }), 'bottom-left')
+  map.addControl(new ScaleControl({ maxWidth: 120, unit: 'imperial' }), 'bottom-left')
+  map.setMissingStyleImageResolver((name) => {
+    const icon = parseImageId(name)
+    if (!icon) return
+    const canvas = iconCanvas(icon.id, icon.hex, 3)
+    map.addImage(name, canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height), { pixelRatio: 3 })
+  })
+
+  const stops: (() => void)[] = []
+  map.once('load', () => {
+    const send = createSources(map)
+    for (const layer of LAYERS) map.addLayer(layer)
+    let project: Project | null = null
+    let scene: Scene | null = null
+    const drawGlow = () => { send('glow', buildGlow(project!, scene!, view.get().selected, view.get().hover, view.get().scope)) }
+    const drawProject = () => {
+      if (store.get() === project) return
+      project = store.get()
+      scene = buildScene(project)
+      for (const name of ['polygons', 'lines', 'points', 'texts'] as const) send(name, scene[name])
+      drawGlow()
+    }
+    drawProject()
+    stops.push(store.subscribe(drawProject), view.subscribe(drawGlow))
+    const tools = { map, store, send, scene: () => scene! }
+    stops.push(editTool(tools), drawTool(tools))
+  })
+
+  stops.push(showBaseMap(map), keepCamera(map, store), followCommands(map, store), panWithMiddleButton(map), followPanels(map))
+  if (TESTING) Object.assign(window, { map })
+  return () => {
+    for (const stop of stops) stop()
+    map.remove()
+  }
+}
+
+/** The background, from the choice in the view or else the theme. */
+function showBaseMap(map: LibreMap): () => void {
+  let shown = ''
+  const show = () => {
+    const base = baseMapFor(view.get().baseMap, theme.get().theme)
+    if (!map.style || base.tiles[0] === shown) return
+    shown = base.tiles[0]!
+    if (map.getLayer('base')) map.removeLayer('base')
+    if (map.getSource('base')) map.removeSource('base')
+    map.addSource('base', { type: 'raster', tiles: base.tiles, tileSize: 256, maxzoom: base.maxZoom, attribution: base.attribution })
+    map.addLayer({ id: 'base', type: 'raster', source: 'base', paint: { 'raster-fade-duration': CALM ? 0 : 150 } }, map.getStyle().layers[0]?.id)
+  }
+  map.once('load', show)
+  // Without a listener the library prints every failed tile.
+  map.on('error', ({ error }) => {
+    const status = (error as Error & { status?: number; url?: string }).status
+    if ((status === 401 || status === 403) && refuseCarto((error as Error & { url?: string }).url ?? '')) show()
+    else if (status === undefined && !/fetch|abort|image/i.test(error.message)) console.error(error)
+  })
+  const stops = [view.subscribe(() => { if (map.loaded() || shown) show() }), theme.subscribe(() => { if (shown) show() })]
+  return () => { for (const stop of stops) stop() }
+}
+
+type Camera = { center: LngLat; zoom: number }
+/** Where a project was last looked at in this browser, else around everything in it, else Denver. */
+function cameraOf(project: Project): Camera | { bounds: LngLatBoundsLike; fitBoundsOptions: { padding: number; maxZoom: number } } {
+  try {
+    const { center, zoom } = JSON.parse(readValue(`camera:${project.id}`) ?? '') as Camera
+    if ([...center, zoom].every(Number.isFinite)) return { center, zoom }
+  } catch { /* None was kept. */ }
+  const bounds = extentOf(project, Object.keys(project.features))
+  return bounds ? { bounds, fitBoundsOptions: { padding: EDGE, maxZoom: 16 } } : { center: DENVER, zoom: 10 }
+}
+const pixelOf = (map: LibreMap): LngLat => {
+  const [a, b] = [map.unproject([0, 0]), map.unproject([1, 1])]
+  return [b.lng - a.lng, a.lat - b.lat]
+}
+function keepCamera(map: LibreMap, { get, subscribe }: ProjectStore): () => void {
+  let last = get()
+  const keep = () => {
+    const { lng, lat } = map.getCenter()
+    view.set({ center: [lng, lat], pixel: pixelOf(map) })
+    writeValue(`camera:${last.id}`, JSON.stringify({ center: [lng, lat], zoom: map.getZoom() }))
+  }
+  const { lng, lat } = map.getCenter()
+  let chosen = readValue(`baseMap:${last.id}`) ?? ''
+  view.set({ center: [lng, lat], pixel: pixelOf(map), baseMap: chosen })
+  map.on('moveend', keep)
+  const stops = [
+    subscribe(() => {
+      const next = get()
+      const [isOther, sameThings] = [next.id !== last.id, next.features === last.features]
+      last = next
+      if (!isOther) return
+      // The same project under a new id, because another tab saved over it.
+      if (sameThings && Object.keys(next.features).length) return keep()
+      chosen = readValue(`baseMap:${next.id}`) ?? ''
+      view.set({ baseMap: chosen })
+      const camera = cameraOf(next)
+      if ('bounds' in camera) map.fitBounds(camera.bounds, { ...camera.fitBoundsOptions, animate: false })
+      else map.jumpTo(camera)
+    }),
+    view.subscribe(() => {
+      const { baseMap } = view.get()
+      if (baseMap === chosen) return
+      chosen = baseMap
+      writeValue(`baseMap:${last.id}`, baseMap)
+    }),
+  ]
+  return () => { for (const stop of stops) stop() }
+}
+
+function followCommands(map: LibreMap, { get }: ProjectStore): () => void {
+  const goTo = (bounds: [LngLat, LngLat], maxZoom: number) => {
+    const { right, bottom } = view.get().covered
+    map.fitBounds(bounds, { padding: { top: EDGE, left: EDGE, right: right + EDGE, bottom: bottom + EDGE }, maxZoom, duration: 600 })
+  }
+  const zoom = (by: number) => {
+    const { right, bottom } = view.get().covered
+    const { clientWidth, clientHeight } = map.getContainer()
+    map.zoomTo(map.getZoom() + by, { around: map.unproject([(clientWidth - right) / 2, (clientHeight - bottom) / 2]), duration: 200 })
+  }
+  return mapCommands.receive((command) => {
+    switch (command.do) {
+      case 'zoomIn': zoom(1); break
+      case 'zoomOut': zoom(-1); break
+      case 'fit': {
+        const bounds = extentOf(get(), command.ids)
+        if (bounds) goTo(bounds, 16)
+        break
+      }
+      case 'goTo': goTo(command.bounds ?? [command.at, command.at], command.bounds ? 18 : command.zoom ?? 14)
+    }
+  })
+}
+
+/** Lifts the scale and credits above the table. */
+const followPanels = (map: LibreMap) => view.subscribe(() => { map.getContainer().style.setProperty('--covered-bottom', `${view.get().covered.bottom}px`) })
+
+/** Dragging with the middle button moves the map, whatever tool is active. */
+function panWithMiddleButton(map: LibreMap): () => void {
+  const canvas = map.getCanvasContainer()
+  const down = (event: PointerEvent) => {
+    if (event.button !== 1) return
+    event.preventDefault()
+    canvas.setPointerCapture(event.pointerId)
+    let [x, y] = [event.clientX, event.clientY]
+    const move = (next: PointerEvent) => {
+      map.panBy([x - next.clientX, y - next.clientY], { animate: false })
+      ;[x, y] = [next.clientX, next.clientY]
+    }
+    const end = () => {
+      canvas.removeEventListener('pointermove', move)
+      canvas.removeEventListener('pointerup', end)
+      canvas.removeEventListener('pointercancel', end)
+    }
+    canvas.addEventListener('pointermove', move)
+    canvas.addEventListener('pointerup', end)
+    canvas.addEventListener('pointercancel', end)
+  }
+  // The browser's own middle-button scrolling starts on mousedown.
+  const stopScrolling = (event: MouseEvent) => { if (event.button === 1) event.preventDefault() }
+  canvas.addEventListener('pointerdown', down)
+  canvas.addEventListener('mousedown', stopScrolling)
+  return () => {
+    canvas.removeEventListener('pointerdown', down)
+    canvas.removeEventListener('mousedown', stopScrolling)
+  }
+}

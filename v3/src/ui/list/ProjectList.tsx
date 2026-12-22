@@ -1,0 +1,129 @@
+import { Search } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { KeyboardEvent } from 'react'
+import { searchPlaces, type Place } from '../../data/placeSearch.ts'
+import { parse } from '../../engines/coordParse.ts'
+import { membersOf, usedBy } from '../../project/items.ts'
+import { search, type Row } from '../../project/list.ts'
+import { mapCommands, select, view } from '../../view.ts'
+import { leaveDrawing } from '../actions.ts'
+import { Notice } from '../controls/Notice.tsx'
+import { Progress } from '../controls/Progress.tsx'
+import { nextIndex } from '../controls/roving.ts'
+import { useProject, useView } from '../hooks.ts'
+import { warnings } from '../warnings.ts'
+import { Mark } from './Mark.tsx'
+import { Tree } from './Tree.tsx'
+
+type Looked = 'waiting' | 'failed' | 'none' | Place[] | null
+
+const goTo = ({ at, zoom, bounds }: Place) => mapCommands.send({ do: 'goTo', at, zoom, bounds })
+
+/** The left panel: the search field, then the project's things or what the search found. */
+export function ProjectList() {
+  const project = useProject((current) => current)
+  const renaming = useView((current) => current.renaming)
+  const [text, setText] = useState('')
+  const [looked, setLooked] = useState<Looked>(null)
+  const request = useRef<AbortController>(null)
+  const results = useRef<HTMLDivElement>(null)
+  const rows = useMemo(() => search(project, text), [project, text])
+  const used = usedBy(project)
+
+  const change = (next: string) => {
+    request.current?.abort()
+    setLooked(null)
+    setText(next)
+  }
+  // Renaming happens in the tree, which a search covers.
+  useEffect(() => {
+    if (renaming) change('')
+  }, [renaming])
+  useEffect(() => () => request.current?.abort(), [])
+
+  const lookUp = async () => {
+    request.current?.abort()
+    const controller = (request.current = new AbortController())
+    setLooked('waiting')
+    try {
+      const places = await searchPlaces(text, view.get().center, controller.signal)
+      if (controller.signal.aborted) return
+      setLooked(places.length ? places : 'none')
+      if (places.length === 1 && (parse(text) || !rows.length)) goTo(places[0]!)
+    } catch {
+      if (!controller.signal.aborted) setLooked('failed')
+    }
+  }
+
+  const open = (row: Row) => {
+    const ids = row.kind === 'group' ? membersOf(project, row.id) : [row.id]
+    leaveDrawing()
+    select(ids)
+    mapCommands.send({ do: 'fit', ids })
+  }
+
+  const buttons = () => [...(results.current?.querySelectorAll<HTMLButtonElement>('.found') ?? [])]
+
+  const onFieldKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing) return
+    if (event.key === 'Enter' && text.trim()) void lookUp()
+    else if (event.key === 'ArrowDown') {
+      const first = text.trim() ? buttons()[0] : document.querySelector<HTMLElement>('.tree [tabindex="0"]')
+      first?.focus()
+    } else if (event.key === 'Escape') {
+      if (text) change('')
+      else event.currentTarget.blur()
+    } else return
+    event.preventDefault()
+  }
+
+  const onResultKey = (event: KeyboardEvent) => {
+    const all = buttons()
+    const index = all.indexOf(event.target as HTMLButtonElement)
+    if (index < 0 || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return
+    event.preventDefault()
+    if (index === 0 && event.key === 'ArrowUp') document.querySelector<HTMLInputElement>('.search input')!.focus()
+    else all[nextIndex(event.key, index, all.length)!]!.focus()
+  }
+
+  return (
+    <>
+      <div className="search">
+        <Search size={14} strokeWidth={1.75} aria-hidden />
+        <input type="text" className="c-input" aria-label="Search" placeholder="Search" value={text} onChange={(event) => change(event.target.value)} onKeyDown={onFieldKey} />
+      </div>
+      <div className="list-body">
+        {!text.trim() ? (
+          <Tree key={project.id} />
+        ) : (
+          <div ref={results} className="results" onKeyDown={onResultKey}>
+            {rows.map((row) => {
+              const numbers = (used.get(row.id) ?? []).map((id) => project.transitRoutes[id]!.number).filter(Boolean)
+              return (
+                <button key={row.id} type="button" className="row found" onClick={() => open(row)}>
+                  <Mark kind={row.kind} item={row.item} />
+                  <span className="row-name">{row.item.name}</span>
+                  {numbers.length > 0 && <span className="row-routes">{numbers.join(', ')}</span>}
+                </button>
+              )
+            })}
+            {looked === 'waiting' && <Progress label="Searching" share={null} />}
+            {looked === 'failed' && <Notice kind="error" text={warnings.searchFailed} action={{ label: 'Retry', onClick: () => void lookUp() }} />}
+            {looked === 'none' && <Notice kind="error" text={warnings.noPlaces} />}
+            {Array.isArray(looked) && (
+              <>
+                <h2 className="heading">Places</h2>
+                {looked.map((place) => (
+                  <button key={`${place.name}|${place.context}`} type="button" className="row found place" onClick={() => goTo(place)}>
+                    <span className="row-name">{place.name}</span>
+                    {place.context && <span className="row-context" title={place.context}>{place.context}</span>}
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    </>
+  )
+}

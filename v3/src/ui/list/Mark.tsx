@@ -1,0 +1,61 @@
+import { BusFront, ChevronDown, ChevronRight } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import { iconCanvas } from '../../iconArt.ts'
+import { inkOn } from '../../project/colors.ts'
+import type { Item, Kind } from '../../project/items.ts'
+import { featureLook, routeLook } from '../../project/looks.ts'
+import type { Feature, TransitRoute } from '../../project/types.ts'
+
+/** A transit route's number on its color. */
+export function Badge({ route }: { route: TransitRoute }) {
+  const { color } = routeLook(route)
+  return (
+    <span className="badge" style={{ background: color, color: inkOn(color) }}>
+      {route.number || <BusFront size={12} strokeWidth={2} aria-hidden />}
+    </span>
+  )
+}
+
+function Icon({ icon, color }: { icon: string; color: string }) {
+  const holder = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const canvas = iconCanvas(icon, color, devicePixelRatio)
+    holder.current!.replaceChildren(canvas)
+  }, [icon, color])
+  return <span ref={holder} className="mark mark-icon" aria-hidden />
+}
+
+function Drawing({ feature }: { feature: Feature }) {
+  const { color, dash, icon } = featureLook(feature)
+  if (feature.type === 'point' && icon !== 'dot') return <Icon icon={icon} color={color} />
+  const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeDasharray: dash === 'dashed' ? '4 3' : dash === 'dotted' ? '0.1 3.5' : undefined }
+  return (
+    <svg className="mark mark-data" style={{ '--data': color } as React.CSSProperties} width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+      {feature.type === 'point' && !feature.role && <circle cx="8" cy="8" r="4" fill="currentColor" />}
+      {feature.type === 'point' && feature.role === 'stop' && <circle cx="8" cy="8" r="4" fill="none" stroke="currentColor" strokeWidth="2" />}
+      {feature.type === 'point' && feature.role === 'site' && (
+        <>
+          <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <circle cx="8" cy="8" r="2.5" fill="currentColor" />
+        </>
+      )}
+      {feature.type === 'line' && <path d="M3 13 13 3" {...stroke} />}
+      {feature.type === 'route' && <path d="M2 13 6 6l4 3 4-6" {...stroke} strokeLinejoin="round" />}
+      {feature.type === 'polygon' && <rect x="2.5" y="2.5" width="11" height="11" fill="currentColor" fillOpacity="0.4" stroke="currentColor" strokeWidth="1.5" />}
+      {feature.type === 'text' && <path d="M4 4h8M8 4v9" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />}
+    </svg>
+  )
+}
+
+/** The small picture in front of a listed thing's name. Layers and results have none. */
+export function Mark({ kind, item, folded }: { kind: Kind; item: Item; folded?: boolean }) {
+  if (kind === 'transitRoute') return <Badge route={item as TransitRoute} />
+  if (kind === 'feature') return <Drawing feature={item as Feature} />
+  if (kind !== 'group') return null
+  const Chevron = folded ? ChevronRight : ChevronDown
+  return (
+    <span className="mark fold" data-fold>
+      <Chevron size={14} strokeWidth={2} aria-hidden />
+    </span>
+  )
+}

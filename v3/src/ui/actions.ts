@@ -1,0 +1,201 @@
+// What can be done to the selected things. The right-click menu, the ⋯ menu and the keyboard all come here.
+import { CircleMinus, Combine, Copy, Eye, EyeOff, Group, ListPlus, ListX, Maximize, Pencil, Scissors, Slash, Trash2, Ungroup } from 'lucide-react'
+import { streetsAlong } from '../data/crossStreets.ts'
+import { crossings, placeStops as stopsAlong } from '../engines/stopPlacing.ts'
+import { nextName } from '../project/add.ts'
+import { groupItems, removeItems, setHidden, ungroup } from '../project/arrange.ts'
+import { newId } from '../project/create.ts'
+import { duplicateItems } from '../project/duplicate.ts'
+import { usedBy } from '../project/items.ts'
+import { editable, handlesOf, isPath, mergePaths, mergePolygons, nearestOn, removeHandle, splitPath, type PathFeature } from '../project/shape.ts'
+import { addPath, addPattern, drawingsOf, makeTransitRoute, patternsIn, removePattern, scopeIn, setStops, unmakeTransitRoute, WHOLE, type Scope } from '../project/transit.ts'
+import type { Id, LngLat, PolygonFeature, Project } from '../project/types.ts'
+import { store } from '../session.ts'
+import { mapCommands, select, view, type Tool } from '../view.ts'
+import type { MenuItem } from './controls/Menu.tsx'
+import { groupOf, visibility } from './visibility.ts'
+
+const groupable = (project: Project, ids: readonly Id[]) => ids.length > 1 && ids.every((id) => project.features[id] || project.transitRoutes[id])
+
+/** Starts renaming in the list. A drawing or stop of a transit route has no row, so its name field in the details is used. */
+export function startRename(id: Id): void {
+  if (usedBy(store.get()).has(id)) document.querySelector<HTMLInputElement>('.details-name input')?.focus()
+  else view.set({ renaming: id, listOpen: true, menu: null })
+}
+
+export function deleteItems(ids: readonly Id[]): void {
+  if (!ids.length) return
+  store.edit('Delete', (draft) => removeItems(draft, ids))
+  select([])
+}
+
+/** Hides them, or shows them when none of them can be seen. */
+export function toggleHidden(ids: readonly Id[]): void {
+  if (!ids.length) return
+  const { hidden, targets } = visibility(store.get(), ids)
+  store.edit(hidden ? 'Show' : 'Hide', (draft) => setHidden(draft, targets, !hidden))
+}
+
+function makeGroup(ids: readonly Id[]): void {
+  const id = newId()
+  store.edit('Group', (draft) => groupItems(draft, id, 'Group', ids))
+  startRename(id)
+}
+
+/** Choosing the active tool again goes back to Select. */
+export const chooseTool = (tool: Tool): void => view.set({ tool: view.get().tool === tool ? 'select' : tool })
+/** For picking things in a list, which leaves drawing. Call before selecting: leaving a tool selects what it drew. */
+export const leaveDrawing = (): void => view.set({ tool: 'select' })
+
+/** How far a copy lands from its original, right and down. */
+const COPY_PIXELS = 16
+export function duplicate(ids: readonly Id[]): void {
+  const project = store.get()
+  if (!ids.length || !ids.every((id) => project.features[id] || project.transitRoutes[id])) return
+  const [lng, lat] = view.get().pixel
+  let made: Id[] = []
+  store.edit('Duplicate', (draft) => { made = duplicateItems(draft, ids, [lng * COPY_PIXELS, -lat * COPY_PIXELS]) })
+  select(made)
+}
+
+/** Removes the chosen point of a drawing, or null when there is none that can go. */
+function pointRemoval(project: Project): (() => void) | null {
+  const { handle, selected, drawingId } = view.get()
+  const shape = handle && editable(project, selected, drawingId)
+  // Undo can leave the chosen point pointing past the end.
+  if (!shape || !handlesOf(shape).some(({ handle: h }) => h.index === handle.index && h.part === handle.part && h.ring === handle.ring)) return null
+  const result = removeHandle(shape, handle)
+  return result && (() => {
+    store.edit('Delete point', (draft) => { draft.features[shape.id] = result })
+    view.set({ handle: null })
+  })
+}
+
+/** Delete and Backspace: the chosen point alone when there is one, else what is selected. */
+export function deleteChosen(): void {
+  if (view.get().handle) pointRemoval(store.get())?.()
+  else deleteItems(view.get().selected)
+}
+
+/** "Colfax 2" beside "Colfax". */
+function numberedName(project: Project, name: string): string {
+  const word = name.replace(/ \d+$/, '')
+  const next = nextName(project, word)
+  return next === `${word} 1` ? `${word} 2` : next
+}
+
+/** Cuts the selected line in two at the chosen point, else nearest to where the menu was opened. */
+function splitting(project: Project, ids: readonly Id[], spot: LngLat): (() => void) | null {
+  const feature = ids.length === 1 ? project.features[ids[0]!] : undefined
+  if (!isPath(feature) || usedBy(project).has(feature.id)) return null
+  const { handle } = view.get()
+  const cut = handle ? { segIndex: feature.type === 'route' ? feature.waypoints[handle.index]! : handle.index, t: 0 } : nearestOn(feature.path, spot)
+  const pieces = splitPath(feature, cut, newId())
+  return pieces && (() => {
+    const [first, second] = pieces
+    store.edit('Split', (draft) => {
+      draft.features[first.id] = first
+      draft.features[second.id] = { ...second, name: numberedName(draft, first.name) }
+      draft.order.splice(draft.order.indexOf(first.id) + 1, 0, second.id)
+    })
+    select([first.id, second.id])
+  })
+}
+
+/** Joins several lines, or several polygons, into the first one selected. */
+function merging(project: Project, ids: readonly Id[]): (() => void) | null {
+  const used = usedBy(project)
+  const features = ids.map((id) => project.features[id])
+  if (ids.length < 2 || ids.some((id) => used.has(id))) return null
+  const paths = features.every(isPath)
+  if (!paths && !features.every((feature) => feature?.type === 'polygon')) return null
+  return () => {
+    const merged = paths ? mergePaths(features as PathFeature[]) : mergePolygons(features as PolygonFeature[])
+    const { id } = merged
+    store.edit('Merge', (draft) => {
+      draft.features[id] = merged
+      removeItems(draft, ids.slice(1))
+    })
+    select([id])
+  }
+}
+
+// ---- Transit routes ----
+
+/** Shows one direction or pattern of the selected transit route, on the map too. */
+export function setScope(scope: Scope): void {
+  const route = store.get().transitRoutes[view.get().selected[0]!]
+  if (route) view.set({ scope, drawingId: patternsIn(route, scopeIn(route, scope))[0]!.path.featureId, handle: null })
+}
+/** Makes a transit route of each drawing, or adds them all to one there is. */
+export function makeTransit(drawings: readonly Id[], routeId: Id | 'new'): void {
+  let made: Id[] = []
+  store.edit(routeId === 'new' ? 'Make transit route' : 'Add to transit route', (draft) => {
+    made = drawings.flatMap((id) => (routeId === 'new' ? makeTransitRoute(draft, id) : (addPath(draft, id, routeId), routeId)) ?? [])
+  })
+  select([...new Set(made)])
+}
+/** `every` is in miles. Fails when the cross streets are needed but no server answers. */
+export async function placeStops(routeId: Id, every: number | 'crossings' | 'none'): Promise<void> {
+  const drawings = () => {
+    const { features, transitRoutes } = store.get()
+    const route = transitRoutes[routeId]
+    return route ? drawingsOf(route).flatMap((id) => (isPath(features[id]) ? [{ id, path: features[id].path }] : [])) : []
+  }
+  const streets = every === 'none' ? [] : await Promise.all(drawings().map(({ path }) => streetsAlong(path).catch((error: unknown) => {
+    // At a spacing they only give names, and a corner to move to.
+    if (every === 'crossings') throw error
+    return []
+  })))
+  const named = streets.flat()
+  store.edit('Place stops', (draft) => setStops(draft, routeId, new Map(drawings().map(({ id, path }) =>
+    [id, every === 'none' ? [] : stopsAlong(path, every === 'crossings' ? every : every * 5280, crossings(path, named))]))))
+}
+const transitMenu = (project: Project, ids: readonly Id[]): (MenuItem | false)[] => {
+  const route = ids.length === 1 ? project.transitRoutes[ids[0]!] : undefined
+  if (!route) return []
+  const { direction, pattern } = scopeIn(route, view.get().scope)
+  return [
+    { label: 'Add pattern', icon: ListPlus, onSelect: () => {
+      let index = 0
+      store.edit('Add pattern', (draft) => { index = addPattern(draft, route.id) })
+      setScope({ direction, pattern: index })
+    } },
+    pattern > 0 && { label: 'Delete pattern', icon: ListX, onSelect: () => {
+      store.edit('Delete pattern', (draft) => removePattern(draft, route.id, pattern))
+      setScope(WHOLE)
+    } },
+    { label: 'Change to drawing', icon: Slash, onSelect: () => {
+      let made: Id[] = []
+      store.edit('Change to drawing', (draft) => { made = unmakeTransitRoute(draft, route.id) })
+      select(made)
+    } },
+  ]
+}
+
+/** The menu for some selected things. `spot` is where on the map it was opened, if it was. */
+export function itemMenu(ids: readonly Id[], spot: LngLat | null = null): MenuItem[] {
+  const project = store.get()
+  const whole = groupOf(project, ids)
+  const named = ids.length === 1 ? ids[0]! : whole
+  const { hidden } = visibility(project, ids)
+  const copyable = ids.every((id) => project.features[id] || project.transitRoutes[id])
+  const merge = merging(project, ids)
+  const split = spot && splitting(project, ids, spot)
+  const removePoint = pointRemoval(project)
+  const items: (MenuItem | false | null)[] = [
+    { label: 'Zoom to', icon: Maximize, onSelect: () => mapCommands.send({ do: 'fit', ids }) },
+    !!named && { label: 'Rename', icon: Pencil, shortcut: 'F2', onSelect: () => startRename(named) },
+    copyable && { label: 'Duplicate', icon: Copy, shortcut: 'Ctrl+D', onSelect: () => duplicate(ids) },
+    !!merge && { label: 'Merge', icon: Combine, onSelect: merge },
+    !!split && { label: 'Split here', icon: Scissors, onSelect: split },
+    !!removePoint && { label: 'Delete point', icon: CircleMinus, shortcut: 'Del', onSelect: removePoint },
+    ...transitMenu(project, ids),
+    !whole && groupable(project, ids) && { label: 'Group', icon: Group, onSelect: () => makeGroup(ids) },
+    !!whole && { label: 'Ungroup', icon: Ungroup, onSelect: () => store.edit('Ungroup', (draft) => ungroup(draft, whole)) },
+    { label: hidden ? 'Show' : 'Hide', icon: hidden ? Eye : EyeOff, shortcut: 'H', onSelect: () => toggleHidden(ids) },
+    'line',
+    { label: 'Delete', icon: Trash2, shortcut: removePoint ? undefined : 'Del', danger: true, onSelect: () => deleteItems(ids) },
+  ]
+  return items.filter((item) => !!item)
+}

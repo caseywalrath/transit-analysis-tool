@@ -1,0 +1,281 @@
+// The Select tool: choosing, hovering, moving what is selected, reshaping one drawing, and selecting with a box.
+import type { Map as LibreMap, Point } from 'maplibre-gl'
+import { lineHits, normRect, pointInRect, polygonHits, type XY } from '../../engines/boxHits.ts'
+import { editable, handlesOf, insertHandle, moveHandle, type Handle, type Shape } from '../../project/shape.ts'
+import type { ProjectStore } from '../../project/store.ts'
+import { drawingAt, linkStops } from '../../project/transit.ts'
+import type { Feature, Id, LngLat } from '../../project/types.ts'
+import { select, toggleSelected, view } from '../../view.ts'
+import { nextOf, pick } from '../pick.ts'
+import { onPress, type Drag, type Press } from '../press.ts'
+import { draw, type Drawn, type Scene } from '../scene.ts'
+import { snap, stretchAt } from '../snap.ts'
+
+const COARSE = matchMedia('(pointer: coarse)').matches
+const REACH = COARSE ? 14 : 5
+const HANDLE_REACH = COARSE ? 18 : 8
+const SNAP = 10
+/** Handles closer together than this are left out until the map is zoomed in. */
+const CROWDED = 11
+const EDGE = 48
+
+export interface MapTools {
+  map: LibreMap
+  store: ProjectStore
+  scene: () => Scene
+  send: (name: 'draft' | 'handles', items: readonly Drawn[]) => void
+}
+export const xy = (map: LibreMap) => (at: LngLat): XY => {
+  const { x, y } = map.project(at)
+  return [x, y]
+}
+/** Snaps to what is drawn, except for these. */
+export function snapped({ map, store, scene }: MapTools, { point, lngLat, alt }: Pick<Press, 'point' | 'lngLat' | 'alt'>, except: readonly Id[] = []): LngLat {
+  const free: LngLat = [lngLat.lng, lngLat.lat]
+  if (alt) return free
+  // Only things drawn near the pointer are worth measuring.
+  const { features, transitRoutes } = store.get()
+  const near = pick(map, point, SNAP).flatMap((id) => transitRoutes[id]?.directions.flatMap(({ patterns }) => patterns.map(({ path }) => path.featureId)) ?? [id])
+  const found = [...new Set(near)].filter((id) => !except.includes(id) && (features[id]?.type === 'point' || scene().of.has(id) || features[id]?.type !== 'text')).flatMap((id) => features[id] ?? [])
+  return snap([point.x, point.y], found, xy(map), SNAP)?.at ?? free
+}
+
+export function editTool(tools: MapTools): () => void {
+  const { map, store, send } = tools
+  const isActive = () => view.get().tool === 'select'
+  const project = xy(map)
+  let handles: { handle: Handle; at: LngLat }[] = []
+  let ghost: LngLat | null = null
+  let busy = false
+
+  // ---- Handles ----
+
+  const shape = () => (isActive() ? editable(store.get(), view.get().selected, view.get().drawingId) : null)
+  const drawHandles = () => {
+    const feature = shape()
+    const active = view.get().handle
+    handles = []
+    if (feature && tools.scene().of.has(view.get().selected[0]!)) {
+      const taken: XY[] = []
+      for (const one of handlesOf(feature)) {
+        const [x, y] = project(one.at)
+        const isEnd = one.handle.index === 0 || sameHandle(one.handle, active)
+        if (!isEnd && taken.some(([px, py]) => Math.abs(px - x) < CROWDED && Math.abs(py - y) < CROWDED)) continue
+        taken.push([x, y])
+        if (taken.length > 8) taken.shift()
+        handles.push(one)
+      }
+    }
+    send('handles', [
+      ...handles.map(({ handle, at }) => mark(`${handle.part}.${handle.ring}.${handle.index}`, at, sameHandle(handle, active) ? 'active' : 'handle')),
+      ...(ghost ? [mark('ghost', ghost, 'ghost')] : []),
+    ])
+  }
+  const handleAt = ({ x, y }: Point) => {
+    let best: { handle: Handle; at: LngLat } | null = null
+    let nearest = HANDLE_REACH
+    for (const one of handles) {
+      const [px, py] = project(one.at)
+      const away = Math.hypot(px - x, py - y)
+      if (away <= nearest) [best, nearest] = [one, away]
+    }
+    return best
+  }
+  /** Where on the selected drawing a new point would go. */
+  const pullAt = ({ x, y }: Point) => {
+    const feature = shape()
+    if (!feature || handleAt({ x, y } as Point)) return null
+    const paths = feature.type === 'polygon' ? feature.parts.flatMap((rings, part) => rings.map((path, ring) => ({ part, ring, path }))) : [{ part: 0, ring: 0, path: feature.path }]
+    let best: { part: number; ring: number; segIndex: number; at: LngLat; away: number } | null = null
+    for (const { part, ring, path } of paths) {
+      const found = stretchAt([x, y], path, project, REACH + 1)
+      if (found && found.away < (best?.away ?? Infinity)) best = { part, ring, ...found }
+    }
+    return best
+  }
+
+  // ---- Dragging ----
+
+  const gesture = (label: string, move: (now: Press) => void, finish = () => {}): Drag => {
+    let begun = false
+    return {
+      move(now) {
+        if (!begun) {
+          store.beginGesture(label)
+          busy = begun = true
+          ghost = null
+        }
+        move(now)
+      },
+      end() {
+        finish()
+        store.endGesture()
+        busy = false
+      },
+      cancel() {
+        store.cancelGesture()
+        busy = false
+      },
+    }
+  }
+  const dragHandle = (start: Shape, handle: Handle, prepare: (at: LngLat) => { feature: Shape; handle: Handle } = () => ({ feature: start, handle })): Drag => {
+    let from: { feature: Shape; handle: Handle } | null = null
+    return gesture('Move point', (now) => {
+      const at = snapped(tools, now, [start.id, ...view.get().selected])
+      from ??= prepare(at)
+      const { feature, handle: held } = from
+      store.edit('Move point', (draft) => { draft.features[start.id] = moveHandle(feature, held, at) })
+      view.set({ handle: held })
+    })
+  }
+  const dragPoints = (ids: readonly Id[], grabbed: Id, press: Press): Drag => {
+    const { features } = store.get()
+    const start = (features[grabbed] as Feature & { at: LngLat }).at
+    const [px, py] = project(start)
+    return gesture('Move', (now) => {
+      // Keeps the spot that was grabbed under the pointer.
+      const point = now.point.sub(press.point)
+      const at = { point: point.add({ x: px, y: py } as Point), alt: now.alt || ids.length > 1 }
+      const to = snapped(tools, { ...at, lngLat: map.unproject(at.point) }, ids)
+      store.edit('Move', (draft) => {
+        for (const id of ids) {
+          const [feature, before] = [draft.features[id], features[id]]
+          if (feature && 'at' in feature && before && 'at' in before) feature.at = [before.at[0] + to[0] - start[0], before.at[1] + to[1] - start[1]]
+        }
+      })
+    }, () => store.edit('Move', (draft) => linkStops(draft, ids)))
+  }
+  const box = document.createElement('div')
+  box.className = 'map-box'
+  let rect = normRect(0, 0, 0, 0)
+  const dragBox = ({ point }: Press): Drag => ({
+    move: ({ point: now }) => {
+      busy = true
+      rect = normRect(point.x, point.y, now.x, now.y)
+      const { minX, minY, maxX, maxY } = rect
+      if (!box.isConnected) map.getContainer().append(box)
+      box.style.cssText = `left:${minX}px;top:${minY}px;width:${maxX - minX}px;height:${maxY - minY}px`
+    },
+    end() {
+      box.remove()
+      busy = false
+      const hits = [...tools.scene().of].filter(([, items]) => items.some(({ geometry }) => {
+        switch (geometry.type) {
+          case 'Point': return pointInRect(project(geometry.coordinates as LngLat), rect)
+          case 'LineString': return lineHits(geometry.coordinates.map((at) => project(at as LngLat)), rect, 'touch')
+          // Only whole polygons, or a box inside the study area would always take it too.
+          case 'MultiPolygon': return geometry.coordinates.every((rings) => polygonHits(rings.map((ring) => ring.map((at) => project(at as LngLat))), rect, 'within'))
+          default: return false
+        }
+      })).map(([id]) => id)
+      select([...new Set([...view.get().selected, ...hits])])
+    },
+    cancel() {
+      box.remove()
+      busy = false
+    },
+  })
+
+  const stopPress = onPress(map, (press) => {
+    if (!isActive()) return null
+    if (press.shift) return dragBox(press)
+    const feature = shape()
+    const held = handleAt(press.point)
+    if (feature && held) return dragHandle(feature, held.handle)
+    const { selected } = view.get()
+    const { features } = store.get()
+    const top = pick(map, press.point, REACH)[0]
+    if (top && selected.includes(top) && features[top] && 'at' in features[top]) return dragPoints(selected.filter((id) => features[id] && 'at' in features[id]), top, press)
+    const pull = pullAt(press.point)
+    if (feature && pull) return dragHandle(feature, { part: 0, ring: 0, index: 0 }, (at) => insertHandle(feature, pull, at))
+    return null
+  })
+
+  // ---- Clicking, right-clicking, hovering ----
+
+  let last = { x: -100, y: -100, at: map.getCenter(), time: 0 }
+  map.on('click', ({ point, lngLat, originalEvent }) => {
+    if (!isActive()) return
+    const held = handleAt(point)
+    if (held && !originalEvent.shiftKey) return view.set({ handle: held.handle })
+    const again = originalEvent.detail === 1 && Math.hypot(point.x - last.x, point.y - last.y) < 4
+    last = { x: point.x, y: point.y, at: lngLat, time: performance.now() }
+    const found = pick(map, point, REACH)
+    const { selected } = view.get()
+    if (originalEvent.shiftKey || originalEvent.ctrlKey || originalEvent.metaKey) {
+      if (found[0]) toggleSelected([found[0]])
+      return
+    }
+    const id = nextOf(found, selected.length === 1 ? selected[0] : undefined, again)
+    select(id ? [id] : [])
+    const route = id && store.get().transitRoutes[id]
+    if (route) view.set({ drawingId: drawingAt(store.get(), route, [lngLat.lng, lngLat.lat]) })
+  })
+  map.on('contextmenu', ({ point, lngLat, originalEvent }) => {
+    originalEvent.preventDefault()
+    if (!isActive()) return
+    const held = handleAt(point)
+    const found = pick(map, point, REACH)
+    if (!held && !found.some((id) => view.get().selected.includes(id))) select(found.slice(0, 1))
+    if (held || found.length) view.set({ handle: held?.handle ?? null, spot: [lngLat.lng, lngLat.lat], menu: { x: originalEvent.clientX, y: originalEvent.clientY } })
+  })
+
+  let frame = 0
+  let hovered: Id | null = null
+  const canvas = map.getCanvasContainer()
+  const point = (next: { hover: Id | null; ghost: LngLat | null; cursor: string }) => {
+    canvas.style.cursor = next.cursor
+    // A list row under the pointer is told before the map hears that the pointer has left.
+    if (next.hover || view.get().hover === hovered) view.set({ hover: next.hover })
+    hovered = next.hover
+    if (String(next.ghost) === String(ghost)) return
+    ghost = next.ghost
+    drawHandles()
+  }
+  map.on('mousemove', ({ point: at, originalEvent }) => {
+    cancelAnimationFrame(frame)
+    if (originalEvent.buttons || busy || !isActive()) return
+    frame = requestAnimationFrame(() => {
+      const held = handleAt(at)
+      const top = held ? null : pick(map, at, REACH)[0] ?? null
+      const isMovable = top !== null && view.get().selected.includes(top) && 'at' in (store.get().features[top] ?? {})
+      const pull = held || isMovable || originalEvent.shiftKey ? null : pullAt(at)
+      point({ hover: top, ghost: pull?.at ?? null, cursor: held || isMovable || pull ? 'move' : 'default' })
+    })
+  })
+  map.on('mouseout', () => {
+    cancelAnimationFrame(frame)
+    if (!busy && isActive()) point({ hover: null, ghost: null, cursor: 'default' })
+  })
+
+  // If the details or the table open over what was just clicked, glide until it shows.
+  const reveal = () => {
+    if (performance.now() - last.time > 400) return
+    const { covered } = view.get()
+    const [x, y] = project([last.at.lng, last.at.lat])
+    const { clientWidth, clientHeight } = map.getContainer()
+    const [dx, dy] = [Math.max(0, x - (clientWidth - covered.right - EDGE)), Math.max(0, y - (clientHeight - covered.bottom - EDGE))]
+    if (!dx && !dy) return
+    last.time = 0
+    map.panBy([dx, dy], { duration: 250 })
+  }
+
+  let before = view.get()
+  map.on('moveend', drawHandles)
+  const stops = [
+    stopPress,
+    store.subscribe(drawHandles),
+    view.subscribe(() => {
+      const now = view.get()
+      const [was] = [before, (before = now)]
+      if (now.covered !== was.covered && (now.covered.right || now.covered.bottom)) reveal()
+      if (now.tool !== was.tool && !isActive()) ghost = null
+      if (now.selected !== was.selected || now.tool !== was.tool || now.handle !== was.handle || now.drawingId !== was.drawingId) drawHandles()
+    }),
+  ]
+  drawHandles()
+  return () => { for (const stop of stops) stop() }
+}
+
+const sameHandle = (a: Handle, b: Handle | null) => b !== null && a.index === b.index && a.part === b.part && a.ring === b.ring
+const mark = (key: string, at: LngLat, kind: string): Drawn => draw(key, key, { type: 'Point', coordinates: at }, { kind })

@@ -7,17 +7,25 @@ The rebuild, developed in this folder while the current app stays at the reposit
 | Current app | https://caseywalrath.github.io/transit-analysis-tool/ |
 | 3.0 preview | https://caseywalrath.github.io/transit-analysis-tool/v3/ |
 
-Every merge to `main` publishes both (`.github/workflows/pages.yml`). The design is in [docs/audit.md](docs/audit.md).
+Every merge to `main` publishes both (`.github/workflows/pages.yml`). The plan is in [docs/plan.md](docs/plan.md), and the audit of the current app behind it in [docs/audit.md](docs/audit.md).
 
 ## Folders
 
 | Path | Holds |
 |---|---|
+| `src/project/` | The saved project: its types, edits and undo, saving, opening |
 | `src/engines/` | Calculations: plain functions with no page, map or network access |
-| `src/ui/` | React panels and dialogs |
+| `src/worker/` | Runs heavy calculations off the page's main thread |
+| `src/map/` | The map, what is drawn on it, and the drawing and editing tools. No React |
+| `src/data/` | Requests to outside services: places, streets |
+| `src/ui/` | React panels and dialogs. `src/ui/controls/` has the shared controls |
+| `src/view.ts` | What this tab is looking at: selection, open panels, active tool |
+| `src/session.ts` | Which project is open and where it is saved |
 | `src/storage.ts` | All browser storage |
-| `src/styles.css` | Design tokens and styles |
-| `test/` | Tests, including checks against the current app's recorded values |
+| `src/styles.css` | Design tokens and page basics |
+| `test/` | Tests, including checks against the current app's recorded values. `test/e2e/` runs in a browser |
+
+`test/imports.test.ts` enforces which folder may use which. `test/copy.test.ts` enforces the plan's wording rules.
 
 ## Commands
 
@@ -27,11 +35,14 @@ Run from `v3/`. Needs Node 22.18 or later and pnpm.
 pnpm install
 pnpm typecheck
 pnpm test
+pnpm test:e2e
 pnpm build
 pnpm start
 ```
 
 `pnpm start` serves the preview at http://127.0.0.1:4300/v3/ after a build.
+
+`pnpm test:e2e` needs Chromium: `pnpm exec playwright install chromium` once, or set `PW_CHROMIUM_PATH` to one you have.
 
 ## Releases
 

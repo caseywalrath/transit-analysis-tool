@@ -1,0 +1,211 @@
+// How the selected things are drawn. Only what all of them have is shown.
+import { useRef, useState } from 'react'
+import { get, GROUPS, list } from '../../engines/pointIcons.ts'
+import { iconCanvas } from '../../iconArt.ts'
+import { ROUTE_COLORS } from '../../project/colors.ts'
+import { featureLook, routeLook } from '../../project/looks.ts'
+import type { Feature, Id, Look, Project, TransitRoute } from '../../project/types.ts'
+import { store } from '../../session.ts'
+import { Button } from '../controls/Button.tsx'
+import { ColorField } from '../controls/ColorField.tsx'
+import { MIXED, type Mixed } from '../controls/mixed.ts'
+import { Popover } from '../controls/Popover.tsx'
+import { Row } from '../controls/Row.tsx'
+import { Section } from '../controls/Section.tsx'
+import { Segmented } from '../controls/Segmented.tsx'
+import { Slider } from '../controls/Slider.tsx'
+import { useTooltip } from '../controls/Tooltip.tsx'
+import { useProject } from '../hooks.ts'
+import { useField } from './useField.ts'
+
+type Ids = { ids: readonly Id[] }
+type Thing = Feature | TransitRoute
+
+const thingOf = (project: Project, id: Id): Thing | undefined => project.features[id] ?? project.transitRoutes[id]
+const lookOf = (project: Project, id: Id) => {
+  const route = project.transitRoutes[id]
+  return route ? routeLook(route) : featureLook(project.features[id]!)
+}
+/** Sets one part of the look. Nothing left means no look at all, so that Reset is not offered. */
+function setLook<K extends keyof Look>(draft: Project, id: Id, key: K, value: Look[K]): void {
+  const thing = thingOf(draft, id) as { look?: Look } | undefined
+  if (!thing) return
+  const look: Look = { ...thing.look, [key]: value }
+  if (value === undefined) delete look[key]
+  if (Object.keys(look).length) thing.look = look
+  else delete thing.look
+}
+
+function ColorRow({ ids }: Ids) {
+  const { value, onChange, onStart, onEnd, onCancel } = useField<string>('Color', ids, (project, id) => lookOf(project, id).color, (draft, id, color) => {
+    const route = draft.transitRoutes[id]
+    if (route) route.color = color
+    else setLook(draft, id, 'color', color)
+  })
+  return <ColorField label="Color" colors={ROUTE_COLORS} value={value} onChange={onChange} onStart={onStart} onEnd={onEnd} onCancel={onCancel} />
+}
+
+const COLUMNS = 8
+
+function IconChoice({ id, label, color, chosen, first, onChoose }: { id: string; label: string; color: string; chosen: boolean; first: boolean; onChoose: () => void }) {
+  const tooltip = useTooltip(label)
+  return (
+    <button {...tooltip} type="button" role="radio" className="icon-choice" aria-label={label} aria-checked={chosen} tabIndex={chosen || first ? 0 : -1} onClick={onChoose}>
+      <IconPicture id={id} color={color} />
+    </button>
+  )
+}
+function IconPicture({ id, color }: { id: string; color: string }) {
+  return (
+    <span
+      className="icon-picture"
+      aria-hidden
+      ref={(holder) => holder?.replaceChildren(iconCanvas(id, color, devicePixelRatio))}
+    />
+  )
+}
+
+/** Left and right step through all the icons; up and down go to the nearest one in the next line. */
+function stepIcon(buttons: HTMLButtonElement[], from: number, key: string): HTMLButtonElement | undefined {
+  if (key === 'ArrowLeft') return buttons[from - 1]
+  if (key === 'ArrowRight') return buttons[from + 1]
+  const here = buttons[from]!
+  const down = key === 'ArrowDown' ? 1 : -1
+  const beyond = buttons.filter((button) => (button.offsetTop - here.offsetTop) * down > 0)
+  const line = beyond.map((button) => button.offsetTop).sort((a, b) => (a - b) * down)[0]
+  return beyond.filter((button) => button.offsetTop === line).sort((a, b) => Math.abs(a.offsetLeft - here.offsetLeft) - Math.abs(b.offsetLeft - here.offsetLeft))[0]
+}
+
+function IconRow({ ids }: Ids) {
+  const icon = useField<string>('Icon', ids, (project, id) => lookOf(project, id).icon, (draft, id, value) => setLook(draft, id, 'icon', value))
+  const color = useProject((project) => lookOf(project, ids[0]!).color)
+  const button = useRef<HTMLButtonElement>(null)
+  const [at, setAt] = useState<DOMRect | null>(null)
+  const name = icon.value === MIXED ? 'Mixed' : get(icon.value).label
+  return (
+    <Row label="Icon">
+      <button
+        ref={button}
+        type="button"
+        className="icon-button"
+        aria-label={`Icon: ${name}`}
+        aria-haspopup="dialog"
+        aria-expanded={at !== null}
+        onClick={() => {
+          button.current!.focus()
+          setAt(at ? null : button.current!.getBoundingClientRect())
+        }}
+      >
+        {icon.value === MIXED ? 'Mixed' : <IconPicture id={icon.value} color={color} />}
+      </button>
+      {at && (
+        <Popover at={at} label="Icon" onClose={() => setAt(null)}>
+          <div
+            role="radiogroup"
+            aria-label="Icon"
+            className="icon-grid"
+            style={{ '--columns': COLUMNS } as React.CSSProperties}
+            onKeyDown={(event) => {
+              if (!event.key.startsWith('Arrow')) return
+              event.preventDefault()
+              const buttons = [...event.currentTarget.querySelectorAll('button')]
+              stepIcon(buttons, buttons.indexOf(event.target as HTMLButtonElement), event.key)?.focus()
+            }}
+          >
+            {GROUPS.map((group, g) => (
+              <div key={group.id} role="presentation">
+                <div className="c-menu-heading" aria-hidden>{group.label}</div>
+                <div role="presentation" className="icon-line">
+                  {list(group.id).map((choice, i) => (
+                    <IconChoice
+                      key={choice.id}
+                      id={choice.id}
+                      label={choice.label}
+                      color={color}
+                      chosen={choice.id === icon.value}
+                      first={icon.value === MIXED && g === 0 && i === 0}
+                      onChoose={() => {
+                        icon.onChange(choice.id)
+                        setAt(null)
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Popover>
+      )}
+    </Row>
+  )
+}
+
+const stroke = (dashes?: string) => () => (
+  <svg width="32" height="16" viewBox="0 0 32 16" aria-hidden>
+    <path d="M2 8h28" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeDasharray={dashes} />
+  </svg>
+)
+const DASHES = [
+  { value: 'solid', label: 'Solid', icon: stroke(), iconOnly: true },
+  { value: 'dashed', label: 'Dashed', icon: stroke('6 5'), iconOnly: true },
+  { value: 'dotted', label: 'Dotted', icon: stroke('0.1 5.5'), iconOnly: true },
+] as const
+
+function DashRow({ ids }: Ids) {
+  const dash = useField<(typeof DASHES)[number]['value']>(
+    'Line style',
+    ids,
+    (project, id) => lookOf(project, id).dash ?? 'solid',
+    (draft, id, value) => setLook(draft, id, 'dash', value === 'solid' ? undefined : value),
+  )
+  return (
+    <Row label="Line">
+      <Segmented label="Line" options={[...DASHES]} value={dash.value} onChange={dash.onChange} />
+    </Row>
+  )
+}
+
+interface NumberProps extends Ids {
+  label: string
+  field: 'size' | 'width' | 'opacity'
+  min: number
+  max: number
+  step: number
+  unit: string
+  /** How many of the shown unit make one of the saved value. */
+  scale?: number
+}
+function NumberRow({ ids, label, field, min, max, step, unit, scale = 1 }: NumberProps) {
+  const number = useField<number>(label, ids, (project, id) => Math.round(lookOf(project, id)[field] * scale * 10) / 10, (draft, id, value) => setLook(draft, id, field, value / scale))
+  const format = (value: number | Mixed) => (value === MIXED ? 'Mixed' : `${value}${unit}`)
+  return <Slider label={label} min={min} max={max} step={step} format={format} {...number} />
+}
+
+const isLine = (thing: Thing) => !('type' in thing) || thing.type === 'line' || thing.type === 'route' || thing.type === 'polygon'
+
+/** Nothing for layers, results and groups. */
+export function LookSection({ ids }: Ids) {
+  const project = useProject((current) => current)
+  const things = ids.flatMap((id) => thingOf(project, id) ?? [])
+  if (things.length !== ids.length) return null
+  const all = (test: (thing: Thing) => boolean) => things.every(test)
+  const changed = things.some((thing) => thing.look && Object.keys(thing.look).length)
+  const lines = all(isLine)
+  return (
+    <Section
+      title="Look"
+      actions={changed && (
+        <Button kind="quiet" onClick={() => store.edit('Reset look', (draft) => { for (const id of ids) delete thingOf(draft, id)?.look })}>
+          Reset
+        </Button>
+      )}
+    >
+      <ColorRow ids={ids} />
+      {all((thing) => 'type' in thing && thing.type === 'point' && thing.role !== 'stop') && <IconRow ids={ids} />}
+      {all((thing) => 'type' in thing && (thing.type === 'point' || thing.type === 'text')) && <NumberRow ids={ids} label="Size" field="size" min={6} max={40} step={1} unit=" px" />}
+      {lines && <DashRow ids={ids} />}
+      {lines && <NumberRow ids={ids} label="Width" field="width" min={1} max={12} step={0.5} unit=" px" />}
+      <NumberRow ids={ids} label="Opacity" field="opacity" min={5} max={100} step={5} unit="%" scale={100} />
+    </Section>
+  )
+}

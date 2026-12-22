@@ -1,0 +1,107 @@
+// What this tab is looking at: selection, open panels, the active tool. Not saved in the project and not undone.
+// The map and the interface never import each other; they meet here and in the project store.
+import type { Handle } from './project/shape.ts'
+import { WHOLE, type Scope } from './project/transit.ts'
+import type { Id, LngLat } from './project/types.ts'
+
+export type Tool = 'select' | 'point' | 'line' | 'route' | 'polygon' | 'text' | 'measure'
+export interface View {
+  /** In the order chosen. Ids of features, transit routes, layers and results, never groups. */
+  selected: readonly Id[]
+  /** Under the pointer, on the map or in a list. */
+  hover: Id | null
+  tool: Tool
+  /** The project itself in the details panel, shown while nothing is selected. */
+  projectOpen: boolean
+  listOpen: boolean
+  tableOpen: boolean
+  /** A right-click menu for the selection, in window coordinates. */
+  menu: { x: number; y: number } | null
+  /** Being renamed in the list. */
+  renaming: Id | null
+  baseMap: string
+  /** Pixels of the map that the details and the table lie over. */
+  covered: { right: number; bottom: number }
+  /** The middle of the map. */
+  center: LngLat
+  /** Degrees per screen pixel at the middle of the map. */
+  pixel: LngLat
+  /** Where the right-click menu was opened on the map. */
+  spot: LngLat | null
+  /** A drawing in progress, for the bar above the map. */
+  drawing: Drawing | null
+  /** The point of the selected drawing that Delete removes. */
+  handle: Handle | null
+  /** Which direction and pattern of the selected transit route its details are about. */
+  scope: Scope
+  /** The drawing of the selected transit route that was clicked, when it has several. */
+  drawingId: Id | null
+  /** Legs waiting for a street answer, or left straight because there was none. */
+  streets: 'waiting' | 'failed' | null
+}
+export interface Drawing {
+  tool: Exclude<Tool, 'select' | 'point' | 'text'>
+  miles: number
+  /** Once closed, for Polygon and Measure. */
+  squareMiles: number | null
+  canFinish: boolean
+  /** Whether the next legs of a route go straight instead of along streets. */
+  straight: boolean
+  /** Whether it becomes a transit route. Null for what cannot. */
+  transit: boolean | null
+}
+
+export interface Store<T> {
+  get: () => T
+  set: (change: Partial<T>) => void
+  subscribe: (listener: () => void) => () => void
+}
+export function createStore<T extends object>(initial: T): Store<T> {
+  let current = initial
+  const listeners = new Set<() => void>()
+  return {
+    get: () => current,
+    set(change) {
+      if ((Object.keys(change) as (keyof T)[]).every((key) => Object.is(change[key], current[key]))) return
+      current = { ...current, ...change }
+      for (const listener of [...listeners]) listener()
+    },
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => { listeners.delete(listener) }
+    },
+  }
+}
+
+export const view = createStore<View>({
+  selected: [], hover: null, tool: 'select', projectOpen: false, listOpen: true, tableOpen: false, menu: null, renaming: null, baseMap: '',
+  covered: { right: 0, bottom: 0 }, center: [-104.9903, 39.7392], pixel: [0.0005, 0.0004],
+  spot: null, drawing: null, handle: null, scope: WHOLE, drawingId: null, streets: null,
+})
+
+/** Replaces the selection. Closes the project panel, which would be hidden behind the details anyway. */
+export function select(ids: readonly Id[]): void {
+  const same = ids.length === view.get().selected.length && ids.every((id, i) => id === view.get().selected[i])
+  view.set({ selected: same ? view.get().selected : ids, projectOpen: false, menu: null, handle: null, ...(!same && { scope: WHOLE, drawingId: null }) })
+}
+/** Adds what is not selected; if all of it already is, takes it out. */
+export function toggleSelected(ids: readonly Id[]): void {
+  const { selected } = view.get()
+  select(ids.every((id) => selected.includes(id)) ? selected.filter((id) => !ids.includes(id)) : [...selected, ...ids.filter((id) => !selected.includes(id))])
+}
+
+export type MapCommand =
+  | { do: 'zoomIn' } | { do: 'zoomOut' }
+  /** Brings these into view. */
+  | { do: 'fit'; ids: readonly Id[] }
+  | { do: 'goTo'; at: LngLat; zoom?: number; bounds?: [LngLat, LngLat] }
+  /** For the drawing in progress. */
+  | { do: 'finish' } | { do: 'undoPoint' } | { do: 'cancel' } | { do: 'straight'; on: boolean } | { do: 'transit'; on: boolean }
+const receivers = new Set<(command: MapCommand) => void>()
+export const mapCommands = {
+  send(command: MapCommand): void { for (const receive of [...receivers]) receive(command) },
+  receive(receiver: (command: MapCommand) => void): () => void {
+    receivers.add(receiver)
+    return () => { receivers.delete(receiver) }
+  },
+}

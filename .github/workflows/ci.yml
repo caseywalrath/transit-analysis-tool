@@ -38,6 +38,13 @@ jobs:
       - name: Version 3 tests
         working-directory: v3
         run: pnpm test
+      - name: Install the browser for version 3 tests
+        working-directory: v3
+        run: pnpm exec playwright install --with-deps chromium
+      # Before the build: these tests build the development controls page too, and the build below clears it out.
+      - name: Version 3 browser tests
+        working-directory: v3
+        run: pnpm test:e2e
       - name: Version 3 build
         working-directory: v3
         run: pnpm build
