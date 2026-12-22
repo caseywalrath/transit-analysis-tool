@@ -158,9 +158,9 @@ test('stops go at cross streets or a spacing, and follow the points on the map',
   await expect.poll(stops).toEqual([])
 
   // What is chosen is what is placed, and only a stop joins. Each is one step.
-  const names = async () => Object.values((await project(page)).features).filter(({ name }) => /^(Point|Stop|Site) \d/.test(name)).map(({ name }) => name)
+  const names = async () => Object.values((await project(page)).features).filter(({ name }) => /^(Point|Stop) \d/.test(name)).map(({ name }) => name)
   await page.keyboard.press('s')
-  for (const [name, east] of [['Point', -5.5], ['Site', -4.5], ['Stop', -3]] as const) {
+  for (const [name, east] of [['Point', -5.5], ['Stop', -3]] as const) {
     await bar(page).getByRole('radio', { name }).click()
     await click(page, p(east, 1))
     await expect(details(page).getByRole('textbox', { name: 'Name' })).toHaveValue(`${name} 1`)
@@ -168,7 +168,7 @@ test('stops go at cross streets or a spacing, and follow the points on the map',
   }
   await expect.poll(stops).toEqual(['Stop 1'])
   await undo(page)
-  await expect.poll(names).toEqual(['Point 1', 'Site 1'])
+  await expect.poll(names).toEqual(['Point 1'])
   await expect.poll(stops).toEqual([])
   await page.keyboard.press('Control+y')
   await page.keyboard.press('v')
@@ -240,12 +240,12 @@ test('several transit routes, the table and the cost settings', async ({ page })
   await page.keyboard.press('Escape')
   await page.getByRole('treeitem', { name: '15 Colfax' }).click()
   const cost = Number((await value(page, 'Cost per year').textContent())!.replace(/\D/g, ''))
-  await page.getByRole('button', { name: 'Colfax study' }).click()
+  await page.getByRole('button', { name: 'Settings' }).click()
   await details(page).getByRole('textbox', { name: 'Rate per hour' }).fill('400')
   await page.getByRole('treeitem', { name: '15 Colfax' }).click()
   await expect.poll(async () => Number((await value(page, 'Cost per year').textContent())!.replace(/\D/g, '')) / cost).toBeCloseTo(2, 1)
   // 15% to 38% layover is a fifth more.
-  await page.getByRole('button', { name: 'Colfax study' }).click()
+  await page.getByRole('button', { name: 'Settings' }).click()
   await details(page).getByRole('textbox', { name: 'Layover' }).fill('38')
   await page.getByRole('treeitem', { name: '15 Colfax' }).click()
   await expect.poll(async () => Number((await value(page, 'Cost per year').textContent())!.replace(/\D/g, '')) / cost).toBeCloseTo(2.4, 1)
@@ -259,7 +259,7 @@ for (const theme of ['light', 'dark'] as const) {
     await more(page, 'Add pattern')
     await details(page).getByRole('radio', { name: 'Westbound' }).click()
     await checkAccess(page)
-    await page.getByRole('button', { name: 'Colfax study' }).click()
+    await page.getByRole('button', { name: 'Settings' }).click()
     await checkAccess(page)
   })
 }

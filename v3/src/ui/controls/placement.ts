@@ -55,8 +55,12 @@ export function useTopLayer(at: DOMRect | { x: number; y: number }, onClose: () 
     const resized = new ResizeObserver(() => moveTo(element, anchor()))
     resized.observe(element)
     const press = (event: PointerEvent) => {
+      const target = event.target as Element
+      // One that opened over this asks about something in it.
+      const dialog = target.closest('dialog')
+      if (dialog && !dialog.contains(element)) return
       // A press on the anchor is left to the button there, which toggles; closing here would make it reopen.
-      if (!element.contains(event.target as Node) && !contains(anchor(), event.clientX, event.clientY)) latest.current.onClose()
+      if (!element.contains(target) && !contains(anchor(), event.clientX, event.clientY)) latest.current.onClose()
     }
     document.addEventListener('pointerdown', press, true)
     return () => {

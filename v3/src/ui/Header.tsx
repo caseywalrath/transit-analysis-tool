@@ -1,4 +1,5 @@
-import { Moon, Plus, Redo2, Sun, Undo2 } from 'lucide-react'
+import { Moon, Plus, Redo2, Settings, Sun, Undo2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { store } from '../session.ts'
 import { setTheme } from '../theme.ts'
 import { view } from '../view.ts'
@@ -8,31 +9,37 @@ import { Button } from './controls/Button.tsx'
 import { IconButton } from './controls/IconButton.tsx'
 import { ExportMenu } from './ExportMenu.tsx'
 import { useProject, useRedoLabel, useSaveStatus, useTheme, useUndoLabel, useView } from './hooks.ts'
+import { ProjectMenu } from './ProjectMenu.tsx'
 import { warnings } from './warnings.ts'
 
-const toggleProject = () => {
-  const { projectOpen, selected } = view.get()
-  // The project shows only with Select, and leaving a tool may select what it drew, so that goes first.
+const toggleSettings = () => {
+  const isShown = view.get().settingsOpen && view.get().tool === 'select'
+  // They show only with Select, and leaving a tool may select what it drew, which closes them.
   leaveDrawing()
   stopAdding()
-  view.set({ projectOpen: selected.length > 0 || !projectOpen, selected: [], menu: null })
+  view.set({ settingsOpen: !isShown, menu: null })
 }
 
 export function Header() {
+  const id = useProject((project) => project.id)
   const name = useProject((project) => project.name)
   const status = useSaveStatus()
   const undo = useUndoLabel()
   const redo = useRedoLabel()
   const theme = useTheme()
-  const open = useView((current) => current.projectOpen && !current.selected.length)
+  const settingsOpen = useView((current) => current.settingsOpen && current.tool === 'select')
+  const [menu, setMenu] = useState<DOMRect | null>(null)
+  // Another project was opened from it.
+  useEffect(() => setMenu(null), [id])
   return (
     <header className="header">
       <img src="mark.svg" alt="" width="24" height="24" />
       <h1>
-        <button type="button" className="project-name" aria-expanded={open} onClick={toggleProject}>
+        <button type="button" className="project-name" aria-haspopup="dialog" aria-expanded={menu !== null} onClick={({ currentTarget }) => setMenu(menu ? null : currentTarget.getBoundingClientRect())}>
           {name}
         </button>
       </h1>
+      {menu && <ProjectMenu at={menu} onClose={() => setMenu(null)} />}
       {status === 'notSaved' && (
         <span className="unsaved" role="status">
           {warnings.notSaved}
@@ -43,6 +50,7 @@ export function Header() {
       <div className="header-end">
         <Button kind="quiet" icon={Plus} onClick={chooseFiles}>Add</Button>
         <ExportMenu />
+        <IconButton icon={Settings} label="Settings" pressed={settingsOpen} onClick={toggleSettings} />
         <IconButton icon={theme === 'dark' ? Sun : Moon} label={theme === 'dark' ? 'Light theme' : 'Dark theme'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
       </div>
     </header>

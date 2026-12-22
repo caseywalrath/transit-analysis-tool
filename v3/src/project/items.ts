@@ -19,7 +19,7 @@ export const tableOf = (project: Tables, kind: Kind) => project[TABLE[kind]] as 
 /** "15 Colfax" for a transit route, the name for anything else. */
 export const nameOf = (item: Item): string => ('number' in item ? [item.number, item.name].filter(Boolean).join(' ') : item.name)
 
-const TYPES = { point: 'Point', stop: 'Stop', site: 'Site', line: 'Line', route: 'Line', polygon: 'Polygon', text: 'Text' }
+const TYPES = { point: 'Point', stop: 'Stop', line: 'Line', route: 'Line', polygon: 'Polygon', text: 'Text' }
 /** What kind of drawing it is, in words. */
 export const typeOf = (feature: { type: FeatureType; role?: PointFeature['role'] }): string => TYPES[feature.role ?? feature.type]
 

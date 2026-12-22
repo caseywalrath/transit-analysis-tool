@@ -9,7 +9,8 @@ test('a missing color falls back to the built-in blue', () => {
 })
 
 await checkGolden('point-icons', {
-  'PointIcons.list': list,
+  // The current app has no ring.
+  'PointIcons.list': (group?: Parameters<typeof list>[0]) => list(group).filter(({ id }) => id !== 'ring'),
   'PointIcons.get': get,
   'PointIcons.has': has,
   'PointIcons.normalize': normalize,

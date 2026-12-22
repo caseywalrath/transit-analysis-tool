@@ -1,6 +1,6 @@
 # Phase 5a: after the lead's first test
 
-**Status:** the fixes are agreed; the sections marked as recommendations wait for the lead. Written 2026-12-22, not built. Do this before phase 6.
+**Status:** approved by the lead and built on 2026-12-22. What turned out differently is in the [progress log](../plan.md#16-progress-log).
 
 The lead tested phases 4 and 5 on the preview. Walking areas, residents, jobs, closed streets, city outlines and project files all worked. Costs are in the right range and will be compared with the lead's own schedule-based costing tool later. The navy look is approved (G1).
 
@@ -17,7 +17,7 @@ The lead tested phases 4 and 5 on the preview. Walking areas, residents, jobs, c
 ## To add
 
 8. **Points and stops both show what is near them,** stops with the bus and rail distances the project already saves. See Site below.
-9. **Several points or stops selected** show one area and one set of figures, with nobody counted twice. `findWalkArea` already takes several places. Area profile in phase 6 does the same for any mix of drawings.
+9. **Several points or stops selected** show one area and one set of figures, with nobody counted twice. Area profile in phase 6 does the same for any mix of drawings.
 
 ## Raised by the lead, with a recommendation
 
@@ -69,7 +69,7 @@ The panel does two jobs, so split it:
 
 ## Streets: a sturdier source
 
-**Recommended, to be confirmed by the lead:** read streets from Overture Maps' ready-made files, and keep Overpass as the fallback.
+Read streets from Overture Maps' ready-made files, and keep Overpass as the fallback.
 
 OpenStreetMap's wiki calls the main Overpass server overloaded and says not to expect high reliability. The second server in `src/data/overpass.ts` had no database on 2026-12-22, so there is no working fallback now.
 
@@ -85,9 +85,9 @@ Checked on 2026-12-22:
 | Speed | 10 requests, 3.9 MB, 1.7 seconds |
 | Holds | Class, junctions (`connectors`), and the OpenStreetMap number of each street (`sources`, `record_id`), which closed streets are saved by |
 
-To settle while building:
-- Only the two newest releases were there, so the app has to look up the current one.
-- Streets are cut at the edges of map squares and have to be joined again.
-- Whether `foot=no` and similar rules survive, since the walking rules use them.
-- Compare the nine recorded walks with both sources before switching.
-- Credit Overture as well as OpenStreetMap.
+Settled while building:
+- Only the two newest releases were there, so the app looks up the current one.
+- The map tiles drop about half of the street corners where streets meet, which would leave streets apart. The file's own layer of junctions puts them back.
+- Streets are cut at the edges of map squares and joined again by their OpenStreetMap number.
+- `foot=no` and similar rules survive.
+- The nine recorded walks agree within 0.5% from both sources, except one that our older sample does not reach far enough to cover.

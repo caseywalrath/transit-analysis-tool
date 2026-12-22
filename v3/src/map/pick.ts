@@ -20,7 +20,7 @@ const isFilled = ({ layer, properties }: MapGeoJSONFeature) => layer.id !== 'pol
 export const nextOf = (found: readonly Id[], selected: Id | undefined, again: boolean): Id | null =>
   found[again && selected ? (found.indexOf(selected) + 1) % found.length : 0] ?? null
 
-/** A street around the selected site. */
+/** A street around the selected points. */
 export function pickStreet(map: LibreMap, at: Point, reach: number): Street | null {
   const [found] = map.queryRenderedFeatures([[at.x - reach, at.y - reach], [at.x + reach, at.y + reach]], { layers: [...STREET_LAYERS] })
   if (!found) return null

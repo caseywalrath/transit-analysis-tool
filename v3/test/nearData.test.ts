@@ -9,7 +9,7 @@ import { countIn } from '../src/data/near.ts'
 import { meets, rectangles, squareSource } from '../src/data/squares.ts'
 import { circle } from '../src/engines/areas.ts'
 import { squareKey, squaresForBoxes, type Box } from '../src/engines/prefetchGrid.ts'
-import { milesOf, nearOf, remeasured, setNear, usesStreets } from '../src/project/near.ts'
+import { milesOf, nearKind, nearOf, remeasured, setNear, usesStreets } from '../src/project/near.ts'
 import type { LngLat, PointFeature } from '../src/project/types.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
@@ -91,16 +91,16 @@ test('trouble inside an ordinary answer counts as a failure', async () => {
   }
 })
 test('residents are read by county, without the codes that stand for no figure', async () => {
-  const asked = serve({ 'api.census.gov': json([['B01003_001E', 'state', 'county', 'tract', 'block group'], ['1200', '08', '031', '001000', '1'], ['-666666666', '08', '031', '001000', '2'], [null, '08', '031', '001000', '3']]) })
-  const found = await residentsOf(['080310010001', '080310010002', '080310010003'], 'blockGroup', 2023)
-  assert.deepEqual([...found], [['080310010001', 1200]])
+  const asked = serve({ 'api.census.gov': json([['B01003_001E', 'B01003_001M', 'state', 'county', 'tract', 'block group'], ['1200', '210', '08', '031', '001000', '1'], ['-666666666', '-222222222', '08', '031', '001000', '2'], [null, null, '08', '031', '001000', '3'], ['900', '-555555555', '08', '031', '001000', '4'], ['800', '-222222222', '08', '031', '001000', '5']]) })
+  const found = await residentsOf(['080310010001', '080310010002', '080310010003', '080310010004', '080310010005'], 'blockGroup', 2023)
+  assert.deepEqual([...found], [['080310010001', { value: 1200, margin: 210 }], ['080310010004', { value: 900, margin: 0 }], ['080310010005', { value: 800, margin: null }]])
   await residentsOf(['080310010001'], 'blockGroup', 2023)
   assert.equal(asked.length, 1)
-  assert.match(asked[0]!, /\/2023\/acs\/acs5\?get=B01003_001E&for=block%20group:\*&in=state:08&in=county:031&in=tract:\*/)
+  assert.match(asked[0]!, /\/2023\/acs\/acs5\?get=B01003_001E,B01003_001M&for=block%20group:\*&in=state:08&in=county:031&in=tract:\*/)
 })
 test('Connecticut is matched though the survey has other counties', async () => {
-  const asked = serve({ 'api.census.gov': json([['B01003_001E', 'state', 'county', 'tract'], ['900', '09', '110', '500100']]) })
-  assert.deepEqual([...await residentsOf(['09003500100'], 'tract', 2024)], [['09003500100', 900]])
+  const asked = serve({ 'api.census.gov': json([['B01003_001E', 'B01003_001M', 'state', 'county', 'tract'], ['900', '90', '09', '110', '500100']]) })
+  assert.deepEqual([...await residentsOf(['09003500100'], 'tract', 2024)], [['09003500100', { value: 900, margin: 90 }]])
   assert.match(asked[0]!, /in=state:09&in=county:\*/)
 })
 test('a town or settlement is found only by its name, and a city also under another name', async () => {
@@ -157,8 +157,12 @@ test('a server that refuses leaves a figure out', async () => {
   assert.equal(jobs.value, null)
 })
 test('a survey without figures for a place is not nobody', async () => {
-  serve({ ...country([-102.02, 40.02], '31003000100'), 'api.census.gov': json([['B01003_001E', 'state', 'county', 'tract']]) })
+  serve({ ...country([-102.02, 40.02], '31003000100'), 'api.census.gov': json([['B01003_001E', 'B01003_001M', 'state', 'county', 'tract']]) })
   assert.deepEqual((await countAt([-102.02, 40.02])).residents, { value: null, problem: 'none' })
+})
+test('a figure comes with its margin of error, its years and how much it adds up', async () => {
+  serve({ ...country([-103.02, 40.02], '31005000100'), 'api.census.gov': json([['B01003_001E', 'B01003_001M', 'state', 'county', 'tract'], ['60', '25', '31', '005', '000100']]), 'years.json': json({ 31: 2022 }) })
+  assert.deepEqual((await countAt([-103.02, 40.02])).residents, { value: 60, margin: 25, years: [2022], areas: 1 })
 })
 test('outside the country there are no figures', async () => {
   serve({ tigerweb: json({ features: [] }) })
@@ -170,18 +174,27 @@ test('squares around a place reach every side of it', () => {
 
 // ---- How far is near ----
 
-test('a site follows the project until it has a distance of its own', () => {
+test('a point follows the project until it has a distance of its own', () => {
   const project = sampleProject()
-  project.features.site = { type: 'point', id: 'site', name: 'Site', at: [0, 0], role: 'site' }
-  assert.equal(nearOf(project, 'site'), project.study.near.site)
+  project.features.site = { type: 'point', id: 'site', name: 'Site', at: [0, 0], role: null }
+  assert.equal(nearOf(project, 'site'), project.study.near.point)
   assert.equal(usesStreets(project), false)
   setNear(project, 'site', { along: 'streets', minutes: 5 })
   assert.deepEqual((project.features.site as PointFeature).near, { along: 'streets', minutes: 5 })
   assert.equal(usesStreets(project), true)
-  setNear(project, 'site', { ...project.study.near.site })
-  assert.equal('near' in project.features.site, false)
-  setNear(project, null, { along: 'streets', miles: 1 })
+  setNear(project, 'site', { ...project.study.near.point })
+  assert.equal('near' in project.features.site!, false)
+  project.study.near.bus = { along: 'streets', miles: 1 }
   assert.equal(usesStreets(project), true)
+})
+test('a stop has the distance of what serves it', () => {
+  const project = sampleProject()
+  project.transitRoutes.r0!.mode = 'lightRail'
+  project.features.alone = { type: 'point', id: 'alone', name: 'Alone', at: [0, 0], role: 'stop' }
+  const kinds = () => ['s-york', 's-broadway', 's-alameda', 'alone', 'site'].map((id) => nearKind(project, id))
+  // 15 is a bus and 0 light rail. Both stop at Broadway.
+  assert.deepEqual(kinds(), ['bus', 'rail', 'rail', 'bus', 'point'])
+  assert.equal(nearOf(project, 's-broadway'), project.study.near.rail)
 })
 test('a distance keeps its length when it is measured another way', () => {
   const half = { along: 'straight', miles: 0.5 } as const

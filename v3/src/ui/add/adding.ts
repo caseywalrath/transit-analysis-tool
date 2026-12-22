@@ -51,7 +51,7 @@ export function receiveFiles(files: readonly File[]): void {
   if (!files.length) return
   leaveDrawing()
   adding.set({ ...CLOSED, step: 'reading', files: files.map((file) => ({ name: file.name, data: file })) })
-  view.set({ preview: null, projectOpen: false, menu: null })
+  view.set({ preview: null, settingsOpen: false, menu: null })
   void read()
 }
 

@@ -5,7 +5,7 @@ import { editable, handlesOf, insertHandle, moveHandle, type Handle, type Shape 
 import type { ProjectStore } from '../../project/store.ts'
 import { drawingAt, linkStops } from '../../project/transit.ts'
 import type { Feature, Id, LngLat } from '../../project/types.ts'
-import { select, toggleSelected, view } from '../../view.ts'
+import { select, toggled, view } from '../../view.ts'
 import { pickShape } from '../layerShapes.ts'
 import { nextOf, pick, pickStreet } from '../pick.ts'
 import { onPress, type Drag, type Press } from '../press.ts'
@@ -16,7 +16,7 @@ const COARSE = matchMedia('(pointer: coarse)').matches
 const REACH = COARSE ? 14 : 5
 const HANDLE_REACH = COARSE ? 18 : 8
 const SNAP = 10
-/** Handles closer together than this are left out until the map is zoomed in. */
+/** Handles closer together than this cannot be told apart. */
 const CROWDED = 11
 const EDGE = 48
 
@@ -25,6 +25,8 @@ export interface MapTools {
   store: ProjectStore
   scene: () => Scene
   send: (name: 'draft' | 'handles', items: readonly Drawn[]) => void
+  /** What was last chosen alone on the map, by id. */
+  clicked: string
 }
 export const xy = (map: LibreMap) => (at: LngLat): XY => {
   const { x, y } = map.project(at)
@@ -48,6 +50,10 @@ export function editTool(tools: MapTools): () => void {
   let handles: { handle: Handle; at: LngLat }[] = []
   let ghost: LngLat | null = null
   let busy = false
+  const choose = (ids: readonly Id[]) => {
+    tools.clicked = ids.length === 1 ? ids[0]! : ''
+    select(ids)
+  }
 
   // ---- Handles ----
 
@@ -57,15 +63,25 @@ export function editTool(tools: MapTools): () => void {
     const active = view.get().handle
     handles = []
     if (feature && tools.scene().of.has(view.get().selected[0]!)) {
+      const { clientWidth, clientHeight } = map.getContainer()
+      const all = handlesOf(feature)
       const taken: XY[] = []
-      for (const one of handlesOf(feature)) {
+      let [inView, crowded] = [0, 0]
+      for (const [i, one] of all.entries()) {
         const [x, y] = project(one.at)
-        const isEnd = one.handle.index === 0 || sameHandle(one.handle, active)
-        if (!isEnd && taken.some(([px, py]) => Math.abs(px - x) < CROWDED && Math.abs(py - y) < CROWDED)) continue
+        const isEnd = feature.type !== 'polygon' && (i === 0 || i === all.length - 1)
+        const isClose = taken.some(([px, py]) => Math.abs(px - x) < CROWDED && Math.abs(py - y) < CROWDED)
+        if (x >= 0 && y >= 0 && x <= clientWidth && y <= clientHeight) {
+          inView++
+          if (isClose) crowded++
+        }
+        if (isClose && !isEnd && !sameHandle(one.handle, active)) continue
         taken.push([x, y])
         if (taken.length > 8) taken.shift()
         handles.push(one)
       }
+      // Where most are too close, the rest would only hide the shape.
+      if (crowded > inView / 2) handles = handles.filter(({ handle, at }) => sameHandle(handle, active) || (feature.type !== 'polygon' && (at === all[0]!.at || at === all.at(-1)!.at)))
     }
     send('handles', [
       ...handles.map(({ handle, at }) => mark(`${handle.part}.${handle.ring}.${handle.index}`, at, sameHandle(handle, active) ? 'active' : 'handle')),
@@ -169,7 +185,7 @@ export function editTool(tools: MapTools): () => void {
           default: return false
         }
       })).map(([id]) => id)
-      select([...new Set([...view.get().selected, ...hits])])
+      choose([...new Set([...view.get().selected, ...hits])])
     },
     cancel() {
       box.remove()
@@ -195,6 +211,8 @@ export function editTool(tools: MapTools): () => void {
   // ---- Clicking, right-clicking, hovering ----
 
   let last = { x: -100, y: -100, at: map.getCenter(), time: 0 }
+  /** Inside the area around the selected points, which belongs to them. */
+  const isNear = (at: Point) => map.queryRenderedFeatures(at, { layers: ['near-area'] }).length > 0
   map.on('click', ({ point, lngLat, originalEvent }) => {
     if (!isActive()) return
     const held = handleAt(point)
@@ -211,11 +229,12 @@ export function editTool(tools: MapTools): () => void {
       return select([id], !isSame ? [shape] : shapes.includes(shape) ? shapes.filter((one) => one !== shape) : [...shapes, shape])
     }
     if (more) {
-      if (found[0]) toggleSelected([found[0]])
+      if (found[0]) choose(toggled([found[0]]))
       return
     }
+    if (!found.length && isNear(point)) return
     const id = nextOf(found, selected.length === 1 ? selected[0] : undefined, again)
-    select(id ? [id] : [])
+    choose(id ? [id] : [])
     const route = id && store.get().transitRoutes[id]
     if (route) view.set({ drawingId: drawingAt(store.get(), route, [lngLat.lng, lngLat.lat]) })
   })
@@ -230,7 +249,7 @@ export function editTool(tools: MapTools): () => void {
     const under = held || found.length ? null : pickShape(map, point, REACH)
     if (under) {
       if (view.get().selected[0] !== under.id || !view.get().shapes.includes(under.shape)) select([under.id], [under.shape])
-    } else if (!held && !found.some((id) => view.get().selected.includes(id))) select(found.slice(0, 1))
+    } else if (!held && (found.length || !isNear(point)) && !found.some((id) => view.get().selected.includes(id))) choose(found.slice(0, 1))
     if (held || found.length || under) view.set({ handle: held?.handle ?? null, street: null, spot: [lngLat.lng, lngLat.lat], menu: { x: originalEvent.clientX, y: originalEvent.clientY } })
   })
 

@@ -24,7 +24,7 @@ export function sampleProject(): Project {
     stop('s-broadway', 'Colfax & Broadway', [-104.9875, 39.7402]),
     stop('s-york', 'Colfax & York', [-104.9598, 39.7402]),
     stop('s-alameda', 'Broadway & Alameda', [-104.9875, 39.7111]),
-    { type: 'point', id: 'site', name: 'Union Station', at: [-105.0002, 39.7527], role: 'site' },
+    { type: 'point', id: 'site', name: 'Union Station', at: [-105.0002, 39.7527], role: null, look: { color: '#b83280', size: 14, icon: 'ring' } },
     { type: 'point', id: 'note-point', name: 'Vacant lot', at: [-104.9700, 39.7250], role: null, groupId: 'ideas' },
     { type: 'line', id: 'trail', name: 'Cherry Creek Trail', path: line([-105.0010, 39.7480], [-104.9450, 39.7110]), groupId: 'ideas', look: { color: '#2f855a', dash: 'dashed' } },
     { type: 'polygon', id: 'downtown', name: 'Downtown', parts: [[[[-105.0080, 39.7560], [-104.9830, 39.7560], [-104.9830, 39.7390], [-105.0080, 39.7390], [-105.0080, 39.7560]]]] },

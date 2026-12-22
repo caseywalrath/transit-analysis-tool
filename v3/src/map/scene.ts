@@ -7,7 +7,7 @@ import { membersOf, usedBy, visibleIds } from '../project/items.ts'
 import { listedOrder } from '../project/list.ts'
 import { featureLook, routeLook, type FullLook } from '../project/looks.ts'
 import { drawingsOf, patternsIn, patternsOf, scopeIn, tripPath, WHOLE, type Scope } from '../project/transit.ts'
-import type { Feature, Id, LngLat, Project, TransitRoute } from '../project/types.ts'
+import type { Feature, Id, LngLat, PointFeature, Project, TransitRoute } from '../project/types.ts'
 
 export type SourceName = 'polygons' | 'lines' | 'points' | 'texts' | 'near' | 'glow' | 'preview' | 'draft' | 'handles'
 export interface Drawn extends GeoFeature {
@@ -104,10 +104,10 @@ export const buildPreview = (shapes: readonly FileShape[]): Drawn[] => shapes.ma
   return draw(String(i), '', kind === 'point' ? { type: 'Point', coordinates: geometry.at } : kind === 'line' ? lineOf(geometry.path) : { type: 'MultiPolygon', coordinates: geometry.parts }, { kind })
 })
 
-/** The area around the selected site and the streets walked to fill it. */
-export function buildNear({ parts, streets }: { parts: LngLat[][][] | null; streets: readonly Walked[] }, site: Feature): Drawn[] {
-  const { color } = featureLook(site)
-  const { id } = site
+/** The area around some points and the streets walked to fill it, in the color of the first. A stop's own gray would hardly show. */
+export function buildNear({ parts, streets }: { parts: LngLat[][][] | null; streets: readonly Walked[] }, first: PointFeature): Drawn[] {
+  const { color } = featureLook({ ...first, role: null })
+  const { id } = first
   return [
     ...(parts?.length ? [draw('area', id, { type: 'MultiPolygon', coordinates: parts }, { kind: 'area', color })] : []),
     ...streets.map((street) => draw(`street:${street.id}`, id, { type: 'MultiLineString', coordinates: street.paths }, { kind: street.closed ? 'closed' : 'street', color, street: street.id, name: street.name ?? '' })),
