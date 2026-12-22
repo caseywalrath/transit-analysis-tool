@@ -4,6 +4,27 @@ Versions are published as GitHub pre-releases until 3.0.0.
 
 ## Unreleased
 
+- One Line tool instead of Line and Route. Follow streets and Transit route show before drawing and stay as you leave them. Follow streets can change partway through a line, with R, and for any stretch afterward with a right-click. Lines along streets start out orange like other lines, not teal.
+- Choose Point, Stop or Site before placing one. Only a stop joins a transit route it is put on.
+- Add GeoJSON, CSV, KML, KMZ and Shapefiles with the Add button or by dropping them on the window, in any projection. They become features, or a layer that keeps every column and shows them in the table.
+- Open sessions from the current app: drawings, transit routes and schedules. The project already open is left alone.
+- Keep several projects, and save one as a file to open elsewhere.
+- Export the map as an image, the table as CSV, and shapes as GeoJSON, CSV, KML or Shapefile.
+- Select a site to see the residents and jobs near it and the area on the map, in a straight line, along streets or in minutes of walking. They follow the site as it moves. Census figures, jobs and streets load by themselves.
+- Close a stretch of street with a right-click, or make a drawn line a walk link.
+- Add the outline of a city or county from its search result.
+
+### Fixed
+
+- Something chosen in the list can be dragged on the map right away.
+- A name can be edited again right after Escape.
+- The page loads about 140 KB less code.
+
+### Different from the current app on purpose
+
+- Areas are 0.22% smaller. The current app measured them on a slightly larger Earth than its distances.
+- Waiting at a crossing is not added where only paths meet, and only counts when walking is timed.
+
 ## 3.0.0-alpha.1
 
 - Preview site at `/v3/`.

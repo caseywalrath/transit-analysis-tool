@@ -2,15 +2,19 @@
 import { AttributionControl, Map as LibreMap, ScaleControl, setWorkerUrl, type LngLatBoundsLike } from 'maplibre-gl'
 import { baseMapFor, refuseCarto } from '../baseMaps.ts'
 import { parseImageId } from '../engines/pointIcons.ts'
+import { boundsOf } from '../engines/paths.ts'
 import { iconCanvas } from '../iconArt.ts'
 import { extentOf } from '../project/items.ts'
+import { nearby } from '../nearby.ts'
 import type { ProjectStore } from '../project/store.ts'
-import type { LngLat, Project } from '../project/types.ts'
+import type { Feature, LngLat, Project } from '../project/types.ts'
 import { readValue, writeValue } from '../storage.ts'
 import { theme } from '../theme.ts'
 import { mapCommands, view } from '../view.ts'
 import { LAYERS } from './layers.ts'
-import { buildGlow, buildScene, type Scene } from './scene.ts'
+import { layerBounds, shapeGlow, showLayers } from './layerShapes.ts'
+import { takePicture } from './picture.ts'
+import { buildGlow, buildNear, buildPreview, buildScene, type Scene } from './scene.ts'
 import { createSources } from './sources.ts'
 import { drawTool } from './tools/draw.ts'
 import { editTool } from './tools/edit.ts'
@@ -58,16 +62,34 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
     for (const layer of LAYERS) map.addLayer(layer)
     let project: Project | null = null
     let scene: Scene | null = null
-    const drawGlow = () => { send('glow', buildGlow(project!, scene!, view.get().selected, view.get().hover, view.get().scope)) }
+    const drawGlow = () => {
+      const { selected, hover, scope, shapes } = view.get()
+      const layer = selected.length === 1 ? project!.layers[selected[0]!] : undefined
+      send('glow', [...buildGlow(project!, scene!, selected, hover, scope), ...(layer ? shapeGlow(layer, shapes) : [])])
+    }
+    let previewed: ReturnType<typeof view.get>['preview'] = null
+    const drawPreview = () => {
+      const { preview } = view.get()
+      if (preview !== previewed) send('preview', buildPreview((previewed = preview) ?? []))
+    }
+    let near: { around: ReturnType<typeof nearby.get>; site: Feature | undefined } | null = null
+    const drawNear = () => {
+      const around = nearby.get()
+      const site = around.id ? project!.features[around.id] : undefined
+      if (near?.around === around && near.site === site) return
+      near = { around, site }
+      send('near', site && !site.hidden ? buildNear(around, site) : [])
+    }
     const drawProject = () => {
       if (store.get() === project) return
       project = store.get()
       scene = buildScene(project)
       for (const name of ['polygons', 'lines', 'points', 'texts'] as const) send(name, scene[name])
       drawGlow()
+      drawNear()
     }
     drawProject()
-    stops.push(store.subscribe(drawProject), view.subscribe(drawGlow))
+    stops.push(store.subscribe(drawProject), nearby.subscribe(drawNear), view.subscribe(drawGlow), view.subscribe(drawPreview), showLayers(map, store))
     const tools = { map, store, send, scene: () => scene! }
     stops.push(editTool(tools), drawTool(tools))
   })
@@ -90,7 +112,7 @@ function showBaseMap(map: LibreMap): () => void {
     if (map.getLayer('base')) map.removeLayer('base')
     if (map.getSource('base')) map.removeSource('base')
     map.addSource('base', { type: 'raster', tiles: base.tiles, tileSize: 256, maxzoom: base.maxZoom, attribution: base.attribution })
-    map.addLayer({ id: 'base', type: 'raster', source: 'base', paint: { 'raster-fade-duration': CALM ? 0 : 150 } }, map.getStyle().layers[0]?.id)
+    map.addLayer({ id: 'base', type: 'raster', source: 'base', paint: { 'raster-fade-duration': CALM ? 0 : 150 } }, map.getLayersOrder()[0])
   }
   map.once('load', show)
   // Without a listener the library prints every failed tile.
@@ -167,10 +189,18 @@ function followCommands(map: LibreMap, { get }: ProjectStore): () => void {
       case 'zoomIn': zoom(1); break
       case 'zoomOut': zoom(-1); break
       case 'fit': {
-        const bounds = extentOf(get(), command.ids)
-        if (bounds) goTo(bounds, 16)
+        const layers = command.ids.flatMap((id) => get().layers[id] ?? [])
+        const { selected, shapes } = view.get()
+        const drawn = extentOf(get(), command.ids)
+        const go = (all: ([LngLat, LngLat] | null)[]) => {
+          const bounds = boundsOf(all.flatMap((one) => one ?? []))
+          if (bounds) goTo(bounds, 16)
+        }
+        if (layers.length) void Promise.all(layers.map((layer) => layerBounds(layer, layer.id === selected[0] ? shapes : []))).then((found) => go([drawn, ...found]))
+        else go([drawn])
         break
       }
+      case 'picture': void takePicture(map).then(command.give, () => command.give(null)); break
       case 'goTo': goTo(command.bounds ?? [command.at, command.at], command.bounds ? 18 : command.zoom ?? 14)
     }
   })

@@ -3,7 +3,7 @@ import type { Map as LibreMap } from 'maplibre-gl'
 import type * as Session from '../../src/session.ts'
 import type { Feature, LngLat, Project } from '../../src/project/types.ts'
 import { sampleProject } from '../fixtures/sample.ts'
-import { checkAccess, expect, openApp, stub, test, useTheme } from './helpers.ts'
+import { checkAccess, expect, openApp, plainLines, stub, test, useTheme } from './helpers.ts'
 
 declare global {
   interface Window { session: typeof Session; map: LibreMap }
@@ -22,8 +22,9 @@ const routing = (page: Page) =>
   })
 
 const drawn = (page: Page) => page.waitForFunction(() => window.map?.getLayer('handle') && window.map.loaded() && !window.map.isMoving())
-const openSample = async (page: Page, center: LngLat | null = C) => {
+const openSample = async (page: Page, center: LngLat | null = C, plain = true) => {
   await routing(page)
+  if (plain) await plainLines(page)
   await openApp(page)
   await page.evaluate((project) => window.session.openNew(project), sampleProject())
   await expect(page.getByRole('treeitem', { name: '15 Colfax' })).toBeVisible()
@@ -79,6 +80,8 @@ const point = (id: string, name: string, place: LngLat): Feature => ({ type: 'po
 
 const tool = (page: Page, name: string) => page.getByRole('toolbar', { name: 'Tools' }).getByRole('button', { name, exact: true })
 const bar = (page: Page) => page.getByRole('group', { name: 'Drawing' })
+const follow = (page: Page) => bar(page).getByRole('switch', { name: 'Follow streets' })
+const finish = (page: Page) => bar(page).getByRole('button', { name: 'Finish' })
 const details = (page: Page) => page.getByRole('complementary', { name: 'Details' })
 const item = (page: Page, name: string) => page.getByRole('treeitem', { name, exact: true })
 const menuItem = (page: Page, name: string) => page.getByRole('menuitem', { name })
@@ -147,21 +150,21 @@ test('a line finishes by double-click, Enter or button, and can be cancelled', a
 
   await page.keyboard.press('l')
   await click(page, p(-8, -1))
-  await expect(bar(page).getByRole('button', { name: 'Finish' })).toBeDisabled()
+  await expect(finish(page)).toBeDisabled()
   await clicks(page, p(-5, -1), p(-3, -1))
   await page.keyboard.press('Backspace')
   await clicks(page, p(-2, -2))
   await undo(page)
   await bar(page).getByRole('button', { name: 'Undo point' }).click()
   await clicks(page, p(-2, -3))
-  await bar(page).getByRole('button', { name: 'Finish' }).click()
+  await finish(page).click()
   // Three points, less one by Backspace, plus one, less one by Ctrl+Z and one by the button, plus one.
   await expect.poll(async () => lengthOf((await made(page))[2])).toBe(2)
 
   await page.keyboard.press('l')
   await clicks(page, p(-8, -4), p(-5, -4))
   await page.keyboard.press('Escape')
-  await expect(bar(page)).toHaveCount(0)
+  await expect(finish(page)).toHaveCount(0)
   await expect(tool(page, 'Line')).toHaveAttribute('aria-pressed', 'true')
   expect(await count(page)).toBe(3)
   // Choosing another tool keeps what was drawn.
@@ -187,7 +190,7 @@ test('a polygon closes on its first point, and measuring saves nothing', async (
   await page.keyboard.press('m')
   await clicks(page, p(-8, -3), p(-3, -3))
   await expect(bar(page)).toContainText('mi')
-  await expect(bar(page).getByRole('button', { name: 'Finish' })).toHaveCount(0)
+  await expect(finish(page)).toHaveCount(0)
   await page.keyboard.press('Enter')
   await expect(bar(page)).toBeVisible()
   await bar(page).getByRole('button', { name: 'Close measure' }).click()
@@ -210,20 +213,108 @@ test('new points snap to a stop, but not with Alt', async ({ page }) => {
   expect((await made(page))[1]).not.toMatchObject({ at: york })
 })
 
-test('a route follows streets, and a failed answer can be retried', async ({ page }) => {
+test('what comes next is chosen before drawing, stays in place and is remembered', async ({ page }) => {
+  await openSample(page, C, false)
+  await page.keyboard.press('l')
+  const transit = bar(page).getByRole('switch', { name: 'Transit route' })
+  for (const one of [follow(page), transit]) await expect(one).toBeChecked()
+  await expect(finish(page)).toHaveCount(0)
+  const places = async () => Promise.all([tool(page, 'Line'), follow(page), transit].map(async (one) => (await one.boundingBox())!.x))
+  const before = await places()
+  await clicks(page, p(-8, 3), p(-5, 3))
+  await expect(finish(page)).toBeEnabled()
+  expect(await places()).toEqual(before)
+  await transit.click()
+  await page.keyboard.press('Escape')
+
+  // R is for the Line tool alone.
+  await page.keyboard.press('s')
+  const kind = (name: string) => bar(page).getByRole('radio', { name })
+  await expect(kind('Point')).toBeChecked()
+  await page.keyboard.press('r')
+  await kind('Site').click()
+  await page.reload()
+  await drawn(page)
+  await page.keyboard.press('s')
+  await expect(kind('Site')).toBeChecked()
+  await page.keyboard.press('l')
+  await expect(follow(page)).toBeChecked()
+  await expect(transit).not.toBeChecked()
+  await page.keyboard.press('r')
+  await expect(follow(page)).not.toBeChecked()
+})
+
+test('a line follows streets, goes straight, and closes on its first point', async ({ page }) => {
   await openSample(page)
+  await page.keyboard.press('l')
   await page.keyboard.press('r')
   await clicks(page, p(-8, 3), p(-4, 1))
-  const follow = bar(page).getByRole('switch', { name: 'Follow streets' })
-  await expect(follow).toBeChecked()
-  await follow.click()
+  await page.keyboard.press('r')
   await click(page, p(-2, -1))
-  await bar(page).getByRole('button', { name: 'Finish' }).click()
-  await expect.poll(async () => (await made(page))[0]).toMatchObject({ type: 'route', waypoints: [0, 2, 3], straight: [1] })
+  await follow(page).click()
+  await click(page, p(-6, -3))
+  await finish(page).click()
+  await expect.poll(async () => (await made(page))[0]).toMatchObject({ type: 'route', name: 'Line 1', waypoints: [0, 2, 3, 5], straight: [1] })
+  await undo(page)
+  await expect.poll(() => count(page)).toBe(0)
+
+  await page.keyboard.press('l')
+  await clicks(page, p(-8, 3), p(-4, 3), p(-4, 0))
+  // With Alt, a point there is one more point.
+  await click(page, p(-8, 3), { modifier: 'Alt' })
+  await expect(finish(page)).toBeEnabled()
+  await page.keyboard.press('Backspace')
+  await click(page, p(-8, 3))
+  await expect(tool(page, 'Select')).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(async () => ((await made(page))[0] as { pending?: number[] }).pending).toBeUndefined()
+  const loop = (await made(page))[0] as { path: LngLat[]; waypoints: number[] }
+  expect(loop.waypoints).toHaveLength(4)
+  expect(loop.path.at(-1)).toEqual(loop.path[0])
+  // Its first point is its last point too.
+  await drag(page, p(-8, 3), p(-9, 4))
+  await expect.poll(async () => ((await made(page))[0] as { path: LngLat[] }).path[0]![1]).toBeCloseTo(p(0, 4)[1], 3)
+  const { path } = (await made(page))[0] as { path: LngLat[] }
+  expect(path.at(-1)).toEqual(path[0])
+})
+
+test('a stretch of a finished line follows streets, and goes straight again', async ({ page }) => {
+  await openSample(page)
+  await add(page, line('a', 'Trail', p(-8, 2), p(-5, 2), p(-2, 0)))
+  const trail = async () => (await project(page)).features.a
+  const stretch = async (place: LngLat, isFollowing: boolean) => {
+    // Two clicks close together would be a double-click.
+    await page.waitForTimeout(400)
+    await click(page, place, { button: 'right' })
+    const choice = page.getByRole('menuitemcheckbox', { name: 'Follow streets' })
+    await expect(choice).toBeChecked({ checked: isFollowing })
+    await choice.click()
+  }
+  await stretch(p(-3.5, 1), false)
+  await expect.poll(trail).toMatchObject({ type: 'route', name: 'Trail', waypoints: [0, 1, 3], straight: [0] })
+  await undo(page)
+  await expect.poll(trail).toMatchObject({ type: 'line' })
+  await page.keyboard.press('Control+y')
+  // Now by way of the corner.
+  await stretch(p(-5, 1), true)
+  await expect.poll(trail).toMatchObject({ type: 'line', path: [p(-8, 2), p(-5, 2), p(-2, 0)] })
+  // Not at a point, where two stretches meet.
+  await page.waitForTimeout(400)
+  await click(page, p(-5, 2), { button: 'right' })
+  await expect(menuItem(page, 'Delete point')).toBeVisible()
+  await expect(page.getByRole('menuitemcheckbox')).toHaveCount(0)
+})
+
+test('streets that did not answer can be asked again', async ({ page }) => {
+  await openSample(page)
+  await page.keyboard.press('l')
+  await page.keyboard.press('r')
+  await clicks(page, p(-8, 3), p(-4, 1))
+  await finish(page).click()
+  await expect.poll(async () => lengthOf((await made(page))[0])).toBe(3)
 
   await stub(page, 'router.project-osrm.org', { body: 'no' })
   await stub(page, 'routing.openstreetmap.de', { body: 'no' })
-  await page.keyboard.press('r')
+  await page.keyboard.press('l')
   await clicks(page, p(-8, -2), p(-4, -4))
   await expect(page.getByRole('alert')).toContainText('Street routing failed')
   await page.keyboard.press('Enter')
@@ -240,11 +331,11 @@ test('a route follows streets, and a failed answer can be retried', async ({ pag
 
   await stub(page, 'router.project-osrm.org', { body: 'no' })
   await stub(page, 'routing.openstreetmap.de', { body: 'no' })
-  await page.keyboard.press('r')
+  await page.keyboard.press('l')
   await clicks(page, p(-7, -3), p(-3, -5))
   await page.getByRole('alert').getByRole('button', { name: 'Dismiss' }).click()
   await expect(page.getByRole('alert')).toHaveCount(0)
-  // Retry works before the route is finished too.
+  // Retry works before the line is finished too.
   await clicks(page, p(-1, -3))
   await expect(page.getByRole('alert')).toBeVisible()
   await routing(page)
@@ -430,7 +521,7 @@ test('the toolbar, bar and notice stay clear of the panels at three widths', asy
     }).toBeLessThanOrEqual(0)
     await drawn(page)
     await page.evaluate((center) => window.map.jumpTo({ center, zoom: 14 }), C)
-    await page.keyboard.press('r')
+    await page.keyboard.press('l')
     await clicks(page, p(-3, 1), p(-1, -1))
     await expect(page.getByRole('alert')).toBeVisible()
     const stack = [await box('.toolbar'), await box('.drawing-bar'), await box('.streets-failed')]
@@ -453,12 +544,17 @@ for (const theme of ['light', 'dark'] as const) {
     }
     await add(page, line('a', 'Trail', p(-8, 3), p(-5, 4), p(-2, 3)), point('b', 'One', p(-7, -3)), point('c', 'Two', p(-5, -3)))
     await shot('1-toolbar')
+    await page.keyboard.press('s')
+    await checkAccess(page)
+    await shot('1-point')
+    await page.keyboard.press('l')
     await page.keyboard.press('r')
+    await shot('1-line')
     await clicks(page, p(-8, 1), p(-4, -1))
     const next = await at(page, p(-2, -2))
     await page.mouse.move(next.x, next.y)
     await checkAccess(page)
-    await shot('2-route')
+    await shot('2-streets')
     await page.keyboard.press('Escape')
     await page.keyboard.press('Escape')
 
@@ -488,7 +584,7 @@ for (const theme of ['light', 'dark'] as const) {
 
     await stub(page, 'router.project-osrm.org', { body: 'no' })
     await stub(page, 'routing.openstreetmap.de', { body: 'no' })
-    await page.keyboard.press('r')
+    await page.keyboard.press('l')
     await clicks(page, p(-8, -1), p(-4, -4))
     await expect(page.getByRole('alert')).toBeVisible()
     await checkAccess(page)

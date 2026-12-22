@@ -11,9 +11,12 @@
 .stage{flex:1;min-width:0;position:relative;--details:0px}
 .stage[data-details]{--details:var(--right)}
 .map{position:absolute;inset:0;background:var(--panel)}
-.list-handle{position:absolute;z-index:3;left:-8px;top:50%;translate:0 -50%;display:flex;align-items:center;justify-content:center;width:15px;height:40px;padding:0;border:1px solid var(--rule);border-radius:var(--r-control);background:var(--surface);color:var(--ink-2);cursor:pointer}
-.side[hidden]+.stage .list-handle{left:0;border-left:0;border-radius:0 var(--r-control) var(--r-control) 0}
-.list-handle:hover{background:var(--soft)}
+/* Wide enough to hit, though only the part with the arrow shows. */
+.list-handle{position:absolute;z-index:3;left:-8px;top:50%;translate:0 -50%;display:flex;width:24px;height:40px;padding:0;border:0;background:none;color:var(--ink-2);cursor:pointer}
+.list-handle svg{box-sizing:border-box;width:15px;height:40px;border:1px solid var(--rule);border-radius:var(--r-control);background:var(--surface)}
+.side[hidden]+.stage .list-handle{left:0}
+.side[hidden]+.stage .list-handle svg{border-left:0;border-radius:0 var(--r-control) var(--r-control) 0}
+.list-handle:hover svg{background:var(--soft)}
 
 .details{position:absolute;z-index:2;top:0;bottom:0;right:0;width:var(--right);max-width:100%;display:flex;flex-direction:column;border-left:1px solid var(--rule);background:var(--surface)}
 .details-head{flex:none;display:flex;align-items:center;gap:var(--sp-4);min-height:var(--header);padding:var(--sp-8) var(--sp-8) var(--sp-8) var(--sp-16);border-bottom:1px solid var(--rule)}
@@ -26,8 +29,13 @@
 .details-body>.c-section+.c-section,.details-body>.c-section+.notes>.c-section,.details-body>.c-section+div{border-top:1px solid var(--rule)}
 .details .c-row .c-segmented{justify-self:start}
 .details .row{margin-inline:calc(-1 * var(--sp-8));width:calc(100% + 2 * var(--sp-8))}
-.project{display:flex;align-items:center;gap:var(--sp-4)}
-.project .row{flex:1;min-width:0}
+.near-rule{display:grid;grid-template-columns:60px minmax(0,1fr);gap:var(--sp-8)}
+.near-rule .c-field{margin:0}
+.project,.with-action{display:flex;align-items:center;gap:var(--sp-4)}
+.project .row,.with-action .row{flex:1;min-width:0}
+.with-action:hover{background:var(--panel)}
+.add-actions{display:flex;justify-content:flex-end;gap:var(--sp-8);margin-top:var(--sp-16)}
+.drop-area{position:fixed;z-index:10;inset:0;border:3px solid var(--navy);background:color-mix(in srgb,var(--navy) 10%,transparent);pointer-events:none}
 .project-note{margin-left:auto;color:var(--warn);font-size:var(--fs-12)}
 
 .search{flex:none;position:relative;padding:var(--sp-8) var(--sp-12)}
@@ -70,13 +78,19 @@ button.row{cursor:pointer}
 .float .c-icon-button:focus-visible{outline-offset:-3px}
 .map-zoom .c-icon-button+.c-icon-button{border-top-color:var(--rule)}
 .map-controls{position:absolute;z-index:1;right:calc(var(--details) + var(--sp-12));bottom:calc(var(--table-height) + var(--sp-24));display:flex;flex-direction:column;gap:var(--sp-8)}
-.toolbars{position:absolute;z-index:3;top:var(--sp-12);left:calc((100% - var(--details)) / 2);translate:-50% 0;width:max-content;max-width:calc(100% - var(--details) - var(--sp-24));display:flex;flex-direction:column;align-items:center;gap:var(--sp-8);pointer-events:none}
+/* The toolbar in the middle, whatever is under it. That starts at its left edge and may be wider. */
+.toolbars{position:absolute;z-index:3;top:var(--sp-12);left:var(--sp-12);right:calc(var(--details) + var(--sp-12));display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);justify-items:start;gap:var(--sp-8) 0;pointer-events:none}
+.toolbars>*{grid-column:2/-1}
 .toolbar,.drawing-bar,.streets-failed{pointer-events:auto;max-width:100%;border:1px solid var(--rule);border-radius:var(--r-float);background:var(--surface);box-shadow:var(--shadow)}
+.toolbars>.toolbar{grid-column:2}
 .toolbar{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-4);padding:var(--sp-4)}
 .toolbar .c-tool-button{height:48px}
-.drawing-bar{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--sp-12);min-height:36px;padding:0 var(--sp-4) 0 var(--sp-12);white-space:nowrap}
-.drawing-bar .c-row{display:flex;min-height:0;margin:0}
-.drawing-bar .c-button{min-height:28px}
+.drawing-bar{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--sp-12);min-height:36px;padding:0 var(--sp-4) 0 var(--sp-12);white-space:nowrap}
+.drawing-bar:has(>.c-row:last-child){padding-right:var(--sp-12)}
+.drawing-bar:has(>.c-segmented){padding:var(--sp-4)}
+.drawing-bar .c-row+.num{padding-left:var(--sp-12);border-left:1px solid var(--rule)}
+.drawing-bar .c-row{display:flex;min-height:34px;margin:0}
+.drawing-bar .c-button{min-height:28px;margin-block:3px}
 .drawing-bar .c-progress{position:absolute;left:var(--r-float);right:var(--r-float);bottom:0}
 .drawing-bar .c-progress-track{height:2px}
 .streets-failed .c-notice{padding-right:var(--sp-4)}
@@ -102,6 +116,7 @@ button.row{cursor:pointer}
   .side{position:absolute;z-index:4;top:0;bottom:0;left:0;box-shadow:var(--shadow)}
   .side:not([hidden])+.stage .list-handle{left:calc(var(--left) - 8px);z-index:5}
   .details{box-shadow:var(--shadow)}
+  .drawing-bar .c-row+.num{padding-left:0;border-left:0}
   .toolbar .c-tool-button{width:40px}
   /* The word stays as the button's name. */
   .toolbar .c-tool-button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

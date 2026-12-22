@@ -43,7 +43,8 @@ export function onPress(map: LibreMap, take: (press: Press) => Drag | null): () 
     addEventListener('mouseup', () => finish('end'), listen)
     addEventListener('touchend', () => finish('end'), listen)
     addEventListener('touchcancel', () => finish('cancel'), listen)
-    addEventListener('blur', () => finish('cancel'), listen)
+    // The window's own. Pressing on the map also takes the focus from whatever had it, such as a row of the list.
+    addEventListener('blur', ({ target }) => { if (target === window) finish('cancel') }, listen)
     addEventListener('keydown', (key) => {
       if (key.key !== 'Escape' || !moving) return
       key.preventDefault()

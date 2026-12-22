@@ -7,12 +7,17 @@ const kindIs = (...kinds: string[]): ExpressionSpecification => ['in', get('kind
 const DASHES: ExpressionSpecification = ['match', get('dash'), 'dashed', ['literal', [2.5, 1.8]], 'dotted', ['literal', [0.1, 2.2]], ['literal', [1, 0]]]
 const GLOW = '#2f9bff'
 const DRAFT = '#1477d4'
+const CLOSED = '#c0392b'
 const glowOpacity: ExpressionSpecification = ['case', get('strong'), 0.5, 0.25]
 const lineShape = { 'line-cap': ['match', get('dash'), 'dashed', 'butt', 'round'] as ExpressionSpecification, 'line-join': 'round' as const }
 
 const from = (source: SourceName) => ({ source })
-export const SOURCES: readonly SourceName[] = ['polygons', 'lines', 'points', 'texts', 'glow', 'draft', 'handles']
+export const SOURCES: readonly SourceName[] = ['near', 'polygons', 'lines', 'points', 'texts', 'glow', 'preview', 'draft', 'handles']
 export const LAYERS: LayerSpecification[] = [
+  { id: 'near-area', type: 'fill', ...from('near'), filter: kindIs('area'), paint: { 'fill-color': get('color'), 'fill-opacity': 0.12 } },
+  { id: 'near-street', type: 'line', ...from('near'), filter: kindIs('street'), minzoom: 12, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': get('color'), 'line-width': 1.5, 'line-opacity': 0.35 } },
+  { id: 'near-edge', type: 'line', ...from('near'), filter: kindIs('area'), layout: { 'line-join': 'round' }, paint: { 'line-color': get('color'), 'line-width': 1.5, 'line-opacity': 0.8 } },
+  { id: 'near-closed', type: 'line', ...from('near'), filter: kindIs('closed'), minzoom: 12, paint: { 'line-color': CLOSED, 'line-width': 3, 'line-dasharray': [1.5, 1] } },
   { id: 'polygon-fill', type: 'fill', ...from('polygons'), layout: { 'fill-sort-key': get('sort') }, paint: { 'fill-color': get('color'), 'fill-opacity': get('fill') } },
   { id: 'polygon-edge', type: 'line', ...from('polygons'), layout: { 'line-sort-key': get('sort'), ...lineShape }, paint: { 'line-color': get('color'), 'line-width': get('width'), 'line-opacity': get('opacity'), 'line-dasharray': DASHES } },
   { id: 'glow-line', type: 'line', ...from('glow'), filter: ['!=', ['geometry-type'], 'Point'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': GLOW, 'line-width': ['+', get('width'), 9], 'line-opacity': glowOpacity } },
@@ -24,6 +29,9 @@ export const LAYERS: LayerSpecification[] = [
   { id: 'site-ring', type: 'circle', ...from('points'), filter: kindIs('site'), layout: { 'circle-sort-key': get('sort') }, paint: { 'circle-radius': ['+', ['/', get('size'), 2], 3], 'circle-color': 'transparent', 'circle-stroke-color': get('color'), 'circle-stroke-width': 1.5, 'circle-stroke-opacity': get('opacity') } },
   { id: 'icon', type: 'symbol', ...from('points'), filter: kindIs('icon'), layout: { 'symbol-sort-key': get('sort'), 'icon-image': get('icon'), 'icon-size': ['/', get('size'), 12], 'icon-anchor': get('anchor'), 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: { 'icon-opacity': get('opacity') } },
   { id: 'text', type: 'symbol', ...from('texts'), layout: { 'symbol-sort-key': get('sort'), 'text-field': get('text'), 'text-font': ['Inter'], 'text-size': get('size'), 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': get('color'), 'text-halo-color': '#ffffff', 'text-halo-width': 1.6, 'text-opacity': get('opacity') } },
+  { id: 'preview-area', type: 'fill', ...from('preview'), filter: kindIs('polygon'), paint: { 'fill-color': DRAFT, 'fill-opacity': 0.12 } },
+  { id: 'preview-line', type: 'line', ...from('preview'), filter: kindIs('polygon', 'line'), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': DRAFT, 'line-width': 2 } },
+  { id: 'preview-point', type: 'circle', ...from('preview'), filter: kindIs('point'), paint: { 'circle-radius': 4, 'circle-color': DRAFT, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5 } },
   { id: 'draft-area', type: 'fill', ...from('draft'), filter: kindIs('area'), paint: { 'fill-color': DRAFT, 'fill-opacity': 0.12 } },
   { id: 'draft-line', type: 'line', ...from('draft'), filter: kindIs('line'), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': DRAFT, 'line-width': 3 } },
   { id: 'draft-next', type: 'line', ...from('draft'), filter: kindIs('next'), paint: { 'line-color': DRAFT, 'line-width': 2, 'line-dasharray': [2, 2] } },
@@ -34,3 +42,5 @@ export const LAYERS: LayerSpecification[] = [
 ]
 /** What a click can land on, first choice first. */
 export const HIT_LAYERS: readonly string[] = ['icon', 'dot', 'site-ring', 'stop', 'text', 'line', 'polygon-edge', 'polygon-fill']
+/** Streets around the selected site, which only a right-click can land on. */
+export const STREET_LAYERS: readonly string[] = ['near-closed', 'near-street']

@@ -1,13 +1,15 @@
 // Turns the project into what the map draws. Pure: no map here. layers.ts says how each property is painted.
 import type { Feature as GeoFeature, Geometry } from 'geojson'
+import type { FileShape } from '../engines/files/shapes.ts'
 import { get, imageId, SHAPES } from '../engines/pointIcons.ts'
-import { membersOf, usedBy } from '../project/items.ts'
+import type { Walked } from '../engines/streets.ts'
+import { membersOf, usedBy, visibleIds } from '../project/items.ts'
 import { listedOrder } from '../project/list.ts'
 import { featureLook, routeLook, type FullLook } from '../project/looks.ts'
 import { drawingsOf, patternsIn, patternsOf, scopeIn, tripPath, WHOLE, type Scope } from '../project/transit.ts'
 import type { Feature, Id, LngLat, Project, TransitRoute } from '../project/types.ts'
 
-export type SourceName = 'polygons' | 'lines' | 'points' | 'texts' | 'glow' | 'draft' | 'handles'
+export type SourceName = 'polygons' | 'lines' | 'points' | 'texts' | 'near' | 'glow' | 'preview' | 'draft' | 'handles'
 export interface Drawn extends GeoFeature {
   properties: { key: string; owner: Id } & Record<string, unknown>
 }
@@ -54,15 +56,6 @@ const drawRoute = remember((route: TransitRoute, sort: number, ...paths: (Featur
 const pathsOf = (project: Project, route: TransitRoute): (Feature | undefined)[] =>
   drawingsOf(route).map((id) => project.features[id])
 
-/** Everything on the map except what is hidden, by itself, with its group, or with every transit route that uses it. */
-function visibleIds(project: Project): Set<Id> {
-  const hidden = new Set<Id>()
-  for (const [id, group] of Object.entries(project.groups)) if (group.hidden) for (const member of membersOf(project, id)) hidden.add(member)
-  for (const item of [...Object.values(project.features), ...Object.values(project.transitRoutes)]) if (item.hidden) hidden.add(item.id)
-  for (const [id, routes] of usedBy(project)) if (routes.every((route) => hidden.has(route))) hidden.add(id)
-  return new Set([...Object.keys(project.features), ...Object.keys(project.transitRoutes)].filter((id) => !hidden.has(id)))
-}
-
 export function buildScene(project: Project): Scene {
   const drawnBy = new Map<Id, Drawn[]>()
   const scene = { polygons: [] as Drawn[], lines: [] as Drawn[], points: [] as Drawn[], texts: [] as Drawn[], of: drawnBy }
@@ -104,3 +97,19 @@ const glowOf = remember((item: Drawn, strong: boolean): Drawn => {
   // An icon's size is that of the dot it replaces; the picture is about twice as wide.
   return draw(key, owner, item.geometry, { strong, width, size: kind === 'icon' ? Number(size) * 2.2 : size })
 })
+
+/** Shapes from a file that are not added yet. */
+export const buildPreview = (shapes: readonly FileShape[]): Drawn[] => shapes.map(({ geometry }, i) => {
+  const kind = geometry.type
+  return draw(String(i), '', kind === 'point' ? { type: 'Point', coordinates: geometry.at } : kind === 'line' ? lineOf(geometry.path) : { type: 'MultiPolygon', coordinates: geometry.parts }, { kind })
+})
+
+/** The area around the selected site and the streets walked to fill it. */
+export function buildNear({ parts, streets }: { parts: LngLat[][][] | null; streets: readonly Walked[] }, site: Feature): Drawn[] {
+  const { color } = featureLook(site)
+  const { id } = site
+  return [
+    ...(parts?.length ? [draw('area', id, { type: 'MultiPolygon', coordinates: parts }, { kind: 'area', color })] : []),
+    ...streets.map((street) => draw(`street:${street.id}`, id, { type: 'MultiLineString', coordinates: street.paths }, { kind: street.closed ? 'closed' : 'street', color, street: street.id, name: street.name ?? '' })),
+  ]
+}

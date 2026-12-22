@@ -1,5 +1,5 @@
 // What can be done to the selected things. The right-click menu, the ⋯ menu and the keyboard all come here.
-import { CircleMinus, Combine, Copy, Eye, EyeOff, Group, ListPlus, ListX, Maximize, Pencil, Scissors, Slash, Trash2, Ungroup } from 'lucide-react'
+import { Ban, CircleMinus, Combine, Copy, Eye, EyeOff, Group, ListPlus, ListX, Maximize, Pencil, RotateCcw, Scissors, Slash, Trash2, Ungroup, Waypoints } from 'lucide-react'
 import { streetsAlong } from '../data/crossStreets.ts'
 import { crossings, placeStops as stopsAlong } from '../engines/stopPlacing.ts'
 import { nextName } from '../project/add.ts'
@@ -7,11 +7,11 @@ import { groupItems, removeItems, setHidden, ungroup } from '../project/arrange.
 import { newId } from '../project/create.ts'
 import { duplicateItems } from '../project/duplicate.ts'
 import { usedBy } from '../project/items.ts'
-import { editable, handlesOf, isPath, mergePaths, mergePolygons, nearestOn, removeHandle, splitPath, type PathFeature } from '../project/shape.ts'
-import { addPath, addPattern, drawingsOf, makeTransitRoute, patternsIn, removePattern, scopeIn, setStops, unmakeTransitRoute, WHOLE, type Scope } from '../project/transit.ts'
+import { editable, handlesOf, isPath, legNear, mergePaths, mergePolygons, nearestOn, removeHandle, setFollows, splitPath, type PathFeature } from '../project/shape.ts'
+import { addPath, addPattern, drawingAt, drawingsOf, makeTransitRoute, patternsIn, removePattern, scopeIn, setStops, unmakeTransitRoute, WHOLE, type Scope } from '../project/transit.ts'
 import type { Id, LngLat, PolygonFeature, Project } from '../project/types.ts'
 import { store } from '../session.ts'
-import { mapCommands, select, view, type Tool } from '../view.ts'
+import { mapCommands, select, view, type Street, type Tool } from '../view.ts'
 import type { MenuItem } from './controls/Menu.tsx'
 import { groupOf, visibility } from './visibility.ts'
 
@@ -102,6 +102,19 @@ function splitting(project: Project, ids: readonly Id[], spot: LngLat): (() => v
   })
 }
 
+/** Sends the stretch of a line where the menu was opened along streets, or straight. A transit route has the lines it follows. */
+function following(project: Project, ids: readonly Id[], spot: LngLat): MenuItem | null {
+  const route = project.transitRoutes[ids[0]!]
+  const feature = project.features[route ? drawingAt(project, route, spot) : ids[0]!]
+  // At a point there is a stretch on either side.
+  if (ids.length !== 1 || !isPath(feature) || view.get().handle || ('walkLink' in feature && feature.walkLink)) return null
+  const { leg, follows } = legNear(feature, spot)
+  return {
+    label: 'Follow streets', icon: Waypoints, checked: follows,
+    onSelect: () => store.edit(follows ? 'Straighten' : 'Follow streets', (draft) => { draft.features[feature.id] = setFollows(feature, leg, !follows) }),
+  }
+}
+
 /** Joins several lines, or several polygons, into the first one selected. */
 function merging(project: Project, ids: readonly Id[]): (() => void) | null {
   const used = usedBy(project)
@@ -158,11 +171,11 @@ const transitMenu = (project: Project, ids: readonly Id[]): (MenuItem | false)[]
   return [
     { label: 'Add pattern', icon: ListPlus, onSelect: () => {
       let index = 0
-      store.edit('Add pattern', (draft) => { index = addPattern(draft, route.id) })
+      store.edit('Add pattern', (draft) => { index = addPattern(draft, route.id, direction) })
       setScope({ direction, pattern: index })
     } },
     pattern > 0 && { label: 'Delete pattern', icon: ListX, onSelect: () => {
-      store.edit('Delete pattern', (draft) => removePattern(draft, route.id, pattern))
+      store.edit('Delete pattern', (draft) => removePattern(draft, route.id, { direction, pattern }))
       setScope(WHOLE)
     } },
     { label: 'Change to drawing', icon: Slash, onSelect: () => {
@@ -183,19 +196,33 @@ export function itemMenu(ids: readonly Id[], spot: LngLat | null = null): MenuIt
   const merge = merging(project, ids)
   const split = spot && splitting(project, ids, spot)
   const removePoint = pointRemoval(project)
+  // With one of its shapes chosen, it has to be clear that these are about the layer.
+  const what = ids.length === 1 && project.layers[ids[0]!] && view.get().shapes.length ? ' layer' : ''
   const items: (MenuItem | false | null)[] = [
     { label: 'Zoom to', icon: Maximize, onSelect: () => mapCommands.send({ do: 'fit', ids }) },
-    !!named && { label: 'Rename', icon: Pencil, shortcut: 'F2', onSelect: () => startRename(named) },
+    !!named && { label: `Rename${what}`, icon: Pencil, shortcut: 'F2', onSelect: () => startRename(named) },
     copyable && { label: 'Duplicate', icon: Copy, shortcut: 'Ctrl+D', onSelect: () => duplicate(ids) },
     !!merge && { label: 'Merge', icon: Combine, onSelect: merge },
+    spot && following(project, ids, spot),
     !!split && { label: 'Split here', icon: Scissors, onSelect: split },
     !!removePoint && { label: 'Delete point', icon: CircleMinus, shortcut: 'Del', onSelect: removePoint },
     ...transitMenu(project, ids),
     !whole && groupable(project, ids) && { label: 'Group', icon: Group, onSelect: () => makeGroup(ids) },
     !!whole && { label: 'Ungroup', icon: Ungroup, onSelect: () => store.edit('Ungroup', (draft) => ungroup(draft, whole)) },
-    { label: hidden ? 'Show' : 'Hide', icon: hidden ? Eye : EyeOff, shortcut: 'H', onSelect: () => toggleHidden(ids) },
+    { label: `${hidden ? 'Show' : 'Hide'}${what}`, icon: hidden ? Eye : EyeOff, shortcut: 'H', onSelect: () => toggleHidden(ids) },
     'line',
-    { label: 'Delete', icon: Trash2, shortcut: removePoint ? undefined : 'Del', danger: true, onSelect: () => deleteItems(ids) },
+    { label: `Delete${what}`, icon: Trash2, shortcut: removePoint ? undefined : 'Del', danger: true, onSelect: () => deleteItems(ids) },
   ]
   return items.filter((item) => !!item)
+}
+
+/** For a stretch of street around a site: nobody can walk along a closed one. It can still be crossed. A street has many. */
+export function streetMenu({ id, name, closed }: Street): MenuItem[] {
+  const label = `${closed ? 'Open' : 'Close'} ${name ? `stretch of ${name}` : 'this stretch'}`
+  return [{
+    label, icon: closed ? RotateCcw : Ban,
+    onSelect: () => store.edit(closed ? 'Open street' : 'Close street', ({ study: { walking } }) => {
+      walking.closedStreets = closed ? walking.closedStreets.filter((one) => one !== id) : [...walking.closedStreets, id]
+    }),
+  }]
 }

@@ -1,6 +1,6 @@
 # Transit Analysis Tool 3.0: implementation plan
 
-**Status:** phases 0 to 3 built. Gates G2 and G3 are answered. Next: release `alpha.1`, then phase 4.
+**Status:** phases 0 to 5 are built, with the Line and Point tools of L15 and L16. Phases 0 to 3 are on the preview; phases 4 and 5 are on the branch `claude/vigilant-albattani-h9cu63` until it is merged. Next is phase 6. Gates G2 and G3 are answered. The pre-release `v3.0.0-alpha.1` has not been made on GitHub yet.
 **Sources:** [audit.md](audit.md), the nine-screen prototype set ([private link](https://claude.ai/artifact/9EGhGyN8qbBES9BsUw22js)), and the project lead's notes and answers of 2026-12-22.
 **Order of authority:** section 1 of this plan, then the rest of this plan, then the audit, then the prototypes. The prototypes predate several decisions; section 6 lists what changed.
 
@@ -51,6 +51,8 @@ Settled by the project lead. Do not reopen them in a sub-plan. If one turns out 
 | L12 | Near a stop | Straight line by default; along streets is a switch | Section 7.1 |
 | L13 | 2.x | Left alone while 3.0 is built. No fixes, no features | Do not edit anything outside `v3/`, except shared workflow files a task names |
 | L14 | Sharing | Project file, map image and PDF. No share link | Section 6.7 |
+| L15 | Drawing lines | One Line tool instead of Line and Route, with **Follow streets** and **Transit route** switches that show before drawing. Follow streets can change partway through a line | [Sub-plan](plans/4a-drawing-tools.md). Refines L1: "route" is no longer a kind of drawing |
+| L16 | Placing points | The Point tool offers **Point, Stop, Site** before placing. What is chosen is what is placed: only a stop joins a transit route | [Sub-plan](plans/4a-drawing-tools.md) |
 
 Two facts behind L6 and L8, checked on 2026-12-22:
 
@@ -111,7 +113,8 @@ A test enforces the mechanical part (`test/copy.test.ts`, phase 0): text in `src
 
 | Term | Means |
 |---|---|
-| **Point, Line, Route, Polygon, Text** | The drawing tools and what they make |
+| **Point, Line, Polygon, Text** | The drawing tools and what they make |
+| **Follow streets** | Whether a stretch of a line runs along streets or straight |
 | **Transit route** | The thing riders use: number, name, mode, schedule, cost. Same word for bus and rail, as in GTFS |
 | **Direction** | Eastbound, Inbound and so on, within a transit route |
 | **Pattern** | One path that trips follow. Shown only when a direction has more than one |
@@ -124,11 +127,11 @@ A test enforces the mechanical part (`test/copy.test.ts`, phase 0): text in `src
 
 Banned in the interface: "Service" or "Services" for a thing that can be created, chosen or listed; "service area" for the area around a stop; "CDI", "TPI", "MSC", "LODES", "ACS", "GEOID" outside Method and exports; "isochrone", "travelshed", "walkshed" (use **Reach**).
 
-"Route" alone is fine on the drawing tool and where only one meaning is possible. Otherwise write "transit route". The prototypes' "Area" tool goes back to **Polygon**.
+A drawing is never called a route (L15). "Route" alone is fine where it can only mean a transit route, as in "Route 1". Otherwise write "transit route". The prototypes' "Area" tool goes back to **Polygon**.
 
 ### Between people and agents
 
-"Line feature", "route feature", "polygon feature" and "point feature" for drawings. "Transit route" for transit. Never "route" alone in a task card. In code: `LineFeature`, `RouteFeature`, `TransitRoute`, `Direction`, `Pattern`.
+"Line feature", "polygon feature" and "point feature" for drawings. "Transit route" for transit. Never "route" alone in a task card. In code a line feature is a `LineFeature`, or a `RouteFeature` when some of it follows streets ("route feature" in older notes). Also: `TransitRoute`, `Direction`, `Pattern`.
 
 ---
 
@@ -293,8 +296,8 @@ Every source goes through `src/data/`, with a cache, a timeout, one retry, cance
 |---|---|---|
 | Census boundaries, block populations | TIGERweb | Works from the browser |
 | Census figures | Census API | Same public key as 2.x, in `src/config.ts` |
-| Jobs | Our own site | The Census jobs server does not allow browser downloads (checked 2026-12-22), which is why 2.x needs a download and re-upload. A manually run workflow fetches each state's file, keeps the block code, total jobs and earnings columns, and saves them to a `data` branch. `pages.yml` copies that branch to `/v3/data/`. Colorado shrinks from 1.2 MB to 0.3 MB; all states are about 56 MB before trimming. The newest year differs by state: 2023 for most, 2021 for Michigan, 2016 for Alaska, none for Puerto Rico. The workflow takes each state's newest year and records it; a study crossing states with different years gets a warning |
-| Streets | Overpass (OpenStreetMap) | Fetched in fixed map squares around what is needed and cached, reusing `js/core/prefetch-grid.js`. 2.x has one server and fails when it is busy; add a fallback server, chosen and tested in phase 5. One request at a time |
+| Jobs | Our own site | The Census jobs server does not allow browser downloads (checked 2026-12-22), which is why 2.x needs a download and re-upload. A workflow fetches each state's file, keeps the block code, total jobs and earnings columns, and saves them to a `data` branch. `pages.yml` copies that branch to `/v3/data/`. All states are 14 MB, 0.3 MB for Colorado. The newest year differs by state: 2024 for most, 2021 for Michigan, 2016 for Alaska, none for Puerto Rico. The workflow takes each state's newest year and records it; a study crossing states with different years gets a warning |
+| Streets | Overpass (OpenStreetMap) | Fetched in fixed map squares around what is needed and cached, reusing `js/core/prefetch-grid.js`. 2.x has one server and fails when it is busy; here a second one is asked. One request at a time |
 | Snapping a route feature to streets | Cached streets where present, otherwise OSRM | As in 2.x |
 | Places, transit stops, city boundaries | Overpass, TIGERweb | Added as a layer that stays put. **Refresh** in its ⋯ menu |
 | Location search | Nominatim | On Enter only, never as you type |
@@ -311,8 +314,8 @@ Prototype names in parentheses. "Changed" lists what the build must do different
 ```
 [mark] Project name   undo redo            Add   Analyze   Export   Present
 +--------------+-------------------------------------+------------------+
-| Search       |  Select Point Line Route Polygon    |  Details         |
-| Results      |         Text Measure                |  (only when      |
+| Search       |  Select Point Line Polygon Text     |  Details         |
+| Results      |             Measure                 |  (only when      |
 | Transit      |                                     |   something is   |
 |  routes      |              Map                    |   selected)      |
 | Features     |                                     |                  |
@@ -343,7 +346,7 @@ Selecting several things shows the fields they share, with "Mixed" where they di
 | **Transit route** | Number, name, color, mode. Schedule. Directions (patterns only if more than one). Length, vehicles, cost per year. Look |
 | **Stop** | Name, stop code, transit routes serving it. Near distance if changed |
 | **Site** | Name. Residents, jobs. Near distance |
-| **Line or route feature** | Name, length, **Transit route** (None, New, or an existing one). Look |
+| **Line** | Name, length, **Transit route** (None, New, or an existing one). Look |
 | **Polygon** | Name, area. **Study area** switch. Look |
 | **Layer** | Color by, filter, look |
 | **Result** | Section 8 |
@@ -354,11 +357,11 @@ Notes sit behind ⋯ until there is one. Merge, split and duplicate are in ⋯ a
 
 ### 6.4 Drawing (DrawRoute)
 
-- One bar above the map while drawing: length, Undo point, Follow streets (route feature), Finish. Esc cancels; Enter or double-click finishes.
+- One bar under the toolbar. For Line it opens with the tool and starts with two switches, **Follow streets** and **Transit route**, both remembered (L15). For Point it opens with the tool and has only **Point, Stop, Site**, remembered (L16). While drawing, any tool's bar has length, Undo point and Finish. Esc cancels; Enter or double-click finishes.
 - New points snap to existing features, transit routes and stops.
 - **Stops along a transit route:** Cross streets, a spacing, or None, in its details. Stops are named by cross street.
 - **Changed:** no stop list in the panel (the map and table show it) and no "Click to add…" text.
-- **Transit route** switch on the same bar: on for the Route tool, off for Line, remembered.
+- Right-click a stretch of a line to switch **Follow streets** for that stretch.
 
 ### 6.5 Add (AddData)
 
@@ -492,7 +495,7 @@ Each needs a test that would fail with the 2.x behavior.
 
 ### 8.5 Corridor scores
 - **Answers:** which corridor is strongest?
-- **Inputs:** transit routes, line or route features, or a group; distance. Weights are shared with the demand map.
+- **Inputs:** transit routes, lines, or a group; distance. Weights are shared with the demand map.
 - **Shows:** corridors ranked with their score. **Table:** all factors side by side, shaded.
 - **Decide:** what the average is weighted by ◆ G5. 2.x weights by residents, so a downtown with few residents and many jobs barely counts. Residents plus jobs is recommended.
 
@@ -579,7 +582,7 @@ Map layer order, selection and hit testing are P. Everything else is I.
 ### 9.2 Drawing
 Sub-plan: yes. It must cover hit testing, snapping, editing and what each gesture commits.
 
-Point, Line, Route, Polygon, Text and Measure; vertex editing, drag, midpoint insert, delete; box select within Select; duplicate, merge, split; groups; Look section with color, icon, line style, size and opacity; right-click menu; multi-select editing.
+Point, Line, Polygon, Text and Measure (Line and Route were two tools until L15); vertex editing, drag, midpoint insert, delete; box select within Select; duplicate, merge, split; groups; Look section with color, icon, line style, size and opacity; right-click menu; multi-select editing.
 
 Ports: point icons, layer palettes, merge, split, box select, bulk-edit rules, coordinate reading.
 
@@ -597,7 +600,7 @@ Gate G2 at the start, G3 at the end. Release `alpha.1`.
 ### 9.4 In and out
 Sub-plan: yes, for the 2.x import.
 
-- **2.x sessions** (saved files, format version 4). Older versions show "Open in 2.x and save again".
+- **2.x sessions** (saved files of every format version, 1 to 4).
 
 | 2.x | 3.0 |
 |---|---|
@@ -737,7 +740,7 @@ Raised at the time shown, as a live preview or a short method note, one at a tim
 | Gate | Phase | Question | Recommendation going in |
 |---|---|---|---|
 | G1 | 0 | Does the navy look right, light and dark? | Section 4 |
-| G2 | 3, start | How does a drawing become a transit route? | **Decided 2026-12-22:** a **Transit route** switch on the drawing bar: on for the Route tool, off for Line, remembered. Any drawing can be changed later in its details |
+| G2 | 3, start | How does a drawing become a transit route? | **Decided 2026-12-22:** a **Transit route** switch on the drawing bar: on for the Route tool, off for Line, remembered. Any drawing can be changed later in its details. **Changed the same day by L15:** one Line tool, with the switch showing before drawing |
 | G3 | 3, end | Cost defaults: hourly rate, layover, spare vehicles, days per year | **Decided 2026-12-22:** $200 per revenue hour; layover a share of the round trip, 15%, adjustable; 255 weekdays, 52 Saturdays, 58 Sundays; deadhead 15% when the rate covers platform hours |
 | G4 | 6 | Are Area profile, Coverage and Reach ready for real work? What is missing? | |
 | G5 | 8 | Demand presets, and whether corridor averages count jobs as well as residents | Residents plus jobs |
@@ -834,6 +837,24 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-22, phase 5** Built all of 9.5. Choices are in the [sub-plan](plans/5-people-jobs-streets.md).
+  - *Who:* P.
+  - *Different from this plan:* distances for bus and rail stops are saved but have no rows until Coverage uses them. The study setup sits in the project panel and shows only what changes something. Where a line follows streets it still asks OSRM.
+  - *Fixed after review:* a failed street download could be reported as a failed count; a survey with no figures for a place counted as nobody living there; closing "a street" closed only one stretch of it, and now says so. Found by GitHub's faster machine after the first push: an area that came quickly was cleared as if it were old when its figures took longer. Older than this phase: a thing chosen in the list could not be dragged on the first try, and the page loaded 140 KB of file-reading code meant for the worker, which the import check missed.
+  - *Not verified:* downloading streets. The building environment cannot reach OpenStreetMap's query servers, so check a site with "min walking" on the published preview. The jobs workflow runs only once merged; its script was run by hand for every state.
+  - *Words removed under 2.5:* none.
+  - *For the next phase:* `run('findWalkArea', …)` and `run('countIn', …)` take any number of places, `walkArea` in `src/engines/near.ts` names the places no street reaches (`missed`), `sharesInside` in `src/engines/people.ts` gives each census area's share for other figures, `nearProblems` in `src/ui/warnings.ts` words the warnings, and `openApp` in the browser tests answers for a mile of central Denver.
+- **2026-12-22, phase 4** Finished 9.4. Choices are in the [sub-plan](plans/4-files.md).
+  - *Who:* reading and writing CSV, GeoJSON, KML and Shapefile: I, no send-backs. Everything else: P.
+  - *Different from this plan:* sessions of all four 2.x formats open, not only the last. No Add screen: the button opens the computer's file chooser. A project file whose layer file is missing still opens, and the layer says so.
+  - *Fixed after review:* one bad point made a whole map file "in another projection"; two files of the same name shared their settings; a project file the browser had no room for did nothing; exporting the table of a layer without its file gave the table before it.
+  - *Not verified:* real 2.x sessions from the lead's own work. The test sessions were made by driving 2.x.
+  - *Words removed under 2.5:* none.
+  - *For the next phase:* `openFiles` in `src/data/openFile.ts` recognizes files, `gather` in `src/engines/files/fields.ts` skips bad rows, `library.addFile` and `readFile` hold large files, `layerData` in `src/layerData.ts` shares a layer's shapes, and `Notice` with `warnings` says what is wrong. `test/fixtures/projects/version-1.transitproject` must open forever.
+- **2026-12-22, Line and Point tools** Built L15 and L16 as in the [sub-plan](plans/4a-drawing-tools.md), after a mock-up.
+  - *Who:* P.
+  - *Added while building:* a closed line along streets stays closed when its first point is moved or deleted, since closing one is now ordinary. Merging a plain line with one along streets keeps the streets, whichever was selected first.
+  - *For the next phase:* `src/drawSettings.ts` holds what the tools make next. `savedAs` in `src/project/shape.ts` is the only place that decides between `line` and `route`, and `typeOf` in `src/project/items.ts` the only one that names a drawing's kind.
 - **2026-12-22, phase 3** Built all of 9.3. Choices are in the [sub-plan](plans/3-transit-routes.md).
   - *Who:* rules, cost, stop placing, cross streets, panels, table columns: P. Schedule control: I. One send-back, to make several transit routes differ day by day.
   - *Different from this plan:* a transit route's direction names and its loop are worked out from its path instead of saved. A short turn runs between two stops of the same drawing. Stops are placed from the details, not from the drawing bar.

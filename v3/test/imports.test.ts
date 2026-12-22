@@ -15,7 +15,8 @@ interface Rule {
 }
 
 const RULES: Record<string, Rule> = {
-  engines: { allow: [], packages: ['@turf/'] },
+  // geojson is only types.
+  engines: { allow: [], packages: ['@turf/', 'geojson'] },
   project: { allow: ['engines/', 'storage.ts'], packages: ['immer', 'fflate'] },
   data: { allow: ['engines/', 'project/', 'storage.ts', 'config.ts'] },
   worker: { allow: ['engines/', 'project/', 'data/'] },
@@ -195,4 +196,20 @@ test('planted: a file that follows every rule passes', () => {
     'ui/App.tsx': "import 'react'\nimport './controls/controls.css'\nimport '../ui/warnings.ts'",
   }
   assert.deepEqual(describe(findImportProblems(good)), [])
+})
+
+test('packages for files and walking areas load with the worker, not with the page', () => {
+  const src = readSrc()
+  // Follows what is really loaded. Only `import type` is dropped from the bundle: with `import { type A }` the file still loads.
+  const reached = new Set<string>()
+  const visit = (file: string) => {
+    if (reached.has(file)) return
+    reached.add(file)
+    for (const [, spec] of (src[file] ?? '').matchAll(/^import\s+(?!type\b)(?:[^'"]*?\s+from\s+)?'([^']+)'/gm)) {
+      visit(spec!.startsWith('.') ? posix.normalize(posix.join(posix.dirname(file), spec!)) : spec!)
+    }
+  }
+  visit('main.tsx')
+  assert.ok(reached.has('ui/add/adding.ts'))
+  for (const name of ['fflate', 'proj4', '@turf/buffer', '@turf/intersect']) assert.ok(!reached.has(name), `${name} is reached from main.tsx`)
 })

@@ -9,7 +9,7 @@
 2. **Click adds a point. Double-click, Enter or Finish ends. Esc cancels.** Undo (Ctrl+Z) or Backspace takes back the last point. Clicking the first point closes a polygon or a loop.
 3. **Choosing another tool keeps the drawing** if it has enough points. Work is lost only on Esc.
 4. **Snapping:** to points, then line ends and corners, then along lines, within 10 pixels. Alt turns it off.
-5. **A route feature follows streets one leg at a time.** Moving a point asks only for the two legs beside it. The **Follow streets** switch applies to the legs drawn next, and each leg remembers it.
+5. **A route feature follows streets one leg at a time.** Moving a point asks only for the two legs beside it. The **Follow streets** switch applies to the legs drawn next, and each leg remembers it. (The Route tool becomes part of Line: [Line and Point tools](4a-drawing-tools.md).)
 6. **No street answer:** the leg is drawn straight and the bar shows "Street routing failed" with Retry.
 7. **Measure** draws like a line and is never saved. It shows length, and area once closed.
 

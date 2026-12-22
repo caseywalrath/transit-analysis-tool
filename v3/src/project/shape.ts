@@ -1,8 +1,9 @@
 // Reshaping one drawing: moving, adding and removing its points, joining and splitting. Each function returns a new
 // feature and leaves the old one alone.
 //
-// A route feature is made of legs between waypoints. Changing a waypoint leaves the legs beside it straight and pending,
-// which src/streets.ts notices.
+// A line is saved as a route feature when any of it follows streets, and as a line feature when none does. Nobody using the
+// app sees the difference. A route feature is made of legs between waypoints. Changing a waypoint leaves the legs beside it
+// straight and pending, which src/streets.ts notices.
 import { joinAreas } from '../engines/areas.ts'
 import { chainLines } from '../engines/joinLines.ts'
 import { distFt, nearestOnSegment, type Cut } from '../engines/paths.ts'
@@ -28,7 +29,7 @@ export function editable(project: Project, selected: readonly Id[], drawingId: I
   return isShape(feature) ? feature : null
 }
 
-// ---- Legs of a route feature ----
+// ---- Legs ----
 
 export type Legs = Pick<RouteFeature, 'path' | 'waypoints' | 'straight' | 'pending'>
 /** Along streets unless it says otherwise. */
@@ -52,6 +53,37 @@ function withLegs<T extends Legs>(feature: T, legs: Legs): T {
   const { straight: _, pending: __, ...plain } = feature
   return { ...plain, ...legs } as T
 }
+/** The last leg ends where the first one starts. */
+const isLoop = ({ path, waypoints }: Legs) => waypoints.length > 2 && isClosed(path)
+
+/** What a line made of these legs is saved as. */
+export function savedAs(legs: readonly Leg[]): Pick<LineFeature, 'type' | 'path'> | (Legs & Pick<RouteFeature, 'type'>) {
+  const joined = joinLegs(legs)
+  return legs.some(({ kind }) => kind !== 'straight') ? { type: 'route', ...joined } : { type: 'line', path: joined.path }
+}
+/** The same for a line there is, whose legs may now all be straight or no longer. */
+function redrawn(feature: PathFeature, legs: readonly Leg[]): PathFeature {
+  const { walkLink, waypoints: _, straight: __, pending: ___, ...plain } = feature as Omit<LineFeature, 'type'> & Omit<RouteFeature, 'type'>
+  const saved = savedAs(legs)
+  return { ...plain, ...(walkLink && saved.type === 'line' && { walkLink }), ...saved } as PathFeature
+}
+/** Every point of a line feature counts as clicked. */
+const anyLegsOf = (feature: PathFeature): Leg[] =>
+  feature.type === 'route' ? legsOf(feature) : feature.path.slice(1).map((end, i) => ({ path: [feature.path[i]!, end], kind: 'straight' }))
+
+/** The leg of a line that is nearest to a place, and whether it follows streets. */
+export function legNear(feature: PathFeature, place: LngLat): { leg: number; follows: boolean } {
+  const { segIndex } = nearestOn(feature.path, place)
+  if (feature.type === 'line') return { leg: segIndex, follows: false }
+  const leg = legAt(feature, segIndex)
+  return { leg, follows: !feature.straight?.includes(leg) }
+}
+/** Sends one leg along streets, or straight. */
+export function setFollows(feature: PathFeature, leg: number, follows: boolean): PathFeature {
+  const legs = anyLegsOf(feature)
+  const { path } = legs[leg]!
+  return redrawn(feature, legs.with(leg, { path: [path[0]!, path.at(-1)!], kind: follows ? 'pending' : 'straight' }))
+}
 
 /** The two ends of a leg, to ask for streets between them. */
 export const endsOf = (feature: Legs, leg: number): [LngLat, LngLat] => [feature.path[feature.waypoints[leg]!]!, feature.path[feature.waypoints[leg + 1]!]!]
@@ -74,7 +106,8 @@ export function fillLeg<T extends Legs>(feature: T, ends: [LngLat, LngLat], stre
     const end = distFt(last, streets.at(-1)!) < CLOSE_FT ? streets.at(-1)! : last
     target.path = [start, ...streets.filter((point, i) => !(i === 0 && same(point, start)) && !(i === streets.length - 1 && same(point, end))), end]
     // Neighbors end where this one starts.
-    const [before, after] = [legs[leg - 1], legs[leg + 1]]
+    const around = isLoop(feature)
+    const [before, after] = [legs[leg - 1] ?? (around && legs.at(-1)), legs[leg + 1] ?? (around && legs[0])]
     if (before) before.path = [...before.path.slice(0, -1), start]
     if (after) after.path = [end, ...after.path.slice(1)]
   }
@@ -86,7 +119,7 @@ export function fillLeg<T extends Legs>(feature: T, ends: [LngLat, LngLat], stre
 export function handlesOf(feature: Shape): { handle: Handle; at: LngLat }[] {
   switch (feature.type) {
     case 'line': return (isClosed(feature.path) ? feature.path.slice(0, -1) : feature.path).map((point, i) => ({ handle: at(i), at: point }))
-    case 'route': return feature.waypoints.map((position, i) => ({ handle: at(i), at: feature.path[position]! }))
+    case 'route': return (isLoop(feature) ? feature.waypoints.slice(0, -1) : feature.waypoints).map((position, i) => ({ handle: at(i), at: feature.path[position]! }))
     case 'polygon': return feature.parts.flatMap((rings, part) => rings.flatMap((ring, r) => ring.slice(0, -1).map((point, i) => ({ handle: at(i, part, r), at: point }))))
   }
 }
@@ -105,8 +138,8 @@ const changePath = (feature: LineFeature, change: (points: LngLat[]) => LngLat[]
   return { ...feature, path: [...open, open[0]!] }
 }
 /** Straightens legs so they join new ends. The ones that follow streets have to be asked for again. */
-function straighten(feature: RouteFeature, legs: Leg[], changed: readonly number[]): RouteFeature {
-  return withLegs(feature, joinLegs(legs.map((leg, i) => (changed.includes(i) ? { ...leg, kind: leg.kind ?? 'pending' } : leg))))
+function straighten(feature: RouteFeature, legs: Leg[], changed: readonly unknown[]): RouteFeature {
+  return withLegs(feature, joinLegs(legs.map((leg) => (changed.includes(leg) ? { ...leg, kind: leg.kind ?? 'pending' } : leg))))
 }
 
 export function moveHandle(feature: Shape, handle: Handle, to: LngLat): Shape {
@@ -114,10 +147,10 @@ export function moveHandle(feature: Shape, handle: Handle, to: LngLat): Shape {
   if (feature.type === 'line') return changePath(feature, put)
   if (feature.type === 'polygon') return mapRing(feature, handle, put)
   const legs = legsOf(feature)
-  const [before, after] = [legs[handle.index - 1], legs[handle.index]]
+  const [before, after] = [legs[handle.index - 1] ?? (isLoop(feature) && legs.at(-1)), legs[handle.index]]
   if (before) before.path = [before.path[0]!, to]
   if (after) after.path = [to, after.path.at(-1)!]
-  return straighten(feature, legs, [handle.index - 1, handle.index])
+  return straighten(feature, legs, [before, after])
 }
 
 /** Adds a point in the stretch between vertices `segIndex` and `segIndex + 1` and says which handle it became. */
@@ -129,8 +162,8 @@ export function insertHandle(feature: Shape, segment: Omit<Handle, 'index'> & { 
   const legs = legsOf(feature)
   const leg = legAt(feature, segIndex)
   const { path, kind } = legs[leg]!
-  legs.splice(leg, 1, { path: [path[0]!, point], kind }, { path: [point, path.at(-1)!], kind })
-  return { feature: straighten(feature, legs, [leg, leg + 1]), handle: at(leg + 1) }
+  const halves: Leg[] = [{ path: [path[0]!, point], kind }, { path: [point, path.at(-1)!], kind }]
+  return { feature: straighten(feature, legs.toSpliced(leg, 1, ...halves), halves), handle: at(leg + 1) }
 }
 const legAt = ({ waypoints }: RouteFeature, segIndex: number) => Math.max(0, waypoints.findLastIndex((position, i) => position <= segIndex && i < waypoints.length - 1))
 
@@ -154,13 +187,20 @@ export function removeHandle(feature: Shape, handle: Handle): Shape | null {
     return parts.length ? { ...feature, parts } : null
   }
   const legs = legsOf(feature)
-  if (legs.length < 2) return null
-  if (handle.index === 0) return withLegs(feature, joinLegs(legs.slice(1)))
-  if (handle.index === legs.length) return withLegs(feature, joinLegs(legs.slice(0, -1)))
-  const [before, after] = [legs[handle.index - 1]!, legs[handle.index]!]
-  legs.splice(handle.index - 1, 2, { path: [before.path[0]!, after.path.at(-1)!], kind: before.kind === 'straight' && after.kind === 'straight' ? 'straight' : 'pending' })
-  return withLegs(feature, joinLegs(legs))
+  const { index } = handle
+  const around = isLoop(feature)
+  if (legs.length < (around ? 3 : 2)) return null
+  // A loop of three points opens, as a closed line does.
+  if (around && legs.length === 3) return withLegs(feature, joinLegs([legs[(index + 1) % 3]!]))
+  if (!around && index === 0) return withLegs(feature, joinLegs(legs.slice(1)))
+  if (!around && index === legs.length) return withLegs(feature, joinLegs(legs.slice(0, -1)))
+  const [before, after] = [legs.at(index - 1)!, legs[index]!]
+  const joined: Leg = { path: [before.path[0]!, after.path.at(-1)!], kind: kindFrom(before, after) }
+  return withLegs(feature, joinLegs(index ? legs.toSpliced(index - 1, 2, joined) : [...legs.slice(1, -1), joined]))
 }
+
+/** A new leg next to these, or in their place, goes along streets if either of them does. */
+const kindFrom = (before: Leg, after: Leg) => (before.kind === 'straight' && after.kind === 'straight' ? 'straight' : 'pending')
 
 // ---- Joining and splitting ----
 
@@ -170,23 +210,21 @@ const reversedLegs = (legs: Leg[]): Leg[] => legs.map(({ path, kind }) => ({ pat
 export const reversedPath = <T extends PathFeature>(feature: T): T =>
   (feature.type === 'line' ? { ...feature, path: feature.path.toReversed() } : withLegs(feature, joinLegs(reversedLegs(legsOf(feature))))) as T
 
-/** Several lines and route features end to end, nearest ends first, keeping the first one's name and look. A gap becomes a leg of its own. */
+/** Several lines end to end, nearest ends first, keeping the first one's name and look. A gap becomes a leg of its own, along streets if either side is. */
 export function mergePaths(features: readonly PathFeature[]): PathFeature {
   const first = features[0]!
   const { order, reversed } = chainLines(features.map(({ path }) => path))
   const legs: Leg[] = []
   order.forEach((index, k) => {
-    const feature = features[index]!
-    const own: Leg[] = feature.type === 'route' ? legsOf(feature) : [{ path: feature.path, kind: 'straight' }]
+    const own = anyLegsOf(features[index]!)
     const piece = reversed[k] ? reversedLegs(own) : own
-    const [end, start] = [legs.at(-1)?.path.at(-1), piece[0]!.path[0]!]
-    if (end && distFt(end, start) > TOUCHING_FT) legs.push({ path: [end, start], kind: 'pending' })
-    else if (end) piece[0]!.path = [end, ...piece[0]!.path.slice(1)]
+    const [last, next] = [legs.at(-1), piece[0]!]
+    const [end, start] = [last?.path.at(-1), next.path[0]!]
+    if (last && end && distFt(end, start) > TOUCHING_FT) legs.push({ path: [end, start], kind: kindFrom(last, next) })
+    else if (end) next.path = [end, ...next.path.slice(1)]
     legs.push(...piece)
   })
-  if (first.type === 'line') return { ...first, path: joinLegs(legs).path }
-  // A line feature inside a route feature keeps its bends, as points of one straight leg each.
-  return withLegs(first, joinLegs(legs.flatMap((leg) => (leg.kind === 'straight' ? leg.path.slice(1).map((point, i): Leg => ({ path: [leg.path[i]!, point], kind: 'straight' })) : [leg]))))
+  return redrawn(first, legs)
 }
 const TOUCHING_FT = 4
 

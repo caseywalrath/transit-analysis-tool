@@ -1,4 +1,4 @@
-// The size of polygons on the globe, and joining them.
+// The size of polygons on the globe, joining them, and circles.
 import { featureCollection, polygon } from '@turf/helpers'
 import { union } from '@turf/union'
 import { MI_PER_DEG, type LngLat } from './paths.ts'
@@ -23,4 +23,17 @@ export function joinAreas(parts: readonly LngLat[][][]): LngLat[][][] {
   if (parts.length < 2) return [...parts]
   const { geometry } = union(featureCollection(parts.map((rings) => polygon(rings))))!
   return (geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates) as LngLat[][][]
+}
+
+const SIDES = 64
+/** A circle on the globe, as one ring. */
+export function circle([lng, lat]: LngLat, miles: number): LngLat[] {
+  const far = (miles / MI_PER_DEG) * RAD
+  const [sin, cos] = [Math.sin(lat * RAD), Math.cos(lat * RAD)]
+  const ring = Array.from({ length: SIDES }, (_, i): LngLat => {
+    const bearing = (-i * 2 * Math.PI) / SIDES
+    const y = Math.asin(sin * Math.cos(far) + cos * Math.sin(far) * Math.cos(bearing))
+    return [lng + Math.atan2(Math.sin(bearing) * Math.sin(far) * cos, Math.cos(far) - sin * Math.sin(y)) / RAD, y / RAD]
+  })
+  return [...ring, ring[0]!]
 }

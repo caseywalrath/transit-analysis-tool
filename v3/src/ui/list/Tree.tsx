@@ -237,7 +237,8 @@ export function Tree() {
   }
 
   const done = useRef((id: Id, refocus: boolean) => {
-    if (refocus) requestAnimationFrame(() => tree.current?.querySelector<HTMLElement>(`[data-id="${id}"]`)?.focus())
+    // Not when a name is being edited again by then, or taking the focus would end that.
+    if (refocus) requestAnimationFrame(() => { if (!view.get().renaming) tree.current?.querySelector<HTMLElement>(`[data-id="${id}"]`)?.focus() })
   }).current
   // One function for every row, so that unchanged rows are not drawn again.
   const onDone = useRef((refocus: boolean) => {

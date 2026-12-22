@@ -1,0 +1,36 @@
+[
+ {
+  "name": "B1",
+  "warnings": 0,
+  "patterns": [
+   {
+    "drawing": "B1 – SH_B1_0",
+    "direction": "Outbound",
+    "color": "#0055AA",
+    "miles": 1.0629502431968625,
+    "weekday": 4,
+    "saturday": 1,
+    "sunday": 1,
+    "stops": [
+     "Main St & 1st Ave, Shared",
+     "Main St & 5th Ave",
+     "Main St & 9th Ave"
+    ]
+   },
+   {
+    "drawing": "B1 – SH_B1_1",
+    "direction": "Inbound",
+    "color": "#0055AA",
+    "miles": 1.0629533259245771,
+    "weekday": 2,
+    "saturday": 0,
+    "sunday": 0,
+    "stops": [
+     "Main St & 1st Ave, Shared",
+     "Main St & 5th Ave",
+     "Main St & 9th Ave"
+    ]
+   }
+  ]
+ }
+]

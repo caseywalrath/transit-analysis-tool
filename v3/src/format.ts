@@ -8,3 +8,4 @@ export const miles = (value: number): string => (value < 0.2 ? `${fixed(value * 
 export const squareMiles = (value: number): string => (value < 0.1 ? `${fixed(value * ACRES_PER_SQ_MI, 1)} acres` : `${fixed(value, value < 10 ? 2 : 1)} sq mi`)
 /** To three meaningful digits: more would claim a precision no plan has. */
 export const dollars = (value: number): string => `$${Number(value.toPrecision(3)).toLocaleString('en-US', { maximumFractionDigits: 0 })}`
+export const whole = (value: number): string => fixed(value, 0)
