@@ -67,3 +67,23 @@ export function sumOf(shares: ReadonlyMap<string, number>, figure: (geoid: strin
   for (const [geoid, share] of shares) sum += (figure(geoid) ?? 0) * share
   return sum
 }
+
+/** A figure of a survey. `margin` is its margin of error at 90% confidence, null when it has none. */
+export interface Estimate { value: number; margin: number | null }
+/**
+ * The margin of error of such a sum, as the Census Bureau works it out: the square root of the squares added up, with only the
+ * largest of those around nobody. Null when one is missing.
+ */
+export function marginOf(shares: ReadonlyMap<string, number>, figure: (geoid: string) => Estimate | undefined): number | null {
+  let squares = 0
+  let ofNobody = 0
+  for (const [geoid, share] of shares) {
+    const one = figure(geoid)
+    if (!one) continue
+    if (one.margin === null) return null
+    const square = (one.margin * share) ** 2
+    if (one.value) squares += square
+    else ofNobody = Math.max(ofNobody, square)
+  }
+  return Math.sqrt(squares + ofNobody)
+}

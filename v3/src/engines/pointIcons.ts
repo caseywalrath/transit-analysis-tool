@@ -4,7 +4,7 @@
 // Glyphs are 15px icon paths under CC0 1.0, used unmodified.
 
 export type Group = 'markers' | 'transit' | 'places'
-export type ShapeId = 'dot' | 'badge' | 'square' | 'diamond' | 'star' | 'pin'
+export type ShapeId = 'dot' | 'ring' | 'badge' | 'square' | 'diamond' | 'star' | 'pin'
 
 export interface Shape {
   /** Width and height in display pixels, including the white outline. */
@@ -38,6 +38,7 @@ export const GROUPS: readonly { id: Group; label: string }[] = [
 
 export const SHAPES: Readonly<Record<ShapeId, Shape>> = {
   dot: { w: 16, h: 16, anchor: 'center' },
+  ring: { w: 22, h: 22, anchor: 'center' },
   badge: { w: 26, h: 26, anchor: 'center', glyph: { cx: 13, cy: 13, size: 14 } },
   square: { w: 26, h: 26, anchor: 'center' },
   diamond: { w: 28, h: 28, anchor: 'center' },
@@ -76,6 +77,7 @@ export const GLYPHS: Readonly<Record<string, string>> = {
 
 export const ICONS: readonly PointIcon[] = [
   { id: 'dot', label: 'Dot', group: 'markers', shape: 'dot' },
+  { id: 'ring', label: 'Ring', group: 'markers', shape: 'ring' },
   { id: 'pin', label: 'Pin', group: 'markers', shape: 'pin' },
   { id: 'square', label: 'Square', group: 'markers', shape: 'square' },
   { id: 'diamond', label: 'Diamond', group: 'markers', shape: 'diamond' },

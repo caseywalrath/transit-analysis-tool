@@ -1,19 +1,24 @@
-// How far counts as near, for the project and for one site.
-import type { Id, NearRule, PointFeature, Project } from './types.ts'
+// How far counts as near: for points, for stops, and for one of them.
+import { usedBy } from './items.ts'
+import type { Id, Mode, NearRule, PointFeature, Project, Study } from './types.ts'
 
-const isSite = (feature: Project['features'][Id] | undefined): feature is PointFeature => feature?.type === 'point' && feature.role === 'site'
-/** What a site's figures are measured by: its own distance, or the project's. */
-export const nearOf = (project: Project, id: Id | null): NearRule => (id && (project.features[id] as PointFeature | undefined)?.near) || project.study.near.site
-/** Sets a site's own distance, or the project's when `id` is null. A site set to the project's follows it again. */
-export function setNear(draft: Project, id: Id | null, rule: NearRule): void {
-  if (!id) {
-    draft.study.near.site = rule
-    return
-  }
-  const site = draft.features[id]
-  if (!isSite(site)) return
-  if (isSame(rule, draft.study.near.site)) delete site.near
-  else site.near = rule
+const isPoint = (feature: Project['features'][Id] | undefined): feature is PointFeature => feature?.type === 'point'
+/** Which of the study's distances is meant. */
+export type NearKind = keyof Study['near']
+const BUSES: ReadonlySet<Mode> = new Set(['bus', 'brt'])
+export function nearKind(project: Project, id: Id): NearKind {
+  const point = project.features[id]
+  if (!isPoint(point) || point.role !== 'stop') return 'point'
+  return (usedBy(project).get(id) ?? []).some((route) => !BUSES.has(project.transitRoutes[route]!.mode)) ? 'rail' : 'bus'
+}
+/** What a point's figures are measured by: its own distance, or the study's. */
+export const nearOf = (project: Project, id: Id): NearRule => (project.features[id] as PointFeature | undefined)?.near ?? project.study.near[nearKind(project, id)]
+/** Sets a point's own distance. One set to the study's follows it again. */
+export function setNear(draft: Project, id: Id, rule: NearRule): void {
+  const point = draft.features[id]
+  if (!isPoint(point)) return
+  if (isSame(rule, draft.study.near[nearKind(draft, id)])) delete point.near
+  else point.near = rule
 }
 const isSame = (a: NearRule, b: NearRule) => a.along === b.along && a.miles === b.miles && a.minutes === b.minutes
 
@@ -35,6 +40,5 @@ export function remeasured(rule: NearRule, measure: Measure, speedMph: number): 
 }
 export const milesOf = ({ miles, minutes }: NearRule, speedMph: number): number => miles ?? ((minutes ?? 0) / 60) * speedMph
 
-export const hasSites = ({ features }: Project): boolean => Object.values(features).some(isSite)
-/** Whether any site is measured along streets. Settings for walking mean nothing otherwise. */
-export const usesStreets = (project: Project): boolean => Object.values(project.features).some((feature) => isSite(feature) && nearOf(project, feature.id).along === 'streets')
+/** Whether any point is measured along streets. */
+export const usesStreets = (project: Project): boolean => Object.values(project.features).some((feature) => isPoint(feature) && nearOf(project, feature.id).along === 'streets')

@@ -9,7 +9,6 @@ const DEFAULTS = {
   point: { ...base, color: '#2b6cb0' },
   /** A stop is a white dot with a ring in this color. */
   stop: { ...base, color: '#2d3748', size: 9 },
-  site: { ...base, color: '#b83280', size: 14 },
   line,
   route: line,
   /** The color fills at a quarter strength and outlines at full. */

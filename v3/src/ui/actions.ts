@@ -1,7 +1,8 @@
 // What can be done to the selected things. The right-click menu, the ⋯ menu and the keyboard all come here.
-import { Ban, CircleMinus, Combine, Copy, Eye, EyeOff, Group, ListPlus, ListX, Maximize, Pencil, RotateCcw, Scissors, Slash, Trash2, Ungroup, Waypoints } from 'lucide-react'
+import { Ban, BookOpen, CircleMinus, Combine, Copy, Eye, EyeOff, Group, ListPlus, ListX, Maximize, Pencil, RotateCcw, Scissors, Slash, Trash2, Ungroup, Waypoints } from 'lucide-react'
 import { streetsAlong } from '../data/crossStreets.ts'
 import { crossings, placeStops as stopsAlong } from '../engines/stopPlacing.ts'
+import { MOST_TOGETHER } from '../nearby.ts'
 import { nextName } from '../project/add.ts'
 import { groupItems, removeItems, setHidden, ungroup } from '../project/arrange.ts'
 import { newId } from '../project/create.ts'
@@ -19,8 +20,10 @@ const groupable = (project: Project, ids: readonly Id[]) => ids.length > 1 && id
 
 /** Starts renaming in the list. A drawing or stop of a transit route has no row, so its name field in the details is used. */
 export function startRename(id: Id): void {
-  if (usedBy(store.get()).has(id)) document.querySelector<HTMLInputElement>('.details-name input')?.focus()
-  else view.set({ renaming: id, listOpen: true, menu: null })
+  if (!usedBy(store.get()).has(id)) return view.set({ renaming: id, listOpen: true, menu: null })
+  view.set({ settingsOpen: false })
+  // Its details may only now be coming back.
+  requestAnimationFrame(() => document.querySelector<HTMLInputElement>('.details-name input')?.focus())
 }
 
 export function deleteItems(ids: readonly Id[]): void {
@@ -209,6 +212,7 @@ export function itemMenu(ids: readonly Id[], spot: LngLat | null = null): MenuIt
     ...transitMenu(project, ids),
     !whole && groupable(project, ids) && { label: 'Group', icon: Group, onSelect: () => makeGroup(ids) },
     !!whole && { label: 'Ungroup', icon: Ungroup, onSelect: () => store.edit('Ungroup', (draft) => ungroup(draft, whole)) },
+    ids.length <= MOST_TOGETHER && ids.every((id) => project.features[id]?.type === 'point') && { label: 'Sources', icon: BookOpen, onSelect: () => view.set({ sourcesOpen: true }) },
     { label: `${hidden ? 'Show' : 'Hide'}${what}`, icon: hidden ? Eye : EyeOff, shortcut: 'H', onSelect: () => toggleHidden(ids) },
     'line',
     { label: `Delete${what}`, icon: Trash2, shortcut: removePoint ? undefined : 'Del', danger: true, onSelect: () => deleteItems(ids) },
@@ -216,7 +220,7 @@ export function itemMenu(ids: readonly Id[], spot: LngLat | null = null): MenuIt
   return items.filter((item) => !!item)
 }
 
-/** For a stretch of street around a site: nobody can walk along a closed one. It can still be crossed. A street has many. */
+/** For a stretch of street around a point: nobody can walk along a closed one. It can still be crossed. A street has many. */
 export function streetMenu({ id, name, closed }: Street): MenuItem[] {
   const label = `${closed ? 'Open' : 'Close'} ${name ? `stretch of ${name}` : 'this stretch'}`
   return [{

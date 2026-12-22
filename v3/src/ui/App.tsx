@@ -8,13 +8,14 @@ import { AddPanel, useAdding } from './add/AddPanel.tsx'
 import { DropArea } from './add/DropArea.tsx'
 import { Menu } from './controls/Menu.tsx'
 import { Details } from './details/Details.tsx'
-import { ProjectPanel } from './details/ProjectPanel.tsx'
+import { SettingsPanel } from './details/SettingsPanel.tsx'
 import { Header } from './Header.tsx'
 import { useMedia, useProject, useView } from './hooks.ts'
 import { ProjectList } from './list/ProjectList.tsx'
 import { MapControls } from './MapControls.tsx'
 import { QuestionHost } from './Question.tsx'
 import { handleShortcut } from './shortcuts.ts'
+import { SourcesDialog } from './SourcesDialog.tsx'
 import { clampHeight, savedHeight, TableArea } from './TableArea.tsx'
 import { DrawingBar } from './toolbar/DrawingBar.tsx'
 import { Toolbar } from './toolbar/Toolbar.tsx'
@@ -36,7 +37,8 @@ function dropMissing(): void {
 /** The app frame. `mountMap` draws the map into the element it is given and returns how to take it out. */
 export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => void }) {
   const selected = useView((current) => current.selected)
-  const projectOpen = useView((current) => current.projectOpen && current.tool === 'select')
+  const settingsOpen = useView((current) => current.settingsOpen && current.tool === 'select')
+  const sourcesOpen = useView((current) => current.sourcesOpen)
   const listOpen = useView((current) => current.listOpen)
   const tableOpen = useView((current) => current.tableOpen)
   const menu = useView((current) => current.menu)
@@ -50,7 +52,7 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
   const [stageHeight, setStageHeight] = useState(0)
   const [wanted, setWanted] = useState(savedHeight)
 
-  const panel = isAdding ? 'add' : selected.length ? 'selection' : projectOpen ? 'project' : null
+  const panel = isAdding ? 'add' : settingsOpen ? 'settings' : selected.length ? 'selection' : null
   const table = tableOpen && hasRows
   const height = clampHeight(wanted, stageHeight)
 
@@ -91,7 +93,7 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
           </div>
           {panel && (
             <aside ref={details} className="details" aria-label="Details">
-              {panel === 'add' ? <AddPanel /> : panel === 'selection' ? <Details ids={selected} /> : <ProjectPanel />}
+              {panel === 'add' ? <AddPanel /> : panel === 'settings' ? <SettingsPanel /> : <Details ids={selected} />}
             </aside>
           )}
           {table && <TableArea height={height} max={clampHeight(Infinity, stageHeight)} onResize={(next) => setWanted(clampHeight(next, stageHeight))} />}
@@ -105,6 +107,7 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
         </section>
       </main>
       {menu && selected.length > 0 && <Menu items={street ? streetMenu(street) : itemMenu(selected, view.get().spot)} at={menu} label="Actions" onClose={() => view.set({ menu: null, spot: null, street: null })} />}
+      {sourcesOpen && <SourcesDialog />}
       <DropArea />
       <QuestionHost />
     </div>

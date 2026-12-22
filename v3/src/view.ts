@@ -16,8 +16,10 @@ export interface View {
   /** Read from a file and not added yet. */
   preview: readonly FileShape[] | null
   tool: Tool
-  /** The project itself in the details panel, shown while nothing is selected. */
-  projectOpen: boolean
+  /** The project's settings, in the details panel over whatever is selected. */
+  settingsOpen: boolean
+  /** Where the figures of the selected points come from, in a dialog. */
+  sourcesOpen: boolean
   listOpen: boolean
   tableOpen: boolean
   /** A right-click menu for the selection, in window coordinates. */
@@ -33,7 +35,7 @@ export interface View {
   pixel: LngLat
   /** Where the right-click menu was opened on the map. */
   spot: LngLat | null
-  /** The street the right-click menu is about instead, one of those around the selected site. */
+  /** The street the right-click menu is about instead, one of those around the selected points. */
   street: Street | null
   /** A drawing in progress, for the bar above the map. */
   drawing: Drawing | null
@@ -78,21 +80,22 @@ export function createStore<T extends object>(initial: T): Store<T> {
 }
 
 export const view = createStore<View>({
-  selected: [], hover: null, shapes: [], preview: null, tool: 'select', projectOpen: false, listOpen: true, tableOpen: false, menu: null, renaming: null, baseMap: '',
+  selected: [], hover: null, shapes: [], preview: null, tool: 'select', settingsOpen: false, sourcesOpen: false, listOpen: true, tableOpen: false, menu: null, renaming: null, baseMap: '',
   covered: { right: 0, bottom: 0 }, center: [-104.9903, 39.7392], pixel: [0.0005, 0.0004],
   spot: null, street: null, drawing: null, handle: null, scope: WHOLE, drawingId: null, streets: null,
 })
 
 const NONE: readonly number[] = []
-/** Replaces the selection. Closes the project panel, which would be hidden behind the details anyway. `shapes` are for one layer. */
+/** Replaces the selection and shows its details. `shapes` are for one layer. */
 export function select(ids: readonly Id[], shapes = NONE): void {
   const same = ids.length === view.get().selected.length && ids.every((id, i) => id === view.get().selected[i])
-  view.set({ selected: same ? view.get().selected : ids, projectOpen: false, menu: null, street: null, handle: null, shapes, ...(!same && { scope: WHOLE, drawingId: null }) })
+  view.set({ selected: same ? view.get().selected : ids, settingsOpen: false, menu: null, street: null, handle: null, shapes, ...(!same && { scope: WHOLE, drawingId: null }) })
 }
 /** Adds what is not selected; if all of it already is, takes it out. */
-export function toggleSelected(ids: readonly Id[]): void {
+export const toggleSelected = (ids: readonly Id[]): void => select(toggled(ids))
+export function toggled(ids: readonly Id[]): Id[] {
   const { selected } = view.get()
-  select(ids.every((id) => selected.includes(id)) ? selected.filter((id) => !ids.includes(id)) : [...selected, ...ids.filter((id) => !selected.includes(id))])
+  return ids.every((id) => selected.includes(id)) ? selected.filter((id) => !ids.includes(id)) : [...selected, ...ids.filter((id) => !selected.includes(id))]
 }
 
 export type MapCommand =

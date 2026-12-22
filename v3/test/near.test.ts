@@ -8,7 +8,7 @@ import type { FeatureCollection, MultiPolygon, Polygon } from 'geojson'
 import { areaSqMi, circle } from '../src/engines/areas.ts'
 import { walkArea } from '../src/engines/near.ts'
 import type { LngLat } from '../src/engines/paths.ts'
-import { blocksInside, sharesInside, sumOf, type Block, type CensusArea, type Partial } from '../src/engines/people.ts'
+import { blocksInside, marginOf, sharesInside, sumOf, type Block, type CensusArea, type Estimate, type Partial } from '../src/engines/people.ts'
 import { buildStreets, cornerKey, snapToStreet, walkFrom, type Way } from '../src/engines/streets.ts'
 import { crosses } from '../src/engines/walkShape.ts'
 
@@ -84,4 +84,11 @@ test('crossing streets takes time, and crossing paths does not', () => {
   assert.equal(walk(ways.map((way) => (['footway', 'path', 'steps', 'pedestrian', 'cycleway'].includes(way.kind) && way.foot !== 'no' ? { ...way, kind: 'service' } : way))), corners)
   const kept = walk(ways)
   assert.ok(kept > corners * 1.5 && kept < recorded.walks['capitol 10']!.corners)
+})
+test('the margin of error of a sum is the root of the squares, with one of those around nobody', () => {
+  const survey: Record<string, Estimate> = { a: { value: 100, margin: 30 }, b: { value: 200, margin: 80 }, empty: { value: 0, margin: 12 }, bare: { value: 0, margin: 10 }, unknown: { value: 5, margin: null } }
+  const margin = (shares: Record<string, number>) => marginOf(new Map(Object.entries(shares)), (geoid) => survey[geoid])
+  assert.equal(margin({ a: 1, b: 0.5 }), 50)
+  assert.equal(margin({ a: 1, b: 0.5, empty: 1, bare: 1, gone: 1 }), Math.sqrt(2500 + 144))
+  assert.equal(margin({ a: 1, unknown: 0.1 }), null)
 })

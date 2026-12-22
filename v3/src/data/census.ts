@@ -1,7 +1,7 @@
 // Census areas, blocks and residents. Areas and blocks are those of 2020, with their counts from that year.
 import { CENSUS_KEY } from '../config.ts'
 import { boundsOf, type LngLat } from '../engines/paths.ts'
-import type { Block, CensusArea } from '../engines/people.ts'
+import type { Block, CensusArea, Estimate } from '../engines/people.ts'
 import type { Box } from '../engines/prefetchGrid.ts'
 import type { Study } from '../project/types.ts'
 import { keep, readKept } from './cache.ts'
@@ -44,16 +44,18 @@ export const blocksNear = squareSource<Block>({
 
 // ---- Residents ----
 
-const RESIDENTS = 'B01003_001E'
+const RESIDENTS = 'B01003_001E,B01003_001M'
 /** The survey counts Connecticut by planning region, and the 2020 census by county. Tract numbers are the same in both. */
 const CONNECTICUT = '09'
 const matching = (geoid: string) => (geoid.startsWith(CONNECTICUT) ? CONNECTICUT + geoid.slice(5) : geoid)
 const placeOf = (geoid: string) => (geoid.startsWith(CONNECTICUT) ? CONNECTICUT : geoid.slice(0, 5))
-type Figures = Record<string, number>
+type Figures = Record<string, Estimate>
+/** In place of a margin of error, where the figure was made to match another count. */
+const EXACT = -555555555
 const asked = new Map<string, Promise<Figures>>()
 
 /** Residents of census areas in the five years up to `year`, by the American Community Survey. Leaves out any it has no figure for. */
-export async function residentsOf(geoids: readonly string[], level: Level, year: number): Promise<ReadonlyMap<string, number>> {
+export async function residentsOf(geoids: readonly string[], level: Level, year: number): Promise<ReadonlyMap<string, Estimate>> {
   const places = [...new Set(geoids.map(placeOf))]
   const all = Object.assign({}, ...await Promise.all(places.map((place) => surveyOf(place, level, year)))) as Figures
   return new Map(geoids.flatMap((geoid) => {
@@ -72,12 +74,13 @@ function surveyOf(place: string, level: Level, year: number): Promise<Figures> {
       if (kept) return kept.value
       const [state, county] = [place.slice(0, 2), place.slice(2) || '*']
       const within = level === 'tract' ? `for=tract:*&in=state:${state}&in=county:${county}` : `for=block%20group:*&in=state:${state}&in=county:${county}&in=tract:*`
-      const rows = await fetchJson(`https://api.census.gov/data/${year}/acs/acs5?get=${RESIDENTS}&${within}&key=${CENSUS_KEY}`, { timeoutMs: 45_000 }) as [string | null, ...string[]][]
+      const rows = await fetchJson(`https://api.census.gov/data/${year}/acs/acs5?get=${RESIDENTS}&${within}&key=${CENSUS_KEY}`, { timeoutMs: 45_000 }) as [string | null, string | null, ...string[]][]
       if (!Array.isArray(rows)) throw new FetchError('badData', 'The survey did not return a table')
-      const figures = Object.fromEntries(rows.slice(1).flatMap(([figure, ...codes]) => {
+      const figures = Object.fromEntries(rows.slice(1).flatMap(([figure, error, ...codes]) => {
         const value = Number(figure ?? NaN)
+        const margin = Number(error ?? NaN)
         // Large negative numbers stand for reasons there is no figure.
-        return value >= 0 ? [[matching(codes.join('')), value]] : []
+        return value >= 0 ? [[matching(codes.join('')), { value, margin: margin >= 0 ? margin : margin === EXACT ? 0 : null }]] : []
       }))
       void keep(name, figures)
       return figures

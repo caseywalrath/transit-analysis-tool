@@ -34,12 +34,6 @@ function Drawing({ feature }: { feature: Feature }) {
     <svg className="mark mark-data" style={{ '--data': color } as React.CSSProperties} width="16" height="16" viewBox="0 0 16 16" aria-hidden>
       {feature.type === 'point' && !feature.role && <circle cx="8" cy="8" r="4" fill="currentColor" />}
       {feature.type === 'point' && feature.role === 'stop' && <circle cx="8" cy="8" r="4" fill="none" stroke="currentColor" strokeWidth="2" />}
-      {feature.type === 'point' && feature.role === 'site' && (
-        <>
-          <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.5" />
-          <circle cx="8" cy="8" r="2.5" fill="currentColor" />
-        </>
-      )}
       {isPath(feature) && <path d="M3 13 13 3" {...stroke} />}
       {feature.type === 'polygon' && <rect x="2.5" y="2.5" width="11" height="11" fill="currentColor" fillOpacity="0.4" stroke="currentColor" strokeWidth="1.5" />}
       {feature.type === 'text' && <path d="M4 4h8M8 4v9" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />}

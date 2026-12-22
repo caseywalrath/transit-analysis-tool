@@ -111,7 +111,7 @@ test('a project open in another tab cannot be deleted', async ({ page, context }
   await second.getByRole('button', { name: 'Untitled' }).click()
   await second.getByRole('button', { name: 'More for Tab one' }).click()
   await second.getByRole('menuitem', { name: 'Delete' }).click()
-  await second.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+  await second.getByRole('dialog', { name: 'Delete Tab one?' }).getByRole('button', { name: 'Delete' }).click()
   await expect(second.getByRole('button', { name: 'Tab one Open in another tab' })).toBeVisible()
   expect(await saved(page)).toEqual(['Tab one'])
 })

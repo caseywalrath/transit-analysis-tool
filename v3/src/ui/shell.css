@@ -1,8 +1,8 @@
 /* The frame around the map. */
 .app{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
 .header{flex:none;display:flex;align-items:center;gap:var(--sp-8);height:var(--header);padding:0 var(--sp-12);border-bottom:1px solid var(--rule)}
-.header h1{font-size:var(--fs-14);min-width:0}
-.project-name{display:block;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:var(--sp-4) var(--sp-8);border:0;border-radius:var(--r-control);background:none;font-weight:var(--fw-600);cursor:pointer}
+.header h1{flex:0 1 auto;min-width:0;font-size:var(--fs-14)}
+.project-name{display:block;max-width:min(40vw,100%);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:var(--sp-4) var(--sp-8);border:0;border-radius:var(--r-control);background:none;font-weight:var(--fw-600);cursor:pointer}
 .project-name:hover,.project-name[aria-expanded="true"]{background:var(--soft)}
 .header-end{margin-left:auto;display:flex;align-items:center;gap:var(--sp-8)}
 .unsaved{padding:var(--sp-4) var(--sp-8);border-radius:var(--r-control);background:var(--warn-soft);color:var(--warn);font-size:var(--fs-12);font-weight:var(--fw-500)}
@@ -31,9 +31,17 @@
 .details .row{margin-inline:calc(-1 * var(--sp-8));width:calc(100% + 2 * var(--sp-8))}
 .near-rule{display:grid;grid-template-columns:60px minmax(0,1fr);gap:var(--sp-8)}
 .near-rule .c-field{margin:0}
-.project,.with-action{display:flex;align-items:center;gap:var(--sp-4)}
-.project .row,.with-action .row{flex:1;min-width:0}
-.with-action:hover{background:var(--panel)}
+.project{display:flex;align-items:center;gap:var(--sp-4)}
+.project>:first-child{flex:1;min-width:0;margin:0}
+.projects{max-height:40vh;overflow-y:auto}
+.projects .row{padding-left:var(--sp-8);border-radius:var(--r-control)}
+.c-popover>.project+.c-section{padding:var(--sp-12) 0 0}
+.place-action{padding:0 var(--sp-12) var(--sp-4) calc(var(--sp-12) + var(--sp-4))}
+.sources .c-section{padding:0 0 var(--sp-12)}
+.sources .c-section+.c-section{padding-top:var(--sp-12)}
+.sources .c-row{min-height:24px}
+.sources .c-row+.c-row{margin-top:0}
+.link{padding:0;border:0;background:none;color:var(--navy);text-decoration:underline;cursor:pointer}
 .add-actions{display:flex;justify-content:flex-end;gap:var(--sp-8);margin-top:var(--sp-16)}
 .drop-area{position:fixed;z-index:10;inset:0;border:3px solid var(--navy);background:color-mix(in srgb,var(--navy) 10%,transparent);pointer-events:none}
 .project-note{margin-left:auto;color:var(--warn);font-size:var(--fs-12)}
@@ -112,6 +120,12 @@ button.row{cursor:pointer}
 .table-resize{position:absolute;z-index:1;left:0;right:0;top:-4px;height:8px;cursor:ns-resize;touch-action:none}
 .table-resize:hover,.table-resize:focus-visible{outline:0;background:linear-gradient(var(--focus),var(--focus)) center/100% 2px no-repeat}
 
+@media (max-width:559px){
+  .header{gap:var(--sp-4);padding-inline:var(--sp-8)}
+  .header-end{gap:0}
+  /* The words stay as the buttons' names. */
+  .header-end .c-button{font-size:0;gap:0;padding-inline:var(--sp-8)}
+}
 @media (max-width:859px){
   .side{position:absolute;z-index:4;top:0;bottom:0;left:0;box-shadow:var(--shadow)}
   .side:not([hidden])+.stage .list-handle{left:calc(var(--left) - 8px);z-index:5}

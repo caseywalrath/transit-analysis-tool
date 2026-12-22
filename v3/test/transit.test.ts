@@ -130,7 +130,7 @@ test('a run time replaces the speed until the speed is set again', () => {
   assert.deepEqual(minutes(after((draft) => transit.setSpeed(draft, 'r15', 12), both)), [23, 23])
 })
 test('a point that is no longer a stop leaves its transit routes', () => {
-  const project = after((draft) => transit.setRole(draft, 's-broadway', 'site'))
+  const project = after((draft) => transit.setRole(draft, 's-broadway', null))
   assert.deepEqual(transit.patternsOf(project.transitRoutes.r0!).map(({ stopIds }) => stopIds), [['s-alameda'], ['s-alameda']])
   const again = after((draft) => transit.setRole(draft, 's-broadway', 'stop'), project)
   assert.equal(transit.stopsOf(again, transit.patternsOf(again.transitRoutes.r0!)[0]!).length, 2)
@@ -182,12 +182,12 @@ test('new stops replace the old ones but use what is already there', () => {
 })
 test('only a stop put on a path joins it, and one dragged away is no longer on it', () => {
   const joined = after((draft) => {
-    const roles = { race: 'stop', 'note-point': null, site: 'site' } as const
+    const roles = { race: 'stop', 'note-point': null, site: null } as const
     for (const [id, role] of Object.entries(roles)) draft.features[id] = { type: 'point', id, name: id, at: [-104.965, 39.7402], role }
     draft.order.push('race')
     transit.linkStops(draft, Object.keys(roles))
   })
-  assert.deepEqual(['note-point', 'site'].map((id) => (joined.features[id] as PointFeature).role), [null, 'site'])
+  assert.deepEqual(['note-point', 'site'].map((id) => (joined.features[id] as PointFeature).role), [null, null])
   assert.deepEqual(transit.stopsOf(joined, transit.patternsOf(joined.transitRoutes.r15!)[0]!), ['s-federal', 's-broadway', 'race', 's-york'])
   const left = after((draft) => {
     ;(draft.features['s-york'] as { at: LngLat }).at = [-104.9598, 39.75]
