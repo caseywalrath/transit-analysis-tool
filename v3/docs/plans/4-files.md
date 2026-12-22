@@ -50,6 +50,8 @@ New packages: fflate (ZIP) and proj4 (projections), both loaded with the worker 
 
 Everything in the list of choices is built, and browser tests cover the main paths. It is on the branch `claude/vigilant-albattani-h9cu63`, not on `main`, so the published preview does not have it.
 
+Build the [Line and Point tools](4a-drawing-tools.md) first (L15, L16), then carry on here.
+
 ### Left to do, in this order
 1. **Hand-picked CSV columns that give no places** throw `empty` in `as()` in `src/data/openFile.ts`, and the panel loses its two menus. Return the set with no shapes and its `skipped` count instead, so another column can be picked.
 2. **Clear `view.shapes` when its layer goes away,** in `dropMissing` in `src/ui/App.tsx`.

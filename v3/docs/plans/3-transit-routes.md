@@ -5,7 +5,7 @@
 ## Choices
 
 ### Becoming a transit route
-1. **Gate G2:** a **Transit route** switch on the drawing bar, on for the Route tool and off for Line, remembered for each.
+1. **Gate G2:** a **Transit route** switch on the drawing bar, on for the Route tool and off for Line, remembered for each. (Changed by L15: [Line and Point tools](4a-drawing-tools.md).)
 2. **Any line or route feature** has a Transit route field in its details: None, New, or an existing one. Several can be changed at once.
 3. **Added to an existing transit route,** a drawing whose ends lie within half a mile of the main path's ends becomes the way back. Any other becomes a pattern.
 4. **Change to drawing** in ⋯ goes the other way and keeps the stops.
@@ -21,7 +21,7 @@
 
 ### Stops
 12. **Place** offers cross streets, five spacings and None. At a spacing, a stop moves to a cross street within 40% of the spacing. New stops replace the old ones, but a stop within 100 feet, also another transit route's, is used again.
-13. **A point put right on a path is a stop there.** Dragged more than 150 feet away, it is not.
+13. **A point put right on a path is a stop there.** Dragged more than 150 feet away, it is not. (Changed by L16: only a stop joins. [Line and Point tools](4a-drawing-tools.md).)
 14. If a path moves away from its stops, the details say so and offer to remove them.
 
 ### Speed, run time and cost
