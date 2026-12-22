@@ -1,6 +1,6 @@
 # Phase 5a: after the lead's first test
 
-**Status:** agreed 2026-12-22, not built. Do this before phase 6.
+**Status:** the fixes are agreed; the sections marked as recommendations wait for the lead. Written 2026-12-22, not built. Do this before phase 6.
 
 The lead tested phases 4 and 5 on the preview. Walking areas, residents, jobs, closed streets, city outlines and project files all worked. Costs are in the right range and will be compared with the lead's own schedule-based costing tool later. The navy look is approved (G1).
 
@@ -16,8 +16,28 @@ The lead tested phases 4 and 5 on the preview. Walking areas, residents, jobs, c
 
 ## To add
 
-8. **Stops show what is near them,** as sites do, with the bus and rail distances the project already saves. Plain points stay plain: with figures they would be the same thing as a site, and Type changes one into the other.
-9. **Several sites or stops selected** show one area and one set of figures, with nobody counted twice. `findWalkArea` already takes several places. Area profile in phase 6 does the same for any mix of drawings.
+8. **Points and stops both show what is near them,** stops with the bus and rail distances the project already saves. See Site below.
+9. **Several points or stops selected** show one area and one set of figures, with nobody counted twice. `findWalkArea` already takes several places. Area profile in phase 6 does the same for any mix of drawings.
+
+## Raised by the lead, with a recommendation
+
+### Is Site worth having? No
+All that sets a site apart is its figures and its ring. The lead looked for them on ordinary points twice.
+- The Point tool offers **Point** and **Stop** (changes L16). A stop stays separate because it joins transit routes.
+- Any selected point shows its Near section and area. Settings for Near and Census show once there is a point.
+- In phase 6, Reach starts from the points or stops chosen for it, not from a type.
+- Saved projects open with their sites as points that keep their distance, color and ring. This needs a migration, and the version 1 test file must still open.
+
+### Where the figures come from
+No sentences in the panel, only values:
+- **Residents show their margin of error,** as in "3,790 ± 410". The survey publishes one for every area (`B01003_001M`). In Denver the middle one is 14% of the count for tracts and 32% for block groups. For several areas it is the square root of the summed squares, by each area's share.
+- **The map's credits name the Census Bureau** while its figures are shown, beside OpenStreetMap and CARTO.
+- **Sources,** in the ⋯ menu of a point, lists source, years and areas for each figure, what jobs leave out, and a link to the Census Bureau's own page. Phase 6 uses the same list for a result's Method. The names ACS and LODES may appear there and nowhere else.
+
+### The project's name is on the left and its panel on the right
+The panel does two jobs, so split it:
+- **The name** opens a menu right under itself: Rename, New, Open, and the other projects.
+- **Settings,** a button at the right of the header, opens the right panel with Near, Walking, Census and Cost.
 
 ## Streets: a sturdier source
 
