@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { strToU8, unzipSync, zipSync } from 'fflate'
 import { openFiles, type GivenFile } from '../src/data/openFile.ts'
 import { writeFile, type ShapeFormat } from '../src/data/writeFile.ts'
 import { brokenLinks } from '../src/project/check.ts'
+import { newProject } from '../src/project/create.ts'
 import { shapesOut } from '../src/project/shapesOut.ts'
+import { stopsOf } from '../src/project/transit.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
 const fixture = (name: string) => readFileSync(new URL(`fixtures/${name}`, import.meta.url))
@@ -41,6 +43,19 @@ test('a CSV without clear place columns waits to be told them', async () => {
   assert.deepEqual([set!.shapes, set!.table], [[], { columns: ['kind', 'northing', 'easting'], places: null }])
   const [placed] = (await openFiles({ files: [given], places: { trees: { lat: 'northing', lng: 'easting' } } })).sets
   assert.deepEqual(placed!.shapes.map(({ geometry }) => geometry), [{ type: 'point', at: [-105, 39.7] }, { type: 'point', at: [-105.1, 39.8] }])
+})
+
+test('place columns that hold no places can be chosen again', async () => {
+  const given = file('trees.csv', 'kind,code,lat,lng\nElm,1700000,,\nOak,1700001,,\n')
+  const columns = ['kind', 'code', 'lat', 'lng']
+  const read = async (places?: { lat: string; lng: string }) => {
+    const { sets: [set], unread } = await openFiles({ files: [given], ...(places && { places: { trees: places } }) })
+    assert.deepEqual([unread, set!.shapes], [[], []])
+    return [set!.skipped, set!.table]
+  }
+  assert.deepEqual(await read(), [2, { columns, places: null }])
+  // Words, and numbers that are no degrees.
+  for (const places of [{ lat: 'kind', lng: 'kind' }, { lat: 'code', lng: 'code' }]) assert.deepEqual(await read(places), [2, { columns, places }])
 })
 
 test('Excel text in other encodings', async () => {
@@ -83,6 +98,29 @@ test('a project file holds the project and its files', async () => {
   assert.equal((await open(file('x', zipSync({ 'project.json': json! })))).unread[0]!.problem, 'damaged')
 })
 
+// Never made again: each file was written by the version it is named for, and has to open forever.
+test('project files of every version open with all they held', async () => {
+  for (const name of readdirSync(new URL('fixtures/projects/', import.meta.url))) {
+    const { project: found, unread } = await open(file(name, fixture(`projects/${name}`)))
+    assert.deepEqual(unread, [], name)
+    const { project, files } = found!
+    assert.deepEqual([project.version, brokenLinks(project), project.name], [newProject().version, [], 'Colfax study'], name)
+    const { loop, waiting, link, clinic } = project.features
+    assert.ok(loop?.type === 'route' && waiting?.type === 'route' && link?.type === 'line' && clinic?.type === 'point', name)
+    assert.deepEqual([loop.path.length, loop.waypoints, loop.straight, loop.look, loop.notes], [5, [0, 2, 3, 4], [1], { width: 5, dash: 'dotted' }, 'Around downtown'], name)
+    assert.deepEqual([waiting.pending, waiting.hidden, link.walkLink, clinic.look?.icon], [[0], true, true, 'rail'], name)
+    const { r15 } = project.transitRoutes
+    assert.deepEqual([r15!.number, r15!.mode, r15!.costPerHour, r15!.directions[1]!.name], ['15', 'brt', 250, 'Inbound'], name)
+    const [whole, short] = r15!.directions[0]!.patterns
+    assert.deepEqual([stopsOf(project, whole!), stopsOf(project, short!)], [['s-federal', 's-broadway', 's-york'], ['s-broadway', 's-york']], name)
+    assert.deepEqual([whole!.runMinutes, short!.schedule!.weekday], [31, [{ from: 420, to: 540, everyMin: 10 }]], name)
+    assert.equal(project.study.areaId, 'downtown', name)
+    const { source } = project.layers['parks-layer']!
+    const data = JSON.parse(new TextDecoder().decode(files.find(({ id }) => id === source.fileId)!.bytes)) as GeoJSON.FeatureCollection
+    assert.equal(data.features[0]!.properties![source.nameColumn!], 'Civic Center Park', name)
+  }
+})
+
 test('an export holds transit routes by direction, and what is drawn', () => {
   const project = sampleProject()
   const all = shapesOut(project, project.order.filter((id) => !['colfax-path', 'broadway-path'].includes(id)))
@@ -94,7 +132,7 @@ test('an export holds transit routes by direction, and what is drawn', () => {
   assert.equal(all.length, 4 + project.order.length - 1 - 2 - 2)
   // One transit route by itself brings its stops and not its drawing.
   assert.deepEqual(shapesOut(project, ['r15']).map(({ name }) => name), ['Colfax', 'Colfax', 'Colfax & Federal', 'Colfax & Broadway', 'Colfax & York'])
-  assert.deepEqual(shapesOut(project, ['colfax-path']).map(({ fields }) => fields.type), ['Route'])
+  assert.deepEqual(shapesOut(project, ['colfax-path']).map(({ fields }) => fields.type), ['Line'])
 })
 
 test('every export can be opened again', async () => {

@@ -1,5 +1,5 @@
 // What can be done to the selected things. The right-click menu, the ⋯ menu and the keyboard all come here.
-import { CircleMinus, Combine, Copy, Eye, EyeOff, Group, ListPlus, ListX, Maximize, Pencil, Scissors, Slash, Trash2, Ungroup } from 'lucide-react'
+import { CircleMinus, Combine, Copy, Eye, EyeOff, Group, ListPlus, ListX, Maximize, Pencil, Scissors, Slash, Trash2, Ungroup, Waypoints } from 'lucide-react'
 import { streetsAlong } from '../data/crossStreets.ts'
 import { crossings, placeStops as stopsAlong } from '../engines/stopPlacing.ts'
 import { nextName } from '../project/add.ts'
@@ -7,8 +7,8 @@ import { groupItems, removeItems, setHidden, ungroup } from '../project/arrange.
 import { newId } from '../project/create.ts'
 import { duplicateItems } from '../project/duplicate.ts'
 import { usedBy } from '../project/items.ts'
-import { editable, handlesOf, isPath, mergePaths, mergePolygons, nearestOn, removeHandle, splitPath, type PathFeature } from '../project/shape.ts'
-import { addPath, addPattern, drawingsOf, makeTransitRoute, patternsIn, removePattern, scopeIn, setStops, unmakeTransitRoute, WHOLE, type Scope } from '../project/transit.ts'
+import { editable, handlesOf, isPath, legNear, mergePaths, mergePolygons, nearestOn, removeHandle, setFollows, splitPath, type PathFeature } from '../project/shape.ts'
+import { addPath, addPattern, drawingAt, drawingsOf, makeTransitRoute, patternsIn, removePattern, scopeIn, setStops, unmakeTransitRoute, WHOLE, type Scope } from '../project/transit.ts'
 import type { Id, LngLat, PolygonFeature, Project } from '../project/types.ts'
 import { store } from '../session.ts'
 import { mapCommands, select, view, type Tool } from '../view.ts'
@@ -102,6 +102,19 @@ function splitting(project: Project, ids: readonly Id[], spot: LngLat): (() => v
   })
 }
 
+/** Sends the stretch of a line where the menu was opened along streets, or straight. A transit route has the lines it follows. */
+function following(project: Project, ids: readonly Id[], spot: LngLat): MenuItem | null {
+  const route = project.transitRoutes[ids[0]!]
+  const feature = project.features[route ? drawingAt(project, route, spot) : ids[0]!]
+  // At a point there is a stretch on either side.
+  if (ids.length !== 1 || !isPath(feature) || view.get().handle || ('walkLink' in feature && feature.walkLink)) return null
+  const { leg, follows } = legNear(feature, spot)
+  return {
+    label: 'Follow streets', icon: Waypoints, checked: follows,
+    onSelect: () => store.edit(follows ? 'Straighten' : 'Follow streets', (draft) => { draft.features[feature.id] = setFollows(feature, leg, !follows) }),
+  }
+}
+
 /** Joins several lines, or several polygons, into the first one selected. */
 function merging(project: Project, ids: readonly Id[]): (() => void) | null {
   const used = usedBy(project)
@@ -190,6 +203,7 @@ export function itemMenu(ids: readonly Id[], spot: LngLat | null = null): MenuIt
     !!named && { label: `Rename${what}`, icon: Pencil, shortcut: 'F2', onSelect: () => startRename(named) },
     copyable && { label: 'Duplicate', icon: Copy, shortcut: 'Ctrl+D', onSelect: () => duplicate(ids) },
     !!merge && { label: 'Merge', icon: Combine, onSelect: merge },
+    spot && following(project, ids, spot),
     !!split && { label: 'Split here', icon: Scissors, onSelect: split },
     !!removePoint && { label: 'Delete point', icon: CircleMinus, shortcut: 'Del', onSelect: removePoint },
     ...transitMenu(project, ids),

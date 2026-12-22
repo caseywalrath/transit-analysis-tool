@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { drawSettings } from '../drawSettings.ts'
 import type { Project } from '../project/types.ts'
 import { autosave, store } from '../session.ts'
 import { theme } from '../theme.ts'
@@ -9,6 +10,7 @@ export const useProject = <T>(pick: (project: Project) => T): T => useSyncExtern
 export const useSaveStatus = () => useSyncExternalStore(autosave.subscribe, autosave.status)
 /** Follows part of the view, with the same rule for `pick`. */
 export const useView = <T>(pick: (current: View) => T): T => useSyncExternalStore(view.subscribe, () => pick(view.get()))
+export const useDrawSettings = () => useSyncExternalStore(drawSettings.subscribe, drawSettings.get)
 export const useTheme = () => useSyncExternalStore(theme.subscribe, () => theme.get().theme)
 export const useUndoLabel = () => useSyncExternalStore(store.subscribe, store.undoLabel)
 export const useRedoLabel = () => useSyncExternalStore(store.subscribe, store.redoLabel)

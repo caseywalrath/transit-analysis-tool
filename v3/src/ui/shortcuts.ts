@@ -1,4 +1,5 @@
 // Every keyboard shortcut that works anywhere in the app.
+import { drawSettings, setDrawSettings } from '../drawSettings.ts'
 import { sections } from '../project/list.ts'
 import { store } from '../session.ts'
 import { mapCommands, select, view, type Drawing, type Tool } from '../view.ts'
@@ -34,7 +35,7 @@ function rename(): void {
   if (target) startRename(target)
 }
 
-const TOOL_KEYS: Record<string, Tool> = { v: 'select', a: 'select', s: 'point', l: 'line', r: 'route', p: 'polygon', t: 'text', m: 'measure' }
+const TOOL_KEYS: Record<string, Tool> = { v: 'select', a: 'select', s: 'point', l: 'line', p: 'polygon', t: 'text', m: 'measure' }
 
 const undoPoint = () => mapCommands.send({ do: 'undoPoint' })
 /** While something is being drawn, these come first. */
@@ -59,6 +60,8 @@ const SHORTCUTS: Record<string, () => void> = {
   'mod+a': () => select(everything()),
   h: () => toggleHidden(view.get().selected),
   f2: rename,
+  // Changes the line being drawn without taking the pointer off the map.
+  r: () => { if (view.get().tool === 'line') setDrawSettings({ streets: !drawSettings.get().streets }) },
   '/': focusSearch,
   'mod+f': focusSearch,
   ...Object.fromEntries(Object.entries(TOOL_KEYS).map(([key, tool]) => [key, () => chooseTool(tool)])),

@@ -1,4 +1,4 @@
-import { MapPin, MousePointer2, Pentagon, Ruler, Slash, Type, Waypoints } from 'lucide-react'
+import { MapPin, MousePointer2, Pentagon, Ruler, Slash, Type } from 'lucide-react'
 import { useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import type { Tool } from '../../view.ts'
@@ -11,7 +11,6 @@ const TOOLS: { tool: Tool; label: string; key: string; icon: typeof MapPin }[] =
   { tool: 'select', label: 'Select', key: 'V', icon: MousePointer2 },
   { tool: 'point', label: 'Point', key: 'S', icon: MapPin },
   { tool: 'line', label: 'Line', key: 'L', icon: Slash },
-  { tool: 'route', label: 'Route', key: 'R', icon: Waypoints },
   { tool: 'polygon', label: 'Polygon', key: 'P', icon: Pentagon },
   { tool: 'text', label: 'Text', key: 'T', icon: Type },
   { tool: 'measure', label: 'Measure', key: 'M', icon: Ruler },

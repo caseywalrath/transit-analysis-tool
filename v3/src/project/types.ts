@@ -65,6 +65,7 @@ export interface LineFeature extends Drawn {
   /** A walking connection the street map is missing. */
   walkLink?: boolean
 }
+/** A line that follows streets for at least one leg. The app calls it a line too. */
 export interface RouteFeature extends Drawn {
   type: 'route'
   path: LngLat[]
@@ -90,7 +91,7 @@ export type FeatureType = Feature['type']
 
 export type Mode = 'bus' | 'brt' | 'lightRail' | 'streetcar' | 'subway' | 'commuterRail' | 'ferry' | 'gondola'
 
-/** The thing riders use, as opposed to a route feature, which is a drawing. */
+/** The thing riders use, as opposed to the lines it follows, which are drawings. */
 export interface TransitRoute extends Listed {
   number: string
   mode: Mode

@@ -50,16 +50,10 @@ New packages: fflate (ZIP) and proj4 (projections), both loaded with the worker 
 
 Everything in the list of choices is built, and browser tests cover the main paths. It is on the branch `claude/vigilant-albattani-h9cu63`, not on `main`, so the published preview does not have it.
 
-Build the [Line and Point tools](4a-drawing-tools.md) first (L15, L16), then carry on here.
-
 ### Left to do, in this order
-1. **Hand-picked CSV columns that give no places** throw `empty` in `as()` in `src/data/openFile.ts`, and the panel loses its two menus. Return the set with no shapes and its `skipped` count instead, so another column can be picked.
-2. **Clear `view.shapes` when its layer goes away,** in `dropMissing` in `src/ui/App.tsx`.
-3. **Unit tests** for `src/project/addShapes.ts`, `layerShapesOut` in `src/project/shapesOut.ts`, and `paintingOf` in `src/map/layerShapes.ts`. Browser tests for right-click on a layer's shape and for a layer whose file is missing.
-4. **One saved sample per project format version** that must still open (section 13 of the main plan).
-5. **Look at the screens again** in light and dark: the map image's credits and scale (their colors were fixed after the last look, and not looked at since), the Projects section's head, and the Add panel's warning.
-6. **Code review** of everything since `c902d2a`, then fixes.
-7. **Close the phase:** a progress log entry and status in `docs/plan.md`, and `CHANGELOG.md`.
+1. **Look at the screens again** in light and dark: the map image's credits and scale (their colors were fixed after the last look, and not looked at since), the Projects section's head, and the Add panel's warning.
+2. **Code review** of everything since `c902d2a`, then fixes.
+3. **Close the phase:** a progress log entry and status in `docs/plan.md`, and `CHANGELOG.md`.
 
 ### Worth knowing
 - `test/fixtures/sessions/` was made by driving the current app. `test/fixtures/files/` was made with a separate Shapefile library, so reading is checked against something other than our own writing. Neither script is kept.

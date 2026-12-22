@@ -5,7 +5,7 @@ import { WHOLE, type Scope } from './project/transit.ts'
 import type { FileShape } from './engines/files/shapes.ts'
 import type { Id, LngLat } from './project/types.ts'
 
-export type Tool = 'select' | 'point' | 'line' | 'route' | 'polygon' | 'text' | 'measure'
+export type Tool = 'select' | 'point' | 'line' | 'polygon' | 'text' | 'measure'
 export interface View {
   /** In the order chosen. Ids of features, transit routes, layers and results, never groups. */
   selected: readonly Id[]
@@ -50,10 +50,6 @@ export interface Drawing {
   /** Once closed, for Polygon and Measure. */
   squareMiles: number | null
   canFinish: boolean
-  /** Whether the next legs of a route go straight instead of along streets. */
-  straight: boolean
-  /** Whether it becomes a transit route. Null for what cannot. */
-  transit: boolean | null
 }
 
 export interface Store<T> {
@@ -104,7 +100,7 @@ export type MapCommand =
   /** A picture of the map as it looks, without what is selected. */
   | { do: 'picture'; give: (picture: Blob | null) => void }
   /** For the drawing in progress. */
-  | { do: 'finish' } | { do: 'undoPoint' } | { do: 'cancel' } | { do: 'straight'; on: boolean } | { do: 'transit'; on: boolean }
+  | { do: 'finish' } | { do: 'undoPoint' } | { do: 'cancel' }
 const receivers = new Set<(command: MapCommand) => void>()
 export const mapCommands = {
   send(command: MapCommand): void { for (const receive of [...receivers]) receive(command) },

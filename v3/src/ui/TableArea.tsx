@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { bandsOn, bestEvery } from '../engines/schedule.ts'
 import { rename } from '../project/arrange.ts'
-import { usedBy } from '../project/items.ts'
+import { typeOf, usedBy } from '../project/items.ts'
 import { costOf, milesOf, patternsOf, setMode, setSpeed, speedOf } from '../project/transit.ts'
 import type { Feature, Id, Mode, Project, TransitRoute } from '../project/types.ts'
 import { store } from '../session.ts'
@@ -21,7 +21,6 @@ export type TableKind = 'transitRoutes' | 'stops' | 'features'
 type Thing = Feature | TransitRoute
 
 const LABELS: Record<TableKind, string> = { transitRoutes: 'Transit routes', stops: 'Stops', features: 'Features' }
-const TYPES: Record<Feature['type'], string> = { point: 'Point', line: 'Line', route: 'Route', polygon: 'Polygon', text: 'Text' }
 const MIN = 120
 const round = (value: number, digits: number) => Number(value.toFixed(digits))
 
@@ -110,7 +109,7 @@ function columnsFor(project: Project, kind: TableKind): TableColumn[] {
   }
   return [
     name,
-    { id: 'type', label: 'Type', value: (thing) => TYPES[(thing as Feature).type] },
+    { id: 'type', label: 'Type', value: (thing) => typeOf(thing as Feature) },
     { id: 'group', label: 'Group', width: 180, value: (thing) => (thing.groupId ? project.groups[thing.groupId]?.name ?? '' : '') },
   ]
 }

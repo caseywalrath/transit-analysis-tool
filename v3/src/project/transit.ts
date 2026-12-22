@@ -5,8 +5,8 @@ import { costRoute, type RouteCost } from '../engines/cost.ts'
 import { distFt, lengthMi, type LngLat } from '../engines/paths.ts'
 import { bandsOn } from '../engines/schedule.ts'
 import { along, stretch } from '../engines/stopPlacing.ts'
-import { addFeature, nextName } from './add.ts'
-import { dropEmptyGroups, keepOnly, listFirst, removeItems } from './arrange.ts'
+import { addFeature } from './add.ts'
+import { dropEmptyGroups, keepOnly, removeItems } from './arrange.ts'
 import { ROUTE_COLORS } from './colors.ts'
 import { newId } from './create.ts'
 import { findUsage, itemOf } from './items.ts'
@@ -335,21 +335,17 @@ export function setMode(draft: Project, routeId: Id, mode: Mode): void {
 // ---- Stops ----
 
 const stopIdsIn = ({ features }: Project): Id[] => Object.values(features).flatMap((feature) => (feature.type === 'point' && feature.role === 'stop' ? [feature.id] : []))
-/** Points right on a path join it as stops. Not where the path is still waiting for its streets. */
+/** Stops right on a path join it. Not where the path is still waiting for its streets. */
 export function joinStops(draft: Project, ids: readonly Id[], routes: readonly TransitRoute[] = Object.values(draft.transitRoutes)): void {
-  const points = pointsIn(draft, ids).filter(({ feature }) => feature.role !== 'site')
+  const points = pointsIn(draft, ids).filter(({ feature }) => feature.role === 'stop')
   if (points.length) for (const { path: { featureId }, stopIds } of routes.flatMap(patternsOf)) {
     const drawing = draft.features[featureId]
     if (drawing?.type === 'route' && drawing.pending) continue
     const path = pathOf(draft, featureId)
-    for (const { id, at, feature } of points) {
-      if (stopIds.includes(id) || along(path, at).away >= ON_FT) continue
-      stopIds.push(id)
-      feature.role = 'stop'
-    }
+    for (const { id, at } of points) if (!stopIds.includes(id) && along(path, at).away < ON_FT) stopIds.push(id)
   }
 }
-/** After these points have moved: joins the ones now on a path, and takes the ones now away from theirs off it. */
+/** After these points have moved: joins the stops now on a path, and takes the ones now away from theirs off it. */
 export function linkStops(draft: Project, ids: readonly Id[]): void {
   const points = pointsIn(draft, ids)
   for (const { path, stopIds } of Object.values(draft.transitRoutes).flatMap(patternsOf)) {
@@ -404,9 +400,7 @@ export function setStops(draft: Project, routeId: Id, places: ReadonlyMap<Id, re
   const idAt = (at: LngLat, name: string | null): Id => {
     const near = stops.map((stop) => ({ id: stop.id, away: distFt(stop.at, at) })).filter(({ away }) => away < REUSE_FT).sort((a, b) => a.away - b.away)[0]
     if (near) return near.id
-    const id = newId()
-    draft.features[id] = { type: 'point', id, name: name ?? nextName(draft, 'Stop'), at, role: 'stop' }
-    listFirst(draft, id)
+    const id = addFeature(draft, { type: 'point', at, role: 'stop', ...(name && { name }) })
     stops.push({ id, at })
     return id
   }

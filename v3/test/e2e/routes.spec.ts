@@ -57,42 +57,63 @@ const more = async (page: Page, name: string) => {
   await page.getByRole('menuitem', { name }).click()
 }
 const undo = (page: Page) => page.keyboard.press('Control+z')
-const draw = async (page: Page, key: string, ...places: LngLat[]) => {
-  await page.keyboard.press(key)
+const transit = (page: Page) => bar(page).getByRole('switch', { name: 'Transit route' })
+/** Draws a line along streets. */
+const draw = async (page: Page, as: 'transit route' | 'drawing', ...places: LngLat[]) => {
+  await page.keyboard.press('l')
+  if ((await transit(page).isChecked()) !== (as === 'transit route')) await transit(page).click()
   await click(page, ...places)
   await page.keyboard.press('Enter')
 }
 
-test('the Route tool draws transit routes and the Line tool drawings, until told otherwise', async ({ page }) => {
+test('a line becomes a transit route, unless that is switched off', async ({ page }) => {
   await openSample(page)
-  await draw(page, 'r', p(-7, 1), p(-1, 1))
+  await draw(page, 'transit route', p(-7, 1), p(-1, 1))
   await expect.poll(async () => (await made(page))?.directions.length).toBe(2)
   await expect(details(page).getByRole('textbox', { name: 'Number' })).toBeVisible()
   await expect(details(page).getByRole('radio', { name: 'Eastbound' })).toBeVisible()
   await undo(page)
   await expect.poll(() => made(page)).toBeUndefined()
 
-  await page.keyboard.press('r')
+  // Partway through is early enough.
+  await page.keyboard.press('l')
   await click(page, p(-7, 1), p(-1, 1))
-  const transit = bar(page).getByRole('switch', { name: 'Transit route' })
-  await transit.click()
-  await expect(transit).not.toBeChecked()
+  await transit(page).click()
   await page.keyboard.press('Enter')
+  await expect(details(page).getByRole('textbox', { name: 'Name' })).toHaveValue('Line 1')
   await expect(details(page).getByText('Length')).toBeVisible()
   expect(await made(page)).toBeUndefined()
+})
+
+test('one transit route goes along streets, straight, and along streets again', async ({ page }) => {
+  await openSample(page)
   await page.keyboard.press('l')
-  await click(page, p(-7, -1), p(-1, -1))
-  await expect(transit).not.toBeChecked()
-  await page.keyboard.press('Escape')
-  // Remembered for the Route tool.
+  await click(page, p(-7, 1), p(-5, 1))
   await page.keyboard.press('r')
-  await click(page, p(-7, -1))
-  await expect(transit).not.toBeChecked()
+  await click(page, p(-3, 1))
+  await page.keyboard.press('r')
+  await click(page, p(-1, 1))
+  await page.keyboard.press('Enter')
+  await expect.poll(async () => (await made(page))?.directions.length).toBe(2)
+  const drawing = async () => {
+    const { features } = await project(page)
+    return features[(await made(page))!.directions[0]!.patterns[0]!.path.featureId]
+  }
+  await expect.poll(drawing).toMatchObject({ waypoints: [0, 1, 2, 3], straight: [1] })
+  // A stretch of it is changed like that of any line.
+  await page.waitForTimeout(400)
+  const { x, y } = await at(page, p(-4, 1))
+  await page.mouse.click(x, y, { button: 'right' })
+  await page.getByRole('menuitemcheckbox', { name: 'Follow streets', checked: false }).click()
+  await expect.poll(drawing).not.toHaveProperty('straight')
+  await undo(page)
+  await undo(page)
+  await expect.poll(() => made(page)).toBeUndefined()
 })
 
 test('a drawing becomes a transit route, and a drawing again', async ({ page }) => {
   await openSample(page)
-  await draw(page, 'l', p(-7, 1), p(-1, 1))
+  await draw(page, 'drawing', p(-7, 1), p(-1, 1))
   await field(page, 'Transit route').selectOption({ label: 'New' })
   await expect.poll(async () => (await made(page))?.name).toBe('Line 1')
   await more(page, 'Change to drawing')
@@ -100,7 +121,7 @@ test('a drawing becomes a transit route, and a drawing again', async ({ page }) 
   await expect(field(page, 'Transit route')).toHaveValue('none')
   // Another line back to its start becomes the way back.
   await field(page, 'Transit route').selectOption({ label: 'New' })
-  await draw(page, 'l', p(-1, 2), p(-7, 2))
+  await draw(page, 'drawing', p(-1, 2), p(-7, 2))
   await field(page, 'Transit route').selectOption({ label: 'Line 1' })
   await expect(field(page, 'Directions')).toHaveValue('separate')
   // A click on either path gives that one its handles.
@@ -117,7 +138,7 @@ test('a drawing becomes a transit route, and a drawing again', async ({ page }) 
 
 test('stops go at cross streets or a spacing, and follow the points on the map', async ({ page }) => {
   await openSample(page)
-  await draw(page, 'r', p(-7, 1), p(0, 1))
+  await draw(page, 'transit route', p(-7, 1), p(0, 1))
   const stops = async () => {
     const { features, transitRoutes } = await project(page)
     const mine = Object.values(transitRoutes).find(({ id }) => id !== 'r15' && id !== 'r0')!
@@ -136,11 +157,24 @@ test('stops go at cross streets or a spacing, and follow the points on the map',
   await place('None')
   await expect.poll(stops).toEqual([])
 
-  // A point placed on the path is a stop there; dragged away, it is not.
+  // What is chosen is what is placed, and only a stop joins. Each is one step.
+  const names = async () => Object.values((await project(page)).features).filter(({ name }) => /^(Point|Stop|Site) \d/.test(name)).map(({ name }) => name)
   await page.keyboard.press('s')
-  await click(page, p(-3, 1))
+  for (const [name, east] of [['Point', -5.5], ['Site', -4.5], ['Stop', -3]] as const) {
+    await bar(page).getByRole('radio', { name }).click()
+    await click(page, p(east, 1))
+    await expect(details(page).getByRole('textbox', { name: 'Name' })).toHaveValue(`${name} 1`)
+    await expect(details(page).getByRole('radio', { name })).toBeChecked()
+  }
+  await expect.poll(stops).toEqual(['Stop 1'])
+  await undo(page)
+  await expect.poll(names).toEqual(['Point 1', 'Site 1'])
+  await expect.poll(stops).toEqual([])
+  await page.keyboard.press('Control+y')
   await page.keyboard.press('v')
   await expect.poll(async () => (await stops()).length).toBe(1)
+  // Dragged away, it leaves.
+  await click(page, p(-3, 1))
   await drag(page, p(-3, 1), p(-3, -3))
   await expect.poll(stops).toEqual([])
   await undo(page)

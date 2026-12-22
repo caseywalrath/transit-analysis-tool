@@ -22,10 +22,12 @@ import { Toolbar } from './toolbar/Toolbar.tsx'
 /** Undo, redo and deleting can take away what the view points at. */
 function dropMissing(): void {
   const project = store.get()
-  const { selected, renaming, hover } = view.get()
+  const { selected, shapes, renaming, hover } = view.get()
   const kept = selected.filter((id) => itemOf(project, id))
   view.set({
     selected: kept.length === selected.length ? selected : kept,
+    // They are of the selected layer.
+    shapes: kept.length === selected.length || !shapes.length ? shapes : [],
     renaming: renaming && itemOf(project, renaming) ? renaming : null,
     hover: hover && itemOf(project, hover) ? hover : null,
   })

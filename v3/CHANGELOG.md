@@ -4,6 +4,8 @@ Versions are published as GitHub pre-releases until 3.0.0.
 
 ## Unreleased
 
+- One Line tool instead of Line and Route. Follow streets and Transit route show before drawing and stay as you leave them. Follow streets can change partway through a line, with R, and for any stretch afterward with a right-click. Lines along streets start out orange like other lines, not teal.
+- Choose Point, Stop or Site before placing one. Only a stop joins a transit route it is put on.
 - Add GeoJSON, CSV, KML, KMZ and Shapefiles with the Add button or by dropping them on the window, in any projection. They become features, or a layer that keeps every column and shows them in the table.
 - Open sessions from the current app: drawings, transit routes and schedules. The project already open is left alone.
 - Keep several projects, and save one as a file to open elsewhere.
