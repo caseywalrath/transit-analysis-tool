@@ -1,8 +1,8 @@
 import { Download } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState, useSyncExternalStore } from 'react'
 import type { ShapeFormat, Wanted } from '../data/writeFile.ts'
 import type { FileShape } from '../engines/files/shapes.ts'
-import { openedFeed, routeShown, stopShown } from '../feeds.ts'
+import { keysChosen, openedFeed, routeShown, stopShown } from '../feeds.ts'
 import { layerData } from '../layerData.ts'
 import { feedOut } from '../project/gtfsOut.ts'
 import { itemOf, nameOf, visibleIds } from '../project/items.ts'
@@ -14,7 +14,8 @@ import { mapCommands, view } from '../view.ts'
 import { run } from '../worker/run.ts'
 import { MenuButton, type MenuItem } from './controls/Menu.tsx'
 import { GtfsDialog } from './GtfsDialog.tsx'
-import { useProject, useView } from './hooks.ts'
+import { useFeeds, useProject, useView } from './hooks.ts'
+import { printing, printMap, printSheets } from './print/printing.ts'
 import { shownTable } from './table/shownTable.ts'
 import { warnings } from './warnings.ts'
 
@@ -77,18 +78,30 @@ function routesOut(project: Project, selected: readonly Id[]): TransitRoute[] {
   return (selected.length ? project.order.filter((id) => selected.includes(id)) : project.order.filter((id) => visible.has(id))).flatMap((id) => project.transitRoutes[id] ?? [])
 }
 
+/** The transit routes that sheets are of: those selected, one by one or with their feed, or without a selection every drawn one that shows. */
+function sheetKeys(project: Project, selected: readonly Id[], shapes: readonly number[]): string[] {
+  if (!selected.length) return routesOut(project, selected).map(({ id }) => id)
+  return keysChosen(project, selected, shapes).filter((key) => routeShown(project, key))
+}
+
 export function ExportMenu() {
   const chosen = useView((current) => current.selected)
   const selected = chosen.length > 0
+  const shapes = useView((current) => current.shapes)
+  const project = useProject((current) => current)
+  const { opened } = useFeeds()
+  const sheets = useMemo(() => sheetKeys(project, chosen, shapes), [project, chosen, shapes, opened])
   const tableOpen = useView((current) => current.tableOpen)
   const hasFeatures = useProject((project) => Object.keys(project.features).length > 0)
   const isWritable = useProject((project) => (selected ? hasShapes(project, chosen) : hasFeatures))
   const hasLayers = useProject((project) => Object.keys(project.layers).length > 0)
   const hasRoutes = useProject((project) => routesOut(project, chosen).length > 0)
   const [failed, setFailed] = useState(false)
+  const notPrinted = useSyncExternalStore(printing.subscribe, () => printing.get().failed)
   const [feedOpen, setFeedOpen] = useState(false)
   const attempt = (work: () => void | Promise<void>) => async () => {
     setFailed(false)
+    printing.set({ failed: false })
     try {
       await work()
     } catch {
@@ -98,6 +111,8 @@ export function ExportMenu() {
   const items: MenuItem[] = [
     { label: 'Project file', onSelect: attempt(saveProject) },
     { label: 'Map image', onSelect: attempt(savePicture) },
+    { label: 'Print or PDF', shortcut: 'Ctrl+P', onSelect: () => void printMap() },
+    ...(sheets.length ? [{ label: 'Route sheets', onSelect: () => void printSheets(sheets) }] : []),
     ...(tableOpen && (hasFeatures || hasLayers) ? [{ label: 'Table', onSelect: attempt(saveTable) }] : []),
     { heading: selected ? 'Selected' : 'Features and transit routes' },
     ...FORMATS.map(({ format, label, ending }) => ({ label, disabled: !isWritable, onSelect: attempt(() => saveShapes(format, ending)) })),
@@ -105,7 +120,7 @@ export function ExportMenu() {
   ]
   return (
     <>
-      {failed && <span className="unsaved" role="status">{warnings.exportFailed}</span>}
+      {(failed || notPrinted) && <span className="unsaved" role="status">{warnings.exportFailed}</span>}
       <MenuButton label="Export" kind="quiet" icon={Download} items={items} />
       {feedOpen && <GtfsDialog routes={routesOut(store.get(), chosen)} onSave={(details, routes) => void attempt(() => saveFeed(details, routes))()} onClose={() => setFeedOpen(false)} />}
     </>

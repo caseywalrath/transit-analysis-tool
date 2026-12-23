@@ -7,7 +7,7 @@ The rebuild, developed in this folder while the current app stays at the reposit
 | Current app | https://caseywalrath.github.io/transit-analysis-tool/ |
 | 3.0 preview | https://caseywalrath.github.io/transit-analysis-tool/v3/ |
 
-Every merge to `main` publishes both (`.github/workflows/pages.yml`). The plan is in [docs/plan.md](docs/plan.md), and the audit of the current app behind it in [docs/audit.md](docs/audit.md). What can be changed about each analysis, and how to add more, is in [docs/adjusting.md](docs/adjusting.md).
+Every merge to `main` publishes both (`.github/workflows/pages.yml`). The plan is in [docs/plan.md](docs/plan.md), and the audit of the current app behind it in [docs/audit.md](docs/audit.md). What can be changed about each analysis, and how to add more, is in [docs/adjusting.md](docs/adjusting.md). For people who use the app there is [a short guide](docs/guide.md).
 
 ## Folders
 
@@ -19,7 +19,7 @@ Every merge to `main` publishes both (`.github/workflows/pages.yml`). The plan i
 | `src/worker/` | Runs heavy calculations off the page's main thread |
 | `src/map/` | The map, what is drawn on it, and the drawing and editing tools. No React |
 | `src/data/` | Requests to outside services (places, streets, census, jobs, timetables), and reading and writing files |
-| `src/ui/` | React panels and dialogs. `src/ui/controls/` has the shared controls |
+| `src/ui/` | React panels and dialogs. `src/ui/controls/` has the shared controls, `src/ui/print/` the printed pages |
 | `src/view.ts` | What this tab is looking at: selection, open panels, active tool |
 | `src/nearby.ts` | What is around the selected points |
 | `src/feeds.ts` | Open timetables, as the page knows them |

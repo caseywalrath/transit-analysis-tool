@@ -1,6 +1,6 @@
 # Transit Analysis Tool 3.0: implementation plan
 
-**Status:** phases 0 to 7 are built and on the preview. Phase 8 is next. Gates G1, G2 and G3 are answered; the lead went on from G4. The pre-release `v3.0.0-alpha.1` has not been made on GitHub yet.
+**Status:** every phase is built, except the switch of addresses at the end of phase 10, which waits for gate G8. All other gates are answered. No pre-release has been made on GitHub yet.
 **Sources:** [audit.md](audit.md), the nine-screen prototype set ([private link](https://claude.ai/artifact/9EGhGyN8qbBES9BsUw22js)), and the project lead's notes and answers of 2026-12-22.
 **Order of authority:** section 1 of this plan, then the rest of this plan, then the audit, then the prototypes. The prototypes predate several decisions; section 6 lists what changed.
 
@@ -405,7 +405,7 @@ Compare is not here. It is a choice of **Network** in each analysis once there a
 - **Table:** a bar at the bottom edge always shows its tabs and opens it. Filter puts a field under each column. Follows what is selected: transit routes, stops, features, a layer's rows, or a result's detail. Sort, edit in place, copy and paste cells, export. Replaces Attribute Summary and the GeoPackage table.
 - **Legend:** one, showing visible layers and results only. It is the same one that is presented and exported.
 - **Export:** map image, PDF, table, features (GeoJSON, CSV, KML, Shapefile), GTFS, project file. The menu lists only what the project can export.
-- **PDF:** one page: title, map, legend, main figures, method line. Made with the browser's own print to PDF.
+- **PDF:** one page: title, map, legend, main figures, method line. Made with the browser's own print to PDF, from **Print or PDF** in Export or Ctrl+P.
 - **Maps for reports:** exported and presented maps carry a scale bar, a north arrow, the unit under the legend's title, and the sources with their years.
 - **Transit route sheets:** PDF of the selected transit routes, one page each: map, frequency and hours by day type, revenue hours, trips, stops, transfers, riders where there are counts, and the route's own notes. Nothing extra to fill in.
 - **Hours chart:** the table of transit routes can be shown as bars on one clock, a row per route, colored by frequency, for weekdays, Saturdays or Sundays. It uses the schedule control's bars. A bar ends at the last departure.
@@ -706,7 +706,7 @@ Two sub-plans: Compare with Service equity, then Ridership. Each starts with a w
 **Done when:** sections 8.8 and 8.9 are met, and the method notes for both are in `v3/docs/methods/`. Release `beta.1`.
 
 ### 9.10 Finish
-Sub-plan: short.
+Sub-plan: [Phase 10](plans/10-finish.md), with the steps of the switch in its section 5. Everything but the switch is built.
 
 Present; PDF, whose method line names every setting that is not as usual (`isAdjusted` in `src/project/settings.ts`); transit route sheets; a pass over every screen against section 2; performance targets; accessibility review by hand; tablet layout; a short user guide in the repository, not in the app; the switch: 3.0 to the main address, 2.x to `/v2/`, old addresses still working.
 
@@ -899,6 +899,13 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-23, phase 10** Built all of 9.10 but the switch. Choices, measured speeds and a trial of the switch are in the [sub-plan](plans/10-finish.md).
+  - *Who:* P.
+  - *Different from this plan:* the pages go through the browser's own print window, so there is no PDF library. Route sheets have the cost and leave out vehicles.
+  - *Fixed after review:* at tablet width, credits over the rows of the table; on a phone, drawing tools over the details; colors beside printed figures were those of the dark theme; printing could not be asked for again when a browser never said that its window had closed; after one route sheet failed, the window that shows how far it is came back and stayed.
+  - *Not verified:* real printers, Safari and Firefox. The test browser made PDFs of every kind of result and of route sheets of a real feed.
+  - *Words removed under 2.5:* one, the second "Method" in the window of that name.
+  - *For the next phase:* `printing.ts` makes pages and `said.ts` puts inputs and settings in words (`askedOf`, `adjustedFor`, `sourcesOf`). A new input or setting needs a line there. `test/adjusting.test.ts` fails for a setting without words, but nothing does for an input.
 - **2026-12-23, phase 9c, the first use of each analysis** Built all four parts of [9c](plans/9c-first-use.md), as the lead approved them.
   - *Who:* P.
   - *Built:* **Route reach** in place of the route score. What a result is about above its figures in every panel, and an area **Within 1 mi of** what is chosen. **Run** for what takes long. Natural breaks at round numbers, with method, number and ends of classes in Look, for results and layers. A way on from each warning.

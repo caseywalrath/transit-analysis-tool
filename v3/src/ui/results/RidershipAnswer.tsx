@@ -91,7 +91,7 @@ export function RidershipAnswer({ project, result }: { project: Project; result:
               ))}
             </tbody>
           </table>
-          {changes.length > MOST && <button type="button" className="link" onClick={() => view.set({ tableOpen: true, resultPart: 0 })}>All transit routes</button>}
+          {changes.length > MOST && <button type="button" className="link" data-more={changes.length - MOST} onClick={() => view.set({ tableOpen: true, resultPart: 0 })}>All transit routes</button>}
         </Section>
       )}
     </>

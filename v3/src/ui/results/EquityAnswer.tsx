@@ -63,7 +63,7 @@ function MajorChanges({ project, result, output }: Props) {
           ))}
         </tbody>
       </table>
-      {changes.length > MOST_CHANGES && <button type="button" className="link" onClick={() => view.set({ tableOpen: true, resultPart: 0 })}>All transit routes</button>}
+      {changes.length > MOST_CHANGES && <button type="button" className="link" data-more={changes.length - MOST_CHANGES} onClick={() => view.set({ tableOpen: true, resultPart: 0 })}>All transit routes</button>}
     </Section>
   )
 }

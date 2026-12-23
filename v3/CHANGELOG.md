@@ -4,6 +4,10 @@ Versions are published as GitHub pre-releases until 3.0.0.
 
 ## Unreleased
 
+- **Present** shows the map alone, with its title, legend, scale, north and credits. Esc leaves.
+- **Print or PDF** in Export, or Ctrl+P: one page with the map, its legend, the figures of the selected result, and how they came about. That names every setting that is not as usual, and the sources with their years.
+- **Route sheets** in Export: a page for each transit route, drawn or from a timetable, with its map, its hours and frequency, trips, revenue hours, cost, riders where there are counts, transfers and notes.
+- On a phone, details have the whole width. At tablet width, the scale and credits no longer lie over the table.
 - **Route reach** takes the place of Route scores: the residents and jobs within 45 minutes, or another limit, on each transit route or line alone, if all came every 15 minutes. The frequency it runs, and the one that the homes and jobs near it support, stand beside them. Projects with Route scores open with Route reach.
 - What a result is about comes first in its panel. Travel times and the Demand map can be of what is within a mile of chosen transit routes, stops or places, and start that way when something is selected.
 - Results that take long wait for **Run**: jobs within reach from the start, others once they turn out slow. The last answer stays until then, with what it was worked out for.
