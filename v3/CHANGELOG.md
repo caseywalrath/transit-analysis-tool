@@ -4,6 +4,10 @@ Versions are published as GitHub pre-releases until 3.0.0.
 
 ## Unreleased
 
+- **Present** shows the map alone, with its title, legend, scale, north and credits. Esc leaves.
+- **Print or PDF** in Export, or Ctrl+P: one page with the map, its legend, the figures of the selected result, and how they came about. That names every setting that is not as usual, and the sources with their years.
+- **Route sheets** in Export: a page for each transit route, drawn or from a timetable, with its map, its hours and frequency, trips, revenue hours, vehicles, cost, riders where there are counts, transfers and notes.
+- On a phone, details have the whole width. At tablet width, the scale and credits no longer lie over the table.
 - **Route reach** takes the place of Route scores: the residents and jobs within 45 minutes, or another limit, on each transit route or line alone, if all came every 15 minutes. The frequency it runs, and the one that the homes and jobs near it support, stand beside them. Projects with Route scores open with Route reach.
 - What a result is about comes first in its panel. Travel times and the Demand map can be of what is within a mile of chosen transit routes, stops or places, and start that way when something is selected.
 - Results that take long wait for **Run**: jobs within reach from the start, others once they turn out slow. The last answer stays until then, with what it was worked out for.
@@ -104,6 +108,7 @@ Versions are published as GitHub pre-releases until 3.0.0.
 - Waiting at a crossing is not added where only paths meet, and only counts when walking is timed.
 - Coverage draws circles around stops with 64 sides instead of 32, which finds up to 1% more residents.
 - How often a transit route runs is the average time between trips at its stops, to the minute, in the best part of the day that lasts an hour or more. The current app used fixed hours of the day. A copy now gives the same answer as the original.
+- Vehicles of a transit route in a timetable count a bus only while it works that transit route and waits afterwards. The current app counts it from its first trip there to its last, even when it spends the day elsewhere. On 762 bus routes of six agencies, 68 have at least two vehicles fewer and 135 have one or two more. Those whose buses never change, whole networks, hours and cost stay the same.
 - Vehicles of a transit route with several patterns are the most needed at any one time, not the sum over patterns.
 - Reach by transit includes places people get to sooner on foot.
 - An exported GTFS file lists every trip. The current app's gives frequencies, which some programs ignore.

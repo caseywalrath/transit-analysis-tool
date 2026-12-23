@@ -65,8 +65,7 @@ function countsOf({ kind, output }: Result): Counts[] {
 }
 export interface Credits { streetsFrom: 'overture' | 'openStreetMap' | null; residents: number[]; jobs: number[]; /** From OpenStreetMap. */ hasPlaces: boolean }
 /** Where what shows comes from: who published the streets, and the years of the figures. */
-export function creditsOf(project: Project): Credits {
-  const shown = shownIn(project)
+export function creditsOf(project: Project, shown: readonly Result[] = shownIn(project)): Credits {
   const from = shown.flatMap(({ output }) => ('streetsFrom' in output! ? output.streetsFrom ?? [] : []))
   const years = (of: (counts: Counts) => Figure) => [...new Set(shown.flatMap((result) => countsOf(result).flatMap((counts) => { const figure = of(counts); return figure.value === null ? [] : figure.years })))].sort()
   return { streetsFrom: from.includes('overture') ? 'overture' : from[0] ?? null, residents: years(({ residents }) => residents), jobs: years(({ jobs }) => jobs), hasPlaces: Object.values(project.layers).some(({ source, hidden }) => source.kind === 'shapes' && source.from && !hidden) }

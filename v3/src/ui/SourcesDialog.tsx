@@ -3,6 +3,7 @@
 import { EVEN } from '../engines/connections.ts'
 import { PER_JOB } from '../engines/demand.ts'
 import { PEERS } from '../engines/ridership.ts'
+import { CLOSE_FT } from '../engines/transfers.ts'
 import { hasPeople, hoursOf, middayOf } from '../analyses/index.ts'
 import { HEXAGON_ACRES } from '../engines/hexagons.ts'
 import type { Counts, Figure } from '../engines/people.ts'
@@ -20,10 +21,9 @@ import { showNumber } from './controls/number.ts'
 import { Row } from './controls/Row.tsx'
 import { Section } from './controls/Section.tsx'
 import { AssumptionRows } from './details/AssumptionSection.tsx'
-import { ruleText } from './details/NearSection.tsx'
 import { SettingsRow } from './details/SettingsSection.tsx'
-import { LEVELS, PARTIAL } from './details/StudySections.tsx'
 import { Value } from './details/Value.tsx'
+import { LEVELS, PARTIAL, ruleText } from './details/words.ts'
 import { useNearby, useProject, useView } from './hooks.ts'
 import { DAYS } from './days.ts'
 import { VEHICLES } from './results/resultTable.ts'
@@ -52,7 +52,7 @@ function MethodSection({ result }: { result: Result }) {
   const isWalked = !!streetsOf(result) || result.kind === 'times' || result.kind === 'routeReach' || (result.kind === 'reach' && !!result.inputs.transit) || (result.kind === 'stops' && !!result.output?.waits)
   const isNear = NEAR_STOPS.includes(result.kind) || (result.kind === 'demand' && !!result.inputs.without)
   return (
-    <Section title="Method">
+    <div className="c-section">
       {result.kind === 'coverage' && (
         <>
           <Together stop time={result.inputs.time} />
@@ -149,7 +149,7 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Combined">The one with fewer trips</Value>
           {result.output?.waits && (
             <>
-              <Value label="Transfers">Up to 660 ft apart</Value>
+              <Value label="Transfers">{`Up to ${CLOSE_FT} ft apart`}</Value>
               <Value label="Longest wait">2 hours</Value>
               {isIn(result.inputs.routes, false) && <Value label="Drawn transit routes">No clock times</Value>}
             </>
@@ -159,7 +159,7 @@ function MethodSection({ result }: { result: Result }) {
       {isNear && <SettingsRow label="Near bus stops" section="near">{ruleText(near.bus)}</SettingsRow>}
       {isNear && <SettingsRow label="Near rail stops" section="near">{ruleText(near.rail)}</SettingsRow>}
       {isWalked && <SettingsRow label="Walking" section="walking">{`${showNumber(walking.speedMph)} mph`}</SettingsRow>}
-    </Section>
+    </div>
   )
 }
 /** What the method takes as given, in the sections of Settings. */

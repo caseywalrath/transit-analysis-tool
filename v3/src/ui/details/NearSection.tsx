@@ -19,12 +19,8 @@ import { marginText, Num } from '../Num.tsx'
 import { nearProblems } from '../warnings.ts'
 import { useField } from './useField.ts'
 import { Value } from './Value.tsx'
+import { MEASURES } from './words.ts'
 
-const MEASURES: { value: Measure; label: string }[] = [
-  { value: 'straight', label: 'mi straight' },
-  { value: 'streets', label: 'mi walking' },
-  { value: 'minutes', label: 'min walking' },
-]
 
 interface Rule { label: string; ids: readonly Id[]; get: (project: Project, id: Id) => NearRule; set: (draft: Project, id: Id, rule: NearRule) => void }
 export function RuleRow({ label, ids, get, set }: Rule) {
@@ -58,8 +54,6 @@ export const SourcesLink = () => (
   </div>
 )
 
-/** "0.25 mi straight". */
-export const ruleText = (rule: NearRule): string => `${showNumber(amountOf(rule))} ${MEASURES.find(({ value }) => value === measureOf(rule))!.label}`
 /** What is near the selected points, taken together. */
 export function NearSection({ ids }: { ids: readonly Id[] }) {
   const around = useNearby()

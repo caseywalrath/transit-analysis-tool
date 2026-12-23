@@ -20,6 +20,8 @@ export interface View {
   /** Read from a file and not added yet. */
   preview: readonly FileShape[] | null
   tool: Tool
+  /** Only the map, its title and its legend show, and nothing can be selected. */
+  presenting: boolean
   /** The project's settings, in the details panel over whatever is selected. */
   settingsOpen: boolean
   /** The sections of Settings that are unfolded. */
@@ -103,7 +105,7 @@ export function createStore<T extends object>(initial: T): Store<T> {
 }
 
 export const view = createStore<View>({
-  selected: [], hover: null, shapes: [], band: null, preview: null, tool: 'select', settingsOpen: false, settings: [], settingsAt: null, sourcesOpen: false, listOpen: true, tableOpen: false, feedPart: 'routes', tableColumn: null, resultPart: 0, menu: null, renaming: null, baseMap: '',
+  selected: [], hover: null, shapes: [], band: null, preview: null, tool: 'select', presenting: false, settingsOpen: false, settings: [], settingsAt: null, sourcesOpen: false, listOpen: true, tableOpen: false, feedPart: 'routes', tableColumn: null, resultPart: 0, menu: null, renaming: null, baseMap: '',
   covered: { right: 0, bottom: 0 }, center: [-104.9903, 39.7392], box: [-105.24, 39.6, -104.74, 39.88], pixel: [0.0005, 0.0004], bearing: 0, pitch: 0,
   spot: null, street: null, drawing: null, handle: null, scope: WHOLE, drawingId: null, streets: null,
 })
@@ -123,13 +125,17 @@ export function toggled(ids: readonly Id[]): Id[] {
   return ids.every((id) => selected.includes(id)) ? selected.filter((id) => !ids.includes(id)) : [...selected, ...ids.filter((id) => !selected.includes(id))]
 }
 
+/** A transit route as its own map shows it. */
+export interface RouteAlone { color: string; paths: readonly (readonly LngLat[])[]; stops: readonly { name: string; at: LngLat }[] }
 export type MapCommand =
   | { do: 'zoomIn' } | { do: 'zoomOut' } | { do: 'north' }
   /** Brings these into view. */
   | { do: 'fit'; ids: readonly Id[] }
   | { do: 'goTo'; at: LngLat; zoom?: number; bounds?: [LngLat, LngLat] }
   /** A picture of the map as it looks, without what is selected. */
-  | { do: 'picture'; give: (picture: Blob | null) => void }
+  | { do: 'picture'; /** For paper, where it is this large and its legend beside it. */ place?: { width: number; height: number }; give: (picture: Blob | null) => void }
+  /** A picture of each of these alone, one after the other. */
+  | { do: 'routeMaps'; routes: readonly RouteAlone[]; signal: AbortSignal; give: (at: number, picture: Blob | null) => void }
   /** For the drawing in progress. */
   | { do: 'finish' } | { do: 'undoPoint' } | { do: 'cancel' }
 const receivers = new Set<(command: MapCommand) => void>()

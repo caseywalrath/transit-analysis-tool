@@ -21,6 +21,7 @@ import { censusFor } from '../project/forecast.ts'
 import { usedBy, visibleIds } from '../project/items.ts'
 import { kindOfMode, milesOf } from '../project/near.ts'
 import { countedIn } from '../project/riders.ts'
+import type { SettingsId } from '../project/settings.ts'
 import { drawnParts, everyOf, hasStops, linesOf, partsOf, patternOut, runsOf } from '../project/network.ts'
 import { chosenIn, chosenRoutes, feedKey, hasRoutes, hasTwoNetworks, isFeed, isInNetwork, isThere, membershipOf, networkMeant, NETWORKS, stopsIn, type Chosen } from '../project/routes.ts'
 import { costRouteOf, drawingsOf, isClosed, patternsOf, scheduleOf, speedOf, stopsOf, tripPath } from '../project/transit.ts'
@@ -334,7 +335,7 @@ const frequency: Analysis<'frequency'> = {
 }
 
 /** What the chosen transit routes take to run. `each` is what every hour costs, whatever the settings. */
-function costAsked(project: Project, { drawn, feeds }: Chosen, each?: number): CostQuestion {
+export function costAsked(project: Project, { drawn, feeds }: Chosen, each?: number): CostQuestion {
   const { perHour, hours, layover, deadheadPercent, days } = project.study.cost
   return {
     drawn: drawn.map((route) => ({ id: route.id, runs: costRouteOf(project, route), perHour: each ?? route.costPerHour ?? perHour, lines: linesOf(project, route, 'weekday') })), feeds,
@@ -397,6 +398,8 @@ const stops: Analysis<'stops'> = {
 }
 
 export const ANALYSES: { [K in AnalysisKind]: Analysis<K> } = { areaProfile, coverage, reach, equity, demand, routeReach, times, frequency, cost, ridership, stops }
+/** Settings that a result goes by without asking again, since the page works that part out from the answer. */
+export const ON_THE_PAGE: Partial<Record<AnalysisKind, readonly SettingsId[]>> = { equity: ['equity', 'major'], ridership: ['elasticity'] }
 /** Whether residents and jobs are part of its answer. */
 export const hasPeople = ({ kind, inputs }: Pick<Result, 'kind' | 'inputs'>): boolean => kind !== 'cost' && kind !== 'stops' && kind !== 'frequency' && !(kind === 'times' && (inputs as { measure: TimesMeasure }).measure === 'between')
 /** By what they answer. */

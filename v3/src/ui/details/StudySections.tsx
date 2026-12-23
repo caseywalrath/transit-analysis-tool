@@ -10,20 +10,12 @@ import { ForecastField } from './ForecastSection.tsx'
 import { StudyNearRow } from './NearSection.tsx'
 import { SettingsSection } from './SettingsSection.tsx'
 import { useField } from './useField.ts'
+import { LEVELS, PARTIAL } from './words.ts'
 
 type Walking = Study['walking']
 type Census = Study['census']
 /** Five-year surveys that use the census areas of 2020. */
 const YEARS = [2024, 2023, 2022, 2021, 2020].map((year) => ({ value: String(year), label: String(year) }))
-export const LEVELS: { value: Census['level']; label: string }[] = [
-  { value: 'blockGroup', label: 'Block groups' },
-  { value: 'tract', label: 'Tracts' },
-]
-export const PARTIAL: { value: Census['partial']; label: string }[] = [
-  { value: 'residents', label: 'By residents' },
-  { value: 'land', label: 'By land area' },
-  { value: 'whole', label: 'Counted whole' },
-]
 
 type Pace = 'speedMph' | 'majorCrossingSec' | 'minorCrossingSec'
 function WalkingRow({ id, label, unit, name, min, max, step }: { id: string; label: string; unit: string; name: Pace; min: number; max: number; step: number }) {
