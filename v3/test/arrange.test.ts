@@ -29,7 +29,7 @@ function asked(routes: string[] | 'all', ids: string[], areaId?: string): Projec
   const project = sampleProject()
   const rest = { inputsHash: '', output: null }
   project.results = {
-    cover: { ...rest, id: 'cover', name: 'Coverage', kind: 'coverage', inputs: { routes, frequentMin: 15, ...(areaId && { areaId }) } },
+    cover: { ...rest, id: 'cover', name: 'Coverage', kind: 'coverage', inputs: { routes, time: 'Midday', ...(areaId && { areaId }) } },
     prof: { ...rest, id: 'prof', name: 'Area profile', kind: 'areaProfile', shade: 'residents', inputs: { ids } },
   }
   project.order.unshift('cover', 'prof')
@@ -38,7 +38,7 @@ function asked(routes: string[] | 'all', ids: string[], areaId?: string): Projec
 const inputsOf = ({ results }: Project) => Object.fromEntries(Object.values(results).map(({ id, inputs }) => [id, inputs]))
 
 test('a transit route that is only a drawing again takes its results along, or leaves them', () => {
-  assert.deepEqual(inputsOf(after((draft) => { unmakeTransitRoute(draft, 'r0') }, asked(['r15', 'r0'], ['r0', 'site']))), { cover: { routes: ['r15'], frequentMin: 15 }, prof: { ids: ['broadway-path', 'site'] } })
+  assert.deepEqual(inputsOf(after((draft) => { unmakeTransitRoute(draft, 'r0') }, asked(['r15', 'r0'], ['r0', 'site']))), { cover: { routes: ['r15'], time: 'Midday' }, prof: { ids: ['broadway-path', 'site'] } })
   const gone = after((draft) => { unmakeTransitRoute(draft, 'r0') }, asked(['r0'], ['r15']))
   assert.deepEqual([Object.keys(gone.results), gone.order.includes('cover')], [['prof'], false])
 })
@@ -50,7 +50,7 @@ test('results about a drawing that is merged go on with what it became', () => {
     replaceInResults(draft, ['downtown'], ['other'])
     removeItems(draft, ['downtown'])
   }, asked('all', ['downtown'], 'downtown'))
-  assert.deepEqual(inputsOf(merged), { cover: { routes: 'all', frequentMin: 15, areaId: 'other' }, prof: { ids: ['other'] } })
+  assert.deepEqual(inputsOf(merged), { cover: { routes: 'all', time: 'Midday', areaId: 'other' }, prof: { ids: ['other'] } })
 })
 
 test('a group moves to Transit routes once it holds one', () => {

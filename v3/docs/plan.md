@@ -388,14 +388,13 @@ Notes sit behind ⋯ until there is one. Merge, split and duplicate are in ⋯ a
 
 ### 6.6 Analyze (Analyses)
 
-A menu, not a screen: ten names under four headings. Choosing one creates a result with default inputs and runs it.
+A menu, not a screen: eleven names under four headings. Choosing one creates a result with default inputs and runs it.
 
-| Who is nearby | Where to run | What it takes | What changes |
+| Who is nearby | Where to run | What runs | What changes |
 |---|---|---|---|
-| Area profile | Demand map | Service and cost | Service equity |
-| Coverage | Route scores | Stops | Ridership |
-| Reach | | | |
-| Travel times | | | |
+| Area profile | Demand map | Frequency | Service equity |
+| Coverage | Route scores | Service and cost | Ridership |
+| Reach | Travel times | Stops | |
 
 Compare is not here. It appears in Settings once there are two networks.
 
@@ -493,8 +492,8 @@ Each needs a test that would fail with the 2.x behavior.
 
 ### 8.2 Coverage
 - **Answers:** what share of people and jobs is near transit?
-- **Inputs:** network or group; day; frequent means every *n* minutes; distance; straight line or streets.
-- **Shows:** percent of residents and of jobs, each as a bar split into frequent, other and not covered, in the map's colors.
+- **Inputs:** network or group; day; time of day; distance; straight line or streets.
+- **Shows:** percent of residents and of jobs, each as a bar split by how often transit comes, in the map's colors, then the same for each of five groups. Since 8a, transit routes that share a stop count together.
 - **Table:** transit routes with residents, jobs, and residents near no other.
 - **From 2.x:** `transit-coverage.js`, `multiWalkPolygon`, `unionManyPolygons`.
 - **Changed from the prototype:** the figure and its label, not a sentence.
@@ -508,19 +507,20 @@ Each needs a test that would fail with the 2.x behavior.
 
 ### 8.4 Demand map
 - **Answers:** where is transit demand likely highest?
-- **Inputs:** area, forecast, **Not near transit**.
+- **Inputs:** area, forecast, and what to show: everywhere, **Not near transit** or **Underserved**.
 - **Shows:** hexagons in fixed classes per acre, so two maps can be compared, and the residents and jobs in each class. Any figure can be put on the map instead: supported frequency, residents, jobs, or one group.
 - **Supported frequency:** the frequency that the homes or jobs per acre of a place can support, whichever is higher.
-- **Not near transit:** a switch that keeps only the people and jobs a network does not reach, by Coverage's own distances.
+- **Not near transit** keeps only the people and jobs a network does not reach, by Coverage's own distances.
+- **Underserved** (8a) keeps those with half the trips that their place supports, or fewer.
 - **From 2.x:** the idea of `tpi-scoring.js`, not its method (7.3).
 
 ### 8.5 Route scores
-2.x calls this Corridor Scoring. The lead asked on 2026-12-23 whether it should score corridors or the transit service on them, and chose the second.
+2.x calls this Corridor Scoring. The lead asked on 2026-12-23 what it should score, and later that day whether the service that runs should be part of it. It is not, since [8a](plans/8a-after-studies.md#the-route-score-without-the-timetable): service and riders cause each other, so a score with both would partly measure itself.
 
-- **Answers:** which transit route connects the most likely riders to the most destinations, as it runs today?
-- **Inputs:** transit routes, lines, day. **Same frequency and hours** treats every one alike, to compare corridors apart from their timetables.
-- **Shows:** transit routes ranked by score, with the demand along each, so that high demand with a low score stands out. **Table:** frequency, first and last trip, trips, both ways, directness, speed, residents and jobs beside them.
-- A loop scores low because the way back is long, and short hours count against a score because it is an average over the day.
+- **Answers:** which transit route or line would connect the most likely riders to the most destinations, whatever runs there today?
+- **Inputs:** transit routes, lines, day.
+- **Shows:** transit routes ranked by score, with the frequency each runs and the one its homes and jobs support, so that a high score with little service stands out. **Table:** demand, first and last trip, trips, both ways, directness, speed, residents and jobs beside them.
+- A loop scores low because the way back is long.
 
 ### 8.5a Travel times
 Added by G4a.
@@ -529,11 +529,20 @@ Added by G4a.
 - **Inputs:** which of the three, places, time, area, transit routes, day, period.
 - **Shows:** a grid of times between places, or a map of hexagons with the median resident as the headline.
 
+### 8.5b Frequency
+Added by [8a](plans/8a-after-studies.md).
+
+- **Answers:** how often does something come along each street?
+- **Inputs:** transit routes, day, time of day.
+- **Shows:** each street once, colored by all the trips that go the same way on it, with the miles in each class. **Table:** streets with their transit routes.
+
 ### 8.6 Service and cost
 - **Answers:** what does this network take to run?
 - **Inputs:** network or group; cost settings from the project.
 - **Shows:** cost per year, vehicles, revenue hours. **Table:** transit routes by day type and year.
 - **Riders, where there are counts:** weekday, Saturday and Sunday boardings, per revenue hour and per trip. The network's figure is all boardings divided by all hours, never an average of the routes' own figures.
+- **Riders per hour by frequency** (8a): a dot for each transit route, once four have riders.
+- **Standards** (8a): classes in Settings with the least frequency, hours and riders per hour. The table of transit routes names what each falls short of.
 - **From 2.x:** `route-costing.js` for drawn routes, `routeServiceDay` and `serviceYear` in `gtfs-schedule.js` for feeds. Same columns and rate basis for both.
 - **Decide:** peak vehicles for drawn routes from the cycle formula or from overlapping trips. Recommended: the formula, since it matches planning practice and needs no blocks. State the method in exports.
 
@@ -687,6 +696,8 @@ One score (7.3); Demand map with its measures, supported frequency and Not near 
 
 Gates G4a and G5, both decided.
 
+**8a**, after the lead read the [consultant studies](research/consultant-studies.md): Frequency, Coverage by frequency and group, Underserved, standards, riders against frequency, and route scores without the timetable. [Sub-plan](plans/8a-after-studies.md).
+
 ### 9.9 Compare, equity, ridership
 Two sub-plans: Compare with Service equity, then Ridership. Each starts with a written method for the lead (G6, G7) before any building.
 
@@ -777,7 +788,7 @@ Raised at the time shown, as a live preview or a short method note, one at a tim
 | G3 | 3, end | Cost defaults: hourly rate, layover, spare vehicles, days per year | **Decided 2026-12-22:** $200 per revenue hour; layover a share of the round trip, 15%, adjustable; 255 weekdays, 52 Saturdays, 58 Sundays; deadhead 15% when the rate covers platform hours |
 | G4 | 6 | Are Area profile, Coverage and Reach ready for real work? What is missing? | **Tested 2026-12-23:** yes, with the changes in [7a](plans/7a-after-testing.md) |
 | G4a | 8, start | From the second test: seven more census figures, a Travel times analysis, and timetables from a public catalog | **Decided 2026-12-23:** all three, [as described](plans/7a-after-testing.md#raised-by-the-lead-with-a-recommendation) |
-| G5 | 8 | Which demand score: nine weighted factors, or adjusted residents plus twice the jobs. Hexagons or census areas. What the corridor scores are for | **Decided 2026-12-23:** adjusted residents plus twice the jobs; hexagons filled from census blocks; Route scores, which rate transit routes as they run by the demand they connect, with a switch for the same frequency and hours |
+| G5 | 8 | Which demand score: nine weighted factors, or adjusted residents plus twice the jobs. Hexagons or census areas. What the corridor scores are for | **Decided 2026-12-23:** adjusted residents plus twice the jobs; hexagons filled from census blocks; Route scores, which rate transit routes by the demand they connect. As they ran at first, and whatever they run since 8a |
 | G6 | 9 | Ridership method note: response values, peer rules, how the range is shown | Section 8.8 |
 | G7 | 9 | Equity method note: measure, limits and names, given federal rules at that date | Section 8.9 |
 | G8 | 10 | Switch 3.0 to the main address? | When a real project has been finished in it |
@@ -807,14 +818,15 @@ Not in 3.0 unless the project lead asks. Items marked • were chosen by the pla
 | • Interlining groups | Were switched off in 2.x |
 | Trip Builder, Mitigation Needs, old sidebar | Retired in 2.x |
 
-Later ideas from `features.md` that this design leaves room for: jobs reachable by the average resident, transit against driving, frequency maps, snapping to feed shapes, notes on the map.
+Later ideas from `features.md` that this design leaves room for: jobs reachable by the average resident, transit against driving, snapping to feed shapes, notes on the map.
+
+Ideas from 20 studies by six consulting firms are in [consultant studies](research/consultant-studies.md). Five are built (8a), two belong to phases 9 and 10, and one waits.
 
 Later ideas from a planning study the lead supplied (2026-12-22):
 
 | Idea | Why it waits |
 |---|---|
 | Riders by transit route and hour | Comes after counts by day type, and few agencies share it in one form |
-| Frequency on streets several transit routes share | Useful and can be computed; nothing asks for it yet |
 | Share of groceries, clinics and schools near transit | Places are layers since phase 8, so little is missing |
 | Hexagons filled by address | Better than 2020 blocks where homes are new. Overture publishes addresses beside its streets |
 | On-time share on the route sheet | A figure to copy in, nothing to work out |
@@ -885,6 +897,14 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-23, phase 8a** Built ideas 1 to 5 of the studies, and took the timetable out of the route score. Reasons, research and choices are in the [sub-plan](plans/8a-after-studies.md).
+  - *Who:* P.
+  - *Different from this plan:* the switch **Same frequency and hours** and the **Frequent** slider are gone. Transfers in the route score were dropped.
+  - *Changed on purpose:* Coverage counts at midday, and transit routes that share a stop together. Projects are saved as version 6.
+  - *Review:* one problem, fixed: near stops that almost coincide, the map drew a stripe across Coverage. Reach had the same weakness.
+  - *Not verified:* the papers on ridership were read as abstracts and summaries.
+  - *For the next phase:* `routeArounds` in `data/transit.ts` gives what is near transit by any set of frequencies, and `sharedStreets` the streets of any network. Compare can run both twice.
+- **2026-12-23, consultant studies** Agents (S, I) read 20 projects by six firms; P checked the figures and wrote the [review](research/consultant-studies.md). A second test of the route score, on Washington's bus lines, corrects what phase 8 claimed for it: trips a day alone follows riders as well or better ([evidence](plans/8-demand-and-routes.md#a-second-agency)).
 - **2026-12-23, phase 8** Built all of 9.8. Choices, and the test of the route score against real riders, are in the [sub-plan](plans/8-demand-and-routes.md).
   - *Who:* P.
   - *Different from this plan:* the lead asked what the corridor scores are for, and they became Route scores. With the nine factors gone, 2.x's recorded scores no longer apply. GeoPackages are read by our own reader instead of sql.js. Add is a menu instead of a file chooser.

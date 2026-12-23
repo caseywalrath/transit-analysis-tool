@@ -11,12 +11,13 @@
 .sch-track[data-over="period"]{cursor:pointer}
 .sch-track[data-over="edge"],.sch-track[data-over="edge"] .sch-block{cursor:ew-resize}
 .sch-block,.sch-ghost{position:absolute;top:0;bottom:0;min-width:3px;border-radius:4px}
-.sch-block{display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0;border:1px solid var(--surface);color:var(--navy);font-size:var(--fs-12);font-weight:var(--fw-500);font-variant-numeric:tabular-nums;white-space:nowrap;cursor:inherit}
-/* The more frequent, the stronger. Dark mode has less room before the text loses contrast. */
-.sch-block[data-step="0"]{background:light-dark(var(--soft),color-mix(in srgb,var(--soft) 60%,var(--surface)))}
-.sch-block[data-step="1"]{background:light-dark(color-mix(in srgb,var(--navy) 9%,var(--soft)),var(--soft))}
-.sch-block[data-step="2"]{background:light-dark(color-mix(in srgb,var(--navy) 18%,var(--soft)),color-mix(in srgb,var(--navy) 7%,var(--soft)))}
-.sch-block[data-step="3"]{background:light-dark(color-mix(in srgb,var(--navy) 28%,var(--soft)),color-mix(in srgb,var(--navy) 14%,var(--soft)))}
+.sch-block{display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0;border:1px solid var(--surface);color:var(--in-every);font-size:var(--fs-12);font-weight:var(--fw-500);font-variant-numeric:tabular-nums;white-space:nowrap;cursor:inherit}
+/* The same colors as on maps, in light and dark mode. */
+.sch-block[data-step="0"]{background:var(--every-0);color:var(--on-every)}
+.sch-block[data-step="1"]{background:var(--every-1);color:var(--on-every)}
+.sch-block[data-step="2"]{background:var(--every-2)}
+.sch-block[data-step="3"]{background:var(--every-3)}
+.sch-block[data-step="4"]{background:var(--every-4)}
 .sch-block[data-chosen],.sch-block:focus-visible{z-index:1;outline:2px solid var(--focus);outline-offset:1px}
 /* A sliver would be all border. */
 .sch-block[data-thin]{border:0;border-radius:0}

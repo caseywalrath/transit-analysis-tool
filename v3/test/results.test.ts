@@ -32,10 +32,10 @@ const answer = async (output: unknown, { id } = last()) => {
   await settle()
 }
 const figure = (value: number) => ({ value, years: [2024], areas: 1 })
-const found = (residents: number) => ({ output: { frequent: [], other: [], whole: null, near: { residents: figure(residents), jobs: figure(1) }, nearFrequent: { residents: figure(0), jobs: figure(0) }, routes: {}, streetsFrom: null, far: [] } })
+const found = (residents: number) => ({ output: { parts: [[], [], [], [], []], groups: [], whole: null, near: [{ residents: figure(residents), jobs: figure(1) }], routes: {}, streetsFrom: null, far: [] } })
 const get = (id: Id) => store.get().results[id] as CoverageResult
-const residents = (id: Id) => get(id).output?.near.residents.value
-const setFrequent = (id: Id, minutes: number) => store.edit('Set frequent', ({ results: all }) => { (all[id] as CoverageResult).inputs.frequentMin = minutes })
+const residents = (id: Id) => get(id).output?.near[0]!.residents.value
+const setTime = (id: Id, time: string) => store.edit('Set time', ({ results: all }) => { (all[id] as CoverageResult).inputs.time = time })
 
 let id = ''
 beforeEach(async () => {
@@ -75,38 +75,38 @@ test('it shows that it is working only when that takes a moment', async () => {
 
 test('a changed input makes it out of date, and the old answer stays until the new one is there', async () => {
   await answer(found(10))
-  setFrequent(id, 10)
+  setTime(id, 'AM peak')
   await settle()
   assert.deepEqual([[...results.get().stale], residents(id), asked.length], [[id], 10, 2])
   await answer(found(5))
   assert.deepEqual([results.get().stale.size, residents(id)], [0, 5])
   store.undo()
   await settle()
-  assert.equal(get(id).inputs.frequentMin, 15)
+  assert.equal(get(id).inputs.time, 'Midday')
   // The answer that belonged to them comes back too.
   assert.deepEqual([results.get().stale.size, residents(id), asked.length], [0, 10, 2])
 })
 
 test('while something keeps changing, answers on the way are shown', async () => {
-  setFrequent(id, 12)
-  setFrequent(id, 11)
+  setTime(id, 'PM peak')
+  setTime(id, 'Evening')
   await settle()
   assert.deepEqual([asked.length, cancelled.length], [1, 0])
   await answer(found(10))
   assert.equal(residents(id), 10)
   assert.deepEqual([asked.length, [...results.get().stale]], [2, [id]])
-  assert.deepEqual((last().input as CoverageQuestion).routes.length > 0, true)
+  assert.deepEqual((last().input as CoverageQuestion).transit.drawn.length > 0, true)
 })
 
 test('one that takes long gives way to a newer question', async () => {
-  setFrequent(id, 12)
+  setTime(id, 'PM peak')
   await wait(4000)
   assert.deepEqual([cancelled.length, asked.length], [1, 2])
 })
 
 test('one that was stopped stays out of date until it is wanted or changes', async () => {
   await answer(found(10))
-  setFrequent(id, 10)
+  setTime(id, 'AM peak')
   await settle()
   stopResult(id)
   await settle()
@@ -122,7 +122,7 @@ test('one that was stopped stays out of date until it is wanted or changes', asy
 test('a failure is said and not tried again by itself', async () => {
   await answer({ problem: 'failed' })
   assert.deepEqual([results.get().problems, asked.length], [{ [id]: 'failed' }, 1])
-  setFrequent(id, 10)
+  setTime(id, 'AM peak')
   await settle()
   assert.deepEqual([results.get().problems, asked.length], [{}, 2])
   await answer(found(1))
@@ -137,8 +137,8 @@ test('hidden ones wait until they are shown or selected, and the selected one go
   const second = addResult('coverage')!
   store.edit('Hide', (draft) => setHidden(draft, [id, second], true))
   await answer(found(20))
-  setFrequent(id, 10)
-  setFrequent(second, 10)
+  setTime(id, 'AM peak')
+  setTime(second, 'AM peak')
   select([])
   await settle()
   const [before, stopped] = [asked.length, cancelled.length]

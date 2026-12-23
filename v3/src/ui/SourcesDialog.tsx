@@ -1,4 +1,5 @@
 // Where the figures of the selected points or result come from, and what they leave out. The only place besides exports that names the datasets.
+import { EVEN } from '../engines/connections.ts'
 import { SUPPORTED } from '../engines/demand.ts'
 import { hasPeople } from '../analyses/index.ts'
 import { HEXAGON_ACRES } from '../engines/hexagons.ts'
@@ -37,8 +38,15 @@ function MethodSection({ result }: { result: Result }) {
     <Section title="Method">
       {result.kind === 'coverage' && (
         <>
-          <Value label="Frequent">Best of the day, one direction</Value>
+          <Together stop time={result.inputs.time} />
           <Value label="Counted once">Places near several transit routes</Value>
+          <Value label="Groups">Whole census areas</Value>
+        </>
+      )}
+      {result.kind === 'frequency' && (
+        <>
+          <Together time={result.inputs.time} />
+          <Value label="Same street">Within 90 ft, buses with buses</Value>
         </>
       )}
       {result.kind === 'areaProfile' && (
@@ -65,13 +73,15 @@ function MethodSection({ result }: { result: Result }) {
           <Riders ratios={result.output!.ratios} />
           <Value label="Hexagon">{`${HEXAGON_ACRES} acres, water and parks included`}</Value>
           {SUPPORTED.map(({ every, homes, jobs }) => <Value key={every} label={`Every ${every} min`}>{`${homes} households or ${jobs} jobs`}</Value>)}
+          {result.inputs.without && <Together stop time={result.inputs.without.time} />}
+          {result.inputs.without?.under && <Value label="Underserved">Comes less often than supported</Value>}
         </>
       )}
       {result.kind === 'routeScores' && (
         <>
           <Value label="Score">Demand an average rider can reach</Value>
-          <Value label="Trips">There and back</Value>
-          <Value label="Averaged over">5 AM to midnight</Value>
+          <Value label="Same for all">{`Every ${EVEN.every} min, ${EVEN.mph} mph`}</Value>
+          <Value label="Supported frequency">Average near its stops</Value>
           <Value label="Walk and wait">Each minute counts 5% less</Value>
           <Value label="Transfers">Not counted</Value>
           <Value label="Demand">Adjusted residents + 2 × jobs</Value>
@@ -117,6 +127,13 @@ function MethodSection({ result }: { result: Result }) {
   )
 }
 
+/** How the trips of several transit routes become one frequency. */
+const Together = ({ time, stop }: { time: string | undefined; stop?: boolean }) => (
+  <>
+    <Value label="Frequency">{`${time ?? 'Best of the day'}, one direction`}</Value>
+    <Value label={stop ? 'Shared stops' : 'Shared streets'}>Trips the same way added up</Value>
+  </>
+)
 const VEHICLES_AT_HOME = ['No vehicle', 'One vehicle', 'More vehicles']
 /** How much people ride by the vehicles at home, where the average is 1. */
 const Riders = ({ ratios }: { ratios: readonly (readonly number[])[] }) => VEHICLES_AT_HOME.map((label, i) => {

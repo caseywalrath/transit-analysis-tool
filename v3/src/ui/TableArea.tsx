@@ -25,7 +25,7 @@ import { FeedFailed } from './FeedFailed.tsx'
 import { useAllFeeds, useFeeds, useFigures, useProject, useView } from './hooks.ts'
 import { resultTables, type Line } from './results/resultTable.ts'
 import { DataTable, type CellChange, type Column } from './table/DataTable.tsx'
-import { feedRoutesTable, feedStopsTable, withRiders, type FeedRow, type Writable, type Write } from './table/feedTable.ts'
+import { classColumns, feedRoutesTable, feedStopsTable, withRiders, type FeedRow, type Writable, type Write } from './table/feedTable.ts'
 import { HoursChart, hoursCSV, type HoursRow } from './table/HoursChart.tsx'
 import { LayerTable } from './table/LayerTable.tsx'
 import { shownTable } from './table/shownTable.ts'
@@ -110,6 +110,7 @@ function columnsFor(project: Project, kind: TableKind): TableColumn[] {
         },
       }),
       number('cost', 'Cost per year ($)', (one) => Math.round(costs.get(one)!.perYear.cost)),
+      ...classColumns<Thing>(project, (id) => { const one = project.transitRoutes[id]!; return { bands: hoursOf(project, one, 'weekday'), hours: costs.get(one)!.perDay.weekday.revenueHours } }),
     ])
   }
   if (kind === 'stops') {

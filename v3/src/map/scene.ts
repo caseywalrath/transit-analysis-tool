@@ -65,11 +65,13 @@ const drawResult = remember((result: Result, sort: number): Drawn[] => {
     ...shapes.map(({ key, at, parts }, shape) =>
       draw(`${result.id}|${key}`, result.id, { type: 'MultiPolygon', coordinates: parts }, { sort, shape, at, color: colorOf(at), fill: opacity, edge: isMosaic ? '#ffffff' : colorOf(at), width: isMosaic ? 0.6 : 1.2 })),
     // The best on top.
-    ...lines.map(({ key, at, paths }, shape) => draw(`${result.id}|${key}`, result.id, { type: 'MultiLineString', coordinates: paths }, { sort: sort - shape / 10_000, shape, at, color: colorOf(at), fill: opacity, width: LINE })),
+    ...lines.map(({ key, at, paths }, shape) => draw(`${result.id}|${key}`, result.id, { type: 'MultiLineString', coordinates: paths }, { sort: sort - shape / 10_000, shape, at, color: colorOf(at), fill: opacity, width: result.kind === 'frequency' ? WIDTHS[at!]! : LINE })),
   ]
 })
 /** Of a transit route that a result colors. */
 const LINE = 4
+/** Of a street, from the most frequent. */
+const WIDTHS = [6, 5, 4, 3, 2]
 /** How wide a dot is without counts, with the fewest riders and with the most. */
 const DOT = { usual: 9, least: 5, most: 26 }
 /** `riders` are those at each stop, as text so that it can be told whether they changed. */

@@ -1,5 +1,6 @@
 // What a demand map can be colored by. Every one is per acre, with the same classes on every map, so that two maps can be compared.
 import { demandOf, SUPPORTED, supportedBy } from '../engines/demand.ts'
+import { EDGES } from '../engines/frequency.ts'
 import { HEXAGON_ACRES } from '../engines/hexagons.ts'
 import type { HexagonFigures } from '../project/types.ts'
 
@@ -18,11 +19,14 @@ const perAcre = (id: string, label: string, of: (hexagon: HexagonFigures) => num
   id, label, of, unit: `${label} per acre`, labels: labelsOf(edges), classOf: (hexagon) => edges.filter((edge) => of(hexagon) / HEXAGON_ACRES >= edge).length,
 })
 const [MANY, FEW] = [[5, 10, 20, 40], [1, 2, 4, 8]]
-export const frequencyOf = ({ homes, jobs }: HexagonFigures): number => supportedBy(homes / HEXAGON_ACRES, jobs / HEXAGON_ACRES)
+export const frequencyOf = ({ homes, jobs, supports }: HexagonFigures & { supports?: number }): number => supports ?? supportedBy(homes / HEXAGON_ACRES, jobs / HEXAGON_ACRES)
+/** The classes of engines/frequency.ts. */
+export const HOW_OFTEN = [...EDGES.map((edge, i) => `Every ${edge} min${i ? '' : ' or better'}`), 'Less often']
+/** What a place can support. */
 export const FREQUENCIES = [...SUPPORTED.map(({ every }) => `Every ${every} min`), 'Less often']
 export const SHADES: readonly Shade[] = [
   perAcre('demand', 'Demand', ({ riders, jobs }) => demandOf(riders, jobs), MANY),
-  { id: 'supported', label: 'Supported frequency', unit: 'Supported frequency', labels: FREQUENCIES.toReversed(), classOf: (hexagon) => SUPPORTED.length - frequencyOf(hexagon) },
+  { id: 'supported', label: 'Supported frequency', unit: 'Supported frequency', labels: FREQUENCIES, classOf: frequencyOf },
   perAcre('residents', 'Residents', ({ residents }) => residents, MANY),
   perAcre('jobs', 'Jobs', ({ jobs }) => jobs, MANY),
   perAcre('homes', 'Households', ({ homes }) => homes, MANY),

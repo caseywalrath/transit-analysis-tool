@@ -1,6 +1,6 @@
 // What each analysis is about. Everything else comes from the project's settings.
 import { useRef, useState, type ReactNode } from 'react'
-import { isPlace, isStop, SAME_SERVICE } from '../../analyses/index.ts'
+import { isPlace, isStop, middayOf } from '../../analyses/index.ts'
 import { dollars } from '../../format.ts'
 import { openedFeed, routeShown, routesMeant, stopShown, titleOf } from '../../feeds.ts'
 import { usualRule } from '../../project/around.ts'
@@ -10,7 +10,7 @@ import { sections as listSections, type Row as ListRow } from '../../project/lis
 import { kindOfMode, nearOf } from '../../project/near.ts'
 import { hasStops } from '../../project/network.ts'
 import { feedKey, feedsIn, hasRoutes, isThere, routeKey } from '../../project/routes.ts'
-import type { AreaProfileResult, CostResult, CoverageResult, DayType, DemandResult, Id, NearRule, Project, ReachResult, Result, RouteChoice, RouteScoresResult, StopsResult, TimesMeasure, TimesResult } from '../../project/types.ts'
+import type { AreaProfileResult, CostResult, CoverageResult, DayType, DemandResult, FrequencyResult, Id, NearRule, Project, ReachResult, Result, RouteChoice, RouteScoresResult, StopsResult, TimesMeasure, TimesResult } from '../../project/types.ts'
 import { hasUsualName, newName } from '../../resultNames.ts'
 import { store } from '../../session.ts'
 import { view } from '../../view.ts'
@@ -21,7 +21,6 @@ import { Picker, type PickerOption } from '../controls/Picker.tsx'
 import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
-import { Switch } from '../controls/Switch.tsx'
 import { DAYS } from '../days.ts'
 import { ForecastField } from '../details/ForecastSection.tsx'
 import { RuleRow } from '../details/NearSection.tsx'
@@ -29,6 +28,7 @@ import { useField } from '../details/useField.ts'
 import { useAllFeeds, useProject } from '../hooks.ts'
 import { Badge, Mark } from '../list/Mark.tsx'
 import { TimeField } from '../schedule/TimeField.tsx'
+import { timeLabel } from '../schedule/times.ts'
 
 const TITLES = { results: 'Results', transitRoutes: 'Transit routes', features: 'Features', layers: 'Layers' }
 /** The things of the list that pass, in its sections and groups. */
@@ -98,6 +98,21 @@ function DayField({ day, onChange }: { day: DayType | undefined; onChange: (day:
   const usual = useProject((project) => project.study.day)
   return <SelectField label="Day" value={day ?? usual} options={DAYS} onChange={(value) => onChange(value === usual ? null : value)} />
 }
+/** A part of the project's day. Without one, it is whichever each transit route runs most often in. */
+function PartField({ time, onChange }: { time: string | undefined; onChange: (time: string | null) => void }) {
+  const parts = useProject((project) => project.study.dayParts)
+  const short = (minutes: number) => timeLabel(minutes).replace(':00', '')
+  return (
+    <SelectField
+      label="Time" value={parts.some(({ name }) => name === time) ? time! : ANY}
+      options={[{ value: ANY, label: 'Any time' }, ...parts.map(({ name, from }, i) => ({ value: name, label: `${name}, ${short(from)}–${short(parts[i + 1]?.from ?? 1440)}` }))]}
+      onChange={(value) => onChange(value === ANY ? null : value)}
+    />
+  )
+}
+/** No part of the day has this name. */
+const ANY = ''
+const setTime = (inputs: { time?: string }, time: string | null) => { if (time) inputs.time = time; else delete inputs.time }
 /** The study area, unless another polygon was chosen. `none` is what there is without either. */
 function AreaField({ areaId, none, onChange }: { areaId: Id | undefined; none: string; onChange: (areaId: Id | null) => void }) {
   const project = useProject((current) => current)
@@ -187,16 +202,16 @@ const STUDY = ''
 
 export function CoverageInputs({ result }: { result: CoverageResult }) {
   const project = useProject((current) => current)
-  const { routes, areaId, day, near } = result.inputs
-  const frequent = useField<number | null>('Set frequent', [result.id], ({ results }, id) => (results[id] as CoverageResult).inputs.frequentMin, ({ results }, id, value) => { if (value) (results[id] as CoverageResult).inputs.frequentMin = value })
+  const { routes, areaId, day, time, near } = result.inputs
   const modes = new Set(routesMeant(project, routes).map(({ mode }) => kindOfMode(mode)))
-  const isChanged = !!(areaId || day || near)
+  const midday = middayOf(project.study)
+  const isChanged = !!(areaId || day || near || time !== midday)
   return (
-    <Inputs onReset={isChanged && (() => edit('Reset inputs', result, ({ inputs }) => { delete inputs.areaId; delete inputs.day; delete inputs.near }))}>
+    <Inputs onReset={isChanged && (() => edit('Reset inputs', result, ({ inputs }) => { delete inputs.areaId; delete inputs.day; delete inputs.near; inputs.time = midday }))}>
       <RoutesPicker chosen={routes} onChange={(chosen) => edit('Set transit routes', result, ({ inputs }) => { inputs.routes = chosen })} />
       <AreaField areaId={areaId} none="None" onChange={(id) => edit('Set area', result, ({ inputs }) => setArea(inputs, id))} />
       <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />
-      <AmountField label="Frequent" numberLabel="Frequent minutes" unit="min" min={1} max={120} from={5} to={60} step={5} decimals={0} {...frequent} />
+      <PartField time={time} onChange={(value) => edit('Set time', result, ({ inputs }) => setTime(inputs, value))} />
       {KINDS.filter(({ kind }) => modes.has(kind)).map(({ kind, label }) => (
         <RuleRow
           key={kind}
@@ -277,20 +292,30 @@ function MinutesField({ result, at, value, max }: { result: ReachResult; at: num
   return <NumberField label={names[at]!} hideLabel min={1} max={max} step={5} decimals={0} optional value={value ?? added} onChange={change} onStart={() => store.beginGesture('Set minutes')} onEnd={end} onCancel={() => { setAdded(null); store.cancelGesture() }} />
 }
 
-const HOW_OFTEN = [{ value: 'any', label: 'Any frequency' }, ...[15, 30, 60].map((every) => ({ value: String(every), label: `Every ${every} min or better` }))]
+const LEAST = [{ value: 'any', label: 'Any frequency' }, ...[15, 30, 60].map((every) => ({ value: String(every), label: `Every ${every} min or better` }))]
+const SHOWN = [{ value: 'all', label: 'Everywhere' }, { value: 'not', label: 'Not near transit' }, { value: 'under', label: 'Underserved' }] as const
 export function DemandInputs({ result }: { result: DemandResult }) {
   const project = useProject((current) => current)
   const { areaId, without } = result.inputs
   const change = (label: string, set: (own: NonNullable<DemandResult['inputs']['without']>) => void) => edit(label, result, ({ inputs }) => { if (inputs.without) set(inputs.without) })
+  const show = (value: (typeof SHOWN)[number]['value']) => edit('Set places', result, (draft) => {
+    const { inputs } = draft
+    // What a place could have says more there than how much demand it has.
+    if (value === 'under') draft.shade = 'supported'
+    const { routes = 'all', day } = inputs.without ?? {}
+    if (value === 'all') delete inputs.without
+    else inputs.without = { routes, ...(day && { day }), ...(value === 'under' && { under: true as const, time: middayOf(project.study) }) }
+  })
   return (
     <Inputs onReset={false}>
       <AreaField areaId={areaId} none={AROUND} onChange={(id) => edit('Set area', result, ({ inputs }) => setArea(inputs, id))} />
-      {(without || hasRoutes(project)) && <Switch label="Not near transit" checked={!!without} onChange={(isOn) => edit('Not near transit', result, ({ inputs }) => { if (isOn) inputs.without = { routes: 'all' }; else delete inputs.without })} />}
+      {(without || hasRoutes(project)) && <SelectField label="Show" value={without ? without.under ? 'under' : 'not' : 'all'} options={[...SHOWN]} onChange={show} />}
       {without && (
         <>
           <RoutesPicker chosen={without.routes} onChange={(chosen) => change('Set transit routes', (own) => { own.routes = chosen })} />
-          <SelectField label="Frequency" value={String(without.frequentMin ?? 'any')} options={HOW_OFTEN} onChange={(value) => change('Set frequency', (own) => { if (value === 'any') delete own.frequentMin; else own.frequentMin = Number(value) })} />
+          {!without.under && <SelectField label="Frequency" value={String(without.frequentMin ?? 'any')} options={LEAST} onChange={(value) => change('Set frequency', (own) => { if (value === 'any') delete own.frequentMin; else own.frequentMin = Number(value) })} />}
           <DayField day={without.day} onChange={(day) => change('Set day', (own) => setDay(own, day))} />
+          <PartField time={without.time} onChange={(time) => change('Set time', (own) => setTime(own, time))} />
         </>
       )}
       <YearField result={result} />
@@ -300,13 +325,8 @@ export function DemandInputs({ result }: { result: DemandResult }) {
 
 export function ScoresInputs({ result }: { result: RouteScoresResult }) {
   const project = useProject((current) => current)
-  const { routes, lines = [], day, same } = result.inputs
-  type Same = NonNullable<RouteScoresResult['inputs']['same']>
-  const field = (label: string, key: 'every' | 'mph') => useField<number | null>(label, [result.id], ({ results }, id) => (results[id] as RouteScoresResult).inputs.same?.[key] ?? SAME_SERVICE[key], ({ results }, id, value) => { const own = (results[id] as RouteScoresResult).inputs.same; if (value && own) own[key] = value })
-  const [every, mph] = [field('Set frequency', 'every'), field('Set speed', 'mph')]
-  const isAlone = (id: Id) => project.features[id]?.type === 'line' || project.features[id]?.type === 'route'
-  const sections = optionsOf(project, isAlone)
-  const setSame = (next: Same) => edit('Set period', result, ({ inputs }) => { inputs.same = next })
+  const { routes, lines = [], day } = result.inputs
+  const sections = optionsOf(project, (id) => project.features[id]?.type === 'line' || project.features[id]?.type === 'route')
   return (
     <Inputs onReset={false}>
       {hasRoutes(project) && <RoutesPicker chosen={routes} onChange={(chosen) => edit('Set transit routes', result, ({ inputs }) => { inputs.routes = chosen })} />}
@@ -314,19 +334,21 @@ export function ScoresInputs({ result }: { result: RouteScoresResult }) {
         <Picker label="Lines" sections={sections} chosen={lines} onChange={(next) => edit('Set lines', result, ({ inputs }) => {
           if (next.length) inputs.lines = next as string[]
           else delete inputs.lines
-          // They have no timetable of their own.
-          if (next.length && !inputs.same) inputs.same = { ...SAME_SERVICE }
         })} />
       )}
-      <Switch label="Same frequency and hours" checked={!!same} onChange={(isOn) => edit('Same frequency and hours', result, ({ inputs }) => { if (isOn) inputs.same = { ...SAME_SERVICE }; else delete inputs.same })} />
-      {same ? (
-        <>
-          <AmountField label="Every" numberLabel="Minutes between trips" unit="min" min={1} max={240} from={5} to={60} step={5} decimals={0} {...every} />
-          <PeriodField label="Hours" from={same.from} to={same.to} onChange={(from, to) => setSame({ ...same, from, to })} />
-          <AmountField label="Speed" numberLabel="Miles per hour" unit="mph" min={2} max={80} from={8} to={40} step={1} decimals={0} {...mph} />
-        </>
-      ) : <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />}
+      {hasRoutes(project) && <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />}
       <YearField result={result} />
+    </Inputs>
+  )
+}
+
+export function FrequencyInputs({ result }: { result: FrequencyResult }) {
+  const { routes, day, time } = result.inputs
+  return (
+    <Inputs onReset={false}>
+      <RoutesPicker chosen={routes} onChange={(chosen) => edit('Set transit routes', result, ({ inputs }) => { inputs.routes = chosen })} />
+      <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />
+      <PartField time={time} onChange={(value) => edit('Set time', result, ({ inputs }) => setTime(inputs, value))} />
     </Inputs>
   )
 }

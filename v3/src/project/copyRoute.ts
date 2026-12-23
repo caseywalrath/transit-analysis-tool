@@ -40,7 +40,7 @@ export function addCopy(draft: Project, { id: layerId, source }: FeedLayer, rout
   const id = newId()
   draft.transitRoutes[id] = {
     id, number, name, mode, color: route.color ?? ROUTE_COLORS[0].value, schedule, directions, speedMph: speed || SPEEDS[mode],
-    replaces: routeKey(layerId, route.id), ...(riders && { riders: { ...riders } }),
+    replaces: routeKey(layerId, route.id), ...(riders && { riders: { ...riders } }), ...(source.standards?.[route.id] && { standard: source.standards[route.id] }),
   }
   listFirst(draft, id)
   return id

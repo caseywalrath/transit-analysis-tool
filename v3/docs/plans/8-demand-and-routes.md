@@ -9,7 +9,7 @@
 | Question | Answer |
 |---|---|
 | What the old Corridor scores are for | Applied transit propensity: how the service as it is meets likely demand. Renamed **Route scores** |
-| How a transit route is scored | How many likely riders and destinations it connects, there and back, averaged over the day. Demand, frequency, hours, both ways and directness stand beside it |
+| How a transit route is scored (changed in [8a](8a-after-studies.md)) | How many likely riders and destinations it connects, there and back, averaged over the day. Demand, frequency, hours, both ways and directness stand beside it |
 | Comparing corridors apart from their timetables | A switch: as scheduled, or the same frequency, hours and speed for all. Lines without a schedule are scored only that way |
 | Which demand score (G5) | Residents per acre, adjusted for how much each group rides, plus twice the jobs |
 | Census areas or hexagons (G5) | Hexagons, filled from census blocks |
@@ -26,6 +26,8 @@
 6. **Not near transit** counts only the blocks that a transit route does not reach, by Coverage's own distances.
 
 ### Route scores
+Since [8a](8a-after-studies.md), every transit route is scored with the same frequency, hours and speed.
+
 7. **Places** are stops within 0.13 miles of each other, so the two sides of a street are one. Each block near the transit route belongs to its closest place.
 8. **Between two places**, at every moment from 5 AM to midnight: the wait for the next trip and the ride, riding on through the end of the line if that is how it gets there. Moments when walking is quicker, or nothing runs, count as nothing. Every minute takes 5% off (half is left after 14 minutes).
 9. **There and back:** the two directions are multiplied and the square root taken, so a one-way loop pays for its way around.
@@ -58,6 +60,8 @@
 
 ## The evidence for the route score
 
+This is what was known when phase 8 was built. [8a](8a-after-studies.md#the-route-score-without-the-timetable) has the ranges, what other research says, and the change that followed.
+
 Compared for 59 bus routes of one large agency, whose average weekday boardings and timetable are public (Utah Transit Authority, fall 2026). The figures are how closely the order by each measure follows the order by riders: 1 is the same order, 0 is none.
 
 | Measure | Riders | Riders per hour of service | Riders per trip |
@@ -66,10 +70,29 @@ Compared for 59 bus routes of one large agency, whose average weekday boardings 
 | Demand near the transit route, per mile | 0.65 | 0.54 | 0.47 |
 | **Route score, as scheduled** | **0.86** | **0.56** | **0.63** |
 | Route score, same service for all | 0.67 | 0.43 | 0.60 |
+| Trips a day alone, added after a second test | 0.88 | | 0.49 |
 
 A made-up one-way loop of 3.4 miles around downtown is first of 60 by 2.x's method and 41st by this one. Half a minute more or less in how quickly time discounts a trip changes little: 0.88 at 3% and 0.87 at 8% a minute.
 
-What this does not show: one agency is not every agency, and agencies put more service where the riders already are, which flatters any score that looks at service.
+### A second agency
+
+Tested after phase 8 was published, on 119 bus lines of Washington, DC (WMATA). Riders are the ridership score for each line in [WMATA's own appendix](https://www.wmata.com/content/dam/wmata-com/migrated-assets/initiatives/plans/better-bus/upload/bbnr_existingconditions_appendix_073123.pdf) (fiscal year 2022). The timetable is September 2024's, from before the routes were redesigned.
+
+| Measure | Riders | Riders per trip |
+|---|---|---|
+| Trips a day alone | 0.92 | 0.61 |
+| **Route score, as scheduled** | **0.77** | **0.61** |
+| Route score, same service for all | 0.49 | |
+| WMATA's population served | 0.47 | 0.51 |
+
+What the two tests show:
+
+- The score is not a forecast of riders. Most of its match with them is how much service runs, and trips a day alone does as well or better. Agencies put more service where the riders already are.
+- With the timetable taken out, the score does about as well as WMATA's own measure of population served.
+- It is too low for lines that feed Metrorail, because transfers are not counted, and too high downtown, where rail and walking compete.
+- Its use is to set demand beside service, not to rank by riders.
+
+The years of the riders and the timetable differ in Washington, and two agencies are not every agency.
 
 ## Different from the current app
 
@@ -85,7 +108,7 @@ What this does not show: one agency is not every agency, and agencies put more s
 
 ## How it was checked
 
-- **Route score:** the evidence above was worked out apart from the app. The finished app gives 0.86 for the same 59 transit routes.
+- **Route score:** the evidence above was worked out apart from the app. As built in phase 8, the app gave 0.86 for the same 59 transit routes.
 - **Demand:** in the reference project the hexagons add up to the residents and jobs counted for the same area, and leaving out what transit is near takes away as many residents as Coverage finds near.
 - **Travel times:** as quick as the router that 2.x's recorded trips were checked against, in made-up timetables; each trip's walk, wait and ride add up to its time.
 - **Forecast:** a zone's change is there once, whichever analysis counts it. Zones that lose more than they have, and zones too small to hold a block.
