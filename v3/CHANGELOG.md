@@ -4,6 +4,16 @@ Versions are published as GitHub pre-releases until 3.0.0.
 
 ## Unreleased
 
+- **Demand map**: likely transit riders per acre in hexagons, from residents, the vehicles at home, and jobs. The same map shows supported frequency, residents, jobs, households or any of four groups, and can leave out what transit is already near.
+- **Route scores**: how many likely riders and destinations each transit route connects as it runs, there and back, over the whole day. Demand, frequency, hours, both ways, directness and speed stand beside the score. **Same frequency and hours** compares corridors apart from their timetables, and scores lines that have none.
+- **Travel times** by transit between places, to a place from everywhere, or to jobs within a time you choose.
+- **Forecasts**: a layer with residents or jobs by year, from any agency's zones or a table by census area, gives every analysis a year to choose.
+- Area profile has nine more figures: one vehicle, ages 18 to 24, single parents, no internet at home, large apartment buildings, leaving before 6 AM, commutes of 45 minutes or more, low-wage jobs, and jobs in retail, health care and education.
+- Add GeoPackage files, each layer apart.
+- Color a layer by any of its columns, and filter which of its shapes show.
+- **Add** has a menu: File, Timetables and Places. Timetables lists the transit agencies around the map, with the last day of each, and adds one with a click. Places brings hospitals, schools, supermarkets and sixteen other kinds from OpenStreetMap, each as a layer that can be refreshed.
+- Click a class in the legend of a result to see only that class. Click a hexagon or transit route of a result to find it in the table.
+- A new result that fills the map hides the one before it.
 - Points and stops are placed one at a time. Shift+click places several.
 - Shift draws right angles in lines, polygons and measurements.
 - Bend any stretch of a line or side of a polygon: Ctrl and drag it, or **Bend** in the right-click menu.
@@ -59,10 +69,13 @@ Versions are published as GitHub pre-releases until 3.0.0.
 
 ### Saved projects
 
-- Projects are saved in a new form (version 4), with timetables, their dates and riders. Earlier ones still open, with their sites as points that keep their distance and look, and polygons as strongly filled as before.
+- Projects are saved in a new form (version 5), with timetables, their dates and riders, and the new analyses, forecasts, filters and colors. Earlier ones still open, with their sites as points that keep their distance and look, and polygons as strongly filled as before.
 
 ### Different from the current app on purpose
 
+- Demand is one figure per acre instead of nine weighted factors, so a place has the same demand whatever else is selected. Its classes mean the same in every region.
+- Corridor Scoring is now Route scores. The current app averages those factors within half a mile, which ranks a short loop downtown above a long, frequent transit route. In a test with one agency's riders, the new score follows ridership much more closely ([how it was tested](docs/plans/8-demand-and-routes.md#the-evidence-for-the-route-score)).
+- A forecast's change goes to where people live and work inside each zone, not evenly over its land.
 - Areas are 0.22% smaller. The current app measured them on a slightly larger Earth than its distances.
 - Waiting at a crossing is not added where only paths meet, and only counts when walking is timed.
 - Coverage draws circles around stops with 64 sides instead of 32, which finds up to 1% more residents.

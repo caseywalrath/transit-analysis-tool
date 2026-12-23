@@ -8,9 +8,13 @@ import { shownResult } from '../src/analyses/looks.ts'
 import type { Answer } from '../src/data/answering.ts'
 import { areaProfile, coverage, reach } from '../src/data/answers.ts'
 import { cost } from '../src/data/costs.ts'
+import { demand } from '../src/data/demand.ts'
+import { routeScores } from '../src/data/routeScores.ts'
 import { stops } from '../src/data/stops.ts'
+import { times } from '../src/data/times.ts'
 import { areaSqMi } from '../src/engines/areas.ts'
 import type { Counts } from '../src/engines/people.ts'
+import { drawingsOf } from '../src/project/transit.ts'
 import type { AnalysisKind, Coverage, CoverageResult, Id, NearRule, Project, Result, ResultOf } from '../src/project/types.ts'
 
 type Counted = Record<'residents' | 'jobs', number> & { households: number }
@@ -26,7 +30,7 @@ mock.method(globalThis, 'fetch', async (address: string) => {
   return address.endsWith('08.csv.gz') ? new Response(new Uint8Array(JOBS)) : new Response(JSON.stringify(answerTo(new URL(address))))
 })
 
-const JOB = { areaProfile, coverage, reach, cost, stops }
+const JOB = { areaProfile, coverage, reach, demand, routeScores, times, cost, stops }
 const tools = { pause: async () => {}, progress: () => {} }
 /** A result as the app adds it, with these inputs instead of its own. */
 function made<K extends AnalysisKind>(project: Project, kind: K, inputs: Partial<ResultOf<K>['inputs']> = {}, selected: Id[] = []): ResultOf<K> {
@@ -155,6 +159,81 @@ test('an area half inside keeps its poverty rate and density', async () => {
   assert.notEqual(half.values.poverty, area.values.poverty! * (areaSqMi(half.parts) / areaSqMi(area.parts)))
 })
 
+test('a demand map has everyone, and those that transit does not reach', async () => {
+  const all = await answer(project, 'demand')
+  const sum = (some: typeof all, of: 'residents' | 'jobs' | 'homes' | 'noVehicle') => some.hexagons.reduce((total, hexagon) => total + hexagon[of], 0)
+  close(all.counts.residents, sum(all, 'residents'), 1e-4)
+  close(all.counts.jobs, sum(all, 'jobs'), 1e-4)
+  // Hexagons at the edge are whole.
+  assert.ok(sum(all, 'residents') > expected.area.residents && sum(all, 'residents') < expected.area.residents * 1.2)
+  assert.ok(sum(all, 'homes') * 0.05 < sum(all, 'noVehicle') && sum(all, 'noVehicle') < sum(all, 'homes') * 0.2)
+  const demandIn = all.hexagons.map(({ riders, jobs }) => riders + 2 * jobs)
+  assert.deepEqual(demandIn, demandIn.toSorted((a, b) => b - a))
+  // People without a vehicle ride most here, and those with several least.
+  const [none, one, more] = all.ratios[0]!
+  assert.ok(none > 3 && one < none && more < one && more > 0.2)
+  const without = await answer(project, 'demand', { without: { routes: 'all' } })
+  const near = (await answer(project, 'coverage')).near
+  // What is gone lives near a stop: in the study area, and in what of the hexagons is outside it.
+  const gone = sum(all, 'residents') - sum(without, 'residents')
+  assert.ok(gone >= near.residents.value! * 0.999 && gone < near.residents.value! * 1.1, `${gone} ${near.residents.value}`)
+  const frequent = await answer(project, 'demand', { without: { routes: 'all', frequentMin: 15 } })
+  assert.ok(sum(frequent, 'residents') > sum(without, 'residents') && sum(frequent, 'residents') < sum(all, 'residents'))
+})
+
+test('a transit route scores higher when it runs more, and nothing when it does not run', async () => {
+  const before = await answer(project, 'routeScores')
+  assert.deepEqual(before.routes.map(({ key }) => key).sort(), routes.map(({ id }) => id).sort())
+  const [score, of] = [(output: typeof before, id: Id) => output.routes.find(({ key }) => key === id)!, idOf('24')]
+  const same = expected.coverage['0.5 mi, 64 sides']!
+  const near = await answer(project, 'routeScores', { routes: [of] })
+  assert.deepEqual(near.routes[0], score(before, of))
+  assert.ok(Math.abs((await answer(withNear(0.5), 'routeScores', { routes: [of] })).routes[0]!.residents - same.routes['24']!.residents) < same.routes['24']!.residents * 0.15)
+  const changed = structuredClone(project)
+  const schedule = changed.transitRoutes[of]!.schedule
+  schedule.weekday = schedule.weekday.map((band) => ({ ...band, everyMin: band.everyMin / 2 }))
+  const more = score(await answer(changed, 'routeScores'), of)
+  assert.ok(more.score! > score(before, of).score! * 1.15 && more.demand === score(before, of).demand)
+  schedule.weekday = []
+  const none = (await answer(changed, 'routeScores')).routes.at(-1)!
+  assert.deepEqual([none.key, none.score, none.trips, none.demand], [of, null, 0, score(before, of).demand])
+  // With the same frequency and hours for all, it no longer matters what runs.
+  const even = { every: 15, from: 360, to: 1320, mph: 12 }
+  assert.deepEqual(await answer(changed, 'routeScores', { same: even }), await answer(project, 'routeScores', { same: even }))
+})
+const withNear = (miles: number) => { const changed = structuredClone(project); changed.study.near.bus = straight(miles); return changed }
+
+test('a line has a score with the same frequency and hours: that of a transit route along it before it has stops', async () => {
+  const start = ANALYSES.routeScores.start(project, [named('Speer–Leetsdale concept')])!
+  assert.deepEqual([start.inputs.routes, start.inputs.lines], [[], [named('Speer–Leetsdale concept')]])
+  const own = await answer(project, 'routeScores', {}, [named('Speer–Leetsdale concept')])
+  assert.deepEqual([own.routes.length, own.routes[0]!.both, own.routes[0]!.trips], [1, 1, 128])
+  const copied = structuredClone(project)
+  const path = copied.features[drawingsOf(copied.transitRoutes[idOf('40')]!)[0]!]!
+  copied.features.copy = { ...structuredClone(path), id: 'copy', name: 'Copy' }
+  copied.order.push('copy')
+  for (const { patterns } of copied.transitRoutes[idOf('40')]!.directions) for (const pattern of patterns) pattern.stopIds = []
+  const both = await answer(copied, 'routeScores', { routes: [idOf('40')], lines: ['copy'], same: start.inputs.same! })
+  const [first, second] = [both.routes.find(({ key }) => key === 'copy')!, both.routes.find(({ key }) => key !== 'copy')!]
+  assert.deepEqual({ ...first, key: '' }, { ...second, key: '' })
+})
+
+test('travel times are to a place, between places, and to jobs', async () => {
+  const hub = named('Cherry Creek hub')
+  const to = await answer(project, 'times', {}, [hub])
+  const jobs = await answer(project, 'times')
+  assert.equal(to.hexagons.length, jobs.hexagons.length)
+  // The hexagon it is in is the closest.
+  const quickest = to.hexagons.reduce((least, hexagon) => (hexagon.value !== null && hexagon.value < least.value! ? hexagon : least), { id: 0, value: 999, residents: 0 })
+  assert.ok(quickest.value! < 12)
+  const longer = await answer(project, 'times', { minutes: 60 })
+  assert.ok(longer.hexagons.every(({ id, value }, i) => id === jobs.hexagons[i]!.id && value! >= jobs.hexagons[i]!.value!))
+  const between = await answer(project, 'times', {}, [hub, named('Evans Station'), named('Colfax & Colorado hub')])
+  assert.equal(between.pairs.length, 6)
+  for (const { minutes, walk, wait, ride } of between.pairs) assert.ok(minutes === null || Math.abs(minutes - walk - wait - ride) < 0.21)
+  assert.equal(ANALYSES.times.start({ ...project, transitRoutes: {} }, [hub]), null)
+})
+
 test('changing anything a result uses changes its question, and nothing else does', () => {
   const result = made(project, 'coverage') as CoverageResult
   const before = JSON.stringify(questionOf(project, result))
@@ -216,7 +295,7 @@ test('an analysis starts with what is selected, and only with what it can be abo
   assert.deepEqual(ANALYSES.reach.start(project, [point])!.inputs, { ids: [point], minutes: [5, 10, 15] })
   assert.equal(ANALYSES.reach.start(project, [])!.inputs.ids.length, 3)
   const empty = { ...project, features: {}, transitRoutes: {}, order: [], study: { ...project.study, areaId: null } }
-  for (const kind of ['areaProfile', 'coverage', 'reach'] as const) assert.equal(ANALYSES[kind].start(empty, []), null)
+  for (const kind of ['areaProfile', 'coverage', 'reach', 'demand', 'routeScores', 'times'] as const) assert.equal(ANALYSES[kind].start(empty, []), null)
 })
 
 test('a map of a profile has five classes that hold about as many areas, and says when one has no figure', async () => {

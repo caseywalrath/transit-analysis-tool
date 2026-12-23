@@ -1,11 +1,13 @@
 // How the selected things are drawn. Only what all of them have is shown.
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { get, GROUPS, list } from '../../engines/pointIcons.ts'
 import { iconCanvas } from '../../iconArt.ts'
 import { openedFeed } from '../../feeds.ts'
+import { classCount, classesBy, colorBy, DEFAULT_RAMP } from '../../project/colorBy.ts'
 import { ROUTE_COLORS } from '../../project/colors.ts'
 import { colorsIn, featureLook, layerLook, routeLook } from '../../project/looks.ts'
-import type { Feature, Id, Layer, Look, Project, TransitRoute } from '../../project/types.ts'
+import { isShapes, type ShapesLayer } from '../../project/routes.ts'
+import type { ColorBy, Feature, Id, Layer, Look, Project, TransitRoute } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { Button } from '../controls/Button.tsx'
 import { ColorField } from '../controls/ColorField.tsx'
@@ -15,10 +17,13 @@ import { Popover } from '../controls/Popover.tsx'
 import { stepGrid } from '../controls/roving.ts'
 import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
+import { SelectField } from '../controls/SelectField.tsx'
 import { Segmented } from '../controls/Segmented.tsx'
 import { Slider } from '../controls/Slider.tsx'
 import { useTooltip } from '../controls/Tooltip.tsx'
 import { useProject } from '../hooks.ts'
+import { PaletteRows } from '../results/ResultLook.tsx'
+import { layerColumns, useLayerData } from '../table/LayerTable.tsx'
 import { useField } from './useField.ts'
 
 type Ids = { ids: readonly Id[] }
@@ -46,6 +51,39 @@ function ColorRow({ ids }: Ids) {
     else setLook(draft, id, 'color', color)
   })
   return <ColorField label="Color" colors={ROUTE_COLORS} used={() => colorsIn(store.get())} value={value} onChange={onChange} onStart={onStart} onEnd={onEnd} onCancel={onCancel} />
+}
+
+const ONE = ''
+/** One color, or one for each class of the values in a column. */
+function ColorByRows({ layer }: { layer: ShapesLayer }) {
+  const { id } = layer
+  const data = useLayerData(layer)
+  const columns = useMemo(() => (data ? layerColumns(layer, data).filter((column) => colorBy(column, data.features)) : []), [data])
+  const by = layer.look?.by
+  const set = (label: string, change: (by: ColorBy) => void) => store.edit(label, (draft) => change(draft.layers[id]!.look!.by!))
+  if (!columns.length && !by) return <ColorRow ids={[id]} />
+  const choose = (column: string) => store.edit('Color by', (draft) => {
+    const own = draft.layers[id]!
+    const next = column === ONE ? null : colorBy(column, data!.features)
+    const { by: was, ...look } = own.look ?? {}
+    // Another column of numbers looks like the last.
+    if (next) own.look = { ...look, by: { ...next, ...(next.numbers && was?.ramp && { ramp: was.ramp }), ...(next.numbers && was?.reverse && { reverse: true }) } }
+    else if (Object.keys(look).length) own.look = look
+    else delete own.look
+  })
+  const palette = (next: ColorBy) => { delete next.colors }
+  return (
+    <>
+      <SelectField label="Color by" value={by?.column ?? ONE} options={[{ value: ONE, label: 'One color' }, ...[...new Set([...(by ? [by.column] : []), ...columns])].map((column) => ({ value: column, label: column }))]} onChange={choose} />
+      {!by ? <ColorRow ids={[id]} /> : (
+        <PaletteRows
+          classes={classesBy(by).slice(0, classCount(by))} ramp={by.numbers ? by.ramp ?? DEFAULT_RAMP : undefined} reverse={!!by.reverse}
+          onRamp={(ramp) => set('Palette', (next) => { palette(next); next.ramp = ramp })} onReverse={(reverse) => set('Reverse', (next) => { palette(next); next.reverse = reverse })}
+          onColor={(at, color) => set('Color', (next) => { next.colors = classesBy(next).slice(0, classCount(next)).map((one, i) => (i === at ? color : one.color)) })}
+        />
+      )}
+    </>
+  )
 }
 
 const COLUMNS = 8
@@ -196,6 +234,8 @@ export function LookSection({ ids }: Ids) {
   const all = (test: (thing: Thing) => boolean) => things.every(test)
   const changed = things.some((thing) => thing.look && Object.keys(thing.look).length)
   const lines = all(isLine)
+  const [only] = ids
+  const layer = ids.length === 1 ? project.layers[only!] : undefined
   return (
     <Section
       title="Look"
@@ -205,7 +245,7 @@ export function LookSection({ ids }: Ids) {
         </Button>
       )}
     >
-      {all(takesColor) && <ColorRow ids={ids} />}
+      {isShapes(layer) ? <ColorByRows layer={layer} /> : all(takesColor) && <ColorRow ids={ids} />}
       {all((thing) => 'type' in thing && thing.type === 'point' && thing.role !== 'stop') && <IconRow ids={ids} />}
       {all(isText) && <TextSizeRow ids={ids} />}
       {all(hasSize) && !all(isText) && <NumberRow ids={ids} label="Size" field="size" min={3} max={40} step={1} unit=" px" />}

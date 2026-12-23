@@ -1,9 +1,11 @@
 // How a result is drawn: its classes, their colors, and the shapes in each. The map, the legend, the panel and exports all come here.
 import { computeClassBreaks, formatBreakLabels } from '../engines/classBreaks.ts'
+import { ringOf } from '../engines/hexagons.ts'
 import { rampColors } from '../engines/palettes.ts'
 import { figureOf, SHADED_BY } from '../engines/profile.ts'
 import { amount, whole } from '../format.ts'
 import type { AnalysisKind, LngLat, Parts, Result, ResultLook } from '../project/types.ts'
+import { shadeOf } from './shades.ts'
 
 /** A color as it looks half transparent over another. */
 export function blend(color: string, opacity: number, under: string): string {
@@ -19,18 +21,29 @@ export interface ShownResult {
   /** `at` is the class, or null for one without a figure. */
   shapes: { key: string; at: number | null; parts: Parts }[]
   dots: { key: string; at: number | null; place: LngLat }[]
+  lines: { key: string; at: number | null; paths: LngLat[][] }[]
 }
 
-export const NO_DATA = '#b8bec8'
+export { NO_DATA } from '../project/colorBy.ts'
 const DEFAULTS: Record<AnalysisKind, Required<Pick<ResultLook, 'ramp' | 'reverse' | 'opacity'>>> = {
   areaProfile: { ramp: 'gnbu', reverse: false, opacity: 0.65 },
   coverage: { ramp: 'teal', reverse: true, opacity: 0.55 },
   reach: { ramp: 'oranges', reverse: true, opacity: 0.55 },
+  demand: { ramp: 'ylgnbu', reverse: false, opacity: 0.65 },
+  routeScores: { ramp: 'heat', reverse: false, opacity: 1 },
+  times: { ramp: 'oranges', reverse: true, opacity: 0.6 },
   stops: { ramp: 'heat', reverse: false, opacity: 0.9 },
   cost: { ramp: 'gray', reverse: false, opacity: 1 },
 }
 /** Whether it has anything to show on the map. */
-export const isDrawn = ({ kind }: Pick<Result, 'kind'>): boolean => kind !== 'cost'
+export const isDrawn = (result: Pick<Result, 'kind' | 'inputs'>): boolean => {
+  const { kind, inputs } = result as Result
+  return kind !== 'cost' && !(kind === 'times' && inputs.measure === 'between')
+}
+/** Whether it colors a whole area, so that another one over it would mix with it. */
+export const isFilled = (result: Pick<Result, 'kind' | 'inputs'>): boolean => isDrawn(result) && ['areaProfile', 'demand', 'times'].includes(result.kind)
+/** Whether each of its shapes is a row of its table, so that they can be chosen one by one. */
+export const hasRows = ({ kind }: Pick<Result, 'kind'>): boolean => kind === 'demand' || kind === 'routeScores' || kind === 'times' || kind === 'stops'
 export const resultLook = ({ kind, look }: Pick<Result, 'kind' | 'look'>) => ({ ...DEFAULTS[kind], ...look })
 export function colorsOf(result: Pick<Result, 'kind' | 'look'>, count: number): string[] {
   const { ramp, reverse, colors = [] } = resultLook(result)
@@ -50,7 +63,11 @@ function classesOf(values: readonly number[], text: (value: number) => string): 
 }
 const least = (values: readonly number[]) => values.reduce((a, b) => Math.min(a, b))
 const most = (values: readonly number[]) => values.reduce((a, b) => Math.max(a, b))
-interface DrawnResult { unit: string; labels: string[]; shapes?: ShownResult['shapes']; dots?: ShownResult['dots'] }
+/** More would claim to know them better than anyone does. */
+const threeDigits = (value: number) => whole(Number(value.toPrecision(3)))
+/** Minutes, up to and including each. */
+const TIMES = [15, 30, 45, 60]
+interface DrawnResult extends Partial<Pick<ShownResult, 'shapes' | 'dots' | 'lines'>> { unit: string; labels: string[] }
 function drawnOf(result: Result): DrawnResult {
   switch (result.kind) {
     case 'coverage': {
@@ -78,6 +95,28 @@ function drawnOf(result: Result): DrawnResult {
       const { labels, classOf } = classesOf(found.map(({ trips }) => trips), whole)
       return { unit: 'Trips per day', labels, dots: found.map(({ key, at, trips }) => ({ key, at: classOf(trips), place: at })) }
     }
+    case 'demand': {
+      const { unit, labels, classOf } = shadeOf(result.shade)
+      const { grid, hexagons } = result.output ?? { grid: [0, 0] as LngLat, hexagons: [] }
+      return { unit, labels, shapes: hexagons.map((one) => ({ key: String(one.id), at: classOf(one), parts: [[ringOf(grid, one.id)]] })) }
+    }
+    case 'routeScores': {
+      const routes = result.output?.routes ?? []
+      const { labels, classOf } = classesOf(routes.flatMap(({ score }) => score ?? []), threeDigits)
+      return { unit: 'Score', labels, lines: routes.map(({ key, score, paths }) => ({ key, at: classOf(score), paths })) }
+    }
+    case 'times': {
+      const { measure, minutes } = result.inputs
+      if (measure === 'between') return { unit: '', labels: [] }
+      const { grid, hexagons } = result.output ?? { grid: [0, 0] as LngLat, hexagons: [] }
+      // The shortest times and the most jobs come first, and both are the darkest.
+      const jobs = classesOf(hexagons.flatMap(({ value }) => value ?? []), threeDigits)
+      const classOf = (value: number | null) => (measure === 'jobs' ? value === null ? null : jobs.labels.length - 1 - jobs.classOf(value)! : value === null ? TIMES.length : TIMES.filter((edge) => value > edge).length)
+      return {
+        unit: measure === 'jobs' ? `Jobs within ${minutes} min` : 'Minutes', labels: measure === 'jobs' ? jobs.labels.toReversed() : [`Up to ${TIMES[0]}`, ...TIMES.slice(1).map((edge, i) => `${TIMES[i]! + 1}–${edge}`), `Over ${TIMES.at(-1)}`],
+        shapes: hexagons.map(({ id, value }) => ({ key: String(id), at: classOf(value), parts: [[ringOf(grid, id)]] })),
+      }
+    }
     case 'cost': return { unit: '', labels: [] }
   }
 }
@@ -85,9 +124,9 @@ const known = new WeakMap<Result, ShownResult>()
 export function shownResult(result: Result): ShownResult {
   let shown = known.get(result)
   if (!shown) {
-    const { unit, labels, shapes = [], dots = [] } = drawnOf(result)
+    const { unit, labels, shapes = [], dots = [], lines = [] } = drawnOf(result)
     const colors = colorsOf(result, labels.length)
-    known.set(result, shown = { unit, classes: labels.map((label, i) => ({ label, color: colors[i]! })), shapes: shapes.filter(({ parts }) => parts.length), dots })
+    known.set(result, shown = { unit, classes: labels.map((label, i) => ({ label, color: colors[i]! })), shapes: shapes.filter(({ parts }) => parts.length), dots, lines })
   }
   return shown
 }

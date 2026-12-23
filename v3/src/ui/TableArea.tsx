@@ -273,7 +273,11 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
         />
       )
     }
-    if (shown === 'result') return <DataTable<Line> key={`${result!.id} ${found!.label}`} label={label} isFiltering={isFiltering} columns={found!.columns} rows={found!.rows} total={found!.total} order={order as never} rowId={({ id }) => id} selected={lines} onSelect={setLines} />
+    if (shown === 'result') {
+      const { columns: own, rows: all, total, isShapes: isOnMap } = found!
+      const chosen = !isOnMap ? lines : selected.length === 1 && selected[0] === result!.id ? shapes.flatMap((shape) => all[shape]?.id ?? []) : []
+      return <DataTable<Line> key={`${result!.id} ${found!.label}`} label={label} isFiltering={isFiltering} columns={own} rows={all} total={total} order={order as never} rowId={({ id }) => id} selected={chosen} onSelect={(ids) => { if (!isOnMap) return setLines(ids); const at = new Map(all.map(({ id }, i) => [id, i])); choose([result!.id], ids.map((id) => at.get(id)!)) }} />
+    }
     return (
       <DataTable
         key={shown} label={label} isFiltering={isFiltering} columns={columns} rows={rows[shown as TableKind]} order={order as never} rowId={(thing) => thing.id} selected={selected}

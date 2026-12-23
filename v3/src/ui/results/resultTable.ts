@@ -1,11 +1,14 @@
 // The rows and columns behind a result.
+import { frequencyOf, FREQUENCIES, SHADES } from '../../analyses/shades.ts'
+import { HEXAGON_ACRES, middleOf } from '../../engines/hexagons.ts'
 import type { Figure } from '../../engines/people.ts'
 import { FIGURES, type FigureKind, type Profile } from '../../engines/profile.ts'
 import { routeShown, routesMeant, stopShown, titleOf } from '../../feeds.ts'
 import { itemOf, nameOf } from '../../project/items.ts'
 import { riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
-import type { AreaProfileResult, CostResult, CoverageResult, DayType, Project, Reached, ReachResult, Result, RouteCostFigures, RouteKey, StopsResult } from '../../project/types.ts'
+import type { AreaProfileResult, CostResult, CoverageResult, DayType, DemandResult, LngLat, Project, Reached, ReachResult, Result, RouteCostFigures, RouteKey, RouteScoresResult, StopsResult, TimesResult } from '../../project/types.ts'
 import { DAYS } from '../days.ts'
+import { timeLabel } from '../schedule/times.ts'
 import type { Cell, Column } from '../table/tableModel.ts'
 
 export interface Line { id: string }
@@ -16,6 +19,8 @@ export interface ResultTable {
   total?: Record<string, Cell>
   /** Only in a file. */
   more: Column<Line>[]
+  /** Each row is a shape on the map, in the same order. */
+  isShapes?: boolean
 }
 
 const round = (value: number | null | undefined, digits = 0): number | null => (value == null ? null : Number(value.toFixed(digits)))
@@ -155,7 +160,7 @@ function stopsTable(project: Project, result: StopsResult): ResultTable {
       of('into', 'Combine with', ({ into }) => (into ? nameByKey(project, into) : ''), { width: 220 }),
     ],
     rows: [...found.keys()].map((id) => ({ id })),
-    more: [],
+    more: [], isShapes: true,
   }
 }
 function waitsTable(project: Project, result: StopsResult): ResultTable {
@@ -177,6 +182,82 @@ function waitsTable(project: Project, result: StopsResult): ResultTable {
   }
 }
 
+/** Rows by their place in a list. */
+const rowsOf = <One,>(all: readonly One[]) => ({
+  rows: all.map((_, i) => ({ id: String(i) })),
+  of: (id: string, label: string, value: (one: One, at: number) => Cell, more: Partial<Column<Line>> = {}): Column<Line> => ({ id, label, ...more, value: (row) => value(all[Number(row.id)]!, Number(row.id)) }),
+})
+/** Where the middle of each hexagon is. */
+const middles = (grid: LngLat, hexagons: readonly { id: number }[]): Column<Line>[] =>
+  [['latitude', 1], ['longitude', 0]].map(([id, axis]) => ({ id: id as string, label: id === 'latitude' ? 'Latitude' : 'Longitude', value: (row) => round(middleOf(grid, hexagons[Number(row.id)]!.id)[axis as 0 | 1], 5) }))
+const number = { decimals: 0 }
+
+function demandTable({ output }: DemandResult): ResultTable {
+  const { grid, hexagons } = output!
+  const { rows, of } = rowsOf(hexagons)
+  const counts = SHADES.filter((shade) => shade.of && shade.id !== 'demand')
+  const demand = SHADES.find(({ id }) => id === 'demand')!
+  return {
+    label: 'Hexagons',
+    columns: [
+      of('rank', 'Rank', (_, at) => at + 1, { ...number, width: 80 }),
+      of('demand', 'Demand per acre', (one) => round(demand.of!(one) / HEXAGON_ACRES, 1), { decimals: 1, width: 140 }),
+      of('supported', 'Supported frequency', (one) => FREQUENCIES[frequencyOf(one)]!, { width: 160 }),
+      ...counts.map((shade) => of(shade.id, shade.label, (one) => round(shade.of!(one)), { ...number, width: 150 })),
+    ],
+    rows, more: middles(grid, hexagons), isShapes: true,
+    total: { rank: 'All', ...Object.fromEntries(counts.map((shade) => [shade.id, round(hexagons.reduce((sum, one) => sum + shade.of!(one), 0))])) },
+  }
+}
+
+function scoresTable(project: Project, { output }: RouteScoresResult): ResultTable {
+  const { rows, of } = rowsOf(output!.routes)
+  const share = (value: number | null) => round(value === null ? null : value * 100)
+  const time = (value: number | null) => (value === null ? '' : timeLabel(Math.round(value)))
+  return {
+    label: 'Transit routes',
+    columns: [
+      of('rank', 'Rank', ({ score }, at) => (score === null ? null : at + 1), { ...number, width: 80 }),
+      of('number', 'Number', ({ key }) => routeShown(project, key)?.number ?? '', { width: 90 }),
+      of('name', 'Name', ({ key }) => routeShown(project, key)?.name ?? nameByKey(project, key), { width: 220 }),
+      of('score', 'Score', ({ score }) => score, number),
+      of('demand', 'Demand per acre', ({ demand }) => round(demand, 1), { decimals: 1, width: 140 }),
+      of('every', 'Every (min)', ({ every }) => round(every), number),
+      of('from', 'First trip', ({ from }) => time(from), { width: 100 }),
+      of('to', 'Last trip', ({ to }) => time(to), { width: 100 }),
+      of('trips', 'Trips', ({ trips }) => trips, number),
+      of('both', 'Both ways (%)', ({ both }) => share(both), number),
+      of('direct', 'Directness (%)', ({ direct }) => share(direct), number),
+      of('mph', 'Speed (mph)', ({ mph }) => mph, { decimals: 1 }),
+      of('residents', 'Residents', ({ residents }) => residents, number),
+      of('jobs', 'Jobs', ({ jobs }) => jobs, number),
+    ],
+    rows, more: [], isShapes: true,
+  }
+}
+
+function timesTable(project: Project, { inputs, output }: TimesResult): ResultTable {
+  const { pairs, grid, hexagons } = output!
+  if (inputs.measure !== 'between') {
+    const { rows, of } = rowsOf(hexagons)
+    const label = inputs.measure === 'jobs' ? `Jobs within ${inputs.minutes} min` : 'Minutes'
+    return { label: 'Hexagons', columns: [of('value', label, ({ value }) => value, { ...number, width: 160 }), of('residents', 'Residents', ({ residents }) => residents, number)], rows, more: middles(grid, hexagons), isShapes: true }
+  }
+  const { rows, of } = rowsOf(pairs)
+  const minutes = (id: 'walk' | 'wait' | 'ride', label: string) => of(id, label, (one) => (one.minutes === null ? null : one[id]), { decimals: 1 })
+  return {
+    label: 'Trips',
+    columns: [
+      of('from', 'From', ({ from }) => nameByKey(project, from), { width: 220 }),
+      of('to', 'To', ({ to }) => nameByKey(project, to), { width: 220 }),
+      of('minutes', 'Minutes', ({ minutes: all }) => all, { decimals: 1 }),
+      minutes('walk', 'Walk'), minutes('wait', 'Wait'), minutes('ride', 'Ride'),
+      of('transfers', 'Transfers', (one) => (one.minutes === null || !one.ride ? null : one.transfers), number),
+    ],
+    rows, more: [],
+  }
+}
+
 /** None until there is an answer. */
 export function resultTables(project: Project, result: Result): ResultTable[] {
   if (!result.output) return []
@@ -184,6 +265,9 @@ export function resultTables(project: Project, result: Result): ResultTable[] {
     case 'coverage': return [coverageTable(project, result)]
     case 'reach': return [reachTable(project, result)]
     case 'areaProfile': return [profileTable(project, result)]
+    case 'demand': return [demandTable(result)]
+    case 'routeScores': return [scoresTable(project, result)]
+    case 'times': return [timesTable(project, result)]
     case 'cost': return [costTable(project, result)]
     case 'stops': return [stopsTable(project, result), ...(result.output.waits?.length ? [waitsTable(project, result)] : [])]
   }

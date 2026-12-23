@@ -2,10 +2,11 @@
 import { blend, isDrawn, resultLook, shownResult } from './analyses/looks.ts'
 import type { Counts, Figure } from './engines/people.ts'
 import { openedFeed } from './feeds.ts'
+import { classesBy } from './project/colorBy.ts'
 import { layerLook } from './project/looks.ts'
 import { isFeed, type FeedLayer } from './project/routes.ts'
 import { ridersOf } from './project/riders.ts'
-import type { Project, Result } from './project/types.ts'
+import type { Project, Result, ShapesSource } from './project/types.ts'
 import { SOURCES } from './sources.ts'
 
 export interface LegendPart {
@@ -13,6 +14,8 @@ export interface LegendPart {
   title: string
   /** What the values are of. */
   unit: string
+  /** Whether showing only one of its classes is possible. */
+  isResult?: boolean
   /** Colors as they look on the map. */
   rows: { label: string; color: string; /** Of the colors in a feed, those used most, instead of one. */ colors?: string[] }[]
 }
@@ -28,10 +31,16 @@ export function classesOn(result: Result, paper: string): { label: string; color
 export function legendOf(project: Project, paper: string): LegendPart[] {
   const parts = shownIn(project).filter(isDrawn).map((result): LegendPart => {
     const { unit } = shownResult(result)
-    return { key: result.id, title: result.name, unit: result.kind === 'stops' && result.output!.stops.some(({ key }) => ridersOf(project, key)) ? `${unit}, sized by riders` : unit, rows: classesOn(result, paper) }
+    return { key: result.id, title: result.name, isResult: true, unit: result.kind === 'stops' && result.output!.stops.some(({ key }) => ridersOf(project, key)) ? `${unit}, sized by riders` : unit, rows: classesOn(result, paper) }
   })
   const layers = project.order.flatMap((id) => (project.layers[id] && !project.layers[id].hidden ? [project.layers[id]] : []))
-  const rows = layers.map((layer) => ({ label: layer.name, color: layerLook(layer).color, ...(isFeed(layer) && { colors: mostIn(layer) }) }))
+  for (const layer of layers) {
+    const { by, fill } = layerLook(layer)
+    if (!by) continue
+    const isArea = !isFeed(layer) && (layer.source as ShapesSource).has.includes('polygon')
+    parts.push({ key: layer.id, title: layer.name, unit: by.column, rows: classesBy(by).map(({ label, color }) => ({ label, color: isArea ? blend(color, fill, paper) : color })) })
+  }
+  const rows = layers.filter((layer) => !layerLook(layer).by).map((layer) => ({ label: layer.name, color: layerLook(layer).color, ...(isFeed(layer) && { colors: mostIn(layer) }) }))
   return rows.length ? [...parts, { key: 'layers', title: '', unit: '', rows }] : parts
 }
 
@@ -48,17 +57,18 @@ function countsOf({ kind, output }: Result): Counts[] {
   switch (kind) {
     case 'coverage': return [output.near]
     case 'reach': return output.times
-    case 'areaProfile': return [output.counts]
+    case 'areaProfile': case 'demand': case 'routeScores': return [output.counts]
+    case 'times': return output.counts ? [output.counts] : []
     default: return []
   }
 }
-export interface Credits { streetsFrom: 'overture' | 'openStreetMap' | null; residents: number[]; jobs: number[] }
+export interface Credits { streetsFrom: 'overture' | 'openStreetMap' | null; residents: number[]; jobs: number[]; /** From OpenStreetMap. */ hasPlaces: boolean }
 /** Where what shows comes from: who published the streets, and the years of the figures. */
 export function creditsOf(project: Project): Credits {
   const shown = shownIn(project)
   const from = shown.flatMap(({ output }) => ('streetsFrom' in output! ? output.streetsFrom ?? [] : []))
   const years = (of: (counts: Counts) => Figure) => [...new Set(shown.flatMap((result) => countsOf(result).flatMap((counts) => { const figure = of(counts); return figure.value === null ? [] : figure.years })))].sort()
-  return { streetsFrom: from.includes('overture') ? 'overture' : from[0] ?? null, residents: years(({ residents }) => residents), jobs: years(({ jobs }) => jobs) }
+  return { streetsFrom: from.includes('overture') ? 'overture' : from[0] ?? null, residents: years(({ residents }) => residents), jobs: years(({ jobs }) => jobs), hasPlaces: Object.values(project.layers).some(({ source, hidden }) => source.kind === 'shapes' && source.from && !hidden) }
 }
 /** The same in words, for a picture. */
 export function sourceLine(project: Project): string {

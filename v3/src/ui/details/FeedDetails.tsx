@@ -17,6 +17,8 @@ import { Notice } from '../controls/Notice.tsx'
 import { Progress } from '../controls/Progress.tsx'
 import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
+import { SOURCES } from '../../sources.ts'
+import { SourceLink } from '../add/SourceLink.tsx'
 import { DAYS } from '../days.ts'
 import { useFeed, useFeeds, useFigures, useProject, useView } from '../hooks.ts'
 import { Badge } from '../list/Mark.tsx'
@@ -75,6 +77,12 @@ function Whole({ layer, feed, figures }: Shown) {
         <Section title="Problems">
           {feed.problems.map(({ problem, count }) => <Value key={problem} label={FEED_PROBLEMS[problem]}>{whole(count)}</Value>)}
         </Section>
+      )}
+      {layer.source.from && (
+        <div className="c-section links">
+          <SourceLink {...SOURCES.mobilityDatabase} />
+          {layer.source.from.license && <SourceLink name="License" link={layer.source.from.license} />}
+        </div>
       )}
     </>
   )

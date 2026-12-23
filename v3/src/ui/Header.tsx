@@ -1,13 +1,12 @@
-import { ChartColumn, Moon, Plus, Redo2, Settings, Sun, Undo2 } from 'lucide-react'
+import { BusFront, ChartColumn, FileUp, MapPin, Moon, Plus, Redo2, Settings, Sun, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { store } from '../session.ts'
 import { setTheme } from '../theme.ts'
 import { view } from '../view.ts'
 import { analyzeMenu, leaveDrawing } from './actions.ts'
-import { chooseFiles, stopAdding } from './add/adding.ts'
-import { Button } from './controls/Button.tsx'
+import { chooseFiles, openPanel, stopAdding } from './add/adding.ts'
 import { IconButton } from './controls/IconButton.tsx'
-import { MenuButton } from './controls/Menu.tsx'
+import { MenuButton, type MenuItem } from './controls/Menu.tsx'
 import { ExportMenu } from './ExportMenu.tsx'
 import { useProject, useRedoLabel, useSaveStatus, useTheme, useUndoLabel, useView } from './hooks.ts'
 import { ProjectMenu } from './ProjectMenu.tsx'
@@ -20,6 +19,12 @@ const toggleSettings = () => {
   stopAdding()
   view.set({ settingsOpen: !isShown, menu: null })
 }
+
+const ADD: MenuItem[] = [
+  { label: 'File', icon: FileUp, onSelect: chooseFiles },
+  { label: 'Timetables', icon: BusFront, about: 'From transit agencies here', onSelect: () => openPanel('timetables') },
+  { label: 'Places', icon: MapPin, about: 'From OpenStreetMap', onSelect: () => openPanel('places') },
+]
 
 export function Header() {
   const project = useProject((current) => current)
@@ -49,7 +54,7 @@ export function Header() {
       <IconButton icon={Undo2} label={undo ? `Undo ${undo.toLowerCase()}` : 'Undo'} disabled={!undo} onClick={store.undo} />
       <IconButton icon={Redo2} label={redo ? `Redo ${redo.toLowerCase()}` : 'Redo'} disabled={!redo} onClick={store.redo} />
       <div className="header-end">
-        <Button kind="quiet" icon={Plus} onClick={chooseFiles}>Add</Button>
+        <MenuButton label="Add" kind="quiet" icon={Plus} items={ADD} />
         <MenuButton label="Analyze" kind="quiet" icon={ChartColumn} items={analyzeMenu(project)} />
         <ExportMenu />
         <IconButton icon={Settings} label="Settings" pressed={settingsOpen} onClick={toggleSettings} />

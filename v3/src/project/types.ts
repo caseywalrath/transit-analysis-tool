@@ -1,7 +1,10 @@
 // The saved project. One plain, immutable object that every screen, analysis, export and undo reads.
 // Change it only through edit() in store.ts.
 
+import type { PlaceKind } from './places.ts'
 import type { CostSettings as CostRates } from '../engines/cost.ts'
+import type { Filter } from '../engines/gpkgFilter.ts'
+import type { Forecast } from '../engines/forecast.ts'
 import type { Counts, Figure } from '../engines/people.ts'
 import type { LngLat } from '../engines/paths.ts'
 import type { Profile } from '../engines/profile.ts'
@@ -15,7 +18,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 4
+  version: 5
   id: Id
   name: string
   study: Study
@@ -170,7 +173,27 @@ export interface Network {
 /** Something from a file, drawn below everything else: reference shapes, too many or too plain to be features, or a transit feed. */
 export interface Layer extends Listed {
   source: ShapesSource | FeedSource
-  look?: Look
+  look?: LayerLook
+  /** The shapes of which all of these are true are the ones that show. */
+  filter?: Filter
+}
+export interface LayerLook extends Look { by?: ColorBy }
+/** One color for each class of the values in a column. */
+export interface ColorBy {
+  column: string
+  /** They have an order, so they get a palette. */
+  numbers?: boolean
+  /** Where the classes end, from the least value to the most. */
+  edges?: number[]
+  /** Or a class for each of these, as text. */
+  values?: string[]
+  /** Some shapes have yet other values. */
+  more?: boolean
+  /** The name of a palette. */
+  ramp?: string
+  reverse?: boolean
+  /** In place of the palette's, one for each class. */
+  colors?: string[]
 }
 export interface ShapesSource {
   kind: 'shapes'
@@ -179,7 +202,13 @@ export interface ShapesSource {
   has: ('point' | 'line' | 'polygon')[]
   /** The column that names each shape. */
   nameColumn?: string
+  /** The columns with residents or jobs by year. */
+  forecast?: Forecast
+  /** What was asked of OpenStreetMap, to ask again. */
+  from?: { places: PlaceKind; box: [west: number, south: number, east: number, north: number] }
 }
+/** One year of the forecast in a layer. */
+export interface FutureYear { layerId: Id; year: number }
 /** An agency's timetable. The file is the GTFS as it came. */
 export interface FeedSource {
   kind: 'feed'
@@ -190,6 +219,8 @@ export interface FeedSource {
   hiddenRouteIds?: string[]
   /** By their ids in the feed. */
   riders?: { routes: Record<string, Riders>; stops: Record<string, Riders> }
+  /** Which one it is in the public catalog, and the address of its terms. */
+  from?: { id: string; license?: string }
 }
 
 export interface FileRef {
@@ -200,7 +231,7 @@ export interface FileRef {
 }
 
 /** One analysis: what was asked, and the last answer. */
-export type Result = AreaProfileResult | CoverageResult | ReachResult | CostResult | StopsResult
+export type Result = AreaProfileResult | CoverageResult | ReachResult | DemandResult | RouteScoresResult | TimesResult | CostResult | StopsResult
 export type AnalysisKind = Result['kind']
 export type ResultOf<K extends AnalysisKind> = Extract<Result, { kind: K }>
 
@@ -222,10 +253,12 @@ export interface ResultLook {
   opacity?: number
 }
 export type Parts = LngLat[][][]
+/** In place of the study's year. Null is today. */
+interface InYear { future?: FutureYear | null }
 /** Where the streets came from, and which points or paths had none close by and were measured in a straight line. */
 interface Walked { streetsFrom: 'overture' | 'openStreetMap' | null; far: Id[] }
 
-export interface AreaProfileResult extends Answered<{
+export interface AreaProfileResult extends Answered<InYear & {
   /** Features, and transit routes by their keys. */
   ids: Id[]
   /** For all of them but polygons. Otherwise each has its own distance, or the study's. */
@@ -250,7 +283,7 @@ export interface AreaProfile extends Walked {
 /** All of the project's transit routes and those of its feeds, but for those of a feed that a drawn one replaces. */
 export type RouteChoice = RouteKey[] | 'all'
 
-export interface CoverageResult extends Answered<{
+export interface CoverageResult extends Answered<InYear & {
   routes: RouteChoice
   /** Otherwise the study area. */
   areaId?: Id
@@ -271,7 +304,7 @@ export interface Coverage extends Walked {
   routes: Record<RouteKey, { every: number | null; residents: Figure; jobs: Figure; alone: number | null }>
 }
 
-export interface ReachResult extends Answered<{
+export interface ReachResult extends Answered<InYear & {
   /** Points and stops. */
   ids: StopKey[]
   /** Up to three. */
@@ -293,6 +326,83 @@ export interface Reach extends Walked {
   each: Record<Id, Reached[]>
 }
 export interface Reached extends Counts { sqMi: number }
+
+export interface DemandResult extends Answered<InYear & {
+  /** Otherwise the study area, or without one everything within a mile of what is drawn. */
+  areaId?: Id
+  /** Only what these do not reach. */
+  without?: { routes: RouteChoice; day?: DayType; /** Only those with a trip every this many minutes. */ frequentMin?: number }
+}, Demand> {
+  kind: 'demand'
+  /** What colors the map: one of the figures below, or `demand` or `supported`. */
+  shade: string
+}
+/** Who and what is in one hexagon. `riders` are the residents, adjusted for how much they ride. */
+export interface HexagonFigures { residents: number; riders: number; homes: number; jobs: number; noVehicle: number; poverty: number; over64: number; young: number }
+export interface Demand extends Walked {
+  counts: Counts
+  /** Where the grid is anchored; see hexagons.ts. */
+  grid: LngLat
+  /** Those with anybody or any job, the most demand first. */
+  hexagons: ({ id: number } & HexagonFigures)[]
+  /** How much people ride with no vehicle at home, one, and more, compared with everyone in the region. One set for each region. */
+  ratios: [none: number, one: number, more: number][]
+}
+
+export interface RouteScoresResult extends Answered<InYear & {
+  routes: RouteChoice
+  /** Lines that are no transit routes. They have a score only with the same service for all. */
+  lines?: Id[]
+  day?: DayType
+  /** In place of the timetables, the same for all. */
+  same?: { every: number; from: Minutes; to: Minutes; mph: number }
+}, RouteScores> { kind: 'routeScores' }
+export interface RouteScores extends Walked {
+  counts: Counts
+  /** The highest score first, and those without one last. */
+  routes: RouteScore[]
+}
+export interface RouteScore {
+  key: RouteKey
+  /** The demand that the average likely rider near it can get to. Null when it has no trips. */
+  score: number | null
+  /** Per acre near it. */
+  demand: number
+  residents: number
+  jobs: number
+  every: number | null
+  trips: number
+  /** When its first and last trips leave. */
+  from: Minutes | null
+  to: Minutes | null
+  /** Of its trips between places, the share that also runs the other way, from 0 to 1. */
+  both: number | null
+  /** The straight line between places, out of the miles ridden there and back. */
+  direct: number | null
+  mph: number | null
+  paths: LngLat[][]
+}
+
+export type TimesMeasure = 'between' | 'to' | 'jobs'
+export interface TimesResult extends Answered<InYear & {
+  measure: TimesMeasure
+  /** Points and stops. Unused for jobs. */
+  ids: StopKey[]
+  /** Of the map. Otherwise the study area, or without one everything within a mile of what is drawn. */
+  areaId?: Id
+  /** For jobs within a time. */
+  minutes: number
+  transit: ReachByTransit
+}, Times> { kind: 'times' }
+export interface Times {
+  pairs: TravelTime[]
+  grid: LngLat
+  /** `value` is minutes, or jobs. Null where it takes longer than anyone would. */
+  hexagons: { id: number; value: number | null; residents: number }[]
+  counts: Counts | null
+}
+/** In minutes. Null when nobody gets there. */
+export interface TravelTime { from: StopKey; to: StopKey; minutes: number | null; walk: number; wait: number; ride: number; transfers: number }
 
 export interface CostResult extends Answered<{ routes: RouteChoice }, NetworkCost> { kind: 'cost' }
 export interface ServiceFigures { trips: number; hours: number; cost: number }
@@ -363,7 +473,8 @@ export interface NearRule {
 export interface Study {
   areaId: Id | null
   census: { level: 'blockGroup' | 'tract'; year: number; partial: 'residents' | 'land' | 'whole' }
-  future: { layerId: Id; year: number } | null
+  /** The year that residents and jobs are for. Null is today. */
+  future: FutureYear | null
   /** How far counts as near a point, and near a stop that only buses serve or that others do. */
   near: { point: NearRule; bus: NearRule; rail: NearRule }
   day: DayType

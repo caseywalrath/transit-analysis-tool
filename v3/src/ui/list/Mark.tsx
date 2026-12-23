@@ -1,4 +1,4 @@
-import { BusFront, ChevronDown, ChevronRight, CircleDollarSign } from 'lucide-react'
+import { BusFront, ChevronDown, ChevronRight, CircleDollarSign, Timer, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { colorsOf, isDrawn } from '../../analyses/looks.ts'
 import { iconCanvas } from '../../iconArt.ts'
@@ -63,7 +63,7 @@ function LayerMark({ layer }: { layer: Layer }) {
 }
 
 /** The palette of a result, if it has one. */
-const ResultMark = ({ result }: { result: Result }) => (!isDrawn(result) ? <CircleDollarSign className="mark" size={16} strokeWidth={1.75} aria-hidden /> : (
+const ResultMark = ({ result, Plain = result.kind === 'times' ? Timer : CircleDollarSign }: { result: Result; Plain?: LucideIcon }) => (!isDrawn(result) ? <Plain className="mark" size={16} strokeWidth={1.75} aria-hidden /> : (
   <svg className="mark" width="16" height="16" viewBox="0 0 16 16" aria-hidden>
     {colorsOf(result, 3).map((color, i) => <rect key={i} x={2 + i * 4} y="3" width="4" height="10" fill={color} />)}
   </svg>

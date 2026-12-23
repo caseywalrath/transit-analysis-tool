@@ -12,6 +12,23 @@ export function nameField(names: readonly string[]): string | undefined {
   return names[exact ?? lower.findIndex((name) => name.endsWith('name') || name.startsWith('name'))]
 }
 
+/** Every column that any of some rows has, in the order of the file. A row leaves out the ones it has no value for. */
+export function columnsOf(rows: Iterable<Readonly<Record<string, unknown>> | null>): string[] {
+  const all: string[] = []
+  const seen = new Set<string>()
+  for (const row of rows) {
+    let before: string | undefined
+    for (const key of Object.keys(row ?? {})) {
+      if (!seen.has(key)) {
+        seen.add(key)
+        all.splice(before === undefined ? 0 : all.indexOf(before) + 1, 0, key)
+      }
+      before = key
+    }
+  }
+  return all
+}
+
 /** A hex color as #rrggbb, or nothing when the value is not one. */
 export function toHex(color: unknown): string | undefined {
   if (typeof color !== 'string') return undefined

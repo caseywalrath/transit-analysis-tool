@@ -34,7 +34,9 @@ const shares: (FigureKind & Share)[] = ([
   ['poverty', 'In poverty', 'Income', cells('C17002', 2, 3), cells('C17002', 1)],
   ['twicePoverty', 'Under twice poverty', 'Income', cells('C17002', ...run(2, 7)), cells('C17002', 1)],
   ['noVehicle', 'No vehicle', 'Vehicles', cells('B25044', 3, 10), cells('B25044', 1)],
+  ['oneVehicle', 'One vehicle', 'Vehicles', cells('B25044', 4, 11), cells('B25044', 1)],
   ['under18', 'Under 18', 'Age', cells('B01001', ...run(3, 6), ...run(27, 30)), cells('B01001', 1)],
+  ['young', '18 to 24', 'Age', cells('B01001', ...run(7, 10), ...run(31, 34)), cells('B01001', 1)],
   ['over64', '65 and over', 'Age', cells('B01001', ...run(20, 25), ...run(44, 49)), cells('B01001', 1)],
   ['minority', 'Minority', 'Race and ethnicity', cells('B03002', ...run(4, 9), 12), cells('B03002', 1)],
   ['hispanic', 'Hispanic or Latino', 'Race and ethnicity', cells('B03002', 12), cells('B03002', 1)],
@@ -42,14 +44,19 @@ const shares: (FigureKind & Share)[] = ([
   ['asian', 'Asian', 'Race and ethnicity', cells('B03002', 6), cells('B03002', 1)],
   ['limitedEnglish', 'Limited English', 'Language and disability', cells('C16002', 4, 7, 10, 13), cells('C16002', 1)],
   ['disability', 'With a disability', 'Language and disability', cells('B18101', ...[4, 7, 10, 13, 16, 19, 23, 26, 29, 32, 35, 38]), cells('B18101', 1), true],
+  ['singleParent', 'Single parents', 'Households', cells('B11003', 10, 16), cells('B11001', 1)],
+  ['noInternet', 'No internet at home', 'Households', cells('B28002', 13), cells('B28002', 1)],
   ['renters', 'Renters', 'Housing', cells('B25003', 3), cells('B25003', 1)],
   ['rentBurden', 'Rent over 30% of income', 'Housing', cells('B25070', ...run(7, 10)), cells('B25070', ...run(2, 10))],
+  ['apartments', 'In buildings of 5 or more', 'Housing', cells('B25024', ...run(6, 9)), cells('B25024', 1)],
   ['droveAlone', 'Drove alone', 'Commuting', cells('B08301', 3), cells('B08301', 1)],
   ['carpool', 'Carpool', 'Commuting', cells('B08301', 4), cells('B08301', 1)],
   ['transit', 'Transit', 'Commuting', cells('B08301', 10), cells('B08301', 1)],
   ['bike', 'Bike', 'Commuting', cells('B08301', 18), cells('B08301', 1)],
   ['walk', 'Walk', 'Commuting', cells('B08301', 19), cells('B08301', 1)],
   ['home', 'From home', 'Commuting', cells('B08301', 21), cells('B08301', 1)],
+  ['early', 'Leave before 6 AM', 'Commuting', cells('B08302', 2, 3, 4), cells('B08302', 1)],
+  ['far', 'Commute 45 min or more', 'Commuting', cells('B08303', 11, 12, 13), cells('B08303', 1)],
 ] satisfies [string, string, string, string[], string[], true?][]).map(([id, label, theme, part, whole, tracts]) => ({ id, label, theme, unit: 'percent', part, whole, ...(tracts && { tracts }) }))
 
 /** Every figure, in the order they are shown. */
@@ -62,6 +69,8 @@ export const FIGURES: readonly FigureKind[] = [
   { id: 'jobDensity', label: 'Jobs per sq mi', unit: 'density' },
   { id: 'income', label: 'Median household income', theme: 'Income', unit: 'dollars' },
   ...shares.map(({ id, label, theme, unit }): FigureKind => ({ id, label, theme, unit })),
+  { id: 'lowWage', label: 'Low-wage jobs', theme: 'Jobs', unit: 'percent' },
+  { id: 'daily', label: 'Jobs in retail, health, education', theme: 'Jobs', unit: 'percent' },
 ]
 export const figureOf = (id: string): FigureKind => FIGURES.find((one) => one.id === id) ?? FIGURES[0]!
 /** A map colored by a count would mostly show which census areas are large, so counts are shown by how many there are per square mile. */
@@ -86,6 +95,18 @@ const reader = ({ cells: known, rows }: Survey) => {
   }
 }
 type Read = ReturnType<typeof reader>
+/** What the survey has to be asked for to read some of the shares, and how to: from 0 to 1, or null. */
+export const shareCells = (ids: readonly string[]): string[] => [...new Set(shares.filter(({ id }) => ids.includes(id)).flatMap(({ part, whole }) => [...whole, ...part]))]
+export function shareReader(survey: Survey): (geoid: string, id: string) => number | null {
+  const read = reader(survey)
+  const byId = new Map(shares.map((share) => [share.id, share]))
+  const sum = (geoid: string, wanted: readonly string[]) => wanted.reduce((all, cell) => all + (read(geoid, cell)?.value ?? 0), 0)
+  return (geoid, id) => {
+    const { part, whole } = byId.get(id)!
+    const all = sum(geoid, whole)
+    return all > 0 ? sum(geoid, part) / all : null
+  }
+}
 const tractOf = (geoid: string) => geoid.slice(0, 11)
 
 /** The sum of some cells over census areas by the share of each that counts, with its margin of error as in people.ts. Null when there is nothing to add. */
@@ -142,12 +163,15 @@ const byRate = (inside: ReadonlyMap<string, number>, residents: Read, tracts: Re
   return found ? { value: sum, margin: null } : null
 }
 
+/** Jobs in an area, and how many of them pay little or are in retail, health care or education. */
+export interface Work { jobs: number | null; lowWage?: number | null; daily?: number | null }
 /** What an area holds, from the share of each census area inside it. */
-export function profileOf(inside: ReadonlyMap<string, number>, { areas, tracts }: Surveys, jobs: number | null, sqMi: number): Profile {
+export function profileOf(inside: ReadonlyMap<string, number>, { areas, tracts }: Surveys, { jobs, lowWage = null, daily = null }: Work, sqMi: number): Profile {
   const [read, readTract] = [reader(areas), reader(tracts)]
   const amountOf = (sum: Estimate | null): Amount => (sum ? { value: sum.value, ...(sum.margin !== null && { margin: sum.margin }) } : { value: null })
   const perSqMi = ({ value, margin }: Amount): Amount => (value === null || !(sqMi > 0) ? { value: null } : { value: value / sqMi, ...(margin !== undefined && { margin: margin / sqMi }) })
   const residents = sumOf(inside, read, [RESIDENTS])
+  const ofJobs = (some: number | null): Amount => ({ value: some === null || !jobs ? null : (some / jobs) * 100 })
   return {
     residents: amountOf(residents),
     jobs: { value: jobs },
@@ -157,13 +181,15 @@ export function profileOf(inside: ReadonlyMap<string, number>, { areas, tracts }
     jobDensity: perSqMi({ value: jobs }),
     income: { value: middleIncome(inside, read) },
     ...Object.fromEntries(shares.map((share) => [share.id, share.tracts ? percentOf(byRate(inside, read, readTract, share), residents && { ...residents, margin: null }) : percentOf(sumOf(inside, read, share.part), sumOf(inside, read, share.whole))])),
+    lowWage: ofJobs(lowWage),
+    daily: ofJobs(daily),
   }
 }
 
 /** What colors a census area on the map: always figures of all of it, however little of it is inside. */
-export function shadesOf(geoid: string, { areas, tracts }: Surveys, jobs: number | undefined, sqMi: number): Record<string, number | null> {
+export function shadesOf(geoid: string, { areas, tracts }: Surveys, jobs: Work | undefined, sqMi: number): Record<string, number | null> {
   const whole = new Map([[geoid, 1]])
-  const profile = profileOf(whole, { areas, tracts }, jobs ?? null, sqMi)
+  const profile = profileOf(whole, { areas, tracts }, jobs ?? { jobs: null }, sqMi)
   const { value: households } = profile.households!
   const read = reader(areas)
   return {
@@ -171,6 +197,6 @@ export function shadesOf(geoid: string, { areas, tracts }: Surveys, jobs: number
     jobDensity: profile.jobDensity!.value,
     householdDensity: households === null || !(sqMi > 0) ? null : households / sqMi,
     income: read(geoid, INCOME)?.value ?? null,
-    ...Object.fromEntries(shares.map(({ id }) => [id, profile[id]!.value])),
+    ...Object.fromEntries([...shares.map(({ id }) => id), 'lowWage', 'daily'].map((id) => [id, profile[id]!.value])),
   }
 }

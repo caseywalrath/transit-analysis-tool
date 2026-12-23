@@ -76,11 +76,14 @@ test('legend colors look as they do on the base map', () => {
 
 test('credits name the years and streets of what shows only', () => {
   const project = withResults(coverage, reach)
-  assert.deepEqual(creditsOf(project), { streetsFrom: 'overture', residents: [2024], jobs: [2023] })
+  assert.deepEqual(creditsOf(project), { streetsFrom: 'overture', residents: [2024], jobs: [2023], hasPlaces: false })
   assert.match(sourceLine(project), /2020–2024 · .*2023$/)
   project.results.reach!.hidden = true
   assert.equal(creditsOf(project).streetsFrom, null)
-  assert.deepEqual(creditsOf(sampleProject()), { streetsFrom: null, residents: [], jobs: [] })
+  const { layers, ...plain } = sampleProject()
+  assert.deepEqual(creditsOf({ ...plain, layers }), { streetsFrom: null, residents: [], jobs: [], hasPlaces: false })
+  const parks = { id: 'parks', name: 'Parks', source: { kind: 'shapes' as const, fileId: 'f', has: ['point' as const], from: { places: 'parks' as const, box: [0, 0, 1, 1] as [number, number, number, number] } } }
+  assert.deepEqual([false, true].map((hidden) => creditsOf({ ...plain, layers: { parks: { ...parks, hidden } } }).hasPlaces), [true, false])
 })
 
 test('a count colors the map by density, a share by itself, and areas without a figure apart', () => {

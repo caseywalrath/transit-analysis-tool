@@ -18,7 +18,7 @@ Every merge to `main` publishes both (`.github/workflows/pages.yml`). The plan i
 | `src/analyses/` | The analyses: what each starts with, what its answer depends on, and how it is drawn |
 | `src/worker/` | Runs heavy calculations off the page's main thread |
 | `src/map/` | The map, what is drawn on it, and the drawing and editing tools. No React |
-| `src/data/` | Requests to outside services (places, streets, census, jobs), and reading and writing files |
+| `src/data/` | Requests to outside services (places, streets, census, jobs, timetables), and reading and writing files |
 | `src/ui/` | React panels and dialogs. `src/ui/controls/` has the shared controls |
 | `src/view.ts` | What this tab is looking at: selection, open panels, active tool |
 | `src/nearby.ts` | What is around the selected points |

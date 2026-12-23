@@ -16,11 +16,12 @@ export type Partial = 'residents' | 'land' | 'whole'
 
 /**
  * A figure, or why there is none. `failed`: it could not be downloaded. `none`: nobody publishes it for this place.
- * `partial`: it leaves some out. `years`: it adds up different years. `margin` is its margin of error at 90% confidence.
+ * `partial`: it leaves some out. `years`: it adds up different years. `margin` is its margin of error at 90% confidence. `held` is what a forecast takes away beyond
+ * what was there.
  */
 export type Figure = Counted | { value: null; problem: 'failed' | 'none' }
 /** `years` are those it is from, and `areas` how many census areas or blocks it adds up. */
-interface Counted { value: number; margin?: number; years: number[]; areas: number; problem?: 'partial' | 'years' }
+interface Counted { value: number; margin?: number; years: number[]; areas: number; problem?: 'partial' | 'years'; held?: number }
 export interface Counts { residents: Figure; jobs: Figure }
 
 type Bounds = [LngLat, LngLat]
@@ -51,7 +52,7 @@ function cellsOf(blocks: readonly Block[]): Map<string, number[]> {
   }
   return found
 }
-export function blocksInside(parts: Parts, blocks: readonly Block[]): Block[] {
+export function blocksInside<One extends Block>(parts: Parts, blocks: readonly One[]): One[] {
   const isInside = new Uint8Array(blocks.length)
   const near = cellsOf(blocks)
   for (const rings of parts) {

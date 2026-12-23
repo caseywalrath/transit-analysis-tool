@@ -13,10 +13,12 @@ interface TextFieldProps extends Editing {
   placeholder?: string
   hideLabel?: boolean
   lines?: number
+  /** Offered by the browser while typing. */
+  suggestions?: readonly string[]
 }
 
 /** One line of text, or several when `lines` is more than 1. */
-export function TextField({ label, value, onChange, placeholder, hideLabel, lines = 1, ...editing }: TextFieldProps) {
+export function TextField({ label, value, onChange, placeholder, hideLabel, lines = 1, suggestions = [], ...editing }: TextFieldProps) {
   const id = useId()
   const draft = useDraft(value, editing)
   const props = {
@@ -40,7 +42,8 @@ export function TextField({ label, value, onChange, placeholder, hideLabel, line
   }
   return (
     <Field label={label} htmlFor={id} hideLabel={hideLabel}>
-      {lines > 1 ? <textarea {...props} rows={lines} /> : <input {...props} type="text" />}
+      {lines > 1 ? <textarea {...props} rows={lines} /> : <input {...props} type="text" {...(suggestions.length && { list: `${id}-offered` })} />}
+      {suggestions.length > 0 && <datalist id={`${id}-offered`}>{suggestions.map((one) => <option key={one} value={one} />)}</datalist>}
     </Field>
   )
 }

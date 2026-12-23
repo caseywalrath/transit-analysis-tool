@@ -10,8 +10,8 @@ const STATES = {
   ky: '21', la: '22', me: '23', md: '24', ma: '25', mi: '26', mn: '27', ms: '28', mo: '29', mt: '30', ne: '31', nv: '32', nh: '33', nj: '34', nm: '35', ny: '36', nc: '37',
   nd: '38', oh: '39', ok: '40', or: '41', pa: '42', ri: '44', sc: '45', sd: '46', tn: '47', tx: '48', ut: '49', vt: '50', va: '51', wa: '53', wv: '54', wi: '55', wy: '56', pr: '72',
 }
-/** The block, all jobs, then jobs paying up to $1,250 a month, up to $3,333, and more. */
-const COLUMNS = ['w_geocode', 'C000', 'CE01', 'CE02', 'CE03']
+/** The block, all jobs, those paying up to $1,250 a month, and those in retail, education and health care. */
+const COLUMNS = ['w_geocode', 'C000', 'CE01', 'CNS07', 'CNS15', 'CNS16']
 const AT_ONCE = 4
 
 async function get(url) {
