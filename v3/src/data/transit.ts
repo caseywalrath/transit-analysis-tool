@@ -69,7 +69,7 @@ export async function linesOfFeeds(opened: readonly OpenPart[], day: DayType, pa
 /** How far counts as near a stop. Without delays it is a straight line. */
 export interface StopNear { miles: number; delays: Delays | null }
 export type StopNears = Record<'bus' | 'rail', StopNear>
-const aroundStops = (stops: { id: StopKey; at: LngLat }[], { miles, delays }: StopNear): Around =>
+export const aroundStops = (stops: { id: StopKey; at: LngLat }[], { miles, delays }: StopNear): Around =>
   ({ straight: delays ? [] : stops.map((stop) => ({ ...stop, miles })), walks: delays && stops.length ? [{ places: stops, miles, delays }] : [], paths: [], parts: [] })
 const alongPaths = (id: Id, paths: LngLat[][], { miles, delays }: StopNear): Around => ({
   straight: [], parts: [],

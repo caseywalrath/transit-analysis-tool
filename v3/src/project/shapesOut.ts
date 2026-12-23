@@ -11,13 +11,14 @@ import type { Counts } from '../engines/people.ts'
 import { FIGURES } from '../engines/profile.ts'
 import { bandsOn, tripsOn } from '../engines/schedule.ts'
 import { nameIn } from './addShapes.ts'
+import { CHANGED, classOfStreet, demandPairs, equityPairs, isCompared, nearLabels, timesPairs } from './changes.ts'
 import { typeOf, usedBy } from './items.ts'
 import { featureLook, layerLook, routeLook } from './looks.ts'
 import { MODE_NAMES } from './modes.ts'
 import { ridersOf } from './riders.ts'
 import type { FeedLayer, ShapesLayer } from './routes.ts'
 import { costOf, directionName, milesOf, runMinutesOf, scheduleOf, tripPath } from './transit.ts'
-import type { Feature, Id, LngLat, Mode, Parts, Project, Result, RouteKey, StopKey, TransitRoute } from './types.ts'
+import type { Feature, HexagonFigures, Id, LngLat, Mode, Parts, Project, Result, RouteKey, StopKey, TransitRoute } from './types.ts'
 
 const round = (value: number, digits: number) => Number(value.toFixed(digits))
 /** As the other columns of a file are written. */
@@ -76,17 +77,41 @@ function fromRoute(project: Project, route: TransitRoute): FileShape[] {
   })))
 }
 
+type Shape = (parts: Parts, fields: Record<string, FieldValue | undefined>) => FileShape[]
+/** What changed between two networks. */
+function fromChange(result: Result, shape: Shape, figures: (counts: Counts) => Record<string, number | undefined>, route: Names['route'], name: string): FileShape[] {
+  switch (result.kind) {
+    case 'coverage': return result.output!.parts.flatMap((parts, at) => shape(parts, { change: CHANGED.coverage[at], ...figures(result.output!.changed![at]!) }))
+    case 'reach': return result.output!.changed!.flatMap(({ parts, ...counts }, at) => shape(parts, { change: CHANGED.reach[at], ...figures(counts) }))
+    case 'frequency': return result.output!.streets.flatMap((street) => street.paths.map((path): FileShape => ({
+      geometry: { type: 'line', path }, name: street.routes.map(route).filter(Boolean).join(', ') || name,
+      fields: known({ type: 'Result', change: CHANGED.frequency[classOfStreet(street)], every_before: street.before ?? undefined, every_after: street.every ?? undefined, miles: round(lengthMi(path), 3) }),
+    })))
+    case 'demand': return demandPairs(result.output!).flatMap(({ id, before, after, at }) => shape([[ringOf(result.output!.grid, id)]], {
+      change: nearLabels(!!result.inputs.without?.under)[at], ...Object.fromEntries((Object.keys(after) as (keyof HexagonFigures)[]).flatMap((figure) => [[`${column(figure)}_before`, before[figure]], [`${column(figure)}_after`, after[figure]]])),
+    }))
+    case 'times': {
+      const { measure } = result.inputs
+      const what = measure === 'jobs' ? 'jobs' : 'minutes'
+      return timesPairs(result.output!, measure).flatMap(({ id, before, after, at, residents }) => shape([[ringOf(result.output!.grid, id)]], { change: CHANGED[what][at], [`${what}_before`]: before ?? undefined, [`${what}_after`]: after ?? undefined, residents }))
+    }
+    case 'equity': return equityPairs(result.output!).flatMap(({ id, before, after, at, residents, minority, lowIncome }) => shape([[ringOf(result.output!.grid, id)]], { change: CHANGED.jobs[at], trips_before: before, trips_after: after, residents, minority, low_income: lowIncome }))
+    default: return []
+  }
+}
+
 /** What a result found, one shape for each of its areas. */
 function fromResult(project: Project, result: Result, { route, stop }: Names): FileShape[] {
   const { name, output } = result
   if (!output) return []
   const figures = ({ residents, jobs }: Counts) => ({ residents: residents.value === null ? undefined : Math.round(residents.value), jobs: jobs.value ?? undefined })
   const shape = (parts: Parts, fields: Record<string, FieldValue | undefined>): FileShape[] => (parts.length ? [{ geometry: { type: 'polygon', parts }, name, fields: known({ type: 'Result', ...fields }) }] : [])
+  if (isCompared(result)) return fromChange(result, shape, figures, route, name)
   switch (result.kind) {
     // The figures are of everywhere near transit at least as frequent, though only what a more frequent class leaves is drawn.
     case 'coverage': return result.output!.parts.flatMap((parts, at) => shape(parts, { near: at < EDGES.length ? `Every ${EDGES[at]} min or better` : 'Any', ...figures(result.output!.near[at]!) }))
     case 'frequency': return result.output!.streets.flatMap(({ routes, every, paths }) => paths.map((path): FileShape => ({
-      geometry: { type: 'line', path }, name: routes.map(route).filter(Boolean).join(', '), fields: known({ type: 'Result', every, miles: round(lengthMi(path), 3) }),
+      geometry: { type: 'line', path }, name: routes.map(route).filter(Boolean).join(', '), fields: known({ type: 'Result', every: every ?? undefined, miles: round(lengthMi(path), 3) }),
     })))
     // Each reaches as far as its own time, though only the part beyond the one before is drawn.
     case 'reach': return result.output!.times.flatMap(({ minutes, sqMi, ...counts }, i, times) => shape(joinAreas(times.slice(0, i + 1).flatMap(({ parts }) => parts)), { minutes, sq_miles: round(sqMi, 4), ...figures(counts) }))
@@ -101,12 +126,13 @@ function fromResult(project: Project, result: Result, { route, stop }: Names): F
     }))
     case 'demand': return result.output!.hexagons.flatMap(({ id, ...one }) => shape([[ringOf(result.output!.grid, id)]], { demand_per_acre: round(demandOf(one.riders, one.jobs) / HEXAGON_ACRES, 2), ...Object.fromEntries(Object.entries(one).map(([figure, value]) => [column(figure), value])) }))
     case 'times': return result.output!.hexagons.flatMap(({ id, value, residents }) => shape([[ringOf(result.output!.grid, id)]], { [result.inputs.measure === 'jobs' ? 'jobs' : 'minutes']: value ?? undefined, residents }))
+    case 'equity': return result.output!.hexagons.flatMap(({ id, trips, residents, minority, lowIncome }) => shape([[ringOf(result.output!.grid, id)]], { trips, residents, minority, low_income: lowIncome }))
     case 'routeScores': return result.output!.routes.flatMap(({ key, paths, score, demand, every, trips, both, direct, residents, jobs }) => paths.map((path): FileShape => ({
       geometry: { type: 'line', path }, name: route(key),
       fields: known({ type: 'Result', score: score ?? undefined, demand_per_acre: demand, every: every ?? undefined, trips, both_ways: both ?? undefined, directness: direct ?? undefined, residents, jobs }),
     })))
     // Nowhere in particular.
-    case 'cost': return []
+    case 'cost': case 'ridership': return []
   }
 }
 /** What transit routes and stops are called, by key: numbers for transit routes. */

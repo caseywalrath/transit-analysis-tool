@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 import { view } from '../../view.ts'
 import { IconButton } from '../controls/IconButton.tsx'
 import { CostSection } from './CostSection.tsx'
+import { EquitySections } from './EquitySections.tsx'
 import { StandardsSection } from './StandardsSection.tsx'
 import { StudySections } from './StudySections.tsx'
 
@@ -17,6 +18,7 @@ export function SettingsPanel() {
         <StudySections />
         <CostSection />
         <StandardsSection />
+        <EquitySections />
       </div>
     </>
   )

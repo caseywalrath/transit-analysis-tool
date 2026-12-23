@@ -82,6 +82,19 @@ export function aroundRoute(project: Project, route: TransitRoute, stopIds: Iter
 function join(around: Around, more: Around): void {
   for (const key of ['straight', 'walks', 'paths', 'parts'] as const) (around[key] as unknown[]).push(...more[key])
 }
+/** What is within reach of any of some things. Those with the same distance are one walk, which takes no longer than that of one of them. */
+export function joined(all: readonly Around[]): Around {
+  const around: Around = { straight: [], walks: [], paths: [], parts: [] }
+  for (const { walks, ...one } of all) {
+    join(around, { ...one, walks: [] })
+    for (const { places, miles, delays } of walks) {
+      const same = around.walks.find((walk) => walk.miles === miles && walk.delays.major === delays.major && walk.delays.minor === delays.minor)
+      if (same) same.places.push(...places)
+      else around.walks.push({ places: [...places], miles, delays })
+    }
+  }
+  return around
+}
 /** Miles lost at each crossing. A distance is only a distance: waiting to cross counts when walking is timed. */
 export function delaysOf({ study: { walking } }: Project, isTimed: boolean): Delays {
   const perSec = isTimed ? walking.speedMph / 3600 : 0

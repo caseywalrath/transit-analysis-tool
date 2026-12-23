@@ -53,9 +53,9 @@ test('the tables of a feed have what runs, and riders next to the names once the
   await askFigures(store.get(), layer())
   const { found } = feeds.get().figures.city!
   const [routes, stops] = [feedRoutesTable, feedStopsTable].map((tableOf) => () => { const { columns, rows } = tableOf(store.get(), layer(), feed, found); return lines(toCSV(columns, rows)) }) as [() => string[], () => string[]]
-  assert.deepEqual(routes().slice(0, 2), ['Number,Name,Mode,Weekday trips,Saturday trips,Sunday trips,Weekday every (min),Run time (min),Length (mi),Weekday riders,Saturday riders,Sunday riders', '1,Broadway,Bus,68,24,0,15,20,3.38,,,'])
+  assert.deepEqual(routes().slice(0, 2), ['Number,Name,Mode,Network,Weekday trips,Saturday trips,Sunday trips,Weekday every (min),Run time (min),Length (mi),Weekday riders,Saturday riders,Sunday riders', '1,Broadway,Bus,Existing and proposed,68,24,0,15,20,3.38,,,'])
   assert.deepEqual(await riders('Route,Weekday,Saturday\n1,"9,000",4000\nR,12000,\n'), [])
-  assert.deepEqual(routes().map((line) => line.split(',').slice(0, 6).join()), ['Number,Name,Mode,Weekday riders,Saturday riders,Sunday riders', '1,Broadway,Bus,9000,4000,', '2,Colfax,Bus,,,', 'R,Rail,Light rail,12000,,'])
+  assert.deepEqual(routes().map((line) => line.split(',').slice(0, 7).join()), ['Number,Name,Mode,Network,Weekday riders,Saturday riders,Sunday riders', '1,Broadway,Bus,Existing and proposed,9000,4000,', '2,Colfax,Bus,Existing and proposed,,,', 'R,Rail,Light rail,Existing and proposed,12000,,'])
   assert.equal(stops().find((line) => line.startsWith('Broadway & Colfax')), 'Broadway & Colfax,103,1,68,24,0,,,')
 })
 
@@ -149,12 +149,12 @@ test('a copy is one step to undo and takes the place of the original, on the map
   await copyFeedRoute(id, 'BR')
   const [copy] = Object.values(store.get().transitRoutes)
   assert.deepEqual([view.get().selected, store.undoLabel(), copy!.replaces], [[copy!.id], 'Copy transit route', route('BR')])
-  assert.deepEqual(routesMeant(store.get(), 'all').map(({ key }) => key), [copy!.id, route('CX'), route('RL')])
+  assert.deepEqual(routesMeant(store.get(), { routes: 'all' }).map(({ key }) => key), [copy!.id, route('CX'), route('RL')])
   assert.deepEqual(leftOut(store.get(), layer()), { routes: ['BR'], stops: ['b1', 'b2', 'b3', 'b4', 'b5'] })
   store.undo()
   assert.deepEqual(leftOut(store.get(), layer()), { routes: [], stops: [] })
   toggleFeedRoutes(id, ['CX'], true)
-  assert.deepEqual([leftOut(store.get(), layer()).routes, routesMeant(store.get(), 'all').length], [['CX'], 3])
+  assert.deepEqual([leftOut(store.get(), layer()).routes, routesMeant(store.get(), { routes: 'all' }).length], [['CX'], 3])
   toggleFeedRoutes(id, ['CX'], false)
   assert.equal(layer().source.hiddenRouteIds, undefined)
 })

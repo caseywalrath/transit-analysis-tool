@@ -102,6 +102,7 @@ textarea.c-input{resize:vertical}
 .c-progress-moving{width:40%;animation:c-slide 1.2s linear infinite}
 @keyframes c-slide{from{translate:-100% 0}to{translate:250% 0}}
 .c-notice{display:flex;align-items:center;gap:var(--sp-8);min-height:var(--control);padding:0 var(--sp-8);border-radius:var(--r-control)}
+.c-notice+.c-notice{margin-block-start:var(--sp-4)}
 .c-notice svg{flex:none}
 .c-notice-text{flex:1;min-width:0;padding-block:var(--sp-4)}
 .c-notice-warn{color:var(--warn);background:var(--warn-soft)}

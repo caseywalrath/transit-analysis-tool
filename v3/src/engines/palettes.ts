@@ -45,6 +45,7 @@ export const PALETTES: Readonly<Record<string, Palette>> = {
 export const NEW_PALETTES: Readonly<Record<string, Palette>> = {
   teal: { label: 'Teal', family: 'sequential', colors5: ['#c8e6e0', '#93cfc4', '#4fada0', '#1f7f73', '#0b4f47'] },
   oranges: { label: 'Oranges', family: 'sequential', colors5: ['#feedde', '#fdc38d', '#f9984a', '#dd6b20', '#8f3b06'] },
+  change: { label: 'Blue–Orange', family: 'diverging', colors5: ['#17376f', '#4a90d9', '#b4b4b4', '#ee8a2a', '#8f3305'] },
 }
 const paletteOf = (id: string): Palette | undefined => PALETTES[id] ?? NEW_PALETTES[id]
 

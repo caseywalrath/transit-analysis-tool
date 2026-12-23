@@ -122,7 +122,7 @@ A test enforces the mechanical part (`test/copy.test.ts`, phase 0): text in `src
 | **Near** | How far around a point or stop counts, and who is there |
 | **Study area** | The polygon that results are limited to |
 | **Frequency, Hours** | How often, and from when to when. "Headway" is accepted in tables and exports |
-| **Network** | A set of transit routes to analyze or compare |
+| **Network** | **Existing** or **Proposed**. Each transit route is in one or both |
 | **Service** | The general sense only: "frequent service", "service equity" |
 
 Banned in the interface: "Service" or "Services" for a thing that can be created, chosen or listed; "service area" for the area around a stop; "CDI", "TPI", "MSC", "LODES", "ACS", "GEOID" outside Method, Sources and exports; "isochrone", "travelshed", "walkshed" (use **Reach**).
@@ -194,13 +194,12 @@ One plain, immutable object. Results, exports, undo and saving all read it.
 
 ```ts
 interface Project {
-  format: 'transit-analysis'; version: 4
+  format: 'transit-analysis'; version: 7
   id: string; name: string
   study: Study
   features: Record<Id, Feature>            // point | line | route | polygon | text
   transitRoutes: Record<Id, TransitRoute>
   groups: Record<Id, Group>                // hold features and transit routes
-  networks: Record<Id, Network>
   layers: Record<Id, Layer>                // reference data
   results: Record<Id, Result>
   order: Id[]                              // list and drawing order
@@ -224,6 +223,7 @@ interface TransitRoute {
   speedMph: number; costPerHour?: number; hidden?: boolean
   riders?: Riders                          // average boardings by type of day; stops have them too
   replaces?: RouteKey                      // `layer/route` of a feed that it stands in for
+  network?: 'existing' | 'both'            // proposed otherwise. A feed has its own, and one for any of its transit routes
 }
 interface Direction { id: 0 | 1; name: string; patterns: Pattern[] }
 interface Pattern {
@@ -234,8 +234,6 @@ interface Pattern {
 }
 interface Schedule { weekday: Band[]; saturday: Band[] | 'none'; sunday: Band[] | 'saturday' | 'none' }
 interface Band { from: Minutes; to: Minutes; everyMin: number }   // may pass midnight
-
-interface Network { id: Id; name: string; feed?: { fileId: Id; removedRouteIds: string[] }; transitRouteIds: Id[] | 'all' }
 
 interface Study {
   areaId: Id | null
@@ -388,15 +386,16 @@ Notes sit behind ⋯ until there is one. Merge, split and duplicate are in ⋯ a
 
 ### 6.6 Analyze (Analyses)
 
-A menu, not a screen: eleven names under four headings. Choosing one creates a result with default inputs and runs it.
+A menu, not a screen: eleven names under three headings. Choosing one creates a result with default inputs and runs it.
 
-| Who is nearby | Where to run | What runs | What changes |
-|---|---|---|---|
-| Area profile | Demand map | Frequency | Service equity |
-| Coverage | Route scores | Service and cost | Ridership |
-| Reach | Travel times | Stops | |
+| Who is nearby | Where to run | What runs |
+|---|---|---|
+| Area profile | Demand map | Frequency |
+| Coverage | Route scores | Service and cost |
+| Reach | Travel times | Ridership |
+| Service equity | | Stops |
 
-Compare is not here. It appears in Settings once there are two networks.
+Compare is not here. It is a choice of **Network** in each analysis once there are two.
 
 ### 6.7 Results, table, export, present
 
@@ -557,15 +556,15 @@ Added by [8a](plans/8a-after-studies.md).
 ### 8.8 Ridership
 - **Answers:** how many riders would this change or this new route bring?
 - **Needs:** real average weekday boardings, typed on a transit route or added from a file and matched by number or name. The file may also hold Saturdays, Sundays and boardings by stop, which 8.6 and 8.7 use.
-- **Existing route:** start from its boardings and adjust for the change in frequency, hours and speed, by period. The range comes from low and high published responses, not a flat percentage.
-- **New route:** find the project's counted routes most like it in demand score, frequency and setting, and apply their range of boardings per revenue hour. The peers used are listed, and any can be excluded. Fewer than three peers gives no estimate.
+- **Existing route:** start from its boardings and adjust for the change in trips, speed and likely riders near its stops. The range comes from low and high published responses, not a flat percentage.
+- **New route:** find the project's counted routes most like it in demand per acre and trips a day, and apply their range of boardings per revenue hour. The peers used are listed, and any can be excluded. Fewer than three peers gives no estimate.
 - **Shows:** a range first, then cost per rider.
 - **Sub-plan must:** cite the source for every response value; test the peer method by predicting each known route from the others and report the error; widen the range when that error is large; handle one-way loops (see the directionality note in `features.md`); and say when a change is too large for the method.
-- ◆ G6 before building.
+- ◆ G6 before building: the [method](methods/ridership.md) and the [sub-plan](plans/9b-ridership.md).
 - **From 2.x:** `computeFrequencyEffect` and `computeSpanEffect` only. Calibration factors, service-type premiums, the five tabs and the four scenario columns go.
 
 ### 8.9 Compare and Service equity
-**Compare** pairs two networks. Once a second network exists, Settings offers which is **Existing** and which is **Proposed**, and Coverage, Reach, Service and cost, Demand and Ridership can show both and the difference. Transit routes are matched by number, then name (`js/core/service-compare.js`), and can be re-paired in the table.
+**Compare** pairs two networks. Each transit route is **Existing**, **Proposed** or both. Once the two differ, Coverage, Reach, Frequency, Travel times, Service and cost, the Demand map and Service equity can show both and the difference, and Ridership always does. Transit routes are matched by number, then name (`js/core/service-compare.js`), and can be re-paired in the table.
 
 **Service equity**
 - **Answers:** who gains and who loses service?
@@ -573,7 +572,7 @@ Added by [8a](plans/8a-after-studies.md).
 - **Shows:** for minority and low-income residents, their share of trips gained and lost beside their share of residents, and whether the difference passes the limit. **Table:** changed transit routes, with miles, hours, span, trips and which rule each one triggers.
 - **Method:** trips within reach of each census block, times residents, before and after. With one network it shows today's trips per resident for each group, which replaces 2.x's separate Service Equity tab.
 - **Sub-plan must:** support a limit as percentage points or as a ratio, since agency policies use both; reproduce the hand-calculated figures in `test/browser/title-vi-service-equity.test.mjs` for the single-network case; record new hand-calculated cases for the comparison; and recheck the federal position at that date.
-- ◆ G7 before building.
+- ◆ G7 before building: the [method](methods/service-equity.md) and the [sub-plan](plans/9-compare-and-equity.md).
 
 ---
 
@@ -789,11 +788,11 @@ Raised at the time shown, as a live preview or a short method note, one at a tim
 | G4 | 6 | Are Area profile, Coverage and Reach ready for real work? What is missing? | **Tested 2026-12-23:** yes, with the changes in [7a](plans/7a-after-testing.md) |
 | G4a | 8, start | From the second test: seven more census figures, a Travel times analysis, and timetables from a public catalog | **Decided 2026-12-23:** all three, [as described](plans/7a-after-testing.md#raised-by-the-lead-with-a-recommendation) |
 | G5 | 8 | Which demand score: nine weighted factors, or adjusted residents plus twice the jobs. Hexagons or census areas. What the corridor scores are for | **Decided 2026-12-23:** adjusted residents plus twice the jobs; hexagons filled from census blocks; Route scores, which rate transit routes by the demand they connect. As they ran at first, and whatever they run since 8a |
-| G6 | 9 | Ridership method note: response values, peer rules, how the range is shown | Section 8.8 |
-| G7 | 9 | Equity method note: measure, limits and names, given federal rules at that date | Section 8.9 |
+| G6 | 9 | Ridership method note: response values, peer rules, how the range is shown | **Decided 2026-12-23:** a response of 0.3 to 1.0 to a day's trips, and the 8 most similar counted transit routes for a new one. [Method](methods/ridership.md) |
+| G7 | 9 | Equity method note: measure, limits and names, given federal rules at that date | **Decided 2026-12-23:** both measures show, the kind of limit decides, 5 points to start with, neutral names. [Method](methods/service-equity.md) |
 | G8 | 10 | Switch 3.0 to the main address? | When a real project has been finished in it |
 
-Outside the phases: add FTA Small Starts when FTA's guidance is final (L6). On 2026-10-01 it proposed a new version, so on 2026-12-22 it was not. Check the [CIG page](https://www.transit.dot.gov/CIG) at the start of phases 6 and 9.
+Outside the phases: add FTA Small Starts when FTA's guidance is final (L6). On 2026-10-01 it proposed a new version, so on 2026-12-22 it was not, nor on 2026-12-23. Check the [CIG page](https://www.transit.dot.gov/CIG) at the start of phases 6 and 9.
 
 ---
 
@@ -897,6 +896,18 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-23, phase 9** Compare, Service equity and Ridership. Built to their sub-plans, [9](plans/9-compare-and-equity.md) and [9b](plans/9b-ridership.md).
+  - *Who:* P.
+  - *Different from this plan:* no separate networks to set up and nothing in Settings: a field on each transit route, and Network in each analysis. The menu keeps three headings, because "What changes" would hide that Service equity and Ridership also answer for one network. Ridership takes a day's trips, not periods, and minutes per mile, not minutes: a longer route is not a slower one.
+  - *Checked against real networks:* Pittsburgh's timetables of 2019 and 2026 in every analysis, equity against a separate calculation, and the peer method in the app against the test of the method note.
+  - *Faster:* anything along streets, by looking only at the streets that a walk can get to. Service equity for all of Pittsburgh along streets went from many minutes to about half of one.
+  - *For the next phase:* a result has one `output` with `before` when it compares. `src/ridership.ts` works out riders on the page from the counts, so nothing is asked again when a count changes. The agency's equity policy is `policyOf(study)`.
+  - *Left for later:* a look by eye at Reach with two networks, and one more run of the whole browser suite. Its last run had 155 of 157 pass; the other two expected the table without its Network column and with modes in lowercase, were corrected, and pass by themselves.
+- **2026-12-23, phase 9 methods** Written and tested before building: [Service equity](methods/service-equity.md) (G7), [Ridership](methods/ridership.md) (G6) and the [Compare sub-plan](plans/9-compare-and-equity.md). The lead decided both gates, and one proposal in a project.
+  - *Who:* P.
+  - *Tested:* the response of riders to trips on 50 real changes in Pittsburgh; the peer method on 277 bus routes of three agencies; two ways of measuring equity on Pittsburgh's timetables of 2019 and 2026.
+  - *Different from this plan:* one response to all of a day's trips instead of one for frequency and one for hours by period. The single-network equity figures of 2.x would change, because residents are counted in their own group instead of by area.
+  - *Not verified:* TCRP Report 95 and the Federal Transit Administration's own pages could not be opened. Their figures and status come from the sources named in the notes.
 - **2026-12-23, phase 8a** Built ideas 1 to 5 of the studies, and took the timetable out of the route score. Reasons, research and choices are in the [sub-plan](plans/8a-after-studies.md).
   - *Who:* P.
   - *Different from this plan:* the switch **Same frequency and hours** and the **Frequent** slider are gone. Transfers in the route score were dropped.

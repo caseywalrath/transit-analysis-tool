@@ -4,7 +4,7 @@ import type { Id, Project } from './types.ts'
 
 /** Lists every broken link inside a project. Empty means it is sound. Run on opened files and in tests. */
 export function brokenLinks(project: Project): string[] {
-  const { features, transitRoutes, groups, networks, layers, results, files, order, study } = project
+  const { features, transitRoutes, groups, layers, results, files, order, study } = project
   const found: string[] = []
   const need = (ok: unknown, message: string) => { if (!ok) found.push(message) }
 
@@ -16,7 +16,7 @@ export function brokenLinks(project: Project): string[] {
     seen.add(id)
   }
   for (const id of Object.keys(listed)) need(seen.has(id), `${id} is missing from order`)
-  const tables = [features, transitRoutes, groups, networks, layers, results, files]
+  const tables = [features, transitRoutes, groups, layers, results, files]
   need(new Set(tables.flatMap(Object.keys)).size === tables.flatMap(Object.keys).length, 'an id is used twice')
   for (const table of tables) for (const [key, item] of Object.entries(table)) need(item.id === key, `${key} is stored under the wrong id`)
 
@@ -47,10 +47,6 @@ export function brokenLinks(project: Project): string[] {
       }
     }
   }
-  for (const network of Object.values(networks)) {
-    need(!network.feed || files[network.feed.fileId], `${network.id} uses a missing feed`)
-    if (network.transitRouteIds !== 'all') for (const id of network.transitRouteIds) need(transitRoutes[id], `${network.id} has a missing transit route`)
-  }
   for (const { id, kind, inputs } of Object.values(results)) {
     const routes = kind === 'areaProfile' ? 'all' : kind === 'demand' ? inputs.without?.routes ?? 'all' : kind === 'reach' || kind === 'times' ? inputs.transit?.routes ?? 'all' : inputs.routes
     if (routes !== 'all') for (const one of routes) need(isThere(project, one, 'route'), `${id} has a missing transit route`)
@@ -59,6 +55,7 @@ export function brokenLinks(project: Project): string[] {
     if (kind === 'routeScores') for (const one of inputs.lines ?? []) need(features[one], `${id} is about something missing`)
     if ('areaId' in inputs) need(!inputs.areaId || features[inputs.areaId]?.type === 'polygon', `${id} has a missing area`)
     if ('future' in inputs) need(!inputs.future || isOffered(project, inputs.future), `${id} has a missing forecast`)
+    if (kind === 'ridership') for (const one of inputs.without ?? []) need(isThere(project, one, 'route'), `${id} has a missing transit route`)
     if (kind === 'stops') for (const one of inputs.stops ?? []) need(isThere(project, one, 'stop'), `${id} has a missing stop`)
   }
   for (const layer of Object.values(layers)) {
@@ -69,6 +66,7 @@ export function brokenLinks(project: Project): string[] {
   const classes = new Set(study.standards?.map(({ id }) => id))
   for (const { id, standard } of Object.values(transitRoutes)) need(!standard || classes.has(standard), `${id} is in a missing class`)
   for (const { id, source } of Object.values(layers)) if (source.kind === 'feed') need(Object.values(source.standards ?? {}).every((one) => classes.has(one)), `${id} has a missing class`)
+  for (const [proposed, existing] of Object.entries(study.pairs ?? {})) for (const key of [proposed, existing]) need(!key || isThere(project, key, 'route'), 'a pair has a missing transit route')
   need(!study.future || isOffered(project, study.future), 'the population forecast is missing')
   return found
 }

@@ -6,7 +6,7 @@ import { distFt, lengthMi, type LngLat } from '../engines/paths.ts'
 import { bandsOn } from '../engines/schedule.ts'
 import { along, stretch } from '../engines/stopPlacing.ts'
 import { addFeature } from './add.ts'
-import { dropEmptyGroups, keepOnly, removeItems, replaceInResults } from './arrange.ts'
+import { dropEmptyGroups, dropPairs, keepOnly, removeItems, replaceInResults } from './arrange.ts'
 import { ROUTE_COLORS } from './colors.ts'
 import { newId } from './create.ts'
 import { duplicateItems } from './duplicate.ts'
@@ -184,7 +184,7 @@ export function unmakeTransitRoute(draft: Project, routeId: Id): Id[] {
     if (route.hidden) feature.hidden = true
   }
   draft.order = draft.order.filter((id) => !freed.includes(id)).flatMap((id) => (id === routeId ? freed : [id]))
-  for (const network of Object.values(draft.networks)) if (network.transitRouteIds !== 'all') network.transitRouteIds = network.transitRouteIds.filter((id) => id !== routeId)
+  dropPairs(draft, new Set([routeId]))
   replaceInResults(draft, [routeId], drawingsOf(route))
   dropEmptyGroups(draft)
   return freed

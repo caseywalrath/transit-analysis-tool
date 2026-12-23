@@ -5,10 +5,17 @@ import { EDGES } from '../../engines/frequency.ts'
 import { HEXAGON_ACRES, middleOf } from '../../engines/hexagons.ts'
 import type { Figure } from '../../engines/people.ts'
 import { FIGURES, figureOf, type FigureKind, type Profile } from '../../engines/profile.ts'
-import { routeShown, routesMeant, stopShown, titleOf } from '../../feeds.ts'
+import { percentChange, statusOf, type RoutePair, type Status } from '../../engines/routePairs.ts'
+import { accessRatio, judged } from '../../engines/serviceEquity.ts'
+import { pairsMeant, routeShown, routesMeant, setPair, stopShown, titleOf } from '../../feeds.ts'
+import { CHANGED, classOfStreet, demandPairs, equityPairs, isCompared, nearLabels, timesPairs } from '../../project/changes.ts'
+import { changeOf, GROUP_NAMES, limitText, majorText, policyOf } from '../../project/equity.ts'
 import { itemOf, nameOf } from '../../project/items.ts'
 import { riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
-import type { AreaProfileResult, CostResult, CoverageResult, DayType, DemandResult, FrequencyResult, LngLat, Project, Reached, ReachResult, Result, RouteCostFigures, RouteKey, RouteScoresResult, StopsResult, TimesResult } from '../../project/types.ts'
+import type { AreaProfileResult, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FrequencyResult, Id, LngLat, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteScoresResult, RoutesChosen, StopsResult, TimesResult } from '../../project/types.ts'
+import { hasTwoNetworks } from '../../project/routes.ts'
+import { countOf, ridersFor, ridersInAll, type RiderEstimate } from '../../ridership.ts'
+import { store } from '../../session.ts'
 import { DAYS } from '../days.ts'
 import { timeLabel } from '../schedule/times.ts'
 import type { Cell, Column } from '../table/tableModel.ts'
@@ -35,7 +42,7 @@ export function nameByKey(project: Project, key: string): string {
 }
 const nameColumn = (project: Project): Column<Line> => ({ id: 'name', label: 'Name', width: 220, value: ({ id }) => nameByKey(project, id) })
 /** The number and name of transit routes, and those of `found` in the order of the list. */
-function routeRows(project: Project, routes: CoverageResult['inputs']['routes'], found: Record<RouteKey, unknown>): { columns: Column<Line>[]; rows: Line[] } {
+function routeRows(project: Project, routes: RoutesChosen, found: Record<RouteKey, unknown>): { columns: Column<Line>[]; rows: Line[] } {
   const shown = new Map(routesMeant(project, routes).filter(({ key }) => key in found).map((route) => [route.key, route]))
   return {
     columns: [
@@ -46,10 +53,88 @@ function routeRows(project: Project, routes: CoverageResult['inputs']['routes'],
   }
 }
 
+// ---- Two networks ----
+
+const STATUSES: Record<Status, string> = { new: 'New', discontinued: 'Discontinued', changed: 'Changed', same: 'Same' }
+/** One figure of both, and what changed. */
+const beforeAfter = (id: string, label: string, value: (row: Line, side: 'before' | 'after') => number | null, digits = 0, width?: number): Column<Line>[] => {
+  const column = (part: string, get: (row: Line) => number | null): Column<Line> => ({ id: `${id}${part}`, label: `${label}, ${part}`, width, decimals: digits, value: (row) => round(get(row), digits) })
+  return [
+    column('existing', (row) => value(row, 'before')), column('proposed', (row) => value(row, 'after')),
+    column('change', (row) => { const [before, after] = [value(row, 'before'), value(row, 'after')]; return before === null || after === null ? null : after - before }),
+  ]
+}
+const totalOf = (id: string, before: number | null, after: number | null, digits = 0): Record<string, Cell> =>
+  ({ [`${id}existing`]: round(before, digits), [`${id}proposed`]: round(after, digits), [`${id}change`]: before === null || after === null ? null : round(after - before, digits) })
+export interface PairLine extends Line, RoutePair {}
+interface PairRows<Found> { rows: PairLine[]; columns: Column<Line>[]; of: (row: Line, side: 'before' | 'after') => Found | null }
+/** The transit routes of both networks, each with the one it is a change of, which can be chosen. `alike` are the figures that say whether it changed. */
+export function pairRows<Found>(project: Project, routes: RoutesChosen, before: Record<RouteKey, Found>, after: Record<RouteKey, Found>, alike: (one: Found) => (number | null)[]): PairRows<Found> {
+  const rows = pairsMeant(project, routes.routes).flatMap((pair): PairLine[] => ((pair.existing && before[pair.existing]) || (pair.proposed && after[pair.proposed]) ? [{ ...pair, id: `${pair.existing ?? ''}|${pair.proposed ?? ''}` }] : []))
+  const at = new Map(rows.map((row) => [row.id, row]))
+  const pairOf = ({ id }: Line) => at.get(id)!
+  const of = (row: Line, side: 'before' | 'after') => { const { existing, proposed } = pairOf(row); const key = side === 'before' ? existing : proposed; return (key && (side === 'before' ? before : after)[key]) || null }
+  const status = (row: Line) => {
+    const [was, is] = [of(row, 'before'), of(row, 'after')]
+    return statusOf(pairOf(row), was && is ? alike(was).map((value, i) => [value, alike(is)[i]!] as const) : [])
+  }
+  return { rows, of, columns: pairColumns(project, pairOf, status) }
+}
+type Pair = Pick<RoutePair, 'existing' | 'proposed'>
+/** What each is called, what became of it, and what it is a change of. */
+function pairColumns(project: Project, pairOf: (row: Line) => Pair, status: (row: Line) => Status): Column<Line>[] {
+  const shown = (row: Line) => { const { existing, proposed } = pairOf(row); return routeShown(project, proposed ?? existing!) }
+  const olds = routesMeant(project, { routes: 'all', network: 'existing' }).map((route) => ({ value: route.key, label: titleOf(route) }))
+  const isOld = new Set(olds.map(({ value }) => value))
+  return [
+    { id: 'number', label: 'Number', width: 90, value: (row) => shown(row)?.number ?? '' },
+    { id: 'name', label: 'Name', width: 220, value: (row) => shown(row)?.name ?? '' },
+    { id: 'status', label: 'Status', width: 110, value: (row) => STATUSES[status(row)] },
+    {
+      id: 'was', label: 'Change of', width: 220, value: (row) => { const { existing, proposed } = pairOf(row); return proposed ? (existing && isOld.has(existing) ? existing : '') : null },
+      edit: { kind: 'choice', options: [{ value: '', label: 'None' }, ...olds] }, canEdit: (row) => pairOf(row).proposed !== null,
+      onEdit: (some, value) => store.edit('Set change of', (draft) => { for (const row of some) setPair(draft, pairOf(row).proposed!, value ? String(value) : null) }),
+    },
+  ]
+}
+
+function coverageChange(project: Project, { inputs, output }: CoverageResult): ResultTable {
+  const { before, near, routes: after } = output!
+  const { rows, columns, of } = pairRows(project, inputs, before!.routes, after, ({ every, residents }) => [every, residents.value])
+  const [was, is] = [before!.near.at(-1)!, near.at(-1)!]
+  return {
+    label: 'Transit routes', rows,
+    columns: [
+      ...columns,
+      ...beforeAfter('every', 'Every (min)', (row, side) => of(row, side)?.every ?? null, 0, 150),
+      ...beforeAfter('residents', 'Residents', (row, side) => of(row, side)?.residents.value ?? null, 0, 150),
+      ...beforeAfter('jobs', 'Jobs', (row, side) => of(row, side)?.jobs.value ?? null),
+      ...beforeAfter('alone', 'Residents near no other', (row, side) => of(row, side)?.alone ?? null, 0, 220),
+    ],
+    total: { number: 'All', ...totalOf('residents', was.residents.value, is.residents.value), ...totalOf('jobs', was.jobs.value, is.jobs.value) },
+    more: [],
+  }
+}
+/** Who is near transit at least as frequent as each class, in both. */
+function groupsChange({ output }: CoverageResult): ResultTable {
+  const before = output!.before!
+  const counted = (['residents', 'jobs'] as const).map((id) => ({ label: id === 'jobs' ? 'Jobs' : 'Residents', before: before.near.map((one) => one[id].value), after: output!.near.map((one) => one[id].value) }))
+  const all = [...counted, ...output!.groups.map(({ id, near }, i) => ({ label: figureOf(id).label, before: before.groups[i]?.near ?? [], after: near }))]
+  const last = output!.near.length - 1
+  return {
+    label: 'Groups', rows: all.map((_, i) => ({ id: String(i) })),
+    columns: [
+      { id: 'group', label: 'Group', width: 160, value: ({ id }) => all[Number(id)]!.label },
+      ...output!.near.flatMap((_, at) => beforeAfter(`near${at}`, at < last ? `Every ${EDGES[at]} min or better` : 'Near', ({ id }, side) => all[Number(id)]![side][at] ?? null, 0, at < last ? 230 : 130)),
+    ],
+    more: [],
+  }
+}
+
 function coverageTable(project: Project, result: CoverageResult): ResultTable {
   const { routes: found, near } = result.output!
   const all = near.at(-1)!
-  const { columns, rows } = routeRows(project, result.inputs.routes, found)
+  const { columns, rows } = routeRows(project, result.inputs, found)
   const number = (id: string, label: string, value: (one: (typeof found)[RouteKey]) => number | null, width?: number): Column<Line> => ({ id, label, width, decimals: 0, value: (row) => (found[row.id] ? value(found[row.id]!) : null) })
   return {
     label: 'Transit routes',
@@ -83,13 +168,15 @@ function groupsTable({ output }: CoverageResult): ResultTable {
   }
 }
 
-function frequencyTable(project: Project, { output }: FrequencyResult): ResultTable {
-  const { rows, of } = rowsOf(output!.streets)
+function frequencyTable(project: Project, result: FrequencyResult): ResultTable {
+  const { rows, of } = rowsOf(result.output!.streets)
+  const isChange = isCompared(result)
   return {
     label: 'Streets',
     columns: [
       of('routes', 'Transit routes', ({ routes }) => routes.map((key) => routeShown(project, key)?.number || nameByKey(project, key)).join(', '), { width: 220, isList: true }),
-      of('every', 'Every (min)', ({ every }) => every, number),
+      ...(isChange ? [of('change', 'Change', (street) => CHANGED.frequency[classOfStreet(street)]!, { width: 110 }), of('before', 'Every (min), existing', ({ before }) => before ?? null, { ...number, width: 160 })] : []),
+      of('every', `Every (min)${isChange ? ', proposed' : ''}`, ({ every }) => every, { ...number, ...(isChange && { width: 160 }) }),
       of('miles', 'Miles', ({ miles }) => round(miles, 1), { decimals: 1 }),
     ],
     rows, more: [], isShapes: true,
@@ -97,7 +184,7 @@ function frequencyTable(project: Project, { output }: FrequencyResult): ResultTa
 }
 
 function reachTable(project: Project, result: ReachResult): ResultTable {
-  const { times, each } = result.output!
+  const { times, each, before } = result.output!
   const ids = result.inputs.ids.filter((id) => each[id])
   const count = (figure: Figure) => round(figure.value)
   const parts: { key: string; label: string; of: (one: Reached) => number | null; decimals: number }[] = [
@@ -105,6 +192,13 @@ function reachTable(project: Project, result: ReachResult): ResultTable {
     { key: 'jobs', label: 'Jobs', of: ({ jobs }) => count(jobs), decimals: 0 },
     { key: 'sqMi', label: 'Sq mi', of: ({ sqMi }) => round(sqMi, 2), decimals: 2 },
   ]
+  if (before) {
+    return {
+      label: 'Places', rows: ids.map((id) => ({ id })), more: [],
+      columns: [nameColumn(project), ...times.flatMap(({ minutes }, at) => parts.flatMap((part) => beforeAfter(`${part.key}${minutes}`, `${part.label}, ${minutes} min`, ({ id }, side) => { const one = (side === 'before' ? before : result.output!).each[id]?.[at]; return one ? part.of(one) : null }, part.decimals, 210)))],
+      ...(ids.length > 1 && { total: { name: 'All', ...Object.assign({}, ...times.flatMap((time, at) => parts.map((part) => totalOf(`${part.key}${time.minutes}`, part.of(before.times[at]!), part.of(time), part.decimals)))) } }),
+    }
+  }
   const cells = times.flatMap(({ minutes }, at) => parts.map((part) => ({ ...part, at, id: `${part.key}${minutes}`, label: `${part.label}, ${minutes} min` })))
   return {
     label: 'Places',
@@ -132,8 +226,8 @@ function profileTable(project: Project, result: AreaProfileResult): ResultTable 
 }
 
 /** Riders of each transit route on the days with a count, and of all of them. */
-export function riddenBy(project: Project, { inputs: { routes }, output }: CostResult): { each: Map<RouteKey, Ridden | null>; all: Ridden | null } {
-  const each = new Map(routesMeant(project, routes).flatMap(({ key }) => {
+export function riddenBy(project: Project, { inputs, output }: CostResult): { each: Map<RouteKey, Ridden | null>; all: Ridden | null } {
+  const each = new Map(routesMeant(project, inputs).flatMap(({ key }) => {
     const figures = output?.routes[key]
     return figures ? [[key, riddenOn(figures, ridersOf(project, key), project.study.cost.days)] as const] : []
   }))
@@ -147,10 +241,36 @@ export const RATIOS: { id: string; label: string; of: (one: Ridden) => number | 
 /** How vehicles were counted. Goes with every file. */
 export const VEHICLES = { drawn: 'Cycle time ÷ frequency', feed: 'Vehicles out at once' }
 
+/** One row for each transit route of either network. */
+function costChange(project: Project, { inputs, output }: CostResult): ResultTable {
+  const { routes: after, before, ...all } = output!
+  const { rows, columns, of } = pairRows(project, inputs, before!.routes, after, ({ year }) => [year.hours, year.trips])
+  type Of = (one: RouteCostFigures) => number | null
+  const percents = (id: string, get: Of): Column<Line> => ({ id: `${id}percent`, label: `${id === 'cost' ? 'Cost' : 'Revenue hours'}, change (%)`, width: 180, decimals: 1, value: (row) => { const [was, is] = [of(row, 'before'), of(row, 'after')]; return round(percentChange(was && get(was), is && get(is)), 1) } })
+  const [cost, hours]: Of[] = [({ year }) => year.cost, ({ year }) => year.hours]
+  const figures: { id: string; label: string; of: Of; digits: number; width: number }[] = [
+    { id: 'cost', label: 'Cost per year ($)', of: cost!, digits: 0, width: 190 }, { id: 'hours', label: 'Revenue hours per year', of: hours!, digits: 0, width: 230 },
+    { id: 'trips', label: 'Trips per year', of: ({ year }) => year.trips, digits: 0, width: 180 }, { id: 'vehicles', label: 'Vehicles', of: ({ vehicles }) => vehicles, digits: 0, width: 150 },
+  ]
+  const days = DAYS.filter(({ value }) => all.days[value] ?? before!.days[value])
+    .flatMap(({ value: day, label }) => PER_DAY.map(({ id, label: what }) => ({ id: `${day}${id}`, label: `${label} ${what}`, of: (({ days: { [day]: one } }) => one?.[id] ?? null) as Of, digits: id === 'hours' ? 1 : 0 })))
+  const columnsOf = ({ id, label, of: get, digits, width }: { id: string; label: string; of: Of; digits: number; width?: number }) => beforeAfter(id, label, (row, side) => { const one = of(row, side); return one && get(one) }, digits, width)
+  const totals = (get: Of, id: string, digits: number) => totalOf(id, get(before!), get(all as RouteCostFigures), digits)
+  return {
+    label: 'Transit routes', rows,
+    columns: [
+      ...columns,
+      ...figures.flatMap((figure) => [...columnsOf(figure), ...(figure.id === 'cost' || figure.id === 'hours' ? [percents(figure.id, figure.of)] : [])]),
+      ...beforeAfter('every', 'Weekday midday every (min)', (row, side) => { const every = of(row, side)?.every; return every && Number.isFinite(every) ? every : null }, 0, 250),
+    ],
+    total: { number: 'All', ...Object.assign({}, ...figures.map((one) => totals(one.of, one.id, one.digits))), costpercent: round(percentChange(cost!(before!), cost!(all as RouteCostFigures)), 1), hourspercent: round(percentChange(hours!(before!), hours!(all as RouteCostFigures)), 1) },
+    more: days.flatMap(columnsOf),
+  }
+}
 const PER_DAY: { id: 'trips' | 'hours' | 'cost'; label: string }[] = [{ id: 'trips', label: 'trips' }, { id: 'hours', label: 'revenue hours' }, { id: 'cost', label: 'cost ($)' }]
 function costTable(project: Project, result: CostResult): ResultTable {
   const { routes: found, ...all } = result.output!
-  const { columns, rows } = routeRows(project, result.inputs.routes, found)
+  const { columns, rows } = routeRows(project, result.inputs, found)
   const { each, all: ridden } = riddenBy(project, result)
   type Of = (one: RouteCostFigures) => number | null
   const days = DAYS.filter(({ value }) => all.days[value])
@@ -175,10 +295,74 @@ function costTable(project: Project, result: CostResult): ResultTable {
   }
 }
 
+/** The estimate is no surer than this. */
+const three = (value: number | null | undefined) => (value == null ? null : Number(value.toPrecision(3)))
+function ridersTable(project: Project, result: RidershipResult): ResultTable {
+  const found = ridersFor(project, result)
+  const { rows, of } = rowsOf(found)
+  const at = (row: Line) => found[Number(row.id)]!
+  const named = pairColumns(project, at, (row) => at(row).status)
+  const all = ridersInAll(found)
+  const each = (cost: number | null | undefined, riders: number | null | undefined) => (cost && riders ? round(cost / riders, 2) : null)
+  const isBoth = hasTwoNetworks(project)
+  return {
+    label: 'Transit routes', rows, more: [],
+    columns: [
+      ...(isBoth ? named : named.slice(0, 2)),
+      of('before', 'Riders, existing', ({ before, existing }) => (existing ? before : null), { ...number, width: 140 }),
+      of('low', 'Riders, low', ({ after }) => three(after?.low), { ...number, width: 120 }),
+      of('middle', 'Riders, middle', ({ after }) => three(after?.middle), { ...number, width: 130 }),
+      of('high', 'Riders, high', ({ after }) => three(after?.high), { ...number, width: 120 }),
+      of('change', 'Riders, change (%)', ({ before, after }) => round(percentChange(before, after?.middle ?? null)), { ...number, width: 160 }),
+      ...beforeAfter('trips', 'Trips', (row, side) => (side === 'before' ? at(row).was : at(row).is)?.trips ?? null, 0, 140),
+      of('costbefore', 'Cost per rider ($), existing', ({ was, before }) => each(was?.cost, before), { decimals: 2, width: 200 }),
+      of('costafter', 'Cost per rider ($), middle', ({ is, after }) => each(is?.cost, after?.middle), { decimals: 2, width: 190 }),
+      ...(found.some(({ peers }) => peers) ? [of('covered', 'Already near transit (%)', ({ peers, is }) => (peers && is?.covered !== undefined ? round(is.covered * 100) : null), { ...number, width: 180 })] : []),
+    ],
+    ...(all && found.length > 1 && { total: { number: 'All', before: all.before, low: three(all.after.low), middle: three(all.after.middle), high: three(all.after.high), change: round(percentChange(all.before, all.after.middle)), ...totalOf('trips', all.trips.before, all.trips.after), costbefore: each(all.cost.before, all.before), costafter: each(all.cost.after, all.after.middle) } }),
+  }
+}
+/** What new transit routes are compared with. Any can be left out, and the next most similar takes its place. */
+function peersTable(project: Project, result: RidershipResult): ResultTable[] {
+  const { without = [] } = result.inputs
+  const { routes } = result.output!
+  const found = ridersFor(project, result).filter(({ peers }) => peers)
+  if (!found.length) return []
+  const titleFor = ({ proposed }: RiderEstimate) => { const route = routeShown(project, proposed!); return route ? titleOf(route) : '' }
+  const all = found.flatMap((one) => [
+    ...one.peers!.map((peer) => ({ one, key: peer.key, riders: peer.riders, isUsed: true })),
+    ...without.flatMap((key) => { const riders = countOf(project, key); return routes[key] && riders !== undefined ? [{ one, key, riders, isUsed: false }] : [] }),
+  ])
+  const { rows, of } = rowsOf(all)
+  return [{
+    label: 'Similar transit routes', rows, more: [],
+    columns: [
+      ...(found.length > 1 ? [of('for', 'New transit route', ({ one }) => titleFor(one), { width: 220 })] : []),
+      of('number', 'Number', ({ key }) => routeShown(project, key)?.number ?? '', { width: 90 }),
+      of('name', 'Name', ({ key }) => routeShown(project, key)?.name ?? '', { width: 220 }),
+      {
+        ...of('used', 'Compared', ({ isUsed }) => (isUsed ? 'yes' : 'no'), { width: 110 }), edit: { kind: 'choice', options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }] },
+        onEdit: (some, value) => leavePeers(result.id, some.map(({ id }) => all[Number(id)]!.key), value === 'no'),
+      },
+      of('perHour', 'Riders per revenue hour', ({ key, riders }) => (routes[key]!.hours ? round(riders / routes[key]!.hours, 1) : null), { decimals: 1, width: 180 }),
+      of('riders', 'Weekday riders', ({ riders }) => riders, { ...number, width: 130 }),
+      of('trips', 'Weekday trips', ({ key }) => routes[key]!.trips, { ...number, width: 120 }),
+      of('demand', 'Demand per acre', ({ key }) => round(routes[key]!.nearby?.perAcre, 1), { decimals: 1, width: 140 }),
+    ],
+  }]
+}
+/** Leaves some out of what new transit routes are compared with, or takes them back. */
+export const leavePeers = (id: Id, keys: readonly RouteKey[], isOut: boolean): void => store.edit(isOut ? 'Leave out transit route' : 'Compare transit route', (draft) => {
+  const { inputs } = draft.results[id] as RidershipResult
+  const left = [...(inputs.without ?? []).filter((key) => !keys.includes(key)), ...(isOut ? new Set(keys) : [])]
+  if (left.length) inputs.without = left
+  else delete inputs.without
+})
+
 function stopsTable(project: Project, result: StopsResult): ResultTable {
   const found = new Map(result.output!.stops.map((stop) => [stop.key, stop]))
   const day: DayType = result.inputs.day ?? project.study.day
-  const numbers = new Map(routesMeant(project, result.inputs.routes).map(({ key, number, name }) => [key, number || name]))
+  const numbers = new Map(routesMeant(project, result.inputs).map(({ key, number, name }) => [key, number || name]))
   const of = (id: string, label: string, value: (one: NonNullable<ReturnType<(typeof found)['get']>>) => Cell, more: Partial<Column<Line>> = {}): Column<Line> => ({ id, label, ...more, value: (row) => value(found.get(row.id)!) })
   const riders = [...found.keys()].some((key) => ridersOf(project, key)?.[day] !== undefined)
   return {
@@ -226,6 +410,21 @@ const middles = (grid: LngLat, hexagons: readonly { id: number }[]): Column<Line
   [['latitude', 1], ['longitude', 0]].map(([id, axis]) => ({ id: id as string, label: id === 'latitude' ? 'Latitude' : 'Longitude', value: (row) => round(middleOf(grid, hexagons[Number(row.id)]!.id)[axis as 0 | 1], 5) }))
 const number = { decimals: 0 }
 
+function demandChange({ inputs, output }: DemandResult): ResultTable {
+  const pairs = demandPairs(output!)
+  const { rows, of } = rowsOf(pairs)
+  const labels = nearLabels(!!inputs.without?.under)
+  const counts = SHADES.filter((shade) => shade.of && shade.id !== 'demand')
+  return {
+    label: 'Hexagons',
+    columns: [
+      of('change', 'Change', ({ at }) => labels[at]!, { width: 180 }),
+      ...counts.flatMap((shade) => beforeAfter(shade.id, shade.label, ({ id }, side) => shade.of!(pairs[Number(id)]![side]), 0, 180)),
+    ],
+    rows, more: middles(output!.grid, pairs), isShapes: true,
+    total: { change: 'All', ...Object.assign({}, ...counts.map((shade) => totalOf(shade.id, ...(['before', 'after'] as const).map((side) => pairs.reduce((sum, one) => sum + shade.of!(one[side]), 0)) as [number, number]))) },
+  }
+}
 function demandTable({ output }: DemandResult): ResultTable {
   const { grid, hexagons } = output!
   const { rows, of } = rowsOf(hexagons)
@@ -272,7 +471,26 @@ function scoresTable(project: Project, { output }: RouteScoresResult): ResultTab
 }
 
 function timesTable(project: Project, { inputs, output }: TimesResult): ResultTable {
-  const { pairs, grid, hexagons } = output!
+  const { pairs, grid, hexagons, before } = output!
+  if (before && inputs.measure !== 'between') {
+    const found = timesPairs(output!, inputs.measure)
+    const { rows, of } = rowsOf(found)
+    return {
+      label: 'Hexagons', rows, more: middles(grid, found), isShapes: true,
+      columns: [...beforeAfter('value', inputs.measure === 'jobs' ? `Jobs within ${inputs.minutes} min` : 'Minutes', ({ id }, side) => found[Number(id)]![side], 0, 210), of('residents', 'Residents', ({ residents }) => residents, number)],
+    }
+  }
+  if (before) {
+    const { rows, of } = rowsOf(pairs)
+    const part = (id: 'minutes' | 'walk' | 'wait' | 'ride', label: string) => beforeAfter(id, label, (row, side) => { const one = (side === 'before' ? before.pairs : pairs)[Number(row.id)]; return !one || one.minutes === null ? null : one[id] }, 1, 150)
+    return {
+      label: 'Trips', rows, more: [],
+      columns: [
+        of('from', 'From', ({ from }) => nameByKey(project, from), { width: 220 }), of('to', 'To', ({ to }) => nameByKey(project, to), { width: 220 }),
+        ...part('minutes', 'Minutes'), ...part('walk', 'Walk'), ...part('wait', 'Wait'), ...part('ride', 'Ride'),
+      ],
+    }
+  }
   if (inputs.measure !== 'between') {
     const { rows, of } = rowsOf(hexagons)
     const label = inputs.measure === 'jobs' ? `Jobs within ${inputs.minutes} min` : 'Minutes'
@@ -293,18 +511,80 @@ function timesTable(project: Project, { inputs, output }: TimesResult): ResultTa
   }
 }
 
+/** What each transit route runs, and with two networks whether its change is a major one. */
+function runsTable(project: Project, { inputs, output }: EquityResult): ResultTable {
+  const { routes: after, before } = output!
+  const figures: { id: 'miles' | 'hours' | 'trips' | 'span'; label: string; digits: number }[] = [
+    { id: 'miles', label: 'Route miles', digits: 1 }, { id: 'hours', label: 'Revenue hours per year', digits: 0 }, { id: 'span', label: 'Weekday span (hours)', digits: 1 }, { id: 'trips', label: 'Trips per year', digits: 0 },
+  ]
+  if (!before) {
+    const { columns, rows } = routeRows(project, inputs, after)
+    return { label: 'Transit routes', rows, more: [], columns: [...columns, ...figures.map(({ id, label, digits }): Column<Line> => ({ id, label, width: 180, decimals: digits, value: (row) => round(after[row.id]?.[id], digits) }))] }
+  }
+  const { major } = policyOf(project.study)
+  const { rows, columns, of } = pairRows(project, inputs, before.routes, after, ({ miles, hours, trips, span }) => [miles, hours, trips, span])
+  const changed = (row: Line) => changeOf(of(row, 'before'), of(row, 'after'), major)
+  return {
+    label: 'Transit routes', rows, more: [],
+    columns: [
+      ...columns, { id: 'major', label: 'Major change', width: 180, isList: true, value: (row) => majorText(changed(row)) },
+      ...figures.flatMap(({ id, label, digits }): Column<Line>[] => [
+        ...beforeAfter(id, label, (row, side) => of(row, side)?.[id] ?? null, digits, 230),
+        ...(id === 'trips' ? [] : [{ id: `${id}percent`, label: `${label.replace(' per year', '')}, change (%)`, width: 210, decimals: 1, value: (row: Line) => { const { status, changes } = changed(row); return status === 'changed' || status === 'same' ? round(changes[id], 1) : null } }]),
+      ]),
+    ],
+  }
+}
+/** Both measures for each group, whichever the policy goes by. */
+function bearersTable(project: Project, { output }: EquityResult): ResultTable {
+  const { everyone, groups, before } = output!
+  const { limit } = policyOf(project.study)
+  const { rows, of } = rowsOf((Object.keys(groups) as EquityGroup[]).map((id) => ({ id, own: judged(everyone, groups[id]), residents: groups[id].residents })))
+  const share = { decimals: 1, width: 190 }
+  return {
+    label: 'Groups', rows, more: [],
+    columns: [
+      of('group', 'Group', ({ id }) => GROUP_NAMES[id], { width: 180 }), of('residents', 'Residents', ({ residents }) => round(residents), number), of('share', 'Share of residents (%)', ({ own }) => round(own.share.residents, 1), share),
+      ...(before ? [
+        of('trips', 'Share of trips, existing (%)', ({ own }) => round(own.share.before, 1), share), of('lost', 'Share of trips lost (%)', ({ own }) => round(own.share.lost, 1), share), of('gained', 'Share of trips gained (%)', ({ own }) => round(own.share.gained, 1), share),
+        of('before', 'Weekly trips nearby, existing', ({ own }) => round(own.each.group.before), { ...number, width: 220 }), of('after', 'Weekly trips nearby, proposed', ({ own }) => round(own.each.group.after), { ...number, width: 220 }),
+        of('change', 'Change (%)', ({ own }) => round(own.each.group.change, 1), { decimals: 1 }), of('others', 'Change for others (%)', ({ own }) => round(own.each.others.change, 1), { decimals: 1, width: 170 }),
+        of('ratio', 'Ratio', ({ own }) => round(own.ratio, 2), { decimals: 2 }), of('limit', 'Limit', () => limitText(limit), { width: 120 }), of('result', 'Result', ({ own }) => VERDICTS[own.isOver[limit.kind](limit.value) ? 'over' : 'within'], { width: 120 }),
+      ] : [
+        of('after', 'Weekly trips nearby', ({ own }) => round(own.each.group.after), { ...number, width: 190 }), of('others', 'Weekly trips nearby, others', ({ own }) => round(own.each.others.after), { ...number, width: 250 }),
+        of('ratio', 'Ratio', ({ id }) => round(accessRatio(everyone, groups[id]), 2), { decimals: 2 }),
+      ]),
+    ],
+  }
+}
+export const VERDICTS = { over: 'Over limit', within: 'Within limit' }
+function bearersMap({ output }: EquityResult): ResultTable {
+  const found = equityPairs(output!)
+  const { rows, of } = rowsOf(found)
+  return {
+    label: 'Hexagons', rows, more: middles(output!.grid, found), isShapes: true,
+    columns: [
+      ...(output!.before ? beforeAfter('trips', 'Weekly trips', ({ id }, side) => found[Number(id)]![side], 0, 170) : [of('trips', 'Weekly trips', ({ after }) => round(after), number)]),
+      of('residents', 'Residents', ({ residents }) => round(residents), number),
+      ...(['minority', 'lowIncome'] as const).map((group) => of(group, `${GROUP_NAMES[group]} (%)`, (one) => round(one[group] * 100, 1), { decimals: 1, width: 190 })),
+    ],
+  }
+}
+
 /** None until there is an answer. */
 export function resultTables(project: Project, result: Result): ResultTable[] {
   if (!result.output) return []
   switch (result.kind) {
-    case 'coverage': return [coverageTable(project, result), groupsTable(result)]
+    case 'coverage': return isCompared(result) ? [coverageChange(project, result), groupsChange(result)] : [coverageTable(project, result), groupsTable(result)]
+    case 'equity': return [runsTable(project, result), bearersTable(project, result), bearersMap(result)]
     case 'frequency': return [frequencyTable(project, result)]
     case 'reach': return [reachTable(project, result)]
     case 'areaProfile': return [profileTable(project, result)]
-    case 'demand': return [demandTable(result)]
+    case 'demand': return [isCompared(result) ? demandChange(result) : demandTable(result)]
     case 'routeScores': return [scoresTable(project, result)]
     case 'times': return [timesTable(project, result)]
-    case 'cost': return [costTable(project, result)]
+    case 'cost': return [isCompared(result) ? costChange(project, result) : costTable(project, result)]
+    case 'ridership': return [ridersTable(project, result), ...peersTable(project, result)]
     case 'stops': return [stopsTable(project, result), ...(result.output.waits?.length ? [waitsTable(project, result)] : [])]
   }
 }

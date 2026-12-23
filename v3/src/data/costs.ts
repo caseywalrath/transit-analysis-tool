@@ -9,7 +9,8 @@ import { DAY_TYPES } from '../engines/schedule.ts'
 import type { TransitLine } from '../engines/transitLines.ts'
 import { routeKey, type FeedPart } from '../project/routes.ts'
 import type { CostSettings, DayType, Id, NetworkCost, RouteCostFigures } from '../project/types.ts'
-import { answering, tidyNumber as tidy } from './answering.ts'
+import { comparing, tidyNumber as tidy } from './answering.ts'
+import type { Tools } from './near.ts'
 import { openParts } from './transit.ts'
 
 export interface CostQuestion {
@@ -29,7 +30,7 @@ function figuresOf(days: Days, dayCounts: Record<DayType, number>): RouteCostFig
   return { days, year: { trips: year('trips'), hours: year('hours'), cost: year('cost') }, vehicles: Math.max(0, ...DAY_TYPES.map((day) => days[day]?.vehicles ?? 0)) }
 }
 
-export const cost = answering(async ({ drawn, feeds, midday, settings }: CostQuestion, pause): Promise<NetworkCost> => {
+export async function networkCost({ drawn, feeds, midday, settings }: CostQuestion, pause: Tools['pause']): Promise<NetworkCost> {
   const all: NetworkCost['routes'] = {}
   /** What to add up. Those of a feed share vehicles, so they come as one. */
   const parts: Days[] = []
@@ -65,4 +66,5 @@ export const cost = answering(async ({ drawn, feeds, midday, settings }: CostQue
     return own.length ? { trips: sum('trips'), hours: sum('hours'), cost: sum('cost'), vehicles: sum('vehicles') } : null
   })
   return { ...figuresOf(total, settings.days), routes: all }
-})
+}
+export const cost = comparing(networkCost)
