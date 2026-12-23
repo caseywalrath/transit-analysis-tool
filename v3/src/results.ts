@@ -11,9 +11,9 @@ import { hasRoutes } from './project/routes.ts'
 import { nameWithYear, newName } from './resultNames.ts'
 import { store } from './session.ts'
 import { createStore, view } from './view.ts'
-import { run } from './worker/run.ts'
+import { isOtherBuild, run } from './worker/run.ts'
 
-export type ResultProblem = Unanswered | 'crashed' | 'stopped'
+export type ResultProblem = Unanswered | 'crashed' | 'stopped' | 'updated'
 export interface Results {
   /** Those whose answer is not the one to their question. */
   stale: ReadonlySet<Id>
@@ -131,6 +131,7 @@ async function begin(id: Id, { question, hash }: Asked): Promise<void> {
   }
   const { kind } = store.get().results[id]!
   const answer = await run(kind, question as never, { signal: own.stop.signal }).catch((error: unknown) => {
+    if (isOtherBuild(error)) return { problem: 'updated' as const }
     if (running === own) console.error(error)
     return { problem: 'crashed' as const }
   })

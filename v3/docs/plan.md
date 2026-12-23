@@ -897,6 +897,9 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-23, "Calculation failed" in Ridership** Found by the lead on the published site, right after phase 9. The page and its worker are two files, and the browser had kept the worker of the version before, which did not know the new analysis. Others would have gone by old rules without a word.
+  - *Who:* P.
+  - *Built:* both carry the build they are from (`BUILD`, made of the source by `build.mjs`). The page asks for the worker of its own build, and a worker does nothing for another one. The app then says **App was updated**, with Reload, which also asks for each file again.
 - **2026-12-23, the time a transfer takes** Decided by the lead: 2 minutes at least, or the walk when that is longer, in Reach and Travel times as in Stops. It is **Transfer time** under Trips by transit in Settings, for all three.
   - *Who:* P.
   - *Differs from 2.x:* Reach by transit and Travel times find a little less, since a ride that leaves within 2 minutes of getting off is no longer caught. With 0 they are as before, which the recorded values still hold.

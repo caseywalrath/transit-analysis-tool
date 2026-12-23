@@ -4,6 +4,7 @@ Versions are published as GitHub pre-releases until 3.0.0.
 
 ## Unreleased
 
+- Fixed: after an update, a browser could pair the new page with the old calculations it had kept. A new analysis then said "Calculation failed" however often it was tried, and others could go by the old rules. The two now have to match, and if they do not, the app says it was updated and loads itself again.
 - **Settings** has what the methods take as given: the longest walks, the time of a transfer and the transfers of trips by transit, the homes and jobs that each frequency takes, how much riders follow a change, and spare vehicles. Apart from the time of a transfer, the usual numbers are the ones from before. Its sections fold, and each has Reset once something in it was changed.
 - **Method**, at the bottom of a result, leads to the setting behind each value that can be changed.
 - A transfer takes at least 2 minutes in Reach by transit and Travel times, as it already did in Stops, or the walk when that is longer. Both find a little less than before and than the current app, which let someone catch a ride that leaves the moment they get off. The time can be changed for all three under Trips by transit.
