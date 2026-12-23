@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { mock, test } from 'node:test'
 import { answerTo, denver, JOBS } from './fixtures/denver/servers.ts'
-import { ANALYSES, questionOf } from '../src/analyses/index.ts'
+import { ANALYSES, ON_THE_PAGE, questionOf } from '../src/analyses/index.ts'
 import type { Answer } from '../src/data/answering.ts'
 import { demand } from '../src/data/demand.ts'
 import { routeReach } from '../src/data/routeReach.ts'
@@ -20,6 +20,7 @@ import { defaultStudy } from '../src/project/create.ts'
 import { policyOf, setPolicy, USUAL_POLICY } from '../src/project/equity.ts'
 import { isAdjusted, resetSettings, SETTINGS, type SettingsId } from '../src/project/settings.ts'
 import type { AnalysisKind, Id, Project, ResultOf, Study } from '../src/project/types.ts'
+import { adjustedFor } from '../src/ui/print/said.ts'
 
 Object.assign(globalThis, { location: { href: 'https://app.test/v3/dist/worker.js' } })
 mock.method(globalThis, 'fetch', async (address: string | URL) => (String(address).endsWith('08.csv.gz') ? new Response(new Uint8Array(JOBS)) : new Response(JSON.stringify(answerTo(new URL(String(address)))))))
@@ -94,6 +95,36 @@ test('each number changes the results that say they go by it, and no others', ()
       assert.deepEqual(differ.sort(), group === 'elasticity' ? [] : (Object.keys(ANALYSES) as AnalysisKind[]).filter((kind) => rowsIn(group, kind).some((row) => row.ids.includes(id))).sort(), id)
     }
   }
+})
+
+test('a printed page has words for whatever is not as usual', () => {
+  const usual = { ...project, study: defaultStudy() }
+  assert.deepEqual(adjustedFor(usual), [])
+  for (const id of settings) {
+    const change = CHANGES[id]
+    if (!change) continue
+    const own = structuredClone(usual)
+    change(own.study)
+    assert.equal(adjustedFor(own).length, 1, id)
+  }
+  // Each number of each section, not only the one above.
+  for (const id of ids) assert.equal(adjustedFor({ ...usual, study: withNumber(id, another(id)).study }).length - adjustedFor(project).length, 1, id)
+  const { cost, walking, census, dayParts } = usual.study
+  const leaves: [string, (study: Study) => void][] = [
+    ...Object.keys(walking).filter((key) => key !== 'closedStreets').map((key): [string, (study: Study) => void] => [key, (study) => { (study.walking as unknown as Record<string, number>)[key]! += 1 }]),
+    ...Object.keys(census).map((key): [string, (study: Study) => void] => [key, (study) => { Object.assign(study.census, { [key]: { level: 'tract', year: 2021, partial: 'whole' }[key] }) }]),
+    ...dayParts.map(({ name }, i): [string, (study: Study) => void] => [name, (study) => { study.dayParts[i]!.from += 15 }]),
+    ...Object.keys(cost.days).map((key): [string, (study: Study) => void] => [key, (study) => { (study.cost.days as Record<string, number>)[key]! += 1 }]),
+    ['closedStreets', (study) => { study.walking.closedStreets = [{}] as never }], ['perHour', (study) => { study.cost.perHour += 10 }], ['hours', (study) => { study.cost.hours = 'platform' }],
+    ['layover', (study) => { study.cost.layover.percent += 5 }], ['deadhead', (study) => { study.cost.hours = 'platform'; study.cost.deadheadPercent += 5 }],
+  ]
+  for (const [name, change] of leaves) {
+    const own = structuredClone(usual)
+    change(own.study)
+    assert.equal(adjustedFor(own).length, name === 'deadhead' ? 2 : 1, name)
+  }
+  // A new part of the cost needs words as well.
+  assert.deepEqual(Object.keys(cost).sort(), ['days', 'deadheadPercent', 'hours', 'layover', 'perHour', 'sparePercent'])
 })
 
 test('only what is not usual is saved', () => {
@@ -193,8 +224,6 @@ test('the guide names every section and every number', () => {
   for (const name of [...settings.map((id) => SETTINGS[id].title), ...groups.flatMap((group) => GROUPS[group].rows.map(({ label }) => label))]) assert.ok(guide.includes(name), name)
 })
 
-/** Worked out on the page from the answer, so the question does not have it. */
-const ON_THE_PAGE: Partial<Record<AnalysisKind, SettingsId[]>> = { equity: ['equity', 'major'], ridership: ['elasticity'] }
 test('the guide says which sections each analysis goes by', () => {
   const own = structuredClone(project)
   // By time on foot, so that walking counts too.

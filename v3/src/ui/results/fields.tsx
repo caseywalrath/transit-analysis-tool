@@ -145,8 +145,6 @@ const ANY = ''
 export const setTime = (inputs: { time?: string }, time: string | null) => { if (time) inputs.time = time; else delete inputs.time }
 const [USUAL_AREA, NEARBY] = ['', 'near']
 type Area = { areaId?: Id; around?: Id[] }
-/** Of what is mapped by hexagons, without a study area. */
-export const AROUND = '1 mi around the project'
 /** The study area, unless another polygon was chosen, or what is near some places. `none` is what there is without either. */
 export function AreaField({ inputs: { areaId, around }, none, canBeNear, onChange }: { inputs: Area; none: string; canBeNear?: boolean; onChange: (area: Area) => void }) {
   const project = useProject((current) => current)

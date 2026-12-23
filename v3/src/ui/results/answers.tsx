@@ -375,7 +375,7 @@ export function RouteReachAnswer({ project, result, output: { routes } }: { proj
             })}
           </tbody>
         </table>
-        {routes.length > MOST_ROUTES && <button type="button" className="link" onClick={() => view.set({ tableOpen: true })}>All transit routes</button>}
+        {routes.length > MOST_ROUTES && <button type="button" className="link" data-more={routes.length - MOST_ROUTES} onClick={() => view.set({ tableOpen: true })}>All transit routes</button>}
       </div>
     </>
   )
@@ -408,7 +408,7 @@ function TimesChange({ project, result, output }: TimesProps) {
             })}
           </tbody>
         </table>
-        <button type="button" className="link" onClick={() => view.set({ tableOpen: true })}>Walk, wait and ride</button>
+        <button type="button" className="link" data-more={pairs.length > MOST_PAIRS ? pairs.length - MOST_PAIRS : undefined} onClick={() => view.set({ tableOpen: true })}>Walk, wait and ride</button>
       </div>
     )
   }
@@ -457,7 +457,7 @@ function TimesNow({ project, result, output: { pairs, hexagons } }: TimesProps) 
             ))}
           </tbody>
         </table>
-        <button type="button" className="link" onClick={() => view.set({ tableOpen: true })}>Walk, wait and ride</button>
+        <button type="button" className="link" data-more={pairs.length > MOST_PAIRS ? pairs.length - MOST_PAIRS : undefined} onClick={() => view.set({ tableOpen: true })}>Walk, wait and ride</button>
       </div>
     )
   }
@@ -575,7 +575,7 @@ export function StopsAnswer({ project, result, output: { stops, spacing, waits }
               ))}
             </tbody>
           </table>
-          {waits.length > MOST_WAITS && <button type="button" className="link" onClick={() => view.set({ tableOpen: true, resultPart: 1 })}>All transfers</button>}
+          {waits.length > MOST_WAITS && <button type="button" className="link" data-more={waits.length - MOST_WAITS} onClick={() => view.set({ tableOpen: true, resultPart: 1 })}>All transfers</button>}
         </Section>
       )}
     </>

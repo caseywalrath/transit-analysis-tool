@@ -17,7 +17,8 @@ import { CostInputs, CoverageInputs, CoverageSubject, DemandInputs, DemandSubjec
 import { RidershipAnswer } from './RidershipAnswer.tsx'
 import { ResultLookSection } from './ResultLook.tsx'
 
-function answerOf(project: Project, result: Result): ReactNode {
+/** The figures of a result. */
+export function answerOf(project: Project, result: Result): ReactNode {
   switch (result.kind) {
     case 'areaProfile': return result.output && <ProfileAnswer result={result} output={result.output} />
     case 'coverage': return result.output && <CoverageAnswer result={result} output={result.output} />

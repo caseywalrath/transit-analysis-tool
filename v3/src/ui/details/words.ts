@@ -1,0 +1,38 @@
+// Settings in words, for where they are only read.
+import { assumed, ASSUMPTIONS, type AssumptionGroupId, type AssumptionId, type AssumptionRow } from '../../project/assumptions.ts'
+import { amountOf, measureOf, type Measure } from '../../project/near.ts'
+import type { NearRule, Study } from '../../project/types.ts'
+import { showNumber } from '../controls/number.ts'
+
+/** Of what is mapped by hexagons, without a study area. */
+export const AROUND = '1 mi around the project'
+
+type Census = Study['census']
+export const LEVELS: { value: Census['level']; label: string }[] = [
+  { value: 'blockGroup', label: 'Block groups' },
+  { value: 'tract', label: 'Tracts' },
+]
+export const PARTIAL: { value: Census['partial']; label: string }[] = [
+  { value: 'residents', label: 'By residents' },
+  { value: 'land', label: 'By land area' },
+  { value: 'whole', label: 'Counted whole' },
+]
+
+export const MEASURES: { value: Measure; label: string }[] = [
+  { value: 'straight', label: 'mi straight' },
+  { value: 'streets', label: 'mi walking' },
+  { value: 'minutes', label: 'min walking' },
+]
+/** "0.25 mi straight". */
+export const ruleText = (rule: NearRule): string => `${showNumber(amountOf(rule))} ${MEASURES.find(({ value }) => value === measureOf(rule))!.label}`
+
+const said = (value: number) => showNumber(value).replace('-', '−')
+/** A row in words, from its numbers as Settings has them. */
+const IN_WORDS: Record<AssumptionGroupId, (numbers: string[], unit?: string) => string> = {
+  riding: ([number], unit) => (unit === 'min' ? `${number} min or the walk` : `${number}${unit ? ` ${unit}` : ''} at most`),
+  supported: ([homes, jobs]) => `${homes} households or ${jobs} jobs per acre`,
+  elasticity: ([low, middle, high]) => `${middle} (${low} to ${high})`,
+}
+/** What a row is now. `instead` is for a result that takes one number for another. */
+export const assumedText = (study: Pick<Study, 'assumptions'>, group: AssumptionGroupId, { ids }: AssumptionRow, instead?: Partial<Record<AssumptionId, AssumptionId>>): string =>
+  IN_WORDS[group](ids.map((one) => said(assumed(study, instead?.[one] ?? one))), ASSUMPTIONS[ids[0]!].unit)
