@@ -11,6 +11,7 @@ import type { Answer } from '../src/data/answering.ts'
 import { areaProfile, coverage, reach } from '../src/data/answers.ts'
 import { cost } from '../src/data/costs.ts'
 import { demand } from '../src/data/demand.ts'
+import { frequency } from '../src/data/frequency.ts'
 import { routeScores } from '../src/data/routeScores.ts'
 import { copyRoute, feedFigures, readFeed, type FeedDrawing } from '../src/data/feeds.ts'
 import { stops } from '../src/data/stops.ts'
@@ -52,7 +53,7 @@ async function withFeed(draft: Project, zip: Uint8Array<ArrayBuffer>, id: Id): P
   assert.ok(isFeed(layer))
   return { layer, feed }
 }
-const JOB = { areaProfile, coverage, reach, demand, routeScores, times, cost, stops }
+const JOB = { areaProfile, coverage, reach, demand, routeScores, times, frequency, cost, stops }
 async function ask<K extends AnalysisKind>(project: Project, kind: K, inputs: Partial<ResultOf<K>['inputs']> = {}, selected: string[] = []): Promise<Answer<NonNullable<ResultOf<K>['output']>>> {
   const start = ANALYSES[kind].start(project, selected)!
   const result = { ...start, id: kind, name: '', kind, inputsHash: '', output: null, inputs: { ...start.inputs, ...inputs } } as unknown as ResultOf<K>
@@ -79,7 +80,7 @@ test('a feed says whose it is, when it applies, and what runs', async () => {
   assert.deepEqual(feed.busiest, { weekday: '20260101', saturday: '20260103', sunday: '20260104' })
   assert.deepEqual(feed.routes.map(({ number, mode, color, paths }) => [number, mode, color, paths.length]), [['1', 'bus', '#c0562f', 1], ['2', 'bus', '#1f6fb2', 1], ['R', 'lightRail', '#2f855a', 1]])
   assert.deepEqual(feed.stops.find(({ id }) => id === 'b3'), { id: 'b3', name: 'Broadway & Colfax', code: '103', at: [-104.9875, 39.7402], routes: [0] })
-  const { routes, stops: served } = (await feedFigures({ fileId: 'city', dates: feed.busiest, parts: partsOf(city.study) }, tools))!
+  const { routes, stops: served } = (await feedFigures({ fileId: 'city', dates: feed.busiest, parts: partsOf(city.study), layoverPercent: 15 }, tools))!
   for (const [id, trips] of Object.entries(TRIPS)) assert.deepEqual(routes[id]!.trips, trips)
   assert.deepEqual([routes.BR!.every, routes.BR!.runMinutes, routes.RL!.span.weekday], [{ weekday: 15, saturday: 60, sunday: null }, 20, [300, 1430]])
   assert.deepEqual([served.b3, served.b1], [{ weekday: 68, saturday: 24, sunday: 0 }, { weekday: 34, saturday: 12, sunday: 0 }])
@@ -97,7 +98,7 @@ test('the hours of a transit route are those of the direction with the most trip
 test('a copy has the timetable\'s trips, times and stops, and stands in for the original', async () => {
   const project = structuredClone(city)
   const all = await answer(project, 'cost')
-  const { routes } = (await feedFigures({ fileId: 'city', dates: feed.busiest, parts: partsOf(project.study) }, tools))!
+  const { routes } = (await feedFigures({ fileId: 'city', dates: feed.busiest, parts: partsOf(project.study), layoverPercent: 15 }, tools))!
   for (const id of ['BR', 'CX', 'RL']) {
     const route = project.transitRoutes[await copyOf(project, id)]!
     for (const day of DAY_TYPES) assert.equal(route.directions.flatMap(({ patterns }) => patterns).reduce((sum, { schedule = route.schedule }) => sum + tripsOn(bandsOn(schedule, day)), 0), TRIPS[id as 'BR'][day], `${id} ${day}`)
@@ -226,7 +227,7 @@ test('drawn transit routes exported as a feed load back with the same trips, and
   for (const { id, number } of routes) for (const day of DAY_TYPES) assert.equal(read.routes[idIn(number)]!.days[day]?.trips, drawn.routes[id]!.days[day]?.trips, `${number} ${day}`)
   assert.ok(Math.abs(read.year.hours - drawn.year.hours) < drawn.year.hours * 0.001)
   const [before, after] = [await answer(project, 'coverage'), await answer(loaded, 'coverage')]
-  assert.ok(Math.abs(before.near.residents.value! - after.near.residents.value!) < before.near.residents.value! * 1e-4)
+  assert.ok(Math.abs(before.near.at(-1)!.residents.value! - after.near.at(-1)!.residents.value!) < before.near.at(-1)!.residents.value! * 1e-4)
   for (const { id, number } of routes) assert.equal(after.routes[idIn(number)]!.every, before.routes[id]!.every, number)
   const [scores, readScores] = [await answer(project, 'routeScores'), await answer(loaded, 'routeScores')]
   for (const { id, number } of routes) {
@@ -234,7 +235,9 @@ test('drawn transit routes exported as a feed load back with the same trips, and
     assert.ok(Math.abs(was.score! - is.score!) < was.score! * 0.02, `${number} ${was.score} ${is.score}`)
     assert.deepEqual([is.demand, is.residents, is.jobs, is.trips, is.both], [was.demand, was.residents, was.jobs, was.trips, was.both], number)
   }
-  assert.ok(Math.abs(before.nearFrequent.residents.value! - after.nearFrequent.residents.value!) < before.nearFrequent.residents.value! * 1e-4)
+  for (const [i, { residents }] of before.near.entries()) assert.ok(Math.abs(residents.value! - after.near[i]!.residents.value!) <= residents.value! * 1e-4, String(i))
+  const [streets, readStreets] = [await answer(project, 'frequency'), await answer(loaded, 'frequency')]
+  for (const { routes: own, every, miles } of streets.streets) if (miles > 1) { const names = own.map((id) => idIn(routes.find((one) => one.id === id)!.number)).sort().join(); const other = readStreets.streets.find((one) => [...one.routes].sort().join() === names && one.every === every); assert.ok(other && Math.abs(other.miles - miles) < 0.3, `${names} ${every} ${miles}`) }
 })
 
 test('a transit route without two stops or without trips is not in an export', () => {

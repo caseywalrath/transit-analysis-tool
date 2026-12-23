@@ -11,7 +11,7 @@ import { readProject } from '../src/project/open.ts'
 import { shapesOut } from '../src/project/shapesOut.ts'
 import { stopsOf } from '../src/project/transit.ts'
 import { isFeed, routeKey } from '../src/project/routes.ts'
-import type { CostResult, CoverageResult, DemandResult, PointFeature, Project, RouteScoresResult, ShapesSource, StopsResult, TimesResult } from '../src/project/types.ts'
+import type { CostResult, CoverageResult, DemandResult, FrequencyResult, PointFeature, Project, RouteScoresResult, ShapesSource, StopsResult, TimesResult } from '../src/project/types.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
 const fixture = (name: string) => readFileSync(new URL(`fixtures/${name}`, import.meta.url))
@@ -148,7 +148,9 @@ test('project files of every version open with all they held', async () => {
     if (name > 'version-3') {
       const { downtown, label } = project.features
       const cover = project.results.cover as CoverageResult
-      assert.deepEqual([downtown!.look, label?.type === 'text' && label.width, cover.output!.near.residents.value, cover.inputs.frequentMin], [{ fill: 0.4, opacity: 0.8 }, 90, 400, 12], name)
+      assert.deepEqual([downtown!.look, label?.type === 'text' && label.width], [{ fill: 0.4, opacity: 0.8 }, 90], name)
+      // Coverage had one frequency until version 6, and its answers another shape.
+      if (name < 'version-6') assert.deepEqual([cover.output, 'frequentMin' in cover.inputs, cover.inputs.time, cover.look], [null, false, undefined, { ramp: 'blues', opacity: 0.4 }], name)
     }
     if (name > 'version-4') {
       const feed = Object.values(project.layers).find(isFeed)!
@@ -157,7 +159,8 @@ test('project files of every version open with all they held', async () => {
       assert.deepEqual([feed.name, feed.source.dates, feed.source.hiddenRouteIds, feed.source.riders], ['City Transit', { weekday: '20260101', saturday: '20260103', sunday: null }, ['BR'], { routes: { BR: { weekday: 9000 } }, stops: { b3: { saturday: 400 } } }], name)
       const copy = Object.values(project.transitRoutes).find(({ replaces }) => replaces === key('BR'))!
       assert.deepEqual([copy.number, r15!.riders, project.feedDetails!.name], ['1', { weekday: 12000 }, 'Colfax study'], name)
-      assert.deepEqual([cost.output!.routes[copy.id]!.days.weekday!.trips, stops.output!.stops.length > 5], [68, true], name)
+      if (name > 'version-6') assert.equal(cost.output!.routes[copy.id]!.days.weekday!.trips, 68, name)
+      assert.ok(stops.output!.stops.length > 5, name)
       assert.ok(textsIn(files.find(({ id }) => id === feed.source.fileId)!.bytes)!['stop_times.txt'], name)
     }
     if (name > 'version-5') {
@@ -165,7 +168,14 @@ test('project files of every version open with all they held', async () => {
       const [demand, scores, times] = ['demand', 'scores', 'times'].map((id) => project.results[id]) as [DemandResult, RouteScoresResult, TimesResult]
       assert.deepEqual([project.study.future, demand.inputs.future, (zonesLayer!.source as ShapesSource).forecast!.years.length], [{ layerId: 'zonesLayer', year: 2050 }, project.study.future, 2], name)
       assert.deepEqual([zonesLayer!.look?.by?.column, zonesLayer!.filter!.conditions[0]!.op, (parks!.source as ShapesSource).from!.places], ['pop_2050', 'gt', 'parks'], name)
-      assert.deepEqual([demand.shade, demand.output!.hexagons[0]!.riders, scores.inputs.lines, scores.output!.routes[0]!.score, times.output!.pairs[0]!.minutes], ['demand', 950.5, ['link'], 1230, 21.5], name)
+      assert.deepEqual([demand.shade, demand.output!.hexagons[0]!.riders, scores.inputs.lines, 'same' in scores.inputs, times.output!.pairs[0]!.minutes], ['demand', 950.5, ['link'], false, 21.5], name)
+    }
+    if (name > 'version-6') {
+      const [frequent, local] = project.study.standards!
+      const feed = Object.values(project.layers).find(isFeed)!
+      assert.deepEqual([frequent!.name, frequent!.every, project.transitRoutes.r0!.standard, feed.source.standards], ['Frequent', 15, local!.id, { BR: frequent!.id }], name)
+      const [cover, often, scores, demand] = ['cover', 'often', 'scores', 'demand'].map((id) => project.results[id]) as [CoverageResult, FrequencyResult, RouteScoresResult, DemandResult]
+      assert.deepEqual([cover.output!.near.length, cover.output!.groups[0]!.id, cover.inputs.time, often.output!.streets[0]!.every, scores.output!.routes[0]!.supports, demand.inputs.without!.under], [5, 'poverty', 'Midday', 5, 1, true], name)
     }
     const { source } = project.layers['parks-layer']!
     const data = JSON.parse(new TextDecoder().decode(files.find(({ id }) => id === source.fileId)!.bytes)) as GeoJSON.FeatureCollection

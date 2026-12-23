@@ -55,7 +55,7 @@ function mostIn(layer: FeedLayer): string[] {
 function countsOf({ kind, output }: Result): Counts[] {
   if (!output) return []
   switch (kind) {
-    case 'coverage': return [output.near]
+    case 'coverage': return output.near.slice(-1)
     case 'reach': return output.times
     case 'areaProfile': case 'demand': case 'routeScores': return [output.counts]
     case 'times': return output.counts ? [output.counts] : []

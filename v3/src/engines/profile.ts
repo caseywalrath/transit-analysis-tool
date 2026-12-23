@@ -107,6 +107,11 @@ export function shareReader(survey: Survey): (geoid: string, id: string) => numb
     return all > 0 ? sum(geoid, part) / all : null
   }
 }
+/** How many are in some groups, from the share of each census area inside. Null where the survey has no figure. */
+export function groupsInside(inside: ReadonlyMap<string, number>, survey: Survey, ids: readonly string[]): (number | null)[] {
+  const read = reader(survey)
+  return ids.map((id) => sumOf(inside, read, shares.find((share) => share.id === id)!.part)?.value ?? null)
+}
 const tractOf = (geoid: string) => geoid.slice(0, 11)
 
 /** The sum of some cells over census areas by the share of each that counts, with its margin of error as in people.ts. Null when there is nothing to add. */

@@ -6,6 +6,7 @@ import { everyAt, type TransitLine } from '../transitLines.ts'
 import { bandsOf, hoursOf, waysIn, type Dates, type Way } from './copy.ts'
 import { shapePath, stopPath } from './drawing.ts'
 import type { Feed } from './feed.ts'
+import { routeServiceDay } from './service.ts'
 import { filteredEntries, timesFor } from './trips.ts'
 
 type ByDay<T> = Record<DayType, T>
@@ -24,6 +25,8 @@ export interface FeedRouteFigures {
 }
 export interface FeedFigures {
   routes: Record<string, FeedRouteFigures>
+  /** With riders, on a weekday, with layovers. */
+  hours: Record<string, number>
   /** Departures at each stop. */
   stops: Record<string, ByDay<number>>
 }
@@ -35,13 +38,13 @@ export function wayPath(feed: Feed, { shapes, stopIds }: Way) {
   return shapeId === undefined ? stopPath(feed, stopIds) : shapePath(feed, shapeId)
 }
 
-/** What each of its patterns runs on a day. */
-export const linesIn = (feed: Feed, route: string, ways: readonly (readonly Way[])[], day: DayType, parts: readonly number[]): TransitLine[] =>
+/** What each of its patterns runs on a day. `timed` is for comparing them with those of other transit routes. */
+export const linesIn = (feed: Feed, route: string, ways: readonly (readonly Way[])[], day: DayType, parts: readonly number[], timed = false): TransitLine[] =>
   ways.flatMap((way, i) => way.flatMap(({ stopIds, ti, days }): TransitLine[] => {
     const trips = days[day]
     if (!trips.length) return []
     const line = { route, way: String(i), stops: stopIds, bands: bandsOf(trips.map(({ start }) => start), parts), starts: trips.map(({ start }) => start / 60) }
-    if (way.length === 1) return [line]
+    if (way.length === 1 && !timed) return [line]
     const { arr, dep } = timesFor(feed, ti, true)
     return [{ ...line, after: stopIds.map((_, at) => Math.max(0, arr[at]! - dep[0]!) / 60) }]
   }))
@@ -62,13 +65,16 @@ export function routeFigures(feed: Feed, routeId: string, dates: Dates, parts: r
   }
 }
 
-export async function feedFigures(feed: Feed, dates: Dates, parts: readonly number[], pause: () => Promise<void> | void = () => {}): Promise<FeedFigures> {
+export async function feedFigures(feed: Feed, dates: Dates, parts: readonly number[], layoverPercent: number, pause: () => Promise<void> | void = () => {}): Promise<FeedFigures> {
   const routes: FeedFigures['routes'] = {}
   for (const id of feed.routes.keys()) {
     const figures = routeFigures(feed, id, dates, parts)
     if (figures) routes[id] = figures
     await pause()
   }
+  const weekday = dates.weekday ? routeServiceDay(feed, dates.weekday, { layover: { mode: 'percent', value: layoverPercent } }).routes : {}
+  const hours = Object.fromEntries(Object.entries(weekday).map(([id, { revenueSec }]) => [id, revenueSec / 3600]))
+  await pause()
   const { st } = feed
   const counts = byDay(() => new Int32Array(st.stopIds.length))
   for (const day of DAY_TYPES) {
@@ -79,5 +85,5 @@ export async function feedFigures(feed: Feed, dates: Dates, parts: readonly numb
   }
   const stops: FeedFigures['stops'] = {}
   st.stopIds.forEach((id, i) => { stops[id] = byDay((day) => counts[day][i]!) })
-  return { routes, stops }
+  return { routes, hours, stops }
 }

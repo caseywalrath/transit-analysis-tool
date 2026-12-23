@@ -1,0 +1,172 @@
+// The streets that transit routes run along, each drawn once, with all the trips that go the same way there taken together.
+import { everyIn, type Hours } from './frequency.ts'
+import { bearing, bearingGap, distFt, FT_PER_MI, lengthMi, MI_PER_DEG, type LngLat } from './paths.ts'
+import { stretch } from './stopPlacing.ts'
+
+/** The trips one way along one path. */
+export interface StreetRun {
+  route: string
+  /** Its direction. */
+  way: string
+  /** Only those of one kind share a street: a train under it does not. */
+  kind: string
+  path: readonly LngLat[]
+  /** When its trips leave, in minutes. */
+  starts: readonly number[]
+  /** What each takes. */
+  minutes: number
+}
+export interface Street {
+  /** In the order of the runs. */
+  routes: string[]
+  every: number
+  miles: number
+  paths: LngLat[][]
+}
+
+/** Paths are compared in pieces this long. */
+const PIECE_FT = 264
+/** Farther to the side than this is another street. */
+const BESIDE_FT = 90
+/** Two pieces that point further apart than this are not along each other. */
+const TURNED = 30
+/** Shorter than this many pieces, a change is where two paths were drawn a little apart. */
+const SHORT = 3
+
+interface Piece { run: number; at: LngLat; heading: number; /** From 0 to 1 along its path. */ share: number; isCovered: boolean }
+interface Drawn { run: number; from: number; to: number; key: string; routes: string[]; every: number }
+
+/** In the best of the hours given. */
+export async function sharedStreets(all: readonly StreetRun[], hours: readonly Hours[], pause: () => Promise<void> | void = () => {}): Promise<Street[]> {
+  const inHours = ({ starts, minutes }: StreetRun) => starts.filter((start) => hours.some(({ from, to }) => start + minutes >= from && start < to)).length
+  const runs = all.filter((run) => run.path.length > 1 && inHours(run)).map((run) => ({ ...run, feet: lengthMi(run.path) * FT_PER_MI })).sort((a, b) => inHours(b) - inHours(a) || b.feet - a.feet)
+  const order = new Map([...new Set(all.map(({ route }) => route))].map((route, i) => [route, i]))
+  const pieces = runs.map(({ path, feet }, run) => {
+    const count = Math.max(1, Math.round(feet / PIECE_FT))
+    const ends = evenly(path, count, feet)
+    return ends.slice(1).map((to, i): Piece => ({ run, at: middle(ends[i]!, to), heading: bearing(ends[i]!, to) ?? 0, share: (i + 0.5) / count, isCovered: false }))
+  })
+  await pause()
+  const near = finder(pieces.flat())
+  const known = new Map<string, number | null>()
+  const drawn: Drawn[] = []
+  for (const [run, own] of pieces.entries()) {
+    if (run % 20 === 0) await pause()
+    const found: Drawn[] = []
+    for (const [i, piece] of own.entries()) {
+      if (piece.isCovered) continue
+      const { kind } = runs[run]!
+      const [same, other] = [new Map<number, Piece>([[run, piece]]), new Map<number, Piece>()]
+      for (const one of near(piece)) {
+        if (runs[one.run]!.kind !== kind || one === piece) continue
+        const gap = bearingGap(one.heading, piece.heading)
+        const side = gap <= TURNED ? same : gap >= 180 - TURNED ? other : null
+        if (!side) continue
+        if (!side.has(one.run)) side.set(one.run, one)
+        one.isCovered = true
+      }
+      const every = [same, other].map((side) => together(runs, side, hours, known)).filter((one) => one !== null)
+      if (!every.length) continue
+      const routes = [...new Set([...same.keys(), ...other.keys()].map((one) => runs[one]!.route))].sort((a, b) => order.get(a)! - order.get(b)!)
+      const least = Math.min(...every)
+      found.push({ run, from: i, to: i + 1, key: [least, ...routes].join(), routes, every: least })
+    }
+    // Where it leaves a street that is drawn already, its line starts on that street.
+    const some = joined(found)
+    drawn.push(...some.map((one, i) => ({
+      ...one, from: one.from > 0 && some[i - 1]?.to !== one.from ? one.from - 0.5 : one.from, to: one.to < own.length && some[i + 1]?.from !== one.to ? one.to + 0.5 : one.to,
+    })))
+  }
+  const streets = new Map<string, Street>()
+  for (const { run, from, to, key, routes, every } of drawn) {
+    const { path, feet } = runs[run]!
+    const count = pieces[run]!.length
+    const own = stretch(path, (from / count) * feet, (to / count) * feet)
+    const street = streets.get(key)
+    if (street) { street.paths.push(own); street.miles += lengthMi(own) }
+    else streets.set(key, { routes, every, miles: lengthMi(own), paths: [own] })
+  }
+  return [...streets.values()].sort((a, b) => a.every - b.every || b.miles - a.miles)
+}
+const middle = (a: LngLat, b: LngLat): LngLat => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+/** The ends of pieces of the same length. */
+function evenly(path: readonly LngLat[], count: number, feet: number): LngLat[] {
+  const ends: LngLat[] = [path[0]!]
+  let walked = 0
+  for (let i = 1; i < path.length; i++) {
+    const [a, b] = [path[i - 1]!, path[i]!]
+    const length = distFt(a, b)
+    for (let next = (ends.length / count) * feet; ends.length < count && next <= walked + length; next = (ends.length / count) * feet) {
+      const share = length > 0 ? (next - walked) / length : 0
+      ends.push([a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share])
+    }
+    walked += length
+  }
+  return [...ends, path.at(-1)!]
+}
+
+/** The same trips are along each other for miles, so they are compared where they first meet. */
+function together(runs: readonly StreetRun[], side: ReadonlyMap<number, Piece>, hours: readonly Hours[], known: Map<string, number | null>): number | null {
+  if (!side.size) return null
+  const key = [...side.keys()].sort((a, b) => a - b).join()
+  let found = known.get(key)
+  if (found === undefined) {
+    const byRoute = new Map<string, Map<string, number[]>>()
+    for (const { run, share } of side.values()) {
+      const { route, way, starts, minutes } = runs[run]!
+      const ways = byRoute.get(route) ?? new Map<string, number[]>()
+      byRoute.set(route, ways.set(way, [...(ways.get(way) ?? []), ...starts.map((start) => start + share * minutes)]))
+    }
+    // Where both directions of one go the same way, it is often the same vehicle.
+    const each = [...byRoute.values()].map((ways) => [...ways.values()].reduce((most, times) => (times.length > most.length ? times : most)))
+    // One by itself is never less frequent for sharing the street.
+    const every = [...each, each.flat()].flatMap((times) => hours.map((some) => everyIn(times, some) ?? Infinity))
+    const least = Math.min(...every)
+    known.set(key, (found = least < Infinity ? least : null))
+  }
+  return found
+}
+/** Neighboring pieces that are alike as one. */
+function joined(pieces: readonly Drawn[]): Drawn[] {
+  const out: Drawn[] = []
+  const add = (piece: Drawn) => {
+    const last = out.at(-1)
+    if (last && last.to === piece.from && last.key === piece.key) last.to = piece.to
+    else out.push({ ...piece })
+  }
+  pieces.forEach(add)
+  for (const [i, one] of out.entries()) {
+    const [before, after] = [out[i - 1], out[i + 1]]
+    if (one.to - one.from < SHORT && before && after && before.to === one.from && one.to === after.from && before.key === after.key) Object.assign(one, { key: before.key, routes: before.routes, every: before.every })
+  }
+  const again = out.splice(0)
+  again.forEach(add)
+  return out
+}
+
+/** Finds the pieces beside one, by squares wide enough to hold them. */
+function finder(all: readonly Piece[]): (piece: Piece) => Piece[] {
+  const reach = PIECE_FT / 2 + 1
+  const cell = (Math.hypot(reach, BESIDE_FT) / FT_PER_MI) / MI_PER_DEG
+  const squares = new Map<number, Piece[]>()
+  const wide = Math.max(0.1, Math.cos(((all[0]?.at[1] ?? 0) * Math.PI) / 180))
+  const squareOf = ([lng, lat]: LngLat) => [Math.floor((lng * wide) / cell), Math.floor(lat / cell)] as const
+  const keyOf = (x: number, y: number) => x * 0x1000000 + y
+  for (const piece of all) {
+    const key = keyOf(...squareOf(piece.at))
+    const own = squares.get(key)
+    if (own) own.push(piece)
+    else squares.set(key, [piece])
+  }
+  return ({ at, heading }) => {
+    const [x, y] = squareOf(at)
+    const turn = (heading * Math.PI) / 180
+    const found: Piece[] = []
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const one of squares.get(keyOf(x + dx, y + dy)) ?? []) {
+      const [east, north] = [(one.at[0] - at[0]) * wide * MI_PER_DEG * FT_PER_MI, (one.at[1] - at[1]) * MI_PER_DEG * FT_PER_MI]
+      const [ahead, beside] = [east * Math.sin(turn) + north * Math.cos(turn), east * Math.cos(turn) - north * Math.sin(turn)]
+      if (Math.abs(ahead) <= reach && Math.abs(beside) <= BESIDE_FT) found.push(one)
+    }
+    return found
+  }
+}

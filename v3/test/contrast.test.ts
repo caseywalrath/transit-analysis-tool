@@ -21,6 +21,8 @@ const PAIRS: [ink: string, ground: string, least: number][] = [
   ['warn', 'warn-soft', TEXT],
   ['on-navy', 'navy-fill', TEXT],
   ['on-navy', 'navy-hover', TEXT],
+  ...[0, 1].map((at): [string, string, number] => ['on-every', `every-${at}`, TEXT]),
+  ...[2, 3, 4].map((at): [string, string, number] => ['in-every', `every-${at}`, TEXT]),
   ...['control-edge', 'focus'].flatMap((ink) => ['surface', 'panel'].map((ground): [string, string, number] => [ink, ground, EDGE])),
 ]
 

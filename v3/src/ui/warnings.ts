@@ -112,7 +112,7 @@ const PROBLEMS: Record<ResultProblem, string> = {
 export function countsOf({ kind, output }: Result): Counts | null {
   if (!output) return null
   switch (kind) {
-    case 'coverage': return output.whole ?? output.near
+    case 'coverage': return output.whole ?? output.near.at(-1)!
     case 'reach': return output.times.at(-1) ?? null
     case 'areaProfile': case 'demand': case 'routeScores': case 'times': return output.counts
     default: return null

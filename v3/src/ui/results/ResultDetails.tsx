@@ -8,8 +8,8 @@ import { view } from '../../view.ts'
 import { Notice } from '../controls/Notice.tsx'
 import { resultProblems } from '../warnings.ts'
 import { useProject } from '../hooks.ts'
-import { CostAnswer, CoverageAnswer, DemandAnswer, ProfileAnswer, ReachAnswer, ScoresAnswer, StopsAnswer, TimesAnswer } from './answers.tsx'
-import { CostInputs, CoverageInputs, DemandInputs, ProfileInputs, ReachInputs, ScoresInputs, StopsInputs, TimesInputs } from './inputs.tsx'
+import { CostAnswer, CoverageAnswer, DemandAnswer, FrequencyAnswer, ProfileAnswer, ReachAnswer, ScoresAnswer, StopsAnswer, TimesAnswer } from './answers.tsx'
+import { CostInputs, CoverageInputs, DemandInputs, FrequencyInputs, ProfileInputs, ReachInputs, ScoresInputs, StopsInputs, TimesInputs } from './inputs.tsx'
 import { ResultLookSection } from './ResultLook.tsx'
 
 function answerOf(project: Project, result: Result): ReactNode {
@@ -20,6 +20,7 @@ function answerOf(project: Project, result: Result): ReactNode {
     case 'demand': return result.output && <DemandAnswer result={result} output={result.output} />
     case 'routeScores': return result.output && <ScoresAnswer project={project} result={result} output={result.output} />
     case 'times': return result.output && <TimesAnswer project={project} result={result} output={result.output} />
+    case 'frequency': return result.output && <FrequencyAnswer project={project} result={result} output={result.output} />
     case 'cost': return result.output && <CostAnswer project={project} result={result} output={result.output} />
     case 'stops': return result.output && <StopsAnswer project={project} result={result} output={result.output} />
   }
@@ -32,6 +33,7 @@ function inputsOf(result: Result): ReactNode {
     case 'demand': return <DemandInputs result={result} />
     case 'routeScores': return <ScoresInputs result={result} />
     case 'times': return <TimesInputs result={result} />
+    case 'frequency': return <FrequencyInputs result={result} />
     case 'cost': return <CostInputs result={result} />
     case 'stops': return <StopsInputs result={result} />
   }

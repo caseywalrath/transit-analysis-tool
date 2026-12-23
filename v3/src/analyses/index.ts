@@ -2,26 +2,26 @@
 import type { CoverageQuestion, ProfileQuestion, ReachQuestion } from '../data/answers.ts'
 import type { CostQuestion } from '../data/costs.ts'
 import type { DemandQuestion, FieldAsked } from '../data/demand.ts'
+import type { FrequencyQuestion } from '../data/frequency.ts'
 import type { DrawnScored, RouteScoresQuestion } from '../data/routeScores.ts'
 import type { StopsQuestion } from '../data/stops.ts'
 import type { TimesQuestion } from '../data/times.ts'
-import type { RouteAround, StopNears } from '../data/transit.ts'
+import type { DrawnRoute, OftenAsked, StopNears } from '../data/transit.ts'
 import type { DrawnPattern } from '../engines/gtfs/drawn.ts'
-import { oftenOf } from '../engines/often.ts'
+import { partsAsHours, type Hours } from '../engines/frequency.ts'
 import { FT_PER_MI, lengthMi } from '../engines/paths.ts'
 import { bandsOn, tripsOn } from '../engines/schedule.ts'
 import { pointAlong } from '../engines/stopPlacing.ts'
-import { everyAt } from '../engines/transitLines.ts'
 import { aroundOf, aroundRoute, delaysOf, stopIdsOf, usualRule, walkedWays, waysOf, type Around, type RuleFor, type Ways } from '../project/around.ts'
 import { censusFor } from '../project/forecast.ts'
 import { usedBy, visibleIds } from '../project/items.ts'
 import { milesOf } from '../project/near.ts'
-import { drawnParts, everyOf, hasStops, linesOf, partsOf, patternOut } from '../project/network.ts'
+import { drawnParts, everyOf, hasStops, linesOf, partsOf, patternOut, runsOf } from '../project/network.ts'
 import { chosenRoutes, feedKey, hasRoutes, isFeed, isThere, stopsIn } from '../project/routes.ts'
 import { costRouteOf, drawingsOf, patternsOf, scheduleOf, speedOf } from '../project/transit.ts'
-import type { AnalysisKind, DayType, Feature, Id, LngLat, NearRule, Project, Result, ResultOf, RouteChoice, TimesMeasure, TransitRoute } from '../project/types.ts'
+import type { AnalysisKind, DayType, Feature, Id, LngLat, NearRule, Project, Result, ResultOf, RouteChoice, Study, TimesMeasure, TransitRoute } from '../project/types.ts'
 
-interface Questions { areaProfile: ProfileQuestion; coverage: CoverageQuestion; reach: ReachQuestion; demand: DemandQuestion; routeScores: RouteScoresQuestion; times: TimesQuestion; cost: CostQuestion; stops: StopsQuestion }
+interface Questions { areaProfile: ProfileQuestion; coverage: CoverageQuestion; reach: ReachQuestion; demand: DemandQuestion; routeScores: RouteScoresQuestion; times: TimesQuestion; frequency: FrequencyQuestion; cost: CostQuestion; stops: StopsQuestion }
 type Start<K extends AnalysisKind> = Omit<ResultOf<K>, 'id' | 'name' | 'kind' | 'inputsHash' | 'output'>
 export interface Analysis<K extends AnalysisKind> {
   name: string
@@ -76,36 +76,47 @@ const areaProfile: Analysis<'areaProfile'> = {
   },
 }
 
-/** What is near a drawn transit route: at the stops where it is frequent, and at the others. */
-function nearRoute(project: Project, route: TransitRoute, day: DayType, frequentMin: number, ruleFor: RuleFor): RouteAround {
+/** The part of the day at noon, when the frequency is what a transit route runs without a rush. */
+export const middayOf = ({ dayParts }: Pick<Study, 'dayParts'>): string => dayParts.findLast(({ from }) => from <= 720)!.name
+/** A part of the day by its name. Null for any time. */
+function hoursOf(study: Study, time: string | undefined): Hours | null {
+  const at = study.dayParts.findIndex(({ name }) => name === time)
+  return at < 0 ? null : partsAsHours(partsOf(study))[at] ?? null
+}
+/** What a drawn transit route runs on a day, and what is near it. */
+function drawnRoute(project: Project, route: TransitRoute, day: DayType, ruleFor: RuleFor): DrawnRoute {
   const patterns = patternsOf(route)
-  // Without any times it may still run, so it is only not known to be frequent.
-  const isUntimed = patterns.every((pattern) => !Object.values(scheduleOf(route, pattern)).flat().length)
-  const at = everyAt(linesOf(project, route, day), partsOf(project.study))
-  const around = (test: (every: number | null) => boolean) => (hasStops(route)
-    ? aroundRoute(project, route, stopIdsOf(project, patterns).filter((id) => test(at.get(id) ?? null)), [], ruleFor)
-    : aroundRoute(project, route, [], patterns.filter((pattern) => test(oftenOf(bandsOn(scheduleOf(route, pattern), day)))), ruleFor))
-  const isFrequent = (every: number | null) => every !== null && every <= frequentMin
-  return { id: route.id, every: everyOf(project, route, day), frequent: around(isFrequent), other: around((every) => !isFrequent(every) && (isUntimed || every !== null)) }
+  const lines = linesOf(project, route, day, true)
+  const has = hasStops(route)
+  return {
+    id: route.id, lines, stops: [...new Set(lines.flatMap(({ stops: own }) => own))].flatMap((id) => { const point = project.features[id]; return point?.type === 'point' ? [{ id, at: point.at }] : [] }),
+    around: aroundRoute(project, route, stopIdsOf(project, patterns), [], ruleFor),
+    along: has ? [] : patterns.map((pattern) => ({ bands: bandsOn(scheduleOf(route, pattern), day), around: aroundRoute(project, route, [], [pattern], ruleFor) })),
+    isUntimed: patterns.every((pattern) => !Object.values(scheduleOf(route, pattern)).flat().length),
+  }
+}
+/** The question of how often the chosen transit routes leave each stop, with what walking there has to go by. Null without any. */
+function oftenAsked(project: Project, { routes, day = project.study.day, time }: { routes: RouteChoice; day?: DayType; time?: string }, ruleFor: RuleFor): { transit: OftenAsked; ways: Ways } | null {
+  const { drawn: chosen, feeds: parts } = chosenRoutes(project, routes)
+  if (!chosen.length && !parts.length) return null
+  const drawn = chosen.map((route) => drawnRoute(project, route, day, ruleFor))
+  const feeds = parts.length ? { feeds: parts, near: nearsOf(project, ruleFor) } : null
+  return {
+    transit: { drawn, feeds, day, parts: partsOf(project.study), hours: hoursOf(project.study, time) },
+    ways: waysFor(project, drawn.flatMap(({ around, along }) => [around, ...along.map((one) => one.around)]), feeds?.near),
+  }
 }
 const coverage: Analysis<'coverage'> = {
   name: 'Coverage',
   start(project, selected) {
     const areaId = areaFrom(project, selected)
-    return hasRoutes(project) ? { inputs: { routes: routesFrom(project, selected), ...(areaId && { areaId }), frequentMin: 15 } } : null
+    return hasRoutes(project) ? { inputs: { routes: routesFrom(project, selected), ...(areaId && { areaId }), time: middayOf(project.study) } } : null
   },
-  ask(project, { inputs: { routes: chosen, areaId = project.study.areaId, day = project.study.day, frequentMin, near, future } }) {
+  ask(project, { inputs: { areaId = project.study.areaId, near, future, ...inputs } }) {
     const usual = usualRule(project)
-    const ruleFor: RuleFor = (kind, id) => (kind === 'point' ? undefined : near?.[kind]) ?? usual(kind, id)
-    const { drawn, feeds: parts } = chosenRoutes(project, chosen)
-    if (!drawn.length && !parts.length) return null
-    const routes = drawn.map((route) => nearRoute(project, route, day, frequentMin, ruleFor))
-    const feeds = parts.length ? { feeds: parts, day, parts: partsOf(project.study), frequentMin, near: nearsOf(project, ruleFor) } : null
+    const asked = oftenAsked(project, inputs, (kind, id) => (kind === 'point' ? undefined : near?.[kind]) ?? usual(kind, id))
     const area = areaId ? project.features[areaId] : undefined
-    return {
-      routes, feeds, area: area?.type === 'polygon' ? area.parts : null,
-      ways: waysFor(project, routes.flatMap(({ frequent, other }): Around[] => [frequent, other]), feeds?.near), census: censusFor(project, future),
-    }
+    return asked && { ...asked, area: area?.type === 'polygon' ? area.parts : null, census: censusFor(project, future) }
   },
 }
 
@@ -155,13 +166,8 @@ const demand: Analysis<'demand'> = {
     const field = fieldOf(project, areaId)
     if (!field) return null
     const census = censusFor(project, future)
-    if (!without) return { ...field, without: null, ways: { closed: [], links: [] }, census }
-    const { drawn, feeds: parts } = chosenRoutes(project, without.routes)
-    const { day = project.study.day, frequentMin } = without
-    const ruleFor = usualRule(project)
-    const routes = drawn.map((route) => nearRoute(project, route, day, frequentMin ?? 0, ruleFor))
-    const feeds = parts.length ? { feeds: parts, day, parts: partsOf(project.study), frequentMin: frequentMin ?? 0, near: nearsOf(project, ruleFor) } : null
-    return { ...field, without: { routes, feeds, onlyFrequent: frequentMin !== undefined }, ways: waysFor(project, routes.flatMap(({ frequent, other }): Around[] => [frequent, other]), feeds?.near), census }
+    const asked = without && oftenAsked(project, without, usualRule(project))
+    return { ...field, without: asked ? { transit: asked.transit, within: without.under ? 'enough' : without.frequentMin ?? null } : null, ways: asked?.ways ?? { closed: [], links: [] }, census }
   },
 }
 
@@ -208,26 +214,24 @@ function scoredLine(project: Project, id: Id, ruleFor: RuleFor): DrawnScored[] {
     part: drawnPlaces(id, [line.path, line.path.toReversed()].map((path, i) => ({ id: `${id}${i}`, directionId: String(i), path, bands: none, runMinutes: 0, miles: 0, stops: [] }))),
   }]
 }
-/** What a frequent route runs. */
-export const SAME_SERVICE = { every: 15, from: 360, to: 1320, mph: 12 }
 const routeScores: Analysis<'routeScores'> = {
   name: 'Route scores',
   start(project, selected) {
     const isAlone = (id: Id) => isLine(project.features[id]) && isOnItsOwn(project, id)
     const [routes, lines] = [selected.filter((key) => isRoute(project, key)), selected.filter(isAlone)]
-    if (lines.length) return { inputs: { routes, lines, same: SAME_SERVICE } }
+    if (lines.length) return { inputs: { routes, lines } }
     if (hasRoutes(project)) return { inputs: { routes: routesFrom(project, selected) } }
     const all = listed(project, (_, id) => isAlone(id))
-    return all.length ? { inputs: { routes: [], lines: all, same: SAME_SERVICE } } : null
+    return all.length ? { inputs: { routes: [], lines: all } } : null
   },
-  ask(project, { inputs: { routes, lines = [], day = project.study.day, same, future } }) {
+  ask(project, { inputs: { routes, lines = [], day = project.study.day, future } }) {
     const { drawn, feeds } = chosenRoutes(project, routes)
     const ruleFor = usualRule(project)
     const own = [...drawn.map((route) => scoredRoute(project, route, day, ruleFor)), ...lines.flatMap((id) => scoredLine(project, id, ruleFor))]
     if (!own.length && !feeds.length) return null
     const near = nearsOf(project, ruleFor)
     return {
-      drawn: own, feeds: feeds.length ? { feeds, near } : null, day, parts: partsOf(project.study), same: same ?? null, mph: project.study.walking.speedMph,
+      drawn: own, feeds: feeds.length ? { feeds, near } : null, day, parts: partsOf(project.study), mph: project.study.walking.speedMph,
       ways: waysFor(project, own.map(({ around }) => around), feeds.length ? near : undefined), census: censusFor(project, future),
     }
   },
@@ -255,6 +259,15 @@ const times: Analysis<'times'> = {
   },
 }
 
+const frequency: Analysis<'frequency'> = {
+  name: 'Frequency',
+  start: (project, selected) => (hasRoutes(project) ? { inputs: { routes: routesFrom(project, selected), time: middayOf(project.study) } } : null),
+  ask(project, { inputs: { routes, day = project.study.day, time } }) {
+    const { drawn, feeds } = chosenRoutes(project, routes)
+    return drawn.length || feeds.length ? { drawn: drawn.flatMap((route) => runsOf(project, route, day)), feeds, day, parts: partsOf(project.study), hours: hoursOf(project.study, time) } : null
+  },
+}
+
 const cost: Analysis<'cost'> = {
   name: 'Service and cost',
   start: (project, selected) => (hasRoutes(project) ? { inputs: { routes: routesFrom(project, selected) } } : null),
@@ -262,7 +275,7 @@ const cost: Analysis<'cost'> = {
     const { drawn, feeds } = chosenRoutes(project, routes)
     const { perHour, hours, layover, deadheadPercent, days } = project.study.cost
     if (!drawn.length && !feeds.length) return null
-    return { drawn: drawn.map((route) => ({ id: route.id, runs: costRouteOf(project, route), perHour: route.costPerHour ?? perHour })), feeds, settings: { perHour, hours, layover, deadheadPercent, days } }
+    return { drawn: drawn.map((route) => ({ id: route.id, runs: costRouteOf(project, route), perHour: route.costPerHour ?? perHour, lines: linesOf(project, route, 'weekday') })), feeds, midday: hoursOf(project.study, middayOf(project.study))!, settings: { perHour, hours, layover, deadheadPercent, days } }
   },
 }
 
@@ -281,14 +294,14 @@ const stops: Analysis<'stops'> = {
   },
 }
 
-export const ANALYSES: { [K in AnalysisKind]: Analysis<K> } = { areaProfile, coverage, reach, demand, routeScores, times, cost, stops }
+export const ANALYSES: { [K in AnalysisKind]: Analysis<K> } = { areaProfile, coverage, reach, demand, routeScores, times, frequency, cost, stops }
 /** Whether residents and jobs are part of its answer. */
-export const hasPeople = ({ kind, inputs }: Pick<Result, 'kind' | 'inputs'>): boolean => kind !== 'cost' && kind !== 'stops' && !(kind === 'times' && (inputs as { measure: TimesMeasure }).measure === 'between')
+export const hasPeople = ({ kind, inputs }: Pick<Result, 'kind' | 'inputs'>): boolean => kind !== 'cost' && kind !== 'stops' && kind !== 'frequency' && !(kind === 'times' && (inputs as { measure: TimesMeasure }).measure === 'between')
 /** By what they answer. */
 export const HEADINGS: { heading: string; kinds: AnalysisKind[] }[] = [
   { heading: 'Who is nearby', kinds: ['areaProfile', 'coverage', 'reach'] },
   { heading: 'Where to run', kinds: ['demand', 'routeScores', 'times'] },
-  { heading: 'What it takes', kinds: ['cost', 'stops'] },
+  { heading: 'What runs', kinds: ['frequency', 'cost', 'stops'] },
 ]
 /** The question of any result. */
 export const questionOf = <K extends AnalysisKind>(project: Project, result: ResultOf<K>): Questions[K] | null => (ANALYSES[result.kind as K] as Analysis<K>).ask(project, result)

@@ -25,7 +25,7 @@ const NONE: Results = { stale: new Set(), working: null, problems: {} }
 export const results = createStore<Results>(NONE)
 
 /** Raised when the calculations change, so that saved answers are worked out again. */
-const METHOD = 4
+const METHOD = 5
 /** Work quicker than this shows nothing while it lasts, so that nothing blinks. */
 const QUICK_MS = 400
 /** A question still being worked on after this long gives way to a newer one. Before, it finishes, so a drag shows figures along the way. */
@@ -167,7 +167,7 @@ export function stopResult(id: Id): void {
 }
 
 /** What people set and then want again: distances and limits, but not what a result is about. */
-const KEPT = ['near', 'whole', 'minutes', 'transit', 'frequentMin', 'closeFt', 'future']
+const KEPT = ['near', 'whole', 'minutes', 'transit', 'time', 'closeFt', 'future']
 /** Of the last one like it, so that a quick answer is seldom to the wrong question. */
 function lastUsed(project: Project, kind: AnalysisKind): object {
   const last = project.order.find((id) => project.results[id]?.kind === kind)

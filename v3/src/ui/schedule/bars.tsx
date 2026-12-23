@@ -1,5 +1,6 @@
 // The pieces of a schedule's bar, shared by the control and by the charts that only show one.
 import { useLayoutEffect, useRef, useState } from 'react'
+import { classOf, EDGES } from '../../engines/frequency.ts'
 import { DAY_END, DAY_START, tripsIn, type Band } from '../../engines/schedule.ts'
 import { frequencyLabel, hourLabel, periodLabel } from './times.ts'
 
@@ -7,8 +8,8 @@ const HOURS = Array.from({ length: (DAY_END - DAY_START) / 180 + 1 }, (_, index)
 
 export const percent = (minutes: number) => (100 * (minutes - DAY_START)) / (DAY_END - DAY_START)
 export const span = ({ from, to }: Pick<Band, 'from' | 'to'>) => ({ left: `${percent(from)}%`, width: `${percent(to) - percent(from)}%` })
-/** The more frequent, the stronger. */
-export const shade = (band: Band) => (tripsIn(band) < 2 ? 0 : band.everyMin <= 10 ? 3 : band.everyMin <= 15 ? 2 : band.everyMin <= 30 ? 1 : 0)
+/** The class of its frequency, which has the same color as on maps. */
+export const shade = (band: Band) => (tripsIn(band) < 2 ? EDGES.length : classOf(Math.round(band.everyMin)))
 // Roughly what a character of the block's text takes, plus its margins.
 const fits = (text: string, width: number) => width >= text.length * 7 + 6
 /** As much of "15 min" as there is room for. */

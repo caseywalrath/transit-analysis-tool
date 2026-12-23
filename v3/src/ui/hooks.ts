@@ -26,8 +26,8 @@ export function useFeed({ source: { fileId } }: FeedLayer): OpenedFeed | null | 
 /** What its transit routes and stops amount to on its dates. While those of new dates are worked out, the ones before. */
 export function useFigures(layers: readonly FeedLayer[]): (FeedFigures | null)[] {
   const project = useProject((current) => current)
-  const { dayParts } = project.study
-  useEffect(() => { for (const layer of layers) void askFigures(project, layer).catch(console.error) }, [dayParts, JSON.stringify(layers.map(({ source: { fileId, dates } }) => [fileId, dates]))])
+  const { dayParts, cost: { layover } } = project.study
+  useEffect(() => { for (const layer of layers) void askFigures(project, layer).catch(console.error) }, [dayParts, layover.percent, JSON.stringify(layers.map(({ source: { fileId, dates } }) => [fileId, dates]))])
   const { figures } = useFeeds()
   return layers.map(({ source }) => figures[source.fileId]?.found ?? null)
 }
