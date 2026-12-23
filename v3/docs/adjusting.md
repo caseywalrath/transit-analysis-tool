@@ -39,7 +39,7 @@ A result must never go by a number that neither its inputs nor its Method shows.
 | Route scores | Transit routes, lines, day, future year | Near, Walking, Parts of the day, Census, Supported frequency |
 | Frequency | Transit routes, network, day, time | Parts of the day |
 | Service and cost | Transit routes, network; a rate of its own on any transit route | Parts of the day, Cost |
-| Stops | Transit routes, stops, day, distance that makes two stops one | Walking, Parts of the day |
+| Stops | Transit routes, stops, day, distance that makes two stops one | Walking, Trips by transit, Parts of the day |
 | Ridership | Transit routes, similar transit routes to leave out, future year | Near, Walking, Parts of the day, Census, Ridership elasticity, Cost |
 | Service equity | Transit routes, network, future year | Near, Walking, Parts of the day, Census, Cost, Service equity, Major changes |
 
@@ -54,6 +54,7 @@ The assumptions, with their usual numbers:
 | Trips by transit | Walk to a stop | 0.5 mi. Between places, at both ends | The current app |
 | | Walk from a stop | 0.25 mi. For Reach and jobs | The current app |
 | | Walk to transfer | 0.25 mi | The current app |
+| | Transfer time | 2 min, or the walk when that is longer. For Reach, Travel times and Stops | The current app has it in Stops. Decided by the lead for all three |
 | | Transfers | 2 | The current app |
 | Supported frequency | Every 15 min, Every 30 min, Every 60 min | 12, 6 and 3 households or 13, 8 and 4 jobs per acre | [Phase 8](plans/8-demand-and-routes.md) |
 | Ridership elasticity | Trips | 0.65 (0.3 to 1) | [Ridership](methods/ridership.md) |
@@ -80,18 +81,16 @@ Make one of these adjustable when a real project needs it, not before. "Ask" mea
 | Streets against a straight line, where walks to stops are estimated | 1.3 times | `DETOUR` in `engines/paths.ts` | One number for every such walk |
 | Shape of a walking area | Grid, holes, distance from streets | `engines/walkShape.ts` | Plan 7.1. Made to match the current app |
 | Same street | 90 ft | `BESIDE_FT` in `engines/sharedStreets.ts` | About the width of one |
-| Transfers in Stops | 660 ft, 2 min at least, 2 hours at most | `CLOSE_FT` in `data/stops.ts`, `engines/gtfs/waits.ts` | |
+| Transfers in Stops | 660 ft apart, 2 hours at most | `CLOSE_FT` in `data/stops.ts`, `engines/gtfs/waits.ts` | |
 
-**Known difference:** a transfer takes 2 minutes at least in Stops, but no time beyond the walk in Reach and Travel times, as in the current app. One number for both belongs in Trips by transit. It changes published numbers, so the lead decides.
-
-**Likely next:** a rate per hour for each mode (timetables have one rate now, drawn transit routes can have their own), the time a transfer needs, and the classes of frequency.
+**Likely next:** a rate per hour for each mode (timetables have one rate now, drawn transit routes can have their own) and the classes of frequency.
 
 ## How to add one
 
 ### An assumption
 
 1. In the engine, make the number a parameter. Keep the usual value beside it as an exported constant with its source.
-2. In `src/project/assumptions.ts`, add the entry (usual, smallest, largest, step, unit) and put its id in a row of a group. A new group also names the analyses that go by it in `in`, needs an entry in `SettingsId` and `SETTINGS` (`src/project/settings.ts`), one line in `SettingsPanel.tsx`, and its words in `IN_WORDS` (`AssumptionSection.tsx`).
+2. In `src/project/assumptions.ts`, add the entry (usual, smallest, largest, step, unit) and put its id in a row of a group. A new group also names the analyses that go by it in `in` (`also` on a row is for one more analysis), needs an entry in `SettingsId` and `SETTINGS` (`src/project/settings.ts`), one line in `SettingsPanel.tsx`, and its words in `IN_WORDS` (`AssumptionSection.tsx`).
 3. Pass it to the calculation. If the worker needs it, put it in the question in `src/analyses/index.ts`: a result whose question changes refreshes by itself. If the page works it out, as in `src/ridership.ts`, read it there.
 4. Add it to the table above, with its source, and say in `CHANGELOG.md` what can be changed.
 

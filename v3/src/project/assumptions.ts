@@ -16,6 +16,7 @@ const EACH = {
   walkToStop: miles(USUAL_RIDING.toStop, 2),
   walkFromStop: miles(USUAL_RIDING.fromStop, 2),
   walkBetweenStops: miles(USUAL_RIDING.between, 1),
+  transferTime: { usual: USUAL_RIDING.transferMin, min: 0, max: 30, step: 1, unit: 'min' },
   transfers: { usual: USUAL_RIDING.transfers, min: 0, max: 4, step: 1, decimals: 0 },
   homes15: perAcre(quarter.homes), jobs15: perAcre(quarter.jobs),
   homes30: perAcre(half.homes), jobs30: perAcre(half.jobs),
@@ -27,13 +28,19 @@ const EACH = {
 export type AssumptionId = keyof typeof EACH
 export const ASSUMPTIONS: Readonly<Record<AssumptionId, Assumption>> = EACH
 
+export interface AssumptionRow {
+  label: string
+  ids: readonly AssumptionId[]
+  /** Where more analyses go by it than by the others of its group. */
+  also?: readonly AnalysisKind[]
+}
 /** A section of Settings, and the same of the Method of the results that go by it: a field for each row, or several side by side. */
 export interface AssumptionGroup {
   title: string
   /** The analyses whose results change with it. */
   in: readonly AnalysisKind[]
   columns?: readonly string[]
-  rows: readonly { label: string; ids: readonly AssumptionId[] }[]
+  rows: readonly AssumptionRow[]
   /** Along a row, or down a column, the usual numbers only rise or only fall. Any others have to as well. */
   order?: 'across' | 'down'
 }
@@ -41,7 +48,7 @@ export type AssumptionGroupId = 'riding' | 'supported' | 'elasticity'
 export const GROUPS: Readonly<Record<AssumptionGroupId, AssumptionGroup>> = {
   riding: {
     title: 'Trips by transit', in: ['reach', 'times'],
-    rows: [{ label: 'Walk to a stop', ids: ['walkToStop'] }, { label: 'Walk from a stop', ids: ['walkFromStop'] }, { label: 'Walk to transfer', ids: ['walkBetweenStops'] }, { label: 'Transfers', ids: ['transfers'] }],
+    rows: [{ label: 'Walk to a stop', ids: ['walkToStop'] }, { label: 'Walk from a stop', ids: ['walkFromStop'] }, { label: 'Walk to transfer', ids: ['walkBetweenStops'] }, { label: 'Transfer time', ids: ['transferTime'], also: ['stops'] }, { label: 'Transfers', ids: ['transfers'] }],
   },
   supported: {
     title: 'Supported frequency', in: ['demand', 'routeScores'], columns: ['Households per acre', 'Jobs per acre'], order: 'down',
@@ -52,6 +59,10 @@ export const GROUPS: Readonly<Record<AssumptionGroupId, AssumptionGroup>> = {
     rows: [{ label: 'Trips', ids: ['tripsLow', 'tripsMiddle', 'tripsHigh'] }, { label: 'Demand nearby', ids: ['nearbyLow', 'nearbyMiddle', 'nearbyHigh'] }, { label: 'Minutes per mile', ids: ['paceLow', 'paceMiddle', 'paceHigh'] }],
   },
 }
+
+/** The rows of a group that an analysis goes by. */
+export const rowsIn = (id: AssumptionGroupId, kind: AnalysisKind): readonly AssumptionRow[] =>
+  GROUPS[id].rows.filter(({ also }) => GROUPS[id].in.includes(kind) || also?.includes(kind))
 
 type Assuming = Pick<Study, 'assumptions'>
 export const assumed = ({ assumptions }: Assuming, id: AssumptionId): number => assumptions?.[id] ?? ASSUMPTIONS[id].usual
@@ -78,7 +89,7 @@ export function limitsNow(study: Assuming, { rows, order }: AssumptionGroup, row
 // ---- As the calculations take them ----
 
 export const ridingOf = (study: Assuming): Riding =>
-  ({ toStop: assumed(study, 'walkToStop'), fromStop: assumed(study, 'walkFromStop'), between: assumed(study, 'walkBetweenStops'), transfers: assumed(study, 'transfers') })
+  ({ toStop: assumed(study, 'walkToStop'), fromStop: assumed(study, 'walkFromStop'), between: assumed(study, 'walkBetweenStops'), transfers: assumed(study, 'transfers'), transferMin: assumed(study, 'transferTime') })
 export const limitsOf = (study: Assuming): Support[] =>
   GROUPS.supported.rows.map(({ ids: [homes, jobs] }, i) => ({ every: SUPPORTED[i]!.every, homes: assumed(study, homes!), jobs: assumed(study, jobs!) }))
 export function elasticitiesOf(study: Assuming): Elasticities {

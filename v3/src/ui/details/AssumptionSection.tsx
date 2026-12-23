@@ -1,9 +1,10 @@
 // What the methods take as given, from project/assumptions.ts: fields in Settings, and the same rows in the Method of a result.
-import { assume, assumed, ASSUMPTIONS, GROUPS, limitsNow, type AssumptionGroupId, type AssumptionId } from '../../project/assumptions.ts'
+import { assume, assumed, ASSUMPTIONS, GROUPS, limitsNow, rowsIn, type AssumptionGroupId, type AssumptionId } from '../../project/assumptions.ts'
 import { showNumber } from '../controls/number.ts'
 import { NumberField } from '../controls/NumberField.tsx'
 import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
+import type { AnalysisKind } from '../../project/types.ts'
 import { useProject } from '../hooks.ts'
 import { SettingsRow, SettingsSection } from './SettingsSection.tsx'
 import { useField } from './useField.ts'
@@ -40,16 +41,16 @@ export function AssumptionSection({ id }: { id: AssumptionGroupId }) {
 const said = (value: number) => showNumber(value).replace('-', '−')
 /** A row in words, from its numbers as Settings has them. */
 const IN_WORDS: Record<AssumptionGroupId, (numbers: string[], unit?: string) => string> = {
-  riding: ([most], unit) => `${most}${unit ? ` ${unit}` : ''} at most`,
+  riding: ([number], unit) => (unit === 'min' ? `${number} min or the walk` : `${number}${unit ? ` ${unit}` : ''} at most`),
   supported: ([homes, jobs]) => `${homes} households or ${jobs} jobs per acre`,
   elasticity: ([low, middle, high]) => `${middle} (${low} to ${high})`,
 }
-/** `instead` is for a result that takes one number for another. */
-export function AssumptionRows({ id, instead }: { id: AssumptionGroupId; instead?: Partial<Record<AssumptionId, AssumptionId>> }) {
+/** Those that an analysis goes by. `instead` is for a result that takes one number for another. */
+export function AssumptionRows({ id, kind, instead }: { id: AssumptionGroupId; kind: AnalysisKind; instead?: Partial<Record<AssumptionId, AssumptionId>> }) {
   const study = useProject((project) => project.study)
-  const { title, rows } = GROUPS[id]
-  return (
-    <Section title={title}>
+  const rows = rowsIn(id, kind)
+  return rows.length > 0 && (
+    <Section title={GROUPS[id].title}>
       {rows.map(({ label, ids }) => <SettingsRow key={label} label={label} section={id}>{IN_WORDS[id](ids.map((one) => said(assumed(study, instead?.[one] ?? one))), ASSUMPTIONS[ids[0]!].unit)}</SettingsRow>)}
     </Section>
   )

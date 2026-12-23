@@ -1,5 +1,5 @@
 // How long trips by transit take: between places, to a place from everywhere, and how many jobs are within a time. Runs in the worker.
-import { cellFor, walksBetween, type Riding } from '../engines/byTransit.ts'
+import { cellFor, ridesOf, walksBetween, type Riding } from '../engines/byTransit.ts'
 import { buildNetwork, type DrawnPart } from '../engines/gtfs/network.ts'
 import { DETOUR, distMi } from '../engines/paths.ts'
 import { squaresForBoxes, type Box } from '../engines/prefetchGrid.ts'
@@ -44,13 +44,13 @@ export const times = comparing(async ({ measure, places: asked, stops, field, mi
   // Someone who arrives by the end of the period may have left long before it.
   const [open, shut] = measure === 'to' ? [first - longest, last] : [first, last + longest]
   const kept = { ...network, trips: network.trips.filter(({ arr, dep }) => arr[arr.length - 1]! >= open && dep[0]! <= shut) }
-  const [near, maxRounds] = [stopsAround(network.stops, mph, Math.max(riding.toStop, riding.fromStop)), riding.transfers + 1]
+  const near = stopsAround(network.stops, mph, Math.max(riding.toStop, riding.fromStop))
   const transfers = walksBetween(network.stops, mph, riding.between)
   if (measure === 'between') {
     const prepared = prepare(kept)
     const pairs: TravelTime[] = []
     for (const start of places) for (const end of places) if (start.id !== end.id) {
-      pairs.push({ from: start.id, to: end.id, ...await between(prepared, near(start.at, riding.toStop), near(end.at, riding.toStop), transfers, first, last, secondsOnFoot(start.at, end.at, mph), maxRounds, pause) })
+      pairs.push({ from: start.id, to: end.id, ...await between(prepared, near(start.at, riding.toStop), near(end.at, riding.toStop), transfers, first, last, secondsOnFoot(start.at, end.at, mph), riding, pause) })
     }
     return { pairs, grid: [0, 0], hexagons: [], counts: null }
   }
@@ -104,12 +104,12 @@ function stopsAround(stops: readonly { at: LngLat | null }[], mph: number, most:
 }
 
 /** The middle one of the trips that leave at different times of the period. */
-async function between(prepared: Prepared, access: Access[], egress: Access[], transfers: Transfers, from: number, to: number, onFoot: number, maxRounds: number, pause: Tools['pause']): Promise<Omit<TravelTime, 'from' | 'to'>> {
+async function between(prepared: Prepared, access: Access[], egress: Access[], transfers: Transfers, from: number, to: number, onFoot: number, riding: Riding, pause: Tools['pause']): Promise<Omit<TravelTime, 'from' | 'to'>> {
   const walked: Legs | null = onFoot <= LONGEST ? { total: onFoot, walk: onFoot, wait: 0, ride: 0, rides: 0 } : null
   const all: (Legs | null)[] = []
   if (access.length && egress.length) for (let depart = from; depart < to; depart += STEP.pairs) {
     await pause()
-    const found = legsOf(prepared, access, egress, transfers, depart, { maxSec: LONGEST, maxRounds })
+    const found = legsOf(prepared, access, egress, transfers, depart, { maxSec: LONGEST, ...ridesOf(riding) })
     all.push(found && !(walked && walked.total <= found.total) ? found : walked)
   }
   all.sort((a, b) => (a?.total ?? Infinity) - (b?.total ?? Infinity))
@@ -120,12 +120,12 @@ async function between(prepared: Prepared, access: Access[], egress: Access[], t
 
 type ValueOf = (blocks: readonly LivingBlock[]) => number | null | Promise<number | null>
 /** Minutes to the closest of some places for the middle resident of a hexagon, arriving at any time in the period. */
-async function minutesTo(places: readonly LngLat[], network: { stops: readonly { at: LngLat | null }[]; trips: Parameters<typeof reversed>[0]['trips'] }, near: ReturnType<typeof stopsAround>, transfers: Transfers, from: number, to: number, mph: number, { toStop, transfers: changes }: Riding, pause: Tools['pause']): Promise<ValueOf> {
+async function minutesTo(places: readonly LngLat[], network: { stops: readonly { at: LngLat | null }[]; trips: Parameters<typeof reversed>[0]['trips'] }, near: ReturnType<typeof stopsAround>, transfers: Transfers, from: number, to: number, mph: number, riding: Riding, pause: Tools['pause']): Promise<ValueOf> {
   const access = new Map<number, number>()
-  for (const at of places) for (const { stop, sec } of near(at, toStop)) access.set(stop, Math.min(sec, access.get(stop) ?? Infinity))
+  for (const at of places) for (const { stop, sec } of near(at, riding.toStop)) access.set(stop, Math.min(sec, access.get(stop) ?? Infinity))
   // Whoever leaves backward at the end of the period arrives then.
-  const { typical } = await profile(prepare(reversed(network, to)), [...access].map(([stop, sec]) => ({ stop, sec })), transfers, 0, to - from, STEP.pairs, { maxSec: LONGEST, maxRounds: changes + 1 }, pause)
-  const secondsFrom = (at: LngLat) => Math.min(...places.map((place) => secondsOnFoot(at, place, mph)), ...near(at, toStop).map(({ stop, sec }) => typical[stop]! + sec))
+  const { typical } = await profile(prepare(reversed(network, to)), [...access].map(([stop, sec]) => ({ stop, sec })), transfers, 0, to - from, STEP.pairs, { maxSec: LONGEST, ...ridesOf(riding) }, pause)
+  const secondsFrom = (at: LngLat) => Math.min(...places.map((place) => secondsOnFoot(at, place, mph)), ...near(at, riding.toStop).map(({ stop, sec }) => typical[stop]! + sec))
   return (blocks) => {
     const all = blocks.filter(({ residents }) => residents > 0).map(({ at, residents }) => ({ residents, seconds: secondsFrom(at) })).sort((a, b) => a.seconds - b.seconds)
     let left = all.reduce((sum, { residents }) => sum + residents, 0) / 2
@@ -153,20 +153,20 @@ async function worksites(stops: readonly { at: LngLat | null }[], pieces: FieldA
 
 interface Worksite { at: LngLat; jobs: number }
 /** Jobs within some minutes of where the middle of a hexagon's residents is, leaving at any time in the period. */
-async function jobsWithin(worked: readonly Worksite[], prepared: Prepared, near: ReturnType<typeof stopsAround>, transfers: Transfers, from: number, to: number, longest: number, mph: number, { toStop, fromStop, transfers: changes }: Riding, pause: Tools['pause']): Promise<ValueOf> {
+async function jobsWithin(worked: readonly Worksite[], prepared: Prepared, near: ReturnType<typeof stopsAround>, transfers: Transfers, from: number, to: number, longest: number, mph: number, riding: Riding, pause: Tools['pause']): Promise<ValueOf> {
   /** The blocks with jobs around each stop, with the walk there in seconds. */
   const around = new Map<number, { block: number; sec: number }[]>()
   const farthest = (longest * mph) / 3600 / DETOUR / 69
-  worked.forEach(({ at }, block) => { for (const { stop, sec } of near(at, fromStop)) { const own = around.get(stop); if (own) own.push({ block, sec }); else around.set(stop, [{ block, sec }]) } })
+  worked.forEach(({ at }, block) => { for (const { stop, sec } of near(at, riding.fromStop)) { const own = around.get(stop); if (own) own.push({ block, sec }); else around.set(stop, [{ block, sec }]) } })
   await pause()
   return async (lived) => {
     const all = lived.reduce((sum, { residents }) => sum + residents, 0)
     const start = lived.reduce(([lng, lat], { at, residents }): LngLat => [lng + (at[0] * residents) / all, lat + (at[1] * residents) / all], [0, 0] as LngLat)
     const isIn = new Uint8Array(worked.length)
     worked.forEach(({ at }, i) => { if (Math.abs(at[1] - start[1]) <= farthest && secondsOnFoot(start, at, mph) <= longest) isIn[i] = 1 })
-    const access = near(start, toStop)
+    const access = near(start, riding.toStop)
     if (access.length) {
-      const { typical } = await profile(prepared, access, transfers, from, to, STEP.map, { maxSec: longest, maxRounds: changes + 1 }, pause)
+      const { typical } = await profile(prepared, access, transfers, from, to, STEP.map, { maxSec: longest, ...ridesOf(riding) }, pause)
       for (const [stop, some] of around) {
         const left = longest - typical[stop]!
         if (left >= 0) for (const { block, sec } of some) if (sec <= left) isIn[block] = 1

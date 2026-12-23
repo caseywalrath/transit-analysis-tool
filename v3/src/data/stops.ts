@@ -21,9 +21,11 @@ export interface StopsQuestion {
   /** Only these, with the transfers at them. */
   only: StopKey[] | null
   mph: number
+  /** The least time of a transfer, in minutes. */
+  transferMin: number
 }
 
-export const stops = answering(async ({ drawn, feeds, day, parts, closeFt, only, mph }: StopsQuestion, pause): Promise<StopsFound> => {
+export const stops = answering(async ({ drawn, feeds, day, parts, closeFt, only, mph, transferMin }: StopsQuestion, pause): Promise<StopsFound> => {
   const opened = await openParts(feeds, pause)
   const { lines, places } = await linesOfFeeds(opened, day, parts, pause)
   const own = new Map(drawn.stops.map(({ id, at }) => [id, at]))
@@ -37,14 +39,14 @@ export const stops = answering(async ({ drawn, feeds, day, parts, closeFt, only,
   return {
     spacing: found.spacing === null ? null : Math.round(found.spacing),
     stops: found.stops.map(({ id: key, routes, trips, every, next, into }) => ({ key, at: placeOf(key)!, routes, trips, every, next: next === null ? null : Math.round(next), ...(into && { into }) })),
-    waits: only && waitsAround(opened, only, day, mph),
+    waits: only && waitsAround(opened, only, day, mph, transferMin),
   }
 })
 
 /** How far from a stop another is still the same place to change at. */
 const CLOSE_FT = 660
 /** At these stops, or between them and others close by, those most often possible first. Only between the transit routes of feeds. The clock times of drawn ones are made up, so a wait for one would be too. */
-function waitsAround(opened: readonly OpenPart[], only: readonly StopKey[], day: DayType, mph: number): TransferWait[] {
+function waitsAround(opened: readonly OpenPart[], only: readonly StopKey[], day: DayType, mph: number, transferMin: number): TransferWait[] {
   const network = buildNetwork({ feeds: opened.map(({ layerId, feed, dates, routeIds }) => ({ key: layerId, feed, date: dates[day], routeIds })), drawn: [], day })
   const wanted = new Set(only.flatMap((key) => { const stop = feedKey(key); return stop ? [`${stop.layerId}:${stop.id}`] : [] }))
   const through = network.stops.flatMap(({ id }, i) => (wanted.has(id) ? [i] : []))
@@ -62,7 +64,7 @@ function waitsAround(opened: readonly OpenPart[], only: readonly StopKey[], day:
     return end
   }
   const minutes = (sec: number) => Number((sec / 60).toFixed(1))
-  return waitsAt(network, places, { mph, through: new Set(through) })
+  return waitsAt(network, places, { mph, leastSec: transferMin * 60, through: new Set(through) })
     .map(({ from, to, changes, usual, shortest, longest }) => ({ from: endOf(from), to: endOf(to), changes, usual: minutes(usual), shortest: minutes(shortest), longest: minutes(longest) }))
     .sort((a, b) => b.changes - a.changes)
 }

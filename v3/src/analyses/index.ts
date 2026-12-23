@@ -382,7 +382,7 @@ const stops: Analysis<'stops'> = {
     if ((!drawn.length && !feeds.length) || only?.length === 0) return null
     const lines = drawn.flatMap((route) => linesOf(project, route, day))
     const own = [...new Set(lines.flatMap((line) => line.stops))].flatMap((id) => { const point = project.features[id]; return point?.type === 'point' ? [{ id, at: point.at }] : [] })
-    return { drawn: { lines, stops: own }, feeds, day, parts: partsOf(project.study), closeFt, only: only ? [...only].sort() : null, mph: project.study.walking.speedMph }
+    return { drawn: { lines, stops: own }, feeds, day, parts: partsOf(project.study), closeFt, only: only ? [...only].sort() : null, mph: project.study.walking.speedMph, transferMin: ridingOf(project.study).transferMin }
   },
 }
 

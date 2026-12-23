@@ -15,7 +15,7 @@ import { withSpares } from '../src/engines/cost.ts'
 import { SUPPORTED } from '../src/engines/demand.ts'
 import { DETOUR, distMi, type LngLat } from '../src/engines/paths.ts'
 import { changed, USUAL_ELASTICITIES } from '../src/engines/ridership.ts'
-import { assume, assumed, ASSUMPTIONS, elasticitiesOf, GROUPS, limitsNow, limitsOf, ridingOf, type AssumptionGroupId, type AssumptionId } from '../src/project/assumptions.ts'
+import { assume, assumed, ASSUMPTIONS, elasticitiesOf, GROUPS, limitsNow, limitsOf, ridingOf, rowsIn, type AssumptionGroupId, type AssumptionId } from '../src/project/assumptions.ts'
 import { defaultStudy } from '../src/project/create.ts'
 import { policyOf, setPolicy, USUAL_POLICY } from '../src/project/equity.ts'
 import { isAdjusted, resetSettings, SETTINGS, type SettingsId } from '../src/project/settings.ts'
@@ -56,7 +56,7 @@ const CHANGES: Record<SettingsId, ((study: Study) => void) | null> = {
   cost: (study) => { study.cost.sparePercent = 20 },
   equity: (study) => { study.lowIncome = 'twicePoverty' },
   major: (study) => { setPolicy({ study }, ({ major }) => { major.span = 25 }) },
-  riding: (study) => { assume({ study }, 'transfers', 0) },
+  riding: (study) => { assume({ study }, 'transferTime', 5) },
   supported: (study) => { assume({ study }, 'jobs60', 3) },
   elasticity: (study) => { assume({ study }, 'tripsHigh', 0.8) },
   // Each class goes by itself.
@@ -91,7 +91,7 @@ test('each number changes the results that say they go by it, and no others', ()
       // Ridership is worked out from the answer, so that its question stays as it is.
       if (group === 'elasticity') assert.notDeepEqual(elasticitiesOf(own.study), USUAL_ELASTICITIES, id)
       const differ = asked(own).flatMap((question, i) => (question === usual[i] ? [] : RESULTS[i]!.kind))
-      assert.deepEqual(differ.sort(), group === 'elasticity' ? [] : [...GROUPS[group].in].sort(), id)
+      assert.deepEqual(differ.sort(), group === 'elasticity' ? [] : (Object.keys(ANALYSES) as AnalysisKind[]).filter((kind) => rowsIn(group, kind).some((row) => row.ids.includes(id))).sort(), id)
     }
   }
 })
