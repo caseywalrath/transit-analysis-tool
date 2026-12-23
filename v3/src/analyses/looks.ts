@@ -1,11 +1,12 @@
 // How a result is drawn: its classes, their colors, and the shapes in each. The map, the legend, the panel and exports all come here.
 import { computeClassBreaks, formatBreakLabels } from '../engines/classBreaks.ts'
+import { classOf as classOfEvery } from '../engines/frequency.ts'
 import { ringOf } from '../engines/hexagons.ts'
 import { rampColors } from '../engines/palettes.ts'
 import { figureOf, SHADED_BY } from '../engines/profile.ts'
 import { amount, whole } from '../format.ts'
 import type { AnalysisKind, LngLat, Parts, Result, ResultLook } from '../project/types.ts'
-import { shadeOf } from './shades.ts'
+import { HOW_OFTEN, shadeOf } from './shades.ts'
 
 /** A color as it looks half transparent over another. */
 export function blend(color: string, opacity: number, under: string): string {
@@ -27,7 +28,8 @@ export interface ShownResult {
 export { NO_DATA } from '../project/colorBy.ts'
 const DEFAULTS: Record<AnalysisKind, Required<Pick<ResultLook, 'ramp' | 'reverse' | 'opacity'>>> = {
   areaProfile: { ramp: 'gnbu', reverse: false, opacity: 0.65 },
-  coverage: { ramp: 'teal', reverse: true, opacity: 0.55 },
+  coverage: { ramp: 'teal', reverse: true, opacity: 0.6 },
+  frequency: { ramp: 'teal', reverse: true, opacity: 1 },
   reach: { ramp: 'oranges', reverse: true, opacity: 0.55 },
   demand: { ramp: 'ylgnbu', reverse: false, opacity: 0.65 },
   routeScores: { ramp: 'heat', reverse: false, opacity: 1 },
@@ -35,6 +37,9 @@ const DEFAULTS: Record<AnalysisKind, Required<Pick<ResultLook, 'ramp' | 'reverse
   stops: { ramp: 'heat', reverse: false, opacity: 0.9 },
   cost: { ramp: 'gray', reverse: false, opacity: 1 },
 }
+/** A frequency has the same color wherever it shows. */
+const EVERY = { ramp: 'teal', reverse: true, opacity: 0.65 }
+const usualLook = (result: Pick<Result, 'kind'>) => (result.kind === 'demand' && (result as { shade?: string }).shade === 'supported' ? EVERY : DEFAULTS[result.kind])
 /** Whether it has anything to show on the map. */
 export const isDrawn = (result: Pick<Result, 'kind' | 'inputs'>): boolean => {
   const { kind, inputs } = result as Result
@@ -43,11 +48,13 @@ export const isDrawn = (result: Pick<Result, 'kind' | 'inputs'>): boolean => {
 /** Whether it colors a whole area, so that another one over it would mix with it. */
 export const isFilled = (result: Pick<Result, 'kind' | 'inputs'>): boolean => isDrawn(result) && ['areaProfile', 'demand', 'times'].includes(result.kind)
 /** Whether each of its shapes is a row of its table, so that they can be chosen one by one. */
-export const hasRows = ({ kind }: Pick<Result, 'kind'>): boolean => kind === 'demand' || kind === 'routeScores' || kind === 'times' || kind === 'stops'
-export const resultLook = ({ kind, look }: Pick<Result, 'kind' | 'look'>) => ({ ...DEFAULTS[kind], ...look })
+export const hasRows = ({ kind }: Pick<Result, 'kind'>): boolean => kind === 'demand' || kind === 'routeScores' || kind === 'times' || kind === 'frequency' || kind === 'stops'
+export const resultLook = (result: Pick<Result, 'kind' | 'look'>) => ({ ...usualLook(result), ...result.look })
 export function colorsOf(result: Pick<Result, 'kind' | 'look'>, count: number): string[] {
   const { ramp, reverse, colors = [] } = resultLook(result)
-  const own = rampColors(ramp, count, reverse) ?? rampColors(DEFAULTS[result.kind].ramp, count, reverse)!
+  // No place supports more than every 15 minutes, so the color of the best class is not in it.
+  const all = usualLook(result) === EVERY ? HOW_OFTEN.length : count
+  const own = (rampColors(ramp, all, reverse) ?? rampColors(usualLook(result).ramp, all, reverse)!).slice(...(reverse ? [all - count] : [0, count]))
   return own.map((color, i) => colors[i] ?? color)
 }
 
@@ -70,10 +77,8 @@ const TIMES = [15, 30, 45, 60]
 interface DrawnResult extends Partial<Pick<ShownResult, 'shapes' | 'dots' | 'lines'>> { unit: string; labels: string[] }
 function drawnOf(result: Result): DrawnResult {
   switch (result.kind) {
-    case 'coverage': {
-      const { output, inputs } = result
-      return { unit: '', labels: [`Every ${inputs.frequentMin} min or better`, 'Less often'], shapes: output ? [{ key: 'frequent', at: 0, parts: output.frequent }, { key: 'other', at: 1, parts: output.other }] : [] }
-    }
+    case 'coverage': return { unit: '', labels: HOW_OFTEN, shapes: result.output?.parts.map((parts, at) => ({ key: String(at), at, parts })) ?? [] }
+    case 'frequency': return { unit: '', labels: HOW_OFTEN, lines: result.output?.streets.map(({ every, paths }, i) => ({ key: String(i), at: classOfEvery(every), paths })) ?? [] }
     case 'reach': return {
       unit: result.inputs.transit ? 'On foot and transit' : 'Walking',
       labels: result.output?.times.map(({ minutes }) => `${minutes} min`) ?? [],

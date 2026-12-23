@@ -1,10 +1,12 @@
 // The rows and columns for what is in a transit feed, and for riders anywhere.
 import type { OpenedFeed } from '../../feeds.ts'
 import type { FeedFigures } from '../../engines/gtfs/figures.ts'
+import type { Weekday } from '../../engines/standards.ts'
 import { routeKey, stopKey, type FeedLayer } from '../../project/routes.ts'
 import { ridersOf, setRiders } from '../../project/riders.ts'
 import type { Project } from '../../project/types.ts'
 import { store } from '../../session.ts'
+import { judge, setStandard } from '../../project/standards.ts'
 import { DAYS } from '../days.ts'
 import { MODES } from '../details/modes.ts'
 import type { Cell, Column } from './tableModel.ts'
@@ -26,6 +28,21 @@ const ridersColumns = <R extends { id: string }>(project: Project, keyOf: (id: s
   }
 })
 
+/** The class of each transit route and what it falls short of, once the project has standards. */
+export function classColumns<R extends { id: string }>(project: Project, weekdayOf: (id: string) => Omit<Weekday, 'riders'> | null, keyOf: (id: string) => string = (id) => id): Writable<R>[] {
+  const { standards = [] } = project.study
+  if (!standards.length) return []
+  const judged = ({ id }: R) => { const [weekday, riders] = [weekdayOf(id), ridersOf(project, keyOf(id))?.weekday]; return weekday && judge(project, keyOf(id), { ...weekday, ...(riders !== undefined && { riders }) }) }
+  const write: Write = (draft, id, value) => setStandard(draft, keyOf(id), value === null || value === '' ? null : String(value))
+  return [
+    {
+      id: 'class', label: 'Class', width: 120, value: (row) => judged(row)?.standard.id ?? null, edit: { kind: 'choice', options: standards.map(({ id, name }) => ({ value: id, label: name })) }, write,
+      onEdit: (rows, value) => store.edit('Set class', (draft) => { for (const { id } of rows) write(draft, id, value) }),
+    },
+    { id: 'below', label: 'Below standard', width: 170, isList: true, value: (row) => judged(row)?.missed.join(', ') ?? null },
+  ]
+}
+
 export interface FeedRow { id: string; key: string; at: number }
 interface FeedTable { columns: Writable<FeedRow>[]; rows: FeedRow[] }
 const round = (value: number | undefined | null, digits = 0) => (value == null ? null : Number(value.toFixed(digits)))
@@ -44,6 +61,7 @@ export function feedRoutesTable(project: Project, layer: FeedLayer, feed: Opened
       { id: 'every', label: 'Weekday every (min)', width: 150, decimals: 0, value: ({ id }) => round(of(id)?.every.weekday) },
       { id: 'run', label: 'Run time (min)', decimals: 0, value: ({ id }) => round(of(id)?.runMinutes) },
       { id: 'length', label: 'Length (mi)', decimals: 2, value: ({ id }) => round(of(id)?.miles, 2) },
+      ...classColumns<FeedRow>(project, (id) => { const one = of(id); return one ? { bands: one.bands.weekday, hours: figures!.hours[id] ?? 0 } : null }, (id) => routeKey(layer.id, id)),
     ], (id) => routeKey(layer.id, id)),
   }
 }

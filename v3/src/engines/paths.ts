@@ -19,6 +19,14 @@ export const distMi = (a: LngLat, b: LngLat): number => {
 
 export const distFt = (a: LngLat, b: LngLat): number => distMi(a, b) * FT_PER_MI
 
+/** Which way one place is from another, in degrees from north. Null for the same place. */
+export function bearing([lngA, latA]: LngLat, [lngB, latB]: LngLat): number | null {
+  const [x, y] = [(lngB - lngA) * Math.cos(((latA + latB) / 2) * (Math.PI / 180)), latB - latA]
+  return x || y ? (Math.atan2(x, y) * 180) / Math.PI : null
+}
+/** Degrees between two of them, up to 180. */
+export const bearingGap = (a: number, b: number): number => Math.abs(((a - b + 540) % 360) - 180)
+
 export function lengthMi(coords: readonly LngLat[]): number {
   let total = 0
   for (let i = 1; i < coords.length; i++) total += distMi(coords[i - 1]!, coords[i]!)

@@ -3,11 +3,12 @@
 import { areaSqMi } from '../engines/areas.ts'
 import { reachedByTransit, walksBetween } from '../engines/byTransit.ts'
 import type { Circle } from '../engines/circles.ts'
-import { joinAreas, rounded, sharedBy, without } from '../engines/clip.ts'
+import { beyond, joinAreas, rounded, sharedBy } from '../engines/clip.ts'
+import { EDGES } from '../engines/frequency.ts'
 import { buildNetwork, type DrawnPart } from '../engines/gtfs/network.ts'
 import { areasClose, blocksInside, cutAreas, sharesInside, sumOf, type Block, type CensusArea, type Counts, type Figure } from '../engines/people.ts'
 import { squaresForBoxes, type Box } from '../engines/prefetchGrid.ts'
-import { CELLS, profileOf, shadesOf, TRACT_CELLS, type Profile } from '../engines/profile.ts'
+import { CELLS, groupsInside, profileOf, shadesOf, shareCells, TRACT_CELLS, type Profile } from '../engines/profile.ts'
 import { prepare } from '../engines/raptor.ts'
 import type { Delays } from '../engines/streets.ts'
 import type { Around, Ways } from '../project/around.ts'
@@ -21,7 +22,7 @@ import { jobsByArea, jobsIn } from './jobs.ts'
 import { MOST_SQUARES } from './living.ts'
 import { areasAround, FAILED, jobsInside, joinedOf, nullWhenRefused, piecesOf, residentsIn, type Measured, type Near, type Tools } from './near.ts'
 import { boxOf } from './squares.ts'
-import { aroundsOf, feedArounds, openParts, placesIn, type FeedsAsked, type FeedStops, type NearFeeds, type RouteAround } from './transit.ts'
+import { aroundsOf, openParts, placesIn, routeArounds, type FeedStops, type NearFeeds, type OftenAsked } from './transit.ts'
 
 export interface ProfileQuestion {
   /** What is around each. Null for those of feeds. */
@@ -31,10 +32,7 @@ export interface ProfileQuestion {
   census: CensusAsked
 }
 export interface CoverageQuestion {
-  /** What is near each drawn one at its frequent stops, and at the others. `every` is null when it does not run. */
-  routes: RouteAround[]
-  /** Those of feeds. */
-  feeds: FeedsAsked | null
+  transit: OftenAsked
   /** What the percentages are of. */
   area: Parts | null
   ways: Ways
@@ -71,8 +69,7 @@ async function fieldOf(parts: Parts, census: CensusAsked, pause: Tools['pause'])
   return {
     areas, blocks, share, growth,
     livedIn: (geoid: string) => residents.get(geoid)?.value,
-    residents: (pieces: Parts, inside: readonly Block[], within?: Parts): Figure => {
-      const shares = share(pieces, inside, within)
+    residents: (pieces: Parts, inside: readonly Block[], within?: Parts, shares = share(pieces, inside, within)): Figure => {
       // Where there is a census but none of it is near, nobody is.
       return grown(areas.length && !shares.size ? nobody(year) : residentsIn(shares, areas, residents, year), 'residents', inside, growth)
     },
@@ -131,41 +128,62 @@ function withCounts(profile: Profile, residents: number | null, jobs: number | n
 const tidy = (profile: Profile): Profile => Object.fromEntries(Object.entries(profile).map(([id, { value, margin }]) => [id, { value: value === null ? null : tidyNumber(value), ...(margin !== undefined && { margin: tidyNumber(margin) }) }]))
 const tidyShades = (shades: Record<string, number | null>) => Object.fromEntries(Object.entries(shades).map(([id, value]) => [id, value === null ? null : Number(value.toPrecision(5))]))
 
-export const coverage = answering(async ({ routes: drawn, feeds, area, ways, census }: CoverageQuestion, pause): Promise<Coverage | null> => {
-  const routes = [...drawn, ...feeds ? await feedArounds(feeds, pause) : []]
-  const measured = await areasAround(routes.flatMap(({ frequent, other }) => [frequent, other]), ways, pause)
+/** Residents and households of these kinds, by their figures in the area profile. */
+const GROUPS = ['minority', 'poverty', 'noVehicle', 'over64', 'under18']
+export const coverage = answering(async ({ transit, area, ways, census }: CoverageQuestion, pause): Promise<Coverage | null> => {
+  const routes = await routeArounds(transit, EDGES, pause)
+  const measured = await areasAround(routes.flatMap(({ bands }) => bands), ways, pause)
   if (!measured) return null
   const within = area ?? undefined
+  const classes = Array.from({ length: EDGES.length + 1 }, (_, i) => i)
   const near = routes.map(({ id, every }, i) => {
-    const [frequent, other] = [measured.areas[i * 2]!, measured.areas[i * 2 + 1]!]
-    return { id, every, frequent, both: [frequent, other], pieces: piecesOf([frequent, other]) }
+    const bands = measured.areas.slice(i * classes.length, (i + 1) * classes.length)
+    return { id, every, bands, pieces: piecesOf(bands) }
   })
   const pieces = [...new Set(near.flatMap((route) => route.pieces))]
   const field = await fieldOf(area ?? pieces, census, pause)
   const blocks = area ? blocksInside(area, field.blocks) : [...field.blocks]
-  const count = async (some: Parts, inside: readonly Block[]): Promise<Counts> => {
+  const survey = await surveyOf(field.areas.map(({ geoid }) => geoid), census.level, census.year, shareCells(GROUPS))
+  const count = async (some: Parts, inside: readonly Block[]): Promise<{ counts: Counts; groups: (number | null)[] }> => {
     await pause()
-    return some.length ? { residents: field.residents(some, inside, within), jobs: await field.jobs(inside) } : { residents: nobody(), jobs: nobody() }
+    if (!some.length) return { counts: { residents: nobody(), jobs: nobody() }, groups: GROUPS.map(() => 0) }
+    const shares = field.share(some, inside, within)
+    const residents = field.residents(some, inside, within, shares)
+    // Those who come are like those of today.
+    const today = field.growth && residents.value !== null ? sumOf(shares, field.livedIn) : 0
+    const more = today > 0 ? residents.value! / today : 1
+    return { counts: { residents, jobs: await field.jobs(inside) }, groups: groupsInside(shares, survey, GROUPS).map((one) => (one === null ? null : tidyNumber(one * more))) }
   }
-  const nearAll = await count(pieces, blocksInside(pieces, blocks))
+  const all = await count(pieces, blocksInside(pieces, blocks))
   const alone = await aloneIn(near, pieces, blocks, field, within, pause)
   const answers: Coverage['routes'] = {}
   for (const [i, route] of near.entries()) {
-    answers[route.id] = { every: route.every, ...await count(route.pieces, blocksInside(route.pieces, blocks)), alone: nearAll.residents.value === null ? null : alone[i]! }
+    const inside = blocksInside(route.pieces, blocks)
+    await pause()
+    answers[route.id] = {
+      every: route.every, alone: all.counts.residents.value === null ? null : alone[i]!,
+      ...(route.pieces.length ? { residents: field.residents(route.pieces, inside, within), jobs: await field.jobs(inside) } : { residents: nobody(), jobs: nobody() }),
+    }
   }
-  await pause()
-  const cut = (some: readonly Near[]) => (area ? sharedBy(joinedOf(some), area) : joinedOf(some))
-  const frequent = cut(near.map((route) => route.frequent))
-  await pause()
-  const everywhere = cut(near.flatMap(({ both }) => both))
-  await pause()
-  const often = piecesOf(near.map((route) => route.frequent))
+  const upTo: Awaited<ReturnType<typeof count>>[] = []
+  const parts: Parts[] = []
+  let before: Parts = []
+  for (const at of classes) {
+    await pause()
+    // Without any of its own, a class is as the one before.
+    const isEmpty = !near.some(({ bands }) => bands[at]!.circles.length || bands[at]!.parts.length)
+    const some = near.flatMap(({ bands }) => bands.slice(0, at + 1))
+    const own = piecesOf(some)
+    upTo.push(at === classes.length - 1 ? all : isEmpty && at ? upTo.at(-1)! : await count(own, blocksInside(own, blocks)))
+    if (isEmpty) { parts.push([]); continue }
+    const joined = area ? sharedBy(joinedOf(some), area) : joinedOf(some)
+    parts.push(beyond(joined, before))
+    before = joined
+  }
+  const everyone = area && await count(area, blocks)
   return {
-    ...walkedOf(measured),
-    frequent: rounded(frequent), other: rounded(without(everywhere, frequent)),
-    whole: area && await count(area, blocks),
-    nearFrequent: await count(often, blocksInside(often, blocks)),
-    near: nearAll,
+    ...walkedOf(measured), parts, near: upTo.map(({ counts }) => counts), whole: everyone && everyone.counts,
+    groups: GROUPS.flatMap((id, i) => (all.groups[i] === null ? [] : [{ id, near: upTo.map(({ groups }) => groups[i] ?? 0), whole: everyone ? everyone.groups[i] ?? null : null }])),
     routes: answers,
   }
 })
@@ -224,7 +242,7 @@ export const reach = answering(async ({ places: asked, stops, limits, transit, d
   const from = (i: number) => counted.slice(i * limits.length, (i + 1) * limits.length)
   return {
     ...walkedOf(measured),
-    times: limits.map(({ minutes }, i) => ({ minutes, parts: rounded(without(joined[i]!, joined[i - 1] ?? [])), ...counted[i]! })),
+    times: limits.map(({ minutes }, i) => ({ minutes, parts: beyond(joined[i]!, joined[i - 1] ?? []), ...counted[i]! })),
     each: Object.fromEntries(places.map(({ id }, i) => [id, from(alone.length ? i + 1 : 0)])),
   }
 })

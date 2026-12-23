@@ -66,6 +66,9 @@ export function brokenLinks(project: Project): string[] {
     if (isFeed(layer)) need(files[layer.source.fileId]?.kind === 'gtfs', `${layer.id} is not a feed`)
   }
   need(!study.areaId || features[study.areaId]?.type === 'polygon', 'the study area is missing')
+  const classes = new Set(study.standards?.map(({ id }) => id))
+  for (const { id, standard } of Object.values(transitRoutes)) need(!standard || classes.has(standard), `${id} is in a missing class`)
+  for (const { id, source } of Object.values(layers)) if (source.kind === 'feed') need(Object.values(source.standards ?? {}).every((one) => classes.has(one)), `${id} has a missing class`)
   need(!study.future || isOffered(project, study.future), 'the population forecast is missing')
   return found
 }

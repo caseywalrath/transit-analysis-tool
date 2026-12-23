@@ -8,9 +8,13 @@ import { routePaths } from '../engines/gtfs/drawing.ts'
 import { stopLabels } from '../engines/gtfs/names.ts'
 import { isStationStop } from '../engines/gtfs/stops.ts'
 import { hasCoords, stopAt } from '../engines/gtfs/trips.ts'
-import { leastOf } from '../engines/often.ts'
+import { everyIn, togetherAt, type Hours } from '../engines/frequency.ts'
+import { startsOf } from '../engines/gtfs/drawn.ts'
+import { leastOf, oftenOf } from '../engines/often.ts'
+import { distFt } from '../engines/paths.ts'
+import type { Band } from '../engines/schedule.ts'
 import type { Delays } from '../engines/streets.ts'
-import { byRoute, everyAt, type TransitLine } from '../engines/transitLines.ts'
+import { byRoute, type TransitLine } from '../engines/transitLines.ts'
 import { ALONG_MI, type Around } from '../project/around.ts'
 import { modeOfType } from '../project/modes.ts'
 import { kindOfMode } from '../project/near.ts'
@@ -34,7 +38,8 @@ export async function openParts(parts: readonly FeedPart[], pause: Tools['pause'
 
 export interface StopPlace { name: string; at: LngLat; isStation: boolean }
 export interface FeedLines { lines: TransitLine[]; places: Map<StopKey, StopPlace>; isRail: (route: RouteKey) => boolean }
-export async function linesOfFeeds(opened: readonly OpenPart[], day: DayType, parts: readonly number[], pause: Tools['pause']): Promise<FeedLines> {
+/** `timed` is for comparing the trips of different transit routes. */
+export async function linesOfFeeds(opened: readonly OpenPart[], day: DayType, parts: readonly number[], pause: Tools['pause'], timed = false): Promise<FeedLines> {
   const lines: TransitLine[] = []
   const places = new Map<StopKey, StopPlace>()
   const rail = new Set<RouteKey>()
@@ -44,7 +49,7 @@ export async function linesOfFeeds(opened: readonly OpenPart[], day: DayType, pa
     for (const routeId of routeIds) {
       await pause()
       const key = routeKey(layerId, routeId)
-      const own = linesIn(feed, key, waysIn(feed, routeId, only), day, parts)
+      const own = linesIn(feed, key, waysIn(feed, routeId, only), day, parts, timed)
       if (!own.length) continue
       if (kindOfMode(modeOfType(field(feed.routes.get(routeId)!, 'route_type'))) === 'rail') rail.add(key)
       for (const line of own) {
@@ -117,15 +122,67 @@ export async function aroundsOf({ feeds, stops, near, whole }: NearFeeds, pause:
   return found
 }
 
-export interface FeedsAsked { feeds: FeedPart[]; day: DayType; parts: number[]; frequentMin: number; near: StopNears }
-export interface RouteAround { id: RouteKey; every: number | null; frequent: Around; other: Around }
-/** What is near each transit route of some feeds, at the stops where it is frequent and at the others. */
-export async function feedArounds({ feeds, day, parts, frequentMin, near }: FeedsAsked, pause: Tools['pause']): Promise<RouteAround[]> {
-  const { lines, places, isRail } = await linesOfFeeds(await openParts(feeds, pause), day, parts, pause)
-  return [...byRoute(lines)].map(([id, own]) => {
-    const every = everyAt(own, parts)
-    const around = (test: (one: number) => boolean) =>
-      aroundStops([...every].filter(([, one]) => test(one)).map(([stop]) => ({ id: stop, at: places.get(stop)!.at })), near[isRail(id) ? 'rail' : 'bus'])
-    return { id, every: leastOf(every.values()), frequent: around((one) => one <= frequentMin), other: around((one) => one > frequentMin) }
+/** A drawn transit route on a day. */
+export interface DrawnRoute {
+  id: Id
+  /** With the minutes to each stop. */
+  lines: TransitLine[]
+  stops: { id: Id; at: LngLat }[]
+  /** What is near its stops. */
+  around: Around
+  /** Without any stops, what is along each pattern. */
+  along: { bands: readonly Band[]; around: Around }[]
+  /** It has no times on any day. It may still run, so it is only not known how often. */
+  isUntimed: boolean
+}
+/** Transit routes, and when. Without `hours`, each is as frequent as in the best part of the day. */
+export interface OftenAsked { drawn: DrawnRoute[]; feeds: { feeds: FeedPart[]; near: StopNears } | null; day: DayType; parts: number[]; hours: Hours | null }
+/** `every` is its own. `bands` are what is near it where trips are up to each number of minutes apart, and where they are further apart. */
+export interface RouteAround { id: RouteKey; every: number | null; bands: Around[] }
+/** What is near each transit route, by how often trips leave, those of all of them that leave a stop the same way taken together. `edges` are in minutes. */
+export async function routeArounds({ drawn, feeds, day, parts, hours }: OftenAsked, edges: readonly number[], pause: Tools['pause']): Promise<RouteAround[]> {
+  const { lines, places, isRail } = await linesOfFeeds(await openParts(feeds?.feeds ?? [], pause), day, parts, pause, true)
+  const sameAs = sameStops(drawn.flatMap(({ stops }) => stops), places)
+  const own = new Map(drawn.flatMap(({ stops }) => stops.map(({ id, at }) => [id, at])))
+  const renamed = drawn.map((route) => ({ ...route, lines: route.lines.map((line) => ({ ...line, stops: line.stops.map((id) => sameAs.get(id) ?? id) })) }))
+  const options = { parts, hours, at: (stop: string) => places.get(stop)?.at ?? own.get(stop) }
+  const together = togetherAt([...renamed.flatMap((route) => route.lines), ...lines], options)
+  await pause()
+  const bandOf = (every: number) => edges.filter((edge) => every > edge).length
+  const banded = (of: (band: number) => Around) => Array.from({ length: edges.length + 1 }, (_, band) => of(band))
+  const at = (stop: string) => { const every = together.get(stop); return every === undefined ? null : bandOf(every) }
+  const found = renamed.map(({ id, lines: some, around, along, isUntimed }): RouteAround => {
+    const mine = togetherAt(some, options)
+    const often = along.map(({ bands, around: beside }) => ({ beside, every: hours ? everyIn(startsOf(bands), hours) : oftenOf(bands) }))
+    const last = isUntimed ? edges.length : null
+    return {
+      id, every: leastOf([...mine.values(), ...often.flatMap(({ every }) => every ?? [])]),
+      bands: banded((band) => {
+        const stops = onlyStops(around, (stop) => { const same = sameAs.get(stop) ?? stop; return (mine.has(same) ? at(same) : last) === band })
+        return { ...stops, paths: often.flatMap(({ beside, every }) => ((every === null ? last : bandOf(every)) === band ? beside.paths : [])), walks: [...stops.walks, ...often.flatMap(({ beside, every }) => ((every === null ? last : bandOf(every)) === band ? beside.walks : []))] }
+      }),
+    }
   })
+  for (const [id, some] of byRoute(lines)) {
+    await pause()
+    const mine = togetherAt(some, options)
+    const near = feeds!.near[isRail(id) ? 'rail' : 'bus']
+    const stops = [...mine.keys()].map((stop) => ({ id: stop, at: places.get(stop)!.at, band: at(stop)! }))
+    found.push({ id, every: leastOf(mine.values()), bands: banded((band) => aroundStops(stops.filter((stop) => stop.band === band).map(({ id: stop, at: place }) => ({ id: stop, at: place })), near)) })
+  }
+  return found
+}
+const onlyStops = ({ straight, walks }: Around, isIn: (stop: string) => boolean): Around => ({
+  straight: straight.filter(({ id }) => isIn(id)), walks: walks.map((walk) => ({ ...walk, places: walk.places.filter(({ id }) => isIn(id)) })).filter(({ places }) => places.length), paths: [], parts: [],
+})
+/** A drawn stop this close to one of a feed is that stop. A copied transit route has the same ones. */
+const SAME_FT = 60
+function sameStops(drawn: readonly { id: Id; at: LngLat }[], places: ReadonlyMap<StopKey, StopPlace>): Map<Id, StopKey> {
+  const found = new Map<Id, StopKey>()
+  if (places.size) for (const { id, at } of drawn) {
+    let [best, least]: [StopKey | null, number] = [null, SAME_FT]
+    for (const [key, place] of places) if (Math.abs(place.at[1] - at[1]) < 0.0005) { const away = distFt(at, place.at); if (away <= least) [best, least] = [key, away] }
+    if (best) found.set(id, best)
+  }
+  return found
 }

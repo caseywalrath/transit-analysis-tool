@@ -4,6 +4,7 @@ import { joinAreas } from '../engines/clip.ts'
 import { shapesFromGeoJson } from '../engines/files/geojson.ts'
 import type { FieldValue, FileShape, Geometry } from '../engines/files/shapes.ts'
 import { demandOf } from '../engines/demand.ts'
+import { EDGES } from '../engines/frequency.ts'
 import { HEXAGON_ACRES, ringOf } from '../engines/hexagons.ts'
 import { lengthMi } from '../engines/paths.ts'
 import type { Counts } from '../engines/people.ts'
@@ -82,7 +83,11 @@ function fromResult(project: Project, result: Result, { route, stop }: Names): F
   const figures = ({ residents, jobs }: Counts) => ({ residents: residents.value === null ? undefined : Math.round(residents.value), jobs: jobs.value ?? undefined })
   const shape = (parts: Parts, fields: Record<string, FieldValue | undefined>): FileShape[] => (parts.length ? [{ geometry: { type: 'polygon', parts }, name, fields: known({ type: 'Result', ...fields }) }] : [])
   switch (result.kind) {
-    case 'coverage': return [...shape(result.output!.frequent, { near: 'Frequent', every: result.inputs.frequentMin, ...figures(result.output!.nearFrequent) }), ...shape(result.output!.other, { near: 'Other' })]
+    // The figures are of everywhere near transit at least as frequent, though only what a more frequent class leaves is drawn.
+    case 'coverage': return result.output!.parts.flatMap((parts, at) => shape(parts, { near: at < EDGES.length ? `Every ${EDGES[at]} min or better` : 'Any', ...figures(result.output!.near[at]!) }))
+    case 'frequency': return result.output!.streets.flatMap(({ routes, every, paths }) => paths.map((path): FileShape => ({
+      geometry: { type: 'line', path }, name: routes.map(route).filter(Boolean).join(', '), fields: known({ type: 'Result', every, miles: round(lengthMi(path), 3) }),
+    })))
     // Each reaches as far as its own time, though only the part beyond the one before is drawn.
     case 'reach': return result.output!.times.flatMap(({ minutes, sqMi, ...counts }, i, times) => shape(joinAreas(times.slice(0, i + 1).flatMap(({ parts }) => parts)), { minutes, sq_miles: round(sqMi, 4), ...figures(counts) }))
     case 'areaProfile': return result.output!.areas.flatMap(({ geoid, parts, values }) =>

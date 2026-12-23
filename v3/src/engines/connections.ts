@@ -8,6 +8,11 @@ export interface Ride { /** Positions in the list of places. */ places: readonly
 /** What a minute of travel takes off. */
 export const DISCOUNT = 0.05
 export const DAY = { from: 5 * 60, to: 24 * 60 }
+/**
+ * What every transit route is taken to run when they are compared, so that a score is only about where it goes. Agencies run more where
+ * more people ride, and more people ride where they run more, so a score with the timetable in it would partly measure itself.
+ */
+export const EVEN = { every: 15, ...DAY, mph: 12 }
 /** The longest stop at the end of the line that people sit through. */
 const LAYOVER = 30
 /** Closer together than this, in miles, two stops are one place, such as the two sides of a street. */

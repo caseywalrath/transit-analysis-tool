@@ -2,7 +2,8 @@
 // one with exact numbers does.
 import * as exact from 'polyclip-ts'
 import fast from 'polygon-clipping'
-import type { LngLat } from './paths.ts'
+import { ringSqMi } from './areas.ts'
+import { FT_PER_MI, MI_PER_DEG, type LngLat } from './paths.ts'
 
 /** Each area is its outer ring, then any holes. */
 type Parts = LngLat[][][]
@@ -22,8 +23,47 @@ export const sharedBy = (first: Parts, ...others: Parts[]): Parts => ([first, ..
 export const without = (parts: Parts, other: Parts): Parts => (!parts.length || !other.length ? parts : cut('difference', parts, [other]))
 
 /** The same area with places to the nearest yard, for keeping. */
-export function rounded(parts: readonly LngLat[][][]): Parts {
-  const round = (value: number) => Math.round(value * 1e5) / 1e5
+export const rounded = (parts: readonly LngLat[][][]): Parts => to(1e5, parts)
+function to(places: number, parts: readonly LngLat[][][]): Parts {
+  const round = (value: number) => Math.round(value * places) / places
   const ringOf = (ring: readonly LngLat[]) => ring.map(([lng, lat]): LngLat => [round(lng), round(lat)]).filter((at, i, all) => !i || String(at) !== String(all[i - 1]))
   return parts.map((rings) => rings.map(ringOf).filter((ring) => ring.length > 3)).filter((rings) => rings.length)
 }
+
+/** What an area has beyond another, for drawing beside it. Where their edges nearly meet, what is left between them
+    is thinner than the map can draw, and it would draw a stripe across the area instead. So such points are left out. */
+export function beyond(parts: Parts, other: Parts): Parts {
+  // The places where edges cross are kept finer than the rest, or the edges would cross again.
+  const left = to(1e7, without(rounded(parts), rounded(other)))
+  return left.map((rings) => rings.map(blunted).filter((ring) => ring.length > 3)).filter((rings) => rings[0] && ringSqMi(rings[0]) > SPECK)
+}
+/** Of about 30 by 30 feet, in square miles. */
+const SPECK = 3e-5
+/** Feet. */
+const THIN = 30
+function blunted(ring: readonly LngLat[]): LngLat[] {
+  const left = ring.slice(0, -1)
+  for (let i = 0, kept = 0; left.length > 2 && kept < left.length; ) {
+    const [before, at, after] = [left.at(i - 1)!, left[i]!, left[(i + 1) % left.length]!]
+    if (isThin(before, at, after)) {
+      left.splice(i, 1)
+      // Without it, the points on both sides may be thin too.
+      i = Math.max(0, i - 1) % left.length
+      kept = 0
+    } else {
+      i = (i + 1) % left.length
+      kept++
+    }
+  }
+  return left.length > 2 ? [...left, left[0]!] : []
+}
+/** Whether an area comes to a sharp point here. */
+function isThin(before: LngLat, at: LngLat, after: LngLat): boolean {
+  const east = Math.cos((at[1] * Math.PI) / 180)
+  const [ax, ay, bx, by] = [(before[0] - at[0]) * east, before[1] - at[1], (after[0] - at[0]) * east, after[1] - at[1]]
+  const across = Math.abs(ax * by - ay * bx)
+  return ax * bx + ay * by > 0 && across < SHARP * Math.hypot(ax, ay) * Math.hypot(bx, by) && (across / Math.max(Math.hypot(ax, ay), Math.hypot(bx, by))) * FEET < THIN
+}
+const FEET = MI_PER_DEG * FT_PER_MI
+/** The sine of 8 degrees. */
+const SHARP = 0.139

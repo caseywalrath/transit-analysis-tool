@@ -9,6 +9,7 @@ import type { Counts, Figure } from '../engines/people.ts'
 import type { LngLat } from '../engines/paths.ts'
 import type { Profile } from '../engines/profile.ts'
 import type { Band, DayType, Schedule } from '../engines/schedule.ts'
+import type { Standard } from '../engines/standards.ts'
 
 export type { Band, DayType, LngLat, Schedule }
 /** Random and permanent. Never a position in a list, never reused. */
@@ -18,7 +19,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 5
+  version: 6
   id: Id
   name: string
   study: Study
@@ -133,6 +134,8 @@ export interface TransitRoute extends Listed {
   /** Only when it differs from the project's rate. */
   costPerHour?: number
   riders?: Riders
+  /** The class it is in, when someone chose it. */
+  standard?: Id
   /** The feed's transit route that this one stands in for. */
   replaces?: RouteKey
 }
@@ -219,6 +222,8 @@ export interface FeedSource {
   hiddenRouteIds?: string[]
   /** By their ids in the feed. */
   riders?: { routes: Record<string, Riders>; stops: Record<string, Riders> }
+  /** The classes that someone chose, by transit route. */
+  standards?: Record<string, Id>
   /** Which one it is in the public catalog, and the address of its terms. */
   from?: { id: string; license?: string }
 }
@@ -231,7 +236,7 @@ export interface FileRef {
 }
 
 /** One analysis: what was asked, and the last answer. */
-export type Result = AreaProfileResult | CoverageResult | ReachResult | DemandResult | RouteScoresResult | TimesResult | CostResult | StopsResult
+export type Result = AreaProfileResult | CoverageResult | ReachResult | DemandResult | RouteScoresResult | TimesResult | FrequencyResult | CostResult | StopsResult
 export type AnalysisKind = Result['kind']
 export type ResultOf<K extends AnalysisKind> = Extract<Result, { kind: K }>
 
@@ -257,6 +262,8 @@ export type Parts = LngLat[][][]
 interface InYear { future?: FutureYear | null }
 /** Where the streets came from, and which points or paths had none close by and were measured in a straight line. */
 interface Walked { streetsFrom: 'overture' | 'openStreetMap' | null; far: Id[] }
+/** `time` is the name of a part of the study's day. Without one, a transit route is as frequent as in its best. */
+interface AtTime { day?: DayType; time?: string }
 
 export interface AreaProfileResult extends Answered<InYear & {
   /** Features, and transit routes by their keys. */
@@ -283,23 +290,21 @@ export interface AreaProfile extends Walked {
 /** All of the project's transit routes and those of its feeds, but for those of a feed that a drawn one replaces. */
 export type RouteChoice = RouteKey[] | 'all'
 
-export interface CoverageResult extends Answered<InYear & {
+export interface CoverageResult extends Answered<InYear & AtTime & {
   routes: RouteChoice
   /** Otherwise the study area. */
   areaId?: Id
-  day?: DayType
-  /** Frequent means at least one trip every this many minutes. */
-  frequentMin: number
   near?: Partial<Record<'bus' | 'rail', NearRule>>
 }, Coverage> { kind: 'coverage' }
 export interface Coverage extends Walked {
-  /** What is drawn: near frequent transit, and near other transit only. */
-  frequent: Parts
-  other: Parts
+  /** What is drawn: near transit of each class of frequency, without what is near a more frequent one. See engines/frequency.ts. */
+  parts: Parts[]
+  /** Near transit of each class or a more frequent one, so the last is near any. */
+  near: Counts[]
   /** Of the whole area. Null without one. */
   whole: Counts | null
-  nearFrequent: Counts
-  near: Counts
+  /** Residents and households of some kinds, by their figures in the area profile, counted like the others. Empty when the survey has none. */
+  groups: { id: string; near: number[]; whole: number | null }[]
   /** `alone` are the residents near no other of them. `every` is null when it does not run that day. */
   routes: Record<RouteKey, { every: number | null; residents: Figure; jobs: Figure; alone: number | null }>
 }
@@ -331,7 +336,13 @@ export interface DemandResult extends Answered<InYear & {
   /** Otherwise the study area, or without one everything within a mile of what is drawn. */
   areaId?: Id
   /** Only what these do not reach. */
-  without?: { routes: RouteChoice; day?: DayType; /** Only those with a trip every this many minutes. */ frequentMin?: number }
+  without?: AtTime & {
+    routes: RouteChoice
+    /** Only those with a trip every this many minutes. */
+    frequentMin?: number
+    /** Or those that run half as often as each place supports, or less, leave it out. */
+    under?: true
+  }
 }, Demand> {
   kind: 'demand'
   /** What colors the map: one of the figures below, or `demand` or `supported`. */
@@ -343,19 +354,18 @@ export interface Demand extends Walked {
   counts: Counts
   /** Where the grid is anchored; see hexagons.ts. */
   grid: LngLat
-  /** Those with anybody or any job, the most demand first. */
-  hexagons: ({ id: number } & HexagonFigures)[]
+  /** Those with anybody or any job, the most demand first. `supports` is the frequency of all of one, where only a part is left. */
+  hexagons: ({ id: number; supports?: number } & HexagonFigures)[]
   /** How much people ride with no vehicle at home, one, and more, compared with everyone in the region. One set for each region. */
   ratios: [none: number, one: number, more: number][]
 }
 
 export interface RouteScoresResult extends Answered<InYear & {
   routes: RouteChoice
-  /** Lines that are no transit routes. They have a score only with the same service for all. */
+  /** Lines that are no transit routes. */
   lines?: Id[]
+  /** Of what runs. The score does not depend on it. */
   day?: DayType
-  /** In place of the timetables, the same for all. */
-  same?: { every: number; from: Minutes; to: Minutes; mph: number }
 }, RouteScores> { kind: 'routeScores' }
 export interface RouteScores extends Walked {
   counts: Counts
@@ -364,10 +374,12 @@ export interface RouteScores extends Walked {
 }
 export interface RouteScore {
   key: RouteKey
-  /** The demand that the average likely rider near it can get to. Null when it has no trips. */
+  /** The demand that the average likely rider near it could get to if every transit route ran as often and as fast. Null without two stops. */
   score: number | null
   /** Per acre near it. */
   demand: number
+  /** The frequency that the homes and jobs near it support, as a place in the list in engines/demand.ts. */
+  supports: number
   residents: number
   jobs: number
   every: number | null
@@ -404,6 +416,12 @@ export interface Times {
 /** In minutes. Null when nobody gets there. */
 export interface TravelTime { from: StopKey; to: StopKey; minutes: number | null; walk: number; wait: number; ride: number; transfers: number }
 
+export interface FrequencyResult extends Answered<AtTime & { routes: RouteChoice }, Frequencies> { kind: 'frequency' }
+export interface Frequencies {
+  /** Each street once, the most frequent first. */
+  streets: { routes: RouteKey[]; /** Minutes between trips of all of them together, one way. */ every: number; miles: number; paths: LngLat[][] }[]
+}
+
 export interface CostResult extends Answered<{ routes: RouteChoice }, NetworkCost> { kind: 'cost' }
 export interface ServiceFigures { trips: number; hours: number; cost: number }
 /** What runs: by type of day, and in a year. `hours` are revenue hours. */
@@ -415,7 +433,8 @@ export interface RouteCostFigures {
   vehicles: number
 }
 export interface NetworkCost extends RouteCostFigures {
-  routes: Record<RouteKey, RouteCostFigures>
+  /** `every` is at midday on weekdays. */
+  routes: Record<RouteKey, RouteCostFigures & { every: number | null }>
 }
 
 export interface StopsResult extends Answered<{
@@ -482,6 +501,8 @@ export interface Study {
   dayParts: DayPart[]
   walking: { speedMph: number; majorCrossingSec: number; minorCrossingSec: number; closedStreets: number[] }
   cost: CostSettings
+  /** What each class of transit routes should at least run. Only when someone set them. */
+  standards?: Standard[]
   lowIncome: 'poverty' | 'twicePoverty'
 }
 export interface CostSettings extends CostRates {

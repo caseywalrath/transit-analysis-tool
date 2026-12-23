@@ -1,12 +1,14 @@
 // The rows and columns behind a result.
 import { frequencyOf, FREQUENCIES, SHADES } from '../../analyses/shades.ts'
+import { SUPPORTED } from '../../engines/demand.ts'
+import { EDGES } from '../../engines/frequency.ts'
 import { HEXAGON_ACRES, middleOf } from '../../engines/hexagons.ts'
 import type { Figure } from '../../engines/people.ts'
-import { FIGURES, type FigureKind, type Profile } from '../../engines/profile.ts'
+import { FIGURES, figureOf, type FigureKind, type Profile } from '../../engines/profile.ts'
 import { routeShown, routesMeant, stopShown, titleOf } from '../../feeds.ts'
 import { itemOf, nameOf } from '../../project/items.ts'
 import { riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
-import type { AreaProfileResult, CostResult, CoverageResult, DayType, DemandResult, LngLat, Project, Reached, ReachResult, Result, RouteCostFigures, RouteKey, RouteScoresResult, StopsResult, TimesResult } from '../../project/types.ts'
+import type { AreaProfileResult, CostResult, CoverageResult, DayType, DemandResult, FrequencyResult, LngLat, Project, Reached, ReachResult, Result, RouteCostFigures, RouteKey, RouteScoresResult, StopsResult, TimesResult } from '../../project/types.ts'
 import { DAYS } from '../days.ts'
 import { timeLabel } from '../schedule/times.ts'
 import type { Cell, Column } from '../table/tableModel.ts'
@@ -46,6 +48,7 @@ function routeRows(project: Project, routes: CoverageResult['inputs']['routes'],
 
 function coverageTable(project: Project, result: CoverageResult): ResultTable {
   const { routes: found, near } = result.output!
+  const all = near.at(-1)!
   const { columns, rows } = routeRows(project, result.inputs.routes, found)
   const number = (id: string, label: string, value: (one: (typeof found)[RouteKey]) => number | null, width?: number): Column<Line> => ({ id, label, width, decimals: 0, value: (row) => (found[row.id] ? value(found[row.id]!) : null) })
   return {
@@ -58,8 +61,38 @@ function coverageTable(project: Project, result: CoverageResult): ResultTable {
       number('alone', 'Residents near no other', ({ alone }) => round(alone), 180),
     ],
     rows,
-    total: { number: 'All', residents: round(near.residents.value), jobs: round(near.jobs.value) },
+    total: { number: 'All', residents: round(all.residents.value), jobs: round(all.jobs.value) },
     more: [],
+  }
+}
+
+/** Who is near transit at least as frequent as each class. */
+function groupsTable({ output }: CoverageResult): ResultTable {
+  const { near, whole, groups } = output!
+  const counted = (['residents', 'jobs'] as const).map((id) => ({ id, label: id === 'jobs' ? 'Jobs' : 'Residents', near: near.map((one) => one[id].value), whole: whole?.[id].value ?? null }))
+  const { rows, of } = rowsOf([...counted, ...groups.map(({ id, ...one }) => ({ id, label: figureOf(id).label, ...one }))])
+  const last = near.length - 1
+  return {
+    label: 'Groups',
+    columns: [
+      of('group', 'Group', ({ label }) => label, { width: 160 }),
+      ...near.map((_, at) => of(`near${at}`, at < last ? `Every ${EDGES[at]} min or better` : 'Near', (one) => round(one.near[at]), { ...number, width: at < last ? 170 : 110 })),
+      ...(whole ? [of('whole', 'All', (one) => round(one.whole), number), of('share', 'Near (%)', (one) => (one.whole ? round(((one.near[last] ?? 0) / one.whole) * 100, 1) : null), { decimals: 1 })] : []),
+    ],
+    rows, more: [],
+  }
+}
+
+function frequencyTable(project: Project, { output }: FrequencyResult): ResultTable {
+  const { rows, of } = rowsOf(output!.streets)
+  return {
+    label: 'Streets',
+    columns: [
+      of('routes', 'Transit routes', ({ routes }) => routes.map((key) => routeShown(project, key)?.number || nameByKey(project, key)).join(', '), { width: 220, isList: true }),
+      of('every', 'Every (min)', ({ every }) => every, number),
+      of('miles', 'Miles', ({ miles }) => round(miles, 1), { decimals: 1 }),
+    ],
+    rows, more: [], isShapes: true,
   }
 }
 
@@ -133,6 +166,7 @@ function costTable(project: Project, result: CostResult): ResultTable {
     columns: [
       ...columns,
       ...figures.map(({ id, label, of, digits }): Column<Line> => ({ id, label, width: 180, decimals: digits, value: (row) => (found[row.id] ? round(of(found[row.id]!), digits) : null) })),
+      { id: 'every', label: 'Weekday midday every (min)', width: 190, decimals: 0, value: (row) => round(found[row.id]?.every ?? null) },
       ...(ridden ? RATIOS.map(({ id, label, of, digits }): Column<Line> => ({ id, label: id === 'costPerRider' ? `${label} ($)` : label, width: 150, decimals: digits, value: (row) => { const one = each.get(row.id); return one ? round(of(one), digits) : null } })) : []),
     ],
     rows,
@@ -223,6 +257,7 @@ function scoresTable(project: Project, { output }: RouteScoresResult): ResultTab
       of('score', 'Score', ({ score }) => score, number),
       of('demand', 'Demand per acre', ({ demand }) => round(demand, 1), { decimals: 1, width: 140 }),
       of('every', 'Every (min)', ({ every }) => round(every), number),
+      of('supported', 'Supported every (min)', ({ supports }) => SUPPORTED[supports]?.every ?? null, { ...number, width: 160 }),
       of('from', 'First trip', ({ from }) => time(from), { width: 100 }),
       of('to', 'Last trip', ({ to }) => time(to), { width: 100 }),
       of('trips', 'Trips', ({ trips }) => trips, number),
@@ -262,7 +297,8 @@ function timesTable(project: Project, { inputs, output }: TimesResult): ResultTa
 export function resultTables(project: Project, result: Result): ResultTable[] {
   if (!result.output) return []
   switch (result.kind) {
-    case 'coverage': return [coverageTable(project, result)]
+    case 'coverage': return [coverageTable(project, result), groupsTable(result)]
+    case 'frequency': return [frequencyTable(project, result)]
     case 'reach': return [reachTable(project, result)]
     case 'areaProfile': return [profileTable(project, result)]
     case 'demand': return [demandTable(result)]

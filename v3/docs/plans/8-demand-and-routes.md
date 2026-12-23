@@ -9,7 +9,7 @@
 | Question | Answer |
 |---|---|
 | What the old Corridor scores are for | Applied transit propensity: how the service as it is meets likely demand. Renamed **Route scores** |
-| How a transit route is scored | How many likely riders and destinations it connects, there and back, averaged over the day. Demand, frequency, hours, both ways and directness stand beside it |
+| How a transit route is scored (changed in [8a](8a-after-studies.md)) | How many likely riders and destinations it connects, there and back, averaged over the day. Demand, frequency, hours, both ways and directness stand beside it |
 | Comparing corridors apart from their timetables | A switch: as scheduled, or the same frequency, hours and speed for all. Lines without a schedule are scored only that way |
 | Which demand score (G5) | Residents per acre, adjusted for how much each group rides, plus twice the jobs |
 | Census areas or hexagons (G5) | Hexagons, filled from census blocks |
@@ -26,6 +26,8 @@
 6. **Not near transit** counts only the blocks that a transit route does not reach, by Coverage's own distances.
 
 ### Route scores
+Since [8a](8a-after-studies.md), every transit route is scored with the same frequency, hours and speed.
+
 7. **Places** are stops within 0.13 miles of each other, so the two sides of a street are one. Each block near the transit route belongs to its closest place.
 8. **Between two places**, at every moment from 5 AM to midnight: the wait for the next trip and the ride, riding on through the end of the line if that is how it gets there. Moments when walking is quicker, or nothing runs, count as nothing. Every minute takes 5% off (half is left after 14 minutes).
 9. **There and back:** the two directions are multiplied and the square root taken, so a one-way loop pays for its way around.
@@ -57,6 +59,8 @@
 25. The last day of each is read from its calendar alone, through a few small reads of the ZIP, so that an expired one can be told before adding it.
 
 ## The evidence for the route score
+
+This is what was known when phase 8 was built. [8a](8a-after-studies.md#the-route-score-without-the-timetable) has the ranges, what other research says, and the change that followed.
 
 Compared for 59 bus routes of one large agency, whose average weekday boardings and timetable are public (Utah Transit Authority, fall 2026). The figures are how closely the order by each measure follows the order by riders: 1 is the same order, 0 is none.
 
@@ -104,7 +108,7 @@ The years of the riders and the timetable differ in Washington, and two agencies
 
 ## How it was checked
 
-- **Route score:** the evidence above was worked out apart from the app. The finished app gives 0.86 for the same 59 transit routes.
+- **Route score:** the evidence above was worked out apart from the app. As built in phase 8, the app gave 0.86 for the same 59 transit routes.
 - **Demand:** in the reference project the hexagons add up to the residents and jobs counted for the same area, and leaving out what transit is near takes away as many residents as Coverage finds near.
 - **Travel times:** as quick as the router that 2.x's recorded trips were checked against, in made-up timetables; each trip's walk, wait and ride add up to its time.
 - **Forecast:** a zone's change is there once, whichever analysis counts it. Zones that lose more than they have, and zones too small to hold a block.
