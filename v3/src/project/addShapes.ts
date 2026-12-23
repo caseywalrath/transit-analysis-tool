@@ -1,4 +1,5 @@
 // Adding shapes read from a file, as drawings or as a layer.
+import { columnsOf } from '../engines/files/fields.ts'
 import { toGeoJson } from '../engines/files/geojson.ts'
 import { forecastIn } from '../engines/forecast.ts'
 import type { FileShape } from '../engines/files/shapes.ts'
@@ -31,7 +32,7 @@ export const layerFile = (shapes: readonly FileShape[]): Blob =>
   new Blob([JSON.stringify(toGeoJson(shapes.map(({ geometry, color, fields }) => ({ geometry, fields: color ? { ...fields, color } : fields }))))], { type: 'application/geo+json' })
 
 /** Its columns with residents or jobs in future years. */
-export const forecastOf = (shapes: readonly FileShape[]) => forecastIn([...new Set(shapes.flatMap(({ fields }) => Object.keys(fields)))], new Date().getFullYear())
+export const forecastOf = (shapes: readonly FileShape[]) => forecastIn(columnsOf(shapes.map(({ fields }) => fields)), new Date().getFullYear())
 
 const KINDS = ['point', 'line', 'polygon'] as const
 export function addLayer(draft: Project, shapes: readonly FileShape[], file: FileRef, nameColumn: string | undefined): Id {

@@ -2,6 +2,7 @@
 // Change it only through edit() in store.ts.
 
 import type { CostSettings as CostRates } from '../engines/cost.ts'
+import type { Filter } from '../engines/gpkgFilter.ts'
 import type { Forecast } from '../engines/forecast.ts'
 import type { Counts, Figure } from '../engines/people.ts'
 import type { LngLat } from '../engines/paths.ts'
@@ -171,7 +172,27 @@ export interface Network {
 /** Something from a file, drawn below everything else: reference shapes, too many or too plain to be features, or a transit feed. */
 export interface Layer extends Listed {
   source: ShapesSource | FeedSource
-  look?: Look
+  look?: LayerLook
+  /** The shapes of which all of these are true are the ones that show. */
+  filter?: Filter
+}
+export interface LayerLook extends Look { by?: ColorBy }
+/** One color for each class of the values in a column. */
+export interface ColorBy {
+  column: string
+  /** They have an order, so they get a palette. */
+  numbers?: boolean
+  /** Where the classes end, from the least value to the most. */
+  edges?: number[]
+  /** Or a class for each of these, as text. */
+  values?: string[]
+  /** Some shapes have yet other values. */
+  more?: boolean
+  /** The name of a palette. */
+  ramp?: string
+  reverse?: boolean
+  /** In place of the palette's, one for each class. */
+  colors?: string[]
 }
 export interface ShapesSource {
   kind: 'shapes'

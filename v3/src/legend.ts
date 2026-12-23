@@ -2,10 +2,11 @@
 import { blend, isDrawn, resultLook, shownResult } from './analyses/looks.ts'
 import type { Counts, Figure } from './engines/people.ts'
 import { openedFeed } from './feeds.ts'
+import { classesBy } from './project/colorBy.ts'
 import { layerLook } from './project/looks.ts'
 import { isFeed, type FeedLayer } from './project/routes.ts'
 import { ridersOf } from './project/riders.ts'
-import type { Project, Result } from './project/types.ts'
+import type { Project, Result, ShapesSource } from './project/types.ts'
 import { SOURCES } from './sources.ts'
 
 export interface LegendPart {
@@ -13,9 +14,9 @@ export interface LegendPart {
   title: string
   /** What the values are of. */
   unit: string
-  /** Colors as they look on the map. */
   /** Whether showing only one of its classes is possible. */
   isResult?: boolean
+  /** Colors as they look on the map. */
   rows: { label: string; color: string; /** Of the colors in a feed, those used most, instead of one. */ colors?: string[] }[]
 }
 
@@ -33,7 +34,13 @@ export function legendOf(project: Project, paper: string): LegendPart[] {
     return { key: result.id, title: result.name, isResult: true, unit: result.kind === 'stops' && result.output!.stops.some(({ key }) => ridersOf(project, key)) ? `${unit}, sized by riders` : unit, rows: classesOn(result, paper) }
   })
   const layers = project.order.flatMap((id) => (project.layers[id] && !project.layers[id].hidden ? [project.layers[id]] : []))
-  const rows = layers.map((layer) => ({ label: layer.name, color: layerLook(layer).color, ...(isFeed(layer) && { colors: mostIn(layer) }) }))
+  for (const layer of layers) {
+    const { by, fill } = layerLook(layer)
+    if (!by) continue
+    const isArea = !isFeed(layer) && (layer.source as ShapesSource).has.includes('polygon')
+    parts.push({ key: layer.id, title: layer.name, unit: by.column, rows: classesBy(by).map(({ label, color }) => ({ label, color: isArea ? blend(color, fill, paper) : color })) })
+  }
+  const rows = layers.filter((layer) => !layerLook(layer).by).map((layer) => ({ label: layer.name, color: layerLook(layer).color, ...(isFeed(layer) && { colors: mostIn(layer) }) }))
   return rows.length ? [...parts, { key: 'layers', title: '', unit: '', rows }] : parts
 }
 

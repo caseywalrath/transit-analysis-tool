@@ -4,9 +4,11 @@ import proj4 from 'proj4'
 import { areaTable } from '../engines/files/areaTable.ts'
 import { placeColumns, readTable, shapesFrom, type Places, type Table } from '../engines/files/csv.ts'
 import { shapesFromGeoJson } from '../engines/files/geojson.ts'
+import { layersOf, type Converter } from '../engines/files/geopackage.ts'
 import { shapesFromKml } from '../engines/files/kml.ts'
 import { shapesFromShapefile } from '../engines/files/shapefile.ts'
 import { FileError, type FileProblem, type FileShape, type FileShapes } from '../engines/files/shapes.ts'
+import { isSqlite } from '../engines/files/sqlite.ts'
 import { OpenError, type OpenProblem } from '../project/open.ts'
 import { unpackProject, type PackedFile } from '../project/projectFile.ts'
 import { isSession, readSession } from '../project/readSession.ts'
@@ -28,7 +30,7 @@ export interface ShapeSet {
   table?: { columns: string[]; places: Places | null }
   /** Boardings, in a CSV that has them. */
   counts?: CountRow[]
-  /** What a CSV without places holds, until they are found. */
+  /** What a table without places holds, until they are found. */
   unplaced?: Table
 }
 /** A transit feed, still packed. Its tables are read once it is in the browser's files. */
@@ -69,7 +71,10 @@ export async function openFiles({ files, places = {} }: { files: GivenFile[]; pl
   // Dropped together, so that the parts of a shapefile find each other.
   for (const group of together(loose)) await read(group[0]!.name, () => readEntries(group, places))
   for (const set of found.sets) await placeAreas(set, found.unread)
-  return found
+  // A table packed with layers is most often about them, and has nothing to be placed by.
+  const kept = found.sets.filter((set) => set.shapes.length || set.table)
+  if (!kept.length && !found.unread.length) found.unread.push(...found.sets.map(({ name }) => ({ name, problem: 'empty' as const })))
+  return { ...found, sets: kept }
 }
 /** A table by census area has the shapes of those. */
 async function placeAreas(set: ShapeSet, unread: Unread[]): Promise<void> {
@@ -155,6 +160,7 @@ function readEntries([entry, ...parts]: Entry[], places: Record<string, Places>)
     const [prj, cpg] = [part('prj'), part('cpg')]
     return as(shapesFromShapefile(bytes, part('dbf'), { encoding: cpg && textOf(cpg).trim(), toLngLat: prj && fromProjection(textOf(prj)) }))
   }
+  if (isSqlite(bytes)) return readPackage(entry!, places)
   if (PARTS.has(ending(name)) && ending(name) !== 'xml') throw new FileError('unreadable')
   const text = textOf(bytes)
   const start = text.trimStart()[0]
@@ -172,6 +178,23 @@ function readEntries([entry, ...parts]: Entry[], places: Record<string, Places>)
   const table = readTable(text)
   if (table.columns.length < 2 || !table.rows.length) throw new FileError('unreadable')
   return { sets: [{ key, name: stem(name), ...placeRows(table, places[key]) }], feeds: [], unread: [] }
+}
+
+function readPackage({ key, name, bytes }: Entry, places: Record<string, Places>): Found {
+  const found: Found = { sets: [], feeds: [], unread: [] }
+  for (const [i, layer] of layersOf(bytes, fromDefinition).entries()) {
+    const own = `${key}/${i}`
+    if ('problem' in layer) found.unread.push({ name: layer.name, problem: layer.problem })
+    else if ('shapes' in layer) found.sets.push({ key: own, ...layer })
+    else {
+      const { table, ...placed } = placeRows(layer.table, places[own])
+      found.sets.push({ key: own, name: layer.name, ...placed, ...((table?.places || placed.counts) && { table }) })
+    }
+  }
+  if (!found.sets.length && !found.unread.length) throw new FileError('empty')
+  // One layer is what the file is about, whatever it is called inside.
+  if (found.sets.length === 1 && !found.unread.length) found.sets[0]!.name = stem(name)
+  return found
 }
 
 /** Anything can be wrong in a file someone has edited. */
@@ -212,11 +235,13 @@ function textOf(bytes: Uint8Array): string {
 }
 
 /** Converts from the projection a .prj file describes. */
-function fromProjection(text: string): ((place: [number, number]) => LngLat) | undefined {
+function fromProjection(text: string): ((place: LngLat) => LngLat) | undefined {
   // Already in degrees. The difference between the common datums is a few meters at most.
-  if (/^\s*GEOGCS/i.test(text)) return undefined
+  return /^\s*GEOGCS/i.test(text) ? undefined : fromDefinition({ def: text })
+}
+function fromDefinition({ def }: Pick<Parameters<Converter>[0], 'def'>): (place: LngLat) => LngLat {
   try {
-    const { forward } = proj4(text.trim(), 'EPSG:4326')
+    const { forward } = proj4(def.trim(), 'EPSG:4326')
     return (place) => {
       const [lng, lat] = forward(place)
       return [lng, lat]

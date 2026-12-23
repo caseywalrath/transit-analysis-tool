@@ -1,5 +1,5 @@
 // How things are drawn when nothing was chosen for them.
-import type { Feature, Layer, Look, Project, TransitRoute } from './types.ts'
+import type { ColorBy, Feature, Layer, Look, Project, TransitRoute } from './types.ts'
 
 export type FullLook = Required<Omit<Look, 'dash'>> & Pick<Look, 'dash'>
 
@@ -25,7 +25,8 @@ export function featureLook(feature: Feature, isStudyArea = false): FullLook {
   return { ...DEFAULTS[kind], ...(isStudyArea && { fill: 0 }), ...feature.look }
 }
 export const routeLook = (route: TransitRoute): FullLook => ({ ...DEFAULTS.transitRoute, ...route.look, color: route.color })
-export const layerLook = ({ look, source }: Pick<Layer, 'look' | 'source'>): FullLook => ({ ...DEFAULTS[source.kind === 'feed' ? 'feed' : 'layer'], ...look })
+/** Classes are told apart by their fill, so it is stronger. */
+export const layerLook = ({ look, source }: Pick<Layer, 'look' | 'source'>): FullLook & { by?: ColorBy } => ({ ...DEFAULTS[source.kind === 'feed' ? 'feed' : 'layer'], ...(look?.by && { fill: 0.65 }), ...look })
 
 /** The colors in use, those used most first. */
 export function colorsIn({ features, transitRoutes, layers }: Project): string[] {

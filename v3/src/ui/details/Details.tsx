@@ -34,6 +34,7 @@ import { cellOf, layerColumns, useLayerData } from '../table/LayerTable.tsx'
 import { warnings } from '../warnings.ts'
 import { RidersSection } from './DayTable.tsx'
 import { FeedDetails } from './FeedDetails.tsx'
+import { FilterSection } from './FilterSection.tsx'
 import { ForecastSection } from './ForecastSection.tsx'
 import { LookSection } from './LookSection.tsx'
 import { NearSection, SourcesLink } from './NearSection.tsx'
@@ -188,7 +189,7 @@ function LayerDetails({ layer, withForecast }: { layer: ShapesLayer; withForecas
   if (!data) return null
   const properties = shape === undefined || more.length ? undefined : data.features[shape]?.properties
   // Of the layer while no shape of it is chosen.
-  if (!properties) return withForecast && <ForecastSection layer={layer} data={data} />
+  if (!properties) return <>{withForecast && <ForecastSection layer={layer} data={data} />}<FilterSection layer={layer} data={data} /></>
   const { nameColumn } = layer.source
   const rows = layerColumns(layer, data).flatMap((column) => {
     const value = cellOf(properties[column])

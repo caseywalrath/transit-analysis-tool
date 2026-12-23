@@ -24,7 +24,7 @@ export interface ShownResult {
   lines: { key: string; at: number | null; paths: LngLat[][] }[]
 }
 
-export const NO_DATA = '#b8bec8'
+export { NO_DATA } from '../project/colorBy.ts'
 const DEFAULTS: Record<AnalysisKind, Required<Pick<ResultLook, 'ramp' | 'reverse' | 'opacity'>>> = {
   areaProfile: { ramp: 'gnbu', reverse: false, opacity: 0.65 },
   coverage: { ramp: 'teal', reverse: true, opacity: 0.55 },
