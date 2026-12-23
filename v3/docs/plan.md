@@ -809,6 +809,8 @@ Not in 3.0 unless the project lead asks. Items marked • were chosen by the pla
 
 Later ideas from `features.md` that this design leaves room for: jobs reachable by the average resident, transit against driving, frequency maps, snapping to feed shapes, notes on the map.
 
+Ideas from 20 studies by six consulting firms are in [consultant studies](research/consultant-studies.md), waiting for the lead.
+
 Later ideas from a planning study the lead supplied (2026-12-22):
 
 | Idea | Why it waits |
@@ -885,6 +887,7 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-23, consultant studies** Agents (S, I) read 20 projects by six firms; P checked the figures and wrote the [review](research/consultant-studies.md). Its proposals wait for the lead. A second test of the route score, on Washington's bus lines, corrects what phase 8 claimed for it: trips a day alone follows riders as well or better ([evidence](plans/8-demand-and-routes.md#a-second-agency)).
 - **2026-12-23, phase 8** Built all of 9.8. Choices, and the test of the route score against real riders, are in the [sub-plan](plans/8-demand-and-routes.md).
   - *Who:* P.
   - *Different from this plan:* the lead asked what the corridor scores are for, and they became Route scores. With the nine factors gone, 2.x's recorded scores no longer apply. GeoPackages are read by our own reader instead of sql.js. Add is a menu instead of a file chooser.
