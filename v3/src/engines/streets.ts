@@ -188,8 +188,16 @@ function crossingsOf(streets: Streets): Uint8Array {
 export interface Walk {
   /** Miles to each corner, Infinity beyond the limit. */
   miles: Float64Array
+  /** The corners within the limit, in order: few of those of a whole city. */
+  reached: number[]
   /** Where each place starts, or null when it is not near a street. */
   snaps: (Snap | null)[]
+}
+/** The stretches that meet a corner within the limit, in order. */
+function stretchesOf({ starts, touching }: Streets, { reached }: Walk): Int32Array {
+  const found = new Set<number>()
+  for (const corner of reached) for (let i = starts[corner]!; i < starts[corner + 1]!; i++) found.add(touching[i]!)
+  return Int32Array.from(found).sort()
 }
 
 /** The shortest walk to every corner from the nearest of some places. */
@@ -198,9 +206,11 @@ export function walkFrom(streets: Streets, places: readonly LngLat[], limit: num
   const miles = new Float64Array(corners.length).fill(Infinity)
   const tiers = delays && (delays.major || delays.minor) ? crossingsOf(streets) : null
   const queue = createQueue()
+  const reached: number[] = []
   const reach = (corner: number, distance: number) => {
     const total = distance + (tiers?.[corner] ? (tiers[corner] === 2 ? delays!.major : delays!.minor) : 0)
     if (total > limit || total >= miles[corner]!) return
+    if (miles[corner] === Infinity) reached.push(corner)
     miles[corner] = total
     queue.push(total, corner)
   }
@@ -218,7 +228,7 @@ export function walkFrom(streets: Streets, places: readonly LngLat[], limit: num
       if (!closed[stretch]) reach(from[stretch] === corner ? to[stretch]! : from[stretch]!, distance + lengths[stretch]!)
     }
   }
-  return { miles, snaps }
+  return { miles, reached: reached.sort((a, b) => a - b), snaps }
 }
 
 /** Gives back the smallest number first. */
@@ -255,11 +265,12 @@ function createQueue() {
 }
 
 /** Places along every stretch that was reached, with the miles to each, for tracing the area around them. */
-export function samplesOf(streets: Streets, { miles, snaps }: Walk, limit: number, step: number): Float64Array {
+export function samplesOf(streets: Streets, walk: Walk, limit: number, step: number): Float64Array {
+  const { miles, reached, snaps } = walk
   const { corners, from, to, miles: lengths, closed } = streets
   const out: number[] = []
-  corners.forEach(([lng, lat], c) => { if (miles[c]! <= limit) out.push(lng, lat, miles[c]!) })
-  for (let i = 0; i < from.length; i++) {
+  for (const c of reached) if (miles[c]! <= limit) out.push(corners[c]![0], corners[c]![1], miles[c]!)
+  for (const i of stretchesOf(streets, walk)) {
     const [atA, atB, length] = [miles[from[i]!]!, miles[to[i]!]!, lengths[i]!]
     if (closed[i] || (atA === Infinity && atB === Infinity)) continue
     const [a, b] = [corners[from[i]!]!, corners[to[i]!]!]
@@ -289,10 +300,11 @@ export function samplesOf(streets: Streets, { miles, snaps }: Walk, limit: numbe
 
 export interface Walked { id: number; name?: string; isMajor: boolean; closed: boolean; paths: LngLat[][] }
 /** The streets that were walked, whole stretches only, and the closed ones that meet them. */
-export function walkedStreets(streets: Streets, { miles }: Walk, closed: ReadonlySet<number>): Walked[] {
+export function walkedStreets(streets: Streets, walk: Walk, closed: ReadonlySet<number>): Walked[] {
+  const { miles } = walk
   const found = new Map<number, Walked>()
   const { ways, corners, from, to, way } = streets
-  for (let i = 0; i < from.length; i++) {
+  for (const i of stretchesOf(streets, walk)) {
     const one = ways[way[i]!]
     if (!one) continue
     const isClosed = closed.has(one.id)

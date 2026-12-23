@@ -6,10 +6,13 @@ import type { Id, Project, Result } from '../../project/types.ts'
 import { retryResult } from '../../results.ts'
 import { view } from '../../view.ts'
 import { Notice } from '../controls/Notice.tsx'
+import { showCounts } from '../add/counts.ts'
 import { resultProblems } from '../warnings.ts'
 import { useProject } from '../hooks.ts'
 import { CostAnswer, CoverageAnswer, DemandAnswer, FrequencyAnswer, ProfileAnswer, ReachAnswer, ScoresAnswer, StopsAnswer, TimesAnswer } from './answers.tsx'
-import { CostInputs, CoverageInputs, DemandInputs, FrequencyInputs, ProfileInputs, ReachInputs, ScoresInputs, StopsInputs, TimesInputs } from './inputs.tsx'
+import { EquityAnswer } from './EquityAnswer.tsx'
+import { CostInputs, CoverageInputs, DemandInputs, EquityInputs, FrequencyInputs, ProfileInputs, ReachInputs, RidershipInputs, ScoresInputs, StopsInputs, TimesInputs } from './inputs.tsx'
+import { RidershipAnswer } from './RidershipAnswer.tsx'
 import { ResultLookSection } from './ResultLook.tsx'
 
 function answerOf(project: Project, result: Result): ReactNode {
@@ -17,11 +20,13 @@ function answerOf(project: Project, result: Result): ReactNode {
     case 'areaProfile': return result.output && <ProfileAnswer result={result} output={result.output} />
     case 'coverage': return result.output && <CoverageAnswer result={result} output={result.output} />
     case 'reach': return result.output && <ReachAnswer result={result} output={result.output} />
+    case 'equity': return result.output && <EquityAnswer project={project} result={result} output={result.output} />
     case 'demand': return result.output && <DemandAnswer result={result} output={result.output} />
     case 'routeScores': return result.output && <ScoresAnswer project={project} result={result} output={result.output} />
     case 'times': return result.output && <TimesAnswer project={project} result={result} output={result.output} />
     case 'frequency': return result.output && <FrequencyAnswer project={project} result={result} output={result.output} />
     case 'cost': return result.output && <CostAnswer project={project} result={result} output={result.output} />
+    case 'ridership': return result.output && <RidershipAnswer project={project} result={result} />
     case 'stops': return result.output && <StopsAnswer project={project} result={result} output={result.output} />
   }
 }
@@ -30,11 +35,13 @@ function inputsOf(result: Result): ReactNode {
     case 'areaProfile': return <ProfileInputs result={result} />
     case 'coverage': return <CoverageInputs result={result} />
     case 'reach': return <ReachInputs result={result} />
+    case 'equity': return <EquityInputs result={result} />
     case 'demand': return <DemandInputs result={result} />
     case 'routeScores': return <ScoresInputs result={result} />
     case 'times': return <TimesInputs result={result} />
     case 'frequency': return <FrequencyInputs result={result} />
     case 'cost': return <CostInputs result={result} />
+    case 'ridership': return <RidershipInputs result={result} />
     case 'stops': return <StopsInputs result={result} />
   }
 }
@@ -52,7 +59,7 @@ export function ResultDetails({ id }: { id: Id }) {
     <>
       {found.length > 0 && (
         <div className="c-section">
-          {found.map(({ text, action }) => <Notice key={text} kind="warn" text={text} {...(action && { action: { label: action, onClick: () => retryResult(id) } })} />)}
+          {found.map(({ text, action, opens }) => <Notice key={text} kind="warn" text={text} {...(action && { action: { label: action, onClick: () => (opens ? showCounts() : retryResult(id)) } })} />)}
         </div>
       )}
       {/* The figures of a profile are many, so what they are about comes first. */}

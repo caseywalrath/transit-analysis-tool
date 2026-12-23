@@ -1,5 +1,4 @@
 // How well transit routes connect the people and jobs near them, whatever they run, and what they run beside it. Runs in the worker.
-import { areaSqMi } from '../engines/areas.ts'
 import { rounded } from '../engines/clip.ts'
 import { bothWays, directness, DISCOUNT, EVEN, evenRides, placesOf, scoreOf, walkMinutes, type Mass } from '../engines/connections.ts'
 import { demandOf, supportedBy } from '../engines/demand.ts'
@@ -15,7 +14,7 @@ import { feedKey, routeKey, type FeedPart } from '../project/routes.ts'
 import type { DayType, LngLat, RouteScore, RouteScores } from '../project/types.ts'
 import { answering } from './answering.ts'
 import { livingNear, type LivingBlock } from './living.ts'
-import { areasAround, joinedOf, piecesOf, type Near } from './near.ts'
+import { acresOf, areasAround, piecesOf } from './near.ts'
 import { boxOf } from './squares.ts'
 import { aroundsOf, openParts, type StopNears } from './transit.ts'
 
@@ -79,7 +78,6 @@ export const routeScores = answering(async ({ drawn, feeds, day, parts, mph, way
     routes: found.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.demand - a.demand),
   }
 })
-const acresOf = (area: Near) => areaSqMi(joinedOf([area])) * 640
 /** The stops of a feed among those something was measured from, as the network calls them. */
 const feedStops = ({ straight, walks }: Around, layerId: string) => [...straight, ...walks.flatMap(({ places }) => places)].map(({ id, at }) => ({ id: `${layerId}:${feedKey(id)!.id}`, at }))
 

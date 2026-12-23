@@ -1,4 +1,5 @@
 // Hours, vehicles and cost: for a date, a week and a year.
+import { DAYS_A_WEEK } from '../schedule.ts'
 import { DAY_TYPES } from './calendar.ts'
 import type { DayType } from './calendar.ts'
 import type { Feed, Trip } from './feed.ts'
@@ -267,7 +268,6 @@ const weightedSum = (perDay: PerDay, mult: Record<DayType, number>) => {
   return s
 }
 
-const WEEK: Record<DayType, number> = { weekday: 5, saturday: 1, sunday: 1 }
 
 // Each route's cost is its rate times its hours; a total's cost is the sum of those, so per-route rates carry through.
 const serviceYearOf = (dayOf: (date: string, type: DayType) => ServiceDay, opts: YearOptions) => {
@@ -307,7 +307,7 @@ const serviceYearOf = (dayOf: (date: string, type: DayType) => ServiceDay, opts:
       perDay[type] = dayFigures(row, routeCost(row, own.rate))
       if (row.peakVehicles > peak) peak = row.peakVehicles
     }
-    return [id, { rate: own.rate, rateIsOverride: own.isOverride, perDay, weekly: weightedSum(perDay, WEEK), annual: weightedSum(perDay, counts), peakVehicles: peak }]
+    return [id, { rate: own.rate, rateIsOverride: own.isOverride, perDay, weekly: weightedSum(perDay, DAYS_A_WEEK), annual: weightedSum(perDay, counts), peakVehicles: peak }]
   }))
 
   const totals: PerDay = { weekday: null, saturday: null, sunday: null }
@@ -322,7 +322,7 @@ const serviceYearOf = (dayOf: (date: string, type: DayType) => ServiceDay, opts:
   }
   return {
     basis, rate, dayCounts: counts, dates, days, routes,
-    total: { perDay: totals, weekly: weightedSum(totals, WEEK), annual: weightedSum(totals, counts), peakVehicles: peak },
+    total: { perDay: totals, weekly: weightedSum(totals, DAYS_A_WEEK), annual: weightedSum(totals, counts), peakVehicles: peak },
   }
 }
 

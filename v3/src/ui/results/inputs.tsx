@@ -2,15 +2,16 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { isPlace, isStop, middayOf } from '../../analyses/index.ts'
 import { dollars } from '../../format.ts'
-import { openedFeed, routeShown, routesMeant, stopShown, titleOf } from '../../feeds.ts'
+import { openedFeed, routesFor, routeShown, routesMeant, stopShown, titleOf, withPairs } from '../../feeds.ts'
 import { usualRule } from '../../project/around.ts'
+import { limitText, LOW_INCOME, policyOf } from '../../project/equity.ts'
 import { futureOf } from '../../project/forecast.ts'
 import { nameOf } from '../../project/items.ts'
 import { sections as listSections, type Row as ListRow } from '../../project/list.ts'
 import { kindOfMode, nearOf } from '../../project/near.ts'
 import { hasStops } from '../../project/network.ts'
-import { feedKey, feedsIn, hasRoutes, isThere, routeKey } from '../../project/routes.ts'
-import type { AreaProfileResult, CostResult, CoverageResult, DayType, DemandResult, FrequencyResult, Id, NearRule, Project, ReachResult, Result, RouteChoice, RouteScoresResult, StopsResult, TimesMeasure, TimesResult } from '../../project/types.ts'
+import { feedKey, feedsIn, hasRoutes, hasTwoNetworks, isThere, networkMeant, routeKey } from '../../project/routes.ts'
+import type { AreaProfileResult, CostResult, CoverageResult, DayType, DemandResult, EquityResult, FrequencyResult, Id, NearRule, NetworkChoice, Project, ReachResult, Result, RouteChoice, RidershipResult, RouteScoresResult, RoutesChosen, StopsResult, TimesMeasure, TimesResult } from '../../project/types.ts'
 import { hasUsualName, newName } from '../../resultNames.ts'
 import { store } from '../../session.ts'
 import { view } from '../../view.ts'
@@ -74,15 +75,54 @@ const withUnlisted = (project: Project, sections: Sections, before: readonly str
   const known = new Set(sections.flatMap(({ options }) => options.map(({ id }) => id)))
   return [...chosen, ...before.filter((key) => feedKey(key) && !known.has(key) && isThere(project, key, feedKey(key)!.kind))]
 }
-function RoutesPicker({ chosen, onChange }: { chosen: RouteChoice; onChange: (chosen: RouteChoice) => void }) {
+const NETWORK_CHOICES: { value: NetworkChoice | 'proposed'; label: string }[] = [{ value: 'proposed', label: 'Proposed' }, { value: 'existing', label: 'Existing' }, { value: 'compare', label: 'Compare' }]
+/** Which transit routes it is about, and in which network where there are two. */
+function RoutesFields({ result, of, canCompare = true }: { result: Result; /** Where its inputs have them. */ of: (inputs: Result['inputs']) => RoutesChosen | undefined; canCompare?: boolean }) {
   const project = useProject((current) => current)
-  const sections = [...optionsOf(project, (id) => id in project.transitRoutes), ...useFeedOptions([], true)]
+  const { routes, network } = of(result.inputs)!
+  const meant = networkMeant(project, network)
+  const set = (label: string, change: Partial<RoutesChosen>) => edit(label, result, (draft) => {
+    const own = of(draft.inputs)!
+    if ('network' in change && (change.network === 'compare') !== (own.network === 'compare') && draft.look) {
+      // Colors for how much do not suit what is better or worse.
+      const { opacity } = draft.look
+      if (opacity === undefined) delete draft.look
+      else draft.look = { opacity }
+    }
+    Object.assign(own, change)
+    if (!own.network) delete own.network
+  })
+  return (
+    <>
+      {(hasTwoNetworks(project) || !!network) && (
+        <SelectField
+          label="Network" value={network ?? 'proposed'} options={canCompare ? NETWORK_CHOICES : NETWORK_CHOICES.slice(0, 2)}
+          onChange={(value) => { const next = value === 'proposed' ? undefined : value; set('Set network', { network: next, routes: routesFor(project, routes, next) }) }}
+        />
+      )}
+      <RoutesPicker network={meant} chosen={routes} onChange={(next) => set('Set transit routes', { routes: meant === 'compare' ? withPairs(project, routes, next) : next })} />
+    </>
+  )
+}
+function RoutesPicker({ network, chosen, onChange }: { network: NetworkChoice | 'proposed'; chosen: RouteChoice; onChange: (chosen: RouteChoice) => void }) {
+  const project = useProject((current) => current)
+  const all = routesMeant(project, { routes: 'all', ...(network !== 'proposed' && { network }) }).map(({ key }) => key)
+  const isIn = new Set([...all, ...chosen === 'all' ? [] : chosen])
+  const sections = [...optionsOf(project, (id) => id in project.transitRoutes), ...useFeedOptions([], true)].flatMap(({ title, options }): Sections => {
+    // Those of the network, and the groups and feeds that have any.
+    const own = options.flatMap((option): PickerOption[] => {
+      if (!option.members) return isIn.has(option.id) ? [option] : []
+      const members = option.members.filter((id) => isIn.has(id))
+      return members.length ? [{ ...option, members }] : []
+    })
+    return own.length ? [{ title, options: own }] : []
+  })
   // Those of a feed that is not read yet would be lost from all of them. A missing one has none to choose.
   const isWhole = chosen !== 'all' || feedsIn(project).every((layer) => openedFeed(layer) !== undefined)
   return (
     <Picker
       disabled={!isWhole}
-      label="Transit routes" withAll sections={sections} chosen={chosen} all={routesMeant(project, 'all').map(({ key }) => key)}
+      label="Transit routes" withAll sections={sections} chosen={chosen} all={all}
       onChange={(next) => onChange(next === 'all' ? next : withUnlisted(project, sections, chosen === 'all' ? [] : chosen, next))}
     />
   )
@@ -142,6 +182,8 @@ function PeriodField({ label, from, to, onChange }: { label: string; from: numbe
 }
 const setDay = (inputs: { day?: DayType }, day: DayType | null) => { if (day) inputs.day = day; else delete inputs.day }
 
+const ownRoutes = (inputs: Result['inputs']) => inputs as RoutesChosen
+const transitOf = (inputs: Result['inputs']) => (inputs as ReachResult['inputs']).transit
 const edit = <R extends Result>(label: string, { id }: R, change: (result: R, draft: Project) => void) =>
   store.edit(label, (draft) => {
     const own = draft.results[id]
@@ -151,7 +193,7 @@ const edit = <R extends Result>(label: string, { id }: R, change: (result: R, dr
     if (isUsual) own.name = newName(draft, own, id)
   })
 /** The year that residents and jobs are for: the project's, unless another was chosen. */
-function YearField({ result }: { result: AreaProfileResult | CoverageResult | ReachResult | DemandResult | RouteScoresResult | TimesResult }) {
+function YearField({ result }: { result: AreaProfileResult | CoverageResult | ReachResult | EquityResult | DemandResult | RidershipResult | RouteScoresResult | TimesResult }) {
   const project = useProject((current) => current)
   return (
     <ForecastField value={futureOf(project, result.inputs.future)} onChange={(value) => edit('Set forecast', result, ({ inputs }, { study }) => {
@@ -202,13 +244,13 @@ const STUDY = ''
 
 export function CoverageInputs({ result }: { result: CoverageResult }) {
   const project = useProject((current) => current)
-  const { routes, areaId, day, time, near } = result.inputs
-  const modes = new Set(routesMeant(project, routes).map(({ mode }) => kindOfMode(mode)))
+  const { areaId, day, time, near } = result.inputs
+  const modes = new Set(routesMeant(project, result.inputs).map(({ mode }) => kindOfMode(mode)))
   const midday = middayOf(project.study)
   const isChanged = !!(areaId || day || near || time !== midday)
   return (
     <Inputs onReset={isChanged && (() => edit('Reset inputs', result, ({ inputs }) => { delete inputs.areaId; delete inputs.day; delete inputs.near; inputs.time = midday }))}>
-      <RoutesPicker chosen={routes} onChange={(chosen) => edit('Set transit routes', result, ({ inputs }) => { inputs.routes = chosen })} />
+      <RoutesFields result={result} of={ownRoutes} />
       <AreaField areaId={areaId} none="None" onChange={(id) => edit('Set area', result, ({ inputs }) => setArea(inputs, id))} />
       <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />
       <PartField time={time} onChange={(value) => edit('Set time', result, ({ inputs }) => setTime(inputs, value))} />
@@ -256,7 +298,7 @@ export function ReachInputs({ result }: { result: ReachResult }) {
       {(transit || hasRoutes(project)) && <SelectField label="Travel" value={transit ? 'transit' : 'foot'} options={[...MODES]} onChange={setMode} />}
       {transit && (
         <>
-          <RoutesPicker chosen={transit.routes} onChange={(chosen) => change('Set transit routes', (own) => { own.routes = chosen })} />
+          <RoutesFields result={result} of={transitOf} />
           <DayField day={transit.day} onChange={(day) => change('Set day', (own) => setDay(own, day))} />
           <PeriodField label="Leaving" from={transit.from} to={transit.to} onChange={(from, to) => change('Set period', (own) => Object.assign(own, { from, to }))} />
         </>
@@ -292,6 +334,19 @@ function MinutesField({ result, at, value, max }: { result: ReachResult; at: num
   return <NumberField label={names[at]!} hideLabel min={1} max={max} step={5} decimals={0} optional value={value ?? added} onChange={change} onStart={() => store.beginGesture('Set minutes')} onEnd={end} onCancel={() => { setAdded(null); store.cancelGesture() }} />
 }
 
+export function EquityInputs({ result }: { result: EquityResult }) {
+  const project = useProject((current) => current)
+  const { lowIncome } = project.study
+  return (
+    <Inputs onReset={false}>
+      <RoutesFields result={result} of={ownRoutes} />
+      {networkMeant(project, result.inputs.network) === 'compare' && <SettingsRow label="Limit">{limitText(policyOf(project.study).limit)}</SettingsRow>}
+      <SettingsRow label="Low-income">{LOW_INCOME[lowIncome]}</SettingsRow>
+      <YearField result={result} />
+    </Inputs>
+  )
+}
+
 const LEAST = [{ value: 'any', label: 'Any frequency' }, ...[15, 30, 60].map((every) => ({ value: String(every), label: `Every ${every} min or better` }))]
 const SHOWN = [{ value: 'all', label: 'Everywhere' }, { value: 'not', label: 'Not near transit' }, { value: 'under', label: 'Underserved' }] as const
 export function DemandInputs({ result }: { result: DemandResult }) {
@@ -302,9 +357,9 @@ export function DemandInputs({ result }: { result: DemandResult }) {
     const { inputs } = draft
     // What a place could have says more there than how much demand it has.
     if (value === 'under') draft.shade = 'supported'
-    const { routes = 'all', day } = inputs.without ?? {}
+    const { routes = 'all', network, day } = inputs.without ?? {}
     if (value === 'all') delete inputs.without
-    else inputs.without = { routes, ...(day && { day }), ...(value === 'under' && { under: true as const, time: middayOf(project.study) }) }
+    else inputs.without = { routes, ...(network && { network }), ...(day && { day }), ...(value === 'under' && { under: true as const, time: middayOf(project.study) }) }
   })
   return (
     <Inputs onReset={false}>
@@ -312,7 +367,7 @@ export function DemandInputs({ result }: { result: DemandResult }) {
       {(without || hasRoutes(project)) && <SelectField label="Show" value={without ? without.under ? 'under' : 'not' : 'all'} options={[...SHOWN]} onChange={show} />}
       {without && (
         <>
-          <RoutesPicker chosen={without.routes} onChange={(chosen) => change('Set transit routes', (own) => { own.routes = chosen })} />
+          <RoutesFields result={result} of={(inputs) => (inputs as DemandResult['inputs']).without} />
           {!without.under && <SelectField label="Frequency" value={String(without.frequentMin ?? 'any')} options={LEAST} onChange={(value) => change('Set frequency', (own) => { if (value === 'any') delete own.frequentMin; else own.frequentMin = Number(value) })} />}
           <DayField day={without.day} onChange={(day) => change('Set day', (own) => setDay(own, day))} />
           <PartField time={without.time} onChange={(time) => change('Set time', (own) => setTime(own, time))} />
@@ -325,11 +380,11 @@ export function DemandInputs({ result }: { result: DemandResult }) {
 
 export function ScoresInputs({ result }: { result: RouteScoresResult }) {
   const project = useProject((current) => current)
-  const { routes, lines = [], day } = result.inputs
+  const { lines = [], day } = result.inputs
   const sections = optionsOf(project, (id) => project.features[id]?.type === 'line' || project.features[id]?.type === 'route')
   return (
     <Inputs onReset={false}>
-      {hasRoutes(project) && <RoutesPicker chosen={routes} onChange={(chosen) => edit('Set transit routes', result, ({ inputs }) => { inputs.routes = chosen })} />}
+      {hasRoutes(project) && <RoutesFields result={result} of={ownRoutes} canCompare={false} />}
       {(sections.length > 0 || lines.length > 0) && (
         <Picker label="Lines" sections={sections} chosen={lines} onChange={(next) => edit('Set lines', result, ({ inputs }) => {
           if (next.length) inputs.lines = next as string[]
@@ -343,10 +398,10 @@ export function ScoresInputs({ result }: { result: RouteScoresResult }) {
 }
 
 export function FrequencyInputs({ result }: { result: FrequencyResult }) {
-  const { routes, day, time } = result.inputs
+  const { day, time } = result.inputs
   return (
     <Inputs onReset={false}>
-      <RoutesPicker chosen={routes} onChange={(chosen) => edit('Set transit routes', result, ({ inputs }) => { inputs.routes = chosen })} />
+      <RoutesFields result={result} of={ownRoutes} />
       <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />
       <PartField time={time} onChange={(value) => edit('Set time', result, ({ inputs }) => setTime(inputs, value))} />
     </Inputs>
@@ -365,7 +420,7 @@ export function TimesInputs({ result }: { result: TimesResult }) {
       {measure !== 'jobs' && <PlacesPicker label={measure === 'to' ? 'To' : 'Places'} sections={withUsed(project, (id) => project.features[id]?.type === 'point')} chosen={ids} onChange={(chosen) => edit('Set inputs', result, ({ inputs }) => { inputs.ids = chosen })} />}
       {measure === 'jobs' && <AmountField label="Within" numberLabel="Within minutes" unit="min" min={5} max={90} from={15} to={90} step={5} decimals={0} {...within} />}
       {measure !== 'between' && <AreaField areaId={areaId} none={AROUND} onChange={(id) => edit('Set area', result, ({ inputs }) => setArea(inputs, id))} />}
-      <RoutesPicker chosen={transit.routes} onChange={(chosen) => change('Set transit routes', (own) => { own.routes = chosen })} />
+      <RoutesFields result={result} of={transitOf} />
       <DayField day={transit.day} onChange={(day) => change('Set day', (own) => setDay(own, day))} />
       <PeriodField label={measure === 'to' ? 'Arriving' : 'Leaving'} from={transit.from} to={transit.to} onChange={(from, to) => change('Set period', (own) => Object.assign(own, { from, to }))} />
       {measure !== 'between' && <YearField result={result} />}
@@ -373,11 +428,22 @@ export function TimesInputs({ result }: { result: TimesResult }) {
   )
 }
 
+export function RidershipInputs({ result }: { result: RidershipResult }) {
+  const project = useProject((current) => current)
+  const { routes, without } = result.inputs
+  const network = networkMeant(project, 'compare')
+  return (
+    <Inputs onReset={without ? () => edit('Reset inputs', result, ({ inputs }) => { delete inputs.without }) : false}>
+      <RoutesPicker network={network} chosen={routes} onChange={(next) => edit('Set transit routes', result, ({ inputs }) => { inputs.routes = network === 'compare' ? withPairs(project, routes, next) : next })} />
+      <YearField result={result} />
+    </Inputs>
+  )
+}
 export function CostInputs({ result }: { result: CostResult }) {
   const { perHour, hours, layover } = useProject((project) => project.study.cost)
   return (
     <Inputs onReset={false}>
-      <RoutesPicker chosen={result.inputs.routes} onChange={(chosen) => edit('Set transit routes', result, ({ inputs }) => { inputs.routes = chosen })} />
+      <RoutesFields result={result} of={ownRoutes} />
       <SettingsRow label="Rate">{`${dollars(perHour)} per ${hours} hour`}</SettingsRow>
       <SettingsRow label="Layover">{`${layover.percent}%`}</SettingsRow>
     </Inputs>
@@ -390,13 +456,13 @@ export const SettingsRow = ({ label, children }: { label: string; children: stri
 
 export function StopsInputs({ result }: { result: StopsResult }) {
   const project = useProject((current) => current)
-  const { routes, stops, day } = result.inputs
+  const { stops, day } = result.inputs
   const close = useField<number | null>('Set combine within', [result.id], ({ results }, id) => (results[id] as StopsResult).inputs.closeFt, ({ results }, id, value) => { if (value) (results[id] as StopsResult).inputs.closeFt = value })
   const inFeeds = useFeedOptions(stops ?? [], false)
   const sections = [...withUsed(project, (id) => isStop(project, id)), ...inFeeds]
   return (
     <Inputs onReset={!!day && (() => edit('Reset inputs', result, ({ inputs }) => { delete inputs.day }))}>
-      <RoutesPicker chosen={routes} onChange={(chosen) => edit('Set transit routes', result, ({ inputs }) => { inputs.routes = chosen })} />
+      <RoutesFields result={result} of={ownRoutes} canCompare={false} />
       {/* All of them is more than the list, so choosing one means only that one. */}
       <Picker label="Stops" withAll all={[]} sections={sections} chosen={stops ?? 'all'} onChange={(next) => edit('Set stops', result, ({ inputs }) => {
         if (next === 'all') delete inputs.stops

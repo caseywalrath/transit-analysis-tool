@@ -1,10 +1,10 @@
 // What a result is called until someone names it: what it is about, then the analysis.
 import { ANALYSES, hasPeople, isStop } from './analyses/index.ts'
-import { openedFeed, routeShown, stopShown } from './feeds.ts'
+import { openedFeed, pairsMeant, routeShown, stopShown } from './feeds.ts'
 import { futureOf } from './project/forecast.ts'
 import { membersOf } from './project/items.ts'
-import { feedKey, feedsIn, routeKey } from './project/routes.ts'
-import type { FutureYear, Id, Project, Result } from './project/types.ts'
+import { feedKey, feedsIn, networkMeant, routeKey, routesOf } from './project/routes.ts'
+import type { FutureYear, Id, Project, Result, RoutesChosen } from './project/types.ts'
 
 type About = Pick<Result, 'kind' | 'inputs'>
 /** More numbers than this hide the name of the analysis. */
@@ -28,14 +28,18 @@ function nameOfAll(project: Project, keys: readonly string[]): string {
   const numbers = routes.map(({ number }) => number)
   return numbers.length <= MOST_NUMBERS && numbers.every(Boolean) ? `Routes ${numbers.join(', ')}` : `${keys.length} Routes`
 }
+/** With only one of each that is another one changed. */
+const namesOf = (project: Project, { routes, network }: RoutesChosen) =>
+  nameOfAll(project, network === 'compare' ? pairsMeant(project, routes).map(({ existing, proposed }) => proposed ?? existing!) : routes as string[])
 /** Empty for the whole project. */
 function subjectOf(project: Project, about: About): string {
   const { kind, inputs } = about as Result
   const area = (id: Id | undefined) => (id ? project.features[id]?.name ?? '' : '')
   switch (kind) {
     case 'areaProfile': case 'reach': return nameOfAll(project, inputs.ids)
-    case 'coverage': return inputs.routes === 'all' ? area(inputs.areaId) : nameOfAll(project, inputs.routes)
-    case 'cost': case 'frequency': return inputs.routes === 'all' ? '' : nameOfAll(project, inputs.routes)
+    case 'coverage': return inputs.routes === 'all' ? area(inputs.areaId) : namesOf(project, inputs)
+    case 'cost': case 'frequency': case 'equity': return inputs.routes === 'all' ? '' : namesOf(project, inputs)
+    case 'ridership': return inputs.routes === 'all' ? '' : namesOf(project, { routes: inputs.routes, network: 'compare' })
     case 'demand': return area(inputs.areaId)
     case 'routeScores': return inputs.routes === 'all' && !inputs.lines?.length ? '' : nameOfAll(project, [...inputs.routes === 'all' ? [] : inputs.routes, ...inputs.lines ?? []])
     case 'times': return inputs.measure === 'jobs' ? area(inputs.areaId) : nameOfAll(project, inputs.ids)
@@ -47,7 +51,9 @@ const titled = (text: string) => text.split(' ').map((word) => (SMALL.has(word) 
 /** The year that its residents and jobs are for, unless that is today. */
 export const yearOf = (project: Project, about: About): number | undefined => (hasPeople(about) ? futureOf(project, (about.inputs as { future?: FutureYear | null }).future)?.year : undefined)
 const plainName = (project: Project, about: About) => {
-  const [subject, title] = [subjectOf(project, about), titled(ANALYSES[about.kind].name)]
+  const [subject, name, chosen] = [subjectOf(project, about), titled(ANALYSES[about.kind].name), routesOf(about)]
+  const network = chosen && networkMeant(project, chosen.network)
+  const title = network === 'compare' && about.kind !== 'equity' ? `${name} Change` : network === 'existing' && chosen!.network && chosen!.routes === 'all' ? `Existing ${name}` : name
   // The stops of a stop are itself.
   return about.kind === 'stops' && /\bStops$/.test(subject) ? subject : [subject, title].filter(Boolean).join(' ')
 }

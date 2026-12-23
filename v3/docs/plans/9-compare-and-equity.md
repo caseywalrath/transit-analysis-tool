@@ -2,7 +2,7 @@
 
 **Afterward you can:** set a proposal beside today's network in any analysis, see what changed for each transit route, and see who gains and who loses.
 
-**Status:** proposed 2026-12-23. Waits for G7. Ridership gets its own sub-plan after G6.
+**Status:** built 2026-12-23, on the branch. The lead decided G6 and G7 that day, and that a project holds one proposal beside today's network. For another, duplicate the project. [Ridership](9b-ridership.md) has its own sub-plan.
 
 ## Two networks without setting any up
 
@@ -24,10 +24,10 @@ Each transit route is in **Existing**, **Proposed** or **Both**:
 2. **Panel:** each value has Existing, Proposed and the change beside each other.
 3. **Map:** what is gained and lost, in two colors that differ in lightness as well as hue, and what stays the same in gray.
    - Coverage: areas gained and lost. Reach: the same for its times.
-   - Frequency: change in trips a day by street.
+   - Frequency: streets where something comes more or less often, or no longer.
    - Travel times: minutes faster or slower for each hexagon.
    - Demand map: places newly near transit, or no longer.
-4. **Table:** transit routes paired by number, then by name, as in 2.x. A copy is paired with what it replaces. A pair can be changed there.
+4. **Table:** transit routes paired by number, then by name, as in 2.x. A copy is paired with what it replaces. A pair can be changed there. The project keeps it, and results about only some transit routes take the new one in and let the old one go.
 5. The change in jobs that the average resident can reach, for all residents and for each group, is the headline of Travel times.
 
 ## Service equity

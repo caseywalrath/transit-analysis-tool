@@ -28,3 +28,19 @@ export const answering = <Question, Output>(work: (question: Question, pause: To
       throw error
     }
   }
+
+/** The same question about two networks. */
+export interface Both<Question> { existing: Question; proposed: Question }
+export const isBoth = <Question,>(question: Question | Both<Question>): question is Both<Question> => typeof question === 'object' && question !== null && 'existing' in question
+const beside = <Output extends { before?: unknown }>(found: Output, before: Output | null): Output => (before ? { ...found, before } : found)
+/** One that can be asked about two networks. `finish` turns what was found into the answer, with what was found for the existing one if there are two. */
+export function comparing<Question extends object, Output extends { before?: unknown }>(work: (question: Question, pause: Tools['pause']) => Promise<Output | null>): (question: Question | Both<Question>, tools: Tools) => Promise<Answer<Output>>
+export function comparing<Question extends object, Found, Output>(work: (question: Question, pause: Tools['pause']) => Promise<Found | null>, finish: (found: Found, before: Found | null, question: Question, pause: Tools['pause']) => Output | Promise<Output>): (question: Question | Both<Question>, tools: Tools) => Promise<Answer<Output>>
+export function comparing(work: (question: object, pause: Tools['pause']) => Promise<object | null>, finish: (found: never, before: never, question: never, pause: Tools['pause']) => unknown = beside) {
+  return answering(async (question: object | Both<object>, pause) => {
+    const [existing, proposed] = isBoth(question) ? [question.existing, question.proposed] : [null, question]
+    const before = existing && await work(existing, pause)
+    const found = await work(proposed, pause)
+    return found && (before || !existing) ? finish(found as never, before as never, proposed as never, pause) : null
+  })
+}

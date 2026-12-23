@@ -10,7 +10,7 @@ import { legsOf, reversed, type Legs } from '../engines/trips.ts'
 import type { CensusAsked } from '../project/forecast.ts'
 import type { FeedPart } from '../project/routes.ts'
 import type { DayType, LngLat, Minutes, StopKey, Times, TimesMeasure, TravelTime } from '../project/types.ts'
-import { answering, CannotAnswer } from './answering.ts'
+import { CannotAnswer, comparing, tidyNumber } from './answering.ts'
 import { blocksNear } from './census.ts'
 import { boxesAround, fieldPieces, hexagonsOf, type FieldAsked } from './demand.ts'
 import { growthNear } from './forecast.ts'
@@ -38,7 +38,7 @@ const LONGEST = 7200
 /** Between two times to leave, in seconds. Fewer for a map, whose every hexagon is a start. */
 const STEP = { pairs: 120, map: 300 }
 
-export const times = answering(async ({ measure, places: asked, stops, field, minutes, transit: { drawn, feeds, day, from, to, mph }, census }: TimesQuestion, pause): Promise<Times> => {
+export const times = comparing(async ({ measure, places: asked, stops, field, minutes, transit: { drawn, feeds, day, from, to, mph }, census }: TimesQuestion, pause): Promise<Times> => {
   const inFeeds = await placesIn(stops, pause)
   const places = asked.flatMap(({ id, at }) => { const own = at ?? inFeeds.get(id); return own ? [{ id, at: own }] : [] })
   const opened = await openParts(feeds, pause)
@@ -68,12 +68,25 @@ export const times = answering(async ({ measure, places: asked, stops, field, mi
     ? await minutesTo(places.map(({ at }) => at), kept, near, transfers, first, last, mph, pause)
     : await jobsWithin(await worksites(network.stops, pieces, longest, mph, census, pause), prepare(kept), near, transfers, first, last, longest, mph, pause)
   const hexagons: Times['hexagons'] = []
+  const sums = measure === 'jobs' ? AVERAGED.map((id) => ({ id, people: 0, all: 0 })) : []
   for (const [id, blocks] of blocksIn) {
     const residents = Math.round(blocks.reduce((sum, one) => sum + one.residents, 0))
-    if (blocks.some((one) => one.residents > 0)) hexagons.push({ id, residents, value: await value(blocks) })
+    if (!blocks.some((one) => one.residents > 0)) continue
+    const own = await value(blocks)
+    hexagons.push({ id, residents, value: own })
+    for (const one of sums) {
+      const people = blocks.reduce((sum, block) => sum + (one.id === 'residents' ? block.residents : (one.id === 'noVehicle' ? block.households : block.residents) * living.groups(block.area)[one.id]), 0)
+      one.people += people
+      one.all += people * (own ?? 0)
+    }
   }
-  return { pairs: [], grid, hexagons: hexagons.sort((a, b) => a.id - b.id), counts: { residents: living.residentsOf(everyone), jobs: await living.jobsOf(everyone) } }
+  return {
+    pairs: [], grid, hexagons: hexagons.sort((a, b) => a.id - b.id), counts: { residents: living.residentsOf(everyone), jobs: await living.jobsOf(everyone) },
+    ...(measure === 'jobs' && { averages: sums.filter(({ people }) => people > 0).map(({ id, people, all }) => ({ id, value: tidyNumber(all / people) })) }),
+  }
 })
+/** Whose averages there are: everyone's, and those of groups. */
+const AVERAGED = ['residents', 'minority', 'poverty', 'noVehicle', 'over64'] as const
 const secondsOnFoot = (a: LngLat, b: LngLat, mph: number) => (distMi(a, b) * DETOUR * 3600) / mph
 
 /** Finds the stops within a walk of a place. */

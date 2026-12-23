@@ -3,6 +3,7 @@
 import { areaSqMi } from '../engines/areas.ts'
 import { reachedByTransit, walksBetween } from '../engines/byTransit.ts'
 import type { Circle } from '../engines/circles.ts'
+import { CHANGES, changedAreas } from '../engines/changedAreas.ts'
 import { beyond, joinAreas, rounded, sharedBy } from '../engines/clip.ts'
 import { EDGES } from '../engines/frequency.ts'
 import { buildNetwork, type DrawnPart } from '../engines/gtfs/network.ts'
@@ -15,7 +16,7 @@ import type { Around, Ways } from '../project/around.ts'
 import type { CensusAsked } from '../project/forecast.ts'
 import type { FeedPart } from '../project/routes.ts'
 import type { AreaProfile, Coverage, DayType, LngLat, Minutes, Parts, Reach, Reached, StopKey } from '../project/types.ts'
-import { answering, CannotAnswer, tidyNumber } from './answering.ts'
+import { answering, CannotAnswer, comparing, tidyNumber } from './answering.ts'
 import { areasNear, blocksNear, residentsOf, surveyOf } from './census.ts'
 import { grown, growthNear, growthOf } from './forecast.ts'
 import { jobsByArea, jobsIn } from './jobs.ts'
@@ -130,7 +131,11 @@ const tidyShades = (shades: Record<string, number | null>) => Object.fromEntries
 
 /** Residents and households of these kinds, by their figures in the area profile. */
 const GROUPS = ['minority', 'poverty', 'noVehicle', 'over64', 'under18']
-export const coverage = answering(async ({ transit, area, ways, census }: CoverageQuestion, pause): Promise<Coverage | null> => {
+/** What is of each class or a better one, with the census blocks counted there, for comparing. */
+interface Upto { parts: Parts; blocks: ReadonlySet<string> }
+const idsOf = (blocks: readonly Block[]): ReadonlySet<string> => new Set(blocks.map(({ geoid }) => geoid))
+interface Covered { answer: Omit<Coverage, 'parts'>; classes: Upto[] }
+async function covered({ transit, area, ways, census }: CoverageQuestion, pause: Tools['pause']): Promise<Covered | null> {
   const routes = await routeArounds(transit, EDGES, pause)
   const measured = await areasAround(routes.flatMap(({ bands }) => bands), ways, pause)
   if (!measured) return null
@@ -166,27 +171,51 @@ export const coverage = answering(async ({ transit, area, ways, census }: Covera
     }
   }
   const upTo: Awaited<ReturnType<typeof count>>[] = []
-  const parts: Parts[] = []
-  let before: Parts = []
+  const joined: Upto[] = []
   for (const at of classes) {
     await pause()
     // Without any of its own, a class is as the one before.
     const isEmpty = !near.some(({ bands }) => bands[at]!.circles.length || bands[at]!.parts.length)
     const some = near.flatMap(({ bands }) => bands.slice(0, at + 1))
     const own = piecesOf(some)
-    upTo.push(at === classes.length - 1 ? all : isEmpty && at ? upTo.at(-1)! : await count(own, blocksInside(own, blocks)))
-    if (isEmpty) { parts.push([]); continue }
-    const joined = area ? sharedBy(joinedOf(some), area) : joinedOf(some)
-    parts.push(beyond(joined, before))
-    before = joined
+    const inside = blocksInside(own, blocks)
+    upTo.push(at === classes.length - 1 ? all : isEmpty && at ? upTo.at(-1)! : await count(own, inside))
+    joined.push(isEmpty ? joined.at(-1) ?? { parts: [], blocks: new Set() } : { parts: area ? sharedBy(joinedOf(some), area) : joinedOf(some), blocks: idsOf(inside) })
   }
   const everyone = area && await count(area, blocks)
-  return {
-    ...walkedOf(measured), parts, near: upTo.map(({ counts }) => counts), whole: everyone && everyone.counts,
+  return { classes: joined, answer: {
+    ...walkedOf(measured), near: upTo.map(({ counts }) => counts), whole: everyone && everyone.counts,
     groups: GROUPS.flatMap((id, i) => (all.groups[i] === null ? [] : [{ id, near: upTo.map(({ groups }) => groups[i] ?? 0), whole: everyone ? everyone.groups[i] ?? null : null }])),
     routes: answers,
-  }
+  } }
+}
+/** Each without the ones before it. */
+const apart = (all: readonly Upto[]) => all.map(({ parts }, i) => (parts === all[i - 1]?.parts ? [] : beyond(parts, all[i - 1]?.parts ?? [])))
+export const coverage = comparing(covered, async ({ answer, classes }, before, { area, census }, pause): Promise<Coverage> => {
+  if (!before) return { ...answer, parts: apart(classes) }
+  const changed = await changedIn(before.classes, classes, census, area ?? undefined, pause)
+  return { ...answer, parts: changed.map(({ parts }) => parts), changed: changed.map(({ parts: _, ...counts }) => counts), before: { ...before.answer, parts: [] } }
 })
+/** What changed between two sets of areas, and who is there. */
+async function changedIn(before: readonly Upto[], after: readonly Upto[], census: CensusAsked, within: Parts | undefined, pause: Tools['pause']): Promise<({ parts: Parts } & Counts)[]> {
+  await pause()
+  const partsOf = (some: readonly Upto[]) => some.map(({ parts }) => parts)
+  const all = changedAreas(partsOf(before), partsOf(after))
+  const field = await fieldOf(within ?? [before, after].flatMap((some) => some.at(-1)!.parts), census, pause)
+  // By block, since what is drawn leaves out slivers where people may live.
+  const insides = CHANGES.map((): Block[] => [])
+  for (const block of field.blocks) {
+    const [was, is] = [before, after].map((some) => some.findIndex(({ blocks }) => blocks.has(block.geoid))) as [number, number]
+    if (was >= 0 || is >= 0) insides[was < 0 ? 0 : is < 0 ? 4 : is < was ? 1 : is > was ? 3 : 2]!.push(block)
+  }
+  const found: ({ parts: Parts } & Counts)[] = []
+  for (const [at, parts] of all.entries()) {
+    await pause()
+    const inside = insides[at]!
+    found.push({ parts, residents: parts.length || inside.length ? field.residents(parts, inside, within) : nobody(), jobs: inside.length ? await field.jobs(inside) : nobody() })
+  }
+  return found
+}
 /** Residents near each transit route and no other: what the census areas around it would lose without it. */
 async function aloneIn(near: readonly { pieces: Parts }[], all: Parts, blocks: readonly Block[], field: Awaited<ReturnType<typeof fieldOf>>, within: Parts | undefined, pause: Tools['pause']): Promise<number[]> {
   const uses = new Map<Parts[number], number>()
@@ -195,14 +224,16 @@ async function aloneIn(near: readonly { pieces: Parts }[], all: Parts, blocks: r
   const found: number[] = []
   for (const { pieces } of near) {
     await pause()
-    const own = new Set(pieces)
-    const some = areasClose(pieces, field.areas)
-    const others = near.length > 1 ? all.filter((piece) => uses.get(piece)! > (own.has(piece) ? 1 : 0)) : []
+    // Only around what no other has can anything be lost.
+    const own = new Set(pieces.filter((piece) => uses.get(piece) === 1))
+    const some = areasClose([...own], field.areas)
+    const others = all.filter((piece) => !own.has(piece))
     const inOthers = blocksInside(others, blocksOf(some, blocks))
-    const left = field.share(others, inOthers, within, some)
+    // Working out the share of a census area without homes takes long, and adds nothing where nobody lives.
+    const left = field.share(others, inOthers, within, some.filter(({ geoid }) => field.livedIn(geoid)))
     const today = sumOf(new Map(some.map(({ geoid }) => [geoid, Math.max(0, (shares.get(geoid) ?? 0) - (left.get(geoid) ?? 0))])), field.livedIn)
     const reached = new Set(inOthers)
-    found.push(field.growth ? Math.max(0, today + growthOf(blocksInside(pieces, blocks).filter((block) => !reached.has(block)), field.growth, 'residents')) : today)
+    found.push(field.growth ? Math.max(0, today + growthOf(blocksInside([...own], blocks).filter((block) => !reached.has(block)), field.growth, 'residents')) : today)
   }
   return found
 }
@@ -213,7 +244,8 @@ const blocksOf = (areas: readonly CensusArea[], blocks: readonly Block[]) => {
   return blocks.filter(({ geoid }) => lengths.some((length) => ids.has(geoid.slice(0, length))))
 }
 
-export const reach = answering(async ({ places: asked, stops, limits, transit, delays, ways, census }: ReachQuestion, pause): Promise<Reach | null> => {
+interface ReachedArea { answer: Omit<Reach, 'times'>; counted: Reached[]; classes: Upto[] }
+async function reachedFrom({ places: asked, stops, limits, transit, delays, ways, census }: ReachQuestion, pause: Tools['pause']): Promise<ReachedArea | null> {
   const inFeeds = await placesIn(stops, pause)
   const places = asked.flatMap(({ id, at }) => { const own = at ?? inFeeds.get(id); return own ? [{ id, at: own }] : [] })
   const around = (some: typeof places, miles: number): Around => ({ straight: [], paths: [], parts: [], walks: [{ places: some, miles, delays }] })
@@ -232,19 +264,23 @@ export const reach = answering(async ({ places: asked, stops, limits, transit, d
     joined.push(joinedOf([area]))
   }
   const field = await fieldOf(joined.flat(), census, pause)
-  const count = async (parts: Parts): Promise<Reached> => {
+  const count = async (parts: Parts, inside: readonly Block[]): Promise<Reached> => {
     await pause()
-    const inside = blocksInside(parts, field.blocks)
     return { residents: field.residents(parts, inside), jobs: await field.jobs(inside), sqMi: areaSqMi(parts) }
   }
   const counted: Reached[] = []
-  for (const parts of joined) counted.push(await count(parts))
+  const insides = joined.map((parts) => blocksInside(parts, field.blocks))
+  for (const [i, parts] of joined.entries()) counted.push(await count(parts, insides[i]!))
   const from = (i: number) => counted.slice(i * limits.length, (i + 1) * limits.length)
   return {
-    ...walkedOf(measured),
-    times: limits.map(({ minutes }, i) => ({ minutes, parts: beyond(joined[i]!, joined[i - 1] ?? []), ...counted[i]! })),
-    each: Object.fromEntries(places.map(({ id }, i) => [id, from(alone.length ? i + 1 : 0)])),
+    answer: { ...walkedOf(measured), each: Object.fromEntries(places.map(({ id }, i) => [id, from(alone.length ? i + 1 : 0)])) },
+    counted: counted.slice(0, limits.length), classes: limits.map((_, i) => ({ parts: joined[i]!, blocks: idsOf(insides[i]!) })),
   }
+}
+export const reach = comparing(reachedFrom, async ({ answer, counted, classes }, before, { limits, census }, pause): Promise<Reach> => {
+  const timesOf = (some: readonly Reached[], parts?: readonly Parts[]) => limits.map(({ minutes }, i) => ({ minutes, parts: parts?.[i] ?? [], ...some[i]! }))
+  if (!before) return { ...answer, times: timesOf(counted, apart(classes)) }
+  return { ...answer, times: timesOf(counted), changed: await changedIn(before.classes, classes, census, undefined, pause), before: { ...before.answer, times: timesOf(before.counted) } }
 })
 
 /** What rides reach from each place in each number of minutes. */

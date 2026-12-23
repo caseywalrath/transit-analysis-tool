@@ -15,11 +15,16 @@ export interface StreetRun {
   starts: readonly number[]
   /** What each takes. */
   minutes: number
+  /** Of the existing network, when two are compared. */
+  isBefore?: boolean
 }
 export interface Street {
   /** In the order of the runs. */
   routes: string[]
-  every: number
+  /** Null where only the existing network runs. */
+  every: number | null
+  /** In the existing network, when two are compared. Null where it does not run. */
+  before?: number | null
   miles: number
   paths: LngLat[][]
 }
@@ -34,19 +39,16 @@ const TURNED = 30
 const SHORT = 3
 
 interface Piece { run: number; at: LngLat; heading: number; /** From 0 to 1 along its path. */ share: number; isCovered: boolean }
-interface Drawn { run: number; from: number; to: number; key: string; routes: string[]; every: number }
+interface Drawn { run: number; from: number; to: number; key: string; routes: string[]; every: number | null; before?: number | null }
 
-/** In the best of the hours given. */
+/** In the best of the hours given. The trips of the existing network are never taken together with those of the proposed one. */
 export async function sharedStreets(all: readonly StreetRun[], hours: readonly Hours[], pause: () => Promise<void> | void = () => {}): Promise<Street[]> {
   const inHours = ({ starts, minutes }: StreetRun) => starts.filter((start) => hours.some(({ from, to }) => start + minutes >= from && start < to)).length
   const runs = all.filter((run) => run.path.length > 1 && inHours(run)).map((run) => ({ ...run, feet: lengthMi(run.path) * FT_PER_MI })).sort((a, b) => inHours(b) - inHours(a) || b.feet - a.feet)
   const order = new Map([...new Set(all.map(({ route }) => route))].map((route, i) => [route, i]))
-  const pieces = runs.map(({ path, feet }, run) => {
-    const count = Math.max(1, Math.round(feet / PIECE_FT))
-    const ends = evenly(path, count, feet)
-    return ends.slice(1).map((to, i): Piece => ({ run, at: middle(ends[i]!, to), heading: bearing(ends[i]!, to) ?? 0, share: (i + 0.5) / count, isCovered: false }))
-  })
+  const pieces = runs.map(({ path, feet }, run) => piecesOf(path, feet, run))
   await pause()
+  const isCompared = all.some(({ isBefore }) => isBefore)
   const near = finder(pieces.flat())
   const known = new Map<string, number | null>()
   const drawn: Drawn[] = []
@@ -65,11 +67,14 @@ export async function sharedStreets(all: readonly StreetRun[], hours: readonly H
         if (!side.has(one.run)) side.set(one.run, one)
         one.isCovered = true
       }
-      const every = [same, other].map((side) => together(runs, side, hours, known)).filter((one) => one !== null)
-      if (!every.length) continue
+      const everyOf = (isBefore: boolean): number | null => {
+        const found = [same, other].flatMap((side) => together(runs, isCompared ? new Map([...side].filter(([one]) => !!runs[one]!.isBefore === isBefore)) : side, hours, known) ?? [])
+        return found.length ? Math.min(...found) : null
+      }
+      const [every, before] = [everyOf(false), isCompared ? everyOf(true) : null]
+      if (every === null && before === null) continue
       const routes = [...new Set([...same.keys(), ...other.keys()].map((one) => runs[one]!.route))].sort((a, b) => order.get(a)! - order.get(b)!)
-      const least = Math.min(...every)
-      found.push({ run, from: i, to: i + 1, key: [least, ...routes].join(), routes, every: least })
+      found.push({ run, from: i, to: i + 1, key: [every, before, ...routes].join(), routes, every, ...(isCompared && { before }) })
     }
     // Where it leaves a street that is drawn already, its line starts on that street.
     const some = joined(found)
@@ -78,15 +83,33 @@ export async function sharedStreets(all: readonly StreetRun[], hours: readonly H
     })))
   }
   const streets = new Map<string, Street>()
-  for (const { run, from, to, key, routes, every } of drawn) {
+  for (const { run, from, to, key, routes, every, before } of drawn) {
     const { path, feet } = runs[run]!
     const count = pieces[run]!.length
     const own = stretch(path, (from / count) * feet, (to / count) * feet)
     const street = streets.get(key)
     if (street) { street.paths.push(own); street.miles += lengthMi(own) }
-    else streets.set(key, { routes, every, miles: lengthMi(own), paths: [own] })
+    else streets.set(key, { routes, every, ...(isCompared && { before: before ?? null }), miles: lengthMi(own), paths: [own] })
   }
-  return [...streets.values()].sort((a, b) => a.every - b.every || b.miles - a.miles)
+  return [...streets.values()].sort((a, b) => (a.every ?? Infinity) - (b.every ?? Infinity) || b.miles - a.miles)
+}
+function piecesOf(path: readonly LngLat[], feet: number, run: number): Piece[] {
+  const count = Math.max(1, Math.round(feet / PIECE_FT))
+  const ends = evenly(path, count, feet)
+  return ends.slice(1).map((to, i): Piece => ({ run, at: middle(ends[i]!, to), heading: bearing(ends[i]!, to) ?? 0, share: (i + 0.5) / count, isCovered: false }))
+}
+/** Miles of street that any of some paths run along. One that several run along, or one there and back, counts once. */
+export function streetMiles(paths: readonly (readonly LngLat[])[]): number {
+  const long = paths.filter((path) => path.length > 1).map((path) => ({ path, miles: lengthMi(path) })).filter(({ miles }) => miles > 0).sort((a, b) => b.miles - a.miles)
+  const pieces = long.map(({ path, miles }, run) => piecesOf(path, miles * FT_PER_MI, run))
+  const near = finder(pieces.flat())
+  let sum = 0
+  for (const [run, own] of pieces.entries()) for (const piece of own) {
+    if (piece.isCovered) continue
+    sum += long[run]!.miles / own.length
+    for (const one of near(piece)) { const gap = bearingGap(one.heading, piece.heading); if (gap <= TURNED || gap >= 180 - TURNED) one.isCovered = true }
+  }
+  return sum
 }
 const middle = (a: LngLat, b: LngLat): LngLat => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
 /** The ends of pieces of the same length. */
@@ -137,7 +160,7 @@ function joined(pieces: readonly Drawn[]): Drawn[] {
   pieces.forEach(add)
   for (const [i, one] of out.entries()) {
     const [before, after] = [out[i - 1], out[i + 1]]
-    if (one.to - one.from < SHORT && before && after && before.to === one.from && one.to === after.from && before.key === after.key) Object.assign(one, { key: before.key, routes: before.routes, every: before.every })
+    if (one.to - one.from < SHORT && before && after && before.to === one.from && one.to === after.from && before.key === after.key) Object.assign(one, { key: before.key, routes: before.routes, every: before.every, before: before.before })
   }
   const again = out.splice(0)
   again.forEach(add)

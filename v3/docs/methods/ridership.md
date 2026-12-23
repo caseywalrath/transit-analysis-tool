@@ -2,7 +2,7 @@
 
 **Answers:** how many riders a change to a transit route, or a new one, would bring on an average weekday.
 
-**Status:** proposed 2026-12-23 for gate G6. Nothing is built.
+**Status:** decided by the lead on 2026-12-23 (G6): the range of the response is 0.3 to 1.0.
 
 **In short:** a changed transit route starts from its own count and follows its trips, less than one for one. A new one gets what the most similar counted transit routes carry per revenue hour. Both are a range. Without counts there is no estimate.
 
@@ -48,18 +48,18 @@ These allow for the ups and downs that any transit route has. With changes of 5%
 ### Rules
 
 1. **Too large:** beyond half or twice the trips there is a warning. The test had almost nothing beyond that.
-2. **A faster or slower ride:** riders × (minutes after ÷ minutes before) ^ −0.2 to −0.6 ([Litman's elasticities](https://www.vtpi.org/elasticities.pdf)). Pittsburgh's data were too weak to test it.
-3. **Another path:** riders also follow the likely riders near its stops, with the same 0.3 to 1.0. This is an assumption: no published value was found. When more than half of them are new, it is estimated as a new transit route.
-4. **From one way to two:** a loop that becomes a line in both directions is estimated as a new transit route. A loop's trip is one time around.
-5. **The whole network:** the sum of the middles, with 0.5 to 0.8 for the range, because the surprises of single transit routes partly cancel out.
+2. **A faster or slower ride:** riders × (minutes per mile after ÷ before) ^ −0.2 to −0.6 ([Litman's elasticities](https://www.vtpi.org/elasticities.pdf)). Pittsburgh's data were too weak to test it. By the mile, so that a longer transit route is not a slower one.
+3. **Another path:** riders also follow the likely riders near its stops, with the same 0.3 to 1.0. This is an assumption: no published value was found. When more than half of them are new, it is estimated as a new transit route. Likely riders are those of the Demand map: residents, adjusted for vehicles at home, and two for each job.
+4. **Another kind:** a loop that becomes a line in both directions, or the other way around, is estimated as a new transit route. So is a bus that becomes rail. A loop's trip is one time around.
+5. **Several together:** the sum of the middles. Surprises of single transit routes partly cancel out, so the range is the square root of the sum of the squares of each one's own, but never narrower than a response of 0.5 to 0.8 for those that change.
 
 ## A new transit route
 
-1. **The peers** are the 8 counted transit routes most like it in **demand per acre** and **trips a day** taken together, of the same kind: buses with buses. A one-way loop is compared with other loops, and with fewer than 3 of them with all, under a warning.
+1. **The peers** are the 8 counted transit routes most like it in **demand per acre** and **trips a day** taken together, both as ratios, of the same kind: buses with buses. A one-way loop is compared with other loops, and with fewer than 3 of them with all, under a warning.
 2. **The estimate** is their middle boardings per revenue hour times its revenue hours. **The range** is from the lowest to the highest of them.
 3. The table lists them, and any can be left out. The next most similar takes its place.
-4. **Fewer than 8:** the range widens, by a tenth for 6 or 7, 15% for 5, 20% for 4 and 40% for 3, to hold as often. Fewer than 3 give no estimate.
-5. **Unlike anything counted:** when the third closest peer has less than half or more than twice its demand or frequency, there is a warning.
+4. **Fewer than 8:** the range widens, by a tenth for 6 or 7, 15% for 5, 20% for 4 and 40% for 3, to hold as often. The highest is multiplied by that, and the lowest divided. Fewer than 3 give no estimate.
+5. **Unlike anything counted:** when the third closest peer has less than half or more than twice its demand or trips, there is a warning.
 
 ### Tested on three agencies
 
@@ -67,17 +67,18 @@ Each bus route was predicted from the others of its agency, as if it had not bee
 
 | | Bus routes | Off by, median | With all others as peers | Range held it |
 |---|---:|---:|---:|---:|
-| Salt Lake City | 59 | 25% | 34% | 83% |
-| Pittsburgh | 94 | 17% | 26% | 79% |
-| Chicago | 124 | 13% | 17% | 77% |
+| Salt Lake City | 59 | 27% | 34% | 83% |
+| Pittsburgh | 94 | 19% | 26% | 78% |
+| Chicago | 124 | 13% | 17% | 80% |
 
 - The lowest and highest of 8 should hold a ninth 78% of the time, whatever the agency. That is what happened, so nothing here is fitted to these three.
-- Demand and frequency together did better than either alone, than the route score, and than all residents and jobs nearby.
-- With 3 peers and nothing widened, the range held 49%; with 5, 67%.
+- Demand and trips together did better than either alone, than the route score, and than all residents and jobs nearby.
+- With 3 peers and nothing widened, the range held 48%; with 5, 66%. Widened as above, 3 to 7 peers held 78% to 84%.
+- The app itself, on Pittsburgh's timetable and counts, was off by 20% and held 76% of its 94 bus routes. It counts who is near stops, where the test counted who is near the path.
 
 ## What is shown
 
-- **Riders on a weekday:** the range first, then the middle. Before and after for a change.
+- **Riders on a weekday:** the range first, then the middle, to three digits. Before and after for a change.
 - **Cost per rider:** weekday cost over weekday riders, as a range.
 - **Table:** each transit route, or the peers of a new one.
 
@@ -87,7 +88,8 @@ Each bus route was predicted from the others of its agency, as if it had not bee
 - **Boardings are not new riders.** Some come from other transit routes nearby. The share of its likely riders who already have transit near them stands beside the estimate.
 - **It takes time.** New transit routes need one to three years to get there, by the same review.
 - **Weekdays only.** Nothing here was tested on weekends.
-- Fares, traffic, gas prices and new buildings are not in it. A forecast of residents and jobs can be.
+- A copy of a transit route in a feed has the count of that one until it gets its own.
+- Fares, traffic, gas prices, working from home and new buildings are not in it. A forecast of residents and jobs can be. The method says what a change of the network would do by itself, and riders of Pittsburgh fell by far more between 2019 and 2026 than its cuts explain.
 
 ## Different from the current app
 
