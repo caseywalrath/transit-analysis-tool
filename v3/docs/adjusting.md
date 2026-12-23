@@ -85,6 +85,7 @@ Make one of these adjustable when a real project needs it, not before. "Ask" mea
 | Streets against a straight line, where walks to stops are estimated | 1.3 times | `DETOUR` in `engines/paths.ts` | One number for every such walk |
 | Shape of a walking area | Grid, holes, distance from streets | `engines/walkShape.ts` | Plan 7.1. Made to match the current app |
 | Same street | 90 ft | `BESIDE_FT` in `engines/sharedStreets.ts` | About the width of one |
+| Longest wait of a bus that is still layover | 60 min | `maxBlockGapMin` in `engines/gtfs/service.ts` | As in the current app. After longer, it was out of use. Counts in hours, cost and the vehicles of a transit route |
 | Transfers in Stops and route sheets | 660 ft apart, 2 hours at most | `CLOSE_FT` in `engines/transfers.ts`, `engines/gtfs/waits.ts` | |
 
 **Likely next:** a rate per hour for each mode (timetables have one rate now, drawn transit routes can have their own) and the classes of frequency.

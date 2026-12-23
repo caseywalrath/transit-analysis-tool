@@ -22,7 +22,7 @@
 
 ### Service and cost
 9. **One rate and one set of rules** for feeds and drawn transit routes: Settings, Cost. Feeds with vehicle assignments use the layovers in them.
-10. **Vehicles of a drawn transit route** come from its cycle time and frequency, those of a feed from the trips under way at once. The method line says so.
+10. **Vehicles of a drawn transit route** come from its cycle time and frequency, those of a feed from the trips under way at once. The method line says so. Since phase 10, a bus that a feed shares between transit routes counts for each only while it works there: [plan 8.6](../plan.md).
 11. It draws nothing on the map.
 
 ### Stops

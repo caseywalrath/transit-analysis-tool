@@ -39,7 +39,7 @@ One page across, about the selected result, or the only one that shows:
 - its number, name, kind and length,
 - a map of the transit route alone, with the names of stops where they fit,
 - its hours and frequency on each type of day, as bars,
-- by type of day and per year: first and last trip, trips, revenue hours, cost, and with counts riders and riders per revenue hour,
+- by type of day and per year: first and last trip, trips, revenue hours, vehicles, cost, and with counts riders and riders per revenue hour,
 - stops, transfers, the busiest stops where they have counts, and its notes.
 
 Everything comes from what is there. The figures are those of the panel and of Service and cost. **Transfers** are the transit routes that stop within 660 ft of one of its stops, as in Stops, in the same network.
@@ -120,7 +120,7 @@ touch _site/.nojekyll
 
 | Subject | Decision |
 |---|---|
-| Vehicles on a route sheet | Left out. In a feed, buses often serve several transit routes in a day, and counting those of one alone says too much |
+| Vehicles on a route sheet | Left out at first, since a bus shared with other transit routes counted all day. Added once that was corrected: [plan 8.6](../plan.md) |
 | Selected several results | The page is then about the map, with every legend and without figures |
 | Many route sheets | No limit. The window shows how far it is and can stop it |
 | Stops with one name on both sides of a street | Named once |

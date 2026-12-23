@@ -114,6 +114,7 @@ function SheetPage({ project, sheet }: { project: Project; sheet: Sheet }) {
             {row('Last trip', ({ span }) => (span ? timeLabel(Math.round(span[1])) : ''))}
             {row('Trips', ({ figures: own }) => (own ? whole(own.trips) : ''), hasYear ? whole(figures.year.trips) : '')}
             {row('Revenue hours', ({ figures: own }) => (own ? whole(own.hours) : ''), hasYear ? whole(figures.year.hours) : '')}
+            {row('Vehicles', ({ figures: own }) => (own ? whole(own.vehicles) : ''))}
             {row('Cost', ({ figures: own }) => (own ? dollars(own.cost) : ''), hasYear ? dollars(figures.year.cost) : '')}
             {row('Riders', ({ riders }) => (riders === undefined ? '' : whole(riders)), yearly ? whole(yearly.riders) : '')}
             {row('Riders per hour', ({ riders, figures: own }) => (riders === undefined || !own?.hours ? '' : (riders / own.hours).toFixed(1)), yearly?.perHour ? yearly.perHour.toFixed(1) : '')}
