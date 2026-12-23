@@ -51,7 +51,7 @@ function cellsOf(blocks: readonly Block[]): Map<string, number[]> {
   }
   return found
 }
-export function blocksInside(parts: Parts, blocks: readonly Block[]): Block[] {
+export function blocksInside<One extends Block>(parts: Parts, blocks: readonly One[]): One[] {
   const isInside = new Uint8Array(blocks.length)
   const near = cellsOf(blocks)
   for (const rings of parts) {

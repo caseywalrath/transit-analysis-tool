@@ -13,6 +13,8 @@ export interface View {
   hover: Id | null
   /** Chosen shapes of the selected layer, by their place in its file. */
   shapes: readonly number[]
+  /** The one class of a result that shows on the map, chosen in the legend. */
+  band: { id: Id; at: number } | null
   /** Read from a file and not added yet. */
   preview: readonly FileShape[] | null
   tool: Tool
@@ -91,7 +93,7 @@ export function createStore<T extends object>(initial: T): Store<T> {
 }
 
 export const view = createStore<View>({
-  selected: [], hover: null, shapes: [], preview: null, tool: 'select', settingsOpen: false, sourcesOpen: false, listOpen: true, tableOpen: false, feedPart: 'routes', resultPart: 0, menu: null, renaming: null, baseMap: '',
+  selected: [], hover: null, shapes: [], band: null, preview: null, tool: 'select', settingsOpen: false, sourcesOpen: false, listOpen: true, tableOpen: false, feedPart: 'routes', resultPart: 0, menu: null, renaming: null, baseMap: '',
   covered: { right: 0, bottom: 0 }, center: [-104.9903, 39.7392], pixel: [0.0005, 0.0004], bearing: 0, pitch: 0,
   spot: null, street: null, drawing: null, handle: null, scope: WHOLE, drawingId: null, streets: null,
 })

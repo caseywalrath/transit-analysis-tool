@@ -14,10 +14,10 @@ import { creditOf, SOURCES } from '../sources.ts'
 import { readValue, writeValue } from '../storage.ts'
 import { theme } from '../theme.ts'
 import { mapCommands, view } from '../view.ts'
-import { LAYERS } from './layers.ts'
+import { LAYERS, RESULT_LAYERS } from './layers.ts'
 import { layerBounds, shapeGlow, showLayers } from './layerShapes.ts'
 import { takePicture } from './picture.ts'
-import { buildGlow, buildNear, buildPreview, buildScene, type Scene } from './scene.ts'
+import { buildGlow, buildNear, buildPreview, buildScene, buildShapeGlow, type Scene } from './scene.ts'
 import { createSources } from './sources.ts'
 import { drawTool } from './tools/draw.ts'
 import { editTool, xy, type MapTools } from './tools/edit.ts'
@@ -62,7 +62,16 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
     const drawGlow = () => {
       const { selected, hover, scope, shapes } = view.get()
       const layer = selected.length === 1 ? project!.layers[selected[0]!] : undefined
-      send('glow', [...buildGlow(project!, scene!, selected, hover, scope), ...(layer ? shapeGlow(layer, shapes) : [])])
+      const chosen = !shapes.length ? [] : layer ? shapeGlow(layer, shapes) : selected.length === 1 ? buildShapeGlow(scene!, selected[0]!, shapes) : []
+      send('glow', [...buildGlow(project!, scene!, selected, hover, scope), ...chosen])
+    }
+    let shownBand: ReturnType<typeof view.get>['band'] = null
+    /** Leaves out all but one class of a result. */
+    const drawBand = () => {
+      const { band } = view.get()
+      if (band === shownBand) return
+      shownBand = band
+      for (const { id, filter } of RESULT_LAYERS) map.setFilter(id, band ? ['all', filter, ['any', ['!=', ['get', 'owner'], band.id], ['==', ['get', 'at'], band.at]]] : filter)
     }
     let previewed: ReturnType<typeof view.get>['preview'] = null
     const drawPreview = () => {
@@ -90,7 +99,7 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
       credit()
     }
     drawProject()
-    stops.push(store.subscribe(drawProject), nearby.subscribe(drawNear), view.subscribe(drawGlow), view.subscribe(drawPreview), showLayers(map, store))
+    stops.push(store.subscribe(drawProject), nearby.subscribe(drawNear), view.subscribe(drawGlow), view.subscribe(drawBand), view.subscribe(drawPreview), showLayers(map, store))
     const tools = { map, store, send, scene: () => scene!, clicked: '' }
     stops.push(editTool(tools), drawTool(tools), showSmallAreas(tools))
   })

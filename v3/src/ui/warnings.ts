@@ -101,7 +101,7 @@ export function countsOf({ kind, output }: Result): Counts | null {
   switch (kind) {
     case 'coverage': return output.whole ?? output.near
     case 'reach': return output.times.at(-1) ?? null
-    case 'areaProfile': return output.counts
+    case 'areaProfile': case 'demand': case 'routeScores': case 'times': return output.counts
     default: return null
   }
 }

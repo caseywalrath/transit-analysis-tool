@@ -1,4 +1,6 @@
 // Where the figures of the selected points or result come from, and what they leave out. The only place besides exports that names the datasets.
+import { SUPPORTED } from '../engines/demand.ts'
+import { HEXAGON_ACRES } from '../engines/hexagons.ts'
 import type { Figure } from '../engines/people.ts'
 import { whole } from '../format.ts'
 import { SOURCES, type Source } from '../sources.ts'
@@ -15,7 +17,9 @@ import { useNearby, useProject, useView } from './hooks.ts'
 import { VEHICLES } from './results/resultTable.ts'
 import { countsOf } from './warnings.ts'
 
-const HAS_PEOPLE: AnalysisKind[] = ['areaProfile', 'coverage', 'reach']
+const HAS_PEOPLE: AnalysisKind[] = ['areaProfile', 'coverage', 'reach', 'demand', 'routeScores', 'times']
+/** These go by who lives in each block, whatever the setting. */
+const BY_BLOCK: AnalysisKind[] = ['demand', 'routeScores', 'times']
 const close = () => view.set({ sourcesOpen: false })
 const openSettings = () => view.set({ sourcesOpen: false, settingsOpen: true })
 const Link = ({ name, link }: Source) => <a href={link} target="_blank" rel="noreferrer">{name}</a>
@@ -54,6 +58,35 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Transfers">2 at most</Value>
         </>
       )}
+      {result.kind === 'demand' && (
+        <>
+          <Value label="Demand">Adjusted residents + 2 × jobs</Value>
+          <Riders ratios={result.output!.ratios} />
+          <Value label="Hexagon">{`${HEXAGON_ACRES} acres, water and parks included`}</Value>
+          {SUPPORTED.map(({ every, homes, jobs }) => <Value key={every} label={`Every ${every} min`}>{`${homes} households or ${jobs} jobs`}</Value>)}
+        </>
+      )}
+      {result.kind === 'routeScores' && (
+        <>
+          <Value label="Score">Demand an average rider can reach</Value>
+          <Value label="Trips">There and back</Value>
+          <Value label="Averaged over">5 AM to midnight</Value>
+          <Value label="Walk and wait">Each minute counts 5% less</Value>
+          <Value label="Transfers">Not counted</Value>
+          <Value label="Demand">Adjusted residents + 2 × jobs</Value>
+        </>
+      )}
+      {result.kind === 'times' && (
+        <>
+          <Value label="Trip">Walk, wait, ride, walk</Value>
+          <Value label="Leaving">{`Every ${result.inputs.measure === 'jobs' ? 5 : 2} minutes of the period`}</Value>
+          <Value label="Travel time">Median of those</Value>
+          <Value label="Walk to a stop">½ mi at most</Value>
+          <Value label="Walk from a stop">{result.inputs.measure === 'jobs' ? '¼ mi at most' : '½ mi at most'}</Value>
+          <Value label="Transfers">2 at most</Value>
+          <Row label="Walking"><button type="button" className="link" onClick={openSettings}>{`${showNumber(walking.speedMph)} mph`}</button></Row>
+        </>
+      )}
       {result.kind === 'cost' && (
         <>
           {isIn(result.inputs.routes, false) && <Value label="Vehicles, drawn">{VEHICLES.drawn}</Value>}
@@ -83,6 +116,13 @@ function MethodSection({ result }: { result: Result }) {
   )
 }
 
+const VEHICLES_AT_HOME = ['No vehicle', 'One vehicle', 'More vehicles']
+/** How much people ride by the vehicles at home, where the average is 1. */
+const Riders = ({ ratios }: { ratios: readonly (readonly number[])[] }) => VEHICLES_AT_HOME.map((label, i) => {
+  const [least, most] = [Math.min, Math.max].map((of) => of(...ratios.map((one) => one[i]!)).toFixed(1))
+  return <Value key={i} label={label}>{`Rides ${least === most ? least : `${least}–${most}`} × the region’s average`}</Value>
+})
+
 const streetsOf = ({ output }: Result) => (output && 'streetsFrom' in output ? output.streetsFrom : undefined)
 
 export function SourcesDialog() {
@@ -103,9 +143,11 @@ export function SourcesDialog() {
           <Row label="Source"><Link {...SOURCES.residents} /></Row>
           <Value label="Years">{`${year - 4}–${year}`}</Value>
           <Value label="Areas">{countOf(residents, labelOf(LEVELS, level).toLowerCase())}</Value>
-          <Row label="Partly inside">
-            <button type="button" className="link" onClick={openSettings}>{labelOf(PARTIAL, partial)}</button>
-          </Row>
+          {!(result && BY_BLOCK.includes(result.kind)) && (
+            <Row label="Partly inside">
+              <button type="button" className="link" onClick={openSettings}>{labelOf(PARTIAL, partial)}</button>
+            </Row>
+          )}
           <Value label="Margin of error">{margin ? `± ${whole(margin)}, 90% confidence` : '90% confidence'}</Value>
         </Section>
         <Section title="Jobs">

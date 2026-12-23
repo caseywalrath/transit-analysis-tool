@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { baseMapFor, paperOf } from '../baseMaps.ts'
 import { legendOf } from '../legend.ts'
+import { view } from '../view.ts'
 import { useFeeds, useProject, useTheme, useView } from './hooks.ts'
 
 /** Several colors are beside each other. */
@@ -19,20 +20,21 @@ export function Legend() {
   const project = useProject((current) => current)
   const paper = usePaper()
   const { opened } = useFeeds()
+  const band = useView((current) => current.band)
   const parts = useMemo(() => legendOf(project, paper), [project.results, project.layers, project.order, paper, opened])
   if (!parts.length) return null
   return (
     <section className="legend float" aria-label="Legend">
-      {parts.map(({ key, title, unit, rows }) => (
+      {parts.map(({ key, title, unit, rows, isResult }) => (
         <div key={key} className="legend-part">
           {title && <h2>{title}</h2>}
           {unit && <div className="legend-unit">{unit}</div>}
-          {rows.map(({ label, color, colors }) => (
-            <div key={label} className="legend-row">
-              <Swatch color={color} colors={colors} />
-              <span className="num">{label}</span>
-            </div>
-          ))}
+          {rows.map(({ label, color, colors }, at) => {
+            const [swatch, text] = [<Swatch color={color} colors={colors} />, <span className="num">{label}</span>]
+            if (!isResult) return <div key={label} className="legend-row">{swatch}{text}</div>
+            const isOnly = band?.id === key && band.at === at
+            return <button key={label} type="button" className="legend-row" aria-pressed={isOnly} data-off={(band?.id === key && !isOnly) || undefined} onClick={() => view.set({ band: isOnly ? null : { id: key, at } })}>{swatch}{text}</button>
+          })}
         </div>
       ))}
     </section>

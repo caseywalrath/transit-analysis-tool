@@ -57,13 +57,19 @@ const drawRoute = remember((route: TransitRoute, sort: number, ...paths: (Featur
 
 /** Its classes in their colors. Areas of a profile have thin edges between them, and the others an edge around them. */
 const drawResult = remember((result: Result, sort: number): Drawn[] => {
-  const { classes, shapes } = shownResult(result)
+  const { classes, shapes, lines } = shownResult(result)
   const { opacity } = resultLook(result)
-  const isMosaic = result.kind === 'areaProfile'
+  const isMosaic = result.kind !== 'coverage' && result.kind !== 'reach'
   const colorOf = (at: number | null) => (at === null ? NO_DATA : classes[at]!.color)
-  return shapes.map(({ key, at, parts }) =>
-    draw(`${result.id}|${key}`, result.id, { type: 'MultiPolygon', coordinates: parts }, { sort, color: colorOf(at), fill: opacity, edge: isMosaic ? '#ffffff' : colorOf(at), width: isMosaic ? 0.6 : 1.2 }))
+  return [
+    ...shapes.map(({ key, at, parts }, shape) =>
+      draw(`${result.id}|${key}`, result.id, { type: 'MultiPolygon', coordinates: parts }, { sort, shape, at, color: colorOf(at), fill: opacity, edge: isMosaic ? '#ffffff' : colorOf(at), width: isMosaic ? 0.6 : 1.2 })),
+    // The best on top.
+    ...lines.map(({ key, at, paths }, shape) => draw(`${result.id}|${key}`, result.id, { type: 'MultiLineString', coordinates: paths }, { sort: sort - shape / 10_000, shape, at, color: colorOf(at), fill: opacity, width: LINE })),
+  ]
 })
+/** Of a transit route that a result colors. */
+const LINE = 4
 /** How wide a dot is without counts, with the fewest riders and with the most. */
 const DOT = { usual: 9, least: 5, most: 26 }
 /** `riders` are those at each stop, as text so that it can be told whether they changed. */
@@ -76,7 +82,7 @@ const drawDots = remember((result: ResultOf<'stops'>, sort: number, riders: stri
     // As much area as riders, so that twice as many look like twice as many.
     const size = !most ? DOT.usual : Math.max(DOT.least, DOT.most * Math.sqrt((counted[i] ?? 0) / most))
     // Small ones on top of large ones.
-    return draw(`${result.id}|${key}`, result.id, { type: 'Point', coordinates: place }, { sort: sort - size / 1000, color: at === null ? NO_DATA : classes[at]!.color, fill: opacity, size })
+    return draw(`${result.id}|${key}`, result.id, { type: 'Point', coordinates: place }, { sort: sort - size / 1000, shape: i, at, color: at === null ? NO_DATA : classes[at]!.color, fill: opacity, size })
   })
 })
 function ridersAt(project: Project, { inputs: { day = project.study.day }, output }: ResultOf<'stops'>): string {
@@ -114,6 +120,9 @@ export function buildScene(project: Project): Scene {
 const LISTS = { point: 'points', text: 'texts', polygon: 'polygons', line: 'lines', route: 'lines' } as const
 
 /** The halo around what is selected, and a fainter one around what the pointer is on. Of one transit route, only the part in scope. */
+/** The halo around some shapes of a result. */
+export const buildShapeGlow = ({ results }: Scene, id: Id, shapes: readonly number[]): Drawn[] =>
+  results.flatMap((item) => (item.properties.owner === id && shapes.includes(item.properties.shape as number) ? [glowOf(item, true)] : []))
 export function buildGlow(project: Project, scene: Scene, selected: readonly Id[], hover: Id | null, scope: Scope = WHOLE): Drawn[] {
   const strong = new Set(selected)
   const hovered = !hover ? [] : project.groups[hover] ? membersOf(project, hover) : [hover]

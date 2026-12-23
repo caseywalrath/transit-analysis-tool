@@ -51,11 +51,12 @@ export function brokenLinks(project: Project): string[] {
     if (network.transitRouteIds !== 'all') for (const id of network.transitRouteIds) need(transitRoutes[id], `${network.id} has a missing transit route`)
   }
   for (const { id, kind, inputs } of Object.values(results)) {
-    const routes = kind === 'areaProfile' ? 'all' : kind === 'reach' ? inputs.transit?.routes ?? 'all' : inputs.routes
+    const routes = kind === 'areaProfile' ? 'all' : kind === 'demand' ? inputs.without?.routes ?? 'all' : kind === 'reach' || kind === 'times' ? inputs.transit?.routes ?? 'all' : inputs.routes
     if (routes !== 'all') for (const one of routes) need(isThere(project, one, 'route'), `${id} has a missing transit route`)
     if (kind === 'areaProfile') for (const one of inputs.ids) need(features[one] || isThere(project, one, 'route') || isThere(project, one, 'stop'), `${id} is about something missing`)
-    if (kind === 'reach') for (const one of inputs.ids) need(features[one] || isThere(project, one, 'stop'), `${id} is about something missing`)
-    if (kind === 'coverage') need(!inputs.areaId || features[inputs.areaId]?.type === 'polygon', `${id} has a missing area`)
+    if (kind === 'reach' || kind === 'times') for (const one of inputs.ids) need(features[one] || isThere(project, one, 'stop'), `${id} is about something missing`)
+    if (kind === 'routeScores') for (const one of inputs.lines ?? []) need(features[one], `${id} is about something missing`)
+    if ('areaId' in inputs) need(!inputs.areaId || features[inputs.areaId]?.type === 'polygon', `${id} has a missing area`)
     if (kind === 'stops') for (const one of inputs.stops ?? []) need(isThere(project, one, 'stop'), `${id} has a missing stop`)
   }
   for (const layer of Object.values(layers)) {

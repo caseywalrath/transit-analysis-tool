@@ -200,7 +200,7 @@ export interface FileRef {
 }
 
 /** One analysis: what was asked, and the last answer. */
-export type Result = AreaProfileResult | CoverageResult | ReachResult | CostResult | StopsResult
+export type Result = AreaProfileResult | CoverageResult | ReachResult | DemandResult | RouteScoresResult | TimesResult | CostResult | StopsResult
 export type AnalysisKind = Result['kind']
 export type ResultOf<K extends AnalysisKind> = Extract<Result, { kind: K }>
 
@@ -293,6 +293,83 @@ export interface Reach extends Walked {
   each: Record<Id, Reached[]>
 }
 export interface Reached extends Counts { sqMi: number }
+
+export interface DemandResult extends Answered<{
+  /** Otherwise the study area, or without one everything within a mile of what is drawn. */
+  areaId?: Id
+  /** Only what these do not reach. */
+  without?: { routes: RouteChoice; day?: DayType; /** Only those with a trip every this many minutes. */ frequentMin?: number }
+}, Demand> {
+  kind: 'demand'
+  /** What colors the map: one of the figures below, or `demand` or `supported`. */
+  shade: string
+}
+/** Who and what is in one hexagon. `riders` are the residents, adjusted for how much they ride. */
+export interface HexagonFigures { residents: number; riders: number; homes: number; jobs: number; noVehicle: number; poverty: number; over64: number; young: number }
+export interface Demand extends Walked {
+  counts: Counts
+  /** Where the grid is anchored; see hexagons.ts. */
+  grid: LngLat
+  /** Those with anybody or any job, the most demand first. */
+  hexagons: ({ id: number } & HexagonFigures)[]
+  /** How much people ride with no vehicle at home, one, and more, compared with everyone in the region. One set for each region. */
+  ratios: [none: number, one: number, more: number][]
+}
+
+export interface RouteScoresResult extends Answered<{
+  routes: RouteChoice
+  /** Lines that are no transit routes. They have a score only with the same service for all. */
+  lines?: Id[]
+  day?: DayType
+  /** In place of the timetables, the same for all. */
+  same?: { every: number; from: Minutes; to: Minutes; mph: number }
+}, RouteScores> { kind: 'routeScores' }
+export interface RouteScores extends Walked {
+  counts: Counts
+  /** The highest score first, and those without one last. */
+  routes: RouteScore[]
+}
+export interface RouteScore {
+  key: RouteKey
+  /** The demand that the average likely rider near it can get to. Null when it has no trips. */
+  score: number | null
+  /** Per acre near it. */
+  demand: number
+  residents: number
+  jobs: number
+  every: number | null
+  trips: number
+  /** When its first and last trips leave. */
+  from: Minutes | null
+  to: Minutes | null
+  /** Of its trips between places, the share that also runs the other way, from 0 to 1. */
+  both: number | null
+  /** The straight line between places, out of the miles ridden there and back. */
+  direct: number | null
+  mph: number | null
+  paths: LngLat[][]
+}
+
+export type TimesMeasure = 'between' | 'to' | 'jobs'
+export interface TimesResult extends Answered<{
+  measure: TimesMeasure
+  /** Points and stops. Unused for jobs. */
+  ids: StopKey[]
+  /** Of the map. Otherwise the study area, or without one everything within a mile of what is drawn. */
+  areaId?: Id
+  /** For jobs within a time. */
+  minutes: number
+  transit: ReachByTransit
+}, Times> { kind: 'times' }
+export interface Times {
+  pairs: TravelTime[]
+  grid: LngLat
+  /** `value` is minutes, or jobs. Null where it takes longer than anyone would. */
+  hexagons: { id: number; value: number | null; residents: number }[]
+  counts: Counts | null
+}
+/** In minutes. Null when nobody gets there. */
+export interface TravelTime { from: StopKey; to: StopKey; minutes: number | null; walk: number; wait: number; ride: number; transfers: number }
 
 export interface CostResult extends Answered<{ routes: RouteChoice }, NetworkCost> { kind: 'cost' }
 export interface ServiceFigures { trips: number; hours: number; cost: number }

@@ -14,6 +14,8 @@ export interface LegendPart {
   /** What the values are of. */
   unit: string
   /** Colors as they look on the map. */
+  /** Whether showing only one of its classes is possible. */
+  isResult?: boolean
   rows: { label: string; color: string; /** Of the colors in a feed, those used most, instead of one. */ colors?: string[] }[]
 }
 
@@ -28,7 +30,7 @@ export function classesOn(result: Result, paper: string): { label: string; color
 export function legendOf(project: Project, paper: string): LegendPart[] {
   const parts = shownIn(project).filter(isDrawn).map((result): LegendPart => {
     const { unit } = shownResult(result)
-    return { key: result.id, title: result.name, unit: result.kind === 'stops' && result.output!.stops.some(({ key }) => ridersOf(project, key)) ? `${unit}, sized by riders` : unit, rows: classesOn(result, paper) }
+    return { key: result.id, title: result.name, isResult: true, unit: result.kind === 'stops' && result.output!.stops.some(({ key }) => ridersOf(project, key)) ? `${unit}, sized by riders` : unit, rows: classesOn(result, paper) }
   })
   const layers = project.order.flatMap((id) => (project.layers[id] && !project.layers[id].hidden ? [project.layers[id]] : []))
   const rows = layers.map((layer) => ({ label: layer.name, color: layerLook(layer).color, ...(isFeed(layer) && { colors: mostIn(layer) }) }))
@@ -48,7 +50,8 @@ function countsOf({ kind, output }: Result): Counts[] {
   switch (kind) {
     case 'coverage': return [output.near]
     case 'reach': return output.times
-    case 'areaProfile': return [output.counts]
+    case 'areaProfile': case 'demand': case 'routeScores': return [output.counts]
+    case 'times': return output.counts ? [output.counts] : []
     default: return []
   }
 }

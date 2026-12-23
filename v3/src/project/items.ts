@@ -1,4 +1,5 @@
 // Reading any listed thing by its id, whatever its kind.
+import { ringOf } from '../engines/hexagons.ts'
 import { boundsOf } from '../engines/paths.ts'
 import type { Feature, FeatureType, Group, Id, Layer, LngLat, Parts, PointFeature, Project, Result, TransitRoute } from './types.ts'
 
@@ -70,6 +71,8 @@ function placesOf({ kind, output }: Result): LngLat[] {
     case 'reach': return output.times.flatMap(({ parts }) => edges(parts))
     case 'areaProfile': return output.areas.flatMap(({ parts }) => edges(parts))
     case 'stops': return output.stops.map(({ at }) => at)
+    case 'demand': case 'times': return output.hexagons.flatMap(({ id }) => ringOf(output.grid, id))
+    case 'routeScores': return output.routes.flatMap(({ paths }) => paths.flat())
     case 'cost': return []
   }
 }
