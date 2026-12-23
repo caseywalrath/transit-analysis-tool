@@ -1,11 +1,19 @@
 // The only interface text that may be a full sentence: a number is wrong, incomplete or out of date, or an action failed.
 // Everything else is a name, a value or a short label.
 import type { Unread } from '../data/openFile.ts'
+import type { FeedFigures } from '../engines/gtfs/figures.ts'
+import type { FeedProblem } from '../engines/gtfs/health.ts'
 import type { Counts } from '../engines/people.ts'
+import { DAY_TYPES } from '../engines/schedule.ts'
+import { stopShown } from '../feeds.ts'
 import { itemOf, nameOf } from '../project/items.ts'
-import type { Project, Result } from '../project/types.ts'
+import type { FeedSource, Project, Result, TransitRoute } from '../project/types.ts'
 import type { ResultProblem } from '../results.ts'
 
+/** Of those without a match, how many are named. */
+const MOST_NAMES = 8
+const fewOf = (names: readonly string[]) => `${names.slice(0, MOST_NAMES).join(', ')}${names.length > MOST_NAMES ? ` and ${(names.length - MOST_NAMES).toLocaleString('en-US')} more` : ''}`
+export const routeNames = (routes: readonly TransitRoute[]): string => fewOf(routes.map(nameOf))
 export const warnings = {
   notSaved: 'Not saved',
   outOfDate: 'Out of date',
@@ -18,10 +26,14 @@ export const warnings = {
   crossStreetsFailed: 'Cross streets not found',
   strayStops: 'Stops are off the path',
   noPlace: (count: number, word: 'row' | 'shape') => `${count.toLocaleString('en-US')} ${word}${count === 1 ? '' : 's'} without a place`,
+  cannotRun: (names: string) => `Without trips between stops: ${names}`,
+  noMatch: (names: readonly string[]) => `No match for ${fewOf(names)}`,
   noRoom: 'No room left in this browser',
   missingFile: 'File is missing',
+  feedFailed: 'Transit feed could not be loaded',
   exportFailed: 'Export failed',
   noBoundary: 'Boundary not found',
+  copyFailed: 'Copy failed',
 } as const
 
 /** Why a file could not be read. */
@@ -31,14 +43,37 @@ export function unreadText({ name, problem }: Unread): string {
     case 'empty': return `No shapes in ${name}`
     case 'newer': return `${name} is from a newer version`
     case 'damaged': return `${name} is damaged`
+    case 'noMatch': return `Nothing here matches ${name}`
     default: return `Cannot read ${name}`
   }
 }
 
+const dateText = (date: string) => new Date(Number(date.slice(0, 4)), Number(date.slice(4, 6)) - 1, Number(date.slice(6))).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+/** What makes a feed's figures those of another time, or none at all. */
+export function feedWarnings({ dates }: Pick<FeedSource, 'dates'>, range: { end: string } | null, figures: FeedFigures | null): string[] {
+  const now = new Date()
+  const today = String(now.getFullYear() * 10_000 + (now.getMonth() + 1) * 100 + now.getDate())
+  const idle = figures ? DAY_TYPES.filter((day) => dates[day] && !Object.values(figures.routes).some(({ trips }) => trips[day])) : []
+  return [
+    ...(range && range.end < today ? [`Timetable ended ${dateText(range.end)}`] : []),
+    ...[...new Set(idle.map((day) => dates[day]!))].map((date) => `Nothing runs on ${dateText(date)}`),
+  ]
+}
+/** What was found wrong in a feed. */
+export const FEED_PROBLEMS: Record<FeedProblem, string> = {
+  unknownRoute: 'Unknown routes',
+  unknownStop: 'Unknown stops',
+  unreadable: 'Unreadable times',
+  backward: 'Backward times',
+  tooFast: 'Impossible speeds',
+  noPath: 'Missing paths',
+}
+
 /** What is wrong with the figures around points. */
-export function nearProblems(area: 'failed' | 'far' | null, counts: Counts | null): { text: string; canRetry?: boolean }[] {
+export function nearProblems(area: 'failed' | 'tooLarge' | 'far' | null, counts: Counts | null): { text: string; canRetry?: boolean }[] {
   const found: { text: string; canRetry?: boolean }[] = []
   if (area === 'failed') found.push({ text: 'Streets could not be loaded', canRetry: true })
+  if (area === 'tooLarge') found.push({ text: PROBLEMS.tooLarge })
   if (area === 'far') found.push({ text: 'No street nearby, straight line used' })
   if (!counts) return found
   const { residents, jobs } = counts
@@ -56,17 +91,23 @@ const PROBLEMS: Record<ResultProblem, string> = {
   streets: 'Streets could not be loaded',
   failed: 'Census data could not be loaded',
   tooLarge: 'Area is too large',
+  feed: 'Transit feed is missing',
   crashed: 'Calculation failed',
   stopped: warnings.outOfDate,
 }
 /** The counts that a result's figures are part of. */
 export function countsOf({ kind, output }: Result): Counts | null {
   if (!output) return null
-  return kind === 'coverage' ? output.whole ?? output.near : kind === 'reach' ? output.times.at(-1) ?? null : output.counts
+  switch (kind) {
+    case 'coverage': return output.whole ?? output.near
+    case 'reach': return output.times.at(-1) ?? null
+    case 'areaProfile': return output.counts
+    default: return null
+  }
 }
 /** What is wrong with a result. `action` works it out again. */
 export function resultProblems(project: Project, result: Result, problem: ResultProblem | null): { text: string; action?: string }[] {
-  const far = (result.output?.far ?? []).flatMap((id) => { const item = itemOf(project, id); return item ? [nameOf(item)] : [] })
+  const far = (result.output && 'far' in result.output ? result.output.far : []).flatMap((id) => { const item = itemOf(project, id); return item ? [nameOf(item)] : stopShown(project, id)?.name ?? [] })
   return [
     ...(problem ? [{ text: PROBLEMS[problem], ...(problem !== 'tooLarge' && { action: problem === 'stopped' ? 'Update' : 'Retry' }) }] : []),
     ...(far.length ? [{ text: `No street near ${far.length > 3 ? `${far.slice(0, 3).join(', ')} and ${far.length - 3} more` : far.join(', ')}, straight line used` }] : []),

@@ -30,6 +30,9 @@ export function duplicateItems(draft: Project, ids: readonly Id[], offset: LngLa
   }
   const copyRoute = (source: TransitRoute): TransitRoute => {
     const route = { ...clone(source), id: newId(), name: copyName(source.name, namesOf(draft.transitRoutes)) }
+    // The counts, and the feed's transit route it stands in for, are the original's.
+    delete route.riders
+    delete route.replaces
     draft.transitRoutes[route.id] = route
     place(source.id, route.id)
     // Both directions of a two-way path go on sharing one drawing.

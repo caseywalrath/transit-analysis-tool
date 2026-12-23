@@ -15,6 +15,8 @@ const DEFAULTS = {
   text: { ...base, color: '#1a202c', size: 15 },
   transitRoute: { ...base, width: 4 },
   layer: { ...base, fill: 0.2, color: '#64748b', width: 1.5, size: 7 },
+  /** Its color is for transit routes that come without one. */
+  feed: { ...base, color: '#5b6472', width: 2.5, size: 6 },
 } satisfies Record<string, Omit<FullLook, 'color'> & { color?: string }>
 
 /** The study area has no fill unless it is given one, so the map inside it stays clear and clickable. */
@@ -23,7 +25,7 @@ export function featureLook(feature: Feature, isStudyArea = false): FullLook {
   return { ...DEFAULTS[kind], ...(isStudyArea && { fill: 0 }), ...feature.look }
 }
 export const routeLook = (route: TransitRoute): FullLook => ({ ...DEFAULTS.transitRoute, ...route.look, color: route.color })
-export const layerLook = ({ look }: Pick<Layer, 'look'>): FullLook => ({ ...DEFAULTS.layer, ...look })
+export const layerLook = ({ look, source }: Pick<Layer, 'look' | 'source'>): FullLook => ({ ...DEFAULTS[source.kind === 'feed' ? 'feed' : 'layer'], ...look })
 
 /** The colors in use, those used most first. */
 export function colorsIn({ features, transitRoutes, layers }: Project): string[] {

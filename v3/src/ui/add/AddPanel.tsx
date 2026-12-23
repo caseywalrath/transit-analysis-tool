@@ -16,10 +16,7 @@ import { adding, choosePlace, columnsOf, countOf, finishAdding, MOST_FEATURES, n
 
 export const useAdding = <T,>(pick: (state: Adding) => T): T => useSyncExternalStore(adding.subscribe, () => pick(adding.get()))
 
-const KINDS = [
-  { value: 'features', label: 'Features' },
-  { value: 'layer', label: 'Layer' },
-] as const
+const KINDS: Record<Adding['as'], string> = { features: 'Features', layer: 'Layer', riders: 'Riders' }
 
 const option = (column: string) => ({ value: column, label: column })
 
@@ -46,8 +43,9 @@ function FileSet({ set }: { set: ShapeSet }) {
 
 /** What was read from some files, before it is added. The map shows it meanwhile. */
 export function AddPanel() {
-  const { step, sets, unread, as, noRoom } = useAdding((state) => state)
+  const { step, share, sets, unread, as, noRoom, missed } = useAdding((state) => state)
   const count = countOf(sets)
+  const kinds: Adding['as'][] = [...(count <= MOST_FEATURES ? ['features' as const] : []), 'layer', ...(sets.every(({ counts }) => counts) ? ['riders' as const] : [])]
   const full = noRoom && <Notice kind="error" text={warnings.noRoom} />
   useEffect(() => {
     const bounds = boundsOf(sets.flatMap(({ shapes }) => shapes.flatMap(({ geometry }) => (geometry.type === 'point' ? [geometry.at] : geometry.type === 'line' ? geometry.path : geometry.parts.flat(2)))))
@@ -60,19 +58,20 @@ export function AddPanel() {
         <IconButton icon={X} label="Close" onClick={stopAdding} />
       </div>
       <div className="details-body">
-        {step === 'reading' && <Progress label="Reading" share={null} />}
-        {(unread.length > 0 || (noRoom && !count)) && (
+        {step === 'reading' && <Progress label="Reading" share={share} />}
+        {(unread.length > 0 || missed.length > 0 || (noRoom && !count)) && (
           <div className="c-section">
             {unread.map((one, i) => <Notice key={i} kind="error" text={unreadText(one)} />)}
+            {missed.length > 0 && <Notice kind="warn" text={warnings.noMatch(missed)} />}
             {!count && full}
           </div>
         )}
         {sets.map((set) => <FileSet key={set.key} set={set} />)}
         {count > 0 && (
           <div className="c-section">
-            {count <= MOST_FEATURES && (
+            {kinds.length > 1 && (
               <Row label="Add as">
-                <Segmented label="Add as" options={[...KINDS]} value={as} onChange={(value) => adding.set({ as: value })} />
+                <Segmented label="Add as" options={kinds.map((value) => ({ value, label: KINDS[value] }))} value={as} onChange={(value) => adding.set({ as: value })} />
               </Row>
             )}
             {full}

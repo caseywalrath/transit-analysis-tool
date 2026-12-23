@@ -21,7 +21,7 @@ export interface Nearby {
   streetsFrom: StreetSource | null
   counts: Counts | null
   /** `failed`: streets could not be downloaded, so there is no area. `far`: a point has no street close by, so it is measured in a straight line. */
-  problem: 'failed' | 'far' | null
+  problem: 'failed' | 'tooLarge' | 'far' | null
   isWaiting: boolean
 }
 export const NOTHING: Nearby = { ids: [], parts: null, streets: [], streetsFrom: null, counts: null, problem: null, isWaiting: false }
@@ -100,6 +100,7 @@ async function areaOf(question: Question, signal: AbortSignal): Promise<Area> {
   if (question.circle) return straight(question.circle)
   const found = await run('findArea', question.area, { signal })
   if (!found) return NO_STREETS
+  if (found === 'tooLarge') return { ...NO_AREA, problem: found }
   const { isFar, ...area } = found
   return { ...area, problem: isFar ? 'far' : null }
 }

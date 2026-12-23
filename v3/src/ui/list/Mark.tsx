@@ -1,19 +1,18 @@
-import { BusFront, ChevronDown, ChevronRight } from 'lucide-react'
+import { BusFront, ChevronDown, ChevronRight, CircleDollarSign } from 'lucide-react'
 import { useEffect, useRef } from 'react'
-import { colorsOf } from '../../analyses/looks.ts'
+import { colorsOf, isDrawn } from '../../analyses/looks.ts'
 import { iconCanvas } from '../../iconArt.ts'
 import { inkOn } from '../../project/colors.ts'
 import type { Item, Kind } from '../../project/items.ts'
-import { featureLook, layerLook, routeLook } from '../../project/looks.ts'
+import { featureLook, layerLook } from '../../project/looks.ts'
 import { isPath } from '../../project/shape.ts'
 import type { Feature, Layer, Result, TransitRoute } from '../../project/types.ts'
 
 /** A transit route's number on its color. */
-export function Badge({ route }: { route: TransitRoute }) {
-  const { color } = routeLook(route)
+export function Badge({ route: { number, color } }: { route: Pick<TransitRoute, 'number' | 'color'> }) {
   return (
     <span className="badge" style={{ background: color, color: inkOn(color) }}>
-      {route.number || <BusFront size={12} strokeWidth={2} aria-hidden />}
+      {number || <BusFront size={12} strokeWidth={2} aria-hidden />}
     </span>
   )
 }
@@ -44,6 +43,14 @@ function Drawing({ feature }: { feature: Feature }) {
 
 /** The kinds of shapes a layer has, one over the other. */
 function LayerMark({ layer }: { layer: Layer }) {
+  if (layer.source.kind === 'feed') {
+    return (
+      <svg className="mark" width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+        <path d="M3.5 12.5v-4a3 3 0 0 1 3-3h3a3 3 0 0 0 3-3" fill="none" stroke="currentColor" strokeWidth="2" />
+        {[[3.5, 12.5], [12.5, 3.5]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="2" fill="var(--surface)" stroke="currentColor" strokeWidth="1.5" />)}
+      </svg>
+    )
+  }
   const { has } = layer.source
   return (
     <svg className="mark mark-data" style={{ '--data': layerLook(layer).color } as React.CSSProperties} width="16" height="16" viewBox="0 0 16 16" aria-hidden>
@@ -54,12 +61,12 @@ function LayerMark({ layer }: { layer: Layer }) {
   )
 }
 
-/** The palette of a result. */
-const ResultMark = ({ result }: { result: Result }) => (
+/** The palette of a result, if it has one. */
+const ResultMark = ({ result }: { result: Result }) => (!isDrawn(result) ? <CircleDollarSign className="mark" size={16} strokeWidth={1.75} aria-hidden /> : (
   <svg className="mark" width="16" height="16" viewBox="0 0 16 16" aria-hidden>
     {colorsOf(result, 3).map((color, i) => <rect key={i} x={2 + i * 4} y="3" width="4" height="10" fill={color} />)}
   </svg>
-)
+))
 
 /** The small picture in front of a listed thing's name. */
 export function Mark({ kind, item, folded }: { kind: Kind; item: Item; folded?: boolean }) {

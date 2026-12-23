@@ -1,7 +1,7 @@
 // Transit routes: making them from drawings, their directions, patterns, stops and schedules, and what they cost.
 // Functions that take a draft are for inside edit().
 import { current, isDraft } from 'immer'
-import { costRoute, type RouteCost } from '../engines/cost.ts'
+import { costRoute, type CostRoute, type RouteCost } from '../engines/cost.ts'
 import { distFt, lengthMi, type LngLat } from '../engines/paths.ts'
 import { bandsOn } from '../engines/schedule.ts'
 import { along, stretch } from '../engines/stopPlacing.ts'
@@ -101,9 +101,9 @@ export const runMinutesOf = (project: Pick<Project, 'features'>, route: TransitR
   pattern.runMinutes ?? (route.speedMph > 0 ? milesOf(project, pattern) / route.speedMph * 60 : 0)
 
 /** "Eastbound", from where the path starts and ends, unless it was renamed. */
-export function directionName(project: Pick<Project, 'features'>, { name, patterns }: Direction): string {
-  if (name) return name
-  const path = wholePath(project, patterns[0]!)
+export const directionName = (project: Pick<Project, 'features'>, { name, patterns }: Direction): string => name || wayOf(wholePath(project, patterns[0]!))
+/** Which way a path goes, in a word. */
+export function wayOf(path: readonly LngLat[]): string {
   if (path.length < 2) return ''
   if (isClosed(path)) return turnOf(path) > 0 ? 'Counterclockwise' : 'Clockwise'
   const [[x, y], [endX, endY]] = [path[0]!, path.at(-1)!]
@@ -118,18 +118,18 @@ export const turnOf = (path: readonly LngLat[]) => path.reduce((sum, [x, y], i) 
   return sum + x * nextY - nextX * y
 }, 0)
 
-export function costOf(project: Pick<Project, 'features' | 'study'>, route: TransitRoute): RouteCost {
-  const { cost } = project.study
-  return costRoute({
-    directions: route.directions.map(({ patterns }) => patterns.map((pattern) => {
-      const schedule = scheduleOf(route, pattern)
-      return {
-        loop: route.directions.length === 1 && isClosed(tripPath(project, pattern)), miles: milesOf(project, pattern), runMinutes: runMinutesOf(project, route, pattern),
-        bands: { weekday: bandsOn(schedule, 'weekday'), saturday: bandsOn(schedule, 'saturday'), sunday: bandsOn(schedule, 'sunday') },
-      }
-    })),
-  }, { ...cost, perHour: route.costPerHour ?? cost.perHour })
-}
+/** What its cost is worked out from. */
+export const costRouteOf = (project: Pick<Project, 'features'>, route: TransitRoute): CostRoute => ({
+  directions: route.directions.map(({ patterns }) => patterns.map((pattern) => {
+    const schedule = scheduleOf(route, pattern)
+    return {
+      loop: route.directions.length === 1 && isClosed(tripPath(project, pattern)), miles: milesOf(project, pattern), runMinutes: runMinutesOf(project, route, pattern),
+      bands: { weekday: bandsOn(schedule, 'weekday'), saturday: bandsOn(schedule, 'saturday'), sunday: bandsOn(schedule, 'sunday') },
+    }
+  })),
+})
+export const costOf = (project: Pick<Project, 'features' | 'study'>, route: TransitRoute): RouteCost =>
+  costRoute(costRouteOf(project, route), { ...project.study.cost, perHour: route.costPerHour ?? project.study.cost.perHour })
 
 // ---- Making and unmaking ----
 

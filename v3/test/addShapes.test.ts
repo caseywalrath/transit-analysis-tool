@@ -4,6 +4,7 @@ import type { FileShape } from '../src/engines/files/shapes.ts'
 import { addDrawings, addLayer, layerFile, nameIn } from '../src/project/addShapes.ts'
 import { brokenLinks } from '../src/project/check.ts'
 import { membersOf } from '../src/project/items.ts'
+import type { ShapesLayer } from '../src/project/routes.ts'
 import { layerShapesOut } from '../src/project/shapesOut.ts'
 import { createProjectStore } from '../src/project/store.ts'
 import type { FileRef, Id, Project } from '../src/project/types.ts'
@@ -53,7 +54,7 @@ test('names come from a column, if it says anything', () => {
 test('a layer comes out of its file with every column, whole or in part', async () => {
   const data = JSON.parse(await layerFile(SHAPES).text()) as GeoJSON.FeatureCollection
   const { project, result: id } = changed((draft) => addLayer(draft, SHAPES, FILE, 'NAME'))
-  const layer = { ...project.layers[id]!, look: { color: '#654321' } }
+  const layer = { ...project.layers[id]!, look: { color: '#654321' } } as ShapesLayer
   const all = layerShapesOut(layer, data, [])
   assert.deepEqual(all.map(({ geometry }) => geometry), SHAPES.map(({ geometry }) => geometry))
   // A color in the file wins over the layer's.

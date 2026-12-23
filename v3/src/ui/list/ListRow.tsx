@@ -46,8 +46,8 @@ interface ListRowProps {
   selected: boolean
   hovered: boolean
   muted: boolean
-  /** What the eye shows and undoes. */
-  hidden: boolean
+  /** What the eye shows and undoes. Null for something that is never on the map. */
+  hidden: boolean | null
   focusable: boolean
   editing: boolean
   /** A result whose figures are not those of what is chosen now. */
@@ -83,9 +83,9 @@ export const ListRow = memo(function ListRow({ id, kind, item, selected, hovered
         {kind === 'transitRoute' && ' '}
         {editing ? <NameEditor id={id} name={item.name} onDone={onDone} /> : <span className="row-name">{item.name}</span>}
         {stale && <span className="row-dot" title={warnings.outOfDate} />}
-        <button type="button" className="eye" data-eye tabIndex={-1} data-on={hidden || undefined} aria-label={`${hidden ? 'Show' : 'Hide'} ${nameOf(item)}`} title={hidden ? 'Show' : 'Hide'}>
+        {hidden !== null && <button type="button" className="eye" data-eye tabIndex={-1} data-on={hidden || undefined} aria-label={`${hidden ? 'Show' : 'Hide'} ${nameOf(item)}`} title={hidden ? 'Show' : 'Hide'}>
           <EyeIcon size={14} strokeWidth={1.75} aria-hidden />
-        </button>
+        </button>}
       </div>
       {children && (
         <div role="group" id={group}>

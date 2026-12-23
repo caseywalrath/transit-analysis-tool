@@ -22,6 +22,10 @@ export interface View {
   sourcesOpen: boolean
   listOpen: boolean
   tableOpen: boolean
+  /** Which table of a feed is open. Drawn transit routes have the first two. */
+  feedPart: 'routes' | 'hours' | 'stops'
+  /** Which table of a result with several is open, by its place. */
+  resultPart: number
   /** A right-click menu for the selection, in window coordinates. */
   menu: { x: number; y: number } | null
   /** Being renamed in the list. */
@@ -80,7 +84,7 @@ export function createStore<T extends object>(initial: T): Store<T> {
 }
 
 export const view = createStore<View>({
-  selected: [], hover: null, shapes: [], preview: null, tool: 'select', settingsOpen: false, sourcesOpen: false, listOpen: true, tableOpen: false, menu: null, renaming: null, baseMap: '',
+  selected: [], hover: null, shapes: [], preview: null, tool: 'select', settingsOpen: false, sourcesOpen: false, listOpen: true, tableOpen: false, feedPart: 'routes', resultPart: 0, menu: null, renaming: null, baseMap: '',
   covered: { right: 0, bottom: 0 }, center: [-104.9903, 39.7392], pixel: [0.0005, 0.0004],
   spot: null, street: null, drawing: null, handle: null, scope: WHOLE, drawingId: null, streets: null,
 })

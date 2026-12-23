@@ -67,15 +67,15 @@ export function aroundOf(project: Project, ids: readonly Id[], ruleFor: RuleFor 
     else if (feature?.type === 'polygon') around.parts.push(...feature.parts)
     else if (feature) addPath(id, 'point')
     const route = project.transitRoutes[id]
-    if (route) join(around, aroundRoute(project, route, patternsOf(route), ruleFor))
+    if (route) join(around, aroundRoute(project, route, stopIdsOf(project, patternsOf(route)), patternsOf(route), ruleFor))
   }
   return around
 }
-/** What is within reach of a transit route: its stops on some patterns, or along their paths when it has no stops at all. */
-export function aroundRoute(project: Project, route: TransitRoute, patterns: readonly Pattern[], ruleFor: RuleFor): Around {
+/** What is within reach of some of a transit route's stops, or along these patterns when it has no stops at all. */
+export function aroundRoute(project: Project, route: TransitRoute, stopIds: Iterable<Id>, patterns: readonly Pattern[], ruleFor: RuleFor): Around {
   const { around, addPoint, addPath } = gather(project, ruleFor)
   const kind = kindOfMode(route.mode)
-  for (const stop of stopIdsOf(project, patterns)) addPoint(stop, kind === 'rail' ? kind : stopKind(project, stop))
+  for (const stop of stopIds) addPoint(stop, kind === 'rail' ? kind : stopKind(project, stop))
   if (!stopIdsOf(project, patternsOf(route)).length) for (const id of new Set(patterns.map(({ path }) => path.featureId))) addPath(id, kind)
   return around
 }
@@ -90,7 +90,7 @@ export function delaysOf({ study: { walking } }: Project, isTimed: boolean): Del
 /** A stop that a transit route uses is one, whatever its type says. */
 const stopKind = (project: Project, id: Id): NearKind => (nearKind(project, id) === 'rail' ? 'rail' : 'bus')
 /** The stops that trips of these patterns reach, each once. */
-const stopIdsOf = (project: Project, patterns: readonly Pattern[]): Id[] => [...new Set(patterns.flatMap((pattern) => stopsOf(project, pattern)))]
+export const stopIdsOf = (project: Project, patterns: readonly Pattern[]): Id[] => [...new Set(patterns.flatMap((pattern) => stopsOf(project, pattern)))]
 
 /** What walking in a project has to go by. */
 export const walkedWays = ({ features, study }: Project): Ways => ({

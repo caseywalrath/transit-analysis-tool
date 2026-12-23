@@ -36,6 +36,25 @@
 }
 .sch-actions{display:flex;justify-content:flex-end;gap:var(--sp-8);margin-block-start:var(--sp-8)}
 
+/* Bars that only show a schedule. */
+.sch-line{position:relative;height:18px;border-radius:var(--r-control);background:var(--panel)}
+.sch-line .sch-block{cursor:default}
+.sch-days{display:grid;grid-template-columns:68px minmax(0,1fr);gap:var(--sp-4) var(--sp-8);align-items:center;margin-block-end:var(--sp-8);container-type:inline-size}
+.sch-day{display:contents}
+.sch-days .sch-hours{grid-column:2}
+
+/* A row for each transit route, on one clock. */
+.hours{padding-inline-end:var(--sp-12);overflow:auto;overscroll-behavior:contain}
+.hours-row{display:grid;grid-template-columns:220px minmax(360px,1fr);align-items:center;gap:var(--sp-8);width:100%;min-height:26px;padding:0 0 0 var(--sp-12);border:0;background:none;text-align:start}
+button.hours-row{cursor:pointer;content-visibility:auto;contain-intrinsic-height:26px}
+button.hours-row:hover{background:var(--panel)}
+button.hours-row:hover .sch-line{background:var(--surface)}
+.hours-row[aria-pressed="true"]{background:var(--soft)}
+.hours-row:focus-visible{outline-offset:-2px}
+.hours-row .sch-block{cursor:pointer}
+.hours-name{display:flex;align-items:center;gap:var(--sp-8);min-width:0}
+.hours-head{position:sticky;top:0;z-index:2;background:var(--surface)}
+
 @media (forced-colors:active){
   .sch-block[data-chosen]{forced-color-adjust:none;background:Highlight;color:HighlightText}
 }

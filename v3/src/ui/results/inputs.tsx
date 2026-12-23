@@ -1,23 +1,28 @@
 // What each analysis is about. Everything else comes from the project's settings.
 import { useRef, useState, type ReactNode } from 'react'
-import { isPlace, routesIn } from '../../analyses/index.ts'
-import type { DayType } from '../../engines/schedule.ts'
+import { isPlace, isStop } from '../../analyses/index.ts'
+import { dollars } from '../../format.ts'
+import { openedFeed, routeShown, routesMeant, stopShown, titleOf } from '../../feeds.ts'
 import { usualRule } from '../../project/around.ts'
 import { nameOf } from '../../project/items.ts'
 import { sections as listSections, type Row as ListRow } from '../../project/list.ts'
 import { kindOfMode, nearOf } from '../../project/near.ts'
-import type { AreaProfileResult, CoverageResult, Id, NearRule, Project, ReachResult, Result } from '../../project/types.ts'
+import { feedKey, feedsIn, hasRoutes, isThere, routeKey } from '../../project/routes.ts'
+import type { AreaProfileResult, CostResult, CoverageResult, DayType, Id, NearRule, Project, ReachResult, Result, RouteChoice, StopsResult } from '../../project/types.ts'
 import { store } from '../../session.ts'
+import { view } from '../../view.ts'
 import { Button } from '../controls/Button.tsx'
 import { NumberField } from '../controls/NumberField.tsx'
 import { Picker, type PickerOption } from '../controls/Picker.tsx'
 import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
+import { DAYS } from '../days.ts'
 import { RuleRow } from '../details/NearSection.tsx'
 import { useField } from '../details/useField.ts'
-import { useProject } from '../hooks.ts'
-import { Mark } from '../list/Mark.tsx'
+import { useAllFeeds, useProject } from '../hooks.ts'
+import { Badge, Mark } from '../list/Mark.tsx'
+import { TimeField } from '../schedule/TimeField.tsx'
 
 const TITLES = { results: 'Results', transitRoutes: 'Transit routes', features: 'Features', layers: 'Layers' }
 /** The things of the list that pass, in its sections and groups. */
@@ -46,6 +51,49 @@ function withUsed(project: Project, test: (id: Id) => boolean) {
   return [...listed, ...section('Stops', isPoint), ...section('Lines', (id) => !isPoint(id))]
 }
 
+type Sections = { title: string; options: PickerOption[] }[]
+/** The transit routes of every feed that is open, and stops of theirs that are chosen. Thousands of stops are chosen on the map, not in a list. */
+function useFeedOptions(chosen: readonly string[], withRoutes: boolean): Sections {
+  const layers = useAllFeeds()
+  const project = useProject((current) => current)
+  const routes = !withRoutes ? [] : layers.flatMap((layer): PickerOption[] => {
+    const own = (openedFeed(layer)?.routes ?? []).flatMap(({ id }) => routeShown(project, routeKey(layer.id, id)) ?? [])
+    return own.length ? [{ id: layer.id, label: layer.name, members: own.map(({ key }) => key) }, ...own.map((route) => ({ id: route.key, label: titleOf(route), mark: <Badge route={route} />, isMember: true }))] : []
+  })
+  const stops = chosen.filter((key) => feedKey(key)?.kind === 'stop').flatMap((key) => { const stop = stopShown(project, key); return stop ? [{ id: key, label: stop.name }] : [] })
+  return [...(routes.length ? [{ title: 'Feeds', options: routes }] : []), ...(stops.length ? [{ title: 'Stops in feeds', options: stops }] : [])]
+}
+/** What was chosen out of a list, and what cannot be listed because its feed is not open yet. */
+const withUnlisted = (project: Project, sections: Sections, before: readonly string[], chosen: readonly string[]) => {
+  const known = new Set(sections.flatMap(({ options }) => options.map(({ id }) => id)))
+  return [...chosen, ...before.filter((key) => feedKey(key) && !known.has(key) && isThere(project, key, feedKey(key)!.kind))]
+}
+function RoutesPicker({ chosen, onChange }: { chosen: RouteChoice; onChange: (chosen: RouteChoice) => void }) {
+  const project = useProject((current) => current)
+  const sections = [...optionsOf(project, (id) => id in project.transitRoutes), ...useFeedOptions([], true)]
+  // Those of a feed that is not read yet would be lost from all of them. A missing one has none to choose.
+  const isWhole = chosen !== 'all' || feedsIn(project).every((layer) => openedFeed(layer) !== undefined)
+  return (
+    <Picker
+      disabled={!isWhole}
+      label="Transit routes" withAll sections={sections} chosen={chosen} all={routesMeant(project, 'all').map(({ key }) => key)}
+      onChange={(next) => onChange(next === 'all' ? next : withUnlisted(project, sections, chosen === 'all' ? [] : chosen, next))}
+    />
+  )
+}
+/** Any number of places, drawn or in a feed. */
+function PlacesPicker({ label, sections: drawn, chosen, withRoutes = false, onChange }: { label: string; sections: Sections; chosen: readonly string[]; withRoutes?: boolean; onChange: (chosen: string[]) => void }) {
+  const project = useProject((current) => current)
+  const sections = [...drawn, ...useFeedOptions(chosen, withRoutes)]
+  return <Picker label={label} sections={sections} chosen={chosen} onChange={(next) => onChange(withUnlisted(project, sections, chosen, next as string[]))} />
+}
+/** The project's day, unless another was chosen. */
+function DayField({ day, onChange }: { day: DayType | undefined; onChange: (day: DayType | null) => void }) {
+  const usual = useProject((project) => project.study.day)
+  return <SelectField label="Day" value={day ?? usual} options={DAYS} onChange={(value) => onChange(value === usual ? null : value)} />
+}
+const setDay = (inputs: { day?: DayType }, day: DayType | null) => { if (day) inputs.day = day; else delete inputs.day }
+
 const edit = <R extends Result>(label: string, { id }: R, change: (result: R, draft: Project) => void) =>
   store.edit(label, (draft) => { if (draft.results[id]) change(draft.results[id] as unknown as R, draft) })
 const Inputs = ({ onReset, children }: { onReset: (() => void) | false; children: ReactNode }) => (
@@ -58,12 +106,13 @@ export function ProfileInputs({ result }: { result: AreaProfileResult }) {
   const { ids, near } = result.inputs
   const measured = ids.filter((id) => isPlace(project, id) && project.features[id]?.type !== 'polygon')
   const usual = (current: Project, id: Id): NearRule => {
-    const [route, feature] = [current.transitRoutes[id], current.features[id]]
-    return feature?.type === 'point' ? nearOf(current, id) : usualRule(current)(route ? kindOfMode(route.mode) : 'point')
+    if (current.features[id]?.type === 'point') return nearOf(current, id)
+    const route = routeShown(current, id)
+    return usualRule(current)(route ? kindOfMode(route.mode) : feedKey(id) ? 'bus' : 'point')
   }
   return (
     <Inputs onReset={!!near && (() => edit('Reset distance', result, ({ inputs }) => { delete inputs.near }))}>
-      <Picker label="Around" sections={withUsed(project, (id) => isPlace(project, id))} chosen={ids} onChange={(chosen) => edit('Set inputs', result, ({ inputs }) => { inputs.ids = chosen as string[] })} />
+      <PlacesPicker label="Around" withRoutes sections={withUsed(project, (id) => isPlace(project, id))} chosen={ids} onChange={(chosen) => edit('Set inputs', result, ({ inputs }) => { inputs.ids = chosen })} />
       {measured.length > 0 && (
         <RuleRow
           label="Within"
@@ -76,11 +125,6 @@ export function ProfileInputs({ result }: { result: AreaProfileResult }) {
   )
 }
 
-const DAYS: { value: DayType; label: string }[] = [
-  { value: 'weekday', label: 'Weekday' },
-  { value: 'saturday', label: 'Saturday' },
-  { value: 'sunday', label: 'Sunday' },
-]
 const KINDS = [{ kind: 'bus', label: 'Bus stops' }, { kind: 'rail', label: 'Rail stops' }] as const
 /** The value for the project's own study area. No polygon can have it. */
 const STUDY = ''
@@ -91,18 +135,18 @@ export function CoverageInputs({ result }: { result: CoverageResult }) {
   const { routes, areaId, day, near } = result.inputs
   const frequent = useField<number | null>('Set frequent', [result.id], ({ results }, id) => (results[id] as CoverageResult).inputs.frequentMin, ({ results }, id, value) => { if (value) (results[id] as CoverageResult).inputs.frequentMin = value })
   const areas = project.order.flatMap((id) => { const feature = project.features[id]; return feature?.type === 'polygon' && id !== study.areaId ? [feature] : [] })
-  const modes = new Set(routesIn(project, result).map(({ mode }) => kindOfMode(mode)))
+  const modes = new Set(routesMeant(project, routes).map(({ mode }) => kindOfMode(mode)))
   const isChanged = !!(areaId || day || near)
   return (
     <Inputs onReset={isChanged && (() => edit('Reset inputs', result, ({ inputs }) => { delete inputs.areaId; delete inputs.day; delete inputs.near }))}>
-      <Picker label="Transit routes" withAll sections={optionsOf(project, (id) => id in project.transitRoutes)} chosen={routes} onChange={(chosen) => edit('Set transit routes', result, ({ inputs }) => { inputs.routes = chosen })} />
+      <RoutesPicker chosen={routes} onChange={(chosen) => edit('Set transit routes', result, ({ inputs }) => { inputs.routes = chosen })} />
       <SelectField
         label="Area"
         value={areaId ?? STUDY}
         options={[{ value: STUDY, label: study.areaId ? project.features[study.areaId]!.name : 'None' }, ...areas.map(({ id, name }) => ({ value: id, label: name }))]}
         onChange={(value) => edit('Set area', result, ({ inputs }) => { if (value === STUDY) delete inputs.areaId; else inputs.areaId = value })}
       />
-      <SelectField label="Day" value={day ?? study.day} options={DAYS} onChange={(value) => edit('Set day', result, ({ inputs }) => { if (value === study.day) delete inputs.day; else inputs.day = value })} />
+      <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />
       <NumberField label="Frequent" unit="min" min={1} max={120} step={1} decimals={0} {...frequent} />
       {KINDS.filter(({ kind }) => modes.has(kind)).map(({ kind, label }) => (
         <RuleRow
@@ -124,23 +168,50 @@ export function CoverageInputs({ result }: { result: CoverageResult }) {
 }
 
 const TIMES = [0, 1, 2]
+/** Minutes on foot, and with transit: a ride takes longer than most walks. */
+const USUAL = { foot: [5, 10, 15], transit: [30, 45, 60] }
+const MODES = [{ value: 'foot', label: 'On foot' }, { value: 'transit', label: 'On foot and transit' }] as const
 export function ReachInputs({ result }: { result: ReachResult }) {
   const project = useProject((current) => current)
-  const { ids, minutes } = result.inputs
+  const { ids, minutes, transit } = result.inputs
   const sections = withUsed(project, (id) => project.features[id]?.type === 'point')
+  const setMode = (mode: keyof typeof USUAL) => edit('Set travel', result, ({ inputs }) => {
+    if (mode === (inputs.transit ? 'transit' : 'foot')) return
+    if (inputs.minutes.join() === USUAL[inputs.transit ? 'transit' : 'foot'].join()) inputs.minutes = [...USUAL[mode]]
+    if (mode === 'transit') inputs.transit = { routes: 'all', from: 420, to: 480 }
+    else {
+      delete inputs.transit
+      inputs.minutes = inputs.minutes.map((one) => Math.min(one, MOST.foot))
+    }
+  })
+  const change = (label: string, set: (own: NonNullable<ReachResult['inputs']['transit']>) => void) => edit(label, result, ({ inputs }) => { if (inputs.transit) set(inputs.transit) })
   return (
     <Inputs onReset={false}>
-      <Picker label="From" sections={sections} chosen={ids} onChange={(chosen) => edit('Set inputs', result, ({ inputs }) => { inputs.ids = chosen as string[] })} />
+      <PlacesPicker label="From" sections={sections} chosen={ids} onChange={(chosen) => edit('Set inputs', result, ({ inputs }) => { inputs.ids = chosen })} />
+      {(transit || hasRoutes(project)) && <SelectField label="Travel" value={transit ? 'transit' : 'foot'} options={[...MODES]} onChange={setMode} />}
+      {transit && (
+        <>
+          <RoutesPicker chosen={transit.routes} onChange={(chosen) => change('Set transit routes', (own) => { own.routes = chosen })} />
+          <DayField day={transit.day} onChange={(day) => change('Set day', (own) => setDay(own, day))} />
+          <Row label="Leaving">
+            <div className="times times-two">
+              <TimeField label="Leaving from" hideLabel value={transit.from} onChange={(from) => change('Set period', (own) => { own.from = from; if (own.to <= from) own.to = from + 60 })} />
+              <TimeField label="Leaving until" hideLabel value={transit.to} onChange={(to) => change('Set period', (own) => { own.to = to; if (own.from >= to) own.from = Math.max(0, to - 60) })} />
+            </div>
+          </Row>
+        </>
+      )}
       <Row label="Minutes">
         <div className="times">
-          {TIMES.map((at) => <TimeField key={at} result={result} at={at} value={minutes[at] ?? null} />)}
+          {TIMES.map((at) => <MinutesField key={at} result={result} at={at} value={minutes[at] ?? null} max={transit ? MOST.transit : MOST.foot} />)}
         </div>
       </Row>
     </Inputs>
   )
 }
+const MOST = { foot: 60, transit: 90 }
 /** One of up to three times. An emptied one goes once the field is left, so that the others keep their places while typing. */
-function TimeField({ result, at, value }: { result: ReachResult; at: number; value: number | null }) {
+function MinutesField({ result, at, value, max }: { result: ReachResult; at: number; value: number | null; max: number }) {
   const names = ['First time', 'Second time', 'Third time']
   const isEmptied = useRef(false)
   /** A new one counts once the field is left: before, 15 would first be 1. */
@@ -157,5 +228,40 @@ function TimeField({ result, at, value }: { result: ReachResult; at: number; val
     isEmptied.current = false
     store.endGesture()
   }
-  return <NumberField label={names[at]!} hideLabel min={1} max={60} step={5} decimals={0} optional value={value ?? added} onChange={change} onStart={() => store.beginGesture('Set minutes')} onEnd={end} onCancel={() => { setAdded(null); store.cancelGesture() }} />
+  return <NumberField label={names[at]!} hideLabel min={1} max={max} step={5} decimals={0} optional value={value ?? added} onChange={change} onStart={() => store.beginGesture('Set minutes')} onEnd={end} onCancel={() => { setAdded(null); store.cancelGesture() }} />
+}
+
+export function CostInputs({ result }: { result: CostResult }) {
+  const { perHour, hours, layover } = useProject((project) => project.study.cost)
+  return (
+    <Inputs onReset={false}>
+      <RoutesPicker chosen={result.inputs.routes} onChange={(chosen) => edit('Set transit routes', result, ({ inputs }) => { inputs.routes = chosen })} />
+      <SettingsRow label="Rate">{`${dollars(perHour)} per ${hours} hour`}</SettingsRow>
+      <SettingsRow label="Layover">{`${layover.percent}%`}</SettingsRow>
+    </Inputs>
+  )
+}
+/** A setting of the whole project, which opens them. */
+export const SettingsRow = ({ label, children }: { label: string; children: string }) => (
+  <Row label={label}><button type="button" className="link" onClick={() => view.set({ sourcesOpen: false, settingsOpen: true })}>{children}</button></Row>
+)
+
+export function StopsInputs({ result }: { result: StopsResult }) {
+  const project = useProject((current) => current)
+  const { routes, stops, day } = result.inputs
+  const close = useField<number | null>('Set combine within', [result.id], ({ results }, id) => (results[id] as StopsResult).inputs.closeFt, ({ results }, id, value) => { if (value) (results[id] as StopsResult).inputs.closeFt = value })
+  const inFeeds = useFeedOptions(stops ?? [], false)
+  const sections = [...withUsed(project, (id) => isStop(project, id)), ...inFeeds]
+  return (
+    <Inputs onReset={!!day && (() => edit('Reset inputs', result, ({ inputs }) => { delete inputs.day }))}>
+      <RoutesPicker chosen={routes} onChange={(chosen) => edit('Set transit routes', result, ({ inputs }) => { inputs.routes = chosen })} />
+      {/* All of them is more than the list, so choosing one means only that one. */}
+      <Picker label="Stops" withAll all={[]} sections={sections} chosen={stops ?? 'all'} onChange={(next) => edit('Set stops', result, ({ inputs }) => {
+        if (next === 'all') delete inputs.stops
+        else inputs.stops = withUnlisted(project, sections, stops ?? [], next)
+      })} />
+      <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />
+      <NumberField label="Combine within" unit="ft" min={50} max={5280} step={50} decimals={0} {...close} />
+    </Inputs>
+  )
 }

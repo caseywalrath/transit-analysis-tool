@@ -11,8 +11,10 @@ import { nameIn } from './addShapes.ts'
 import { typeOf, usedBy } from './items.ts'
 import { featureLook, layerLook, routeLook } from './looks.ts'
 import { MODE_NAMES } from './modes.ts'
+import { ridersOf } from './riders.ts'
+import type { FeedLayer, ShapesLayer } from './routes.ts'
 import { costOf, directionName, milesOf, runMinutesOf, scheduleOf, tripPath } from './transit.ts'
-import type { Feature, Id, Layer, Parts, Project, Result, TransitRoute } from './types.ts'
+import type { Feature, Id, LngLat, Mode, Parts, Project, Result, RouteKey, StopKey, TransitRoute } from './types.ts'
 
 const round = (value: number, digits: number) => Number(value.toFixed(digits))
 /** As the other columns of a file are written. */
@@ -72,7 +74,7 @@ function fromRoute(project: Project, route: TransitRoute): FileShape[] {
 }
 
 /** What a result found, one shape for each of its areas. */
-function fromResult(result: Result): FileShape[] {
+function fromResult(project: Project, result: Result, { route, stop }: Names): FileShape[] {
   const { name, output } = result
   if (!output) return []
   const figures = ({ residents, jobs }: Counts) => ({ residents: residents.value === null ? undefined : Math.round(residents.value), jobs: jobs.value ?? undefined })
@@ -83,11 +85,23 @@ function fromResult(result: Result): FileShape[] {
     case 'reach': return result.output!.times.flatMap(({ minutes, sqMi, ...counts }, i, times) => shape(joinAreas(times.slice(0, i + 1).flatMap(({ parts }) => parts)), { minutes, sq_miles: round(sqMi, 4), ...figures(counts) }))
     case 'areaProfile': return result.output!.areas.flatMap(({ geoid, parts, values }) =>
       shape(parts, { geoid, ...Object.fromEntries(FIGURES.flatMap(({ id }) => (values[id] == null ? [] : [[column(id), round(values[id], 2)]]))) }))
+    case 'stops': return result.output!.stops.map(({ key, at, routes, trips, every, next, into }): FileShape => ({
+      geometry: { type: 'point', at }, name: stop(key),
+      fields: known({
+        type: 'Stop', routes: routes.map(route).filter(Boolean).join(', '), trips, every: every ?? undefined, feet_to_next: next ?? undefined, combine_with: into && stop(into),
+        riders: ridersOf(project, key)?.[result.inputs.day ?? project.study.day],
+      }),
+    }))
+    // Nowhere in particular.
+    case 'cost': return []
   }
 }
+/** What transit routes and stops are called, by key: numbers for transit routes. */
+export interface Names { route: (key: RouteKey) => string; stop: (key: StopKey) => string }
+const drawnNames = ({ transitRoutes, features }: Project): Names => ({ route: (key) => transitRoutes[key]?.number ?? '', stop: (key) => features[key]?.name ?? '' })
 
 /** Features, transit routes and results, in the order given. A transit route brings its stops, and stands for the drawings under it. */
-export function shapesOut(project: Project, ids: readonly Id[]): FileShape[] {
+export function shapesOut(project: Project, ids: readonly Id[], names = drawnNames(project)): FileShape[] {
   const routes = ids.flatMap((id) => project.transitRoutes[id] ?? [])
   const stops = routes.flatMap(({ directions }) => directions.flatMap(({ patterns }) => patterns.flatMap(({ stopIds }) => stopIds)))
   const used = usedBy(project)
@@ -97,11 +111,34 @@ export function shapesOut(project: Project, ids: readonly Id[]): FileShape[] {
     const feature = project.features[id]
     return feature && (alone || feature.type === 'point' || !used.has(id)) ? [feature] : []
   })
-  return [...ids.flatMap((id) => (project.results[id] ? fromResult(project.results[id]) : [])), ...routes.flatMap((route) => fromRoute(project, route)), ...features.map((feature) => fromFeature(project, feature))]
+  return [...ids.flatMap((id) => (project.results[id] ? fromResult(project, project.results[id], names) : [])), ...routes.flatMap((route) => fromRoute(project, route)), ...features.map((feature) => fromFeature(project, feature))]
+}
+
+/** Whether any of these is somewhere on the map. */
+export const hasShapes = ({ results }: Pick<Project, 'results'>, ids: readonly Id[]) => ids.some((id) => !results[id] || (results[id].output && results[id].kind !== 'cost'))
+
+interface InFeed {
+  routes: readonly { id: string; number: string; name: string; mode: Mode; color: string | null; paths: LngLat[][] }[]
+  stops: readonly { id: string; name: string; code: string; at: LngLat; routes: readonly number[] }[]
+}
+/** The transit routes and stops of a feed, or only some of them by their place among its shapes, one line for each path. */
+export function feedShapesOut(layer: FeedLayer, { routes, stops }: InFeed, some: readonly number[]): FileShape[] {
+  const own = layerLook(layer).color
+  const shapes = [
+    ...routes.map(({ id, number, name, mode, color, paths }) => {
+      const riders = layer.source.riders?.routes[id]
+      return paths.map((path): FileShape => ({ geometry: { type: 'line', path }, name, color: color ?? own, fields: known({ type: 'Transit route', number, mode: MODE_NAMES[mode], miles: round(lengthMi(path), 3), riders: riders?.weekday }) }))
+    }),
+    ...stops.map(({ id, name, code, at, routes: serving }): FileShape[] => [{
+      geometry: { type: 'point', at }, name, color: own,
+      fields: known({ type: 'Stop', stop_code: code, routes: serving.map((i) => routes[i]!.number || routes[i]!.name).join(', '), riders: layer.source.riders?.stops[id]?.weekday }),
+    }]),
+  ]
+  return (some.length ? some.flatMap((shape) => shapes[shape] ?? []) : shapes).flat()
 }
 
 /** A layer's shapes, or only some of them, with every column they came with. */
-export function layerShapesOut(layer: Layer, data: GeoJSON.FeatureCollection, some: readonly number[]): FileShape[] {
+export function layerShapesOut(layer: ShapesLayer, data: GeoJSON.FeatureCollection, some: readonly number[]): FileShape[] {
   const features = some.length ? some.flatMap((shape) => data.features[shape] ?? []) : data.features
   const { color } = layerLook(layer)
   return shapesFromGeoJson({ ...data, features }).shapes.map((shape) => ({ ...shape, name: nameIn(shape, layer.source.nameColumn), color: shape.color ?? color }))

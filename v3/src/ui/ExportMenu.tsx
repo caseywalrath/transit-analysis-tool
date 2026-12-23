@@ -2,13 +2,18 @@ import { Download } from 'lucide-react'
 import { useState } from 'react'
 import type { ShapeFormat, Wanted } from '../data/writeFile.ts'
 import type { FileShape } from '../engines/files/shapes.ts'
+import { openedFeed, routeShown, stopShown } from '../feeds.ts'
 import { layerData } from '../layerData.ts'
+import { feedOut } from '../project/gtfsOut.ts'
 import { itemOf, nameOf, visibleIds } from '../project/items.ts'
-import { layerShapesOut, shapesOut } from '../project/shapesOut.ts'
+import { isFeed, isShapes } from '../project/routes.ts'
+import { feedShapesOut, hasShapes, layerShapesOut, shapesOut } from '../project/shapesOut.ts'
+import type { FeedDetails, Id, Project, TransitRoute } from '../project/types.ts'
 import { library, store } from '../session.ts'
 import { mapCommands, view } from '../view.ts'
 import { run } from '../worker/run.ts'
 import { MenuButton, type MenuItem } from './controls/Menu.tsx'
+import { GtfsDialog } from './GtfsDialog.tsx'
 import { useProject, useView } from './hooks.ts'
 import { shownTable } from './table/shownTable.ts'
 import { warnings } from './warnings.ts'
@@ -50,22 +55,38 @@ async function saveShapes(format: ShapeFormat, ending: string): Promise<void> {
   const project = store.get()
   const { selected, shapes: picked } = view.get()
   const visible = visibleIds(project)
-  const shapes: FileShape[] = shapesOut(project, selected.length ? selected : project.order.filter((id) => visible.has(id)))
+  const shapes: FileShape[] = shapesOut(project, selected.length ? selected : project.order.filter((id) => visible.has(id)), {
+    route: (key) => { const route = routeShown(project, key); return route ? route.number || route.name : '' }, stop: (key) => stopShown(project, key)?.name ?? '',
+  })
   for (const id of selected) {
     const layer = project.layers[id]
-    const data = layer && await layerData(layer)
-    if (data) shapes.push(...layerShapesOut(layer, data, picked))
+    if (!layer) continue
+    const data = await layerData(layer)
+    if (data && isShapes(layer)) shapes.push(...layerShapesOut(layer, data, picked))
+    else if (data && isFeed(layer)) shapes.push(...feedShapesOut(layer, openedFeed(layer)!, picked))
   }
+  if (!shapes.length) throw new Error('Nothing to write')
   const title = selected.length === 1 ? nameOf(itemOf(project, selected[0]!)!) : project.name
   await write({ format, shapes, title }, `${title}.${ending}`)
 }
 
+const saveFeed = (details: FeedDetails, routes: readonly TransitRoute[]) => write({ format: 'gtfs', feed: feedOut(store.get(), routes, details) }, `${store.get().name} GTFS.zip`)
+/** The transit routes among what is selected, or every one that shows. */
+function routesOut(project: Project, selected: readonly Id[]): TransitRoute[] {
+  const visible = visibleIds(project)
+  return (selected.length ? project.order.filter((id) => selected.includes(id)) : project.order.filter((id) => visible.has(id))).flatMap((id) => project.transitRoutes[id] ?? [])
+}
+
 export function ExportMenu() {
-  const selected = useView((current) => current.selected.length > 0)
+  const chosen = useView((current) => current.selected)
+  const selected = chosen.length > 0
   const tableOpen = useView((current) => current.tableOpen)
-  const hasShapes = useProject((project) => Object.keys(project.features).length > 0)
+  const hasFeatures = useProject((project) => Object.keys(project.features).length > 0)
+  const isWritable = useProject((project) => (selected ? hasShapes(project, chosen) : hasFeatures))
   const hasLayers = useProject((project) => Object.keys(project.layers).length > 0)
+  const hasRoutes = useProject((project) => routesOut(project, chosen).length > 0)
   const [failed, setFailed] = useState(false)
+  const [feedOpen, setFeedOpen] = useState(false)
   const attempt = (work: () => void | Promise<void>) => async () => {
     setFailed(false)
     try {
@@ -77,14 +98,16 @@ export function ExportMenu() {
   const items: MenuItem[] = [
     { label: 'Project file', onSelect: attempt(saveProject) },
     { label: 'Map image', onSelect: attempt(savePicture) },
-    ...(tableOpen && (hasShapes || hasLayers) ? [{ label: 'Table', onSelect: attempt(saveTable) }] : []),
+    ...(tableOpen && (hasFeatures || hasLayers) ? [{ label: 'Table', onSelect: attempt(saveTable) }] : []),
     { heading: selected ? 'Selected' : 'Features and transit routes' },
-    ...FORMATS.map(({ format, label, ending }) => ({ label, disabled: !selected && !hasShapes, onSelect: attempt(() => saveShapes(format, ending)) })),
+    ...FORMATS.map(({ format, label, ending }) => ({ label, disabled: !isWritable, onSelect: attempt(() => saveShapes(format, ending)) })),
+    ...(hasRoutes ? [{ label: 'GTFS', onSelect: () => setFeedOpen(true) }] : []),
   ]
   return (
     <>
       {failed && <span className="unsaved" role="status">{warnings.exportFailed}</span>}
       <MenuButton label="Export" kind="quiet" icon={Download} items={items} />
+      {feedOpen && <GtfsDialog routes={routesOut(store.get(), chosen)} onSave={(details, routes) => void attempt(() => saveFeed(details, routes))()} onClose={() => setFeedOpen(false)} />}
     </>
   )
 }

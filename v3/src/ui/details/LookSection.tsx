@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react'
 import { get, GROUPS, list } from '../../engines/pointIcons.ts'
 import { iconCanvas } from '../../iconArt.ts'
+import { openedFeed } from '../../feeds.ts'
 import { ROUTE_COLORS } from '../../project/colors.ts'
 import { colorsIn, featureLook, layerLook, routeLook } from '../../project/looks.ts'
 import type { Feature, Id, Layer, Look, Project, TransitRoute } from '../../project/types.ts'
@@ -179,9 +180,13 @@ function TextSizeRow({ ids }: Ids) {
 }
 
 const isText = (thing: Thing) => 'type' in thing && thing.type === 'text'
-const hasFill = (thing: Thing) => ('source' in thing ? thing.source.has.includes('polygon') : 'type' in thing && thing.type === 'polygon')
-const isLine = (thing: Thing) => ('source' in thing ? thing.source.has.some((kind) => kind !== 'point') : !('type' in thing) || thing.type === 'line' || thing.type === 'route' || thing.type === 'polygon')
-const hasSize = (thing: Thing) => ('source' in thing ? thing.source.has.includes('point') : 'type' in thing && (thing.type === 'point' || thing.type === 'text'))
+const holds = ({ source }: Layer): readonly string[] => (source.kind === 'feed' ? ['line'] : source.has)
+const hasFill = (thing: Thing) => ('source' in thing ? holds(thing).includes('polygon') : 'type' in thing && thing.type === 'polygon')
+const isLine = (thing: Thing) => ('source' in thing ? holds(thing).some((kind) => kind !== 'point') : !('type' in thing) || thing.type === 'line' || thing.type === 'route' || thing.type === 'polygon')
+const hasSize = (thing: Thing) => ('source' in thing ? holds(thing).includes('point') : 'type' in thing && (thing.type === 'point' || thing.type === 'text'))
+
+/** A feed's transit routes come with their colors, unless some have none. */
+const takesColor = (thing: Thing) => !('source' in thing && thing.source.kind === 'feed') || !!openedFeed(thing)?.routes.some(({ color }) => !color)
 
 /** Nothing for results and groups. */
 export function LookSection({ ids }: Ids) {
@@ -200,7 +205,7 @@ export function LookSection({ ids }: Ids) {
         </Button>
       )}
     >
-      <ColorRow ids={ids} />
+      {all(takesColor) && <ColorRow ids={ids} />}
       {all((thing) => 'type' in thing && thing.type === 'point' && thing.role !== 'stop') && <IconRow ids={ids} />}
       {all(isText) && <TextSizeRow ids={ids} />}
       {all(hasSize) && !all(isText) && <NumberRow ids={ids} label="Size" field="size" min={3} max={40} step={1} unit=" px" />}
