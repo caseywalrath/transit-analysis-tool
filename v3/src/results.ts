@@ -8,20 +8,23 @@ import type { AnalysisKind, Id, Project, ReachByTransit, Result, ResultOf, Route
 import { listFirst } from './project/arrange.ts'
 import { newId } from './project/create.ts'
 import { hasRoutes } from './project/routes.ts'
+import { saidOf } from './project/asAnswered.ts'
 import { nameWithYear, newName } from './resultNames.ts'
 import { store } from './session.ts'
 import { createStore, view } from './view.ts'
 import { isOtherBuild, run } from './worker/run.ts'
 
-export type ResultProblem = Unanswered | 'crashed' | 'stopped' | 'updated'
+export type ResultProblem = Unanswered | 'crashed' | 'updated'
 export interface Results {
   /** Those whose answer is not the one to their question. */
   stale: ReadonlySet<Id>
+  /** Those of them that are only worked out when someone says so. */
+  waiting: ReadonlySet<Id>
   /** The one being worked on, once that has taken a moment. */
   working: Id | null
   problems: Readonly<Record<Id, ResultProblem>>
 }
-const NONE: Results = { stale: new Set(), working: null, problems: {} }
+const NONE: Results = { stale: new Set(), waiting: new Set(), working: null, problems: {} }
 export const results = createStore<Results>(NONE)
 
 /** Raised when the calculations change, so that saved answers are worked out again. */
@@ -30,12 +33,18 @@ const METHOD = 6
 const QUICK_MS = 400
 /** A question still being worked on after this long gives way to a newer one. Before, it finishes, so a drag shows figures along the way. */
 const SLOW_MS = 3000
+/** One that takes longer than this waits for someone to say so, or it would go on again after every change. */
+const WAIT_MS = 5000
 
 type Question = ReturnType<typeof questionOf>
-interface Asked { result: Pick<Result, 'inputs'>; project: Project; question: Question; hash: string }
+interface Asked { result: Result; project: Project; question: Question; hash: string }
 const asked = new Map<Id, Asked>()
 /** Not asked again until the question changes or someone asks for it. */
-const given = new Map<Id, { hash: string; problem: ResultProblem }>()
+const given = new Map<Id, { hash: string; problem: ResultProblem; details?: string }>()
+/** The question that someone asked for the answer to, or did not want one to. */
+const told = new Map<Id, { hash: string; go: boolean }>()
+/** How long the last answers about the same thing took. */
+const took = new Map<Id, { about: string; last: number; before: number }>()
 let running: { id: Id; hash: string; since: number; stop: AbortController; late: ReturnType<typeof setTimeout> } | null = null
 let next: ReturnType<typeof setTimeout> | undefined
 let projectId: Id = ''
@@ -64,12 +73,20 @@ function ask(project: Project, result: Result): Asked {
   return now
 }
 
+/** What a result is about, apart from how it is worked out. */
+const aboutOf = ({ inputs }: Result): string => JSON.stringify(Object.entries(inputs).filter(([name]) => !KEPT.includes(name) && name !== 'day'))
+/** Jobs within reach of everyone takes long until it turns out not to. Anything else does once it did twice, since the first time also downloads. */
+function isSlow(result: Result): boolean {
+  const own = took.get(result.id)
+  const known = own?.about === aboutOf(result) ? own : null
+  return result.kind === 'times' && result.inputs.measure === 'jobs' ? !known || known.last > WAIT_MS : !!known && Math.min(known.last, known.before) > WAIT_MS
+}
+
 function update(): void {
   const project = store.get()
   if (project.id !== projectId) {
     projectId = project.id
-    asked.clear()
-    given.clear()
+    for (const map of [asked, given, told, took]) map.clear()
     halt()
   }
   const all = Object.values(project.results)
@@ -79,9 +96,9 @@ function update(): void {
       for (const result of Object.values(draft.results)) result.name = nameWithYear(draft, result) ?? result.name
     })
   }
-  for (const id of asked.keys()) if (!project.results[id]) asked.delete(id)
+  for (const map of [asked, told, took]) for (const id of map.keys()) if (!project.results[id]) map.delete(id)
   const now = new Map(all.map((result) => [result.id, ask(project, result)]))
-  for (const [id, { hash }] of given) if (now.get(id)?.hash !== hash) given.delete(id)
+  for (const map of [given, told]) for (const [id, { hash }] of map) if (now.get(id)?.hash !== hash) map.delete(id)
   // With nothing chosen there is nothing to answer.
   const emptied = all.filter(({ id, output }) => output && !now.get(id)!.question).map(({ id }) => id)
   if (emptied.length) {
@@ -90,10 +107,11 @@ function update(): void {
     })
   }
   const stale = all.filter(({ id, inputsHash }) => now.get(id)!.question && now.get(id)!.hash !== inputsHash).map(({ id }) => id)
-  publish(stale)
+  const waiting = stale.filter((id) => !given.has(id) && !(told.get(id)?.go ?? !isSlow(project.results[id]!)))
+  publish(stale, waiting)
 
   const { selected } = view.get()
-  const wanted = stale.filter((id) => !given.has(id) && (selected.includes(id) || !project.results[id]!.hidden))
+  const wanted = stale.filter((id) => !given.has(id) && !waiting.includes(id) && (selected.includes(id) || !project.results[id]!.hidden))
   const first = wanted.find((id) => selected.includes(id)) ?? project.order.find((id) => wanted.includes(id))
   clearTimeout(next)
   if (running) {
@@ -107,11 +125,13 @@ function update(): void {
   }
   if (first) void begin(first, now.get(first)!)
 }
-function publish(stale: readonly Id[]): void {
+function publish(stale: readonly Id[], waiting: readonly Id[]): void {
   const before = results.get()
+  const isOther = (ids: readonly Id[], was: ReadonlySet<Id>) => ids.length !== was.size || ids.some((id) => !was.has(id))
   const problems = Object.fromEntries([...given].map(([id, { problem }]) => [id, problem]))
   results.set({
-    ...((stale.length !== before.stale.size || stale.some((id) => !before.stale.has(id))) && { stale: new Set(stale) }),
+    ...(isOther(stale, before.stale) && { stale: new Set(stale) }),
+    ...(isOther(waiting, before.waiting) && { waiting: new Set(waiting) }),
     ...(JSON.stringify(problems) !== JSON.stringify(before.problems) && { problems }),
     ...(before.working && !stale.includes(before.working) && { working: null }),
   })
@@ -124,7 +144,7 @@ function halt(): void {
   running = null
   results.set({ working: null })
 }
-async function begin(id: Id, { question, hash }: Asked): Promise<void> {
+async function begin(id: Id, { result: asking, question, hash }: Asked): Promise<void> {
   const own = running = {
     id, hash, since: performance.now(), stop: new AbortController(),
     late: setTimeout(() => results.set({ working: id }), results.get().working === id ? 0 : QUICK_MS),
@@ -133,16 +153,19 @@ async function begin(id: Id, { question, hash }: Asked): Promise<void> {
   const answer = await run(kind, question as never, { signal: own.stop.signal }).catch((error: unknown) => {
     if (isOtherBuild(error)) return { problem: 'updated' as const }
     if (running === own) console.error(error)
-    return { problem: 'crashed' as const }
+    return { problem: 'crashed' as const, details: `${ANALYSES[kind].name}\n${BUILD}\n${error instanceof Error ? `${error.name}: ${error.message}` : String(error)}\n${navigator.userAgent}` }
   })
   if (running !== own) return
   clearTimeout(own.late)
   running = null
   if ('problem' in answer) {
-    given.set(id, { hash, problem: answer.problem })
+    given.set(id, { hash, ...answer })
     results.set({ working: null })
     return update()
   }
+  const about = aboutOf(store.get().results[id]!)
+  const last = took.get(id)
+  took.set(id, { about, last: performance.now() - own.since, before: last?.about === about ? last.last : 0 })
   // Still going on in a drag: what shows it is being worked on stays.
   if (asked.get(id)?.hash === hash) results.set({ working: null })
   // Its shapes may be others now.
@@ -151,21 +174,31 @@ async function begin(id: Id, { question, hash }: Asked): Promise<void> {
   if (band?.id === id) view.set({ band: null })
   store.derive((draft) => {
     const result = draft.results[id]
-    if (result) Object.assign(result, { output: answer.output, inputsHash: hash })
+    if (!result) return
+    Object.assign(result, { output: answer.output, inputsHash: hash })
+    const said = saidOf(asking)
+    if (said) result.said = said
+    else delete result.said
   })
 }
 
-/** Works one out again, after it failed, was stopped, or lacks some figures. */
-export function retryResult(id: Id): void {
-  if (given.delete(id)) return update()
+/** Works one out: one that waits, or again after it failed or lacks some figures. */
+export function runResult(id: Id): void {
+  const { hash } = asked.get(id) ?? {}
+  if (hash === undefined) return
+  told.set(id, { hash, go: true })
+  given.delete(id)
+  if (store.get().results[id]?.inputsHash !== hash) return update()
   store.derive((draft) => { if (draft.results[id]) draft.results[id].inputsHash = '' })
 }
 export function stopResult(id: Id): void {
   if (running?.id !== id) return
-  given.set(id, { hash: asked.get(id)!.hash, problem: 'stopped' })
+  told.set(id, { hash: asked.get(id)!.hash, go: false })
   halt()
   update()
 }
+/** What is known about why one could not be worked out, for whoever can look into it. */
+export const crashDetails = (id: Id): string => given.get(id)?.details ?? ''
 
 /** What people set and then want again: distances and limits, but not what a result is about. */
 const KEPT = ['near', 'whole', 'minutes', 'transit', 'time', 'closeFt', 'future']

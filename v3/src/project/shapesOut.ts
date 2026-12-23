@@ -11,6 +11,7 @@ import type { Counts } from '../engines/people.ts'
 import { FIGURES } from '../engines/profile.ts'
 import { bandsOn, tripsOn } from '../engines/schedule.ts'
 import { nameIn } from './addShapes.ts'
+import { asAnswered } from './asAnswered.ts'
 import { CHANGED, classOfStreet, demandPairs, equityPairs, isCompared, nearLabels, timesPairs } from './changes.ts'
 import { typeOf, usedBy } from './items.ts'
 import { featureLook, layerLook, routeLook } from './looks.ts'
@@ -101,7 +102,8 @@ function fromChange(result: Result, shape: Shape, figures: (counts: Counts) => R
 }
 
 /** What a result found, one shape for each of its areas. */
-function fromResult(project: Project, result: Result, { route, stop }: Names): FileShape[] {
+function fromResult(project: Project, inProject: Result, { route, stop }: Names): FileShape[] {
+  const result = asAnswered(inProject)
   const { name, output } = result
   if (!output) return []
   const figures = ({ residents, jobs }: Counts) => ({ residents: residents.value === null ? undefined : Math.round(residents.value), jobs: jobs.value ?? undefined })
@@ -127,9 +129,9 @@ function fromResult(project: Project, result: Result, { route, stop }: Names): F
     case 'demand': return result.output!.hexagons.flatMap(({ id, ...one }) => shape([[ringOf(result.output!.grid, id)]], { demand_per_acre: round(demandOf(one.riders, one.jobs) / HEXAGON_ACRES, 2), ...Object.fromEntries(Object.entries(one).map(([figure, value]) => [column(figure), value])) }))
     case 'times': return result.output!.hexagons.flatMap(({ id, value, residents }) => shape([[ringOf(result.output!.grid, id)]], { [result.inputs.measure === 'jobs' ? 'jobs' : 'minutes']: value ?? undefined, residents }))
     case 'equity': return result.output!.hexagons.flatMap(({ id, trips, residents, minority, lowIncome }) => shape([[ringOf(result.output!.grid, id)]], { trips, residents, minority, low_income: lowIncome }))
-    case 'routeScores': return result.output!.routes.flatMap(({ key, paths, score, demand, every, trips, both, direct, residents, jobs }) => paths.map((path): FileShape => ({
+    case 'routeReach': return result.output!.routes.flatMap(({ key, paths, reached, every, trips, both, direct, residents, jobs }) => paths.map((path): FileShape => ({
       geometry: { type: 'line', path }, name: route(key),
-      fields: known({ type: 'Result', score: score ?? undefined, demand_per_acre: demand, every: every ?? undefined, trips, both_ways: both ?? undefined, directness: direct ?? undefined, residents, jobs }),
+      fields: known({ type: 'Result', residents: reached?.residents, jobs: reached?.jobs, minutes: result.inputs.minutes, every: every ?? undefined, trips, both_ways: both ?? undefined, directness: direct ?? undefined, residents_near: residents, jobs_near: jobs }),
     })))
     // Nowhere in particular.
     case 'cost': case 'ridership': return []
@@ -154,7 +156,7 @@ export function shapesOut(project: Project, ids: readonly Id[], names = drawnNam
 }
 
 /** Whether any of these is somewhere on the map. */
-export const hasShapes = ({ results }: Pick<Project, 'results'>, ids: readonly Id[]) => ids.some((id) => { const one = results[id]; return !one || (one.output && one.kind !== 'cost' && !(one.kind === 'times' && one.inputs.measure === 'between')) })
+export const hasShapes = ({ results }: Pick<Project, 'results'>, ids: readonly Id[]) => ids.some((id) => { const one = results[id]; return !one || (one.output && one.kind !== 'cost' && !(one.kind === 'times' && asAnswered(one).inputs.measure === 'between')) })
 
 interface InFeed {
   routes: readonly { id: string; number: string; name: string; mode: Mode; color: string | null; paths: LngLat[][] }[]

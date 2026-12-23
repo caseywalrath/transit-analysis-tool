@@ -12,7 +12,7 @@ import { demand } from '../src/data/demand.ts'
 import { equity } from '../src/data/equity.ts'
 import { frequency } from '../src/data/frequency.ts'
 import { ridership } from '../src/data/ridership.ts'
-import { routeScores } from '../src/data/routeScores.ts'
+import { routeReach } from '../src/data/routeReach.ts'
 import { stops } from '../src/data/stops.ts'
 import { times } from '../src/data/times.ts'
 import { areaSqMi } from '../src/engines/areas.ts'
@@ -34,7 +34,7 @@ mock.method(globalThis, 'fetch', async (address: string) => {
   return address.endsWith('08.csv.gz') ? new Response(new Uint8Array(JOBS)) : new Response(JSON.stringify(answerTo(new URL(address))))
 })
 
-const JOB = { areaProfile, coverage, reach, equity, demand, ridership, routeScores, times, frequency, cost, stops }
+const JOB = { areaProfile, coverage, reach, equity, demand, ridership, routeReach, times, frequency, cost, stops }
 const tools = { pause: async () => {}, progress: () => {} }
 /** A result as the app adds it, with these inputs instead of its own. */
 function made<K extends AnalysisKind>(project: Project, kind: K, inputs: Partial<ResultOf<K>['inputs']> = {}, selected: Id[] = []): ResultOf<K> {
@@ -186,39 +186,43 @@ test('a demand map has everyone, and those that transit does not reach', async (
   assert.ok(sum(frequent, 'residents') > sum(without, 'residents') && sum(frequent, 'residents') < sum(all, 'residents'))
 })
 
-test('the score of a transit route is the same whatever it runs', async () => {
-  const before = await answer(project, 'routeScores')
+test('what a transit route connects is the same whatever it runs', async () => {
+  const before = await answer(project, 'routeReach')
   assert.deepEqual(before.routes.map(({ key }) => key).sort(), routes.map(({ id }) => id).sort())
-  const [score, of] = [(output: typeof before, id: Id) => output.routes.find(({ key }) => key === id)!, idOf('24')]
+  const [one, of] = [(output: typeof before, id: Id) => output.routes.find(({ key }) => key === id)!, idOf('24')]
   const same = expected.coverage['0.5 mi, 64 sides']!
-  const near = await answer(project, 'routeScores', { routes: [of] })
-  assert.deepEqual(near.routes[0], score(before, of))
-  assert.ok(Math.abs((await answer(withNear(0.5), 'routeScores', { routes: [of] })).routes[0]!.residents - same.routes['24']!.residents) < same.routes['24']!.residents * 0.15)
+  const near = await answer(project, 'routeReach', { routes: [of] })
+  assert.deepEqual(near.routes[0], one(before, of))
+  assert.ok(Math.abs((await answer(withNear(0.5), 'routeReach', { routes: [of] })).routes[0]!.residents - same.routes['24']!.residents) < same.routes['24']!.residents * 0.15)
   const changed = structuredClone(project)
   const schedule = changed.transitRoutes[of]!.schedule
   schedule.weekday = schedule.weekday.map((band) => ({ ...band, everyMin: band.everyMin / 2 }))
-  const more = score(await answer(changed, 'routeScores'), of)
-  assert.deepEqual({ ...more, every: 0, trips: 0, to: 0 }, { ...score(before, of), every: 0, trips: 0, to: 0 })
-  assert.ok(more.trips > score(before, of).trips * 1.8 && more.every! < score(before, of).every!)
+  const more = one(await answer(changed, 'routeReach'), of)
+  assert.deepEqual({ ...more, every: 0, trips: 0, to: 0 }, { ...one(before, of), every: 0, trips: 0, to: 0 })
+  assert.ok(more.trips > one(before, of).trips * 1.8 && more.every! < one(before, of).every!)
   schedule.weekday = []
-  const none = score(await answer(changed, 'routeScores'), of)
-  assert.deepEqual([none.score, none.supports, none.trips, none.every], [score(before, of).score, score(before, of).supports, 0, null])
+  const none = one(await answer(changed, 'routeReach'), of)
+  assert.deepEqual([none.reached, none.supports, none.trips, none.every], [one(before, of).reached, one(before, of).supports, 0, null])
+  const [short, long] = [await answer(project, 'routeReach', { minutes: 20 }), await answer(project, 'routeReach', { minutes: 90 })]
+  assert.ok(one(short, of).reached!.jobs < one(before, of).reached!.jobs && one(before, of).reached!.jobs < one(long, of).reached!.jobs)
+  // Given long enough it is about everyone who lives and works near it.
+  assert.ok(Math.abs(one(long, of).reached!.jobs - one(long, of).jobs) < one(long, of).jobs * 0.01)
 })
 const withNear = (miles: number) => { const changed = structuredClone(project); changed.study.near.bus = straight(miles); return changed }
 
-test('a line has the score of a transit route along it before it has stops', async () => {
-  const start = ANALYSES.routeScores.start(project, [named('Speer–Leetsdale concept')])!
+test('a line connects as much as a transit route along it before it has stops', async () => {
+  const start = ANALYSES.routeReach.start(project, [named('Speer–Leetsdale concept')])!
   assert.deepEqual([start.inputs.routes, start.inputs.lines], [[], [named('Speer–Leetsdale concept')]])
-  const own = await answer(project, 'routeScores', {}, [named('Speer–Leetsdale concept')])
-  assert.deepEqual([own.routes.length, own.routes[0]!.trips, own.routes[0]!.every, own.routes[0]!.score! > 0], [1, 0, null, true])
+  const own = await answer(project, 'routeReach', {}, [named('Speer–Leetsdale concept')])
+  assert.deepEqual([own.routes.length, own.routes[0]!.trips, own.routes[0]!.every, own.routes[0]!.reached!.jobs > 0], [1, 0, null, true])
   const copied = structuredClone(project)
   const path = copied.features[drawingsOf(copied.transitRoutes[idOf('40')]!)[0]!]!
   copied.features.copy = { ...structuredClone(path), id: 'copy', name: 'Copy' }
   copied.order.push('copy')
   for (const { patterns } of copied.transitRoutes[idOf('40')]!.directions) for (const pattern of patterns) pattern.stopIds = []
-  const both = await answer(copied, 'routeScores', { routes: [idOf('40')], lines: ['copy'] })
+  const both = await answer(copied, 'routeReach', { routes: [idOf('40')], lines: ['copy'] })
   const [first, second] = [both.routes.find(({ key }) => key === 'copy')!, both.routes.find(({ key }) => key !== 'copy')!]
-  const place = ({ score, demand, residents, jobs, supports }: typeof first) => ({ score, demand, residents, jobs, supports })
+  const place = ({ reached, residents, jobs, supports }: typeof first) => ({ reached, residents, jobs, supports })
   assert.deepEqual(place(first), place(second))
 })
 
@@ -300,19 +304,21 @@ test('an analysis starts with what is selected, and only with what it can be abo
   assert.deepEqual(ANALYSES.reach.start(project, [point])!.inputs, { ids: [point], minutes: [5, 10, 15] })
   assert.equal(ANALYSES.reach.start(project, [])!.inputs.ids.length, 3)
   const empty = { ...project, features: {}, transitRoutes: {}, order: [], study: { ...project.study, areaId: null } }
-  for (const kind of ['areaProfile', 'coverage', 'reach', 'demand', 'routeScores', 'times'] as const) assert.equal(ANALYSES[kind].start(empty, []), null)
+  for (const kind of ['areaProfile', 'coverage', 'reach', 'demand', 'routeReach', 'times'] as const) assert.equal(ANALYSES[kind].start(empty, []), null)
 })
 
-test('a map of a profile has five classes that hold about as many areas, and says when one has no figure', async () => {
+test('a map of a profile has five classes, and says when an area has no figure', async () => {
   const result = made(project, 'areaProfile')
   result.output = await answer(project, 'areaProfile')
   const { unit, classes, shapes } = shownResult({ ...result, shade: 'income' })
   assert.equal(unit, 'Median household income')
   assert.equal(new Set(classes.map(({ color }) => color)).size, 5)
-  const sizes = classes.map((_, at) => shapes.filter((shape) => shape.at === at).length)
-  assert.ok(Math.max(...sizes) - Math.min(...sizes) < 5, sizes.join())
+  assert.ok(classes.every((_, at) => shapes.some((shape) => shape.at === at)))
   assert.ok(shapes.some(({ at }) => at === null))
-  assert.match(classes[0]!.label, /^\$[\d,]+ – \$[\d,]+$/)
+  assert.match(classes.map(({ label }) => label).join(), /^Up to \$[\d,]+,\$[\d,]+–\$[\d,]+,.*,Over \$[\d,]+$/)
+  const quantiles = shownResult({ ...result, shade: 'income', look: { method: 'quantile' } })
+  const sizes = quantiles.classes.map((_, at) => quantiles.shapes.filter((shape) => shape.at === at).length)
+  assert.ok(Math.max(...sizes) - Math.min(...sizes) < 10, sizes.join())
   // A count is shown by how many there are per square mile.
   assert.equal(shownResult(result).unit, 'Residents per sq mi')
 })

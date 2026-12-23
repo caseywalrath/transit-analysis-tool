@@ -3,6 +3,7 @@
 
 import type { AssumptionId } from './assumptions.ts'
 import type { PlaceKind } from './places.ts'
+import type { ClassMethod } from '../engines/classBreaks.ts'
 import type { CostSettings as CostRates } from '../engines/cost.ts'
 import type { Filter } from '../engines/gpkgFilter.ts'
 import type { Forecast } from '../engines/forecast.ts'
@@ -22,7 +23,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 7
+  version: 8
   id: Id
   name: string
   study: Study
@@ -183,7 +184,14 @@ export interface Layer extends Listed {
 }
 export interface LayerLook extends Look { by?: ColorBy }
 /** One color for each class of the values in a column. */
-export interface ColorBy {
+/** How values are put into classes. Without anything, by natural breaks at round numbers. */
+export interface Classing {
+  /** 'manual' is where someone said that they end. */
+  method?: ClassMethod | 'manual' | undefined
+  /** How many, unless there are fewer values or they were typed. */
+  count?: number | undefined
+}
+export interface ColorBy extends Classing {
   column: string
   /** They have an order, so they get a palette. */
   numbers?: boolean
@@ -241,7 +249,7 @@ export interface FileRef {
 }
 
 /** One analysis: what was asked, and the last answer. */
-export type Result = AreaProfileResult | CoverageResult | ReachResult | EquityResult | DemandResult | RouteScoresResult | TimesResult | FrequencyResult | CostResult | RidershipResult | StopsResult
+export type Result = AreaProfileResult | CoverageResult | ReachResult | EquityResult | DemandResult | RouteReachResult | TimesResult | FrequencyResult | CostResult | RidershipResult | StopsResult
 export type AnalysisKind = Result['kind']
 export type ResultOf<K extends AnalysisKind> = Extract<Result, { kind: K }>
 
@@ -252,9 +260,14 @@ interface Answered<Inputs, Output> extends Listed {
   inputsHash: string
   /** Null until it has been worked out once. */
   output: Output | null
+  /** What the output was asked, since the inputs can be others by now. */
+  said?: Said
   look?: ResultLook
 }
-export interface ResultLook {
+export interface Said { measure?: TimesMeasure; minutes?: number; under?: boolean }
+export interface ResultLook extends Classing {
+  /** Where classes end that were typed, from the least. */
+  breaks?: number[] | undefined
   /** The name of a palette. */
   ramp?: string
   reverse?: boolean
@@ -372,9 +385,9 @@ export interface RouteRuns {
   span: number | null
 }
 
-export interface DemandResult extends Answered<InYear & {
-  /** Otherwise the study area, or without one everything within a mile of what is drawn. */
-  areaId?: Id
+/** Where a map of hexagons is of: a polygon, or what is within a mile of some features and transit routes, by their keys. Otherwise the study area, or without one everything within a mile of what is drawn. */
+interface Mapped { areaId?: Id; around?: Id[] }
+export interface DemandResult extends Answered<InYear & Mapped & {
   /** Only what these do not reach. */
   without?: AtTime & RoutesChosen & {
     /** Only those with a trip every this many minutes. */
@@ -399,25 +412,25 @@ export interface Demand extends Walked, Compared<Demand> {
   ratios: [none: number, one: number, more: number][]
 }
 
-export interface RouteScoresResult extends Answered<InYear & RoutesOfOne & {
+export interface RouteReachResult extends Answered<InYear & RoutesOfOne & {
   /** Lines that are no transit routes. */
   lines?: Id[]
-  /** Of what runs. The score does not depend on it. */
+  minutes: number
+  /** Of what runs. What is within the minutes does not depend on it. */
   day?: DayType
-}, RouteScores> { kind: 'routeScores' }
-export interface RouteScores extends Walked {
+}, RouteReach> { kind: 'routeReach' }
+export interface RouteReach extends Walked {
   counts: Counts
-  /** The highest score first, and those without one last. */
-  routes: RouteScore[]
+  /** Those that reach the most first. */
+  routes: RouteReached[]
 }
-export interface RouteScore {
+export interface RouteReached {
   key: RouteKey
-  /** The demand that the average likely rider near it could get to if every transit route ran as often and as fast. Null without two stops. */
-  score: number | null
-  /** Per acre near it. */
-  demand: number
+  /** What is near it that the average resident near it gets to within the minutes, if every transit route ran as often and as fast. Null without two stops or residents. */
+  reached: { residents: number; jobs: number } | null
   /** The frequency that the homes and jobs near it support, as a place in the list in engines/demand.ts. */
   supports: number
+  /** Near it. */
   residents: number
   jobs: number
   every: number | null
@@ -434,12 +447,10 @@ export interface RouteScore {
 }
 
 export type TimesMeasure = 'between' | 'to' | 'jobs'
-export interface TimesResult extends Answered<InYear & {
+export interface TimesResult extends Answered<InYear & Mapped & {
   measure: TimesMeasure
   /** Points and stops. Unused for jobs. */
   ids: StopKey[]
-  /** Of the map. Otherwise the study area, or without one everything within a mile of what is drawn. */
-  areaId?: Id
   /** For jobs within a time. */
   minutes: number
   transit: ReachByTransit

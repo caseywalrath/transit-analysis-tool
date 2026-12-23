@@ -18,6 +18,9 @@ export interface DataTableProps<R> {
   /** One call per paste, so it is one undo step. */
   onPaste?: (changes: CellChange<R>[]) => void
   onRowMenu?: (at: { x: number; y: number }, ids: string[]) => void
+  /** A column to begin at, until it has. */
+  goTo?: string | null
+  onWent?: () => void
   /** A pinned last row, by column id. */
   total?: Partial<Record<string, Cell>>
   /** Shows a field under each column's name. */
@@ -44,7 +47,7 @@ interface Edit<R> {
 }
 
 /** A grid with sorting, editing in place, copy and paste. It fills its parent, whose height must be bounded. */
-export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, onPaste, onRowMenu, total, isFiltering = false, order }: DataTableProps<R>) {
+export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, onPaste, onRowMenu, total, goTo = null, onWent, isFiltering = false, order }: DataTableProps<R>) {
   const id = useId()
   const grid = useRef<HTMLDivElement>(null)
   const [sort, setSort] = useState<{ columnId: string; direction: SortDirection } | null>(null)
@@ -157,6 +160,13 @@ export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, 
       if (left - first < element.scrollLeft) element.scrollLeft = left - first
     }
   })
+  useLayoutEffect(() => {
+    if (goTo === null || !shown.length || !columns.some((column) => column.id === goTo)) return
+    setActive({ rowId: rowId(shown[Math.max(0, rowIndex)]!), columnId: goTo })
+    reveal.current = true
+    grid.current!.focus({ preventScroll: true })
+    onWent?.()
+  }, [goTo])
 
   useEffect(() => {
     // Heard on the document: with no text selected, not every browser sends these to the focused element.

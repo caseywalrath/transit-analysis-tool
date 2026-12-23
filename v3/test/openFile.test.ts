@@ -5,13 +5,14 @@ import { strToU8, unzipSync, zipSync } from 'fflate'
 import { textsIn } from '../src/data/feeds.ts'
 import { openFiles, type GivenFile } from '../src/data/openFile.ts'
 import { writeFile, type ShapeFormat } from '../src/data/writeFile.ts'
+import { ridingOf } from '../src/project/assumptions.ts'
 import { brokenLinks } from '../src/project/check.ts'
 import { newProject } from '../src/project/create.ts'
 import { readProject } from '../src/project/open.ts'
 import { shapesOut } from '../src/project/shapesOut.ts'
 import { stopsOf } from '../src/project/transit.ts'
 import { isFeed, routeKey } from '../src/project/routes.ts'
-import type { CostResult, CoverageResult, DemandResult, FrequencyResult, PointFeature, Project, RouteScoresResult, ShapesSource, StopsResult, TimesResult } from '../src/project/types.ts'
+import type { CostResult, CoverageResult, DemandResult, EquityResult, FrequencyResult, PointFeature, Project, RouteReachResult, RidershipResult, ShapesSource, StopsResult, TimesResult } from '../src/project/types.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
 const fixture = (name: string) => readFileSync(new URL(`fixtures/${name}`, import.meta.url))
@@ -165,7 +166,7 @@ test('project files of every version open with all they held', async () => {
     }
     if (name > 'version-5') {
       const { zonesLayer, 'parks-layer': parks } = project.layers
-      const [demand, scores, times] = ['demand', 'scores', 'times'].map((id) => project.results[id]) as [DemandResult, RouteScoresResult, TimesResult]
+      const [demand, scores, times] = ['demand', 'scores', 'times'].map((id) => project.results[id]) as [DemandResult, RouteReachResult, TimesResult]
       assert.deepEqual([project.study.future, demand.inputs.future, (zonesLayer!.source as ShapesSource).forecast!.years.length], [{ layerId: 'zonesLayer', year: 2050 }, project.study.future, 2], name)
       assert.deepEqual([zonesLayer!.look?.by?.column, zonesLayer!.filter!.conditions[0]!.op, (parks!.source as ShapesSource).from!.places], ['pop_2050', 'gt', 'parks'], name)
       assert.deepEqual([demand.shade, demand.output!.hexagons[0]!.riders, scores.inputs.lines, 'same' in scores.inputs, times.output!.pairs[0]!.minutes], ['demand', 950.5, ['link'], false, 21.5], name)
@@ -174,8 +175,17 @@ test('project files of every version open with all they held', async () => {
       const [frequent, local] = project.study.standards!
       const feed = Object.values(project.layers).find(isFeed)!
       assert.deepEqual([frequent!.name, frequent!.every, project.transitRoutes.r0!.standard, feed.source.standards], ['Frequent', 15, local!.id, { BR: frequent!.id }], name)
-      const [cover, often, scores, demand] = ['cover', 'often', 'scores', 'demand'].map((id) => project.results[id]) as [CoverageResult, FrequencyResult, RouteScoresResult, DemandResult]
-      assert.deepEqual([cover.output!.near.length, cover.output!.groups[0]!.id, cover.inputs.time, often.output!.streets[0]!.every, scores.output!.routes[0]!.supports, demand.inputs.without!.under], [5, 'poverty', 'Midday', 5, 1, true], name)
+      const [cover, often, scores, demand] = ['cover', 'often', 'scores', 'demand'].map((id) => project.results[id]) as [CoverageResult, FrequencyResult, RouteReachResult, DemandResult]
+      assert.deepEqual([cover.output!.near.length, cover.output!.groups[0]!.id, cover.inputs.time, often.output!.streets[0]!.every, demand.inputs.without!.under], [5, 'poverty', 'Midday', 5, true], name)
+      // Route scores until version 8, with a score in place of what is within some minutes.
+      assert.deepEqual([scores.kind, scores.inputs.minutes, scores.inputs.lines, scores.output, scores.inputsHash], ['routeReach', 45, ['link'], null, ''], name)
+    }
+    if (name > 'version-7') {
+      const { scores, riders, closer, fair } = project.results
+      assert.deepEqual([scores!.name, (riders as RidershipResult).output!.routes.r15!.nearby, (closer as TimesResult).output!.hexagons.length, (fair as EquityResult).inputs.network], ['Route Reach 2', { all: 1500, perAcre: 12.5 }, 1, 'compare'], name)
+      // Its classes were made to hold as many values each, and still end where they did.
+      assert.deepEqual(Object.values(project.layers).map(({ look }) => look?.by).find((by) => by?.edges), { column: 'width', numbers: true, edges: [0, 10, 20, 30, 40, 50], method: 'quantile' }, name)
+      assert.deepEqual([project.study.pairs, project.transitRoutes.r0!.network, ridingOf(project.study).transferMin], [{ r15: 'r0' }, 'existing', 4], name)
     }
     const { source } = project.layers['parks-layer']!
     const data = JSON.parse(new TextDecoder().decode(files.find(({ id }) => id === source.fileId)!.bytes)) as GeoJSON.FeatureCollection

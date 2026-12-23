@@ -10,7 +10,9 @@ The aim: a first result needs no setup, and nothing that a planner may have reas
 
 - Settings are the gear in the header. Every section is always listed there and folded, so the list is an overview of what can be changed.
 - **Reset** beside a section's name is there only while something in it is not as usual. So the folded list also shows what this project changed.
-- A change refreshes every result that uses it, by itself, and can be undone.
+- A change refreshes every result that uses it, by itself, and can be undone. Only one that takes long waits for Run.
+
+Look is apart from all of this: palette, opacity, and how values are put into classes. It changes what a map looks like and never a figure.
 
 ## Where a number lives
 
@@ -36,7 +38,7 @@ A result must never go by a number that neither its inputs nor its Method shows.
 | Reach | Places, times, on foot or by transit, transit routes, network, day, time of leaving, future year | Walking, Trips by transit, Census |
 | Travel times | Kind of times, places, area, time limit, transit routes, network, day, time of leaving, future year | Walking, Trips by transit, Census |
 | Demand map | Area, what to leave out, frequency that counts, day, time, future year, figure and colors | Near, Walking, Parts of the day, Census, Supported frequency |
-| Route scores | Transit routes, lines, day, future year | Near, Walking, Parts of the day, Census, Supported frequency |
+| Route reach | Transit routes, lines, time limit, day, future year | Near, Walking, Parts of the day, Census, Supported frequency |
 | Frequency | Transit routes, network, day, time | Parts of the day |
 | Service and cost | Transit routes, network; a rate of its own on any transit route | Parts of the day, Cost |
 | Stops | Transit routes, stops, day, distance that makes two stops one | Walking, Trips by transit, Parts of the day |
@@ -70,11 +72,13 @@ Make one of these adjustable when a real project needs it, not before. "Ask" mea
 | What | Value | Where | Why it is fixed |
 |---|---|---|---|
 | Weight of a job in demand | 2 | `PER_JOB` in `engines/demand.ts` | Ask (G5). One score without weights means the same in every region |
-| What Route scores take every transit route to run | Every 15 min, 12 mph, each minute 5% less | `EVEN`, `DISCOUNT` in `engines/connections.ts` | Ask (8a). Scores of two projects can be compared |
+| What Route reach takes every transit route to run | Every 15 min, 12 mph | `EVEN` in `engines/connections.ts` | Ask (8a). It is about where a transit route goes, and two projects can be compared |
 | Peers of a new transit route | 8 at most, 3 at least | `PEERS`, `FEWEST` in `engines/ridership.ts` | Tested on real counts. Any peer can be left out by hand |
 | Range of a new transit route | Half to double, at least | `LAUNCH` in `engines/ridership.ts` | Ask. Tested on launches; a narrower one was wrong half the time |
 | Classes of frequency | 10, 15, 30, 60 min | `EDGES` in `engines/frequency.ts` | One scale on every map and chart. About ten places read it |
 | Frequencies that a place can support | 15, 30, 60 min | `SUPPORTED` in `engines/demand.ts` | The densities can be changed, the steps cannot |
+| How far a break may be rounded | 5% of the variance | `ROUND_LOSS` in `engines/classBreaks.ts` | Where a class ends can be typed. The method and the number of classes are in Look |
+| When an analysis waits for Run | 5 seconds | `WAIT_MS` in `src/results.ts` | About when someone would rather have chosen first |
 | Size of a hexagon | 192 acres | `HEXAGON_SQ_MI` in `engines/hexagons.ts` | Smaller ones claim more than block counts know |
 | Travel time | Median of the period | `engines/raptor.ts` | It also finds the best and the worst, so showing those is a small step |
 | Longest trip | 2 hours | `LONGEST` in `data/times.ts` | |

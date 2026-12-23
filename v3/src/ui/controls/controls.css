@@ -155,6 +155,8 @@ textarea.c-input{resize:vertical}
 .c-picker span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .c-picker svg{flex:none;color:var(--ink-2)}
 .c-popover:has(>.c-picks,>.c-ramps){padding:var(--sp-4)}
+.c-pick-search{margin-block-end:var(--sp-4)}
+.c-pick-more{flex:none;color:var(--muted);font-size:var(--fs-12)}
 .c-picks{max-height:min(360px,60vh);overflow-y:auto}
 .c-pick{display:flex;align-items:center;gap:var(--sp-8);width:100%;min-height:var(--control);padding:0 var(--sp-8);border:0;border-radius:var(--r-control);background:none;text-align:start;cursor:pointer}
 .c-pick[data-member]{padding-left:var(--sp-24)}

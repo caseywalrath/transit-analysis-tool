@@ -1,16 +1,23 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { classCount, classesBy, colorBy, NO_DATA } from '../src/project/colorBy.ts'
+import { classCount, classesBy, decimalsOf, colorBy, NO_DATA } from '../src/project/colorBy.ts'
 
 const rows = (values: readonly unknown[]) => values.map((value) => ({ properties: value === undefined ? {} : { it: value } }))
 
-test('many numbers become five classes with about as many shapes in each', () => {
-  const by = colorBy('it', rows(Array.from({ length: 100 }, (_, i) => i)))!
-  assert.equal(by.numbers, true)
-  assert.deepEqual([by.edges!.length, by.edges![0], by.edges!.at(-1)], [6, 0, 99])
-  const sizes = by.edges!.slice(1).map((edge, i) => Array.from({ length: 100 }, (_, n) => n).filter((n) => n >= by.edges![i]! && (n < edge || (i === 4 && n === edge))).length)
-  assert.deepEqual(sizes, [20, 20, 20, 20, 20])
-  assert.equal(classesBy(by).length, 5)
+test('many numbers become five classes that end at round numbers, or as many as were asked for in another way', () => {
+  const hundred = rows(Array.from({ length: 100 }, (_, i) => i))
+  const by = colorBy('it', hundred)!
+  assert.deepEqual([by.numbers, by.edges], [true, [0, 20, 40, 60, 80, 99]])
+  assert.deepEqual(classesBy(by).map(({ label }) => label), ['Up to 20', '20–40', '40–60', '60–80', 'Over 80'])
+  // What the field says is what the legend says.
+  assert.deepEqual([decimalsOf([0, 22.5, 60]), decimalsOf([0, 21.123456, 60]), decimalsOf([0, 0.25, 1])], [1, 0, 3])
+  assert.deepEqual(classesBy({ column: 'it', numbers: true, edges: [0, 21.123456, 60] }).map(({ label }) => label), ['Up to 21', 'Over 21'])
+  // Nearly all the same: two classes, and neither is one number.
+  const tied = colorBy('it', rows([...Array<number>(90).fill(0), 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), { method: 'quantile' })!
+  assert.deepEqual(classesBy(tied).map(({ label }) => label), tied.edges!.length === 3 ? ['Up to 0', 'Over 0'] : [])
+  const seven = colorBy('it', hundred, { method: 'quantile', count: 7 })!
+  assert.deepEqual([seven.method, seven.count, classCount(seven)], ['quantile', 7, 7])
+  assert.equal(new Set(classesBy(seven).map(({ color }) => color)).size, 7)
 })
 test('a few different numbers each keep a class', () => {
   const by = colorBy('it', rows([4, 2, 2, 6, 6, 6]))!

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { beforeEach, mock, test } from 'node:test'
 import type { CoverageQuestion } from '../src/data/answers.ts'
-import type { CoverageResult, Id, Project } from '../src/project/types.ts'
+import type { CoverageResult, Id, Project, TimesResult } from '../src/project/types.ts'
 import type { Reply, Request } from '../src/worker/host.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
@@ -17,7 +17,7 @@ Object.defineProperty(globalThis, 'Worker', { value: class {
 mock.timers.enable({ apis: ['setTimeout'] })
 let now = 0
 mock.method(performance, 'now', () => now)
-const { addResult, followResults, results, retryResult, stopResult } = await import('../src/results.ts')
+const { addResult, followResults, results, runResult, stopResult } = await import('../src/results.ts')
 const { store } = await import('../src/session.ts')
 const { select } = await import('../src/view.ts')
 const { duplicateItems } = await import('../src/project/duplicate.ts')
@@ -111,13 +111,57 @@ test('one that was stopped stays out of date until it is wanted or changes', asy
   await settle()
   stopResult(id)
   await settle()
-  assert.deepEqual([results.get().problems[id], residents(id), asked.length, cancelled.length], ['stopped', 10, 2, 1])
+  assert.deepEqual([[...results.get().waiting], residents(id), asked.length, cancelled.length], [[id], 10, 2, 1])
   store.edit('Rename', (draft) => { draft.name = 'Other' })
   await settle()
   assert.equal(asked.length, 2)
-  retryResult(id)
+  runResult(id)
   await answer(found(5))
-  assert.deepEqual([results.get().problems[id], residents(id), asked.length], [undefined, 5, 3])
+  assert.deepEqual([results.get().waiting.size, residents(id), asked.length], [0, 5, 3])
+})
+
+test('one that takes long waits once that is known, and one that turns out quick does not', async () => {
+  await wait(6000)
+  await answer(found(1))
+  setTime(id, 'AM peak')
+  await settle()
+  // The first time also downloads.
+  assert.deepEqual([asked.length, results.get().waiting.size], [2, 0])
+  await wait(6000)
+  await answer(found(2))
+  setTime(id, 'PM peak')
+  await settle()
+  assert.deepEqual([asked.length, [...results.get().waiting], residents(id)], [2, [id], 2])
+  runResult(id)
+  await answer(found(3))
+  assert.deepEqual([asked.length, results.get().waiting.size, residents(id)], [3, 0, 3])
+  setTime(id, 'Evening')
+  await settle()
+  assert.equal(asked.length, 4)
+})
+
+test('jobs within reach of a region wait from the start, and change without starting over', async () => {
+  await answer(found(1))
+  const times = addResult('times')!
+  select([times])
+  await settle()
+  const minutes = (value: number) => store.edit('Set minutes', ({ results: all }) => { (all[times] as TimesResult).inputs.minutes = value })
+  minutes(30)
+  await settle()
+  assert.deepEqual([asked.length, [...results.get().waiting]], [1, [times]])
+  runResult(times)
+  await settle()
+  minutes(60)
+  await settle()
+  // It was for the question before.
+  assert.deepEqual([asked.length, cancelled.length, [...results.get().waiting]], [2, 1, [times]])
+  runResult(times)
+  await wait(1000)
+  await answer({ output: null })
+  minutes(45)
+  await settle()
+  // Quick enough to follow along.
+  assert.deepEqual([asked.length, results.get().waiting.size], [4, 0])
 })
 
 test('a failure is said and not tried again by itself', async () => {
@@ -128,7 +172,7 @@ test('a failure is said and not tried again by itself', async () => {
   assert.deepEqual([results.get().problems, asked.length], [{}, 2])
   await answer(found(1))
   // Some figures of an answer can be missing too.
-  retryResult(id)
+  runResult(id)
   await settle()
   assert.equal(asked.length, 3)
 })

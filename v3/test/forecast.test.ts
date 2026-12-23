@@ -9,7 +9,7 @@ import { areaProfile, coverage, reach } from '../src/data/answers.ts'
 import { demand } from '../src/data/demand.ts'
 import { countIn } from '../src/data/near.ts'
 import { openFiles } from '../src/data/openFile.ts'
-import { routeScores } from '../src/data/routeScores.ts'
+import { routeReach } from '../src/data/routeReach.ts'
 import { times } from '../src/data/times.ts'
 import { changeIn, columnsFor, forecastIn, futureYears, spread } from '../src/engines/forecast.ts'
 import type { FileShape } from '../src/engines/files/shapes.ts'
@@ -87,7 +87,7 @@ const withLayer = structuredClone(project)
 const layerId = addLayer(withLayer, shapes, { id: file, name: 'growth', kind: 'data', bytes: 1 }, undefined)
 const in2050: FutureYear = { layerId, year: 2050 }
 
-const JOB = { areaProfile, coverage, reach, demand, routeScores, times }
+const JOB = { areaProfile, coverage, reach, demand, routeReach, times }
 async function answer<K extends keyof typeof JOB & AnalysisKind>(from: Project, kind: K, inputs: Partial<ResultOf<K>['inputs']>, selected: Id[] = []): Promise<NonNullable<ResultOf<K>['output']>> {
   const start = ANALYSES[kind].start(from, selected)!
   const result = { ...start, id: kind, name: '', kind, inputsHash: '', output: null, inputs: { ...start.inputs, ...inputs } } as unknown as ResultOf<K>

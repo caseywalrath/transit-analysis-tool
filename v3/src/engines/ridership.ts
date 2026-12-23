@@ -1,7 +1,7 @@
 // Riders on a weekday after a change, or of a new transit route: always a range. See docs/methods/ridership.md for where every
-// number is from and how it was tested.
+// number is from, and ridership-validation.md for how it was tested.
 
-/** Riders. The middle is the one that is most likely. */
+/** Riders. The middle is passed about as often as not. */
 export interface Range { low: number; middle: number; high: number }
 export const exactly = (value: number): Range => ({ low: value, middle: value, high: value })
 

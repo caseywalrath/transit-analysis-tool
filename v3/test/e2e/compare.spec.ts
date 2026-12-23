@@ -86,12 +86,12 @@ for (const theme of ['light', 'dark'] as const) {
 test('riders need a count, are three scenarios, and follow the counts and what they are compared with', async ({ page }) => {
   await openDenver(page, twoNetworks())
   await analyze(page, 'Ridership')
-  const none = details(page).getByText('No weekday riders')
+  const none = details(page).getByText('Weekday riders needed')
   await expect(none).toBeVisible(ANSWERED)
   await expect(details(page).locator('.scenarios')).toHaveCount(0)
   // Where counts are typed is one click away.
-  await details(page).getByRole('button', { name: 'Add', exact: true }).click()
-  await expect(page.getByRole('region', { name: 'Table' }).getByRole('columnheader', { name: 'Weekday riders' })).toBeVisible()
+  await details(page).getByRole('button', { name: 'Table', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Table' }).getByRole('columnheader', { name: 'Weekday riders' })).toBeInViewport()
   await page.evaluate(() => window.session.store.edit('Set riders', (draft) => {
     const riders: Record<string, number> = { 15: 20000, 0: 9000, 40: 3000, 21: 2500 }
     for (const route of Object.values(draft.transitRoutes)) if (riders[route.number]) route.riders = { weekday: riders[route.number]! }
