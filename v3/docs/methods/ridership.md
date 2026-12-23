@@ -1,0 +1,99 @@
+# Ridership: method
+
+**Answers:** how many riders a change to a transit route, or a new one, would bring on an average weekday.
+
+**Status:** proposed 2026-12-23 for gate G6. Nothing is built.
+
+**In short:** a changed transit route starts from its own count and follows its trips, less than one for one. A new one gets what the most similar counted transit routes carry per revenue hour. Both are a range. Without counts there is no estimate.
+
+## A transit route that changes
+
+Riders after = riders today × (trips after ÷ trips before) ^ **response**
+
+| | Response | 1,000 riders, 40 trips to 60 | 1,000 riders, 40 trips to 30 |
+|---|---:|---:|---:|
+| Low | 0.3 | 1,130 | 920 |
+| Middle | 0.65 | 1,300 | 830 |
+| High | 1.0 | 1,500 | 750 |
+
+Trips are those of a whole weekday, so more frequency and longer hours are one thing.
+
+### Where the numbers come from
+
+| Source | Response | How it was read |
+|---|---|---|
+| [Berrebi, Joshi and Watkins, 2021](https://arxiv.org/pdf/2002.02493): bus routes of Portland, Miami, Minneapolis and Atlanta over 2012–2018 | 0.66 to 0.78 | In full |
+| Evans, 2004, in [Litman's review](https://www.vtpi.org/tranelas.pdf): frequency | 0.5 on average | The review only |
+| The same: service expanded to new areas | 0.6 to 1.0 typical, from under 0.3 to over 1.0 | The review only |
+| Our own test, below | 0.65, between 0.42 and 0.88 | |
+
+Studies that compare transit routes with each other find far more, 1.2 to 1.5, because agencies put trips where riders already are. Berrebi and others show both on the same data. Those values are not used, and neither are [Montréal's](https://tram.mcgill.ca/Research/Publications/STM_Elasticity_COVID.pdf), which are of that kind.
+
+### Tested on real changes
+
+Pittsburgh publishes its [old timetables](https://data.wprdc.org/dataset/d0175115-c16b-48a0-b2cc-ca967b23bd40) and [monthly riders by transit route](https://data.wprdc.org/dataset/e6c089da-43d1-439b-92fc-e500d6fb5e73). April and May of eight years between 2017 and 2026 give 50 cases of a bus route whose weekday trips changed by 15% or more within a year. Each is measured against the bus routes that did not change that year.
+
+- **The middle:** a response of 0.65, the same for cuts (37) and increases (13).
+- **Changing nothing:** riders of a transit route whose trips stay the same still move by −8% to +10% in a year, for 8 in 10 of them.
+- **One transit route is not the average.** The scatter grows with the size of the change, which a flat percentage would not show. That is why the range is in the response.
+
+| Range of the response | Held the count a year later | Over two or more years |
+|---|---:|---:|
+| 0.5 to 0.8, as published | 58% | 41% |
+| **0.3 to 1.0** | **66%** | **53%** |
+| 0.1 to 1.2 | 82% | 73% |
+
+These allow for the ups and downs that any transit route has. With changes of 5% and more (125 cases), 0.3 to 1.0 held 74%.
+
+### Rules
+
+1. **Too large:** beyond half or twice the trips there is a warning. The test had almost nothing beyond that.
+2. **A faster or slower ride:** riders × (minutes after ÷ minutes before) ^ −0.2 to −0.6 ([Litman's elasticities](https://www.vtpi.org/elasticities.pdf)). Pittsburgh's data were too weak to test it.
+3. **Another path:** riders also follow the likely riders near its stops, with the same 0.3 to 1.0. This is an assumption: no published value was found. When more than half of them are new, it is estimated as a new transit route.
+4. **From one way to two:** a loop that becomes a line in both directions is estimated as a new transit route. A loop's trip is one time around.
+5. **The whole network:** the sum of the middles, with 0.5 to 0.8 for the range, because the surprises of single transit routes partly cancel out.
+
+## A new transit route
+
+1. **The peers** are the 8 counted transit routes most like it in **demand per acre** and **trips a day** taken together, of the same kind: buses with buses. A one-way loop is compared with other loops, and with fewer than 3 of them with all, under a warning.
+2. **The estimate** is their middle boardings per revenue hour times its revenue hours. **The range** is from the lowest to the highest of them.
+3. The table lists them, and any can be left out. The next most similar takes its place.
+4. **Fewer than 8:** the range widens, by a tenth for 6 or 7, 15% for 5, 20% for 4 and 40% for 3, to hold as often. Fewer than 3 give no estimate.
+5. **Unlike anything counted:** when the third closest peer has less than half or more than twice its demand or frequency, there is a warning.
+
+### Tested on three agencies
+
+Each bus route was predicted from the others of its agency, as if it had not been counted.
+
+| | Bus routes | Off by, median | With all others as peers | Range held it |
+|---|---:|---:|---:|---:|
+| Salt Lake City | 59 | 25% | 34% | 83% |
+| Pittsburgh | 94 | 17% | 26% | 79% |
+| Chicago | 124 | 13% | 17% | 77% |
+
+- The lowest and highest of 8 should hold a ninth 78% of the time, whatever the agency. That is what happened, so nothing here is fitted to these three.
+- Demand and frequency together did better than either alone, than the route score, and than all residents and jobs nearby.
+- With 3 peers and nothing widened, the range held 49%; with 5, 67%.
+
+## What is shown
+
+- **Riders on a weekday:** the range first, then the middle. Before and after for a change.
+- **Cost per rider:** weekday cost over weekday riders, as a range.
+- **Table:** each transit route, or the peers of a new one.
+
+## Known limits
+
+- **Agencies decide where frequent service goes.** The peers are frequent where riders were, so a frequent new transit route in a quiet place can be overestimated. Matching on demand reduces this and does not remove it.
+- **Boardings are not new riders.** Some come from other transit routes nearby. The share of its likely riders who already have transit near them stands beside the estimate.
+- **It takes time.** New transit routes need one to three years to get there, by the same review.
+- **Weekdays only.** Nothing here was tested on weekends.
+- Fares, traffic, gas prices and new buildings are not in it. A forecast of residents and jobs can be.
+
+## Different from the current app
+
+| Current app | Version 3 |
+|---|---|
+| 0.6 for frequency and 0.7 for hours, multiplied | One response to all trips, 0.3 to 1.0. In Pittsburgh the ten cases whose hours changed by more than one had a stronger response (1.09) than the other 40 (0.52), too few to set a figure by |
+| An estimate without counts, from demand and set factors | None |
+| Premiums for each type of service, calibration factors | None. Peers of the same agency carry them |
+| Four scenarios in five tabs | The networks of Compare |
