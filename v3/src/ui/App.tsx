@@ -11,6 +11,7 @@ import { Details } from './details/Details.tsx'
 import { SettingsPanel } from './details/SettingsPanel.tsx'
 import { Header } from './Header.tsx'
 import { useMedia, useProject, useView } from './hooks.ts'
+import { Legend } from './Legend.tsx'
 import { ProjectList } from './list/ProjectList.tsx'
 import { MapControls } from './MapControls.tsx'
 import { QuestionHost } from './Question.tsx'
@@ -103,6 +104,7 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
               {table ? <ChevronDown size={14} strokeWidth={2} aria-hidden /> : <ChevronUp size={14} strokeWidth={2} aria-hidden />}
             </button>
           )}
+          <Legend />
           <MapControls />
         </section>
       </main>

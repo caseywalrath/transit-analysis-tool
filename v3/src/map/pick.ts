@@ -8,7 +8,7 @@ import { HIT_LAYERS, STREET_LAYERS } from './layers.ts'
 export function pick(map: LibreMap, at: Point, reach: number): Id[] {
   const layers = [...HIT_LAYERS]
   const exact = map.queryRenderedFeatures(at, { layers })
-  const near = map.queryRenderedFeatures([[at.x - reach, at.y - reach], [at.x + reach, at.y + reach]], { layers: layers.filter((id) => id !== 'polygon-fill') })
+  const near = map.queryRenderedFeatures([[at.x - reach, at.y - reach], [at.x + reach, at.y + reach]], { layers: layers.filter((id) => !id.endsWith('fill')) })
   return [...new Set([...exact.sort(byRank), ...near.sort(byRank)].filter(isFilled).map(({ properties }) => properties.owner as Id))]
 }
 const rank = ({ layer }: MapGeoJSONFeature) => HIT_LAYERS.indexOf(layer.id)

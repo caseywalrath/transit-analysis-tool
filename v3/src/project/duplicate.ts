@@ -1,4 +1,4 @@
-// Copies of drawings and transit routes, each placed just above its original.
+// Copies of drawings, transit routes and results, each placed just above its original.
 import { newId } from './create.ts'
 import type { Feature, Id, LngLat, Project, TransitRoute } from './types.ts'
 
@@ -14,7 +14,7 @@ function copyName(name: string, taken: ReadonlySet<string>): string {
 const namesOf = (table: Record<Id, { name: string }>) => new Set(Object.values(table).map(({ name }) => name))
 
 /**
- * Copies features and transit routes and returns the new ids, in the order given. Points, text and polygons move by
+ * Copies features, transit routes and results and returns the new ids, in the order given. Points, text and polygons move by
  * `offset` degrees; lines stay put. A transit route gets its own copies of its paths and keeps its stops.
  */
 export function duplicateItems(draft: Project, ids: readonly Id[], offset: LngLat): Id[] {
@@ -47,6 +47,13 @@ export function duplicateItems(draft: Project, ids: readonly Id[], offset: LngLa
   const made = ids.flatMap((id) => {
     const route = draft.transitRoutes[id]
     if (route) return [copyRoute(route).id]
+    const result = draft.results[id]
+    if (result) {
+      const copy = { ...clone(result), id: newId(), name: copyName(result.name, namesOf(draft.results)) }
+      draft.results[copy.id] = copy
+      place(id, copy.id)
+      return [copy.id]
+    }
     const source = draft.features[id]
     if (!source) return []
     const name = copyName(source.name, namesOf(draft.features))

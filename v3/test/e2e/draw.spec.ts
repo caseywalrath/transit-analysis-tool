@@ -198,6 +198,87 @@ test('a polygon closes on its first point, and measuring saves nothing', async (
   expect(await count(page)).toBe(1)
 })
 
+test('measuring shows the length of each segment once there are several', async ({ page }) => {
+  await openSample(page)
+  const lengths = async () => {
+    await drawn(page)
+    return page.evaluate(() => window.map.querySourceFeatures('draft', { filter: ['in', ['get', 'kind'], ['literal', ['length', 'label']]] }).map(({ properties }) => `${properties.kind} ${properties.text}`).filter((text, i, all) => all.indexOf(text) === i).sort())
+  }
+  await page.keyboard.press('m')
+  await clicks(page, p(-8, 3), p(-3, 3))
+  await expect.poll(lengths).toEqual(['label 0.27 mi', 'length 0.27 mi'])
+  await click(page, p(-3, -1))
+  await expect.poll(lengths).toEqual(['label 0.54 mi', 'length 0.27 mi', 'length 0.28 mi'])
+})
+
+test('a label is resized by its frame: sides set where it breaks, corners its size', async ({ page }) => {
+  await openSample(page)
+  await add(page, { type: 'text', id: 't', name: '', at: p(-5, 0), text: 'Colfax Avenue at Federal Boulevard' })
+  const label = async () => { const { width, look } = (await project(page)).features.t as Extract<Feature, { type: 'text' }>; return [width, look?.size] }
+  const frame = page.locator('.text-frame')
+  await expect(frame).toHaveCount(0)
+  await click(page, p(-5, 0))
+  await expect(details(page).getByRole('textbox', { name: 'Size' })).toHaveValue('15')
+  const pull = async (x: number, y: number, by: [number, number]) => {
+    await drawn(page)
+    const box = (await frame.boundingBox())!
+    const from = { x: box.x + box.width * x, y: box.y + box.height * y }
+    await page.mouse.move(from.x, from.y)
+    await expect(page.locator('.map canvas')).toHaveCSS('cursor', /resize/)
+    await page.mouse.down()
+    await page.mouse.move(from.x + by[0], from.y + by[1], { steps: 4 })
+    await page.mouse.up()
+    return { before: box, after: (await frame.boundingBox())! }
+  }
+  // It stays centered on its spot, so half as much on each side.
+  const wider = await pull(1, 0.5, [100, 0])
+  expect(wider.after.width).toBeGreaterThan(wider.before.width + 100)
+  expect(wider.after.height).toBeLessThan(wider.before.height)
+  const [width] = await label()
+  expect(width).toBeGreaterThan(200)
+  const larger = await pull(1, 1, [60, 20])
+  expect(larger.after.height).toBeGreaterThan(larger.before.height)
+  await expect.poll(async () => (await label())[1]).toBeGreaterThan(15)
+  await undo(page)
+  await expect.poll(label).toEqual([width, undefined])
+  await undo(page)
+  await expect.poll(label).toEqual([undefined, undefined])
+
+  // A click on the frame keeps the label, and dragging the label moves it.
+  const box = (await frame.boundingBox())!
+  await page.mouse.click(box.x + box.width, box.y + box.height)
+  await expect(frame).toBeVisible()
+  await drag(page, p(-5, 0), p(-7, 1))
+  await expect.poll(async () => ((await project(page)).features.t as { at: LngLat }).at[0]).toBeCloseTo(p(-7, 1)[0], 3)
+  await details(page).getByRole('textbox', { name: 'Size' }).fill('30')
+  await expect.poll(label).toEqual([undefined, 30])
+  await page.keyboard.press('Enter')
+  await click(page, p(3, -6))
+  await expect(frame).toHaveCount(0)
+
+  // Near the end of its letters too, a short one is moved.
+  await add(page, { type: 'text', id: 'short', name: '', at: p(5, 5), text: 'Hi' })
+  await click(page, p(5, 5))
+  await expect(frame).toBeVisible()
+  const { x, y, width: across, height: down } = (await frame.boundingBox())!
+  await page.mouse.move(x + across - 8, y + down / 2)
+  await page.mouse.down()
+  await page.mouse.move(x + across + 52, y + down / 2, { steps: 4 })
+  await page.mouse.up()
+  await expect.poll(async () => { const { at, width: own } = (await project(page)).features.short as Extract<Feature, { type: 'text' }>; return [at[0] > p(5, 5)[0], own] }).toEqual([true, undefined])
+})
+
+test('the inside and the border of a polygon are as strong as each is set', async ({ page }) => {
+  await openSample(page)
+  await add(page, { type: 'polygon', id: 'a', name: 'City', parts: [[[p(-8, 3), p(-3, 3), p(-3, -1), p(-8, -1), p(-8, 3)]]] })
+  await item(page, 'City').click()
+  await expect(details(page).getByRole('slider', { name: 'Opacity' })).toHaveCount(0)
+  await details(page).getByRole('slider', { name: 'Fill' }).fill('0')
+  await details(page).getByRole('slider', { name: 'Border' }).fill('60')
+  await expect.poll(async () => (await project(page)).features.a!.look).toEqual({ fill: 0, opacity: 0.6 })
+  await expect.poll(() => page.evaluate(() => window.map.queryRenderedFeatures({ filter: ['all', ['==', ['get', 'key'], 'a'], ['has', 'fill']] })[0]?.properties)).toMatchObject({ fill: 0, opacity: 0.6 })
+})
+
 test('new points snap to a stop, but not with Alt', async ({ page }) => {
   const york: LngLat = [-104.9598, 39.7402]
   await openSample(page, york)
@@ -455,8 +536,26 @@ test('the look of several things is set at once', async ({ page }) => {
   await item(page, 'One').click()
   await item(page, 'Two').click({ modifiers: ['Control'] })
   await details(page).getByRole('radio', { name: 'Green' }).click()
-  await details(page).getByLabel('Custom color').fill('#123456')
-  await details(page).getByLabel('Custom color').blur()
+  // One visit to the panel is one step to undo.
+  await details(page).getByRole('button', { name: 'All colors' }).click()
+  const colors = page.getByRole('dialog', { name: 'All colors' })
+  await expect(colors.getByRole('radiogroup', { name: 'In use' }).getByRole('radio', { name: '#008766' })).toBeVisible()
+  await colors.getByRole('radio', { name: 'Deep blue' }).click()
+  await expect(colors.getByLabel('Hex')).toHaveValue('#1864AB')
+  await colors.getByRole('textbox', { name: 'Red', exact: true }).fill('18')
+  await expect.poll(() => looks('a', 'b')).toEqual([{ color: '#1264ab' }, { color: '#1264ab' }])
+  await colors.getByLabel('Hex').fill('#abcdef')
+  await expect.poll(() => looks('a', 'b')).toEqual([{ color: '#abcdef' }, { color: '#abcdef' }])
+  await page.keyboard.press('Escape')
+  await expect.poll(() => looks('a', 'b')).toEqual([{ color: '#1264ab' }, { color: '#1264ab' }])
+  await colors.getByLabel('Hex').fill('123456')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => looks('a', 'b')).toEqual([{ color: '#123456' }, { color: '#123456' }])
+  await page.keyboard.press('Escape')
+  await expect(details(page).getByRole('button', { name: 'All colors' })).toBeFocused()
+  await undo(page)
+  await expect.poll(() => looks('a', 'b')).toEqual([{ color: '#008766' }, { color: '#008766' }])
+  await page.keyboard.press('Control+y')
   await expect.poll(() => looks('a', 'b')).toEqual([{ color: '#123456' }, { color: '#123456' }])
   await details(page).getByRole('button', { name: /^Icon/ }).click()
   await page.getByRole('radio', { name: 'Rail', exact: true }).click()
@@ -536,6 +635,8 @@ test('the toolbar, bar and notice stay clear of the panels at three widths', asy
 
 for (const theme of ['light', 'dark'] as const) {
   test(`accessibility with the drawing bar open, and screenshots, ${theme}`, async ({ page }) => {
+    // Seven audits.
+    test.slow()
     await useTheme(page, theme)
     await openSample(page)
     const shot = async (name: string) => {

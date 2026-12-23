@@ -1,12 +1,13 @@
-import { Moon, Plus, Redo2, Settings, Sun, Undo2 } from 'lucide-react'
+import { ChartColumn, Moon, Plus, Redo2, Settings, Sun, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { store } from '../session.ts'
 import { setTheme } from '../theme.ts'
 import { view } from '../view.ts'
-import { leaveDrawing } from './actions.ts'
+import { analyzeMenu, leaveDrawing } from './actions.ts'
 import { chooseFiles, stopAdding } from './add/adding.ts'
 import { Button } from './controls/Button.tsx'
 import { IconButton } from './controls/IconButton.tsx'
+import { MenuButton } from './controls/Menu.tsx'
 import { ExportMenu } from './ExportMenu.tsx'
 import { useProject, useRedoLabel, useSaveStatus, useTheme, useUndoLabel, useView } from './hooks.ts'
 import { ProjectMenu } from './ProjectMenu.tsx'
@@ -21,8 +22,8 @@ const toggleSettings = () => {
 }
 
 export function Header() {
-  const id = useProject((project) => project.id)
-  const name = useProject((project) => project.name)
+  const project = useProject((current) => current)
+  const { name } = project
   const status = useSaveStatus()
   const undo = useUndoLabel()
   const redo = useRedoLabel()
@@ -30,7 +31,7 @@ export function Header() {
   const settingsOpen = useView((current) => current.settingsOpen && current.tool === 'select')
   const [menu, setMenu] = useState<DOMRect | null>(null)
   // Another project was opened from it.
-  useEffect(() => setMenu(null), [id])
+  useEffect(() => setMenu(null), [project.id])
   return (
     <header className="header">
       <img src="mark.svg" alt="" width="24" height="24" />
@@ -49,6 +50,7 @@ export function Header() {
       <IconButton icon={Redo2} label={redo ? `Redo ${redo.toLowerCase()}` : 'Redo'} disabled={!redo} onClick={store.redo} />
       <div className="header-end">
         <Button kind="quiet" icon={Plus} onClick={chooseFiles}>Add</Button>
+        <MenuButton label="Analyze" kind="quiet" icon={ChartColumn} items={analyzeMenu(project)} />
         <ExportMenu />
         <IconButton icon={Settings} label="Settings" pressed={settingsOpen} onClick={toggleSettings} />
         <IconButton icon={theme === 'dark' ? Sun : Moon} label={theme === 'dark' ? 'Light theme' : 'Dark theme'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />

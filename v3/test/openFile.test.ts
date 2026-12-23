@@ -9,7 +9,7 @@ import { newProject } from '../src/project/create.ts'
 import { readProject } from '../src/project/open.ts'
 import { shapesOut } from '../src/project/shapesOut.ts'
 import { stopsOf } from '../src/project/transit.ts'
-import type { PointFeature } from '../src/project/types.ts'
+import type { CoverageResult, PointFeature, Project } from '../src/project/types.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
 const fixture = (name: string) => readFileSync(new URL(`fixtures/${name}`, import.meta.url))
@@ -135,6 +135,11 @@ test('project files of every version open with all they held', async () => {
     assert.deepEqual([whole!.runMinutes, short!.schedule!.weekday], [31, [{ from: 420, to: 540, everyMin: 10 }]], name)
     assert.equal(project.study.areaId, 'downtown', name)
     if (name > 'version-2') assert.deepEqual([project.study.near.bus, (project.features['s-york'] as PointFeature).near], [{ along: 'streets', minutes: 5 }, { along: 'straight', miles: 0.3 }], name)
+    if (name > 'version-3') {
+      const { downtown, label } = project.features
+      const cover = project.results.cover as CoverageResult
+      assert.deepEqual([downtown!.look, label?.type === 'text' && label.width, cover.output!.near.residents.value, cover.inputs.frequentMin], [{ fill: 0.4, opacity: 0.8 }, 90, 400, 12], name)
+    }
     const { source } = project.layers['parks-layer']!
     const data = JSON.parse(new TextDecoder().decode(files.find(({ id }) => id === source.fileId)!.bytes)) as GeoJSON.FeatureCollection
     assert.equal(data.features[0]!.properties![source.nameColumn!], 'Civic Center Park', name)
@@ -145,11 +150,24 @@ test('a site of version 1 is a point that keeps its look and distance', () => {
   const { study: { near: { point, ...near }, ...study }, ...project } = sampleProject()
   const old = (feature: object) => readProject(structuredClone({ ...project, version: 1, study: { ...study, near: { ...near, site: { along: 'straight', miles: 0.7 } } }, features: { ...project.features, site: { type: 'point', id: 'site', name: 'Union Station', at: [-105, 39.75], role: 'site', ...feature } } }))
   const { study: { near: distances }, features, version } = old({ near: { along: 'streets', minutes: 5 } })
-  assert.deepEqual([version, distances.point.miles, distances.bus], [2, 0.7, near.bus])
+  assert.deepEqual([version, distances.point.miles, distances.bus], [3, 0.7, near.bus])
   assert.deepEqual(features.site, { type: 'point', id: 'site', name: 'Union Station', at: [-105, 39.75], role: null, near: { along: 'streets', minutes: 5 }, look: { color: '#b83280', size: 14, icon: 'ring' } })
   assert.deepEqual(features['s-york'], project.features['s-york'])
   assert.deepEqual((old({ look: { icon: 'star', opacity: 0.5 } }).features.site!.look), { color: '#b83280', size: 14, icon: 'star', opacity: 0.5 })
   assert.ok(point)
+})
+
+test('up to version 2, the inside of a polygon was as strong as its outline allowed', () => {
+  const project = sampleProject()
+  const layer = { id: 'parks', name: 'Parks', source: { kind: 'shapes', fileId: 'f', has: ['polygon'] }, look: { opacity: 0.5 } }
+  const old = structuredClone({ ...project, version: 2, files: { f: { id: 'f', name: 'f', kind: 'data', bytes: 1 } }, layers: { parks: layer }, order: [...project.order, 'parks'] }) as unknown as Project
+  old.features.downtown!.look = { opacity: 0.6, color: '#111111' }
+  old.features.trail!.look = { opacity: 0.6 }
+  old.features.edge = { ...old.features.downtown!, id: 'edge' } as Project['features'][string]
+  old.order.push('edge')
+  old.study.areaId = 'edge'
+  const { features, layers, version } = readProject(old)
+  assert.deepEqual([version, features.downtown!.look, features.trail!.look, layers.parks!.look, features.edge!.look], [3, { opacity: 0.6, color: '#111111', fill: 0.15 }, { opacity: 0.6 }, { opacity: 0.5, fill: 0.1 }, { opacity: 0.6, color: '#111111' }])
 })
 
 test('an export holds transit routes by direction, and what is drawn', () => {

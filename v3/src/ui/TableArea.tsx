@@ -12,12 +12,14 @@ import { leaveDrawing } from './actions.ts'
 import { Tabs } from './controls/Tabs.tsx'
 import { MODES } from './details/modes.ts'
 import { useProject, useView } from './hooks.ts'
+import { resultTable, type Line } from './results/resultTable.ts'
 import { DataTable, type Cell, type Column } from './table/DataTable.tsx'
 import { LayerTable } from './table/LayerTable.tsx'
 import { shownTable } from './table/shownTable.ts'
 import { toCSV } from './table/tableModel.ts'
 
 export type TableKind = 'transitRoutes' | 'stops' | 'features'
+type Tab = TableKind | 'layer' | 'result'
 type Thing = Feature | TransitRoute
 
 const LABELS: Record<TableKind, string> = { transitRoutes: 'Transit routes', stops: 'Stops', features: 'Features' }
@@ -131,29 +133,39 @@ export function TableArea({ height, max, onResize }: TableAreaProps) {
   const shapes = useView((current) => current.shapes)
   const kinds = (Object.keys(LABELS) as TableKind[]).filter((kind) => rows[kind].length)
   const layerIn = (ids: readonly Id[]) => ids.find((id) => project.layers[id])
-  const [tab, setTab] = useState<TableKind | 'layer' | null>(() => (layerIn(selected) ? 'layer' : selected[0] ? tableKind(project, selected[0]) : null))
+  const resultIn = (ids: readonly Id[]) => ids.find((id) => project.results[id])
+  const tabOf = (ids: readonly Id[]): Tab | null => (layerIn(ids) ? 'layer' : resultIn(ids) ? 'result' : ids[0] ? tableKind(project, ids[0]) : null)
+  const [tab, setTab] = useState<Tab | null>(() => tabOf(selected))
   const [layerId, setLayerId] = useState(() => layerIn(selected))
+  const [resultId, setResultId] = useState(() => resultIn(selected))
+  const [lines, setLines] = useState<string[]>([])
   const own = useRef(selected)
   // One layer at a time: the last one selected, or the highest when there is nothing else to show.
   const layer = project.layers[layerId ?? ''] ?? (kinds.length ? undefined : project.layers[layerIn(project.order) ?? ''])
-  const shown = tab === 'layer' ? (layer ? tab : kinds[0]) : tab && rows[tab].length ? tab : kinds[0] ?? (layer && 'layer')
+  const result = project.results[resultId ?? '']
+  const found = useMemo(() => (result ? resultTable(project, result) : null), [project, result])
+  const shown = tab === 'layer' ? (layer ? tab : kinds[0]) : tab === 'result' ? (found ? tab : kinds[0]) : tab && rows[tab].length ? tab : kinds[0] ?? (layer && 'layer')
 
   useEffect(() => {
     if (selected === own.current) return
     own.current = selected
-    const id = layerIn(selected)
-    const kind = id ? 'layer' : selected[0] ? tableKind(project, selected[0]) : null
-    if (id) setLayerId(id)
+    const [layerNow, resultNow, kind] = [layerIn(selected), resultIn(selected), tabOf(selected)]
+    if (layerNow) setLayerId(layerNow)
+    if (resultNow && resultNow !== resultId) {
+      setResultId(resultNow)
+      setLines([])
+    }
     if (kind) setTab(kind)
   }, [selected])
 
-  const columns = useMemo(() => (shown && shown !== 'layer' ? columnsFor(project, shown) : []), [project, shown])
-  const label = shown === 'layer' ? layer!.name : shown ? LABELS[shown] : ''
+  const columns = useMemo(() => (shown && shown !== 'layer' && shown !== 'result' ? columnsFor(project, shown) : []), [project, shown])
+  const label = shown === 'layer' ? layer!.name : shown === 'result' ? result!.name : shown ? LABELS[shown] : ''
   const order = useRef<{ columns: Column<never>[]; rows: never[] }>(null)
   useEffect(() => {
-    shownTable.current = () => ({ name: label, csv: order.current ? toCSV(order.current.columns, order.current.rows) : '' })
+    const { more = [], total } = (shown === 'result' && found) || {}
+    shownTable.current = () => ({ name: label, csv: order.current ? toCSV([...order.current.columns, ...(more as Column<unknown>[] as Column<never>[])], order.current.rows, total) : '' })
     return () => { shownTable.current = null }
-  }, [label])
+  }, [label, shown, found])
 
   const choose = (ids: string[], picked: readonly number[] = []) => {
     leaveDrawing()
@@ -194,7 +206,7 @@ export function TableArea({ height, max, onResize }: TableAreaProps) {
         onPointerDown={onPointerDown}
         onKeyDown={onKeyDown}
       />
-      <Tabs label="Table" tabs={[...kinds.map((kind) => ({ value: kind, label: LABELS[kind] })), ...(layer ? [{ value: 'layer' as const, label: layer.name }] : [])]} value={shown} onChange={setTab} />
+      <Tabs<Tab> label="Table" tabs={[...kinds.map((kind) => ({ value: kind, label: LABELS[kind] })), ...(layer ? [{ value: 'layer' as const, label: layer.name }] : []), ...(found ? [{ value: 'result' as const, label: result!.name }] : [])]} value={shown} onChange={setTab} />
       <div className="table-holder">
         {shown === 'layer' ? (
           <LayerTable
@@ -208,6 +220,8 @@ export function TableArea({ height, max, onResize }: TableAreaProps) {
               view.set({ menu: at })
             }}
           />
+        ) : shown === 'result' ? (
+          <DataTable<Line> key={result!.id} label={label} columns={found!.columns} rows={found!.rows} total={found!.total} order={order as never} rowId={({ id }) => id} selected={lines} onSelect={setLines} />
         ) : <DataTable
           key={shown}
           label={label}

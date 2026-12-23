@@ -1,0 +1,197 @@
+import assert from 'node:assert/strict'
+import { beforeEach, mock, test } from 'node:test'
+import type { CoverageQuestion } from '../src/data/answers.ts'
+import type { CoverageResult, Id, Project } from '../src/project/types.ts'
+import type { Reply, Request } from '../src/worker/host.ts'
+import { sampleProject } from './fixtures/sample.ts'
+
+/** Stands in for the worker, and answers only when a test says so. */
+const asked: { id: number; job: string; input: unknown }[] = []
+const cancelled: number[] = []
+let answerTo: (event: { data: Reply }) => void = () => {}
+Object.defineProperty(globalThis, 'Worker', { value: class {
+  addEventListener(type: string, listener: typeof answerTo) { if (type === 'message') answerTo = listener }
+  postMessage(message: Request) { if ('job' in message) asked.push(message); else cancelled.push(message.cancel) }
+} })
+mock.timers.enable({ apis: ['setTimeout'] })
+let now = 0
+mock.method(performance, 'now', () => now)
+const { addResult, followResults, results, retryResult, stopResult } = await import('../src/results.ts')
+const { store } = await import('../src/session.ts')
+const { select } = await import('../src/view.ts')
+const { duplicateItems } = await import('../src/project/duplicate.ts')
+const { removeItems, setHidden } = await import('../src/project/arrange.ts')
+const { brokenLinks } = await import('../src/project/check.ts')
+followResults()
+
+const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve() }
+const wait = async (ms: number) => { now += ms; mock.timers.tick(ms); await settle() }
+const last = () => asked.at(-1)!
+const answer = async (output: unknown, { id } = last()) => {
+  answerTo({ data: { id, output } })
+  await settle()
+}
+const figure = (value: number) => ({ value, years: [2024], areas: 1 })
+const found = (residents: number) => ({ output: { frequent: [], other: [], whole: null, near: { residents: figure(residents), jobs: figure(1) }, nearFrequent: { residents: figure(0), jobs: figure(0) }, routes: {}, streetsFrom: null, far: [] } })
+const get = (id: Id) => store.get().results[id] as CoverageResult
+const residents = (id: Id) => get(id).output?.near.residents.value
+const setFrequent = (id: Id, minutes: number) => store.edit('Set frequent', ({ results: all }) => { (all[id] as CoverageResult).inputs.frequentMin = minutes })
+
+let id = ''
+beforeEach(async () => {
+  select([])
+  store.open(sampleProject())
+  await settle()
+  asked.length = cancelled.length = 0
+  id = addResult('coverage')!
+  select([id])
+  await settle()
+})
+
+test('a new result is worked out by itself, which is not a step to undo', async () => {
+  assert.deepEqual([asked.length, last().job], [1, 'coverage'])
+  assert.deepEqual([...results.get().stale], [id])
+  await answer(found(10))
+  assert.equal(residents(id), 10)
+  assert.equal(results.get().stale.size, 0)
+  assert.equal(store.undoLabel(), 'Add coverage')
+  assert.equal(asked.length, 1)
+  store.undo()
+  assert.deepEqual(Object.keys(store.get().results), [])
+})
+
+test('names are told apart', () => {
+  assert.equal(get(id).name, 'Coverage')
+  assert.equal(get(addResult('coverage')!).name, 'Coverage 2')
+})
+
+test('it shows that it is working only when that takes a moment', async () => {
+  assert.equal(results.get().working, null)
+  await wait(500)
+  assert.equal(results.get().working, id)
+  await answer(found(10))
+  assert.equal(results.get().working, null)
+})
+
+test('a changed input makes it out of date, and the old answer stays until the new one is there', async () => {
+  await answer(found(10))
+  setFrequent(id, 10)
+  await settle()
+  assert.deepEqual([[...results.get().stale], residents(id), asked.length], [[id], 10, 2])
+  await answer(found(5))
+  assert.deepEqual([results.get().stale.size, residents(id)], [0, 5])
+  store.undo()
+  await settle()
+  assert.equal(get(id).inputs.frequentMin, 15)
+  // The answer that belonged to them comes back too.
+  assert.deepEqual([results.get().stale.size, residents(id), asked.length], [0, 10, 2])
+})
+
+test('while something keeps changing, answers on the way are shown', async () => {
+  setFrequent(id, 12)
+  setFrequent(id, 11)
+  await settle()
+  assert.deepEqual([asked.length, cancelled.length], [1, 0])
+  await answer(found(10))
+  assert.equal(residents(id), 10)
+  assert.deepEqual([asked.length, [...results.get().stale]], [2, [id]])
+  assert.deepEqual((last().input as CoverageQuestion).routes.length > 0, true)
+})
+
+test('one that takes long gives way to a newer question', async () => {
+  setFrequent(id, 12)
+  await wait(4000)
+  assert.deepEqual([cancelled.length, asked.length], [1, 2])
+})
+
+test('one that was stopped stays out of date until it is wanted or changes', async () => {
+  await answer(found(10))
+  setFrequent(id, 10)
+  await settle()
+  stopResult(id)
+  await settle()
+  assert.deepEqual([results.get().problems[id], residents(id), asked.length, cancelled.length], ['stopped', 10, 2, 1])
+  store.edit('Rename', (draft) => { draft.name = 'Other' })
+  await settle()
+  assert.equal(asked.length, 2)
+  retryResult(id)
+  await answer(found(5))
+  assert.deepEqual([results.get().problems[id], residents(id), asked.length], [undefined, 5, 3])
+})
+
+test('a failure is said and not tried again by itself', async () => {
+  await answer({ problem: 'failed' })
+  assert.deepEqual([results.get().problems, asked.length], [{ [id]: 'failed' }, 1])
+  setFrequent(id, 10)
+  await settle()
+  assert.deepEqual([results.get().problems, asked.length], [{}, 2])
+  await answer(found(1))
+  // Some figures of an answer can be missing too.
+  retryResult(id)
+  await settle()
+  assert.equal(asked.length, 3)
+})
+
+test('hidden ones wait until they are shown or selected, and the selected one goes first', async () => {
+  await answer(found(10))
+  const second = addResult('coverage')!
+  store.edit('Hide', (draft) => setHidden(draft, [id, second], true))
+  await answer(found(20))
+  setFrequent(id, 10)
+  setFrequent(second, 10)
+  select([])
+  await settle()
+  const [before, stopped] = [asked.length, cancelled.length]
+  store.edit('Show', (draft) => setHidden(draft, [second], false))
+  await settle()
+  assert.equal(asked.length, before + 1)
+  select([id])
+  await settle()
+  assert.deepEqual([asked.length, cancelled.length], [before + 2, stopped + 1])
+  await answer(found(1))
+  assert.equal(residents(id), 1)
+  await answer(found(2))
+  assert.equal(residents(second), 2)
+})
+
+test('nothing is worked out again when a project is opened or a result copied', async () => {
+  await answer(found(10))
+  const saved = structuredClone(store.get())
+  store.open(sampleProject())
+  store.open(saved)
+  await settle()
+  assert.deepEqual([asked.length, results.get().stale.size], [1, 0])
+  let copies: Id[] = []
+  store.edit('Duplicate', (draft) => { copies = duplicateItems(draft, [id], [0, 0]) })
+  await settle()
+  assert.deepEqual([get(copies[0]!).name, residents(copies[0]!), asked.length], ['Coverage copy', 10, 1])
+})
+
+test('a result forgets what is deleted, and goes with the last thing it was about', async () => {
+  const routes = Object.keys(store.get().transitRoutes)
+  assert.ok(routes.length > 1)
+  store.edit('Set', ({ results: all, features }) => {
+    const { inputs } = all[id] as CoverageResult
+    inputs.routes = [routes[0]!]
+    inputs.areaId = Object.values(features).find(({ type }) => type === 'polygon')!.id
+  })
+  const { areaId } = get(id).inputs
+  store.edit('Delete', (draft) => removeItems(draft, [areaId!]))
+  assert.equal(get(id).inputs.areaId, undefined)
+  store.edit('Delete', (draft) => removeItems(draft, [routes[0]!]))
+  assert.equal(get(id), undefined)
+  assert.ok(!store.get().order.includes(id))
+  store.undo()
+  assert.deepEqual(get(id).inputs.routes, [routes[0]])
+  assert.deepEqual(brokenLinks(store.get()), [])
+  const broken = structuredClone(store.get()) as Project
+  delete broken.transitRoutes[routes[0]!]
+  assert.ok(brokenLinks(broken).some((text) => text.includes(id)))
+})
+
+test('with nothing chosen there is no answer', async () => {
+  await answer(found(10))
+  store.edit('Set', ({ results: all }) => { (all[id] as CoverageResult).inputs.routes = [] })
+  await settle()
+  assert.deepEqual([get(id).output, results.get().stale.size, asked.length], [null, 0, 1])
+})

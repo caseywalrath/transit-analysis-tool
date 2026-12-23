@@ -11,6 +11,7 @@ import { nextOf, pick, pickStreet } from '../pick.ts'
 import { onPress, type Drag, type Press } from '../press.ts'
 import { draw, type Drawn, type Scene } from '../scene.ts'
 import { snap, stretchAt } from '../snap.ts'
+import { textFrame } from './textFrame.ts'
 
 const COARSE = matchMedia('(pointer: coarse)').matches
 const REACH = COARSE ? 14 : 5
@@ -50,6 +51,7 @@ export function editTool(tools: MapTools): () => void {
   let handles: { handle: Handle; at: LngLat }[] = []
   let ghost: LngLat | null = null
   let busy = false
+  const label = textFrame(tools, HANDLE_REACH)
   const choose = (ids: readonly Id[]) => {
     tools.clicked = ids.length === 1 ? ids[0]! : ''
     select(ids)
@@ -196,6 +198,8 @@ export function editTool(tools: MapTools): () => void {
   const stopPress = onPress(map, (press) => {
     if (!isActive()) return null
     if (press.shift) return dragBox(press)
+    const grip = label.gripAt(press.point)
+    if (grip) return gesture('Resize text', label.pull(grip, press))
     const feature = shape()
     const held = handleAt(press.point)
     if (feature && held) return dragHandle(feature, held.handle)
@@ -213,10 +217,13 @@ export function editTool(tools: MapTools): () => void {
   let last = { x: -100, y: -100, at: map.getCenter(), time: 0 }
   /** Inside the area around the selected points, which belongs to them. */
   const isNear = (at: Point) => map.queryRenderedFeatures(at, { layers: ['near-area'] }).length > 0
+  /** Not the area of a result, which is under everything else. */
+  const isDrawing = (id: Id) => !store.get().results[id]
   map.on('click', ({ point, lngLat, originalEvent }) => {
     if (!isActive()) return
     const held = handleAt(point)
     if (held && !originalEvent.shiftKey) return view.set({ handle: held.handle })
+    if (label.gripAt(point)) return
     const again = originalEvent.detail === 1 && Math.hypot(point.x - last.x, point.y - last.y) < 4
     last = { x: point.x, y: point.y, at: lngLat, time: performance.now() }
     const found = pick(map, point, REACH)
@@ -232,7 +239,7 @@ export function editTool(tools: MapTools): () => void {
       if (found[0]) choose(toggled([found[0]]))
       return
     }
-    if (!found.length && isNear(point)) return
+    if (!found.some(isDrawing) && isNear(point)) return
     const id = nextOf(found, selected.length === 1 ? selected[0] : undefined, again)
     choose(id ? [id] : [])
     const route = id && store.get().transitRoutes[id]
@@ -244,12 +251,12 @@ export function editTool(tools: MapTools): () => void {
     const held = handleAt(point)
     const found = pick(map, point, REACH)
     // Streets lie over an area drawn around them.
-    const street = held || found.some((id) => store.get().features[id]?.type !== 'polygon') ? null : pickStreet(map, point, REACH)
+    const street = held || found.some((id) => isDrawing(id) && store.get().features[id]?.type !== 'polygon') ? null : pickStreet(map, point, REACH)
     if (street) return view.set({ handle: null, street, menu: { x: originalEvent.clientX, y: originalEvent.clientY } })
     const under = held || found.length ? null : pickShape(map, point, REACH)
     if (under) {
       if (view.get().selected[0] !== under.id || !view.get().shapes.includes(under.shape)) select([under.id], [under.shape])
-    } else if (!held && (found.length || !isNear(point)) && !found.some((id) => view.get().selected.includes(id))) choose(found.slice(0, 1))
+    } else if (!held && (found.some(isDrawing) || !isNear(point)) && !found.some((id) => view.get().selected.includes(id))) choose(found.slice(0, 1))
     if (held || found.length || under) view.set({ handle: held?.handle ?? null, street: null, spot: [lngLat.lng, lngLat.lat], menu: { x: originalEvent.clientX, y: originalEvent.clientY } })
   })
 
@@ -269,6 +276,8 @@ export function editTool(tools: MapTools): () => void {
     cancelAnimationFrame(frame)
     if (originalEvent.buttons || busy || !isActive()) return
     frame = requestAnimationFrame(() => {
+      const grip = originalEvent.shiftKey ? null : label.gripAt(at)
+      if (grip) return point({ hover: null, ghost: null, cursor: label.cursorOf(grip) })
       const held = handleAt(at)
       const top = held ? null : pick(map, at, REACH)[0] ?? null
       const isMovable = top !== null && view.get().selected.includes(top) && 'at' in (store.get().features[top] ?? {})
@@ -295,9 +304,12 @@ export function editTool(tools: MapTools): () => void {
 
   let before = view.get()
   map.on('moveend', drawHandles)
+  map.on('move', label.show)
   const stops = [
     stopPress,
     store.subscribe(drawHandles),
+    store.subscribe(label.show),
+    view.subscribe(label.show),
     view.subscribe(() => {
       const now = view.get()
       const [was] = [before, (before = now)]
@@ -307,6 +319,7 @@ export function editTool(tools: MapTools): () => void {
     }),
   ]
   drawHandles()
+  label.show()
   return () => { for (const stop of stops) stop() }
 }
 

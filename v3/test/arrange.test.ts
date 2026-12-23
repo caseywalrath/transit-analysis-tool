@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { groupItems, moveItems, removeItems, rename, setHidden, ungroup } from '../src/project/arrange.ts'
+import { groupItems, moveItems, removeItems, rename, replaceInResults, setHidden, ungroup } from '../src/project/arrange.ts'
 import { brokenLinks } from '../src/project/check.ts'
 import { extentOf, membersOf, nameOf, usedBy } from '../src/project/items.ts'
 import { listedOrder, search, sections } from '../src/project/list.ts'
 import { createProjectStore } from '../src/project/store.ts'
 import type { Project } from '../src/project/types.ts'
+import { unmakeTransitRoute } from '../src/project/transit.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
 function after(change: (draft: Project) => void, start = sampleProject()): Project {
@@ -21,6 +22,35 @@ test('the sample project is sound', () => assert.deepEqual(brokenLinks(samplePro
 test('the list shows transit routes instead of their drawings and stops, and no empty sections', () => {
   assert.deepEqual(shape(sampleProject()), [['transitRoutes', ['r15', 'r0']], ['features', ['label', 'site', ['ideas', 'note-point', 'trail'], 'downtown']]])
   assert.deepEqual(listedOrder(sampleProject()), ['r15', 'r0', 'label', 'site', 'ideas', 'note-point', 'trail', 'downtown'])
+})
+
+/** With a coverage result and an area profile about these. */
+function asked(routes: string[] | 'all', ids: string[], areaId?: string): Project {
+  const project = sampleProject()
+  const rest = { inputsHash: '', output: null }
+  project.results = {
+    cover: { ...rest, id: 'cover', name: 'Coverage', kind: 'coverage', inputs: { routes, frequentMin: 15, ...(areaId && { areaId }) } },
+    prof: { ...rest, id: 'prof', name: 'Area profile', kind: 'areaProfile', shade: 'residents', inputs: { ids } },
+  }
+  project.order.unshift('cover', 'prof')
+  return project
+}
+const inputsOf = ({ results }: Project) => Object.fromEntries(Object.values(results).map(({ id, inputs }) => [id, inputs]))
+
+test('a transit route that is only a drawing again takes its results along, or leaves them', () => {
+  assert.deepEqual(inputsOf(after((draft) => { unmakeTransitRoute(draft, 'r0') }, asked(['r15', 'r0'], ['r0', 'site']))), { cover: { routes: ['r15'], frequentMin: 15 }, prof: { ids: ['broadway-path', 'site'] } })
+  const gone = after((draft) => { unmakeTransitRoute(draft, 'r0') }, asked(['r0'], ['r15']))
+  assert.deepEqual([Object.keys(gone.results), gone.order.includes('cover')], [['prof'], false])
+})
+
+test('results about a drawing that is merged go on with what it became', () => {
+  const merged = after((draft) => {
+    draft.features.other = { ...draft.features.downtown!, id: 'other' } as Project['features'][string]
+    draft.order.push('other')
+    replaceInResults(draft, ['downtown'], ['other'])
+    removeItems(draft, ['downtown'])
+  }, asked('all', ['downtown'], 'downtown'))
+  assert.deepEqual(inputsOf(merged), { cover: { routes: 'all', frequentMin: 15, areaId: 'other' }, prof: { ids: ['other'] } })
 })
 
 test('a group moves to Transit routes once it holds one', () => {

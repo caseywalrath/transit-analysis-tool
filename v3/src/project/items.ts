@@ -1,6 +1,6 @@
 // Reading any listed thing by its id, whatever its kind.
 import { boundsOf } from '../engines/paths.ts'
-import type { Feature, FeatureType, Group, Id, Layer, LngLat, PointFeature, Project, Result, TransitRoute } from './types.ts'
+import type { Feature, FeatureType, Group, Id, Layer, LngLat, Parts, PointFeature, Project, Result, TransitRoute } from './types.ts'
 
 export type Kind = 'feature' | 'transitRoute' | 'group' | 'layer' | 'result'
 export type Item = Feature | TransitRoute | Group | Layer | Result
@@ -61,8 +61,18 @@ export function pointsOf(feature: Feature): readonly LngLat[] {
   }
 }
 
+/** Everywhere that a result draws, in pieces. */
+export function partsOf({ kind, output }: Result): Parts {
+  if (!output) return []
+  if (kind === 'coverage') return [...output.frequent, ...output.other]
+  return kind === 'reach' ? output.times.flatMap(({ parts }) => parts) : output.areas.flatMap(({ parts }) => parts)
+}
+
 /** The southwest and northeast corners around some things, or null if none of them has a place. */
 export function extentOf(project: Project, ids: readonly Id[]): [LngLat, LngLat] | null {
   const drawings = ids.flatMap((id) => [id, ...(project.transitRoutes[id]?.directions ?? []).flatMap(({ patterns }) => patterns.map(({ path }) => path.featureId))])
-  return boundsOf(drawings.flatMap((id) => (project.features[id] ? pointsOf(project.features[id]) : [])))
+  return boundsOf([
+    ...drawings.flatMap((id) => (project.features[id] ? pointsOf(project.features[id]) : [])),
+    ...ids.flatMap((id) => (project.results[id] ? partsOf(project.results[id]).flatMap(([outer = []]) => outer) : [])),
+  ])
 }

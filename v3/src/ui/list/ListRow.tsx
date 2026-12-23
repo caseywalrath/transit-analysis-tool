@@ -6,6 +6,7 @@ import { nameOf, type Item, type Kind } from '../../project/items.ts'
 import type { Id } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { view } from '../../view.ts'
+import { warnings } from '../warnings.ts'
 import { Mark } from './Mark.tsx'
 
 function NameEditor({ id, name, onDone }: { id: Id; name: string; onDone: (refocus: boolean) => void }) {
@@ -49,6 +50,8 @@ interface ListRowProps {
   hidden: boolean
   focusable: boolean
   editing: boolean
+  /** A result whose figures are not those of what is chosen now. */
+  stale: boolean
   /** Drawn as the target of a drag. */
   target: boolean
   member?: boolean
@@ -59,7 +62,7 @@ interface ListRowProps {
 }
 
 /** One line of the list. */
-export const ListRow = memo(function ListRow({ id, kind, item, selected, hovered, muted, hidden, focusable, editing, target, member, folded, children, onDone }: ListRowProps) {
+export const ListRow = memo(function ListRow({ id, kind, item, selected, hovered, muted, hidden, focusable, editing, stale, target, member, folded, children, onDone }: ListRowProps) {
   const EyeIcon = hidden ? EyeOff : Eye
   const classes = ['row', 'item', member && 'row-member', selected && 'row-selected', hovered && 'row-hover', muted && 'row-muted', target && 'row-target']
   const group = useId()
@@ -70,7 +73,7 @@ export const ListRow = memo(function ListRow({ id, kind, item, selected, hovered
         role="treeitem"
         className={classes.filter(Boolean).join(' ')}
         data-id={id}
-        aria-label={nameOf(item)}
+        aria-label={stale ? `${nameOf(item)}, ${warnings.outOfDate.toLowerCase()}` : nameOf(item)}
         aria-selected={selected}
         aria-expanded={kind === 'group' ? !folded : undefined}
         aria-owns={children ? group : undefined}
@@ -79,6 +82,7 @@ export const ListRow = memo(function ListRow({ id, kind, item, selected, hovered
         <Mark kind={kind} item={item} folded={folded} />
         {kind === 'transitRoute' && ' '}
         {editing ? <NameEditor id={id} name={item.name} onDone={onDone} /> : <span className="row-name">{item.name}</span>}
+        {stale && <span className="row-dot" title={warnings.outOfDate} />}
         <button type="button" className="eye" data-eye tabIndex={-1} data-on={hidden || undefined} aria-label={`${hidden ? 'Show' : 'Hide'} ${nameOf(item)}`} title={hidden ? 'Show' : 'Hide'}>
           <EyeIcon size={14} strokeWidth={1.75} aria-hidden />
         </button>

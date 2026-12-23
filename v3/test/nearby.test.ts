@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { beforeEach, mock, test } from 'node:test'
-import type { AreaInput, Counts } from '../src/data/near.ts'
+import type { AreaInput } from '../src/data/near.ts'
+import type { Counts } from '../src/engines/people.ts'
 import type { Reply, Request } from '../src/worker/host.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
@@ -105,7 +106,7 @@ test('several points are one question, with those of one distance together', asy
   select(['site', 'note-point', 's-york'])
   await wait(200)
   const { straight, walks } = asked.at(-1)!.input as AreaInput
-  assert.deepEqual(walks.map(({ places }) => places), [[[0, 0], [1, 1]]])
+  assert.deepEqual(walks.map(({ places }) => places.map(({ at }) => at)), [[[0, 0], [1, 1]]])
   assert.deepEqual(straight.map(({ miles }) => miles), [store.get().study.near.bus.miles])
   await answer('findArea', { ...area(1), isFar: true })
   await answer('countIn', counts(10))
