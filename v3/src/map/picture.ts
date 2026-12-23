@@ -9,10 +9,22 @@ const SHARPER = 2
 /** The longest side most browsers can draw. */
 const MOST = 8000
 
-/** `sources` are those of the figures, with their years. */
-export async function takePicture(map: LibreMap, legend: readonly LegendPart[], sources: string): Promise<Blob | null> {
+/** Base map tiles that never come do not hold up the rest. */
+const PATIENCE = 12_000
+export const settled = (map: LibreMap): Promise<unknown> => Promise.race([map.once('idle'), new Promise((resolve) => setTimeout(resolve, PATIENCE))])
+
+export interface PictureOptions {
+  legend?: readonly LegendPart[]
+  /** Those of the figures, with their years. */
+  sources?: string
+  /** How large it will be shown. What is written on it is made larger by as much as it shrinks. */
+  place?: { width: number; height: number } | undefined
+  /** Where its colors come from. */
+  look?: Element
+}
+export async function takePicture(map: LibreMap, { legend = [], sources = '', place, look = document.body }: PictureOptions): Promise<Blob | null> {
   const { clientWidth, clientHeight } = map.getContainer()
-  const { covered } = view.get()
+  const { covered } = map.getContainer().closest('.stage') ? view.get() : { covered: { right: 0, bottom: 0 } }
   const [width, height] = [clientWidth - covered.right, clientHeight - covered.bottom]
   const before = map.getPixelRatio()
   const ratio = Math.min(before * SHARPER, MOST / Math.max(clientWidth, clientHeight))
@@ -22,7 +34,7 @@ export async function takePicture(map: LibreMap, legend: readonly LegendPart[], 
   try {
     for (const name of passing) map.setLayoutProperty(name, 'visibility', 'none')
     map.setPixelRatio(ratio)
-    await map.once('idle')
+    await settled(map)
     // The map's canvas can only be read while it is being drawn.
     await new Promise<void>((resolve) => {
       map.once('render', () => {
@@ -35,17 +47,18 @@ export async function takePicture(map: LibreMap, legend: readonly LegendPart[], 
     map.setPixelRatio(before)
     for (const name of passing) map.setLayoutProperty(name, 'visibility', 'visible')
   }
-  context.scale(ratio, ratio)
-  writeLegend(context, legend, writeCredits(map, context, width, height, sources))
+  const shrunk = place ? Math.max(1, width / place.width, height / place.height) : 1
+  context.scale(ratio * shrunk, ratio * shrunk)
+  writeLegend(context, legend, writeCredits(map, context, width / shrunk, height / shrunk, sources, shrunk, look))
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
 }
 
 /** In small print along the bottom, with the scale and north above it where they would meet. Returns how far down is still free. */
-function writeCredits(map: LibreMap, context: CanvasRenderingContext2D, width: number, height: number, sources: string): number {
+function writeCredits(map: LibreMap, context: CanvasRenderingContext2D, width: number, height: number, sources: string, shrunk: number, look: Element): number {
   const find = (part: string) => map.getContainer().querySelector<HTMLElement>(`.maplibregl-ctrl-${part}`)
   const [scale, credits] = [find('scale'), find('attrib-inner')]
   const style = getComputedStyle(scale ?? map.getContainer())
-  const [ink, paper] = [style.color, getComputedStyle(document.body).backgroundColor]
+  const [ink, paper] = [style.color, getComputedStyle(look).backgroundColor]
   const paperUnder = (left: number, top: number, across: number, down: number) => {
     context.globalAlpha = 0.8
     context.fillStyle = paper
@@ -72,7 +85,7 @@ function writeCredits(map: LibreMap, context: CanvasRenderingContext2D, width: n
   }
 
   // A tilted map has no one scale.
-  const long = scale && map.getPitch() < 1 ? scale.offsetWidth : 0
+  const long = scale && map.getPitch() < 1 ? scale.offsetWidth / shrunk : 0
   const bottom = width - across > 8 + long + 40 ? height - 8 : top - 6
   if (long) {
     context.font = `11px ${style.fontFamily}`

@@ -5,6 +5,8 @@ import { store } from '../session.ts'
 import { mapCommands, select, view, type Drawing, type Tool } from '../view.ts'
 import { adding, stopAdding } from './add/adding.ts'
 import { chooseTool, deleteChosen, duplicate, startRename, toggleHidden } from './actions.ts'
+import { stopPresenting } from './presenting.ts'
+import { printMap } from './print/printing.ts'
 import { groupOf } from './visibility.ts'
 
 function focusSearch(): void {
@@ -64,6 +66,8 @@ const SHORTCUTS: Record<string, () => void> = {
   r: () => { if (view.get().tool === 'line') setDrawSettings({ streets: !drawSettings.get().streets }) },
   '/': focusSearch,
   'mod+f': focusSearch,
+  // The browser's own would print the panels, and the map blank.
+  'mod+p': () => void printMap(),
   ...Object.fromEntries(Object.entries(TOOL_KEYS).map(([key, tool]) => [key, () => chooseTool(tool)])),
 }
 
@@ -71,6 +75,15 @@ const OWN_KEYS = 'input, textarea, select, [contenteditable], dialog, [role="men
 
 export function handleShortcut(event: KeyboardEvent): void {
   if (event.defaultPrevented || event.altKey || (event.target as Element).closest?.(OWN_KEYS)) return
+  // What is selected cannot be seen then, so no key may change it.
+  if (view.get().presenting) {
+    if (event.key === 'Escape') stopPresenting()
+    else if (event.key.toLowerCase() === 'p' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault()
+      void printMap()
+    }
+    return
+  }
   const key = event.key.toLowerCase()
   // Shift only matters for redo; "/" needs it on some keyboards.
   const name = `${event.ctrlKey || event.metaKey ? 'mod+' : ''}${event.shiftKey && key === 'z' ? 'shift+' : ''}${key}`

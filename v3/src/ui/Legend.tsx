@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { createContext, useContext, useMemo } from 'react'
 import { baseMapFor, paperOf } from '../baseMaps.ts'
 import { legendOf } from '../legend.ts'
 import { view } from '../view.ts'
@@ -9,10 +9,12 @@ export const Swatch = ({ color, colors = color ? [color] : [] }: { color?: strin
   const stripes = colors.map((one, i) => `${one} ${(100 * i) / colors.length}% ${(100 * (i + 1)) / colors.length}%`)
   return <span className="swatch" aria-hidden style={{ background: colors.length > 1 ? `linear-gradient(90deg,${stripes.join()})` : colors[0] }} />
 }
+/** For what is drawn over another base map than the one on screen. */
+export const Paper = createContext<string | null>(null)
 /** About the color of the base map. */
 export const usePaper = () => {
-  const [chosen, theme] = [useView((current) => current.baseMap), useTheme()]
-  return paperOf(baseMapFor(chosen, theme))
+  const [other, chosen, theme] = [useContext(Paper), useView((current) => current.baseMap), useTheme()]
+  return other ?? paperOf(baseMapFor(chosen, theme))
 }
 
 /** What the colors of the results and layers on the map mean. Nothing while none of them shows. */

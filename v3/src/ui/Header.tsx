@@ -1,4 +1,4 @@
-import { BusFront, ChartColumn, FileUp, MapPin, Moon, Plus, Redo2, Settings, Sun, Undo2 } from 'lucide-react'
+import { BusFront, ChartColumn, FileUp, MapPin, Moon, Plus, Presentation, Redo2, Settings, Sun, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { store } from '../session.ts'
 import { setTheme } from '../theme.ts'
@@ -7,10 +7,12 @@ import { reloadApp } from '../worker/run.ts'
 import { analyzeMenu, leaveDrawing } from './actions.ts'
 import { chooseFiles, openPanel, stopAdding } from './add/adding.ts'
 import { IconButton } from './controls/IconButton.tsx'
+import { Button } from './controls/Button.tsx'
 import { MenuButton, type MenuItem } from './controls/Menu.tsx'
 import { Notice } from './controls/Notice.tsx'
 import { ExportMenu } from './ExportMenu.tsx'
 import { useProject, useRedoLabel, useSaveStatus, useTheme, useUndoLabel, useUpdated, useView } from './hooks.ts'
+import { startPresenting } from './presenting.ts'
 import { ProjectMenu } from './ProjectMenu.tsx'
 import { warnings } from './warnings.ts'
 
@@ -61,6 +63,7 @@ export function Header() {
         <MenuButton label="Add" kind="quiet" icon={Plus} items={ADD} />
         <MenuButton label="Analyze" kind="quiet" icon={ChartColumn} items={analyzeMenu(project)} />
         <ExportMenu />
+        <Button kind="quiet" icon={Presentation} onClick={startPresenting}>Present</Button>
         <IconButton icon={Settings} label="Settings" pressed={settingsOpen} onClick={toggleSettings} />
         <IconButton icon={theme === 'dark' ? Sun : Moon} label={theme === 'dark' ? 'Light theme' : 'Dark theme'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
       </div>

@@ -14,10 +14,11 @@ import type { Feature, LngLat, Project } from '../project/types.ts'
 import { creditOf, SOURCES } from '../sources.ts'
 import { readValue, writeValue } from '../storage.ts'
 import { theme } from '../theme.ts'
-import { mapCommands, view } from '../view.ts'
+import { createStore, mapCommands, view } from '../view.ts'
 import { LAYERS, RESULT_LAYERS } from './layers.ts'
 import { layerBounds, shapeGlow, showLayers } from './layerShapes.ts'
 import { takePicture } from './picture.ts'
+import { drawRouteMaps } from './routeMaps.ts'
 import { buildGlow, buildNear, buildPreview, buildScene, buildShapeGlow, type Scene } from './scene.ts'
 import { createSources } from './sources.ts'
 import { drawTool } from './tools/draw.ts'
@@ -61,7 +62,8 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
     let project: Project | null = null
     let scene: Scene | null = null
     const drawGlow = () => {
-      const { selected, hover, scope, shapes } = view.get()
+      const { selected, hover, scope, shapes, presenting } = view.get()
+      if (presenting) return send('glow', [])
       const layer = selected.length === 1 ? project!.layers[selected[0]!] : undefined
       const chosen = !shapes.length ? [] : layer ? shapeGlow(layer, shapes) : selected.length === 1 ? buildShapeGlow(scene!, selected[0]!, shapes) : []
       send('glow', [...buildGlow(project!, scene!, selected, hover, scope), ...chosen])
@@ -105,7 +107,7 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
     stops.push(editTool(tools), drawTool(tools), showSmallAreas(tools))
   })
 
-  stops.push(showBaseMap(map), keepCamera(map, store), followCommands(map, store), panWithMiddleButton(map), followPanels(map))
+  stops.push(showBaseMap(map), keepCamera(map, store), followCommands(map, store), panWithMiddleButton(map), followPanels(map), followPresenting(map))
   if (TESTING) Object.assign(window, { map })
   return () => {
     for (const stop of stops) stop()
@@ -124,11 +126,13 @@ function creditSources(map: LibreMap, { streetsFrom: walked, counts }: Nearby, p
   map.getSource('near')!.attribution = [streetsFrom === 'overture' && overture, hasFigures && census].flatMap((one) => (one ? creditOf(one) : [])).join(' ')
 }
 
+/** While a picture for paper is taken. Paper is light in either theme. */
+const forPaper = createStore({ is: false })
 /** The background, from the choice in the view or else the theme. */
 function showBaseMap(map: LibreMap): () => void {
   let shown = ''
   const show = () => {
-    const base = baseMapFor(view.get().baseMap, theme.get().theme)
+    const base = baseMapFor(view.get().baseMap, forPaper.get().is ? 'light' : theme.get().theme)
     if (!map.style || base.tiles[0] === shown) return
     shown = base.tiles[0]!
     if (map.getLayer('base')) map.removeLayer('base')
@@ -143,7 +147,7 @@ function showBaseMap(map: LibreMap): () => void {
     if ((status === 401 || status === 403) && refuseCarto((error as Error & { url?: string }).url ?? '')) show()
     else if (status === undefined && !/fetch|abort|image/i.test(error.message)) console.error(error)
   })
-  const stops = [view.subscribe(() => { if (map.loaded() || shown) show() }), theme.subscribe(() => { if (shown) show() })]
+  const stops = [view.subscribe(() => { if (map.loaded() || shown) show() }), theme.subscribe(() => { if (shown) show() }), forPaper.subscribe(() => { if (shown) show() })]
   return () => { for (const stop of stops) stop() }
 }
 
@@ -274,7 +278,22 @@ function followCommands(map: LibreMap, { get }: ProjectStore): () => void {
         else go([drawn])
         break
       }
-      case 'picture': void takePicture(map, legendOf(get(), paperOf(baseMapFor(view.get().baseMap, theme.get().theme))), sourceLine(get())).then(command.give, () => command.give(null)); break
+      case 'picture': {
+        const { place, give } = command
+        const holder = map.getContainer()
+        const legend = place ? [] : legendOf(get(), paperOf(baseMapFor(view.get().baseMap, theme.get().theme)))
+        if (place) {
+          forPaper.set({ is: true })
+          holder.style.colorScheme = 'light'
+        }
+        void takePicture(map, { legend, ...(place ? { place, look: holder } : { sources: sourceLine(get()) }) }).catch(() => null).then((picture) => {
+          forPaper.set({ is: false })
+          holder.style.colorScheme = ''
+          give(picture)
+        })
+        break
+      }
+      case 'routeMaps': void drawRouteMaps(command); break
       case 'goTo': goTo(map, command.bounds ?? [command.at, command.at], command.bounds ? 18 : command.zoom ?? 14)
     }
   })
@@ -282,6 +301,23 @@ function followCommands(map: LibreMap, { get }: ProjectStore): () => void {
 
 /** Lifts the scale and credits above the table. */
 const followPanels = (map: LibreMap) => view.subscribe(() => { map.getContainer().style.setProperty('--covered-bottom', `${view.get().covered.bottom}px`) })
+
+/** What is in the middle of the part that shows stays there when the panels go, and when they come back. */
+function followPresenting(map: LibreMap): () => void {
+  let { presenting, covered } = view.get()
+  const middle = ({ right, bottom }: typeof covered): [number, number] => [(map.getContainer().clientWidth - right) / 2, (map.getContainer().clientHeight - bottom) / 2]
+  return view.subscribe(() => {
+    if (view.get().presenting === presenting) return covered = view.get().covered
+    presenting = view.get().presenting
+    const at = map.unproject(middle(covered))
+    // By then the panels have changed and the map is as large as it will be.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      map.resize()
+      const [now, goal] = [map.project(at), middle(view.get().covered)]
+      map.panBy([now.x - goal[0], now.y - goal[1]], { animate: false })
+    }))
+  })
+}
 
 /** Dragging with the middle button moves the map, whatever tool is active. */
 function panWithMiddleButton(map: LibreMap): () => void {

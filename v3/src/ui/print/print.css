@@ -1,0 +1,48 @@
+/* Pages for the browser's print window. On screen they are out of sight, as wide as on paper, so that what fits can be measured. */
+.print{color-scheme:light;position:fixed;top:0;left:-10000px;width:960px;color:var(--ink);background:var(--surface);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.print *{print-color-adjust:inherit;-webkit-print-color-adjust:inherit}
+.print:has(.print-sheet){width:720px}
+@media print{
+  body:has(>.print)>:not(.print){display:none}
+  .print{position:static;width:auto}
+  .print-page+.print-page{break-before:page}
+}
+.print header{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-24);margin-bottom:var(--sp-12)}
+.print h1{display:flex;align-items:center;gap:var(--sp-8);font-size:var(--fs-22);line-height:1.2}
+.print-over,.print-date{color:var(--muted);font-size:var(--fs-12)}
+.print-date{flex:none}
+.print-old{padding:var(--sp-4) var(--sp-8);border-radius:var(--r-control);background:var(--warn-soft);color:var(--warn);font-size:var(--fs-12)}
+.print footer{margin-top:var(--sp-12);padding-top:var(--sp-8);border-top:1px solid var(--rule);color:var(--ink-2);font-size:var(--fs-11)}
+.print footer p+p{margin-top:var(--sp-4)}
+.print footer b{margin-right:var(--sp-8);color:var(--ink)}
+.print footer i{font-style:normal;color:var(--ink)}
+.print footer span+span::before{content:" · "}
+
+/* 690px is what the lower of the two usual papers, A4, leaves between its margins. */
+.print-map{display:flex;flex-direction:column;height:690px}
+.print-map>:is(header,footer){flex:none}
+.print-body{flex:1;min-height:0;display:flex;gap:var(--sp-24)}
+.print-body img{flex:1;min-width:0;height:100%;object-fit:contain;object-position:0 0}
+.print-side{flex:none;width:300px;overflow:hidden}
+.print-side>.answer{margin-top:var(--sp-16)}
+.print-more{columns:3;column-gap:var(--sp-24)}
+.print :is(table,.shade,.headline,.legend-row,.street-route,figure,.c-section:has(>.link[data-more])){break-inside:avoid}
+.print :is(.c-section-head,thead){break-after:avoid}
+.print .answer .c-section{padding:0 0 var(--sp-12)}
+.print .legend-part{font-size:var(--fs-12)}
+/* What can only be pressed says nothing on paper, except how many more there are. */
+.print .link{font-size:0;text-decoration:none}
+.print .link[data-more]::after{content:"+" attr(data-more);color:var(--muted);font-size:var(--fs-12)}
+.print .shade{width:100%;min-height:22px;margin:0;padding:0;background:none;font-weight:var(--fw-400)}
+.print :is(.shade .c-ramp,.shade:has(.num:empty)){display:none}
+
+.print-sheet{display:flow-root}
+.print-sheet h2{margin-top:var(--sp-12)}
+.print-sheet>img{display:block;width:100%;aspect-ratio:720/380;margin-bottom:var(--sp-12)}
+.print-sheet .badge{min-width:32px;height:22px;font-size:var(--fs-12)}
+.print-two{display:grid;grid-template-columns:1fr 200px;gap:var(--sp-24)}
+.print-two :is(.figures :is(th,td),.c-row){height:24px;min-height:0;margin:0}
+.print-badges{display:flex;flex-wrap:wrap;gap:var(--sp-4) var(--sp-12);margin-top:var(--sp-4)}
+.print-badges span:has(>.badge){display:flex;align-items:center;gap:var(--sp-4);font-size:var(--fs-12)}
+.print-stops{columns:2;column-gap:var(--sp-24)}
+.print-notes{margin-top:var(--sp-4);white-space:pre-wrap}

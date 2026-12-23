@@ -14,6 +14,8 @@ import { useMedia, useProject, useView } from './hooks.ts'
 import { Legend } from './Legend.tsx'
 import { ProjectList } from './list/ProjectList.tsx'
 import { MapControls } from './MapControls.tsx'
+import { Present } from './Present.tsx'
+import { PrintHost } from './print/Print.tsx'
 import { QuestionHost } from './Question.tsx'
 import { handleShortcut } from './shortcuts.ts'
 import { SourcesDialog } from './SourcesDialog.tsx'
@@ -42,6 +44,7 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
   const sourcesOpen = useView((current) => current.sourcesOpen)
   const listOpen = useView((current) => current.listOpen)
   const tableOpen = useView((current) => current.tableOpen)
+  const presenting = useView((current) => current.presenting)
   const menu = useView((current) => current.menu)
   const street = useView((current) => current.street)
   const isAdding = useAdding(({ step }) => step !== 'closed')
@@ -57,7 +60,7 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
   const table = tableOpen && hasRows
   const height = clampHeight(wanted, stageHeight)
   // Its tabs stay in sight.
-  const tableHeight = !hasRows ? 0 : table ? height : BAR
+  const tableHeight = !hasRows || presenting ? 0 : table ? height : BAR
 
   useLayoutEffect(() => view.set({ listOpen: matchMedia('(min-width: 1100px)').matches }), [])
   useEffect(() => mountMap(map.current!), [])
@@ -73,13 +76,13 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
   }, [])
   useLayoutEffect(() => {
     const right = narrow ? 0 : details.current?.offsetWidth ?? 0
-    const bottom = narrow ? Math.min(BAR, tableHeight) : tableHeight
     const { covered } = view.get()
-    if (covered.right !== right || covered.bottom !== bottom) view.set({ covered: { right, bottom } })
-  }, [narrow, panel, tableHeight])
+    if (covered.right !== right || covered.bottom !== tableHeight) view.set({ covered: { right, bottom: tableHeight } })
+  }, [narrow, panel, presenting, tableHeight])
 
   return (
-    <div className="app">
+    // While presenting, the rest is there but hidden, so that everything is as it was afterward.
+    <div className="app" data-presenting={presenting || undefined}>
       <Header />
       <main className="workspace">
         <aside id="list" className="side" aria-label="List" hidden={!listOpen}>
@@ -102,12 +105,14 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
           {hasRows && <TableArea isOpen={table} height={height} max={clampHeight(Infinity, stageHeight)} onResize={(next) => setWanted(clampHeight(next, stageHeight))} />}
           <Legend />
           <MapControls />
+          {presenting && <Present />}
         </section>
       </main>
       {menu && selected.length > 0 && <Menu items={street ? streetMenu(street) : itemMenu(selected, view.get().spot)} at={menu} label="Actions" onClose={() => view.set({ menu: null, spot: null, street: null })} />}
       {sourcesOpen && <SourcesDialog />}
-      <DropArea />
+      {!presenting && <DropArea />}
       <QuestionHost />
+      <PrintHost />
     </div>
   )
 }

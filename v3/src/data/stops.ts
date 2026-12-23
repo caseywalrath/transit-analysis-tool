@@ -4,6 +4,7 @@ import { dominantPattern } from '../engines/gtfs/patterns.ts'
 import { stopPath } from '../engines/gtfs/drawing.ts'
 import { waitsAt } from '../engines/gtfs/waits.ts'
 import { distFt } from '../engines/paths.ts'
+import { CLOSE_FT } from '../engines/transfers.ts'
 import { stopRows, type TransitLine } from '../engines/transitLines.ts'
 import { feedKey, routeKey, type FeedPart } from '../project/routes.ts'
 import { wayOf } from '../project/transit.ts'
@@ -43,8 +44,6 @@ export const stops = answering(async ({ drawn, feeds, day, parts, closeFt, only,
   }
 })
 
-/** How far from a stop another is still the same place to change at. */
-const CLOSE_FT = 660
 /** At these stops, or between them and others close by, those most often possible first. Only between the transit routes of feeds. The clock times of drawn ones are made up, so a wait for one would be too. */
 function waitsAround(opened: readonly OpenPart[], only: readonly StopKey[], day: DayType, mph: number, transferMin: number): TransferWait[] {
   const network = buildNetwork({ feeds: opened.map(({ layerId, feed, dates, routeIds }) => ({ key: layerId, feed, date: dates[day], routeIds })), drawn: [], day })

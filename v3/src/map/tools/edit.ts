@@ -51,7 +51,7 @@ export function snapped({ map, store, scene }: MapTools, { point, lngLat, alt }:
 
 export function editTool(tools: MapTools): () => void {
   const { map, store, send } = tools
-  const isActive = () => view.get().tool === 'select'
+  const isActive = () => view.get().tool === 'select' && !view.get().presenting
   const project = xy(map)
   let handles: { handle: Handle; at: LngLat }[] = []
   let middles: Middle[] = []
@@ -371,7 +371,7 @@ export function editTool(tools: MapTools): () => void {
       const [was] = [before, (before = now)]
       if (now.covered !== was.covered && (now.covered.right || now.covered.bottom)) reveal()
       if (now.tool !== was.tool && !isActive()) ghost = null
-      if (now.selected !== was.selected || now.tool !== was.tool || now.handle !== was.handle || now.drawingId !== was.drawingId) drawHandles()
+      if (now.selected !== was.selected || now.presenting !== was.presenting || now.tool !== was.tool || now.handle !== was.handle || now.drawingId !== was.drawingId) drawHandles()
     }),
   ]
   drawHandles()

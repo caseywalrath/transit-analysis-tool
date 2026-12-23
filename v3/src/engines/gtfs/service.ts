@@ -121,8 +121,8 @@ const isBlockedTrip = (t: CostTrip) => t.blockId !== '' && !t.generated
 
 // Layover in seconds per trip. Blocked trips take the gap to the next trip of their block, over every trip on the date so a
 // block shared by two routes still chains. Other trips take the layover setting.
-const tripLayovers = (trips: readonly CostTrip[], lay: NormalLayover) => {
-  const out = new Array<number>(trips.length).fill(0)
+const runsOf = (trips: readonly CostTrip[], lay: NormalLayover): Run[] => {
+  const out = trips.map((trip): Run => ({ trip, layoverSec: 0, next: null }))
   const blocks = new Map<string, number[]>()
   const maxGap = lay.maxBlockGapMin * 60
   trips.forEach((t, i) => {
@@ -131,9 +131,9 @@ const tripLayovers = (trips: readonly CostTrip[], lay: NormalLayover) => {
       if (block) block.push(i)
       else blocks.set(t.blockId, [i])
     } else if (lay.mode === 'percent') {
-      out[i] = Math.round(((t.end - t.start) * lay.value) / 100)
+      out[i]!.layoverSec = Math.round(((t.end - t.start) * lay.value) / 100)
     } else {
-      out[i] = Math.round((lay.value * 60) / 2)
+      out[i]!.layoverSec = Math.round((lay.value * 60) / 2)
     }
   })
   for (const block of blocks.values()) {
@@ -143,8 +143,10 @@ const tripLayovers = (trips: readonly CostTrip[], lay: NormalLayover) => {
       return a.start - b.start || (a.tripId < b.tripId ? -1 : a.tripId > b.tripId ? 1 : 0)
     })
     for (let j = 0; j + 1 < block.length; j++) {
-      const gap = trips[block[j + 1]!]!.start - trips[block[j]!]!.end
-      out[block[j]!] = gap > 0 && gap <= maxGap ? gap : 0
+      const [run, next] = [out[block[j]!]!, trips[block[j + 1]!]!]
+      const gap = next.start - run.trip.end
+      run.next = next
+      run.layoverSec = gap > 0 && gap <= maxGap ? gap : 0
     }
   }
   return out
@@ -153,23 +155,46 @@ const tripLayovers = (trips: readonly CostTrip[], lay: NormalLayover) => {
 interface Run {
   trip: CostTrip
   layoverSec: number
+  /** What its vehicle does next, on whichever route. Null after its last trip, and without a block. */
+  next: CostTrip | null
 }
 
-// Vehicles at the busiest moment. A block is one interval from its first start to its last end (per route when perRoute);
-// every other trip runs from its start to its end plus its layover.
-const vehiclePeak = (items: Run[], perRoute: boolean) => {
-  const blocks = new Map<string, Interval>()
-  const singles: Interval[] = []
-  for (const { trip: t, layoverSec } of items) {
-    if (isBlockedTrip(t)) cover(blocks, (perRoute ? `${t.routeId}\u0001` : '') + t.blockId, t)
-    else singles.push([t.start, t.end + layoverSec])
+// Vehicles at the busiest moment on some routes, one or all. A vehicle is theirs from the start of a trip for as long as its next
+// trip is on one of them too, and otherwise until its layover is over. Counting it from its first trip to its last would keep one
+// that spends the day on other routes. Without a block, every trip is a vehicle of its own.
+const vehiclePeak = (items: Run[]) => {
+  const blocks = new Map<string, Run[]>()
+  const spans: Interval[] = []
+  let singles = 0
+  for (const item of items) {
+    const { trip: t, layoverSec } = item
+    if (isBlockedTrip(t)) {
+      const block = blocks.get(t.blockId)
+      if (block) block.push(item)
+      else blocks.set(t.blockId, [item])
+    } else {
+      singles++
+      spans.push([t.start, t.end + layoverSec])
+    }
   }
-  const method = items.length === 0 ? null : blocks.size === 0 ? 'sweep' : singles.length === 0 ? 'block' : 'mixed'
-  return { ...maxOverlap([...singles, ...blocks.values()]), method }
+  for (const block of blocks.values()) {
+    const own = new Map(block.map((run) => [run.trip, run]))
+    const followers = new Set(block.map(({ next }) => next))
+    for (const first of block) {
+      if (followers.has(first.trip)) continue
+      const span: Interval = [first.trip.start, first.trip.end]
+      for (let run: Run | undefined = first; run; run = run.next ? own.get(run.next) : undefined) {
+        span[1] = Math.max(span[1], run.trip.end + (run.next && own.has(run.next) ? 0 : run.layoverSec))
+      }
+      spans.push(span)
+    }
+  }
+  const method = items.length === 0 ? null : blocks.size === 0 ? 'sweep' : singles === 0 ? 'block' : 'mixed'
+  return { ...maxOverlap(spans), method }
 }
 
 // Empty input gives zero sums and nulls for times and methods.
-const serviceRow = (items: Run[], perRoute: boolean, deadheadPct: number) => {
+const serviceRow = (items: Run[], deadheadPct: number) => {
   let running = 0
   let layover = 0
   let blocked = 0
@@ -185,7 +210,7 @@ const serviceRow = (items: Run[], perRoute: boolean, deadheadPct: number) => {
   const n = items.length
   const revenue = running + layover
   const deadhead = Math.round((running * deadheadPct) / 100)
-  const peak = vehiclePeak(items, perRoute)
+  const peak = vehiclePeak(items)
   return {
     trips: n, runningSec: running, layoverSec: layover, revenueSec: revenue, deadheadSec: deadhead, platformSec: revenue + deadhead,
     firstDep: first, lastArr: last, spanSec: first === null ? null : last! - first,
@@ -205,23 +230,22 @@ export interface ServiceDay {
   invalidTrips: number
 }
 
-/** `all` is every trip on the date: layovers are taken across all of them, then limited to opts.routeIds. */
+/** `all` is every trip on the date: what a vehicle does next is taken across all of them, then limited to opts.routeIds. */
 export const serviceDayFromTrips = (all: readonly CostTrip[], date: string, opts: DayOptions = {}, invalidTrips = 0): ServiceDay => {
   const deadhead = Number.isFinite(opts.deadheadPct) && opts.deadheadPct! >= 0 ? opts.deadheadPct! : DEFAULT_DEADHEAD_PCT
   const f = routeFilter(opts)
-  const layovers = tripLayovers(all, normalizeLayover(opts.layover))
   const items: Run[] = []
   const byRoute = new Map<string, Run[]>()
-  all.forEach((trip, i) => {
-    if (f && !f.has(trip.routeId)) return
-    const item = { trip, layoverSec: layovers[i]! }
+  for (const item of runsOf(all, normalizeLayover(opts.layover))) {
+    const { routeId } = item.trip
+    if (f && !f.has(routeId)) continue
     items.push(item)
-    const list = byRoute.get(trip.routeId)
+    const list = byRoute.get(routeId)
     if (list) list.push(item)
-    else byRoute.set(trip.routeId, [item])
-  })
-  const routes = Object.fromEntries([...byRoute.keys()].sort().map((id) => [id, serviceRow(byRoute.get(id)!, true, deadhead)]))
-  const total = serviceRow(items, false, deadhead)
+    else byRoute.set(routeId, [item])
+  }
+  const routes = Object.fromEntries([...byRoute.keys()].sort().map((id) => [id, serviceRow(byRoute.get(id)!, deadhead)]))
+  const total = serviceRow(items, deadhead)
   return { date, method: total.method, routes, total, invalidTrips }
 }
 

@@ -158,6 +158,9 @@ button.row{cursor:pointer}
   .header-end{gap:0}
   /* The words stay as the buttons' names. */
   .header-end .c-button{font-size:0;gap:0;padding-inline:var(--sp-8)}
+  /* Beside the details there is no room for the map or its tools. */
+  .stage{--right:100%}
+  .details{z-index:3;border-left:0}
 }
 @media (max-width:859px){
   .stage{--beside:var(--details)}
@@ -258,3 +261,19 @@ button.legend-row{min-height:24px;width:calc(100% + 2 * var(--sp-4));margin-inli
 button.legend-row:hover,.legend-row[aria-pressed="true"]{background:var(--soft)}
 .legend-row[data-off]{opacity:.45}
 .legend-row .num{min-width:0;overflow-wrap:anywhere}
+
+/* Presenting: only the map, its title, its legend, north, scale and credits. */
+.app[data-presenting]>.header,.app[data-presenting] :is(.side,.list-handle,.toolbars,.details,.table-area,.map-controls){display:none}
+.app[data-presenting] .stage{--details:0px}
+.present-title{position:absolute;z-index:1;top:var(--sp-12);left:var(--sp-12);max-width:calc(100% - 96px);padding:var(--sp-8) var(--sp-16);font-size:var(--fs-22);line-height:1.2;overflow-wrap:anywhere}
+.present-exit{position:absolute;z-index:3;top:var(--sp-12);right:var(--sp-12);transition:opacity .3s}
+.present-exit[data-rests]:not(:hover,:focus-visible){opacity:0}
+.present-sources{position:absolute;z-index:1;right:56px;bottom:var(--sp-24);max-width:50%;margin-bottom:var(--sp-8);padding:0 var(--sp-4);background:color-mix(in srgb,var(--surface) 85%,transparent);color:var(--ink-2);font-size:var(--fs-11);text-align:end}
+.present-north{position:absolute;z-index:1;right:var(--sp-16);bottom:var(--sp-16);pointer-events:none;font-size:var(--fs-11);font-weight:var(--fw-600)}
+.present-north :is(path,text){fill:var(--ink);stroke:var(--surface);stroke-width:4;stroke-linejoin:round;paint-order:stroke}
+.app[data-presenting] .legend{bottom:44px;max-height:calc(100% - 130px);max-width:280px;font-size:var(--fs-14)}
+/* The credits take two rows here, the sources one or two above them. */
+@media (max-width:559px){
+  .present-sources{left:var(--sp-12);bottom:44px;max-width:none;margin:0;text-align:start}
+  .app[data-presenting] .legend{bottom:84px}
+}
