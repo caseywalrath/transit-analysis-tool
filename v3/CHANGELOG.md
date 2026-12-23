@@ -4,6 +4,9 @@ Versions are published as GitHub pre-releases until 3.0.0.
 
 ## Unreleased
 
+- **Settings** has what the methods take as given: the longest walks and the transfers of trips by transit, the homes and jobs that each frequency takes, how much riders follow a change, and spare vehicles. The usual numbers are the ones from before, so no result changes until you change one. Its sections fold, and each has Reset once something in it was changed.
+- **Method**, at the bottom of a result, leads to the setting behind each value that can be changed.
+- Service and cost shows the fleet with spares.
 - **Compare** a proposal with what runs today. Each transit route is Existing, Proposed or both, chosen in its details or for many at once in the table. A copy of a timetable's transit route is proposed, and the original existing. Once the two networks differ, Coverage, Reach, Frequency, Travel times, Service and cost, the Demand map and Service equity have a choice of network: Proposed, Existing or Compare. Maps then show what is gained and lost, and panels and tables both networks and the change.
 - The table says which transit route is a change of which, and that can be corrected.
 - **Service equity**: who bears a change, for minority and low-income residents. Their share of the trips lost and gained stands beside their share of residents, and the change in trips near each of them beside that of others. The agency's own limit, in Settings, says whether that is over or within it, and which changes are major. For one network it shows the trips near each group ([method](docs/methods/service-equity.md)).

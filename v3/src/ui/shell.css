@@ -203,6 +203,8 @@ button.shade:hover{background:var(--panel)}
 .times{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-8)}
 .times .c-field{margin:0}
 .times-two{grid-template-columns:1fr 1fr}
+.columns{min-height:0;color:var(--muted);font-size:var(--fs-12)}
+.columns .times{align-items:end}
 .more-values{margin-top:var(--sp-12)}
 .wait-end{display:flex;align-items:center;gap:var(--sp-4)}
 .wait-end abbr{text-decoration:none}

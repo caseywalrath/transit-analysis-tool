@@ -5,12 +5,18 @@
 export interface Range { low: number; middle: number; high: number }
 export const exactly = (value: number): Range => ({ low: value, middle: value, high: value })
 
-/** How much of a change in trips, or in likely riders near the stops, riders follow. 1 is all of it. */
-export const RESPONSE: Range = { low: 0.3, middle: 0.65, high: 1 }
-/** The same for several transit routes together, as published. */
-const SHARED: Range = { low: 0.5, middle: 0.65, high: 0.8 }
-/** Of a change in minutes on the way: a longer ride takes riders away. */
-export const RIDE: Range = { low: -0.2, middle: -0.4, high: -0.6 }
+/** How much of a change riders follow: 1 is all of it. From the weakest response to the strongest. */
+export interface Elasticities {
+  trips: Range
+  /** Of likely riders near the stops. */
+  nearby: Range
+  /** Of minutes on the way. A longer ride takes riders away. */
+  pace: Range
+}
+export const USUAL_ELASTICITIES: Elasticities = { trips: { low: 0.3, middle: 0.65, high: 1 }, nearby: { low: 0.3, middle: 0.65, high: 1 }, pace: { low: -0.2, middle: -0.4, high: -0.6 } }
+/** Of the way from the middle to either end, what is left for several transit routes together: 0.5 to 0.8, as published. */
+const SHARED = 3 / 7
+const narrower = ({ low, middle, high }: Range): Range => ({ low: middle + (low - middle) * SHARED, middle, high: middle + (high - middle) * SHARED })
 
 /** What is known of a transit route on a weekday. */
 export interface RouteOnWeekday {
@@ -25,9 +31,9 @@ export interface RouteOnWeekday {
 }
 const ratioOf = (before: number | null, after: number | null) => (before && after !== null ? after / before : 1)
 /** Riders after a change, from those before. Null where nothing ran before. */
-export function changed(riders: number, before: RouteOnWeekday, after: RouteOnWeekday, response: Range = RESPONSE): Range | null {
+export function changed(riders: number, before: RouteOnWeekday, after: RouteOnWeekday, { trips, nearby, pace }: Elasticities = USUAL_ELASTICITIES): Range | null {
   if (!before.trips) return null
-  const factors = [[ratioOf(before.trips, after.trips), response], [ratioOf(before.near, after.near), response], [after.pace ? ratioOf(before.pace, after.pace) : 1, RIDE]] as const
+  const factors = [[ratioOf(before.trips, after.trips), trips], [ratioOf(before.near, after.near), nearby], [after.pace ? ratioOf(before.pace, after.pace) : 1, pace]] as const
   return factors.reduce<Range>((all, [ratio, { low, middle, high }]) => {
     // Beyond none, the strongest response is the lowest for less and the highest for more.
     const [a, b] = [ratio ** low, ratio ** high]
@@ -35,7 +41,8 @@ export function changed(riders: number, before: RouteOnWeekday, after: RouteOnWe
   }, exactly(riders))
 }
 /** The same with the narrower range that holds for several together. */
-export const changedTogether = (riders: number, before: RouteOnWeekday, after: RouteOnWeekday): Range | null => changed(riders, before, after, SHARED)
+export const changedTogether = (riders: number, before: RouteOnWeekday, after: RouteOnWeekday, { trips, nearby, pace }: Elasticities = USUAL_ELASTICITIES): Range | null =>
+  changed(riders, before, after, { trips: narrower(trips), nearby: narrower(nearby), pace })
 /** Whether a change of trips is beyond what the method was tested on. */
 export const isLarge = (before: number, after: number): boolean => after > 0 && (after > before * 2 || after < before / 2)
 /** Whether a transit route is so different that what it carried says little about it. */
@@ -53,7 +60,8 @@ export interface Peers {
   /** Whether hardly any has about its demand and frequency. */
   isFar: boolean
 }
-const PEERS = 8
+/** At most. */
+export const PEERS = 8
 export const FEWEST = 3
 const least = (value: number) => Math.max(value, 1e-3)
 const LIKE = [({ demand }: RouteOnWeekday) => Math.log(least(demand)), ({ trips }: RouteOnWeekday) => Math.log(least(trips))]

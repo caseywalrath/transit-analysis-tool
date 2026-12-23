@@ -1,6 +1,7 @@
 // The saved project. One plain, immutable object that every screen, analysis, export and undo reads.
 // Change it only through edit() in store.ts.
 
+import type { AssumptionId } from './assumptions.ts'
 import type { PlaceKind } from './places.ts'
 import type { CostSettings as CostRates } from '../engines/cost.ts'
 import type { Filter } from '../engines/gpkgFilter.ts'
@@ -392,7 +393,7 @@ export interface Demand extends Walked, Compared<Demand> {
   counts: Counts
   /** Where the grid is anchored; see hexagons.ts. */
   grid: LngLat
-  /** Those with anybody or any job, the most demand first. `supports` is the frequency of all of one, where only a part is left. */
+  /** Those with anybody or any job, the most demand first. `supports` is the frequency that its homes and jobs support, or when only underserved places are asked for, those of all of it. */
   hexagons: ({ id: number; supports?: number } & HexagonFigures)[]
   /** How much people ride with no vehicle at home, one, and more, compared with everyone in the region. One set for each region. */
   ratios: [none: number, one: number, more: number][]
@@ -580,10 +581,13 @@ export interface Study {
   lowIncome: 'poverty' | 'twicePoverty'
   /** What an agency's policy says about who bears a change. Without one, the usual limits. */
   equity?: EquityPolicy
+  /** What a method takes as given, where someone chose another number than the usual one. */
+  assumptions?: Partial<Record<AssumptionId, number>>
 }
 export interface EquityPolicy { limit: EquityLimit; major: MajorChange }
 export interface CostSettings extends CostRates {
   /** A share of each round trip's run time. */
   layover: { percent: number }
+  /** Vehicles beyond those that run, for repairs. A share of those that do. */
   sparePercent: number
 }

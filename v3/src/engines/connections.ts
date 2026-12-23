@@ -1,7 +1,7 @@
 // How well one transit route connects the places along it, there and back, over a whole day.
 // Between two places, every moment of the day counts: the wait for the next trip and the ride, unless walking is quicker or
 // nothing runs. Someone can ride on through the end of the line. Times are minutes after midnight.
-import { distMi, type LngLat } from './paths.ts'
+import { DETOUR, distMi, type LngLat } from './paths.ts'
 
 export interface Ride { /** Positions in the list of places. */ places: readonly number[]; arr: ArrayLike<number>; dep: ArrayLike<number> }
 
@@ -17,8 +17,6 @@ export const EVEN = { every: 15, ...DAY, mph: 12 }
 const LAYOVER = 30
 /** Closer together than this, in miles, two stops are one place, such as the two sides of a street. */
 const TOGETHER = 0.13
-/** Streets are longer than the straight line by about this much. */
-export const DETOUR = 1.3
 
 /** Which place each stop belongs to, and where the places are: at their first stops. */
 export function placesOf(stops: readonly LngLat[]): { places: LngLat[]; placeOf: number[] } {

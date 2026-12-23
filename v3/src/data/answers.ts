@@ -1,7 +1,7 @@
 // Works out an analysis. Each question holds everything its answer depends on, so the same question always has the same answer.
 // Runs in the worker.
 import { areaSqMi } from '../engines/areas.ts'
-import { reachedByTransit, walksBetween } from '../engines/byTransit.ts'
+import { reachedByTransit, walksBetween, type Riding } from '../engines/byTransit.ts'
 import type { Circle } from '../engines/circles.ts'
 import { CHANGES, changedAreas } from '../engines/changedAreas.ts'
 import { beyond, joinAreas, rounded, sharedBy } from '../engines/clip.ts'
@@ -46,7 +46,7 @@ export interface ReachQuestion {
   /** How far a walk takes them. */
   limits: { minutes: number; miles: number }[]
   /** Otherwise all of the time goes to that walk. */
-  transit: { drawn: DrawnPart[]; feeds: FeedPart[]; day: DayType; from: Minutes; to: Minutes; mph: number } | null
+  transit: { drawn: DrawnPart[]; feeds: FeedPart[]; day: DayType; from: Minutes; to: Minutes; mph: number; riding: Riding } | null
   delays: Delays
   ways: Ways
   census: CensusAsked
@@ -284,13 +284,13 @@ export const reach = comparing(reachedFrom, async ({ answer, counted, classes },
 })
 
 /** What rides reach from each place in each number of minutes. */
-async function riddenFrom(starts: readonly LngLat[], minutes: readonly number[], { drawn, feeds, day, from, to, mph }: NonNullable<ReachQuestion['transit']>, pause: Tools['pause']): Promise<Circle[][][]> {
+async function riddenFrom(starts: readonly LngLat[], minutes: readonly number[], { drawn, feeds, day, from, to, mph, riding }: NonNullable<ReachQuestion['transit']>, pause: Tools['pause']): Promise<Circle[][][]> {
   const opened = await openParts(feeds, pause)
   const network = buildNetwork({ feeds: opened.map(({ layerId, feed, dates, routeIds }) => ({ key: layerId, feed, date: dates[day], routeIds })), drawn, day })
   await pause()
   const [first, last] = [from * 60, (to + Math.max(...minutes)) * 60]
   const trips = network.trips.filter(({ arr, dep }) => arr[arr.length - 1]! >= first && dep[0]! <= last)
-  const rides = { prepared: prepare({ ...network, trips }), stops: network.stops, transfers: walksBetween(network.stops, mph), mph, from: first, to: to * 60 }
+  const rides = { prepared: prepare({ ...network, trips }), stops: network.stops, transfers: walksBetween(network.stops, mph, riding.between), mph, riding, from: first, to: to * 60 }
   const found: Circle[][][] = []
   for (const at of starts) found.push(await reachedByTransit(at, minutes, rides, pause))
   return found

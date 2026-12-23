@@ -1,5 +1,5 @@
 // How long riders wait when they change from one transit route to another.
-import { distMi } from '../paths.ts'
+import { DETOUR, distMi } from '../paths.ts'
 import { median } from './bands.ts'
 import type { Network } from './network.ts'
 
@@ -23,8 +23,6 @@ export interface WaitOptions {
   through?: ReadonlySet<number>
 }
 
-/** Walks between stops are longer than the straight line between them. */
-const DETOUR = 1.3
 /** Between every two transit routes, each way, at any of these stops. */
 export function waitsAt({ stops, trips }: Network, places: readonly number[], { leastSec = 120, mph = 3, mostSec = 7200, through }: WaitOptions = {}): Wait[] {
   const here = new Set(places)
