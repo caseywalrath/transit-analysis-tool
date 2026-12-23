@@ -1,10 +1,11 @@
 // What is around the selected points: the area, the streets walked, residents and jobs. Worked out again whenever anything it
 // depends on changes, and shared by the map and the details. Not saved.
-import type { AreaInput, Counts } from './data/near.ts'
+import type { AreaInput } from './data/near.ts'
 import type { StreetSource } from './data/streetMap.ts'
 import { circle } from './engines/areas.ts'
+import type { Counts } from './engines/people.ts'
 import type { Walked } from './engines/streets.ts'
-import { milesOf, nearOf } from './project/near.ts'
+import { aroundOf, waysOf } from './project/around.ts'
 import type { Id, LngLat, Project, Study } from './project/types.ts'
 import { store } from './session.ts'
 import { createStore, view } from './view.ts'
@@ -48,28 +49,8 @@ function questionOf(project: Project): Question | null {
   const { selected } = view.get()
   const points = selected.flatMap((id) => { const one = project.features[id]; return one?.type === 'point' ? [one] : [] })
   if (!points.length || points.length < selected.length || points.length > MOST_TOGETHER) return null
-  const { walking, census } = project.study
-  const perSec = walking.speedMph / 3600
-  const area: AreaInput = { straight: [], walks: [], closed: [], links: [] }
-  const walks = new Map<string, AreaInput['walks'][number]>()
-  for (const { id, at } of points) {
-    const rule = nearOf(project, id)
-    const miles = milesOf(rule, walking.speedMph)
-    if (rule.along === 'straight') {
-      area.straight.push({ at, miles })
-      continue
-    }
-    const together = walks.get(JSON.stringify(rule))
-    if (together) together.places.push(at)
-    // A distance is only a distance. Waiting to cross counts when walking is timed.
-    else walks.set(JSON.stringify(rule), { places: [at], miles, delays: rule.minutes === undefined ? { major: 0, minor: 0 } : { major: walking.majorCrossingSec * perSec, minor: walking.minorCrossingSec * perSec } })
-  }
-  if (walks.size) {
-    area.walks = [...walks.values()]
-    area.closed = walking.closedStreets
-    area.links = Object.values(project.features).flatMap((feature) => (feature.type === 'line' && feature.walkLink ? [{ id: feature.id, path: feature.path }] : []))
-  }
-  return { ids: selected, circle: points.length === 1 ? area.straight[0] ?? null : null, area, census }
+  const around = aroundOf(project, points.map(({ id }) => id))
+  return { ids: selected, circle: points.length === 1 ? around.straight[0] ?? null : null, area: { ...around, ...waysOf(project, [around]) }, census: project.study.census }
 }
 
 function update(): void {

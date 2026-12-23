@@ -1,10 +1,11 @@
 // How far counts as near, and what is that close to a point.
 import { areaSqMi } from '../../engines/areas.ts'
-import type { Figure } from '../../data/near.ts'
+import type { Figure } from '../../engines/people.ts'
 import { squareMiles, whole } from '../../format.ts'
 import { MOST_TOGETHER, retryNearby } from '../../nearby.ts'
 import { amountOf, measureOf, MOST, nearOf, remeasured, ruleOf, setNear, type Measure, type NearKind } from '../../project/near.ts'
 import type { Id, NearRule, Project } from '../../project/types.ts'
+import { view } from '../../view.ts'
 import { MIXED } from '../controls/mixed.ts'
 import { Notice } from '../controls/Notice.tsx'
 import { NumberField } from '../controls/NumberField.tsx'
@@ -13,6 +14,7 @@ import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
 import { useNearby, useProject } from '../hooks.ts'
+import { marginText, Num } from '../Num.tsx'
 import { nearProblems } from '../warnings.ts'
 import { useField } from './useField.ts'
 import { Value } from './Value.tsx'
@@ -24,7 +26,7 @@ const MEASURES: { value: Measure; label: string }[] = [
 ]
 
 interface Rule { label: string; ids: readonly Id[]; get: (project: Project, id: Id) => NearRule; set: (draft: Project, id: Id, rule: NearRule) => void }
-function RuleRow({ label, ids, get, set }: Rule) {
+export function RuleRow({ label, ids, get, set }: Rule) {
   const amount = useField<number | null>('Set distance', ids, (project, id) => amountOf(get(project, id)), (draft, id, value) => {
     if (value !== null) set(draft, id, ruleOf(measureOf(get(draft, id)), value))
   })
@@ -47,10 +49,16 @@ export function StudyNearRow({ kind, label }: { kind: NearKind; label: string })
   return <RuleRow label={label} ids={[id]} get={({ study }) => study.near[kind]} set={({ study }, _, rule) => { study.near[kind] = rule }} />
 }
 
-/** `margin` is its margin of error. */
-const textOf = ({ value, margin }: { value: number; margin?: number }) => (margin && Math.round(margin) ? `${whole(value)} ± ${whole(margin)}` : whole(value))
 const Count = ({ label, figure, isWaiting }: { label: string; figure: Figure | undefined; isWaiting: boolean }) =>
-  (isWaiting || (figure && figure.value !== null) ? <Value label={label}>{figure && figure.value !== null ? textOf(figure) : ''}</Value> : null)
+  (isWaiting || (figure && figure.value !== null)
+    ? <Row label={label}>{figure && figure.value !== null ? <Num margin={marginText(figure.margin)}>{whole(figure.value)}</Num> : <span className="num" />}</Row>
+    : null)
+/** Where the figures come from. */
+export const SourcesLink = () => (
+  <div className="c-section">
+    <button type="button" className="link" onClick={() => view.set({ sourcesOpen: true })}>Sources</button>
+  </div>
+)
 
 /** What is near the selected points, taken together. */
 export function NearSection({ ids }: { ids: readonly Id[] }) {

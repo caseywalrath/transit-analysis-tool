@@ -1,18 +1,20 @@
 // What can be done to the selected things. The right-click menu, the ⋯ menu and the keyboard all come here.
-import { Ban, BookOpen, CircleMinus, Combine, Copy, Eye, EyeOff, Group, ListPlus, ListX, Maximize, Pencil, RotateCcw, Scissors, Slash, Trash2, Ungroup, Waypoints } from 'lucide-react'
+import { Ban, CircleMinus, Combine, Copy, Eye, EyeOff, Footprints, Group, ListPlus, ListX, Maximize, Pencil, Percent, RotateCcw, Scissors, Slash, Trash2, Ungroup, UsersRound, Waypoints, type LucideIcon } from 'lucide-react'
+import { ANALYSES, isPlace } from '../analyses/index.ts'
 import { streetsAlong } from '../data/crossStreets.ts'
 import { crossings, placeStops as stopsAlong } from '../engines/stopPlacing.ts'
-import { MOST_TOGETHER } from '../nearby.ts'
 import { nextName } from '../project/add.ts'
-import { groupItems, removeItems, setHidden, ungroup } from '../project/arrange.ts'
+import { groupItems, removeItems, replaceInResults, setHidden, ungroup } from '../project/arrange.ts'
 import { newId } from '../project/create.ts'
 import { duplicateItems } from '../project/duplicate.ts'
 import { usedBy } from '../project/items.ts'
 import { editable, handlesOf, isPath, legNear, mergePaths, mergePolygons, nearestOn, removeHandle, setFollows, splitPath, type PathFeature } from '../project/shape.ts'
 import { addPath, addPattern, drawingAt, drawingsOf, makeTransitRoute, patternsIn, removePattern, scopeIn, setStops, unmakeTransitRoute, WHOLE, type Scope } from '../project/transit.ts'
-import type { Id, LngLat, PolygonFeature, Project } from '../project/types.ts'
+import type { AnalysisKind, Id, LngLat, PolygonFeature, Project } from '../project/types.ts'
+import { addResult } from '../results.ts'
 import { store } from '../session.ts'
 import { mapCommands, select, view, type Street, type Tool } from '../view.ts'
+import { stopAdding } from './add/adding.ts'
 import type { MenuItem } from './controls/Menu.tsx'
 import { groupOf, visibility } from './visibility.ts'
 
@@ -54,7 +56,7 @@ export const leaveDrawing = (): void => view.set({ tool: 'select' })
 const COPY_PIXELS = 16
 export function duplicate(ids: readonly Id[]): void {
   const project = store.get()
-  if (!ids.length || !ids.every((id) => project.features[id] || project.transitRoutes[id])) return
+  if (!ids.length || !ids.every((id) => project.features[id] || project.transitRoutes[id] || project.results[id])) return
   const [lng, lat] = view.get().pixel
   let made: Id[] = []
   store.edit('Duplicate', (draft) => { made = duplicateItems(draft, ids, [lng * COPY_PIXELS, -lat * COPY_PIXELS]) })
@@ -130,6 +132,7 @@ function merging(project: Project, ids: readonly Id[]): (() => void) | null {
     const { id } = merged
     store.edit('Merge', (draft) => {
       draft.features[id] = merged
+      replaceInResults(draft, ids.slice(1), [id])
       removeItems(draft, ids.slice(1))
     })
     select([id])
@@ -189,13 +192,37 @@ const transitMenu = (project: Project, ids: readonly Id[]): (MenuItem | false)[]
   ]
 }
 
+/** Adds a result about what is selected and shows it. */
+function analyze(kind: AnalysisKind): void {
+  const id = addResult(kind)
+  if (!id) return
+  stopAdding()
+  leaveDrawing()
+  select([id])
+}
+const ICONS: Record<AnalysisKind, LucideIcon> = { areaProfile: UsersRound, coverage: Percent, reach: Footprints }
+const analysisItem = (kind: AnalysisKind): Extract<MenuItem, { label: string }> => ({ label: ANALYSES[kind].name, icon: ICONS[kind], onSelect: () => analyze(kind) })
+/** Those that make sense for all of these things. */
+function analysesOf(project: Project, ids: readonly Id[]): MenuItem[] {
+  const every = (test: (id: Id) => boolean) => ids.every(test)
+  return [
+    every((id) => isPlace(project, id)) && analysisItem('areaProfile'),
+    every((id) => id in project.transitRoutes) && analysisItem('coverage'),
+    every((id) => project.features[id]?.type === 'point') && analysisItem('reach'),
+  ].filter((item) => item !== false)
+}
+/** Every analysis. Those that the project has nothing for cannot be chosen. */
+export const analyzeMenu = (project: Project): MenuItem[] =>
+  (Object.keys(ANALYSES) as AnalysisKind[]).map((kind) => ({ ...analysisItem(kind), disabled: !ANALYSES[kind].start(project, []) }))
+
 /** The menu for some selected things. `spot` is where on the map it was opened, if it was. */
 export function itemMenu(ids: readonly Id[], spot: LngLat | null = null): MenuItem[] {
   const project = store.get()
   const whole = groupOf(project, ids)
   const named = ids.length === 1 ? ids[0]! : whole
   const { hidden } = visibility(project, ids)
-  const copyable = ids.every((id) => project.features[id] || project.transitRoutes[id])
+  const copyable = ids.every((id) => project.features[id] || project.transitRoutes[id] || project.results[id])
+  const analyses = analysesOf(project, ids)
   const merge = merging(project, ids)
   const split = spot && splitting(project, ids, spot)
   const removePoint = pointRemoval(project)
@@ -212,8 +239,8 @@ export function itemMenu(ids: readonly Id[], spot: LngLat | null = null): MenuIt
     ...transitMenu(project, ids),
     !whole && groupable(project, ids) && { label: 'Group', icon: Group, onSelect: () => makeGroup(ids) },
     !!whole && { label: 'Ungroup', icon: Ungroup, onSelect: () => store.edit('Ungroup', (draft) => ungroup(draft, whole)) },
-    ids.length <= MOST_TOGETHER && ids.every((id) => project.features[id]?.type === 'point') && { label: 'Sources', icon: BookOpen, onSelect: () => view.set({ sourcesOpen: true }) },
     { label: `${hidden ? 'Show' : 'Hide'}${what}`, icon: hidden ? Eye : EyeOff, shortcut: 'H', onSelect: () => toggleHidden(ids) },
+    ...(analyses.length ? [{ heading: 'Analyze' }, ...analyses] : []),
     'line',
     { label: `Delete${what}`, icon: Trash2, shortcut: removePoint ? undefined : 'Del', danger: true, onSelect: () => deleteItems(ids) },
   ]

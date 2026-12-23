@@ -9,6 +9,12 @@ const address = (name: string) => new URL(`../data/jobs/${name}`, location.href)
 let years: Promise<Record<string, number>> | null = null
 const states = new Map<string, Promise<ReadonlyMap<string, number>>>()
 
+function publishedYears(): Promise<Record<string, number>> {
+  years ??= fetchJson(address('years.json')) as Promise<Record<string, number>>
+  years.catch(() => { years = null })
+  return years
+}
+
 export interface JobsFound {
   jobs: number
   /** The years they are from, one for each state. */
@@ -18,9 +24,7 @@ export interface JobsFound {
 }
 /** Adds up the jobs in some blocks. Null when none of their states has figures. */
 export async function jobsIn(blocks: readonly string[]): Promise<JobsFound | null> {
-  years ??= fetchJson(address('years.json')) as Promise<Record<string, number>>
-  years.catch(() => { years = null })
-  const known = await years
+  const known = await publishedYears()
   const wanted = [...new Set(blocks.map((geoid) => geoid.slice(0, 2)))]
   const found = wanted.filter((state) => known[state])
   if (wanted.length && !found.length) return null
@@ -30,6 +34,28 @@ export async function jobsIn(blocks: readonly string[]): Promise<JobsFound | nul
     years: found.map((state) => known[state]!),
     isPartial: found.length < wanted.length,
   }
+}
+
+const byLength = new Map<string, Promise<ReadonlyMap<string, number>>>()
+/** Jobs in whole census areas, all block groups or all tracts. Leaves out states without figures. */
+export async function jobsByArea(geoids: readonly string[]): Promise<ReadonlyMap<string, number>> {
+  const known = await publishedYears()
+  const length = geoids[0]?.length ?? 0
+  const states = [...new Set(geoids.map((geoid) => geoid.slice(0, 2)))].filter((state) => known[state])
+  const sums = new Map(await Promise.all(states.map(async (state) => {
+    const name = `${state}:${length}`
+    let adding = byLength.get(name)
+    if (!adding) {
+      byLength.set(name, adding = stateJobs(state).then((blocks) => {
+        const sum = new Map<string, number>()
+        for (const [block, jobs] of blocks) sum.set(block.slice(0, length), (sum.get(block.slice(0, length)) ?? 0) + jobs)
+        return sum
+      }))
+      adding.catch(() => byLength.delete(name))
+    }
+    return [state, await adding] as const
+  })))
+  return new Map(geoids.flatMap((geoid) => { const state = sums.get(geoid.slice(0, 2)); return state ? [[geoid, state.get(geoid) ?? 0]] : [] }))
 }
 
 function stateJobs(state: string): Promise<ReadonlyMap<string, number>> {

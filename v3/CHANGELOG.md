@@ -4,6 +4,14 @@ Versions are published as GitHub pre-releases until 3.0.0.
 
 ## Unreleased
 
+- Analyze: **Area profile** shows who lives and works around any features or transit routes, by income, vehicles, age, race, language, housing and commuting, and colors the map by any figure. **Coverage** shows the share of residents and jobs near transit, and near frequent transit. **Reach** shows how far people can walk from one or more points in up to three times.
+- Results stay in the project and keep up with it. Each has a table, colors of its own, a place in the legend, and its method and sources.
+- The map has a legend for results and layers. An exported image has it too, with the sources and their years.
+- Many more colors to choose from, those already in use, and any other by its hex or red, green and blue values.
+- Polygons and layers of polygons have separate Fill and Border opacities.
+- Drag the frame of a selected label: the sides set where it wraps, the corners its size.
+- Measuring shows the length of every segment.
+- The table scrolls to what is chosen on the map.
 - One Line tool instead of Line and Route. Follow streets and Transit route show before drawing and stay as you leave them. Follow streets can change partway through a line, with R, and for any stretch afterward with a right-click. Lines along streets start out orange like other lines, not teal.
 - Choose Point or Stop before placing one. Only a stop joins a transit route it is put on.
 - Add GeoJSON, CSV, KML, KMZ and Shapefiles with the Add button or by dropping them on the window, in any projection. They become features, or a layer that keeps every column and shows them in the table.
@@ -11,7 +19,7 @@ Versions are published as GitHub pre-releases until 3.0.0.
 - Keep several projects, and save one as a file to open elsewhere.
 - Export the map as an image, the table as CSV, and shapes as GeoJSON, CSV, KML or Shapefile.
 - Select a point or stop to see the residents and jobs near it and the area on the map, in a straight line, along streets or in minutes of walking. They follow it as it moves. Select several to see one area and one count for all of them. Census figures, jobs and streets load by themselves.
-- Residents show the survey's margin of error. Sources, in the ⋯ menu of a point, says where each figure comes from and what it leaves out.
+- The survey's margin of error shows on hover. Sources, at the bottom of a point's details, says where each figure comes from and what it leaves out.
 - The project's name opens a menu with its name, New, Open and your other projects. Settings, at the top right, has the distances, walking, census and cost settings of the project.
 - Close a stretch of street with a right-click, or make a drawn line a walk link.
 - Add the outline of a city or county from its search result.
@@ -24,17 +32,19 @@ Versions are published as GitHub pre-releases until 3.0.0.
 - The page loads about 140 KB less code.
 - Choosing a point whose surroundings are too small to see moves the map in.
 - A click inside the area around a point keeps the point selected.
-- The streets reached are easy to see.
+- The streets reached show in gray.
 - An added outline is not hidden by the details panel, nor by its own corners.
 
 ### Saved projects
 
-- Projects are saved in a new form. Earlier ones still open, with their sites as points that keep their distance and look.
+- Projects are saved in a new form. Earlier ones still open, with their sites as points that keep their distance and look, and polygons as strongly filled as before.
 
 ### Different from the current app on purpose
 
 - Areas are 0.22% smaller. The current app measured them on a slightly larger Earth than its distances.
 - Waiting at a crossing is not added where only paths meet, and only counts when walking is timed.
+- Coverage draws circles around stops with 64 sides instead of 32, which finds up to 1% more residents.
+- Middle incomes are worked out from all households inside an area, not averaged over census areas.
 
 ## 3.0.0-alpha.1
 

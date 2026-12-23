@@ -1,7 +1,5 @@
-// The size of polygons on the globe, joining them, and circles.
-import { featureCollection, polygon } from '@turf/helpers'
-import { union } from '@turf/union'
-import { MI_PER_DEG, type LngLat } from './paths.ts'
+// The size of polygons on the globe, circles, and places along a path.
+import { distFt, FT_PER_MI, MI_PER_DEG, type LngLat } from './paths.ts'
 
 const RAD = Math.PI / 180
 /** Square miles inside one closed ring, whichever way it runs. */
@@ -18,13 +16,6 @@ export function ringSqMi(ring: readonly LngLat[]): number {
 export const areaSqMi = (parts: readonly LngLat[][][]): number =>
   parts.reduce((total, [outer = [], ...holes]) => total + ringSqMi(outer) - holes.reduce((sum, hole) => sum + ringSqMi(hole), 0), 0)
 
-/** Joins areas that touch or overlap. Separate ones stay separate. */
-export function joinAreas(parts: readonly LngLat[][][]): LngLat[][][] {
-  if (parts.length < 2) return [...parts]
-  const { geometry } = union(featureCollection(parts.map((rings) => polygon(rings))))!
-  return (geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates) as LngLat[][][]
-}
-
 const SIDES = 64
 /** A circle on the globe, as one ring. */
 export function circle([lng, lat]: LngLat, miles: number): LngLat[] {
@@ -36,4 +27,13 @@ export function circle([lng, lat]: LngLat, miles: number): LngLat[] {
     return [lng + Math.atan2(Math.sin(bearing) * Math.sin(far) * cos, Math.cos(far) - sin * Math.sin(y)) / RAD, y / RAD]
   })
   return [...ring, ring[0]!]
+}
+/** Places along a path, no farther apart than `miles`. */
+export function placesAlong(path: readonly LngLat[], miles: number): LngLat[] {
+  return path.flatMap((from, i): LngLat[] => {
+    const to = path[i + 1]
+    if (!to) return [from]
+    const steps = Math.ceil(distFt(from, to) / (miles * FT_PER_MI)) || 1
+    return Array.from({ length: steps }, (_, k): LngLat => [from[0] + ((to[0] - from[0]) * k) / steps, from[1] + ((to[1] - from[1]) * k) / steps])
+  })
 }

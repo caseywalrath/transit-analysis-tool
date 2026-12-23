@@ -35,6 +35,8 @@ export function sections(project: Project): Section[] {
     group.members.push({ id, kind, item })
   }
   for (const row of top) {
+    // Everything in it may be drawings or stops of transit routes.
+    if (row.members && !row.members.length) continue
     const lead = row.kind === 'group' ? (row.members!.some(({ kind }) => kind === 'transitRoute') ? 'transitRoute' : 'feature') : row.kind
     rows[lead === 'result' ? 'results' : lead === 'transitRoute' ? 'transitRoutes' : lead === 'layer' ? 'layers' : 'features'].push(row)
   }

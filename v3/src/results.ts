@@ -1,0 +1,176 @@
+// Keeps every result that can be seen up to date: whenever anything one depends on changes, it is worked out again and stored
+// in the project. What waits, runs or failed is kept here, and is not saved.
+import { ANALYSES, questionOf } from './analyses/index.ts'
+import type { Unanswered } from './data/answers.ts'
+import type { AnalysisKind, Id, Project, Result, ResultOf } from './project/types.ts'
+import { listFirst } from './project/arrange.ts'
+import { newId } from './project/create.ts'
+import { store } from './session.ts'
+import { createStore, view } from './view.ts'
+import { run } from './worker/run.ts'
+
+export type ResultProblem = Unanswered | 'crashed' | 'stopped'
+export interface Results {
+  /** Those whose answer is not the one to their question. */
+  stale: ReadonlySet<Id>
+  /** The one being worked on, once that has taken a moment. */
+  working: Id | null
+  problems: Readonly<Record<Id, ResultProblem>>
+}
+const NONE: Results = { stale: new Set(), working: null, problems: {} }
+export const results = createStore<Results>(NONE)
+
+/** Raised when the calculations change, so that saved answers are worked out again. */
+const METHOD = 1
+/** Work quicker than this shows nothing while it lasts, so that nothing blinks. */
+const QUICK_MS = 400
+/** A question still being worked on after this long gives way to a newer one. Before, it finishes, so a drag shows figures along the way. */
+const SLOW_MS = 3000
+
+type Question = ReturnType<typeof questionOf>
+interface Asked { result: Pick<Result, 'inputs'>; project: Project; question: Question; hash: string }
+const asked = new Map<Id, Asked>()
+/** Not asked again until the question changes or someone asks for it. */
+const given = new Map<Id, { hash: string; problem: ResultProblem }>()
+let running: { id: Id; hash: string; since: number; stop: AbortController; late: ReturnType<typeof setTimeout> } | null = null
+let next: ReturnType<typeof setTimeout> | undefined
+let projectId: Id = ''
+
+/** Short, and the same for the same question. Two questions that share one are as good as impossible. */
+function hashOf(text: string): string {
+  let [a, b] = [0xdeadbeef, 0x41c6ce57]
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i)
+    a = Math.imul(a ^ code, 2654435761)
+    b = Math.imul(b ^ code, 1597334677)
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909)
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909)
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36)
+}
+/** Whether two projects are the same in everything a question can come from. */
+const sameSources = (a: Project, b: Project) => a.features === b.features && a.transitRoutes === b.transitRoutes && a.study === b.study && a.order === b.order
+
+function ask(project: Project, result: Result): Asked {
+  const last = asked.get(result.id)
+  if (last && last.result.inputs === result.inputs && sameSources(last.project, project)) return last
+  const question = questionOf(project, result)
+  const now = { result, project, question, hash: question ? hashOf(JSON.stringify([METHOD, question])) : '' }
+  asked.set(result.id, now)
+  return now
+}
+
+function update(): void {
+  const project = store.get()
+  if (project.id !== projectId) {
+    projectId = project.id
+    asked.clear()
+    given.clear()
+    halt()
+  }
+  const all = Object.values(project.results)
+  for (const id of asked.keys()) if (!project.results[id]) asked.delete(id)
+  const now = new Map(all.map((result) => [result.id, ask(project, result)]))
+  for (const [id, { hash }] of given) if (now.get(id)?.hash !== hash) given.delete(id)
+  // With nothing chosen there is nothing to answer.
+  const emptied = all.filter(({ id, output }) => output && !now.get(id)!.question).map(({ id }) => id)
+  if (emptied.length) {
+    return store.derive((draft) => {
+      for (const id of emptied) Object.assign(draft.results[id]!, { output: null, inputsHash: '' })
+    })
+  }
+  const stale = all.filter(({ id, inputsHash }) => now.get(id)!.question && now.get(id)!.hash !== inputsHash).map(({ id }) => id)
+  publish(stale)
+
+  const { selected } = view.get()
+  const wanted = stale.filter((id) => !given.has(id) && (selected.includes(id) || !project.results[id]!.hidden))
+  const first = wanted.find((id) => selected.includes(id)) ?? project.order.find((id) => wanted.includes(id))
+  clearTimeout(next)
+  if (running) {
+    const { id, hash, since } = running
+    if (wanted.includes(id) && now.get(id)!.hash === hash && (id === first || !selected.includes(first!))) return
+    // Its answer is still worth a look while the question keeps changing, unless it takes long or another one matters more.
+    const isOld = wanted.includes(id) && id === first
+    const left = isOld ? since + SLOW_MS - performance.now() : 0
+    if (left > 0) return void (next = setTimeout(update, left))
+    halt()
+  }
+  if (first) void begin(first, now.get(first)!)
+}
+function publish(stale: readonly Id[]): void {
+  const before = results.get()
+  const problems = Object.fromEntries([...given].map(([id, { problem }]) => [id, problem]))
+  results.set({
+    ...((stale.length !== before.stale.size || stale.some((id) => !before.stale.has(id))) && { stale: new Set(stale) }),
+    ...(JSON.stringify(problems) !== JSON.stringify(before.problems) && { problems }),
+    ...(before.working && !stale.includes(before.working) && { working: null }),
+  })
+}
+
+function halt(): void {
+  if (!running) return
+  running.stop.abort()
+  clearTimeout(running.late)
+  running = null
+  results.set({ working: null })
+}
+async function begin(id: Id, { question, hash }: Asked): Promise<void> {
+  const own = running = {
+    id, hash, since: performance.now(), stop: new AbortController(),
+    late: setTimeout(() => results.set({ working: id }), results.get().working === id ? 0 : QUICK_MS),
+  }
+  const { kind } = store.get().results[id]!
+  const answer = await run(kind, question as never, { signal: own.stop.signal }).catch((error: unknown) => {
+    if (running === own) console.error(error)
+    return { problem: 'crashed' as const }
+  })
+  if (running !== own) return
+  clearTimeout(own.late)
+  running = null
+  if ('problem' in answer) {
+    given.set(id, { hash, problem: answer.problem })
+    results.set({ working: null })
+    return update()
+  }
+  // Still going on in a drag: what shows it is being worked on stays.
+  if (asked.get(id)?.hash === hash) results.set({ working: null })
+  store.derive((draft) => {
+    const result = draft.results[id]
+    if (result) Object.assign(result, { output: answer.output, inputsHash: hash })
+  })
+}
+
+/** Works one out again, after it failed, was stopped, or lacks some figures. */
+export function retryResult(id: Id): void {
+  if (given.delete(id)) return update()
+  store.derive((draft) => { if (draft.results[id]) draft.results[id].inputsHash = '' })
+}
+export function stopResult(id: Id): void {
+  if (running?.id !== id) return
+  given.set(id, { hash: asked.get(id)!.hash, problem: 'stopped' })
+  halt()
+  update()
+}
+
+/** Adds a result about what is selected. Null when there is nothing for it. */
+export function addResult(kind: AnalysisKind): Id | null {
+  const { name, start } = ANALYSES[kind]
+  const begun = start(store.get(), view.get().selected)
+  if (!begun) return null
+  const id = newId()
+  store.edit(`Add ${name.toLowerCase()}`, (draft) => {
+    const taken = new Set(Object.values(draft.results).map((one) => one.name))
+    let own = name
+    for (let n = 2; taken.has(own); n++) own = `${name} ${n}`
+    draft.results[id] = { ...begun, id, name: own, kind, inputsHash: '', output: null } as ResultOf<typeof kind>
+    listFirst(draft, id)
+  })
+  return id
+}
+
+/** Follows the project and the selection from now on. */
+export function followResults(): void {
+  store.subscribe(update)
+  view.subscribe(update)
+  update()
+}

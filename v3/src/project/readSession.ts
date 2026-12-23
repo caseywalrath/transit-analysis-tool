@@ -169,11 +169,14 @@ export function readSession(session: Session, name: string): Project {
       if (JSON.stringify(schedule) !== JSON.stringify(main.schedule)) pattern.schedule = schedule
     }
     const title = key === main.drawing.id ? main.drawing.name : key
+    // Many were labeled with nothing but their number.
+    const { name: drawn } = numberAndName(main.drawing.name)
+    const names = /^\d+[A-Za-z]{0,2}$/.test(title) ? { number: title, name: drawn === title ? '' : drawn } : numberAndName(title)
     const { color, ...look } = main.drawing.look ?? {}
     const groupId = members.map(({ drawing }) => drawing.groupId).find(Boolean)
     const notes = [...new Set(members.map(({ drawing }) => drawing.notes).filter(Boolean))].join('\n')
     project.transitRoutes[id] = {
-      id, ...numberAndName(title), mode: main.mode, color: color!, schedule: main.schedule, speedMph, directions,
+      id, ...names, mode: main.mode, color: color!, schedule: main.schedule, speedMph, directions,
       ...(look.dash && { look: { dash: look.dash } }), ...(groupId && { groupId }), ...(notes && { notes }), ...(members.every(({ drawing }) => drawing.hidden) && { hidden: true }),
     }
     // These belong to the transit route now.

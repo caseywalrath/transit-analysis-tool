@@ -83,14 +83,14 @@ export function toHTML<R>(columns: readonly Column<R>[], rows: readonly R[], hea
   return `<table>${lines.join('')}</table>`
 }
 
-/** A file of comma-separated values (RFC 4180). */
-export function toCSV<R>(columns: readonly Column<R>[], rows: readonly R[]): string {
+/** A file of comma-separated values (RFC 4180). `total` is its last line, by column id. */
+export function toCSV<R>(columns: readonly Column<R>[], rows: readonly R[], total?: Partial<Record<string, Cell>>): string {
   const field = (value: Cell) => {
     // A spreadsheet would run text that starts like a formula. Real numbers are left alone, so negatives stay numbers.
     const text = typeof value === 'string' && /^[=+\-@]/.test(value) ? `'${value}` : String(value ?? '')
     return /[",\r\n]/.test(text) ? quote(text) : text
   }
-  return matrix(columns, rows, true)
+  return [...matrix(columns, rows, true), ...(total ? [columns.map(({ id }) => total[id] ?? null)] : [])]
     .map((line) => `${line.map(field).join(',')}\r\n`)
     .join('')
 }

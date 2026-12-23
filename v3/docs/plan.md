@@ -1,6 +1,6 @@
 # Transit Analysis Tool 3.0: implementation plan
 
-**Status:** phases 0 to 5 are built and on the preview, and the lead tested them on 2026-12-22. [Phase 5a](plans/5a-after-testing.md), the changes from that test, is built and waits for the lead to merge it. Phase 6 is next. Gates G1, G2 and G3 are answered. The pre-release `v3.0.0-alpha.1` has not been made on GitHub yet.
+**Status:** phases 0 to 5a are built and on the preview. [Phase 6](plans/6-first-analyses.md) is built and waits at gate G4 for the lead to look at it. Gates G1, G2 and G3 are answered. The pre-release `v3.0.0-alpha.1` has not been made on GitHub yet.
 **Sources:** [audit.md](audit.md), the nine-screen prototype set ([private link](https://claude.ai/artifact/9EGhGyN8qbBES9BsUw22js)), and the project lead's notes and answers of 2026-12-22.
 **Order of authority:** section 1 of this plan, then the rest of this plan, then the audit, then the prototypes. The prototypes predate several decisions; section 6 lists what changed.
 
@@ -86,7 +86,7 @@ Every visible word or number is one of these, or it is removed:
 
 | Information | Place |
 |---|---|
-| Method, sources, dates, settings used | Exports, and **Method** in a result's ⋯ menu |
+| Method, sources, dates, settings used | Exports, and **Method** at the bottom of a result |
 | A problem with a number | Beside that number, in a few words, with the action that fixes it if there is one |
 | Something the user cannot do yet | The control is not shown. If its absence would puzzle, show it disabled with a tooltip |
 | A long-running step | A thin progress bar on the thing being worked on, with Stop |
@@ -97,7 +97,7 @@ Every visible word or number is one of these, or it is removed:
 - Show the effect while the user is choosing: buffers, stops, lengths and costs update live.
 - Good defaults, so a first result needs no setup.
 - Everything can be undone, so no "are you sure" except when leaving unsaved files behind.
-- Results refresh by themselves when they can be computed locally. When a refresh needs a download, the old result stays, marked **Out of date**, with **Update**.
+- Results refresh by themselves, downloads included. The old answer stays, faded, until the new one is there. One that was stopped says **Out of date**, with **Update**.
 
 ### 2.5 The review question
 
@@ -194,7 +194,7 @@ One plain, immutable object. Results, exports, undo and saving all read it.
 
 ```ts
 interface Project {
-  format: 'transit-analysis'; version: 2
+  format: 'transit-analysis'; version: 3
   id: string; name: string
   study: Study
   features: Record<Id, Feature>            // point | line | route | polygon | text
@@ -344,11 +344,11 @@ Selecting several things shows the fields they share, with "Mixed" where they di
 | Selected | Shows |
 |---|---|
 | **Transit route** | Number, name, color, mode. Schedule. Directions (patterns only if more than one). Length, vehicles, cost per year. Look |
-| **Point** | Name. Near: distance, residents with their margin of error, jobs, area |
+| **Point** | Name. Near: distance, residents (their margin of error on hover), jobs, area |
 | **Stop** | The same, with its stop code and the transit routes serving it |
 | **Several points or stops** | One area around all of them, nobody counted twice |
 | **Line** | Name, length, **Transit route** (None, New, or an existing one). Look |
-| **Polygon** | Name, area. **Study area** switch. Look |
+| **Polygon** | Name, area. **Study area** switch. Look, with Fill and Border apart |
 | **Layer** | Color by, filter, look |
 | **Result** | Section 8 |
 
@@ -358,7 +358,7 @@ Notes sit behind ⋯ until there is one. Merge, split and duplicate are in ⋯ a
 
 **Project and settings.** The project's name opens a menu under itself: its name to edit, New, Open, and the other projects. **Settings**, at the right of the header, opens the right panel over whatever is selected, which comes back when it closes. It always lists Near, Walking, Census and Cost, so that a setting can be found before it matters.
 
-**Sources**, in the ⋯ menu of a point, is the one place that names the datasets: source, years, how many census areas, what jobs leave out, and the **Partly inside** choice in use, which opens Settings.
+**Sources**, a link at the bottom of a point's details, is the one place that names the datasets: source, years, how many census areas, what jobs leave out, and the **Partly inside** choice in use, which opens Settings.
 
 ### 6.4 Drawing (DrawRoute)
 
@@ -488,7 +488,7 @@ Each needs a test that would fail with the 2.x behavior.
 - **Answers:** what share of people and jobs is near transit?
 - **Inputs:** network or group; day; frequent means every *n* minutes; distance; straight line or streets.
 - **Shows:** percent of residents and of jobs, each as a bar split into frequent, other and not covered, in the map's colors.
-- **Table:** transit routes with residents, jobs, and residents nobody else serves.
+- **Table:** transit routes with residents, jobs, and residents near no other.
 - **From 2.x:** `transit-coverage.js`, `multiWalkPolygon`, `unionManyPolygons`.
 - **Changed from the prototype:** the figure and its label, not a sentence.
 
@@ -770,7 +770,7 @@ Raised at the time shown, as a live preview or a short method note, one at a tim
 | G7 | 9 | Equity method note: measure, limits and names, given federal rules at that date | Section 8.9 |
 | G8 | 10 | Switch 3.0 to the main address? | When a real project has been finished in it |
 
-Outside the phases: add FTA Small Starts when FTA's guidance is final (L6). Check the [CIG page](https://www.transit.dot.gov/CIG) at the start of phases 6 and 9.
+Outside the phases: add FTA Small Starts when FTA's guidance is final (L6). On 2026-10-01 it proposed a new version, so on 2026-12-22 it was not. Check the [CIG page](https://www.transit.dot.gov/CIG) at the start of phases 6 and 9.
 
 ---
 
@@ -872,6 +872,16 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-23, phase 6** Built all of 9.6, and the lead's notes on the preview. Choices are in the [sub-plan](plans/6-first-analyses.md).
+  - *Who:* P.
+  - *Different from this plan:* results refresh by themselves even when that needs a download, since most of it is kept after the first time; **Update** shows only after **Stop**. **Method** and **Sources** are links at the bottom of the panel instead of entries in ⋯, where the lead did not look for them. Counts color the map by density, or large census areas would always look fullest. An area's transit routes that do not run on the chosen day cover nothing, and one without a timetable counts as less often. Reach is on foot until phase 7. Joining areas uses a faster library, with the exact one where that gives up.
+  - *The lead's notes:* reached streets gray again; walking times start at 15 minutes; margins of error on hover; Sources at the bottom of the panel; a color panel with 50 colors, those in use and exact values; Fill and Border apart; labels resized by their frame; the length of every segment while measuring. Several walking areas at once are Reach.
+  - *Changed on purpose:* projects are saved as version 3, for Fill and the width of labels. Versions 1 and 2 still open. A preview page that is still open from before cannot open a version 3 project.
+  - *Checked:* coverage of the Denver test project is what 2.x gives for the same settings and the same circles. With live data, a straight half mile gives 43.3% of residents and 70.3% of jobs in the study area, and along streets 36.3% and 59.7%. The audit's 43.9% is the next survey year, which v3 gives as 44.0%. Its 32.6% along streets came from a road layer without footpaths. The first answer took 4 s straight and 17 s along streets, later ones 0.5 s and 4 s.
+  - *Review:* seven findings, all fixed: a project could not be opened again after a transit route in a result became a drawing; merging could delete a result; a time typed in the last field could add two; a profile of a transit route's stop said None; an older project could open with its study area filled in; a short label could not be moved by touch; a failed jobs download hid the residents too.
+  - *Not verified:* touch on a real tablet.
+  - *Words removed under 2.5:* none. The margin of error left the panel for a tooltip.
+  - *For the next phase:* an analysis is one entry in `src/analyses/index.ts` (`start`, `ask`), one job in `src/data/answers.ts`, its classes in `src/analyses/looks.ts`, and its panel, inputs and table in `src/ui/results/`. `src/results.ts` does the rest. `aroundOf` in `src/project/around.ts` is the only place that decides what is near a thing. `replaceInResults` in `src/project/arrange.ts` must be called wherever one thing becomes another. `routesIn` needs the network once there are several.
 - **2026-12-22, phase 5a** Built everything in [phase 5a](plans/5a-after-testing.md): streets from Overture, points without a Site type, the seven fixes, margins of error, Sources, the project menu and Settings.
   - *Who:* P.
   - *Different from the sub-plan:* Settings lists every section all the time instead of only what changes something. It opens over the selection instead of clearing it. The data layer's lookup is one job, `findArea`, for circles and walks together.

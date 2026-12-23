@@ -1,7 +1,10 @@
 // The only interface text that may be a full sentence: a number is wrong, incomplete or out of date, or an action failed.
 // Everything else is a name, a value or a short label.
-import type { Counts } from '../data/near.ts'
 import type { Unread } from '../data/openFile.ts'
+import type { Counts } from '../engines/people.ts'
+import { itemOf, nameOf } from '../project/items.ts'
+import type { Project, Result } from '../project/types.ts'
+import type { ResultProblem } from '../results.ts'
 
 export const warnings = {
   notSaved: 'Not saved',
@@ -47,4 +50,27 @@ export function nearProblems(area: 'failed' | 'far' | null, counts: Counts | nul
   if (jobs.problem === 'partial') found.push({ text: 'Jobs are incomplete' })
   if (jobs.problem === 'years') found.push({ text: `Jobs are from ${jobs.years.join(' and ')}` })
   return found
+}
+
+const PROBLEMS: Record<ResultProblem, string> = {
+  streets: 'Streets could not be loaded',
+  failed: 'Census data could not be loaded',
+  tooLarge: 'Area is too large',
+  crashed: 'Calculation failed',
+  stopped: warnings.outOfDate,
+}
+/** The counts that a result's figures are part of. */
+export function countsOf({ kind, output }: Result): Counts | null {
+  if (!output) return null
+  return kind === 'coverage' ? output.whole ?? output.near : kind === 'reach' ? output.times.at(-1) ?? null : output.counts
+}
+/** What is wrong with a result. `action` works it out again. */
+export function resultProblems(project: Project, result: Result, problem: ResultProblem | null): { text: string; action?: string }[] {
+  const far = (result.output?.far ?? []).flatMap((id) => { const item = itemOf(project, id); return item ? [nameOf(item)] : [] })
+  return [
+    ...(problem ? [{ text: PROBLEMS[problem], ...(problem !== 'tooLarge' && { action: problem === 'stopped' ? 'Update' : 'Retry' }) }] : []),
+    ...(far.length ? [{ text: `No street near ${far.length > 3 ? `${far.slice(0, 3).join(', ')} and ${far.length - 3} more` : far.join(', ')}, straight line used` }] : []),
+    // One that failed is asked for again, since it is not kept.
+    ...nearProblems(null, countsOf(result)).map(({ text, canRetry }) => ({ text, ...(canRetry && { action: 'Retry' }) })),
+  ]
 }

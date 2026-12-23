@@ -2,7 +2,9 @@
 // Change it only through edit() in store.ts.
 
 import type { CostSettings as CostRates } from '../engines/cost.ts'
+import type { Counts, Figure } from '../engines/people.ts'
 import type { LngLat } from '../engines/paths.ts'
+import type { Profile } from '../engines/profile.ts'
 import type { Band, DayType, Schedule } from '../engines/schedule.ts'
 
 export type { Band, DayType, LngLat, Schedule }
@@ -13,7 +15,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 2
+  version: 3
   id: Id
   name: string
   study: Study
@@ -32,7 +34,10 @@ export interface Project {
 /** How something is drawn. A missing value means the default for its kind. */
 export interface Look {
   color?: string
+  /** Of a polygon, only its outline. */
   opacity?: number
+  /** The opacity of a polygon's inside. */
+  fill?: number
   /** Line width, or the outline of a polygon. */
   width?: number
   dash?: 'dashed' | 'dotted'
@@ -86,6 +91,8 @@ export interface TextFeature extends Drawn {
   type: 'text'
   at: LngLat
   text: string
+  /** How wide its lines may get, in pixels. Otherwise in proportion to its size. */
+  width?: number
 }
 export type Feature = PointFeature | LineFeature | RouteFeature | PolygonFeature | TextFeature
 export type FeatureType = Feature['type']
@@ -161,20 +168,86 @@ export interface FileRef {
   bytes: number
 }
 
-export type AnalysisKind =
-  | 'areaProfile' | 'coverage' | 'reach'
-  | 'demandMap' | 'corridorScores'
-  | 'serviceCost' | 'stops'
-  | 'serviceEquity' | 'ridership'
+/** One analysis: what was asked, and the last answer. */
+export type Result = AreaProfileResult | CoverageResult | ReachResult
+export type AnalysisKind = Result['kind']
+export type ResultOf<K extends AnalysisKind> = Extract<Result, { kind: K }>
 
-export interface Result extends Listed {
-  kind: AnalysisKind
-  inputs: unknown
-  /** Identifies everything the output was computed from. A mismatch means it is out of date. */
+interface Answered<Inputs, Output> extends Listed {
+  /** Only what was chosen here. Everything else comes from the study. */
+  inputs: Inputs
+  /** Identifies everything the output was worked out from. A mismatch means that it is out of date. */
   inputsHash: string
-  output: unknown
-  look?: Look
+  /** Null until it has been worked out once. */
+  output: Output | null
+  look?: ResultLook
 }
+export interface ResultLook {
+  /** The name of a palette. */
+  ramp?: string
+  reverse?: boolean
+  /** In place of the palette's, one for each class. */
+  colors?: string[] | undefined
+  opacity?: number
+}
+export type Parts = LngLat[][][]
+/** Where the streets came from, and which points or paths had none close by and were measured in a straight line. */
+interface Walked { streetsFrom: 'overture' | 'openStreetMap' | null; far: Id[] }
+
+export interface AreaProfileResult extends Answered<{
+  /** Features and transit routes. */
+  ids: Id[]
+  /** For all of them but polygons. Otherwise each has its own distance, or the study's. */
+  near?: NearRule
+}, AreaProfile> {
+  kind: 'areaProfile'
+  /** The figure that colors the map. */
+  shade: string
+}
+export interface AreaProfile extends Walked {
+  /** Everywhere around any of them, each spot once. */
+  total: Profile
+  each: Record<Id, Profile>
+  /** Of the total: which years they are from, and what is missing. */
+  counts: Counts
+  /** The census areas at least partly inside: the part inside, and the figures of the whole census area. */
+  areas: { geoid: string; parts: Parts; values: Record<string, number | null> }[]
+}
+
+export interface CoverageResult extends Answered<{
+  routes: Id[] | 'all'
+  /** Otherwise the study area. */
+  areaId?: Id
+  day?: DayType
+  /** Frequent means at least one trip every this many minutes. */
+  frequentMin: number
+  near?: Partial<Record<'bus' | 'rail', NearRule>>
+}, Coverage> { kind: 'coverage' }
+export interface Coverage extends Walked {
+  /** What is drawn: near frequent transit, and near other transit only. */
+  frequent: Parts
+  other: Parts
+  /** Of the whole area. Null without one. */
+  whole: Counts | null
+  nearFrequent: Counts
+  near: Counts
+  /** `alone` are the residents near no other of them. `every` is null when it does not run that day. */
+  routes: Record<Id, { every: number | null; residents: Figure; jobs: Figure; alone: number | null }>
+}
+
+export interface ReachResult extends Answered<{
+  /** Points and stops. */
+  ids: Id[]
+  /** Up to three. */
+  minutes: number[]
+}, Reach> { kind: 'reach' }
+export interface Reach extends Walked {
+  /** From the shortest. Of each, what is drawn leaves out what is reached sooner; the figures do not. */
+  times: ({ minutes: number; parts: Parts } & Reached)[]
+  /** The same figures from each place, in the order of `times`. */
+  each: Record<Id, Reached[]>
+}
+export interface Reached extends Counts { sqMi: number }
 
 export interface DayPart {
   name: string

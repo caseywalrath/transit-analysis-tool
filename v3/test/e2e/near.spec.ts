@@ -33,7 +33,7 @@ const screenPlace = (page: Page, at: [number, number]) => page.evaluate((place) 
 
 test('a point shows who lives and works around it, as the current app does', async ({ page }) => {
   await openPoint(page)
-  await expect(value(page, 'Residents')).toHaveText(/^3,790 /)
+  await expect(value(page, 'Residents')).toHaveText('3,790')
   await expect(value(page, 'Jobs')).toHaveText('5,846')
   await expect(value(page, 'Area')).toHaveText('0.20 sq mi')
   await checkAccess(page)
@@ -42,7 +42,8 @@ test('a point shows who lives and works around it, as the current app does', asy
   await expect(credits).not.toContainText('Overture')
 
   await near(page).getByLabel('Within measured').selectOption({ label: 'min walking' })
-  await expect(near(page).getByLabel('Within distance')).toHaveValue('5')
+  await expect(near(page).getByLabel('Within distance')).toHaveValue('15')
+  await near(page).getByLabel('Within distance').fill('5')
   await expect(value(page, 'Area')).toHaveText('0.15 sq mi')
   await expect(credits).toContainText('Overture Maps')
   // The current app counts 3,116 in an outline that differs by less than a percent.
@@ -98,7 +99,7 @@ test('settings of the project change the figures, in one undo step each', async 
     delete (features.site as { near?: unknown }).near
     study.near.point = { along: 'straight', miles: 0.25 }
   })
-  await expect(value(page, 'Residents')).toHaveText(/^3,790 /)
+  await expect(value(page, 'Residents')).toHaveText('3,790')
   const openSettings = () => page.getByRole('button', { name: 'Settings' }).click()
   await openSettings()
   await details(page).getByLabel('Partly inside').selectOption({ label: 'Counted whole' })
@@ -106,19 +107,19 @@ test('settings of the project change the figures, in one undo step each', async 
   await checkAccess(page)
   // The point is still selected under them.
   await page.keyboard.press('Escape')
-  await expect(value(page, 'Residents')).toHaveText(/^14,795 /)
+  await expect(value(page, 'Residents')).toHaveText('14,795')
   await page.keyboard.press('Control+z')
-  await expect(value(page, 'Residents')).toHaveText(/^11,341 /)
+  await expect(value(page, 'Residents')).toHaveText('11,341')
   await page.keyboard.press('Control+z')
-  await expect(value(page, 'Residents')).toHaveText(/^3,790 /)
+  await expect(value(page, 'Residents')).toHaveText('3,790')
   await openSettings()
   await details(page).getByLabel('Points measured').selectOption({ label: 'min walking' })
-  await expect(details(page).getByLabel('Points distance')).toHaveValue('5')
+  await expect(details(page).getByLabel('Points distance')).toHaveValue('15')
 })
 
 test('figures follow a point as it is dragged', async ({ page }) => {
   await openPoint(page)
-  await expect(value(page, 'Residents')).toHaveText(/^3,790 /)
+  await expect(value(page, 'Residents')).toHaveText('3,790')
   const { x, y } = await screenPlace(page, CAPITOL)
   await page.mouse.move(x, y)
   await page.mouse.down()
@@ -131,7 +132,7 @@ test('figures follow a point as it is dragged', async ({ page }) => {
   expect([...seen].filter((text) => text && !text.startsWith('3,790 ')).length).toBeGreaterThan(2)
   await page.mouse.up()
   await page.keyboard.press('Control+z')
-  await expect(value(page, 'Residents')).toHaveText(/^3,790 /)
+  await expect(value(page, 'Residents')).toHaveText('3,790')
 })
 
 test('a street can be closed, and a line can be walked along', async ({ page }) => {
@@ -204,6 +205,7 @@ test('streets come from OpenStreetMap itself when Overture cannot be reached', a
   await openPoint(page)
   await stub(page, OVERTURE, { status: 403, body: '' })
   await near(page).getByLabel('Within measured').selectOption({ label: 'min walking' })
+  await near(page).getByLabel('Within distance').fill('5')
   await expect(value(page, 'Area')).toHaveText('0.15 sq mi')
   await expect(page.locator('.maplibregl-ctrl-attrib-inner')).not.toContainText('Overture')
 })
@@ -227,11 +229,13 @@ test('several points are counted together, and a click between them keeps them',
   await expect(details(page)).toHaveCount(0)
 })
 
-test('where figures come from is one menu away', async ({ page }) => {
+test('where figures come from is at the end of the panel, and margins of error show on hover', async ({ page }) => {
   await openPoint(page, ({ features }) => { (features.site as { near?: unknown }).near = { along: 'streets', minutes: 5 } })
   await expect(value(page, 'Jobs')).not.toHaveText('')
-  await details(page).getByRole('button', { name: 'More' }).click()
-  await page.getByRole('menuitem', { name: 'Sources' }).click()
+  await expect(value(page, 'Residents')).not.toContainText('±')
+  await value(page, 'Residents').hover()
+  await expect(page.getByRole('tooltip', { includeHidden: true })).toHaveText(/^± [\d,]+$/)
+  await details(page).getByRole('button', { name: 'Sources' }).click()
   const sources = page.getByRole('dialog', { name: 'Sources' })
   for (const text of ['American Community Survey', '2020–2024', 'LODES', 'Overture Maps', 'Self-employed']) await expect(sources).toContainText(text)
   await checkAccess(page)

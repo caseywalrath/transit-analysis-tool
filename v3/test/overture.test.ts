@@ -18,7 +18,7 @@ const file = read('streets.pmtiles')
 const osm = JSON.parse(new TextDecoder().decode(gunzipSync(read('streets.json.gz')))) as { elements: { id: number; tags: Record<string, string>; geometry: { lat: number; lon: number }[] }[] }
 const { walks } = JSON.parse(read('expected.json').toString()) as { walks: Record<string, { points: LngLat[]; km: number; area: { sqMi: number } }> }
 const { points: [CAPITOL], km, area } = walks['capitol 5']!
-const walkOf = (miles: number) => ({ straight: [], walks: [{ places: [CAPITOL!], miles, delays: { major: 0, minor: 0 } }], closed: [], links: [] })
+const walkOf = (miles: number) => ({ straight: [], paths: [], parts: [], walks: [{ places: [{ id: 'capitol', at: CAPITOL! }], miles, delays: { major: 0, minor: 0 } }], closed: [], links: [] })
 const FIVE_MINUTES = walkOf(km / 1.609344)
 const pause = async () => {}
 const refused = () => new Response('', { status: 403 })
@@ -73,13 +73,13 @@ test('the newest file that is there is read, and gives the walk the current app 
 test('several places are one area, each spot in it once', async () => {
   serve({})
   const [lng, lat] = CAPITOL!
-  const found = (await findArea({ straight: [{ at: [lng, lat], miles: 0.25 }, { at: [lng + 0.002, lat], miles: 0.25 }, { at: [lng + 1, lat], miles: 0.25 }], walks: FIVE_MINUTES.walks, closed: [], links: [] }, { pause }))!
+  const found = (await findArea({ ...FIVE_MINUTES, straight: [0, 0.002, 1].map((east) => ({ id: `${east}`, at: [lng + east, lat], miles: 0.25 })) }, { pause }))!
   const one = areaSqMi([[circle([lng, lat], 0.25)]])
   assert.equal(found.parts.length, 2)
   assert.ok(areaSqMi(found.parts) > one * 2.2 && areaSqMi(found.parts) < one * 2.35, `${areaSqMi(found.parts) / one}`)
   assert.equal(found.isFar, false)
   // In the middle of an ocean.
-  const far = (await findArea({ ...FIVE_MINUTES, walks: [{ ...FIVE_MINUTES.walks[0]!, places: [CAPITOL!, [-150, 30]] }] }, { pause }))!
+  const far = (await findArea({ ...FIVE_MINUTES, walks: [{ ...FIVE_MINUTES.walks[0]!, places: [{ id: 'capitol', at: CAPITOL! }, { id: 'sea', at: [-150, 30] }] }] }, { pause }))!
   assert.equal(far.isFar, true)
   assert.equal(far.parts.length, 2)
 })

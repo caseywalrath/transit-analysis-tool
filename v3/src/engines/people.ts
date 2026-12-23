@@ -1,10 +1,9 @@
 // Who lives and works inside an area, from census areas it covers partly and census blocks counted whole.
 // Follows js/core/census.js; test/near.test.ts checks it against what the current app recorded.
-import { intersect } from '@turf/intersect'
-import { featureCollection, multiPolygon } from '@turf/helpers'
 import { blockWeightedFractions } from './apportion.ts'
 import { areaSqMi } from './areas.ts'
 import { pointInRing } from './boxHits.ts'
+import { joinAreas, sharedBy } from './clip.ts'
 import { boundsOf, type LngLat } from './paths.ts'
 
 type Parts = LngLat[][][]
@@ -15,23 +14,38 @@ export interface Block { geoid: string; at: LngLat; pop: number; homes: number }
 /** What decides how much of a census area that is partly inside counts. */
 export type Partial = 'residents' | 'land' | 'whole'
 
+/**
+ * A figure, or why there is none. `failed`: it could not be downloaded. `none`: nobody publishes it for this place.
+ * `partial`: it leaves some out. `years`: it adds up different years. `margin` is its margin of error at 90% confidence.
+ */
+export type Figure = Counted | { value: null; problem: 'failed' | 'none' }
+/** `years` are those it is from, and `areas` how many census areas or blocks it adds up. */
+interface Counted { value: number; margin?: number; years: number[]; areas: number; problem?: 'partial' | 'years' }
+export interface Counts { residents: Figure; jobs: Figure }
+
+type Bounds = [LngLat, LngLat]
+const meet = (a: Bounds, b: Bounds) => a[0][0] <= b[1][0] && a[1][0] >= b[0][0] && a[0][1] <= b[1][1] && a[1][1] >= b[0][1]
+
 export function blocksInside(parts: Parts, blocks: readonly Block[]): Block[] {
   const bounded = parts.map((rings) => ({ rings, bounds: boundsOf(rings[0]!)! }))
   return blocks.filter(({ at }) => bounded.some(({ rings: [outer, ...holes], bounds: [[west, south], [east, north]] }) =>
     at[0] >= west && at[0] <= east && at[1] >= south && at[1] <= north && pointInRing(at, outer!) && !holes.some((hole) => pointInRing(at, hole))))
 }
 
-/** The share of each census area that is inside, for those that are at least partly. */
-export function sharesInside(parts: Parts, areas: readonly CensusArea[], inside: readonly Block[], partial: Partial): Map<string, number> {
-  const box = boundsOf(parts.flatMap(([outer]) => outer!))
-  if (!box) return new Map()
-  const near = areas.filter((area) => {
+/**
+ * The share of each census area that is inside, for those that are at least partly. The parts may overlap. `within` limits them to
+ * another area, as `inside` must be already.
+ */
+export function sharesInside(parts: Parts, areas: readonly CensusArea[], inside: readonly Block[], partial: Partial, within?: Parts): Map<string, number> {
+  const pieces = parts.map((rings) => ({ rings, bounds: boundsOf(rings[0]!)! }))
+  const near = areas.flatMap((area) => {
     const bounds = boundsOf(area.parts.flatMap(([outer]) => outer!))
-    return bounds && bounds[0][0] <= box[1][0] && bounds[1][0] >= box[0][0] && bounds[0][1] <= box[1][1] && bounds[1][1] >= box[0][1]
+    const close = bounds ? pieces.filter((piece) => meet(bounds, piece.bounds)).map(({ rings }) => rings) : []
+    return close.length ? [{ ...area, close }] : []
   })
   // Working out land takes long, so only where it decides: everywhere, or where nobody lives.
   const land: Record<string, number> = {}
-  for (const area of near) if (partial !== 'residents' || !(area.pop || area.homes)) land[area.geoid] = landShare(parts, area.parts)
+  for (const area of near) if (partial !== 'residents' || !(area.pop || area.homes)) land[area.geoid] = landShare(joinAreas(area.close), area.parts, within)
   if (partial !== 'residents') return new Map(Object.entries(land).filter(([, share]) => share > 0).map(([geoid, share]) => [geoid, partial === 'whole' ? 1 : share]))
 
   const lengths = new Set(near.map(({ geoid }) => geoid.length))
@@ -53,12 +67,29 @@ export function sharesInside(parts: Parts, areas: readonly CensusArea[], inside:
   return new Map(Object.entries(fractions).filter(([, share]) => share > 0))
 }
 
-function landShare(parts: Parts, area: Parts): number {
-  const shared = intersect(featureCollection([multiPolygon(parts), multiPolygon(area)]))
-  if (!shared) return 0
-  const { geometry } = shared
+/** The part of each census area that is inside, for those that are at least partly. The parts may overlap. */
+export function cutAreas(parts: Parts, areas: readonly CensusArea[]): { area: CensusArea; parts: Parts }[] {
+  const pieces = parts.map((rings) => ({ rings, bounds: boundsOf(rings[0]!)! }))
+  return areas.flatMap((area) => {
+    const bounds = boundsOf(area.parts.flatMap(([outer]) => outer!))
+    const close = bounds ? pieces.filter((piece) => meet(bounds, piece.bounds)).map(({ rings }) => rings) : []
+    if (!close.length) return []
+    const joined = joinAreas(close)
+    const cut = isWithin(area.parts, joined) ? area.parts : sharedBy(joined, area.parts)
+    return cut.length ? [{ area, parts: cut }] : []
+  })
+}
+const holds = (parts: Parts, at: LngLat) => parts.some(([outer, ...holes]) => pointInRing(at, outer!) && !holes.some((hole) => pointInRing(at, hole)))
+/** Whether one area holds all of another: every corner is inside, and none of its own corners reaches in. Cutting is slower. */
+function isWithin(inner: Parts, outer: Parts): boolean {
+  if (!inner.every((rings) => rings.every((ring) => ring.every((at) => holds(outer, at))))) return false
+  const bounds = boundsOf(inner.flatMap(([ring]) => ring!))!
+  return !outer.some((rings) => rings.some((ring) => ring.some((at) => meet([at, at], bounds) && holds(inner, at))))
+}
+
+function landShare(parts: Parts, area: Parts, within?: Parts): number {
   const whole = areaSqMi(area)
-  return whole > 0 ? Math.min(1, areaSqMi((geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates) as Parts) / whole) : 0
+  return whole > 0 ? Math.min(1, areaSqMi(sharedBy(parts, area, ...(within ? [within] : []))) / whole) : 0
 }
 
 /** Adds up a figure over census areas by the share of each that counts. Only for counts: medians and percentages cannot be added. */
