@@ -124,7 +124,7 @@ test('each transit route has a sheet of its own', async ({ page }) => {
   const sheet = page.locator('.print-sheet')
   await expect(sheet).toHaveCount(1)
   await expect(sheet.locator('h1')).toContainText('Broadway')
-  for (const said of ['Riders', '4,200', 'Revenue hours', 'Transfers', 'Shorter on game days', 'Rate $200 per revenue hour']) await expect(sheet).toContainText(said)
+  for (const said of ['Riders', '4,200', 'Revenue hours', 'Vehicles', 'Transfers', 'Shorter on game days', 'Rate $200 per revenue hour']) await expect(sheet).toContainText(said)
   expect(await pagesOf(page)).toBe(1)
   expect(await camera()).toBe(before)
   await closePrint(page)

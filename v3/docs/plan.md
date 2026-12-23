@@ -545,6 +545,10 @@ Added by [8a](plans/8a-after-studies.md).
 - **Standards** (8a): classes in Settings with the least frequency, hours and riders per hour. The table of transit routes names what each falls short of.
 - **From 2.x:** `route-costing.js` for drawn routes, `routeServiceDay` and `serviceYear` in `gtfs-schedule.js` for feeds. Same columns and rate basis for both.
 - **Decide:** peak vehicles for drawn routes from the cycle formula or from overlapping trips. Recommended: the formula, since it matches planning practice and needs no blocks. State the method in exports.
+- **Vehicles of transit routes in a feed** (after phase 10): the most at once. A bus is with the chosen transit routes from the start of a trip until its next one, when that is on them too, and otherwise until its wait is over, an hour at most. The same rule gives the figure of one transit route, of a few and of the network, and matches how hours are counted.
+  - *Tested* on a weekday of 762 bus routes of six agencies. All 194 whose buses never change count as before, and so does every network. A route of 83 hours a day went from 27 vehicles to 7.
+  - *Without blocks,* the layover setting comes close: within one vehicle on 96% of them.
+  - *It does not say* how many buses a cut saves, and the figures do not add up to the network's, since transit routes peak at different times.
 
 ### 8.7 Stops
 - **Answers:** are stops well spaced, and which ones matter?
@@ -899,9 +903,10 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-23, vehicles of a transit route in a feed** Approved by the lead: a shared bus counts only while it works there. Method and test are in 8.6. A fault of the current app as well, which has no recorded case with a shared bus. Vehicles are back on the route sheets, and saved results are worked out again.
 - **2026-12-23, phase 10** Built all of 9.10 but the switch. Choices, measured speeds and a trial of the switch are in the [sub-plan](plans/10-finish.md).
   - *Who:* P.
-  - *Different from this plan:* the pages go through the browser's own print window, so there is no PDF library. Route sheets have the cost and leave out vehicles.
+  - *Different from this plan:* the pages go through the browser's own print window, so there is no PDF library. Route sheets have the cost as well.
   - *Fixed after review:* at tablet width, credits over the rows of the table; on a phone, drawing tools over the details; colors beside printed figures were those of the dark theme; printing could not be asked for again when a browser never said that its window had closed; after one route sheet failed, the window that shows how far it is came back and stayed.
   - *Not verified:* real printers, Safari and Firefox. The test browser made PDFs of every kind of result and of route sheets of a real feed.
   - *Words removed under 2.5:* one, the second "Method" in the window of that name.
