@@ -338,6 +338,7 @@ Prototype names in parentheses. "Changed" lists what the build must do different
 - Sections in fixed order: Results, Transit routes, Features, Layers. An empty section is not drawn.
 - Click selects. Double-click renames. Drag reorders or moves into a group. Right-click or ⋯ gives the same menu as on the map.
 - Groups can hold transit routes and features, and can be chosen in any analysis.
+- A feed opens like a group to its transit routes, which can be selected, hidden and found by searching. It starts closed.
 - An out-of-date result has a small dot. Nothing else is appended to rows.
 
 ### 6.3 Details (Main, DrawRoute)
@@ -395,11 +396,12 @@ Compare is not here. It appears in Settings once there are two networks.
 ### 6.7 Results, table, export, present
 
 - **Result panel order:** name, answer, breakdown, inputs. Inputs stay visible and live; there is no separate setup step.
-- **Table:** opened from a button at the map's bottom edge. Follows what is selected: transit routes, stops, features, a layer's rows, or a result's detail. Sort, edit in place, copy and paste cells, export. Replaces Attribute Summary and the GeoPackage table.
+- **Names:** a result is named for what it is about ("Route 200 Coverage") and follows its inputs until renamed. A new one starts with the distances and times of the last of its kind.
+- **Table:** a bar at the bottom edge always shows its tabs and opens it. Filter puts a field under each column. Follows what is selected: transit routes, stops, features, a layer's rows, or a result's detail. Sort, edit in place, copy and paste cells, export. Replaces Attribute Summary and the GeoPackage table.
 - **Legend:** one, showing visible layers and results only. It is the same one that is presented and exported.
 - **Export:** map image, PDF, table, features (GeoJSON, CSV, KML, Shapefile), GTFS, project file. The menu lists only what the project can export.
 - **PDF:** one page: title, map, legend, main figures, method line. Made with the browser's own print to PDF.
-- **Maps for reports:** exported and presented maps carry a scale bar, the unit under the legend's title, and the sources with their years.
+- **Maps for reports:** exported and presented maps carry a scale bar, a north arrow, the unit under the legend's title, and the sources with their years.
 - **Transit route sheets:** PDF of the selected transit routes, one page each: map, frequency and hours by day type, revenue hours, trips, stops, transfers, riders where there are counts, and the route's own notes. Nothing extra to fill in.
 - **Hours chart:** the table of transit routes can be shown as bars on one clock, a row per route, colored by frequency, for weekdays, Saturdays or Sundays. It uses the schedule control's bars. A bar ends at the last departure.
 - **Present:** hides everything but map, legend, title and north arrow. Esc leaves.
@@ -481,7 +483,7 @@ Each needs a test that would fail with the 2.x behavior.
 
 ### 8.1 Area profile
 - **Answers:** who lives and works around this?
-- **Inputs:** any features, transit routes or groups; distance.
+- **Inputs:** any features, transit routes or groups; distance; for transit routes, from their stops or the whole line.
 - **Shows:** residents, jobs, households, residents and jobs per square mile, then themes (income, vehicles, age, housing, commuting). Selecting any row shades the map by it.
 - **Table:** one row per feature, one column per figure, plus a total that counts shared areas once.
 - **From 2.x:** `buffer-summary.js`, `choropleth.js`, `VAR_META` in `utils.js`. The checklist of about 60 variables goes: everything is fetched as needed and shown in the table.
@@ -532,7 +534,7 @@ Each needs a test that would fail with the 2.x behavior.
 - **Answers:** are stops well spaced, and which ones matter?
 - **Shows:** spacing along each direction, trips and frequency per stop, and pairs that are close enough to combine.
 - **Riders, where there are counts:** stops sized by boardings, matched by stop code.
-- **Transfers:** for one stop or a group, the usual wait from each transit route to each other, by direction. From an arrival to the next departure that can still be made; the middle wait, with the shortest and longest. Works for a proposal as well as for today.
+- **Transfers:** for one stop, with those up to 660 feet away, or a group, the usual wait from each transit route to each other, by direction. From an arrival to the next departure that can still be made; the middle wait, with the shortest and longest. Works for a proposal as well as for today.
 - **Decide:** the least time a transfer needs, and that drawn transit routes without set times show no waits, since their clock times are made up.
 - **From 2.x:** the Stops tab of `gtfs-service-analysis.js` and `stopSpacingStats`.
 
@@ -767,7 +769,8 @@ Raised at the time shown, as a live preview or a short method note, one at a tim
 | G1 | 0 | Does the navy look right, light and dark? | **Decided 2026-12-22:** yes |
 | G2 | 3, start | How does a drawing become a transit route? | **Decided 2026-12-22:** a **Transit route** switch on the drawing bar: on for the Route tool, off for Line, remembered. Any drawing can be changed later in its details. **Changed the same day by L15:** one Line tool, with the switch showing before drawing |
 | G3 | 3, end | Cost defaults: hourly rate, layover, spare vehicles, days per year | **Decided 2026-12-22:** $200 per revenue hour; layover a share of the round trip, 15%, adjustable; 255 weekdays, 52 Saturdays, 58 Sundays; deadhead 15% when the rate covers platform hours |
-| G4 | 6 | Are Area profile, Coverage and Reach ready for real work? What is missing? | |
+| G4 | 6 | Are Area profile, Coverage and Reach ready for real work? What is missing? | **Tested 2026-12-23:** yes, with the changes in [7a](plans/7a-after-testing.md) |
+| G4a | 8, start | From the second test: seven more census figures, a Travel times analysis, and timetables from a public catalog | All three, [as described](plans/7a-after-testing.md#raised-by-the-lead-with-a-recommendation) |
 | G5 | 8 | Which demand score: nine weighted factors, or adjusted residents plus twice the jobs. Presets, hexagons or census areas on the demand map, and whether corridor averages count jobs as well as residents | Show both scores for one real place before choosing. Hexagons filled from blocks; residents plus jobs |
 | G6 | 9 | Ridership method note: response values, peer rules, how the range is shown | Section 8.8 |
 | G7 | 9 | Equity method note: measure, limits and names, given federal rules at that date | Section 8.9 |
@@ -875,6 +878,13 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-23, phase 7a** The lead's second test, on the preview with two agencies' timetables. Changes and recommendations are in [phase 7a](plans/7a-after-testing.md).
+  - *Who:* P.
+  - *Changed on purpose:* the map can be turned and tilted, which phase 1 had ruled out. Saved answers are worked out again once.
+  - *Checked:* trips on all 276 combinations of transit route and type of day of the feed with the missing mornings equal an independent count, and copies of its 92 transit routes keep every trip.
+  - *Not verified:* turning the map with two fingers.
+  - *Words removed under 2.5:* the list of transit routes in a feed's details, All transit routes.
+  - *For the next phase:* `newName` in `src/resultNames.ts` names a result. `KEPT` in `src/results.ts` lists the inputs that carry over to the next one. `withFeedRoutes` in `src/ui/list/feedRows.ts` puts a feed's transit routes in the list, and `filterRows` in `src/ui/table/tableModel.ts` filters any table (`isList` for a column of several values). `AmountField` is a slider with its number.
 - **2026-12-23, phase 7** Built all of 9.7. Choices are in the [sub-plan](plans/7-feeds-stops-cost.md).
   - *Who:* P.
   - *Different from this plan:* two commits instead of one, engines first. Each feed has its own dates instead of one date for the project, because two feeds rarely cover the same days. A feed is a network by itself: "all transit routes" is what is drawn and what is in every feed, without those a copy replaces, so nothing has to be named yet. An export writes every trip out instead of a frequency table, which some programs ignore.

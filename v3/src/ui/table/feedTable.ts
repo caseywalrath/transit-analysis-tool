@@ -55,7 +55,7 @@ export function feedStopsTable(project: Project, layer: FeedLayer, feed: OpenedF
     columns: withRiders<FeedRow>(project, rows, [
       { id: 'name', label: 'Name', width: 260, value: ({ at }) => feed.stops[at]!.name },
       { id: 'code', label: 'Stop code', width: 90, value: ({ at }) => feed.stops[at]!.code },
-      { id: 'routes', label: 'Transit routes', width: 160, value: ({ at }) => feed.stops[at]!.routes.map((route) => names[route]).join(', ') },
+      { id: 'routes', label: 'Transit routes', width: 160, isList: true, value: ({ at }) => feed.stops[at]!.routes.map((route) => names[route]).join(', ') },
     ], [
       ...DAYS.map(({ value: day, label }): Column<FeedRow> => ({ id: `${day}Trips`, label: `${label} trips`, decimals: 0, value: ({ id }) => figures?.stops[id]?.[day] ?? null })),
     ], (id) => stopKey(layer.id, id)),

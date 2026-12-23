@@ -245,7 +245,7 @@ export function feedProblems(feed: Feed): { problem: FeedProblem; count: number 
   const all: { problem: FeedProblem; count: number }[] = [
     { problem: 'unknownRoute', count: problems.tripsUnknownRoute },
     { problem: 'unknownStop', count: problems.stopTimesUnknownStop },
-    { problem: 'unreadable', count: st.badRows },
+    { problem: 'unreadable', count: st.badRows + st.badTimes },
     { problem: 'backward', count: backwardTimes(feed, 0).count },
     { problem: 'tooFast', count: speed(feed, 0).count },
     { problem: 'noPath', count: trips.filter(({ shapeId }) => !shapes.has(shapeId)).length },

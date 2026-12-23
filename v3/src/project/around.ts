@@ -21,7 +21,7 @@ export interface Ways { closed: number[]; links: WalkLink[] }
 export type RuleFor = (kind: NearKind, id?: Id) => NearRule
 
 /** A walk to a path starts from places this close together along it. */
-const ALONG_MI = 0.05
+export const ALONG_MI = 0.05
 
 /** A thing's own distance, or the study's. */
 export const usualRule = ({ features, study }: Project): RuleFor => (kind, id) => {
@@ -59,7 +59,7 @@ function gather(project: Project, ruleFor: RuleFor) {
   return { around, addPoint, addPath }
 }
 /** What is within reach of some things together. A polygon is taken as it is. */
-export function aroundOf(project: Project, ids: readonly Id[], ruleFor: RuleFor = usualRule(project)): Around {
+export function aroundOf(project: Project, ids: readonly Id[], ruleFor: RuleFor = usualRule(project), whole = false): Around {
   const { around, addPoint, addPath } = gather(project, ruleFor)
   for (const id of ids) {
     const feature = project.features[id]
@@ -67,16 +67,16 @@ export function aroundOf(project: Project, ids: readonly Id[], ruleFor: RuleFor 
     else if (feature?.type === 'polygon') around.parts.push(...feature.parts)
     else if (feature) addPath(id, 'point')
     const route = project.transitRoutes[id]
-    if (route) join(around, aroundRoute(project, route, stopIdsOf(project, patternsOf(route)), patternsOf(route), ruleFor))
+    if (route) join(around, aroundRoute(project, route, whole ? [] : stopIdsOf(project, patternsOf(route)), patternsOf(route), ruleFor, whole))
   }
   return around
 }
-/** What is within reach of some of a transit route's stops, or along these patterns when it has no stops at all. */
-export function aroundRoute(project: Project, route: TransitRoute, stopIds: Iterable<Id>, patterns: readonly Pattern[], ruleFor: RuleFor): Around {
+/** What is within reach of some of a transit route's stops, or along these patterns when it has no stops at all or `whole` says so. */
+export function aroundRoute(project: Project, route: TransitRoute, stopIds: Iterable<Id>, patterns: readonly Pattern[], ruleFor: RuleFor, whole = false): Around {
   const { around, addPoint, addPath } = gather(project, ruleFor)
   const kind = kindOfMode(route.mode)
   for (const stop of stopIds) addPoint(stop, kind === 'rail' ? kind : stopKind(project, stop))
-  if (!stopIdsOf(project, patternsOf(route)).length) for (const id of new Set(patterns.map(({ path }) => path.featureId))) addPath(id, kind)
+  if (whole || !stopIdsOf(project, patternsOf(route)).length) for (const id of new Set(patterns.map(({ path }) => path.featureId))) addPath(id, kind)
   return around
 }
 function join(around: Around, more: Around): void {

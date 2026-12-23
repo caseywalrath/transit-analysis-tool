@@ -8,7 +8,7 @@ const HOURS = Array.from({ length: (DAY_END - DAY_START) / 180 + 1 }, (_, index)
 export const percent = (minutes: number) => (100 * (minutes - DAY_START)) / (DAY_END - DAY_START)
 export const span = ({ from, to }: Pick<Band, 'from' | 'to'>) => ({ left: `${percent(from)}%`, width: `${percent(to) - percent(from)}%` })
 /** The more frequent, the stronger. */
-export const shade = (everyMin: number) => (everyMin <= 10 ? 3 : everyMin <= 15 ? 2 : everyMin <= 30 ? 1 : 0)
+export const shade = (band: Band) => (tripsIn(band) < 2 ? 0 : band.everyMin <= 10 ? 3 : band.everyMin <= 15 ? 2 : band.everyMin <= 30 ? 1 : 0)
 // Roughly what a character of the block's text takes, plus its margins.
 const fits = (text: string, width: number) => width >= text.length * 7 + 6
 /** As much of "15 min" as there is room for. */
@@ -50,7 +50,7 @@ export function Bars({ bands, width }: { bands: readonly Band[]; width: number }
       {bands.map((band, i) => {
         const to = i === bands.length - 1 ? lastOf(band) : band.to
         const wide = ((percent(to) - percent(band.from)) / 100) * width
-        return <span key={band.from} className="sch-block" style={span({ from: band.from, to })} data-step={shade(band.everyMin)} data-thin={wide < 8 || undefined} title={periodLabel(rounded(band))}>{blockText(rounded(band).everyMin, wide)}</span>
+        return <span key={band.from} className="sch-block" style={span({ from: band.from, to })} data-step={shade(band)} data-thin={wide < 8 || undefined} title={periodLabel(rounded(band))}>{blockText(rounded(band).everyMin, wide)}</span>
       })}
     </div>
   )

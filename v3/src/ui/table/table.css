@@ -5,6 +5,8 @@
 .c-table-row[aria-selected="true"]{background:var(--soft)}
 .c-table-head{position:sticky;top:0;z-index:2;width:var(--width);min-width:100%}
 .c-table-head .c-table-row{height:30px;background:var(--panel);color:var(--ink-2);font-weight:var(--fw-500)}
+.c-table-head .c-table-filters{height:32px;background:var(--surface);font-weight:var(--fw-400)}
+.c-table-head .c-table-filters .c-table-cell{cursor:auto}
 .c-table-body{position:relative;width:var(--width);min-width:100%}
 .c-table-body .c-table-row{position:absolute;inset-inline-start:0}
 .c-table-total{position:sticky;bottom:0;margin-block-start:-1px;z-index:2;width:var(--width);min-width:100%}

@@ -3,9 +3,10 @@
 .maplibregl-canvas:focus{outline:none}
 .maplibregl-canvas:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 .map .maplibregl-canvas-container{cursor:default}
-.map .maplibregl-ctrl-bottom-left{bottom:var(--covered-bottom,0);display:flex;flex-direction:column;align-items:start;gap:var(--sp-4);padding:var(--sp-8)}
+.map .maplibregl-ctrl-bottom-left{bottom:var(--covered-bottom,0);display:flex;align-items:end;gap:var(--sp-8);max-width:calc(100% - 72px);padding:var(--sp-8)}
 .map .maplibregl-ctrl-bottom-left .maplibregl-ctrl{margin:0}
-.map .maplibregl-ctrl-attrib{order:-1;font-size:var(--fs-11);color:var(--ink-2)}
+.map .maplibregl-ctrl-scale{flex:none;order:-1}
+.map .maplibregl-ctrl-attrib{font-size:var(--fs-11);color:var(--ink-2)}
 .map .maplibregl-ctrl-attrib.maplibregl-compact{background-color:color-mix(in srgb,var(--surface) 85%,transparent)}
 .map .maplibregl-ctrl-attrib a{color:inherit}
 .map .maplibregl-ctrl-attrib-button{background-color:transparent}

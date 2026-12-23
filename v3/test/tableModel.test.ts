@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cellText, parseTSV, pasteChanges, readCell, sortRows, toCSV, toHTML, toTSV, visibleRange } from '../src/ui/table/tableModel.ts'
+import { cellText, filterRows, parseTSV, pasteChanges, readCell, sortRows, toCSV, toHTML, toTSV, visibleRange } from '../src/ui/table/tableModel.ts'
 import type { Column } from '../src/ui/table/tableModel.ts'
 
 interface Row { id: string; name: string | null; speed: number | null; mode: string }
@@ -30,6 +30,26 @@ test('text sorts by number inside it, ties keep their order and blanks stay last
   assert.equal(ids(sortRows(rows, speed, 'up')), 'cadb')
   assert.equal(ids(sortRows(rows, speed, 'down')), 'dacb')
   assert.equal(ids(rows), 'abcd')
+})
+
+test('rows are filtered by what each column shows, whole numbers before parts of them', () => {
+  const by = (typed: Record<string, string>) => ids(filterRows(rows, columns, typed))
+  assert.equal(by({}), 'abcd')
+  assert.equal(by({ name: ' ROUTE 1 ' }), 'a')
+  assert.equal(by({ mode: 'light' }), 'b', 'by its label')
+  assert.equal(by({ name: 'route 2', mode: 'bus' }), 'd')
+  assert.equal(by({ speed: '>=12.5' }), 'ad')
+  assert.equal(by({ speed: '< 10' }), 'c')
+  assert.equal(by({ speed: '9' }), 'c')
+  assert.equal(by({ speed: '1' }), 'a', 'as far as it is typed')
+  const served: Column<string> = { id: 'routes', label: 'Transit routes', value: (row) => row, isList: true }
+  const stops = ['2, 200', '20, 200', '15, 209']
+  const on = (text: string) => filterRows(stops, [served], { routes: text })
+  assert.deepEqual(on('2'), ['2, 200'])
+  assert.deepEqual(on('20'), ['20, 200'])
+  assert.deepEqual(on('200'), ['2, 200', '20, 200'])
+  assert.deepEqual(on('15, 2'), ['2, 200', '15, 209'], 'any of several')
+  assert.deepEqual(on('9'), [])
 })
 
 test('cell text shows a choice by label and a number with its places', () => {

@@ -147,7 +147,7 @@ function stopsTable(project: Project, result: StopsResult): ResultTable {
     columns: [
       nameColumn(project),
       { id: 'code', label: 'Stop code', width: 90, value: ({ id }) => stopShown(project, id)?.code ?? '' },
-      of('routes', 'Transit routes', ({ routes }) => routes.map((key) => numbers.get(key)).filter(Boolean).join(', '), { width: 160 }),
+      of('routes', 'Transit routes', ({ routes }) => routes.map((key) => numbers.get(key)).filter(Boolean).join(', '), { width: 160, isList: true }),
       of('trips', 'Trips', ({ trips }) => trips, { decimals: 0 }),
       of('every', 'Every (min)', ({ every }) => round(every), { decimals: 0 }),
       ...(riders ? [of('riders', 'Riders', ({ key }) => ridersOf(project, key)?.[day] ?? null, { decimals: 0 })] : []),

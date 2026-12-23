@@ -2,11 +2,14 @@
 import { itemOf, kindOf, nameOf, usedBy, type Item, type Kind } from './items.ts'
 import type { Id, Project } from './types.ts'
 
+/** What the list says about a transit route of a feed. Its id is its key. */
+export interface FeedRouteItem { id: string; name: string; number: string; color: string; hidden: boolean; isReplaced: boolean }
+export type RowKind = Kind | 'feedRoute'
 export interface Row {
-  id: Id
-  kind: Kind
-  item: Item
-  /** Only for groups. */
+  id: string
+  kind: RowKind
+  item: Item | FeedRouteItem
+  /** Of a group, and the transit routes of a feed. */
   members?: Row[]
 }
 export type SectionId = 'results' | 'transitRoutes' | 'features' | 'layers'

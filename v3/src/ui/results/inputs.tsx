@@ -7,10 +7,13 @@ import { usualRule } from '../../project/around.ts'
 import { nameOf } from '../../project/items.ts'
 import { sections as listSections, type Row as ListRow } from '../../project/list.ts'
 import { kindOfMode, nearOf } from '../../project/near.ts'
+import { hasStops } from '../../project/network.ts'
 import { feedKey, feedsIn, hasRoutes, isThere, routeKey } from '../../project/routes.ts'
 import type { AreaProfileResult, CostResult, CoverageResult, DayType, Id, NearRule, Project, ReachResult, Result, RouteChoice, StopsResult } from '../../project/types.ts'
+import { hasUsualName, newName } from '../../resultNames.ts'
 import { store } from '../../session.ts'
 import { view } from '../../view.ts'
+import { AmountField } from '../controls/AmountField.tsx'
 import { Button } from '../controls/Button.tsx'
 import { NumberField } from '../controls/NumberField.tsx'
 import { Picker, type PickerOption } from '../controls/Picker.tsx'
@@ -95,15 +98,24 @@ function DayField({ day, onChange }: { day: DayType | undefined; onChange: (day:
 const setDay = (inputs: { day?: DayType }, day: DayType | null) => { if (day) inputs.day = day; else delete inputs.day }
 
 const edit = <R extends Result>(label: string, { id }: R, change: (result: R, draft: Project) => void) =>
-  store.edit(label, (draft) => { if (draft.results[id]) change(draft.results[id] as unknown as R, draft) })
+  store.edit(label, (draft) => {
+    const own = draft.results[id]
+    if (!own) return
+    const isUsual = hasUsualName(draft, own)
+    change(own as unknown as R, draft)
+    if (isUsual) own.name = newName(draft, own, id)
+  })
 const Inputs = ({ onReset, children }: { onReset: (() => void) | false; children: ReactNode }) => (
   <Section title="Inputs" actions={onReset && <Button kind="quiet" onClick={onReset}>Reset</Button>}>{children}</Section>
 )
 const isSame = (a: NearRule, b: NearRule) => a.along === b.along && a.miles === b.miles && a.minutes === b.minutes
 
+/** Of a transit route. */
+const STARTS = [{ value: 'stops', label: 'Stops' }, { value: 'line', label: 'Whole line' }] as const
 export function ProfileInputs({ result }: { result: AreaProfileResult }) {
   const project = useProject((current) => current)
-  const { ids, near } = result.inputs
+  const { ids, near, whole } = result.inputs
+  const hasLines = ids.some((id) => (feedKey(id) ? feedKey(id)!.kind === 'route' : !!project.transitRoutes[id] && hasStops(project.transitRoutes[id])))
   const measured = ids.filter((id) => isPlace(project, id) && project.features[id]?.type !== 'polygon')
   const usual = (current: Project, id: Id): NearRule => {
     if (current.features[id]?.type === 'point') return nearOf(current, id)
@@ -113,6 +125,9 @@ export function ProfileInputs({ result }: { result: AreaProfileResult }) {
   return (
     <Inputs onReset={!!near && (() => edit('Reset distance', result, ({ inputs }) => { delete inputs.near }))}>
       <PlacesPicker label="Around" withRoutes sections={withUsed(project, (id) => isPlace(project, id))} chosen={ids} onChange={(chosen) => edit('Set inputs', result, ({ inputs }) => { inputs.ids = chosen })} />
+      {hasLines && (
+        <SelectField label="From" value={whole ? 'line' : 'stops'} options={[...STARTS]} onChange={(value) => edit('Set inputs', result, ({ inputs }) => { if (value === 'line') inputs.whole = true; else delete inputs.whole })} />
+      )}
       {measured.length > 0 && (
         <RuleRow
           label="Within"
@@ -147,7 +162,7 @@ export function CoverageInputs({ result }: { result: CoverageResult }) {
         onChange={(value) => edit('Set area', result, ({ inputs }) => { if (value === STUDY) delete inputs.areaId; else inputs.areaId = value })}
       />
       <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />
-      <NumberField label="Frequent" unit="min" min={1} max={120} step={1} decimals={0} {...frequent} />
+      <AmountField label="Frequent" numberLabel="Frequent minutes" unit="min" min={1} max={120} from={5} to={60} step={5} decimals={0} {...frequent} />
       {KINDS.filter(({ kind }) => modes.has(kind)).map(({ kind, label }) => (
         <RuleRow
           key={kind}
@@ -261,7 +276,7 @@ export function StopsInputs({ result }: { result: StopsResult }) {
         else inputs.stops = withUnlisted(project, sections, stops ?? [], next)
       })} />
       <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />
-      <NumberField label="Combine within" unit="ft" min={50} max={5280} step={50} decimals={0} {...close} />
+      <AmountField label="Combine within" numberLabel="Combine within feet" unit="ft" min={50} max={5280} from={100} to={1200} step={50} decimals={0} {...close} />
     </Inputs>
   )
 }

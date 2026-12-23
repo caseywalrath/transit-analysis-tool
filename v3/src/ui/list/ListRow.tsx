@@ -2,7 +2,8 @@ import { Eye, EyeOff } from 'lucide-react'
 import { memo, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { rename } from '../../project/arrange.ts'
-import { nameOf, type Item, type Kind } from '../../project/items.ts'
+import { nameOf, type Item } from '../../project/items.ts'
+import type { FeedRouteItem, RowKind } from '../../project/list.ts'
 import type { Id } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { view } from '../../view.ts'
@@ -41,8 +42,8 @@ function NameEditor({ id, name, onDone }: { id: Id; name: string; onDone: (refoc
 
 interface ListRowProps {
   id: Id
-  kind: Kind
-  item: Item
+  kind: RowKind
+  item: Item | FeedRouteItem
   selected: boolean
   hovered: boolean
   muted: boolean
@@ -56,7 +57,7 @@ interface ListRowProps {
   target: boolean
   member?: boolean
   folded?: boolean
-  /** A group's rows. */
+  /** The rows under it. */
   children?: ReactNode
   onDone: (refocus: boolean) => void
 }
@@ -68,20 +69,20 @@ export const ListRow = memo(function ListRow({ id, kind, item, selected, hovered
   const group = useId()
   return (
     <>
-      {/* The group's rows sit beside it and are owned by it, so its name is its own text alone. */}
+      {/* The rows under it sit beside it and are owned by it, so its name is its own text alone. */}
       <div
         role="treeitem"
         className={classes.filter(Boolean).join(' ')}
         data-id={id}
         aria-label={stale ? `${nameOf(item)}, ${warnings.outOfDate.toLowerCase()}` : nameOf(item)}
         aria-selected={selected}
-        aria-expanded={kind === 'group' ? !folded : undefined}
+        aria-expanded={folded === undefined ? undefined : !folded}
         aria-owns={children ? group : undefined}
         tabIndex={focusable ? 0 : -1}
       >
         <Mark kind={kind} item={item} folded={folded} />
-        {kind === 'transitRoute' && ' '}
-        {editing ? <NameEditor id={id} name={item.name} onDone={onDone} /> : <span className="row-name">{item.name}</span>}
+        {'number' in item && ' '}
+        {editing ? <NameEditor id={id} name={item.name} onDone={onDone} /> : <span className="row-name">{item.name || ('number' in item && item.number)}</span>}
         {stale && <span className="row-dot" title={warnings.outOfDate} />}
         {hidden !== null && <button type="button" className="eye" data-eye tabIndex={-1} data-on={hidden || undefined} aria-label={`${hidden ? 'Show' : 'Hide'} ${nameOf(item)}`} title={hidden ? 'Show' : 'Hide'}>
           <EyeIcon size={14} strokeWidth={1.75} aria-hidden />

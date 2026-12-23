@@ -26,7 +26,8 @@ export const parseTime = (s: string): number => {
   let h: number, m: number, sec: number
   // Fast path for the two standard shapes; stop_times has millions of these.
   if (len === 8 && s.charCodeAt(2) === 58 && s.charCodeAt(5) === 58) {
-    h = digits(s, 0, 2)
+    // Some agencies fill in the hour with a space, " 4:15:00".
+    h = digits(s, s.charCodeAt(0) === 32 ? 1 : 0, 2)
     m = digits(s, 3, 5)
     sec = digits(s, 6, 8)
   } else if (len === 7 && s.charCodeAt(1) === 58 && s.charCodeAt(4) === 58) {

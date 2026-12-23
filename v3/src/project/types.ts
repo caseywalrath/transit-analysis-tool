@@ -226,6 +226,8 @@ export interface AreaProfileResult extends Answered<{
   ids: Id[]
   /** For all of them but polygons. Otherwise each has its own distance, or the study's. */
   near?: NearRule
+  /** Around the whole length of transit routes, and not only their stops. */
+  whole?: true
 }, AreaProfile> {
   kind: 'areaProfile'
   /** The figure that colors the map. */
