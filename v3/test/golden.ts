@@ -63,11 +63,11 @@ export async function checkGolden(name: string, functions: Record<string, (...ar
   for (const { id, call, args } of cases) {
     const reason = skip[id] ?? skip[call]
     if (reason) continue
-    test(`${name}: ${id}`, () => {
+    test(`${name}: ${id}`, async () => {
       const run = functions[call]
       assert.ok(run, `${call} has no version 3 port`)
       assert.ok(id in golden, `no recorded value for ${id}`)
-      const result = canon(run(...((args ?? []) as never[])))
+      const result = canon(await run(...((args ?? []) as never[])))
       const change = changed[id]
       if (!change) return same(result, golden[id], id, tolerance?.relative)
       same(result, canon(change.value), id)

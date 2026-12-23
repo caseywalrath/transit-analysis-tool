@@ -260,6 +260,8 @@ test('a label is resized by its frame: sides set where it breaks, corners its si
   await add(page, { type: 'text', id: 'short', name: '', at: p(5, 5), text: 'Hi' })
   await click(page, p(5, 5))
   await expect(frame).toBeVisible()
+  // The map may glide out from under the details.
+  await drawn(page)
   const { x, y, width: across, height: down } = (await frame.boundingBox())!
   await page.mouse.move(x + across - 8, y + down / 2)
   await page.mouse.down()

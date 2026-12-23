@@ -238,6 +238,21 @@ const routesWithoutAgency = (feed: Feed, max: number) => {
   return settle(check, (feed.tables['agency.txt']?.rows.length ?? 0) > 1 ? 'error' : 'warning')
 }
 
+export type FeedProblem = 'unknownRoute' | 'unknownStop' | 'unreadable' | 'backward' | 'tooFast' | 'noPath'
+/** What makes figures or the map wrong, with how many trips or stop times it concerns. */
+export function feedProblems(feed: Feed): { problem: FeedProblem; count: number }[] {
+  const { problems, st, trips, shapes } = feed
+  const all: { problem: FeedProblem; count: number }[] = [
+    { problem: 'unknownRoute', count: problems.tripsUnknownRoute },
+    { problem: 'unknownStop', count: problems.stopTimesUnknownStop },
+    { problem: 'unreadable', count: st.badRows },
+    { problem: 'backward', count: backwardTimes(feed, 0).count },
+    { problem: 'tooFast', count: speed(feed, 0).count },
+    { problem: 'noPath', count: trips.filter(({ shapeId }) => !shapes.has(shapeId)).length },
+  ]
+  return all.filter(({ count }) => count)
+}
+
 /** Seven checks in a fixed order. A bad item is skipped, never thrown on. */
 export const feedHealth = (feed: Feed, { today, shapes, maxExamples }: HealthOptions = {}) => {
   const max = Number.isFinite(maxExamples) && maxExamples! >= 0 ? Math.floor(maxExamples!) : 5

@@ -1,36 +1,58 @@
 // The rows and columns behind a result.
-import { routesIn } from '../../analyses/index.ts'
+import type { Figure } from '../../engines/people.ts'
 import { FIGURES, type FigureKind, type Profile } from '../../engines/profile.ts'
+import { routeShown, routesMeant, stopShown, titleOf } from '../../feeds.ts'
 import { itemOf, nameOf } from '../../project/items.ts'
-import type { AreaProfileResult, CoverageResult, Id, Project, Reached, ReachResult, Result } from '../../project/types.ts'
+import { riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
+import type { AreaProfileResult, CostResult, CoverageResult, DayType, Project, Reached, ReachResult, Result, RouteCostFigures, RouteKey, StopsResult } from '../../project/types.ts'
+import { DAYS } from '../days.ts'
 import type { Cell, Column } from '../table/tableModel.ts'
 
-export interface Line { id: Id }
+export interface Line { id: string }
 export interface ResultTable {
+  label: string
   columns: Column<Line>[]
   rows: Line[]
   total?: Record<string, Cell>
-  /** Only in a file: margins of error. */
+  /** Only in a file. */
   more: Column<Line>[]
 }
 
 const round = (value: number | null | undefined, digits = 0): number | null => (value == null ? null : Number(value.toFixed(digits)))
-const nameColumn = (project: Project): Column<Line> => ({ id: 'name', label: 'Name', width: 220, value: ({ id }) => { const item = itemOf(project, id); return item ? nameOf(item) : '' } })
-
-function coverageTable(project: Project, result: CoverageResult): ResultTable {
-  const found = result.output!.routes
-  const number = (id: string, label: string, value: (one: (typeof found)[Id]) => number | null, width?: number): Column<Line> => ({ id, label, width, decimals: 0, value: (row) => (found[row.id] ? value(found[row.id]!) : null) })
-  const { near } = result.output!
+/** What anything a result names is called, drawn or in a feed. */
+export function nameByKey(project: Project, key: string): string {
+  const item = itemOf(project, key)
+  if (item) return nameOf(item)
+  const route = routeShown(project, key)
+  return route ? titleOf(route) : stopShown(project, key)?.name ?? ''
+}
+const nameColumn = (project: Project): Column<Line> => ({ id: 'name', label: 'Name', width: 220, value: ({ id }) => nameByKey(project, id) })
+/** The number and name of transit routes, and those of `found` in the order of the list. */
+function routeRows(project: Project, routes: CoverageResult['inputs']['routes'], found: Record<RouteKey, unknown>): { columns: Column<Line>[]; rows: Line[] } {
+  const shown = new Map(routesMeant(project, routes).filter(({ key }) => key in found).map((route) => [route.key, route]))
   return {
     columns: [
-      { id: 'number', label: 'Number', width: 90, value: ({ id }) => project.transitRoutes[id]?.number ?? '' },
-      { id: 'name', label: 'Name', width: 220, value: ({ id }) => project.transitRoutes[id]?.name ?? '' },
-      number('every', 'Every (min)', ({ every }) => every),
+      { id: 'number', label: 'Number', width: 90, value: ({ id }) => shown.get(id)?.number ?? '' },
+      { id: 'name', label: 'Name', width: 220, value: ({ id }) => shown.get(id)?.name ?? '' },
+    ],
+    rows: [...shown.keys()].map((id) => ({ id })),
+  }
+}
+
+function coverageTable(project: Project, result: CoverageResult): ResultTable {
+  const { routes: found, near } = result.output!
+  const { columns, rows } = routeRows(project, result.inputs.routes, found)
+  const number = (id: string, label: string, value: (one: (typeof found)[RouteKey]) => number | null, width?: number): Column<Line> => ({ id, label, width, decimals: 0, value: (row) => (found[row.id] ? value(found[row.id]!) : null) })
+  return {
+    label: 'Transit routes',
+    columns: [
+      ...columns,
+      number('every', 'Every (min)', ({ every }) => round(every)),
       number('residents', 'Residents', ({ residents }) => round(residents.value)),
       number('jobs', 'Jobs', ({ jobs }) => round(jobs.value)),
       number('alone', 'Residents near no other', ({ alone }) => round(alone), 180),
     ],
-    rows: routesIn(project, result).filter(({ id }) => found[id]).map(({ id }) => ({ id })),
+    rows,
     total: { number: 'All', residents: round(near.residents.value), jobs: round(near.jobs.value) },
     more: [],
   }
@@ -39,13 +61,15 @@ function coverageTable(project: Project, result: CoverageResult): ResultTable {
 function reachTable(project: Project, result: ReachResult): ResultTable {
   const { times, each } = result.output!
   const ids = result.inputs.ids.filter((id) => each[id])
+  const count = (figure: Figure) => round(figure.value)
   const parts: { key: string; label: string; of: (one: Reached) => number | null; decimals: number }[] = [
-    { key: 'residents', label: 'Residents', of: ({ residents }) => round(residents.value), decimals: 0 },
-    { key: 'jobs', label: 'Jobs', of: ({ jobs }) => round(jobs.value), decimals: 0 },
+    { key: 'residents', label: 'Residents', of: ({ residents }) => count(residents), decimals: 0 },
+    { key: 'jobs', label: 'Jobs', of: ({ jobs }) => count(jobs), decimals: 0 },
     { key: 'sqMi', label: 'Sq mi', of: ({ sqMi }) => round(sqMi, 2), decimals: 2 },
   ]
   const cells = times.flatMap(({ minutes }, at) => parts.map((part) => ({ ...part, at, id: `${part.key}${minutes}`, label: `${part.label}, ${minutes} min` })))
   return {
+    label: 'Places',
     columns: [nameColumn(project), ...cells.map(({ id, label, of, at, decimals }): Column<Line> => ({ id, label, decimals, value: (row) => { const one = each[row.id]?.[at]; return one ? of(one) : null } }))],
     rows: ids.map((id) => ({ id })),
     ...(ids.length > 1 && { total: { name: 'All', ...Object.fromEntries(cells.map(({ id, of, at }) => [id, of(times[at]!)])) } }),
@@ -61,6 +85,7 @@ function profileTable(project: Project, result: AreaProfileResult): ResultTable 
   const known = FIGURES.filter(({ id }) => total[id] && total[id].value !== null)
   const of = (profile: Profile | undefined, id: string, part: 'value' | 'margin', digits: number) => round(profile?.[id]?.[part], digits)
   return {
+    label: 'Places',
     columns: [nameColumn(project), ...known.map((figure): Column<Line> => ({ id: figure.id, label: `${figure.label}${UNITS[figure.unit] ?? ''}`, width: 150, decimals: digitsOf(figure), value: (row) => of(each[row.id], figure.id, 'value', digitsOf(figure)) }))],
     rows: ids.map((id) => ({ id })),
     ...(ids.length > 1 && { total: { name: 'All', ...Object.fromEntries(known.flatMap((figure) => [[figure.id, of(total, figure.id, 'value', digitsOf(figure))], [`${figure.id}±`, of(total, figure.id, 'margin', digitsOf(figure))]])) } }),
@@ -68,12 +93,98 @@ function profileTable(project: Project, result: AreaProfileResult): ResultTable 
   }
 }
 
-/** Null until there is an answer. */
-export function resultTable(project: Project, result: Result): ResultTable | null {
-  if (!result.output) return null
+/** Riders of each transit route on the days with a count, and of all of them. */
+export function riddenBy(project: Project, { inputs: { routes }, output }: CostResult): { each: Map<RouteKey, Ridden | null>; all: Ridden | null } {
+  const each = new Map(routesMeant(project, routes).flatMap(({ key }) => {
+    const figures = output?.routes[key]
+    return figures ? [[key, riddenOn(figures, ridersOf(project, key), project.study.cost.days)] as const] : []
+  }))
+  return { each, all: riddenInAll([...each.values()]) }
+}
+export const RATIOS: { id: string; label: string; of: (one: Ridden) => number | null; digits: number }[] = [
+  { id: 'perHour', label: 'Riders per revenue hour', of: ({ riders, hours }) => (hours ? riders / hours : null), digits: 1 },
+  { id: 'perTrip', label: 'Riders per trip', of: ({ riders, trips }) => (trips ? riders / trips : null), digits: 1 },
+  { id: 'costPerRider', label: 'Cost per rider', of: ({ riders, cost }) => (riders ? cost / riders : null), digits: 2 },
+]
+/** How vehicles were counted. Goes with every file. */
+export const VEHICLES = { drawn: 'Cycle time ÷ frequency', feed: 'Vehicles out at once' }
+
+const PER_DAY: { id: 'trips' | 'hours' | 'cost'; label: string }[] = [{ id: 'trips', label: 'trips' }, { id: 'hours', label: 'revenue hours' }, { id: 'cost', label: 'cost ($)' }]
+function costTable(project: Project, result: CostResult): ResultTable {
+  const { routes: found, ...all } = result.output!
+  const { columns, rows } = routeRows(project, result.inputs.routes, found)
+  const { each, all: ridden } = riddenBy(project, result)
+  type Of = (one: RouteCostFigures) => number | null
+  const days = DAYS.filter(({ value }) => all.days[value])
+  const figures: { id: string; label: string; of: Of; digits: number }[] = [
+    { id: 'cost', label: 'Cost per year ($)', of: ({ year }) => year.cost, digits: 0 },
+    { id: 'hours', label: 'Revenue hours per year', of: ({ year }) => year.hours, digits: 0 },
+    { id: 'trips', label: 'Trips per year', of: ({ year }) => year.trips, digits: 0 },
+    { id: 'vehicles', label: 'Vehicles', of: ({ vehicles }) => vehicles, digits: 0 },
+    ...days.flatMap(({ value: day, label }) => PER_DAY.map(({ id, label: what }) => ({ id: `${day}${id}`, label: `${label} ${what}`, of: (({ days: { [day]: one } }) => one?.[id] ?? null) as Of, digits: id === 'hours' ? 1 : 0 }))),
+  ]
+  return {
+    label: 'Transit routes',
+    columns: [
+      ...columns,
+      ...figures.map(({ id, label, of, digits }): Column<Line> => ({ id, label, width: 180, decimals: digits, value: (row) => (found[row.id] ? round(of(found[row.id]!), digits) : null) })),
+      ...(ridden ? RATIOS.map(({ id, label, of, digits }): Column<Line> => ({ id, label: id === 'costPerRider' ? `${label} ($)` : label, width: 150, decimals: digits, value: (row) => { const one = each.get(row.id); return one ? round(of(one), digits) : null } })) : []),
+    ],
+    rows,
+    total: { number: 'All', ...Object.fromEntries(figures.map(({ id, of, digits }) => [id, round(of(all), digits)])), ...(ridden && Object.fromEntries(RATIOS.map(({ id, of, digits }) => [id, round(of(ridden), digits)]))) },
+    more: [{ id: 'method', label: 'Vehicles counted by', value: ({ id }) => (project.transitRoutes[id] ? VEHICLES.drawn : VEHICLES.feed) }],
+  }
+}
+
+function stopsTable(project: Project, result: StopsResult): ResultTable {
+  const found = new Map(result.output!.stops.map((stop) => [stop.key, stop]))
+  const day: DayType = result.inputs.day ?? project.study.day
+  const numbers = new Map(routesMeant(project, result.inputs.routes).map(({ key, number, name }) => [key, number || name]))
+  const of = (id: string, label: string, value: (one: NonNullable<ReturnType<(typeof found)['get']>>) => Cell, more: Partial<Column<Line>> = {}): Column<Line> => ({ id, label, ...more, value: (row) => value(found.get(row.id)!) })
+  const riders = [...found.keys()].some((key) => ridersOf(project, key)?.[day] !== undefined)
+  return {
+    label: 'Stops',
+    columns: [
+      nameColumn(project),
+      { id: 'code', label: 'Stop code', width: 90, value: ({ id }) => stopShown(project, id)?.code ?? '' },
+      of('routes', 'Transit routes', ({ routes }) => routes.map((key) => numbers.get(key)).filter(Boolean).join(', '), { width: 160 }),
+      of('trips', 'Trips', ({ trips }) => trips, { decimals: 0 }),
+      of('every', 'Every (min)', ({ every }) => round(every), { decimals: 0 }),
+      ...(riders ? [of('riders', 'Riders', ({ key }) => ridersOf(project, key)?.[day] ?? null, { decimals: 0 })] : []),
+      of('next', 'Next stop (ft)', ({ next }) => next, { decimals: 0 }),
+      of('into', 'Combine with', ({ into }) => (into ? nameByKey(project, into) : ''), { width: 220 }),
+    ],
+    rows: [...found.keys()].map((id) => ({ id })),
+    more: [],
+  }
+}
+function waitsTable(project: Project, result: StopsResult): ResultTable {
+  const waits = result.output!.waits!
+  const of = (id: string, label: string, value: (one: (typeof waits)[number]) => Cell, more: Partial<Column<Line>> = {}): Column<Line> => ({ id, label, ...more, value: (row) => value(waits[Number(row.id)]!) })
+  const end = ({ route, way }: (typeof waits)[number]['from']) => [nameByKey(project, route), way].filter(Boolean).join(', ')
+  return {
+    label: 'Transfers',
+    columns: [
+      of('from', 'From', ({ from }) => end(from), { width: 240 }),
+      of('to', 'To', ({ to }) => end(to), { width: 240 }),
+      of('usual', 'Median wait (min)', ({ usual }) => usual, { decimals: 1 }),
+      of('shortest', 'Shortest (min)', ({ shortest }) => shortest, { decimals: 1 }),
+      of('longest', 'Longest (min)', ({ longest }) => longest, { decimals: 1 }),
+      of('changes', 'Arrivals', ({ changes }) => changes, { decimals: 0 }),
+    ],
+    rows: waits.map((_, i) => ({ id: String(i) })),
+    more: [],
+  }
+}
+
+/** None until there is an answer. */
+export function resultTables(project: Project, result: Result): ResultTable[] {
+  if (!result.output) return []
   switch (result.kind) {
-    case 'coverage': return coverageTable(project, result)
-    case 'reach': return reachTable(project, result)
-    case 'areaProfile': return profileTable(project, result)
+    case 'coverage': return [coverageTable(project, result)]
+    case 'reach': return [reachTable(project, result)]
+    case 'areaProfile': return [profileTable(project, result)]
+    case 'cost': return [costTable(project, result)]
+    case 'stops': return [stopsTable(project, result), ...(result.output.waits?.length ? [waitsTable(project, result)] : [])]
   }
 }

@@ -52,3 +52,23 @@ export function boundsOf(places: Iterable<LngLat>): [LngLat, LngLat] | null {
   }
   return west <= east ? [[west, south], [east, north]] : null
 }
+
+/** Leaves out points that lie within `feet` of the line without them (Douglas-Peucker). */
+export function simplify(path: readonly LngLat[], feet: number): LngLat[] {
+  if (path.length < 3) return [...path]
+  const keep = new Uint8Array(path.length)
+  keep[0] = keep[path.length - 1] = 1
+  const spans: [number, number][] = [[0, path.length - 1]]
+  while (spans.length) {
+    const [from, to] = spans.pop()!
+    let [farthest, away] = [0, feet]
+    for (let i = from + 1; i < to; i++) {
+      const { distFt } = nearestOnSegment(path[i]!, path[from]!, path[to]!)
+      if (distFt > away) [farthest, away] = [i, distFt]
+    }
+    if (!farthest) continue
+    keep[farthest] = 1
+    spans.push([from, farthest], [farthest, to])
+  }
+  return path.filter((_, i) => keep[i])
+}

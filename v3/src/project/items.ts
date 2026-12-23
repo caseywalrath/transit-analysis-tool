@@ -61,11 +61,17 @@ export function pointsOf(feature: Feature): readonly LngLat[] {
   }
 }
 
-/** Everywhere that a result draws, in pieces. */
-export function partsOf({ kind, output }: Result): Parts {
+/** Where the outer edges of what a result draws are. */
+function placesOf({ kind, output }: Result): LngLat[] {
   if (!output) return []
-  if (kind === 'coverage') return [...output.frequent, ...output.other]
-  return kind === 'reach' ? output.times.flatMap(({ parts }) => parts) : output.areas.flatMap(({ parts }) => parts)
+  const edges = (parts: Parts) => parts.flatMap(([outer = []]) => outer)
+  switch (kind) {
+    case 'coverage': return edges([...output.frequent, ...output.other])
+    case 'reach': return output.times.flatMap(({ parts }) => edges(parts))
+    case 'areaProfile': return output.areas.flatMap(({ parts }) => edges(parts))
+    case 'stops': return output.stops.map(({ at }) => at)
+    case 'cost': return []
+  }
 }
 
 /** The southwest and northeast corners around some things, or null if none of them has a place. */
@@ -73,6 +79,6 @@ export function extentOf(project: Project, ids: readonly Id[]): [LngLat, LngLat]
   const drawings = ids.flatMap((id) => [id, ...(project.transitRoutes[id]?.directions ?? []).flatMap(({ patterns }) => patterns.map(({ path }) => path.featureId))])
   return boundsOf([
     ...drawings.flatMap((id) => (project.features[id] ? pointsOf(project.features[id]) : [])),
-    ...ids.flatMap((id) => (project.results[id] ? partsOf(project.results[id]).flatMap(([outer = []]) => outer) : [])),
+    ...ids.flatMap((id) => (project.results[id] ? placesOf(project.results[id]) : [])),
   ])
 }

@@ -4,6 +4,12 @@ Versions are published as GitHub pre-releases until 3.0.0.
 
 ## Unreleased
 
+- Add an agency's GTFS timetable by dropping it on the window. Its transit routes and stops show on the map, with their hours, trips and frequency on the dates you choose. Several can be open at once.
+- **Edit a copy** turns any transit route of a timetable into one of your own, with its paths, stops and the same trips. It takes the original's place until you clear Replaces.
+- **Service and cost**, **Stops** and Reach by transit join Analyze. Stops shows trips, frequency, spacing and stops that could be combined, and for chosen stops how long transfers take. Every analysis takes drawn transit routes and those of timetables together.
+- Average riders by type of day for transit routes and stops: typed, pasted, or added from a CSV. Analyses then show riders per hour and cost per rider.
+- The table of transit routes can show Hours: when each runs and how often.
+- Export transit routes as GTFS, and a timetable's transit routes and stops as shapes.
 - Analyze: **Area profile** shows who lives and works around any features or transit routes, by income, vehicles, age, race, language, housing and commuting, and colors the map by any figure. **Coverage** shows the share of residents and jobs near transit, and near frequent transit. **Reach** shows how far people can walk from one or more points in up to three times.
 - Results stay in the project and keep up with it. Each has a table, colors of its own, a place in the legend, and its method and sources.
 - The map has a legend for results and layers. An exported image has it too, with the sources and their years.
@@ -37,13 +43,17 @@ Versions are published as GitHub pre-releases until 3.0.0.
 
 ### Saved projects
 
-- Projects are saved in a new form. Earlier ones still open, with their sites as points that keep their distance and look, and polygons as strongly filled as before.
+- Projects are saved in a new form (version 4), with timetables, their dates and riders. Earlier ones still open, with their sites as points that keep their distance and look, and polygons as strongly filled as before.
 
 ### Different from the current app on purpose
 
 - Areas are 0.22% smaller. The current app measured them on a slightly larger Earth than its distances.
 - Waiting at a crossing is not added where only paths meet, and only counts when walking is timed.
 - Coverage draws circles around stops with 64 sides instead of 32, which finds up to 1% more residents.
+- How often a transit route runs is the average time between trips at its stops, to the minute, in the best part of the day that lasts an hour or more. The current app used fixed hours of the day. A copy now gives the same answer as the original.
+- Vehicles of a transit route with several patterns are the most needed at any one time, not the sum over patterns.
+- Reach by transit includes places people get to sooner on foot.
+- An exported GTFS file lists every trip. The current app's gives frequencies, which some programs ignore.
 - Middle incomes are worked out from all households inside an area, not averaged over census areas.
 
 ## 3.0.0-alpha.1

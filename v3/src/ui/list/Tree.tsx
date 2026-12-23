@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
+import { isDrawn } from '../../analyses/looks.ts'
 import { moveItems } from '../../project/arrange.ts'
 import { sections as sectionsOf, type Row, type SectionId } from '../../project/list.ts'
-import type { Id } from '../../project/types.ts'
+import type { Id, Result } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { readValue, writeValue } from '../../storage.ts'
 import { select, toggleSelected, view } from '../../view.ts'
@@ -258,7 +259,7 @@ export function Tree() {
         item={row.item}
         selected={members ? members.every(({ id }) => chosen.has(id)) : chosen.has(row.id)}
         hovered={hover === row.id}
-        hidden={visibility(project, [row.id]).hidden}
+        hidden={row.kind === 'result' && !isDrawn(row.item as Result) ? null : visibility(project, [row.id]).hidden}
         muted={!!row.item.hidden || !!parent?.item.hidden}
         focusable={tabStop === row.id}
         editing={renaming === row.id}

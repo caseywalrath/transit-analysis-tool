@@ -98,6 +98,8 @@ export interface FeedProblems {
 export interface Feed {
   tables: Record<string, Table>
   st: StopTimes
+  /** Longitudes and latitudes in turn, by shape_id. */
+  shapes: Map<string, Float64Array>
   problems: FeedProblems
   trips: FeedTrip[]
   tripsById: Map<string, FeedTrip>
@@ -258,12 +260,41 @@ export class StopTimesBuilder {
   }
 }
 
+/** Collects shapes.txt, which can hold a million points. */
+class ShapesBuilder {
+  private rows = new Map<string, number[]>()
+  private col = [-1, -1, -1, -1] as [number, number, number, number]
+
+  header(fields: string[]) {
+    this.col = ['shape_id', 'shape_pt_sequence', 'shape_pt_lon', 'shape_pt_lat'].map((name) => fields.indexOf(name)) as typeof this.col
+  }
+
+  row(v: string[]) {
+    if (this.col.includes(-1)) return
+    const [id, seq, lon, lat] = this.col.map((at) => v[at]!.trim()) as [string, string, string, string]
+    const place = [Number(seq || NaN), Number(lon || NaN), Number(lat || NaN)]
+    if (id === '' || !place.every(Number.isFinite)) return
+    const own = this.rows.get(id)
+    if (own) own.push(...place)
+    else this.rows.set(id, place)
+  }
+
+  finish(): Map<string, Float64Array> {
+    return new Map([...this.rows].map(([id, flat]) => {
+      const order = Array.from({ length: flat.length / 3 }, (_, i) => i).sort((a, b) => flat[3 * a]! - flat[3 * b]!)
+      const out = new Float64Array(order.length * 2)
+      order.forEach((from, i) => out.set([flat[3 * from + 1]!, flat[3 * from + 2]!], 2 * i))
+      return [id, out]
+    }))
+  }
+}
+
 const toNum = (s: string) => {
   const n = parseFloat(s)
   return Number.isFinite(n) ? n : null
 }
 
-export const buildFeed = (tables: Record<string, Table>, st: StopTimes = new StopTimesBuilder().finish()): Feed => {
+export const buildFeed = (tables: Record<string, Table>, st: StopTimes = new StopTimesBuilder().finish(), shapes: Feed['shapes'] = new Map()): Feed => {
   const rowsOf = (name: string) => tables[name]?.rows ?? []
   const problems: FeedProblems = { tripsUnknownRoute: 0, tripsUnknownService: 0, stopTimesUnknownTrip: 0, stopTimesUnknownStop: 0, calendarEndBeforeStart: 0 }
 
@@ -357,7 +388,7 @@ export const buildFeed = (tables: Record<string, Table>, st: StopTimes = new Sto
   }
 
   return {
-    tables, st, problems, trips, tripsById, routes, stops, calendar: [...calendarById.values()], calendarDates, tripIndex, stopIndex,
+    tables, st, shapes, problems, trips, tripsById, routes, stops, calendar: [...calendarById.values()], calendarDates, tripIndex, stopIndex,
     activeCache: new Map(), dayCache: new Map(),
   }
 }
@@ -368,13 +399,15 @@ const SLICE = 256 * 1024
 const feedReader = () => {
   const tables: Record<string, Table> = {}
   const builder = new StopTimesBuilder()
+  const shapes = new ShapesBuilder()
   const open = (name: string) => {
     if (name === 'stop_times.txt') return new CsvStream((h) => builder.header(h), (v) => builder.row(v))
+    if (name === 'shapes.txt') return new CsvStream((h) => shapes.header(h), (v) => shapes.row(v))
     const { table, stream } = tableReader()
     tables[name] = table
     return stream
   }
-  return { open, finish: () => buildFeed(tables, builder.finish()) }
+  return { open, finish: () => buildFeed(tables, builder.finish(), shapes.finish()) }
 }
 
 /** A feed from its files' text, keyed by file name. */

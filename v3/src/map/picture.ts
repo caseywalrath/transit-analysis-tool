@@ -83,12 +83,12 @@ function writeLegend(context: CanvasRenderingContext2D, legend: readonly LegendP
   if (!legend.length) return
   const look = getComputedStyle(document.body)
   const font = (weight: number) => `${weight} 12px ${look.fontFamily}`
-  interface Line { text: string; weight: number; swatch?: string; gap?: number }
+  interface Line { text: string; weight: number; swatch?: string[]; gap?: number }
   const lines = legend.flatMap(({ title, unit, rows }, i): Line[] => {
     const part: Line[] = [
       ...(title ? [{ text: title, weight: 600 }] : []),
       ...(unit ? [{ text: unit, weight: 400 }] : []),
-      ...rows.map(({ label, color }) => ({ text: label, weight: 400, swatch: color })),
+      ...rows.map(({ label, color, colors = [color] }) => ({ text: label, weight: 400, swatch: colors })),
     ]
     return i ? [{ ...part[0]!, gap: 8 }, ...part.slice(1)] : part
   })
@@ -105,10 +105,10 @@ function writeLegend(context: CanvasRenderingContext2D, legend: readonly LegendP
   top += PAD
   for (const { text, weight, swatch, gap = 0 } of lines) {
     top += gap
-    if (swatch) {
-      context.fillStyle = swatch
-      context.fillRect(8 + PAD, top + 2, SWATCH, SWATCH)
-    }
+    swatch?.forEach((color, i) => {
+      context.fillStyle = color
+      context.fillRect(8 + PAD + (i * SWATCH) / swatch.length, top + 2, SWATCH / swatch.length, SWATCH)
+    })
     context.font = font(weight)
     context.fillStyle = look.color
     context.fillText(text, 8 + PAD + (swatch ? SWATCH + 8 : 0), top + ROW / 2)

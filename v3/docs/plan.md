@@ -1,6 +1,6 @@
 # Transit Analysis Tool 3.0: implementation plan
 
-**Status:** phases 0 to 5a are built and on the preview. [Phase 6](plans/6-first-analyses.md) is built and waits at gate G4 for the lead to look at it. Gates G1, G2 and G3 are answered. The pre-release `v3.0.0-alpha.1` has not been made on GitHub yet.
+**Status:** phases 0 to 7 are built and on the preview. Phase 8 is next. Gates G1, G2 and G3 are answered; the lead went on from G4. The pre-release `v3.0.0-alpha.1` has not been made on GitHub yet.
 **Sources:** [audit.md](audit.md), the nine-screen prototype set ([private link](https://claude.ai/artifact/9EGhGyN8qbBES9BsUw22js)), and the project lead's notes and answers of 2026-12-22.
 **Order of authority:** section 1 of this plan, then the rest of this plan, then the audit, then the prototypes. The prototypes predate several decisions; section 6 lists what changed.
 
@@ -194,7 +194,7 @@ One plain, immutable object. Results, exports, undo and saving all read it.
 
 ```ts
 interface Project {
-  format: 'transit-analysis'; version: 3
+  format: 'transit-analysis'; version: 4
   id: string; name: string
   study: Study
   features: Record<Id, Feature>            // point | line | route | polygon | text
@@ -205,6 +205,7 @@ interface Project {
   results: Record<Id, Result>
   order: Id[]                              // list and drawing order
   files: Record<Id, FileRef>               // feeds and GeoPackages, stored apart
+  feedDetails?: FeedDetails                // agency and dates of the last GTFS export
 }
 
 interface PointFeature  { type: 'point'; at: LngLat; role: 'stop' | null; stopCode?: string; near?: NearRule }
@@ -221,6 +222,8 @@ interface TransitRoute {
   directions: Direction[]                  // one if loop, else two unless one-way
   schedule: Schedule
   speedMph: number; costPerHour?: number; hidden?: boolean
+  riders?: Riders                          // average boardings by type of day; stops have them too
+  replaces?: RouteKey                      // `layer/route` of a feed that it stands in for
 }
 interface Direction { id: 0 | 1; name: string; patterns: Pattern[] }
 interface Pattern {
@@ -239,7 +242,7 @@ interface Study {
   census: { level: 'blockGroup' | 'tract'; year: number; partial: 'residents' | 'land' | 'whole' }
   future: { layerId: Id; year: number } | null
   near: { point: NearRule; bus: NearRule; rail: NearRule }
-  day: 'weekday' | 'saturday' | 'sunday'; feedDate: string | null; dayParts: DayParts
+  day: 'weekday' | 'saturday' | 'sunday'; dayParts: DayParts   // each feed has its own dates, on its layer
   walking: { speedMph: number; majorCrossingSec: number; minorCrossingSec: number; closedStreets: number[] }
   cost: CostSettings
   lowIncome: 'poverty' | 'twicePoverty'
@@ -872,6 +875,15 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-23, phase 7** Built all of 9.7. Choices are in the [sub-plan](plans/7-feeds-stops-cost.md).
+  - *Who:* P.
+  - *Different from this plan:* two commits instead of one, engines first. Each feed has its own dates instead of one date for the project, because two feeds rarely cover the same days. A feed is a network by itself: "all transit routes" is what is drawn and what is in every feed, without those a copy replaces, so nothing has to be named yet. An export writes every trip out instead of a frequency table, which some programs ignore.
+  - *Changed on purpose:* projects are saved as version 4. Earlier ones still open. A frequency is measured at the stops from the timetable, for feeds and drawings alike. In 2.x a feed's came from fixed hours, and a copy could give another answer than the original.
+  - *Checked:* see the sub-plan. Copied trips equal the timetable's on all 441 transit routes of three large public feeds; two feeds add up; an export loads back with the same trips, cost and coverage. The hours of a copy with several patterns can be cut a little differently from the original's, with the same trips.
+  - *Review:* thirteen findings, all fixed. Among them: a project with an Area profile around a feed's stop could not be opened again; figures could stay those of another date; a feed that failed to load said Loading forever; dates were hard to type; a CSV of headways was taken for riders; short turns were copied at full length when the feed gives them the long path; a feed exported as shapes was an empty file.
+  - *Not verified:* feeds larger than 25 MB, and touch on a real tablet.
+  - *Words removed under 2.5:* none.
+  - *For the next phase:* `chosenRoutes` in `src/project/routes.ts` says which transit routes are meant, drawn or in feeds, and `routesMeant` in `src/feeds.ts` the same for the page. A transit route is named by `routeKey`, a stop by `stopKey`. `openParts` and `linesOfFeeds` in `src/data/transit.ts` read them in the worker. `riddenFrom` in `src/data/answers.ts` is reach by transit from any places. `ridersOf` in `src/project/riders.ts` has counts by key, and `oftenOf` in `src/engines/often.ts` is the only rule for a frequency.
 - **2026-12-23, phase 6** Built all of 9.6, and the lead's notes on the preview. Choices are in the [sub-plan](plans/6-first-analyses.md).
   - *Who:* P.
   - *Different from this plan:* results refresh by themselves even when that needs a download, since most of it is kept after the first time; **Update** shows only after **Stop**. **Method** and **Sources** are links at the bottom of the panel instead of entries in ⋯, where the lead did not look for them. Counts color the map by density, or large census areas would always look fullest. An area's transit routes that do not run on the chosen day cover nothing, and one without a timetable counts as less often. Reach is on foot until phase 7. Joining areas uses a faster library, with the exact one where that gives up.

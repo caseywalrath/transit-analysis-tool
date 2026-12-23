@@ -7,9 +7,10 @@ import type { Walked } from '../engines/streets.ts'
 import { membersOf, usedBy, visibleIds } from '../project/items.ts'
 import { listedOrder } from '../project/list.ts'
 import { featureLook, routeLook, type FullLook } from '../project/looks.ts'
+import { ridersOf } from '../project/riders.ts'
 import { drawingsOf, patternsIn, patternsOf, scopeIn, tripPath, WHOLE, type Scope } from '../project/transit.ts'
 import { textBox } from '../textBox.ts'
-import type { Feature, Id, LngLat, PointFeature, Project, Result, TransitRoute } from '../project/types.ts'
+import type { Feature, Id, LngLat, PointFeature, Project, Result, ResultOf, TransitRoute } from '../project/types.ts'
 
 export type SourceName = 'results' | 'polygons' | 'lines' | 'points' | 'texts' | 'near' | 'glow' | 'preview' | 'draft' | 'handles'
 export interface Drawn extends GeoFeature {
@@ -59,11 +60,29 @@ const drawResult = remember((result: Result, sort: number): Drawn[] => {
   const { classes, shapes } = shownResult(result)
   const { opacity } = resultLook(result)
   const isMosaic = result.kind === 'areaProfile'
-  return shapes.map(({ key, at, parts }) => {
-    const color = at === null ? NO_DATA : classes[at]!.color
-    return draw(`${result.id}|${key}`, result.id, { type: 'MultiPolygon', coordinates: parts }, { sort, color, fill: opacity, edge: isMosaic ? '#ffffff' : color, width: isMosaic ? 0.6 : 1.2 })
+  const colorOf = (at: number | null) => (at === null ? NO_DATA : classes[at]!.color)
+  return shapes.map(({ key, at, parts }) =>
+    draw(`${result.id}|${key}`, result.id, { type: 'MultiPolygon', coordinates: parts }, { sort, color: colorOf(at), fill: opacity, edge: isMosaic ? '#ffffff' : colorOf(at), width: isMosaic ? 0.6 : 1.2 }))
+})
+/** How wide a dot is without counts, with the fewest riders and with the most. */
+const DOT = { usual: 9, least: 5, most: 26 }
+/** `riders` are those at each stop, as text so that it can be told whether they changed. */
+const drawDots = remember((result: ResultOf<'stops'>, sort: number, riders: string): Drawn[] => {
+  const { classes, dots } = shownResult(result)
+  const { opacity } = resultLook(result)
+  const counted = riders ? riders.split(',').map((one) => (one ? Number(one) : null)) : []
+  const most = counted.reduce((a: number, b) => Math.max(a, b ?? 0), 0)
+  return dots.map(({ key, at, place }, i) => {
+    // As much area as riders, so that twice as many look like twice as many.
+    const size = !most ? DOT.usual : Math.max(DOT.least, DOT.most * Math.sqrt((counted[i] ?? 0) / most))
+    // Small ones on top of large ones.
+    return draw(`${result.id}|${key}`, result.id, { type: 'Point', coordinates: place }, { sort: sort - size / 1000, color: at === null ? NO_DATA : classes[at]!.color, fill: opacity, size })
   })
 })
+function ridersAt(project: Project, { inputs: { day = project.study.day }, output }: ResultOf<'stops'>): string {
+  const all = (output?.stops ?? []).map(({ key }) => ridersOf(project, key)?.[day])
+  return all.some((one) => one) ? all.join() : ''
+}
 
 const pathsOf = (project: Project, route: TransitRoute): (Feature | undefined)[] =>
   drawingsOf(route).map((id) => project.features[id])
@@ -76,7 +95,7 @@ export function buildScene(project: Project): Scene {
   // Counted from the bottom, so a new thing on top leaves every other number alone.
   const order = listedOrder(project)
   const place = new Map(order.map((id, i) => [id, order.length - i]))
-  for (const result of Object.values(project.results)) if (!result.hidden) scene.results.push(...drawResult(result, place.get(result.id) ?? 0))
+  for (const result of Object.values(project.results)) if (!result.hidden) scene.results.push(...result.kind === 'stops' ? drawDots(result, place.get(result.id) ?? 0, ridersAt(project, result)) : drawResult(result, place.get(result.id) ?? 0))
   for (const feature of Object.values(project.features)) {
     const isPath = used.has(feature.id) && feature.type !== 'point'
     if (!visible.has(feature.id) || isPath) continue
