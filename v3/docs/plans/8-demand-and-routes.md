@@ -18,7 +18,7 @@
 ## Choices
 
 ### Demand
-1. **Demand per acre** is residents, adjusted by how many vehicles are at home, plus two for each job. The adjustment is each group's share of commutes by transit, divided by everyone's, in the counties of the map (table B08141). A household's vehicles are the only group used, because the others overlap with it.
+1. **Demand per acre** is residents, adjusted by how many vehicles are at home, plus two for each job. The adjustment is each group's share of commutes by transit, divided by everyone's, in the metropolitan region that each place is in (table B08141, combined statistical areas of July 2023), so a map across two regions uses each one's own. A household's vehicles are the only group used, because the others overlap with it.
 2. **A ratio is pulled toward 1** by its margin of error: by the square of its distance from 1, over that plus its variance. Where nobody rides, there is no adjustment.
 3. **Classes are fixed** at 5, 10, 20 and 40 per acre, so two maps mean the same.
 4. **Hexagons** of 0.3 square miles lie on a fixed grid. Each block's people and jobs go to the hexagon that holds its inside point. A block's share of its census area's residents today is its share in 2020. Hexagons without anybody are not drawn.
@@ -32,8 +32,29 @@
 10. **The score** is the demand that the average likely rider can get to, by 8 and 9. Riders are the adjusted residents near the transit route; what they can get to is the demand score. It does not depend on which other transit routes are chosen.
 11. **Transfers are left out.** A shuttle that only feeds another transit route scores low.
 
-### The rest is described where it is built
-Travel times, forecasts, layers, places and the catalog follow below as they are finished.
+### Travel times
+12. **A trip** is a walk of half a mile at most, the wait, up to three vehicles, and a walk. Its time is the median of leaving every two minutes of the period (every five for the map, whose every hexagon is a start). Two hours is the longest shown.
+13. **To a place** counts back from arriving in the period, because people care when they get there.
+14. **Jobs within reach** counts jobs up to a quarter mile from a stop, as in Reach by transit, and those beyond the edge of the map too. The headline is the median resident, not the middle of the map.
+
+### Forecasts
+15. A layer with residents or jobs in a year to come is a forecast. Its columns are recognized by name (such as `pop_2050`, `EMP45`, `chg_2040`) and can be corrected in its details. Densities, shares and households are passed over.
+16. A zone's change is shared among the census blocks inside it by who is there today, evenly where nobody is. A block belongs to the zone that holds its inside point; a zone too small to hold one has the closest.
+17. The project has a forecast in Settings, and every result can have its own. The year joins the result's name. Margins of error are not shown for a future year, because the forecast's own is unknown.
+18. Households and every group grow with residents: household size and shares stay as they are today.
+
+### Layers
+19. **GeoPackage:** each layer is a switch in the panel, and tables without shapes can be added too. A file made by any program opens, whatever its projection.
+20. **Color by** takes any column: five classes with equal numbers of shapes for numbers, a color of its own for each of the most common values for text. **Filter** takes any number of conditions, and applies to the map, the legend, the table and exports alike.
+
+### Places
+21. Places come from OpenStreetMap by way of Overpass, for the part of the map that shows, up to 2 square degrees. Each kind becomes a layer named for it. **Refresh** asks again for the same area and is one step to undo.
+22. A point is left out where the same name is mapped as grounds within a quarter mile, so that a hospital is not counted twice.
+23. Overture's places were tried and not used: too many are doubled or not what their kind says.
+
+### Timetables
+24. The list is the [Mobility Database](https://mobilitydatabase.org)'s, which keeps a copy of each timetable every day. The ones whose area is most like what the map shows come first. Its license is a link in the details.
+25. The last day of each is read from its calendar alone, through a few small reads of the ZIP, so that an expired one can be told before adding it.
 
 ## The evidence for the route score
 
@@ -49,3 +70,24 @@ Compared for 59 bus routes of one large agency, whose average weekday boardings 
 A made-up one-way loop of 3.4 miles around downtown is first of 60 by 2.x's method and 41st by this one. Half a minute more or less in how quickly time discounts a trip changes little: 0.88 at 3% and 0.87 at 8% a minute.
 
 What this does not show: one agency is not every agency, and agencies put more service where the riders already are, which flatters any score that looks at service.
+
+## Different from the current app
+
+| Current app | Version 3 |
+|---|---|
+| Transit Propensity: nine factors with weights, scored against what is selected | One demand figure per acre, the same wherever it is asked |
+| Corridor Scoring: the average of those factors within half a mile, by residents | Route scores: the demand a transit route connects, as it runs |
+| Projections: a CSV by tract or block group, spread by area | Any agency's zones, spread by who lives and works there |
+| GeoPackage: sql.js from another site | Our own reader, part of the app |
+| Places: shown for the map's area, not kept | A layer that stays in the project, with Refresh |
+
+2.x's recorded answers for its nine factors are not reproduced, on purpose: the method was not carried over.
+
+## How it was checked
+
+- **Route score:** the evidence above was worked out apart from the app. The finished app gives 0.86 for the same 59 transit routes.
+- **Demand:** in the reference project the hexagons add up to the residents and jobs counted for the same area, and leaving out what transit is near takes away as many residents as Coverage finds near.
+- **Travel times:** as quick as the router that 2.x's recorded trips were checked against, in made-up timetables; each trip's walk, wait and ride add up to its time.
+- **Forecast:** a zone's change is there once, whichever analysis counts it. Zones that lose more than they have, and zones too small to hold a block.
+- **Files:** a GeoPackage with a table, several projections and an empty layer; a regional file of land use with a filter and colors.
+- **Timetables:** the live list (2,875) and three agencies' files. **Places:** the Swiss server of OpenStreetMap, because the two servers the app uses did not answer that night.

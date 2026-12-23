@@ -3,6 +3,7 @@ import { AttributionControl, Map as LibreMap, ScaleControl, setWorkerUrl, type L
 import { baseMapFor, paperOf, refuseCarto } from '../baseMaps.ts'
 import { parseImageId } from '../engines/pointIcons.ts'
 import { boundsOf } from '../engines/paths.ts'
+import type { Box } from '../engines/prefetchGrid.ts'
 import { iconCanvas } from '../iconArt.ts'
 import { extentOf } from '../project/items.ts'
 import { creditsOf, legendOf, sourceLine } from '../legend.ts'
@@ -119,7 +120,7 @@ function creditSources(map: LibreMap, { streetsFrom: walked, counts }: Nearby, p
   const streetsFrom = shown.streetsFrom === 'overture' ? shown.streetsFrom : walked ?? shown.streetsFrom
   const hasFigures = [...shown.residents, ...shown.jobs].length > 0 || (counts && (counts.residents.value !== null || counts.jobs.value !== null))
   // Apart from the others, so that the map leaves it out when the background names it too.
-  map.getSource('glow')!.attribution = streetsFrom ? creditOf(openStreetMap) : ''
+  map.getSource('glow')!.attribution = streetsFrom || shown.hasPlaces ? creditOf(openStreetMap) : ''
   map.getSource('near')!.attribution = [streetsFrom === 'overture' && overture, hasFigures && census].flatMap((one) => (one ? creditOf(one) : [])).join(' ')
 }
 
@@ -161,17 +162,27 @@ const pixelOf = (map: LibreMap): LngLat => {
   const lng = 360 / (512 * 2 ** map.getZoom())
   return [lng, lng * Math.cos((map.getCenter().lat * Math.PI) / 180)]
 }
+/** With north up, around what no panel lies over. */
+function boxOf(map: LibreMap): Box {
+  const { covered: { right, bottom } } = view.get()
+  const { clientWidth, clientHeight } = map.getContainer()
+  const [wide, high] = [Math.max(1, clientWidth - right), Math.max(1, clientHeight - bottom)]
+  const corners = [[0, 0], [wide, 0], [0, high], [wide, high]].map((at) => map.unproject(at as [number, number]))
+  const [lngs, lats] = [corners.map(({ lng }) => lng), corners.map(({ lat }) => lat)]
+  return [Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)]
+}
 function keepCamera(map: LibreMap, { get, subscribe }: ProjectStore): () => void {
   let last = get()
   const keep = () => {
     const { lng, lat } = map.getCenter()
-    view.set({ center: [lng, lat], pixel: pixelOf(map) })
+    view.set({ center: [lng, lat], pixel: pixelOf(map), box: boxOf(map) })
     writeValue(`camera:${last.id}`, JSON.stringify({ center: [lng, lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() }))
   }
   const turn = () => view.set({ bearing: map.getBearing(), pitch: map.getPitch() })
   const { lng, lat } = map.getCenter()
   let chosen = readValue(`baseMap:${last.id}`) ?? ''
-  view.set({ center: [lng, lat], pixel: pixelOf(map), baseMap: chosen })
+  let { covered } = view.get()
+  view.set({ center: [lng, lat], pixel: pixelOf(map), box: boxOf(map), baseMap: chosen })
   turn()
   map.on('moveend', keep)
   map.on('rotate', turn)
@@ -189,6 +200,11 @@ function keepCamera(map: LibreMap, { get, subscribe }: ProjectStore): () => void
       const camera = cameraOf(next)
       if ('bounds' in camera) map.jumpTo({ bearing: 0, pitch: 0 }).fitBounds(camera.bounds, { ...camera.fitBoundsOptions, animate: false })
       else map.jumpTo(camera)
+    }),
+    view.subscribe(() => {
+      if (view.get().covered === covered) return
+      covered = view.get().covered
+      view.set({ box: boxOf(map) })
     }),
     view.subscribe(() => {
       const { baseMap } = view.get()

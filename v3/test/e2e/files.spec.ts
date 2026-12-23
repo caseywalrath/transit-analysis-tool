@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import type { Download, Page } from '@playwright/test'
 import { unzipSync } from 'fflate'
 import { sampleProject } from '../fixtures/sample.ts'
-import { checkAccess, expect, openApp, test } from './helpers.ts'
+import { checkAccess, chooseToAdd, expect, openApp, test } from './helpers.ts'
 
 type Given = { name: string; mimeType: string; buffer: Buffer }
 const given = (name: string, data: string | Buffer): Given => ({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(data) })
@@ -19,11 +19,7 @@ const stops = given('stops.csv', 'stop_id,stop_name,stop_lat,stop_lon\n1,Colfax 
 
 const details = (page: Page) => page.getByRole('complementary', { name: 'Details' })
 const list = (page: Page) => page.getByRole('tree')
-async function addFiles(page: Page, ...files: Given[]) {
-  const chooser = page.waitForEvent('filechooser')
-  await page.locator('header').getByRole('button', { name: 'Add', exact: true }).click()
-  await (await chooser).setFiles(files)
-}
+const addFiles = (page: Page, ...files: Given[]) => chooseToAdd(page, files)
 async function dropFiles(page: Page, ...files: Given[]) {
   const data = await page.evaluateHandle((all) => {
     const transfer = new DataTransfer()

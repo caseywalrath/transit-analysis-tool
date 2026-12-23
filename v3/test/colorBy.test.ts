@@ -32,6 +32,7 @@ test('names, and columns with nothing in them, cannot color a layer', () => {
 })
 test('a mix of numbers and text is text, and yes and no read as such', () => {
   assert.equal(colorBy('it', rows([1, 'two', 1]))!.numbers, undefined)
+  assert.deepEqual(colorBy('it', rows([1, 'two', '1']))!.values, ['1', 'two'])
   assert.deepEqual(classesBy(colorBy('it', rows([true, false, true]))!).map(({ label }) => label), ['Yes', 'No'])
 })
 test('chosen colors stand in for those of the palette, and it can run the other way', () => {

@@ -1,6 +1,7 @@
 // The saved project. One plain, immutable object that every screen, analysis, export and undo reads.
 // Change it only through edit() in store.ts.
 
+import type { PlaceKind } from './places.ts'
 import type { CostSettings as CostRates } from '../engines/cost.ts'
 import type { Filter } from '../engines/gpkgFilter.ts'
 import type { Forecast } from '../engines/forecast.ts'
@@ -17,7 +18,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 4
+  version: 5
   id: Id
   name: string
   study: Study
@@ -203,6 +204,8 @@ export interface ShapesSource {
   nameColumn?: string
   /** The columns with residents or jobs by year. */
   forecast?: Forecast
+  /** What was asked of OpenStreetMap, to ask again. */
+  from?: { places: PlaceKind; box: [west: number, south: number, east: number, north: number] }
 }
 /** One year of the forecast in a layer. */
 export interface FutureYear { layerId: Id; year: number }
@@ -216,6 +219,8 @@ export interface FeedSource {
   hiddenRouteIds?: string[]
   /** By their ids in the feed. */
   riders?: { routes: Record<string, Riders>; stops: Record<string, Riders> }
+  /** Which one it is in the public catalog, and the address of its terms. */
+  from?: { id: string; license?: string }
 }
 
 export interface FileRef {

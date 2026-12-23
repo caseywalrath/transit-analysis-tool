@@ -1,5 +1,5 @@
 import { ChartNoAxesColumn, CircleStop, Ellipsis, StickyNote, TrendingUp, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { PointKind } from '../../drawSettings.ts'
 import { areaSqMi } from '../../engines/areas.ts'
 import { lengthMi } from '../../engines/paths.ts'
@@ -15,6 +15,7 @@ import { stopResult } from '../../results.ts'
 import { store } from '../../session.ts'
 import { select } from '../../view.ts'
 import { itemMenu, makeTransit } from '../actions.ts'
+import { refreshing, refreshPlaces } from '../add/places.ts'
 import { IconButton } from '../controls/IconButton.tsx'
 import { MenuButton, type MenuItem } from '../controls/Menu.tsx'
 import { Notice } from '../controls/Notice.tsx'
@@ -182,6 +183,13 @@ function StopRoutes({ id }: { id: Id }) {
 }
 
 /** What is known about the shape of a layer that was chosen. */
+/** Whether a layer from OpenStreetMap is being brought up to date. */
+function PlacesState({ layer: { id } }: { layer: ShapesLayer }) {
+  const { id: current, failed } = useSyncExternalStore(refreshing.subscribe, refreshing.get)
+  if (id !== current) return null
+  return failed ? <div className="c-section"><Notice kind="error" text={warnings.refreshFailed} action={{ label: 'Retry', onClick: () => void refreshPlaces(id) }} /></div> : <Progress label="Refreshing" share={null} />
+}
+
 function LayerDetails({ layer, withForecast }: { layer: ShapesLayer; withForecast: boolean }) {
   const data = useLayerData(layer)
   const [shape, ...more] = useView((current) => current.shapes)
@@ -189,7 +197,13 @@ function LayerDetails({ layer, withForecast }: { layer: ShapesLayer; withForecas
   if (!data) return null
   const properties = shape === undefined || more.length ? undefined : data.features[shape]?.properties
   // Of the layer while no shape of it is chosen.
-  if (!properties) return <>{withForecast && <ForecastSection layer={layer} data={data} />}<FilterSection layer={layer} data={data} /></>
+  if (!properties) return (
+    <>
+      <PlacesState layer={layer} />
+      {withForecast && <ForecastSection layer={layer} data={data} />}
+      <FilterSection layer={layer} data={data} />
+    </>
+  )
   const { nameColumn } = layer.source
   const rows = layerColumns(layer, data).flatMap((column) => {
     const value = cellOf(properties[column])

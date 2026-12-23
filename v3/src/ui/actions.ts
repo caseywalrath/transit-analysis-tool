@@ -1,5 +1,5 @@
 // What can be done to the selected things. The right-click menu, the ⋯ menu and the keyboard all come here.
-import { Ban, ChartNoAxesColumn, CircleDollarSign, CircleDot, Combine, Copy, Eye, EyeOff, Footprints, Group, Hexagon, ListPlus, ListX, Maximize, Pencil, PencilLine, Percent, RotateCcw, Scissors, Slash, Spline, Timer, Trash2, Ungroup, UsersRound, Waypoints, type LucideIcon } from 'lucide-react'
+import { Ban, ChartNoAxesColumn, CircleDollarSign, CircleDot, Combine, Copy, Eye, EyeOff, Footprints, Group, Hexagon, ListPlus, ListX, Maximize, Pencil, PencilLine, Percent, RefreshCw, RotateCcw, Scissors, Slash, Spline, Timer, Trash2, Ungroup, UsersRound, Waypoints, type LucideIcon } from 'lucide-react'
 import { ANALYSES, HEADINGS, isPlace, isPoint, isRoute, isStop } from '../analyses/index.ts'
 import { isDrawn } from '../analyses/looks.ts'
 import { streetsAlong } from '../data/crossStreets.ts'
@@ -10,7 +10,7 @@ import { groupItems, removeItems, replaceInResults, setHidden, ungroup } from '.
 import { newId } from '../project/create.ts'
 import { duplicateItems } from '../project/duplicate.ts'
 import { usedBy } from '../project/items.ts'
-import { hasRoutes, isFeed } from '../project/routes.ts'
+import { hasRoutes, isFeed, isShapes } from '../project/routes.ts'
 import { editable, handlesOf, isPath, isShape, legNear, mergePaths, mergePolygons, nearestOn, removeHandle, setBend, setFollows, sideNear, splitPath, USUAL_BEND, type PathFeature } from '../project/shape.ts'
 import { addPath, addPattern, drawingAt, drawingsOf, makeTransitRoute, patternsIn, removePattern, scopeIn, setStops, splitTransitRoute, unmakeTransitRoute, WHOLE, type Scope } from '../project/transit.ts'
 import type { AnalysisKind, Feature, Id, LngLat, PolygonFeature, Project } from '../project/types.ts'
@@ -19,6 +19,7 @@ import { store } from '../session.ts'
 import { mapCommands, select, view, type Street, type Tool } from '../view.ts'
 import { ABOUT } from './about.ts'
 import { stopAdding } from './add/adding.ts'
+import { refreshPlaces } from './add/places.ts'
 import type { MenuItem } from './controls/Menu.tsx'
 import { copyFeedRoute, toggleFeedRoutes } from './feedActions.ts'
 import { groupOf, visibility } from './visibility.ts'
@@ -263,6 +264,7 @@ function feedMenu(project: Project, ids: readonly Id[]): (MenuItem | false)[] {
   ]
 }
 
+const canRefresh = ({ layers }: Project, id: Id) => { const layer = layers[id]; return isShapes(layer) && !!layer.source.from }
 /** The menu for some selected things. `spot` is where on the map it was opened, if it was. On a point of a drawing it is only about that point. */
 export function itemMenu(ids: readonly Id[], spot: LngLat | null = null): MenuItem[] {
   const project = store.get()
@@ -290,6 +292,7 @@ export function itemMenu(ids: readonly Id[], spot: LngLat | null = null): MenuIt
     ...feedMenu(project, ids),
     !whole && groupable(project, ids) && { label: 'Group', icon: Group, onSelect: () => makeGroup(ids) },
     !!whole && { label: 'Ungroup', icon: Ungroup, onSelect: () => store.edit('Ungroup', (draft) => ungroup(draft, whole)) },
+    ids.length === 1 && canRefresh(project, ids[0]!) && { label: `Refresh${what}`, icon: RefreshCw, onSelect: () => void refreshPlaces(ids[0]!) },
     onMap(project, ids).length > 0 && { label: `${hidden ? 'Show' : 'Hide'}${what}`, icon: hidden ? Eye : EyeOff, shortcut: 'H', onSelect: () => toggleHidden(ids) },
     ...(analyses.length ? [{ heading: 'Analyze' }, ...analyses] : []),
     'line',

@@ -51,7 +51,23 @@
 .feed-title{display:flex;align-items:center;gap:var(--sp-8);margin-block-end:var(--sp-12)}
 .feed-values{margin-block-start:var(--sp-8)}
 .link{padding:0;border:0;background:none;color:var(--navy);text-decoration:underline;cursor:pointer}
-.add-actions{display:flex;justify-content:flex-end;gap:var(--sp-8);margin-top:var(--sp-16)}
+.add-actions{display:flex;justify-content:flex-end;align-items:center;gap:var(--sp-8);margin-top:var(--sp-16)}
+.source-link{font-size:var(--fs-12);color:var(--ink-2)}
+.add-actions>.source-link{margin-right:auto}
+.links{display:flex;gap:var(--sp-16)}
+.picks{margin-inline:calc(-1 * var(--sp-8))}
+.add-last .add-actions{margin-top:0}
+.add-last .c-notice+.add-actions{margin-top:var(--sp-12)}
+.add-last{position:sticky;bottom:0;background:var(--surface)}
+.timetables{padding-inline:var(--sp-4)}
+.timetable{position:relative;display:flex;flex-direction:column;width:100%;padding:var(--sp-8) var(--sp-8);border:0;border-radius:var(--r-control);background:none;text-align:start;cursor:pointer}
+.timetable:hover:enabled{background:var(--panel)}
+.timetable:focus-visible{outline-offset:-2px}
+.timetable:disabled{padding-right:var(--sp-24);cursor:default}
+.timetable-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--ink)}
+.timetable span:not(.timetable-name){color:var(--ink-2);font-size:var(--fs-12)}
+.timetable span[data-past]:not(.timetable-name){color:var(--warn)}
+.timetable svg{position:absolute;top:var(--sp-8);right:var(--sp-8);color:var(--ink-2)}
 .drop-area{position:fixed;z-index:10;inset:0;border:3px solid var(--navy);background:color-mix(in srgb,var(--navy) 10%,transparent);pointer-events:none}
 .project-note{margin-left:auto;color:var(--warn);font-size:var(--fs-12)}
 
@@ -214,7 +230,7 @@ button.shade:hover{background:var(--panel)}
 .legend h2{overflow-wrap:anywhere}
 .legend-unit{color:var(--muted)}
 .legend-row{display:flex;align-items:center;gap:var(--sp-8);min-height:20px}
-button.legend-row{width:calc(100% + 2 * var(--sp-4));margin-inline:calc(-1 * var(--sp-4));padding:0 var(--sp-4);border:0;border-radius:var(--r-control);background:none;text-align:start;cursor:pointer}
+button.legend-row{min-height:24px;width:calc(100% + 2 * var(--sp-4));margin-inline:calc(-1 * var(--sp-4));padding:0 var(--sp-4);border:0;border-radius:var(--r-control);background:none;text-align:start;cursor:pointer}
 button.legend-row:hover,.legend-row[aria-pressed="true"]{background:var(--soft)}
 .legend-row[data-off]{opacity:.45}
 .legend-row .num{min-width:0;overflow-wrap:anywhere}

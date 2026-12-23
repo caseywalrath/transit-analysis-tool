@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import type { CoverageResult, Project } from '../../src/project/types.ts'
 import { denver } from '../fixtures/denver/servers.ts'
 import { timetable, zipped } from '../fixtures/timetable.ts'
-import { checkAccess, expect, openApp, openDenver, test, useTheme } from './helpers.ts'
+import { checkAccess, chooseToAdd, expect, openApp, openDenver, test, useTheme } from './helpers.ts'
 
 const project = (page: Page): Promise<Project> => page.evaluate(() => window.session.store.get())
 const details = (page: Page) => page.getByRole('complementary', { name: 'Details' })
@@ -12,10 +12,7 @@ const analyze = async (page: Page, name: string) => {
   await page.getByRole('button', { name: 'Analyze' }).click()
   await page.getByRole('menuitem', { name }).click()
 }
-const add = async (page: Page, name: string, data: Uint8Array | string) => {
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('header').getByRole('button', { name: 'Add', exact: true }).click()])
-  await chooser.setFiles({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(data) })
-}
+const add = (page: Page, name: string, data: Uint8Array | string) => chooseToAdd(page, { name, mimeType: 'application/octet-stream', buffer: Buffer.from(data) })
 const FEED = zipped(timetable())
 const addCity = async (page: Page) => {
   await add(page, 'city.zip', FEED)
@@ -212,8 +209,7 @@ test('a date can be typed, and is one step to undo', async ({ page }) => {
 
 test('a CSV that came with a feed can be placed by hand, and the table goes back to the feed without it', async ({ page }) => {
   await openApp(page)
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('header').getByRole('button', { name: 'Add', exact: true }).click()])
-  await chooser.setFiles([{ name: 'city.zip', mimeType: 'application/zip', buffer: Buffer.from(FEED) }, { name: 'trees.csv', mimeType: 'text/csv', buffer: Buffer.from('kind,northing,easting\nElm,39.74,-104.98\nOak,39.75,-104.97\n') }])
+  await chooseToAdd(page, [{ name: 'city.zip', mimeType: 'application/zip', buffer: Buffer.from(FEED) }, { name: 'trees.csv', mimeType: 'text/csv', buffer: Buffer.from('kind,northing,easting\nElm,39.74,-104.98\nOak,39.75,-104.97\n') }])
   const panel = details(page)
   await panel.getByRole('combobox', { name: 'Latitude' }).selectOption('northing', READ)
   await panel.getByRole('combobox', { name: 'Longitude' }).selectOption('easting')

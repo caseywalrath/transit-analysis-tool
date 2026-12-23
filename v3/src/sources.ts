@@ -7,6 +7,7 @@ export const SOURCES = {
   census: { name: 'U.S. Census Bureau', link: 'https://www.census.gov/data.html' },
   openStreetMap: { name: 'OpenStreetMap', link: 'https://www.openstreetmap.org/copyright' },
   overture: { name: 'Overture Maps', link: 'https://docs.overturemaps.org/attribution/' },
+  mobilityDatabase: { name: 'Mobility Database', link: 'https://mobilitydatabase.org' },
 } as const satisfies Record<string, Source>
 
 /** As the credits on the map show one. */

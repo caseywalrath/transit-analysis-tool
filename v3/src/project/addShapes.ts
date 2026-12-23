@@ -6,7 +6,7 @@ import type { FileShape } from '../engines/files/shapes.ts'
 import { addFeature } from './add.ts'
 import { listFirst } from './arrange.ts'
 import { newId } from './create.ts'
-import type { FeedSource, FileRef, Id, Layer, Project } from './types.ts'
+import type { FeedSource, FileRef, Id, Layer, Project, ShapesSource } from './types.ts'
 
 /** What a shape is called when `column` names the shapes. */
 export const nameIn = ({ fields }: Pick<FileShape, 'fields'>, column: string | undefined): string | undefined => {
@@ -35,20 +35,21 @@ export const layerFile = (shapes: readonly FileShape[]): Blob =>
 export const forecastOf = (shapes: readonly FileShape[]) => forecastIn(columnsOf(shapes.map(({ fields }) => fields)), new Date().getFullYear())
 
 const KINDS = ['point', 'line', 'polygon'] as const
+export const kindsIn = (shapes: readonly FileShape[]): ShapesSource['has'] => KINDS.filter((kind) => shapes.some(({ geometry }) => geometry.type === kind))
 export function addLayer(draft: Project, shapes: readonly FileShape[], file: FileRef, nameColumn: string | undefined): Id {
   const id = newId()
-  const kinds = new Set(shapes.map(({ geometry }) => geometry.type))
-  const forecast = kinds.has('polygon') ? forecastOf(shapes) : null
+  const has = kindsIn(shapes)
+  const forecast = has.includes('polygon') ? forecastOf(shapes) : null
   draft.files[file.id] = file
-  draft.layers[id] = { id, name: file.name, source: { kind: 'shapes', fileId: file.id, has: KINDS.filter((kind) => kinds.has(kind)), ...(nameColumn !== undefined && { nameColumn }), ...(forecast && { forecast }) } } satisfies Layer
+  draft.layers[id] = { id, name: file.name, source: { kind: 'shapes', fileId: file.id, has, ...(nameColumn !== undefined && { nameColumn }), ...(forecast && { forecast }) } } satisfies Layer
   listFirst(draft, id)
   return id
 }
 /** Adds a transit feed as a layer. */
-export function addFeed(draft: Project, file: FileRef, name: string, dates: FeedSource['dates']): Id {
+export function addFeed(draft: Project, file: FileRef, name: string, dates: FeedSource['dates'], from?: FeedSource['from']): Id {
   const id = newId()
   draft.files[file.id] = file
-  draft.layers[id] = { id, name, source: { kind: 'feed', fileId: file.id, dates } }
+  draft.layers[id] = { id, name, source: { kind: 'feed', fileId: file.id, dates, ...(from && { from }) } }
   listFirst(draft, id)
   return id
 }
