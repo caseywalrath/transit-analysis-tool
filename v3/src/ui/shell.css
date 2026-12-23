@@ -195,6 +195,10 @@ button.shade:hover{background:var(--panel)}
 .ranked-name{display:flex;align-items:center;gap:var(--sp-8);width:100%;min-height:28px;padding:0;border:0;background:none;text-align:start;cursor:pointer}
 .ranked-name>:last-child{overflow-wrap:anywhere}
 .ranked tr[aria-selected="true"]{background:var(--soft)}
+.condition{display:grid;grid-template-columns:1fr 116px var(--control);align-items:center;gap:var(--sp-4)}
+.condition+.condition{margin-block-start:var(--sp-12)}
+.condition .c-field{margin:0;min-width:0}
+.condition .c-field:last-child{grid-column:1/3}
 .forecast{table-layout:fixed}
 .forecast td{height:36px;padding-left:var(--sp-4)}
 .forecast tbody tr{border-top:0}

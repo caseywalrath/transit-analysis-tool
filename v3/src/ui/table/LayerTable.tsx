@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Feature, FeatureCollection } from 'geojson'
 import { knownData, layerData } from '../../layerData.ts'
+import { columnsOf } from '../../engines/files/fields.ts'
+import { matches } from '../../engines/gpkgFilter.ts'
 import type { ShapesLayer } from '../../project/routes.ts'
 import { Notice } from '../controls/Notice.tsx'
 import { warnings } from '../warnings.ts'
@@ -21,9 +23,8 @@ export const cellOf = (value: unknown): Cell => (typeof value === 'number' || ty
 
 /** The columns of a layer, the one that names its shapes first. */
 export function layerColumns({ source: { nameColumn } }: ShapesLayer, { features }: FeatureCollection): string[] {
-  const all = new Set<string>(nameColumn === undefined ? [] : [nameColumn])
-  for (const { properties } of features) for (const key of Object.keys(properties ?? {})) all.add(key)
-  return [...all]
+  const all = columnsOf(features.map(({ properties }) => properties))
+  return nameColumn === undefined || !all.includes(nameColumn) ? all : [nameColumn, ...all.filter((one) => one !== nameColumn)]
 }
 
 interface Line { id: string; shape: Feature }
@@ -36,10 +37,10 @@ interface LayerTableProps {
   order: { current: { columns: Column<never>[]; rows: never[] } | null }
 }
 
-/** Every column a layer came with. */
+/** Every column a layer came with, for the shapes that show. */
 export function LayerTable({ layer, shapes, isFiltering, onSelect, onRowMenu, order }: LayerTableProps) {
   const data = useLayerData(layer)
-  const rows = useMemo(() => (data?.features ?? []).map((shape, i): Line => ({ id: String(i), shape })), [data])
+  const rows = useMemo(() => (data?.features ?? []).map((shape, i): Line => ({ id: String(i), shape })).filter(({ shape }) => matches(shape.properties, layer.filter)), [data, layer.filter])
   const columns = useMemo(() => (data ? layerColumns(layer, data) : []).map((key): Column<Line> => ({ id: key, label: key, value: ({ shape }) => cellOf(shape.properties?.[key]) })), [data, layer])
   // What the table before this one showed is not this layer's.
   if (!columns.length) order.current = null

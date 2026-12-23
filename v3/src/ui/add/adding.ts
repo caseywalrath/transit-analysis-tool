@@ -1,7 +1,7 @@
 // Bringing files in: what was read, and the choices made before it is added.
 import type { FeedFile, Found, GivenFile, ShapeSet, Unread } from '../../data/openFile.ts'
 import type { Places } from '../../engines/files/csv.ts'
-import { nameField } from '../../engines/files/fields.ts'
+import { columnsOf as columnsIn, nameField } from '../../engines/files/fields.ts'
 import type { FileShape } from '../../engines/files/shapes.ts'
 import { readFeed, type OpenedFeed } from '../../feeds.ts'
 import { addDrawings, addFeed, addLayer, forecastOf, layerFile, nameIn } from '../../project/addShapes.ts'
@@ -32,6 +32,8 @@ export interface Adding {
   as: 'features' | 'layer' | 'riders'
   /** The column that names the shapes, by the key of the set. An empty one is none. */
   names: Readonly<Record<string, string>>
+  /** Those that are not added, by the key of the set. */
+  left: Readonly<Record<string, true>>
   /** The browser would not store a file. */
   noRoom: boolean
   /** What a file of boardings calls transit routes and stops that are not here. */
@@ -39,10 +41,11 @@ export interface Adding {
 }
 /** Boardings without places, which need no choices if there is something they are of. */
 const isCounts = ({ counts, table }: ShapeSet) => !!counts && !!table && !table.places
-const CLOSED: Adding = { step: 'closed', share: null, files: [], sets: [], unread: [], places: {}, as: 'features', names: {}, noRoom: false, missed: [] }
+const CLOSED: Adding = { step: 'closed', share: null, files: [], sets: [], unread: [], places: {}, as: 'features', names: {}, left: {}, noRoom: false, missed: [] }
 export const adding = createStore<Adding>(CLOSED)
 
-export const columnsOf = (shapes: readonly FileShape[]): string[] => [...new Set(shapes.flatMap(({ fields }) => Object.keys(fields)))]
+export const columnsOf = (shapes: readonly FileShape[]): string[] => columnsIn(shapes.map(({ fields }) => fields))
+export const chosenOf = ({ sets, left }: Pick<Adding, 'sets' | 'left'>): ShapeSet[] => sets.filter(({ key }) => !left[key])
 export const countOf = (sets: readonly ShapeSet[]): number => sets.reduce((sum, { shapes }) => sum + shapes.length, 0)
 /** The column in use for a set's names. */
 export const nameColumnOf = ({ key, shapes }: ShapeSet, names: Adding['names']): string | undefined => (key in names ? names[key] || undefined : nameField(columnsOf(shapes)))
@@ -134,6 +137,14 @@ async function bringFeeds(given: readonly FeedFile[], files: Adding['files']): P
   return { unread, noRoom }
 }
 
+/** Takes a set out of what is added, or puts it back. */
+export function chooseSet(key: string, isChosen: boolean): void {
+  const { sets, left: { [key]: _, ...others } } = adding.get()
+  const left: Adding['left'] = isChosen ? others : { ...others, [key]: true }
+  adding.set({ left, ...(countOf(chosenOf({ sets, left })) > MOST_FEATURES && { as: 'layer' as const }) })
+  view.set({ preview: chosenOf({ sets, left }).flatMap(({ shapes }) => shapes) })
+}
+
 /** Reads a CSV again with a place column chosen by hand. */
 export function choosePlace(key: string, axis: 'lat' | 'lng', column: string): void {
   const { places } = adding.get()
@@ -165,7 +176,8 @@ export function stopAdding(): void {
 }
 
 export async function finishAdding(): Promise<void> {
-  const { sets, as, names } = adding.get()
+  const { as, names } = adding.get()
+  const sets = chosenOf(adding.get())
   if (as === 'riders') {
     const missed = await addCounts(sets.flatMap(({ counts }) => counts ?? []))
     if (missed?.length === 0) return stopAdding()

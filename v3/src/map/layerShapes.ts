@@ -1,13 +1,15 @@
 // Layers: shapes from files, under everything drawn. Each has a source of its own that is filled once.
 import type { Geometry } from 'geojson'
 import type { ExpressionSpecification, LayerSpecification, Map as LibreMap, Point } from 'maplibre-gl'
+import { matches, toExpression } from '../engines/gpkgFilter.ts'
 import { boundsOf, type LngLat } from '../engines/paths.ts'
 import { leftOut } from '../feeds.ts'
 import { knownData, layerData } from '../layerData.ts'
+import { classCount, classesBy, NO_DATA } from '../project/colorBy.ts'
 import { layerLook } from '../project/looks.ts'
 import { isFeed, type FeedLayer } from '../project/routes.ts'
 import type { ProjectStore } from '../project/store.ts'
-import type { Id, Layer, Project, ShapesSource } from '../project/types.ts'
+import type { ColorBy, Id, Layer, Project, ShapesSource } from '../project/types.ts'
 import { LAYERS } from './layers.ts'
 import { draw, type Drawn } from './scene.ts'
 
@@ -35,22 +37,35 @@ function paintingOfFeed(layer: FeedLayer, out: typeof nothing): LayerSpecificati
     },
   ]
 }
+/** How much of its size a dot keeps from far away. Many would cover the map. */
+const farSize = (count = Infinity) => (count > 2000 ? 0.4 : count > 300 ? 0.6 : 0.85)
+/** The color of a shape by its value in the column. */
+function colorRule(by: ColorBy): ExpressionSpecification {
+  const value: ExpressionSpecification = ['get', by.column]
+  const colors = classesBy(by).slice(0, classCount(by)).map(({ color }) => color)
+  // An end belongs to the class below it, as in the classes of results.
+  if (by.edges) return ['case', ['!=', ['typeof', value], 'number'], NO_DATA, ...by.edges.slice(1, -1).flatMap((edge, i) => [['>', value, by.edges!.at(-2 - i)!], colors.at(-1 - i)!]), colors[0]!] as unknown as ExpressionSpecification
+  return ['match', ['to-string', value], ...by.values!.flatMap((one, i) => [one, colors[i]!]), NO_DATA] as unknown as ExpressionSpecification
+}
 /** How one layer is painted, bottom to top. `out` is what is left out of a feed. */
 export function paintingOf(layer: Layer, out = nothing): LayerSpecification[] {
   if (isFeed(layer)) return paintingOfFeed(layer, out)
-  const { color, opacity, fill, width, size, dash } = layerLook(layer)
+  const { color: plain, by, opacity, fill, width, size, dash } = layerLook(layer)
+  const color = by ? colorRule(by) : plain
+  const chosen = toExpression(layer.filter)
+  const only = (...rules: ExpressionSpecification[]): ExpressionSpecification => (chosen ? ['all', ...rules, chosen as ExpressionSpecification] : rules[0]!)
   const { has } = layer.source as ShapesSource
   const source = nameOf(layer.id)
   const visibility = layer.hidden ? 'none' as const : 'visible' as const
   const all: (LayerSpecification | false)[] = [
-    has.includes('polygon') && { id: `${source}:fill`, type: 'fill', source, filter: typeIs('Polygon', 'MultiPolygon'), layout: { visibility }, paint: { 'fill-color': color, 'fill-opacity': fill } },
+    has.includes('polygon') && { id: `${source}:fill`, type: 'fill', source, filter: only(typeIs('Polygon', 'MultiPolygon')), layout: { visibility }, paint: { 'fill-color': color, 'fill-opacity': fill } },
     (has.includes('polygon') || has.includes('line')) && {
-      id: `${source}:line`, type: 'line', source, filter: ['!', typeIs('Point', 'MultiPoint')], layout: { visibility, 'line-join': 'round' },
+      id: `${source}:line`, type: 'line', source, filter: only(['!', typeIs('Point', 'MultiPoint')]), layout: { visibility, 'line-join': 'round' },
       paint: { 'line-color': color, 'line-width': width, 'line-opacity': opacity, 'line-dasharray': dash === 'dashed' ? [2.5, 1.8] : dash === 'dotted' ? [0.5, 1.8] : [1, 0] },
     },
     has.includes('point') && {
-      id: `${source}:dot`, type: 'circle', source, filter: typeIs('Point', 'MultiPoint'), layout: { visibility },
-      paint: { 'circle-color': color, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, size * 0.2, 14, size / 2], 'circle-opacity': opacity, 'circle-stroke-color': '#ffffff', 'circle-stroke-opacity': opacity, 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 9, 0, 13, 1] },
+      id: `${source}:dot`, type: 'circle', source, filter: only(typeIs('Point', 'MultiPoint')), layout: { visibility },
+      paint: { 'circle-color': color, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, (size / 2) * farSize(knownData(layer)?.features.length), 14, size / 2], 'circle-opacity': opacity, 'circle-stroke-color': '#ffffff', 'circle-stroke-opacity': opacity, 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 9, 0, 13, 1] },
     },
   ]
   return all.filter((one) => one !== false)
@@ -138,5 +153,5 @@ export async function layerBounds(layer: Layer, shapes: readonly number[]): Prom
 export function shapeGlow(layer: Layer, shapes: readonly number[]): Drawn[] {
   const { width, size } = layerLook(layer)
   const features = knownData(layer)?.features ?? []
-  return shapes.flatMap((shape) => (features[shape] ? [draw(`${layer.id}:${shape}`, layer.id, features[shape].geometry, { strong: true, width, size })] : []))
+  return shapes.flatMap((shape) => (features[shape] && matches(features[shape].properties, layer.filter) ? [draw(`${layer.id}:${shape}`, layer.id, features[shape].geometry, { strong: true, width, size })] : []))
 }
