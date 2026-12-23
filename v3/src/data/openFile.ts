@@ -1,6 +1,7 @@
 // Recognizes files by what is in them, whatever they are called. Runs in the worker.
 import { unzipSync } from 'fflate'
 import proj4 from 'proj4'
+import { areaTable } from '../engines/files/areaTable.ts'
 import { placeColumns, readTable, shapesFrom, type Places, type Table } from '../engines/files/csv.ts'
 import { shapesFromGeoJson } from '../engines/files/geojson.ts'
 import { shapesFromKml } from '../engines/files/kml.ts'
@@ -11,7 +12,9 @@ import { unpackProject, type PackedFile } from '../project/projectFile.ts'
 import { isSession, readSession } from '../project/readSession.ts'
 import type { LngLat, Project } from '../project/types.ts'
 import { countsIn, type CountRow } from '../engines/riderCounts.ts'
+import { shapesOf } from './census.ts'
 import { timesIn } from './feeds.ts'
+import { FetchError } from './fetchJson.ts'
 
 export interface GivenFile { name: string; data: Blob }
 /** The shapes of one file, or of one file in a ZIP. */
@@ -25,10 +28,12 @@ export interface ShapeSet {
   table?: { columns: string[]; places: Places | null }
   /** Boardings, in a CSV that has them. */
   counts?: CountRow[]
+  /** What a CSV without places holds, until they are found. */
+  unplaced?: Table
 }
 /** A transit feed, still packed. Its tables are read once it is in the browser's files. */
 export interface FeedFile { name: string; data: Blob }
-export interface Unread { name: string; problem: FileProblem | OpenProblem | 'noMatch' }
+export interface Unread { name: string; problem: FileProblem | OpenProblem | 'noMatch' | 'noAreas' }
 export interface Found {
   /** A project, or a session of the current app. Whatever came with it is left out. */
   project?: { project: Project; files: PackedFile[] }
@@ -63,7 +68,25 @@ export async function openFiles({ files, places = {} }: { files: GivenFile[]; pl
   }
   // Dropped together, so that the parts of a shapefile find each other.
   for (const group of together(loose)) await read(group[0]!.name, () => readEntries(group, places))
+  for (const set of found.sets) await placeAreas(set, found.unread)
   return found
+}
+/** A table by census area has the shapes of those. */
+async function placeAreas(set: ShapeSet, unread: Unread[]): Promise<void> {
+  const { unplaced } = set
+  delete set.unplaced
+  const table = unplaced && !set.counts && areaTable(unplaced)
+  if (!table) return
+  try {
+    const shapes = await shapesOf([...table.rows.keys()], table.level)
+    if (!shapes.size) return
+    set.shapes = [...table.rows].flatMap(([geoid, fields]) => { const parts = shapes.get(geoid); return parts ? [{ geometry: { type: 'polygon' as const, parts }, fields }] : [] })
+    set.skipped = table.skipped + table.rows.size - set.shapes.length
+    delete set.table
+  } catch (error) {
+    if (!(error instanceof FetchError)) throw error
+    unread.push({ name: set.name, problem: 'noAreas' })
+  }
 }
 
 const isZip = (bytes: Uint8Array) => bytes[0] === 0x50 && bytes[1] === 0x4b && (bytes[2] === 3 || bytes[2] === 5)
@@ -161,11 +184,11 @@ function sessionFrom(data: Parameters<typeof readSession>[0], name: string): Pro
 }
 
 /** Without places, a table is still to be asked about: its columns come back with no shapes. */
-function placeRows(table: Table, byHand: Places | undefined): FileShapes & Pick<ShapeSet, 'table' | 'counts'> {
+function placeRows(table: Table, byHand: Places | undefined): FileShapes & Pick<ShapeSet, 'table' | 'counts' | 'unplaced'> {
   const chosen = byHand ?? placeColumns(table)
   const { columns } = table
   const counts = countsIn(table) ?? undefined
-  if (!chosen) return { shapes: [], skipped: 0, ...(counts && { counts }), table: { columns, places: null } }
+  if (!chosen) return { shapes: [], skipped: 0, ...(counts && { counts }), unplaced: table, table: { columns, places: null } }
   try {
     const found = shapesFrom(table, chosen)
     return { ...found, ...(counts && { counts }), table: { columns, places: byHand ?? (found.shapes.length ? chosen : null) } }

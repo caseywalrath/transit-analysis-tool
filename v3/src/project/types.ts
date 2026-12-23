@@ -2,6 +2,7 @@
 // Change it only through edit() in store.ts.
 
 import type { CostSettings as CostRates } from '../engines/cost.ts'
+import type { Forecast } from '../engines/forecast.ts'
 import type { Counts, Figure } from '../engines/people.ts'
 import type { LngLat } from '../engines/paths.ts'
 import type { Profile } from '../engines/profile.ts'
@@ -179,7 +180,11 @@ export interface ShapesSource {
   has: ('point' | 'line' | 'polygon')[]
   /** The column that names each shape. */
   nameColumn?: string
+  /** The columns with residents or jobs by year. */
+  forecast?: Forecast
 }
+/** One year of the forecast in a layer. */
+export interface FutureYear { layerId: Id; year: number }
 /** An agency's timetable. The file is the GTFS as it came. */
 export interface FeedSource {
   kind: 'feed'
@@ -222,10 +227,12 @@ export interface ResultLook {
   opacity?: number
 }
 export type Parts = LngLat[][][]
+/** In place of the study's year. Null is today. */
+interface InYear { future?: FutureYear | null }
 /** Where the streets came from, and which points or paths had none close by and were measured in a straight line. */
 interface Walked { streetsFrom: 'overture' | 'openStreetMap' | null; far: Id[] }
 
-export interface AreaProfileResult extends Answered<{
+export interface AreaProfileResult extends Answered<InYear & {
   /** Features, and transit routes by their keys. */
   ids: Id[]
   /** For all of them but polygons. Otherwise each has its own distance, or the study's. */
@@ -250,7 +257,7 @@ export interface AreaProfile extends Walked {
 /** All of the project's transit routes and those of its feeds, but for those of a feed that a drawn one replaces. */
 export type RouteChoice = RouteKey[] | 'all'
 
-export interface CoverageResult extends Answered<{
+export interface CoverageResult extends Answered<InYear & {
   routes: RouteChoice
   /** Otherwise the study area. */
   areaId?: Id
@@ -271,7 +278,7 @@ export interface Coverage extends Walked {
   routes: Record<RouteKey, { every: number | null; residents: Figure; jobs: Figure; alone: number | null }>
 }
 
-export interface ReachResult extends Answered<{
+export interface ReachResult extends Answered<InYear & {
   /** Points and stops. */
   ids: StopKey[]
   /** Up to three. */
@@ -294,7 +301,7 @@ export interface Reach extends Walked {
 }
 export interface Reached extends Counts { sqMi: number }
 
-export interface DemandResult extends Answered<{
+export interface DemandResult extends Answered<InYear & {
   /** Otherwise the study area, or without one everything within a mile of what is drawn. */
   areaId?: Id
   /** Only what these do not reach. */
@@ -316,7 +323,7 @@ export interface Demand extends Walked {
   ratios: [none: number, one: number, more: number][]
 }
 
-export interface RouteScoresResult extends Answered<{
+export interface RouteScoresResult extends Answered<InYear & {
   routes: RouteChoice
   /** Lines that are no transit routes. They have a score only with the same service for all. */
   lines?: Id[]
@@ -351,7 +358,7 @@ export interface RouteScore {
 }
 
 export type TimesMeasure = 'between' | 'to' | 'jobs'
-export interface TimesResult extends Answered<{
+export interface TimesResult extends Answered<InYear & {
   measure: TimesMeasure
   /** Points and stops. Unused for jobs. */
   ids: StopKey[]
@@ -440,7 +447,8 @@ export interface NearRule {
 export interface Study {
   areaId: Id | null
   census: { level: 'blockGroup' | 'tract'; year: number; partial: 'residents' | 'land' | 'whole' }
-  future: { layerId: Id; year: number } | null
+  /** The year that residents and jobs are for. Null is today. */
+  future: FutureYear | null
   /** How far counts as near a point, and near a stop that only buses serve or that others do. */
   near: { point: NearRule; bus: NearRule; rail: NearRule }
   day: DayType

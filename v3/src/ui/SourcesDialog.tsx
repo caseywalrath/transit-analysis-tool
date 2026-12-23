@@ -1,11 +1,13 @@
 // Where the figures of the selected points or result come from, and what they leave out. The only place besides exports that names the datasets.
 import { SUPPORTED } from '../engines/demand.ts'
+import { hasPeople } from '../analyses/index.ts'
 import { HEXAGON_ACRES } from '../engines/hexagons.ts'
-import type { Figure } from '../engines/people.ts'
+import type { Counts, Figure } from '../engines/people.ts'
 import { whole } from '../format.ts'
 import { SOURCES, type Source } from '../sources.ts'
+import { censusFor, futureOf } from '../project/forecast.ts'
 import { feedKey, feedsIn } from '../project/routes.ts'
-import type { AnalysisKind, Result, RouteChoice } from '../project/types.ts'
+import type { AnalysisKind, FutureYear, Result, RouteChoice } from '../project/types.ts'
 import { view } from '../view.ts'
 import { Dialog } from './controls/Dialog.tsx'
 import { showNumber } from './controls/number.ts'
@@ -17,7 +19,6 @@ import { useNearby, useProject, useView } from './hooks.ts'
 import { VEHICLES } from './results/resultTable.ts'
 import { countsOf } from './warnings.ts'
 
-const HAS_PEOPLE: AnalysisKind[] = ['areaProfile', 'coverage', 'reach', 'demand', 'routeScores', 'times']
 /** These go by who lives in each block, whatever the setting. */
 const BY_BLOCK: AnalysisKind[] = ['demand', 'routeScores', 'times']
 const close = () => view.set({ sourcesOpen: false })
@@ -123,6 +124,30 @@ const Riders = ({ ratios }: { ratios: readonly (readonly number[])[] }) => VEHIC
   return <Value key={i} label={label}>{`Rides ${least === most ? least : `${least}–${most}`} × the region’s average`}</Value>
 })
 
+/** Which columns of which layer a future year is from, and what its change left out. */
+function ForecastPart({ own, counts, withShares }: { own: FutureYear | null | undefined; counts: Counts | null; withShares: boolean }) {
+  const project = useProject((current) => current)
+  const [future, columns] = [futureOf(project, own), censusFor(project, own).future?.columns]
+  if (!future || !columns) return null
+  const added = (kind: 'residents' | 'jobs') => {
+    const [from, to] = [columns.from?.[kind], columns.to[kind]]
+    if (!to || (columns.from && !from)) return 'As today'
+    return from ? `${to} − ${from}` : to
+  }
+  const held = counts ? (['residents', 'jobs'] as const).flatMap((kind) => { const figure = counts[kind]; return figure.value !== null && figure.held ? [`${whole(figure.held)} ${kind}`] : [] }) : []
+  return (
+    <Section title="Forecast">
+      <Value label="Source">{project.layers[future.layerId]!.name}</Value>
+      <Value label="Year">{String(future.year)}</Value>
+      <Value label="Residents added">{added('residents')}</Value>
+      <Value label="Jobs added">{added('jobs')}</Value>
+      <Value label="Within a zone">Where residents and jobs are today</Value>
+      <Value label="Household size">As today</Value>
+      {withShares && <Value label="Percentages">As today</Value>}
+      {held.length > 0 && <Value label="Held at zero">{held.join(', ')}</Value>}
+    </Section>
+  )
+}
 const streetsOf = ({ output }: Result) => (output && 'streetsFrom' in output ? output.streetsFrom : undefined)
 
 export function SourcesDialog() {
@@ -134,12 +159,14 @@ export function SourcesDialog() {
   const { counts, streetsFrom } = result ? { counts: countsOf(result), streetsFrom: streetsOf(result) } : near
   const { residents, jobs } = counts ?? {}
   const jobYears = !jobs || jobs.value === null ? [] : jobs.years
+  const own = result && 'future' in result.inputs ? result.inputs.future : undefined
+  const isAhead = !!futureOf(project, own)
   const margin = residents && residents.value !== null ? residents.margin : undefined
   return (
     <Dialog title={result ? 'Method' : 'Sources'} onClose={close}>
       <div className="sources">
         {result?.output && <MethodSection result={result} />}
-        {(!result || HAS_PEOPLE.includes(result.kind)) && <><Section title="Residents">
+        {(!result || hasPeople(result)) && <><Section title="Residents">
           <Row label="Source"><Link {...SOURCES.residents} /></Row>
           <Value label="Years">{`${year - 4}–${year}`}</Value>
           <Value label="Areas">{countOf(residents, labelOf(LEVELS, level).toLowerCase())}</Value>
@@ -148,7 +175,7 @@ export function SourcesDialog() {
               <button type="button" className="link" onClick={openSettings}>{labelOf(PARTIAL, partial)}</button>
             </Row>
           )}
-          <Value label="Margin of error">{margin ? `± ${whole(margin)}, 90% confidence` : '90% confidence'}</Value>
+          {!isAhead && <Value label="Margin of error">{margin ? `± ${whole(margin)}, 90% confidence` : '90% confidence'}</Value>}
         </Section>
         <Section title="Jobs">
           <Row label="Source"><Link {...SOURCES.jobs} /></Row>
@@ -156,7 +183,8 @@ export function SourcesDialog() {
           <Value label="Areas">{countOf(jobs, 'blocks')}</Value>
           <Value label="Leaves out">Self-employed, military, railroad</Value>
           <Value label="Place">Address the employer reports</Value>
-        </Section></>}
+        </Section>
+        <ForecastPart own={own} counts={counts ?? null} withShares={result?.kind === 'areaProfile'} /></>}
         {streetsFrom && (
           <Section title="Streets">
             <Row label="Source"><Link {...SOURCES.openStreetMap} /></Row>

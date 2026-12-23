@@ -195,6 +195,15 @@ button.shade:hover{background:var(--panel)}
 .ranked-name{display:flex;align-items:center;gap:var(--sp-8);width:100%;min-height:28px;padding:0;border:0;background:none;text-align:start;cursor:pointer}
 .ranked-name>:last-child{overflow-wrap:anywhere}
 .ranked tr[aria-selected="true"]{background:var(--soft)}
+.forecast{table-layout:fixed}
+.forecast td{height:36px;padding-left:var(--sp-4)}
+.forecast tbody tr{border-top:0}
+.forecast .c-field{margin:0}
+.forecast thead th+th{padding-left:var(--sp-4)}
+.forecast th{text-align:left}
+.forecast th:first-child{width:58px}
+.forecast td:first-child{padding-left:0}
+.forecast thead td{width:28px}
 .figures+.link{margin-top:var(--sp-8)}
 .legend{position:absolute;z-index:1;left:var(--sp-12);bottom:calc(var(--table-height) + 40px);max-width:220px;max-height:calc(100% - var(--table-height) - 180px);padding:var(--sp-8) var(--sp-12);overflow:auto;font-size:var(--fs-12)}
 .legend-part+.legend-part{margin-top:var(--sp-8);padding-top:var(--sp-8);border-top:1px solid var(--rule)}

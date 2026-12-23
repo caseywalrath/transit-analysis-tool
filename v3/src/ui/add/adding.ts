@@ -4,7 +4,7 @@ import type { Places } from '../../engines/files/csv.ts'
 import { nameField } from '../../engines/files/fields.ts'
 import type { FileShape } from '../../engines/files/shapes.ts'
 import { readFeed, type OpenedFeed } from '../../feeds.ts'
-import { addDrawings, addFeed, addLayer, layerFile, nameIn } from '../../project/addShapes.ts'
+import { addDrawings, addFeed, addLayer, forecastOf, layerFile, nameIn } from '../../project/addShapes.ts'
 import { newId } from '../../project/create.ts'
 import type { FileRef, Id } from '../../project/types.ts'
 import { library, store } from '../../session.ts'
@@ -102,7 +102,7 @@ async function read(): Promise<void> {
   }
   if (adding.get().files !== files) return
   if (!sets.length && !unread.length && !missed.length && !adding.get().noRoom) return stopAdding()
-  adding.set({ step: 'ready', sets, unread, missed, as: countOf(sets) > FEW ? 'layer' : 'features' })
+  adding.set({ step: 'ready', sets, unread, missed, as: countOf(sets) > FEW || sets.some(({ shapes }) => shapes.some(({ geometry }) => geometry.type === 'polygon') && forecastOf(shapes)) ? 'layer' : 'features' })
   view.set({ preview: sets.flatMap(({ shapes }) => shapes) })
 }
 

@@ -10,11 +10,13 @@ import { buildNetwork, type DrawnPart, type NetworkTrip } from '../engines/gtfs/
 import { distMi } from '../engines/paths.ts'
 import { blocksInside } from '../engines/people.ts'
 import type { Around, Ways } from '../project/around.ts'
+import type { CensusAsked } from '../project/forecast.ts'
 import { feedKey, routeKey, type FeedPart } from '../project/routes.ts'
-import type { DayType, LngLat, Minutes, RouteScore, RouteScores, Study } from '../project/types.ts'
+import type { DayType, LngLat, Minutes, RouteScore, RouteScores } from '../project/types.ts'
 import { answering } from './answering.ts'
 import { livingNear, type LivingBlock } from './living.ts'
-import { areasAround, boxOf, joinedOf, piecesOf, type Near } from './near.ts'
+import { areasAround, joinedOf, piecesOf, type Near } from './near.ts'
+import { boxOf } from './squares.ts'
 import { aroundsOf, openParts, type StopNears } from './transit.ts'
 
 type Runs = Pick<RouteScore, 'every' | 'trips' | 'from' | 'to' | 'mph'>
@@ -30,7 +32,7 @@ export interface RouteScoresQuestion {
   /** Walking. */
   mph: number
   ways: Ways
-  census: Study['census']
+  census: CensusAsked
 }
 interface Scored { key: string; around: Around; stops: { id: string; at: LngLat }[]; /** The stops of the main pattern each way. */ mains: string[][]; runs: Runs; paths: LngLat[][] }
 

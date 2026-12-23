@@ -1,3 +1,4 @@
+import { isOffered } from './forecast.ts'
 import { feedKey, isFeed, isThere } from './routes.ts'
 import type { Id, Project } from './types.ts'
 
@@ -57,6 +58,7 @@ export function brokenLinks(project: Project): string[] {
     if (kind === 'reach' || kind === 'times') for (const one of inputs.ids) need(features[one] || isThere(project, one, 'stop'), `${id} is about something missing`)
     if (kind === 'routeScores') for (const one of inputs.lines ?? []) need(features[one], `${id} is about something missing`)
     if ('areaId' in inputs) need(!inputs.areaId || features[inputs.areaId]?.type === 'polygon', `${id} has a missing area`)
+    if ('future' in inputs) need(!inputs.future || isOffered(project, inputs.future), `${id} has a missing forecast`)
     if (kind === 'stops') for (const one of inputs.stops ?? []) need(isThere(project, one, 'stop'), `${id} has a missing stop`)
   }
   for (const layer of Object.values(layers)) {
@@ -64,6 +66,6 @@ export function brokenLinks(project: Project): string[] {
     if (isFeed(layer)) need(files[layer.source.fileId]?.kind === 'gtfs', `${layer.id} is not a feed`)
   }
   need(!study.areaId || features[study.areaId]?.type === 'polygon', 'the study area is missing')
-  need(!study.future || layers[study.future.layerId], 'the population forecast is missing')
+  need(!study.future || isOffered(project, study.future), 'the population forecast is missing')
   return found
 }
