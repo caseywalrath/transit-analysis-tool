@@ -9,7 +9,9 @@ import type { Answer } from '../src/data/answering.ts'
 import { areaProfile, coverage, reach } from '../src/data/answers.ts'
 import { cost } from '../src/data/costs.ts'
 import { demand } from '../src/data/demand.ts'
+import { equity } from '../src/data/equity.ts'
 import { frequency } from '../src/data/frequency.ts'
+import { ridership } from '../src/data/ridership.ts'
 import { routeScores } from '../src/data/routeScores.ts'
 import { stops } from '../src/data/stops.ts'
 import { times } from '../src/data/times.ts'
@@ -32,7 +34,7 @@ mock.method(globalThis, 'fetch', async (address: string) => {
   return address.endsWith('08.csv.gz') ? new Response(new Uint8Array(JOBS)) : new Response(JSON.stringify(answerTo(new URL(address))))
 })
 
-const JOB = { areaProfile, coverage, reach, demand, routeScores, times, frequency, cost, stops }
+const JOB = { areaProfile, coverage, reach, equity, demand, ridership, routeScores, times, frequency, cost, stops }
 const tools = { pause: async () => {}, progress: () => {} }
 /** A result as the app adds it, with these inputs instead of its own. */
 function made<K extends AnalysisKind>(project: Project, kind: K, inputs: Partial<ResultOf<K>['inputs']> = {}, selected: Id[] = []): ResultOf<K> {
@@ -342,7 +344,7 @@ test('a street has the frequency of what runs on it at that time', async () => {
   const [midday, evening] = [await at(), await at({ time: 'Evening' })]
   const alone = (streets: typeof midday, number: string) => streets.find(({ routes: own }) => own.join() === idOf(number))!
   assert.deepEqual([alone(midday, '0').every, alone(midday, '15').every], [12, 10])
-  assert.ok(alone(evening, '0').every > 12)
+  assert.ok(alone(evening, '0').every! > 12)
   // Every mile of a transit route is in there once.
   const [only] = await at({ routes: [idOf('15')] })
   const path = drawingsOf(project.transitRoutes[idOf('15')]!).map((id) => project.features[id]!)[0]!

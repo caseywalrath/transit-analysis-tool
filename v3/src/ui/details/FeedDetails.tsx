@@ -5,7 +5,7 @@ import { routesAtStop, routeShown, thingAt, type OpenedFeed } from '../../feeds.
 import type { FeedRoute, FeedStop } from '../../data/feeds.ts'
 import type { FeedFigures } from '../../engines/gtfs/figures.ts'
 import { dashed, miles, whole } from '../../format.ts'
-import { feedKey, routeKey, stopKey, type FeedLayer } from '../../project/routes.ts'
+import { feedKey, membershipOf, routeKey, setFeedNetwork, setMembership, stopKey, type FeedLayer } from '../../project/routes.ts'
 import type { DayType, FeedSource } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { select } from '../../view.ts'
@@ -17,6 +17,7 @@ import { Notice } from '../controls/Notice.tsx'
 import { Progress } from '../controls/Progress.tsx'
 import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
+import { SelectField } from '../controls/SelectField.tsx'
 import { SOURCES } from '../../sources.ts'
 import { SourceLink } from '../add/SourceLink.tsx'
 import { DAYS } from '../days.ts'
@@ -25,6 +26,7 @@ import { Badge } from '../list/Mark.tsx'
 import { Bar, Hours } from '../schedule/bars.tsx'
 import { FEED_PROBLEMS, feedWarnings, warnings } from '../warnings.ts'
 import { DayTable, ridersRow } from './DayTable.tsx'
+import { NETWORK_OPTIONS } from './networks.ts'
 import { LookSection } from './LookSection.tsx'
 import { Value } from './Value.tsx'
 
@@ -71,6 +73,7 @@ function Whole({ layer, feed, figures }: Shown) {
   return (
     <>
       {found.length > 0 && <div className="c-section">{found.map((text) => <Notice key={text} kind="warn" text={text} />)}</div>}
+      <div className="c-section"><SelectField label="Network" options={NETWORK_OPTIONS} value={layer.source.network ?? 'both'} onChange={(value) => store.edit('Set network', (draft) => setFeedNetwork(draft, layer.id, value))} /></div>
       <Dates layer={layer} feed={feed} figures={figures} />
       <LookSection ids={[layer.id]} />
       {feed.problems.length > 0 && (
@@ -129,6 +132,9 @@ function OneRoute({ layer, feed, figures, route }: Shown & { route: FeedRoute })
             </div>
           </>
         )}
+        {instead.length > 0
+          ? <Value label="Network">{NETWORK_OPTIONS.find(({ value }) => value === membershipOf(project, key))?.label ?? 'None'}</Value>
+          : <SelectField label="Network" options={NETWORK_OPTIONS} value={membershipOf(project, key)!} onChange={(value) => store.edit('Set network', (draft) => setMembership(draft, key, value))} />}
         <CopyButton layerId={layer.id} routeId={route.id} />
       </div>
       {instead.length > 0 && (

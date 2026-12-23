@@ -7,6 +7,14 @@ import { DAY_TYPES } from '../../engines/schedule.ts'
 import { store } from '../../session.ts'
 import { select, view } from '../../view.ts'
 
+/** Opens the table where riders are typed: of a feed, or of what is drawn. */
+export function showCounts(): void {
+  const project = store.get()
+  const [feed] = feedsIn(project)
+  select(feed ? [feed.id] : Object.keys(project.transitRoutes).slice(0, 1))
+  view.set({ tableOpen: true, feedPart: 'routes' })
+}
+
 /** The names nothing has, or null when nothing has any of them. */
 export async function addCounts(rows: readonly CountRow[]): Promise<string[] | null> {
   await Promise.all(feedsIn(store.get()).map(({ source }) => readFeed(source.fileId).catch(() => null)))

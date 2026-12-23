@@ -2,10 +2,11 @@
 import type { Feature, FeatureCollection } from 'geojson'
 import type { FeedDrawing, FeedRoute, FeedStop } from './data/feeds.ts'
 import type { FeedFigures } from './engines/gtfs/figures.ts'
+import { pairRoutes, type RoutePair } from './engines/routePairs.ts'
 import { layerLook } from './project/looks.ts'
 import { partsOf } from './project/network.ts'
-import { chosenRoutes, feedKey, isFeed, replacedIn, routeKey, stopKey, type FeedLayer } from './project/routes.ts'
-import type { Id, Layer, LngLat, Mode, Project, Riders, RouteChoice, RouteKey, StopKey } from './project/types.ts'
+import { chosenIn, chosenRoutes, feedKey, isFeed, isInNetwork, networkMeant, replacedIn, routeKey, routesOf, stopKey, type Chosen, type FeedLayer } from './project/routes.ts'
+import type { Id, Layer, LngLat, Mode, NetworkChoice, NetworkName, Project, Riders, RouteChoice, RouteKey, RoutesChosen, StopKey } from './project/types.ts'
 import { createStore } from './view.ts'
 import { isCanceled } from './worker/client.ts'
 import { run } from './worker/run.ts'
@@ -142,8 +143,59 @@ export function keysChosen({ layers }: Pick<Project, 'layers'>, selected: readon
   })
 }
 /** Every transit route that is meant, in the order of the list. Those of a feed that is not open yet are left out. */
-export function routesMeant(project: Project, routes: RouteChoice): RouteShown[] {
-  const { drawn, feeds: parts } = chosenRoutes(project, routes)
+export function routesMeant(project: Project, { routes, network }: RoutesChosen): RouteShown[] {
+  const meant = networkMeant(project, network)
+  return shownIn(project, chosenRoutes(project, routes, meant === 'compare' ? 'either' : meant))
+}
+/** Those of one of two networks that are compared. */
+const routesIn = (project: Project, routes: RouteChoice, network: NetworkName) => new Map(shownIn(project, chosenIn(project, routes, network)).map((route) => [route.key, route]))
+/** The transit routes of two networks, each with the one it is a change of: what someone chose, what it replaces, or by number and name. */
+export function pairsMeant(project: Project, routes: RouteChoice): RoutePair[] {
+  const [existing, proposed] = [routesIn(project, routes, 'existing'), routesIn(project, routes, 'proposed')]
+  const { pairs = {} } = project.study
+  const replaced = Object.values(project.transitRoutes).flatMap(({ id, replaces }) => (replaces && !(id in pairs) ? [{ proposed: id, existing: replaces }] : []))
+  return pairRoutes(existing, proposed, [...Object.entries(pairs).map(([key, other]) => ({ proposed: key, existing: other })), ...replaced])
+}
+/** What is chosen after a change. What a transit route is a change of, or becomes, comes and goes with it. */
+export function withPairs(project: Project, before: RouteChoice, next: RouteChoice): RouteChoice {
+  if (next === 'all') return next
+  const other = new Map(pairsMeant(project, 'all').flatMap(({ existing, proposed }) => (existing && proposed && existing !== proposed ? [[existing, proposed], [proposed, existing]] : [])) as [RouteKey, RouteKey][])
+  const was = new Set(before === 'all' ? routesMeant(project, { routes: 'all', network: 'compare' }).map(({ key }) => key) : before)
+  const is = new Set(next)
+  const added = next.filter((key) => !was.has(key))
+  for (const key of was) { const pair = other.get(key); if (pair && !next.includes(key) && !added.includes(pair)) is.delete(pair) }
+  for (const key of added) { const pair = other.get(key); if (pair) is.add(pair) }
+  return [...is]
+}
+/** The same transit routes in another network, or in both. All of them where none is in it. */
+export function routesFor(project: Project, routes: RouteChoice, network: NetworkChoice | undefined): RouteChoice {
+  if (routes === 'all') return routes
+  const both = withPairs(project, [], routes) as RouteKey[]
+  if (network === 'compare') return both
+  const own = both.filter((key) => isInNetwork(project, key, network ?? 'proposed'))
+  return own.length ? own : 'all'
+}
+/** Says what a proposed transit route is a change of. It is the only one that is. Results about some transit routes in both networks follow. */
+export function setPair(draft: Project, proposed: RouteKey, existing: RouteKey | null): void {
+  const { pairs = {} } = draft.study
+  const before = pairsMeant(draft, 'all')
+  draft.study.pairs = { ...Object.fromEntries(Object.entries(pairs).filter(([, other]) => other !== existing || existing === null)), [proposed]: existing }
+  const after = pairsMeant(draft, 'all')
+  for (const result of Object.values(draft.results)) {
+    const chosen = routesOf(result)
+    if (chosen && chosen.routes !== 'all' && (chosen.network === 'compare' || result.kind === 'ridership')) chosen.routes = repaired(chosen.routes, before, after)
+  }
+}
+/** Without what was there only as what another one changed, and with what each is a change of now. */
+function repaired(routes: RouteKey[], before: readonly RoutePair[], after: readonly RoutePair[]): RouteKey[] {
+  const chosen = new Set(routes)
+  const news = new Set(before.map(({ proposed }) => proposed))
+  const old = new Set(before.flatMap(({ existing, proposed }) => (existing && proposed && chosen.has(proposed) && !news.has(existing) ? [existing] : [])))
+  const next = new Set(routes.filter((key) => !old.has(key)))
+  for (const { existing, proposed } of after) if (existing && proposed && (next.has(existing) || next.has(proposed))) next.add(existing).add(proposed)
+  return next.size === chosen.size && routes.every((key) => next.has(key)) ? routes : [...next]
+}
+function shownIn(project: Project, { drawn, feeds: parts }: Chosen): RouteShown[] {
   const keys = [...drawn.map(({ id }) => id), ...parts.flatMap(({ layerId, only, without }) => {
     const feed = openedFeed(project.layers[layerId]!)
     const [some, out] = [only && new Set(only), new Set(without)]

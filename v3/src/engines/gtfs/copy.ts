@@ -1,5 +1,5 @@
 // A feed's transit route as one that can be drawn and edited: its paths, stops, and a schedule with the same trips.
-import { type Band, DAY_END, DAY_START, type DayType, DAY_TYPES, type Schedule, tripsIn } from '../schedule.ts'
+import { type Band, DAY_END, DAY_START, type DayType, DAY_TYPES, DAYS_A_WEEK, type Schedule, tripsIn } from '../schedule.ts'
 import { distFt, lengthMi, simplify, type LngLat } from '../paths.ts'
 import { along } from '../stopPlacing.ts'
 import { median } from './bands.ts'
@@ -158,8 +158,6 @@ export interface Way {
   /** Over a week. */
   trips: number
 }
-const WEEK: Record<DayType, number> = { weekday: 5, saturday: 1, sunday: 1 }
-
 /** Trips of a transit route by the stops they make, each way by itself. Without directions in the feed, by where they end. */
 export function waysIn(feed: Feed, routeId: string, dates: Dates): Way[][] {
   const found = new Map<string, Way & { directionId: string }>()
@@ -172,8 +170,8 @@ export function waysIn(feed: Feed, routeId: string, dates: Dates): Way[][] {
       let one = found.get(key)
       if (!one) found.set(key, (one = { directionId: trip.directionId, stopIds, ti, days: { weekday: [], saturday: [], sunday: [] }, shapes: new Map(), trips: 0 }))
       one.days[day].push(trip)
-      one.trips += WEEK[day]
-      one.shapes.set(trip.shapeId, (one.shapes.get(trip.shapeId) ?? 0) + WEEK[day])
+      one.trips += DAYS_A_WEEK[day]
+      one.shapes.set(trip.shapeId, (one.shapes.get(trip.shapeId) ?? 0) + DAYS_A_WEEK[day])
     }
   }
   const all = [...found.values()].sort((a, b) => b.trips - a.trips || b.stopIds.length - a.stopIds.length || (a.stopIds.join() < b.stopIds.join() ? -1 : 1))
@@ -193,8 +191,8 @@ export function waysIn(feed: Feed, routeId: string, dates: Dates): Way[][] {
 const minutesOf = ({ days }: Way) => {
   let [seconds, trips] = [0, 0]
   for (const day of DAY_TYPES) for (const { start, end: last } of days[day]) if (last > start) {
-    seconds += (last - start) * WEEK[day]
-    trips += WEEK[day]
+    seconds += (last - start) * DAYS_A_WEEK[day]
+    trips += DAYS_A_WEEK[day]
   }
   return Math.round(seconds / Math.max(1, trips) / 6) / 10
 }

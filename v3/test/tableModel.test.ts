@@ -61,8 +61,8 @@ test('cell text shows a choice by label and a number with its places', () => {
 test('TSV keeps full precision and quotes what needs it', () => {
   const odd: Row[] = [{ id: 'a\tb', name: 'say "hi"\nthere', speed: 0.1 + 0.2, mode: 'bus' }]
   const text = toTSV(columns, odd)
-  assert.equal(text, 'Name\tId\tSpeed\tMode\n"say ""hi""\nthere"\t"a\tb"\t0.30000000000000004\tbus')
-  assert.deepEqual(parseTSV(text)[1], ['say "hi"\nthere', 'a\tb', '0.30000000000000004', 'bus'])
+  assert.equal(text, 'Name\tId\tSpeed\tMode\n"say ""hi""\nthere"\t"a\tb"\t0.30000000000000004\tBus')
+  assert.deepEqual(parseTSV(text)[1], ['say "hi"\nthere', 'a\tb', '0.30000000000000004', 'Bus'])
   assert.equal(toTSV([speed], [rows[0]!], false), '12.5')
 })
 

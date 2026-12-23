@@ -9,14 +9,15 @@ import { modeOfType } from '../project/modes.ts'
 import { streetOf } from '../project/network.ts'
 import { routeKey, type FeedPart } from '../project/routes.ts'
 import type { DayType, Frequencies, LngLat } from '../project/types.ts'
-import { answering } from './answering.ts'
+import { answering, isBoth, type Both } from './answering.ts'
+import type { Tools } from './near.ts'
 import { openParts } from './transit.ts'
 
 export interface FrequencyQuestion { drawn: StreetRun[]; feeds: FeedPart[]; day: DayType; /** When each part of the day starts, in minutes. */ parts: number[]; /** Otherwise the best of them. */ hours: Hours | null }
 
 const DETAIL_FT = 10
 const place = ([lng, lat]: LngLat): LngLat => [Math.round(lng * 1e5) / 1e5, Math.round(lat * 1e5) / 1e5]
-export const frequency = answering(async ({ drawn, feeds, day, parts, hours }: FrequencyQuestion, pause): Promise<Frequencies> => {
+async function runsOf({ drawn, feeds, day }: FrequencyQuestion, pause: Tools['pause']): Promise<StreetRun[]> {
   const runs = [...drawn]
   for (const { layerId, feed, dates, routeIds } of await openParts(feeds, pause)) {
     const only: Dates = { weekday: null, saturday: null, sunday: null, [day]: dates[day] }
@@ -30,6 +31,13 @@ export const frequency = answering(async ({ drawn, feeds, day, parts, hours }: F
       }))
     }
   }
-  const streets = await sharedStreets(runs, hours ? [hours] : partsAsHours(parts), pause)
+  return runs
+}
+/** Two networks are worked out as one, so that both are on the same streets. */
+export const frequency = answering(async (question: FrequencyQuestion | Both<FrequencyQuestion>, pause): Promise<Frequencies> => {
+  const { proposed, existing } = isBoth(question) ? question : { proposed: question, existing: null }
+  const before = existing ? (await runsOf(existing, pause)).map((run) => ({ ...run, isBefore: true })) : []
+  const { hours, parts } = proposed
+  const streets = await sharedStreets([...await runsOf(proposed, pause), ...before], hours ? [hours] : partsAsHours(parts), pause)
   return { streets: streets.map(({ miles, paths, ...street }) => ({ ...street, miles: Number(miles.toFixed(2)), paths: paths.map((path) => path.map(place)) })) }
 })

@@ -1,6 +1,6 @@
 // Riders someone counted: average boardings on each type of day, kept with a transit route or stop.
 import { DAY_TYPES } from '../engines/schedule.ts'
-import { feedKey, isFeed } from './routes.ts'
+import { feedKey, isFeed, routeKey } from './routes.ts'
 import type { DayType, FeedSource, Project, Riders, RouteCostFigures, RouteKey, StopKey } from './types.ts'
 
 export function ridersOf({ layers, transitRoutes, features }: Project, key: RouteKey | StopKey): Riders | undefined {
@@ -12,6 +12,12 @@ export function ridersOf({ layers, transitRoutes, features }: Project, key: Rout
   const feature = features[key]
   return transitRoutes[key]?.riders ?? (feature?.type === 'point' ? feature.riders : undefined)
 }
+
+/** Every transit route with a weekday count. */
+export const countedIn = ({ layers, transitRoutes }: Project): RouteKey[] => [
+  ...Object.values(transitRoutes).flatMap(({ id, riders }) => (riders?.weekday === undefined ? [] : [id])),
+  ...Object.values(layers).flatMap((layer) => (isFeed(layer) ? Object.entries(layer.source.riders?.routes ?? {}).flatMap(([id, { weekday }]) => (weekday === undefined ? [] : [routeKey(layer.id, id)])) : [])),
+].sort()
 
 /** Null takes the count of a day away. Those of a feed are kept with its layer, since what is in the feed never changes. */
 export function setRiders(draft: Project, key: RouteKey | StopKey, day: DayType, value: number | null): void {

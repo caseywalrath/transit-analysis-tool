@@ -2,7 +2,7 @@
 
 **Answers:** who gains and who loses service when a network changes, and whether a change falls more on minority or low-income residents than on others.
 
-**Status:** proposed 2026-12-23 for gate G7. Nothing is built.
+**Status:** decided by the lead on 2026-12-23 (G7): both measures always show, the kind of limit decides which one counts, and the limit starts at 5 points.
 
 ## Where the federal rules stand
 
@@ -49,7 +49,9 @@ Pittsburgh's timetables of April 2019 and April 2026, 14,104 census blocks near 
 - Minority residents had more trips to begin with, so an equal cut everywhere takes more from them. Both results are true. Showing the share of trips before beside the other shares is what makes it plain.
 - Counting people instead of trips finds nothing when a new network changes something for nearly everyone.
 
-## Proposed method
+The app, which leaves out a trip's last stop, finds minority residents **5.2 points** over and a ratio of **0.97**, the same as a separate calculation by its rules.
+
+## The method
 
 1. **Near** is the project's own distance for stops: a quarter mile for buses and half a mile for trains to start with, in a straight line or along streets.
 2. **Trips near a block** are those of one week, five weekdays, a Saturday and a Sunday, that stop within that distance of it. A trip counts once for a block however many of its stops are near, and not where it ends.
@@ -58,8 +60,8 @@ Pittsburgh's timetables of April 2019 and April 2026, 14,104 census blocks near 
 5. **Everyone compared** lives near one of the two networks.
 6. **For each group:** its share of residents, of trips before, of trips lost and of trips gained; trips near each resident before and after, with the change.
 7. **The limit** is one number and its kind.
-   - *Points:* over when the share of trips lost is more than that many points above the share of residents, or the share of trips gained that many below.
-   - *Ratio:* the group's change against the others', the worse one below the line for a loss and above it for a gain. Over when less than the limit, or when the group loses while others gain.
+   - *Points*, 5 to start with: over when the share of trips lost is more than that many points above the share of residents, or the share of trips gained that many below.
+   - *Ratio:* for a loss, the change of the others divided by the group's; for a gain, the group's divided by the others'. Below 1 the group does worse. Over when less than the limit, or when the group loses while others gain.
 8. **Major changes** mark transit routes in the table: route miles or revenue hours changed by 25%, a new or a discontinued transit route. Hours of the day can be added. Percentages can be edited, and each rule turned off. The shares always cover the whole change.
 9. **One network:** trips near each resident by group, and their ratio.
 

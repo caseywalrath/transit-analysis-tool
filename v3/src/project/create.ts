@@ -27,14 +27,13 @@ export const defaultStudy = (): Study => ({
 
 export const newProject = (name = 'Untitled'): Project => ({
   format: 'transit-analysis',
-  version: 6,
+  version: 7,
   id: newId(),
   name,
   study: defaultStudy(),
   features: {},
   transitRoutes: {},
   groups: {},
-  networks: {},
   layers: {},
   results: {},
   order: [],

@@ -1,5 +1,5 @@
 // What is around some places: the area within a walk, and who lives and works in an area. Runs in the worker.
-import { circle } from '../engines/areas.ts'
+import { areaSqMi, circle } from '../engines/areas.ts'
 import { joinCircles, type Circle } from '../engines/circles.ts'
 import { joinAreas } from '../engines/clip.ts'
 import { aroundPath, walkArea } from '../engines/near.ts'
@@ -53,6 +53,8 @@ export function joinedOf(all: readonly Near[]): LngLat[][][] {
   if (!circles.length) return joinAreas(parts)
   return parts.length ? joinAreas([...joinCircles(circles), ...parts]) : joinCircles(circles)
 }
+
+export const acresOf = (area: Near): number => areaSqMi(joinedOf([area])) * 640
 
 export interface Measured {
   /** What is around each thing. */

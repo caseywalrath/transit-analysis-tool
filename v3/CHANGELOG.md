@@ -4,6 +4,11 @@ Versions are published as GitHub pre-releases until 3.0.0.
 
 ## Unreleased
 
+- **Compare** a proposal with what runs today. Each transit route is Existing, Proposed or both, chosen in its details or for many at once in the table. A copy of a timetable's transit route is proposed, and the original existing. Once the two networks differ, Coverage, Reach, Frequency, Travel times, Service and cost, the Demand map and Service equity have a choice of network: Proposed, Existing or Compare. Maps then show what is gained and lost, and panels and tables both networks and the change.
+- The table says which transit route is a change of which, and that can be corrected.
+- **Service equity**: who bears a change, for minority and low-income residents. Their share of the trips lost and gained stands beside their share of residents, and the change in trips near each of them beside that of others. The agency's own limit, in Settings, says whether that is over or within it, and which changes are major. For one network it shows the trips near each group ([method](docs/methods/service-equity.md)).
+- **Ridership**: weekday riders of a change or a new transit route, and the cost of each, always as a range and only from real counts. A change follows its trips, its speed and who is nearby. A new transit route is compared with the most similar ones that have counts, any of which can be left out ([method](docs/methods/ridership.md)).
+- Travel times shows the average jobs within reach of all residents and of four groups.
 - **Demand map**: likely transit riders per acre in hexagons, from residents, the vehicles at home, and jobs. The same map shows supported frequency, residents, jobs, households or any of four groups. It can leave out what transit is already near, or show only **Underserved** places: those with half the trips that they could support, or fewer.
 - **Route scores**: how many likely riders and destinations each transit route or line would connect, there and back, if all ran the same. The frequency it runs, and the one that the homes and jobs near it support, stand beside the score, with demand, hours, both ways, directness and speed in the table.
 - **Frequency**: how often something comes along each street, with the trips of all transit routes there taken together. The hours chart, Coverage and supported frequency have the same five colors.
@@ -64,6 +69,7 @@ Versions are published as GitHub pre-releases until 3.0.0.
 - The toolbar stays where it is when details open.
 - Something chosen in the list can be dragged on the map right away.
 - A name can be edited again right after Escape.
+- Everything measured along streets is ready much sooner in a large region.
 - The page loads about 140 KB less code.
 - Choosing a point whose surroundings are too small to see moves the map in.
 - A click inside the area around a point keeps the point selected.
@@ -72,10 +78,13 @@ Versions are published as GitHub pre-releases until 3.0.0.
 
 ### Saved projects
 
-- Projects are saved in a new form (version 6), with timetables, their dates and riders, and the new analyses, standards, forecasts, filters and colors. Earlier ones still open, with their sites as points that keep their distance and look, and polygons as strongly filled as before.
+- Projects are saved in a new form (version 7), with timetables, their dates and riders, networks, and the new analyses, standards, equity limits, forecasts, filters and colors. Earlier ones still open, with their sites as points that keep their distance and look, and polygons as strongly filled as before.
 
 ### Different from the current app on purpose
 
+- Title VI is now Service equity. Every resident counts in their own group, where the current app counts everyone in an area as minority once it is just over the average, which makes differences look larger. Its three test cases come out the same way around and less extreme. The area of an impact is not drawn by hand, and the limit is the agency's.
+- Ridership has no estimate without counts, and no premiums or calibration factors. Riders follow a day's trips with a response of 0.3 to 1.0, where the current app multiplies 0.6 for frequency and 0.7 for hours.
+- Comparing two networks counts a new transit route as a major change, as agencies do.
 - Demand is one figure per acre instead of nine weighted factors, so a place has the same demand whatever else is selected. Its classes mean the same in every region.
 - Corridor Scoring is now Route scores. The current app averages those factors within half a mile, which ranks a short loop downtown above a long, frequent transit route. How often it runs is not part of the score, because agencies run more where more people ride ([why](docs/plans/8a-after-studies.md#the-route-score-without-the-timetable)).
 - Coverage has five classes of frequency at midday instead of one limit for the best part of the day, and transit routes that leave a stop the same way count together. **Any time** gives the current app's figures.

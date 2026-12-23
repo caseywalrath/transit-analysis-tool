@@ -1,5 +1,5 @@
-// Joining and cutting areas. A fast library does the work. Where its rounding defeats it, a slower
-// one with exact numbers does.
+// Joining and cutting areas. A fast library does the work. Where its rounding defeats it, it tries again with places to the
+// nearest inches and then feet, which hardly ever fails. The last resort has exact numbers and is a hundred times slower.
 import * as exact from 'polyclip-ts'
 import fast from 'polygon-clipping'
 import { ringSqMi } from './areas.ts'
@@ -8,11 +8,13 @@ import { FT_PER_MI, MI_PER_DEG, type LngLat } from './paths.ts'
 /** Each area is its outer ring, then any holes. */
 type Parts = LngLat[][][]
 const cut = (how: 'union' | 'intersection' | 'difference', first: Parts, others: readonly Parts[]): Parts => {
-  try {
-    return fast[how](first, ...others)
-  } catch {
-    return exact[how](first, ...others) as Parts
+  for (const places of [null, 1e6, 1e5]) {
+    const [one, ...rest] = places ? [first, ...others].map((parts) => to(places, parts)) : [first, ...others]
+    try {
+      return fast[how](one!, ...rest)
+    } catch { /* Tries the next. */ }
   }
+  return exact[how](first, ...others) as Parts
 }
 
 /** Joins areas that touch or overlap. Separate ones stay separate. */
@@ -24,6 +26,8 @@ export const without = (parts: Parts, other: Parts): Parts => (!parts.length || 
 
 /** The same area with places to the nearest yard, for keeping. */
 export const rounded = (parts: readonly LngLat[][][]): Parts => to(1e5, parts)
+/** Joins what `beyond` has left of several areas. Its places are so fine that edges which should meet cross again and again, which the fast library takes long to give up on. */
+export const joinLeft = (parts: readonly LngLat[][][]): Parts => joinAreas(to(1e6, parts))
 function to(places: number, parts: readonly LngLat[][][]): Parts {
   const round = (value: number) => Math.round(value * places) / places
   const ringOf = (ring: readonly LngLat[]) => ring.map(([lng, lat]): LngLat => [round(lng), round(lat)]).filter((at, i, all) => !i || String(at) !== String(all[i - 1]))

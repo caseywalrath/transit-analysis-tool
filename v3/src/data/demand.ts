@@ -6,7 +6,7 @@ import { blocksInside } from '../engines/people.ts'
 import type { Around, Ways } from '../project/around.ts'
 import type { CensusAsked } from '../project/forecast.ts'
 import type { Demand, HexagonFigures, LngLat, Parts } from '../project/types.ts'
-import { answering } from './answering.ts'
+import { comparing } from './answering.ts'
 import { livingNear, type LivingBlock } from './living.ts'
 import { areasAround, piecesOf, type Tools } from './near.ts'
 import { boxOf } from './squares.ts'
@@ -28,10 +28,12 @@ export async function fieldPieces({ area, around, feeds }: FieldAsked, pause: To
   const measured = await areasAround(things, { closed: [], links: [] }, pause)
   return piecesOf(measured!.areas)
 }
+export function gridOf(blocks: readonly LivingBlock[]): LngLat {
+  const [[west, south], [east, north]] = boundsOf(blocks.map(({ at }) => at))!
+  return gridAround([(west + east) / 2, (south + north) / 2])
+}
 /** The hexagons with any of these blocks, each with all of its blocks: one at the edge is whole. */
-export function hexagonsOf(all: readonly LivingBlock[], inside: readonly LivingBlock[]): { grid: LngLat; blocksIn: Map<number, LivingBlock[]> } {
-  const [[west, south], [east, north]] = boundsOf(inside.map(({ at }) => at))!
-  const grid = gridAround([(west + east) / 2, (south + north) / 2])
+export function hexagonsOf(all: readonly LivingBlock[], inside: readonly LivingBlock[], grid = gridOf(inside)): { grid: LngLat; blocksIn: Map<number, LivingBlock[]> } {
   const isUsed = ({ residents, households, jobs }: LivingBlock) => residents > 0 || households > 0 || jobs > 0
   const blocksIn = new Map<number, LivingBlock[]>(inside.filter(isUsed).map(({ at }) => [hexagonAt(grid, at), []]))
   for (const block of all) if (isUsed(block)) blocksIn.get(hexagonAt(grid, block.at))?.push(block)
@@ -48,7 +50,7 @@ const tenth = (value: number) => Math.round(value * 10) / 10
 /** Half of the trips that a place supports are too few, so more than that are enough. One edge for each frequency in SUPPORTED. */
 const ENOUGH = SUPPORTED.map(({ every }) => 2 * every - 1)
 type Hexagon = [id: number, blocks: LivingBlock[], supports?: number]
-export const demand = answering(async ({ without, ways, census, ...asked }: DemandQuestion, pause): Promise<Demand | null> => {
+export const demand = comparing(async ({ without, ways, census, ...asked }: DemandQuestion, pause): Promise<Demand | null> => {
   const pieces = await fieldPieces(asked, pause)
   const living = await livingNear(boxesAround(pieces), census, pause)
   const inside = new Set(blocksInside(pieces, living.blocks))
@@ -73,7 +75,8 @@ export const demand = answering(async ({ without, ways, census, ...asked }: Dema
   const ratios = living.ratios.map((of) => of.map((one) => Number(one.toFixed(3)))) as Demand['ratios']
   const nobody = { streetsFrom, far, counts: { residents: living.residentsOf([]), jobs: await living.jobsOf([]) }, grid: [0, 0] as LngLat, hexagons: [], ratios }
   if (!own.length) return nobody
-  const { grid, blocksIn } = hexagonsOf(blocks, own)
+  // Whatever is left out, the same place has the same hexagons.
+  const { grid, blocksIn } = hexagonsOf(blocks, own, gridOf([...inside]))
   await pause()
   let left: Hexagon[] = [...blocksIn]
   // What a place supports goes by all of it, and not only by those who are too far from what runs.

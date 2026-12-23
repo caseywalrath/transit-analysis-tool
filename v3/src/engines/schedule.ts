@@ -2,6 +2,8 @@
 // 1440. Periods are kept in order and never overlap.
 
 export type DayType = 'weekday' | 'saturday' | 'sunday'
+/** Of each type, in a week. */
+export const DAYS_A_WEEK: Record<DayType, number> = { weekday: 5, saturday: 1, sunday: 1 }
 export const DAY_TYPES: readonly DayType[] = ['weekday', 'saturday', 'sunday']
 /** A departure every `everyMin` minutes from `from` until before `to`. */
 export interface Band {
