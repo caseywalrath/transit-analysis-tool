@@ -1,7 +1,7 @@
 // The Select tool: choosing, hovering, moving what is selected, reshaping one drawing, and selecting with a box.
 import type { Map as LibreMap, Point } from 'maplibre-gl'
 import { lineHits, normRect, pointInRect, polygonHits, type XY } from '../../engines/boxHits.ts'
-import { editable, handlesOf, insertHandle, moveHandle, type Handle, type Shape } from '../../project/shape.ts'
+import { bendsFor, cutMiddle, editable, handlesOf, insertHandle, middlesOf, moveHandle, setBend, sideNear, USUAL_BEND, type Handle, type Middle, type Shape, type Side } from '../../project/shape.ts'
 import type { ProjectStore } from '../../project/store.ts'
 import { drawingAt, linkStops } from '../../project/transit.ts'
 import type { Feature, Id, LngLat } from '../../project/types.ts'
@@ -20,6 +20,10 @@ const SNAP = 10
 /** Handles closer together than this cannot be told apart. */
 const CROWDED = 11
 const EDGE = 48
+/** A middle this close to an end of its side is left out. */
+const ROOM = 18
+/** How near a bend has to come to a neat one to take it. */
+const NEAT = 5
 
 export interface MapTools {
   map: LibreMap
@@ -49,6 +53,7 @@ export function editTool(tools: MapTools): () => void {
   const isActive = () => view.get().tool === 'select'
   const project = xy(map)
   let handles: { handle: Handle; at: LngLat }[] = []
+  let middles: Middle[] = []
   let ghost: LngLat | null = null
   let busy = false
   const label = textFrame(tools, HANDLE_REACH)
@@ -64,6 +69,7 @@ export function editTool(tools: MapTools): () => void {
     const feature = shape()
     const active = view.get().handle
     handles = []
+    middles = []
     if (feature && tools.scene().of.has(view.get().selected[0]!)) {
       const { clientWidth, clientHeight } = map.getContainer()
       const all = handlesOf(feature)
@@ -83,23 +89,37 @@ export function editTool(tools: MapTools): () => void {
         handles.push(one)
       }
       // Where most are too close, the rest would only hide the shape.
-      if (crowded > inView / 2) handles = handles.filter(({ handle, at }) => sameHandle(handle, active) || (feature.type !== 'polygon' && (at === all[0]!.at || at === all.at(-1)!.at)))
+      if (crowded <= inView / 2) {
+        middles = middlesOf(feature).filter(({ at, path }) => {
+          const [x, y] = project(at)
+          return x >= 0 && y >= 0 && x <= clientWidth && y <= clientHeight && [path[0]!, path.at(-1)!].every((end) => { const [px, py] = project(end); return Math.hypot(px - x, py - y) >= ROOM })
+        })
+      } else handles = handles.filter(({ handle, at }) => sameHandle(handle, active) || (feature.type !== 'polygon' && (at === all[0]!.at || at === all.at(-1)!.at)))
     }
     send('handles', [
+      ...middles.map(({ part, ring, leg, at }) => mark(`middle.${part}.${ring}.${leg}`, at, 'middle')),
       ...handles.map(({ handle, at }) => mark(`${handle.part}.${handle.ring}.${handle.index}`, at, sameHandle(handle, active) ? 'active' : 'handle')),
       ...(ghost ? [mark('ghost', ghost, 'ghost')] : []),
     ])
   }
-  const handleAt = ({ x, y }: Point) => {
-    let best: { handle: Handle; at: LngLat } | null = null
+  const nearestOf = <T extends { at: LngLat }>(all: readonly T[], { x, y }: Point): T | null => {
+    let best: T | null = null
     let nearest = HANDLE_REACH
-    for (const one of handles) {
+    for (const one of all) {
       const [px, py] = project(one.at)
       const away = Math.hypot(px - x, py - y)
       if (away <= nearest) [best, nearest] = [one, away]
     }
     return best
   }
+  const handleAt = (point: Point) => nearestOf(handles, point)
+  /** Not under a stop or a point, which would be hard to choose there. */
+  const middleAt = (point: Point) => {
+    const top = pick(map, point, REACH)[0]
+    return top && 'at' in (store.get().features[top] ?? {}) ? null : nearestOf(middles, point)
+  }
+  /** A walk link joins two places, and stays straight. */
+  const canBend = (feature: Shape) => !('walkLink' in feature && feature.walkLink)
   /** Where on the selected drawing a new point would go. */
   const pullAt = ({ x, y }: Point) => {
     const feature = shape()
@@ -147,6 +167,14 @@ export function editTool(tools: MapTools): () => void {
       view.set({ handle: held })
     })
   }
+  const dragBend = (start: Shape, side: Side): Drag => gesture('Bend', ({ lngLat, alt }) => {
+    const { bend, neat } = bendsFor(start, side, [lngLat.lng, lngLat.lat])
+    const { path } = middlesOf(start).find(({ part, ring, leg }) => part === side.part && ring === side.ring && leg === side.leg) ?? { path: [] }
+    const [[ax, ay], [bx, by]] = [project(path[0]!), project(path.at(-1)!)]
+    const awayOf = (one: number) => (Math.abs(one - bend) * Math.hypot(bx - ax, by - ay)) / 2
+    const near = alt ? undefined : neat.filter((one) => awayOf(one) <= NEAT).sort((a, b) => awayOf(a) - awayOf(b))[0]
+    store.edit('Bend', (draft) => { draft.features[start.id] = setBend(start, side, near ?? bend) })
+  })
   const dragPoints = (ids: readonly Id[], grabbed: Id, press: Press): Drag => {
     const { features } = store.get()
     const start = (features[grabbed] as Feature & { at: LngLat }).at
@@ -208,6 +236,11 @@ export function editTool(tools: MapTools): () => void {
     const top = pick(map, press.point, REACH)[0]
     if (top && selected.includes(top) && features[top] && 'at' in features[top]) return dragPoints(selected.filter((id) => features[id] && 'at' in features[id]), top, press)
     const pull = pullAt(press.point)
+    const middle = middleAt(press.point)
+    if (feature && (pull || middle)) {
+      const side = middle ?? sideNear(feature, pull!.at)
+      if (canBend(feature) && (press.ctrl || side.bend)) return dragBend(feature, side)
+    }
     if (feature && pull) return dragHandle(feature, { part: 0, ring: 0, index: 0 }, (at) => insertHandle(feature, pull, at))
     return null
   })
@@ -223,6 +256,15 @@ export function editTool(tools: MapTools): () => void {
     if (!isActive()) return
     const held = handleAt(point)
     if (held && !originalEvent.shiftKey) return view.set({ handle: held.handle })
+    const [feature, middle] = [shape(), originalEvent.shiftKey ? null : middleAt(point)]
+    if (feature && middle) {
+      if (!originalEvent.ctrlKey && !originalEvent.metaKey) {
+        const { feature: cut, handle } = cutMiddle(feature, middle)
+        store.edit('Add point', (draft) => { draft.features[feature.id] = cut })
+        return view.set({ handle })
+      }
+      if (canBend(feature)) return store.edit(middle.bend ? 'Straighten' : 'Bend', (draft) => { draft.features[feature.id] = setBend(feature, middle, middle.bend ? 0 : USUAL_BEND) })
+    }
     if (label.gripAt(point)) return
     const again = originalEvent.detail === 1 && Math.hypot(point.x - last.x, point.y - last.y) < 4
     last = { x: point.x, y: point.y, at: lngLat, time: performance.now() }
@@ -285,7 +327,7 @@ export function editTool(tools: MapTools): () => void {
       const held = handleAt(at)
       const top = held ? null : pick(map, at, REACH)[0] ?? null
       const isMovable = top !== null && view.get().selected.includes(top) && 'at' in (store.get().features[top] ?? {})
-      const pull = held || isMovable || originalEvent.shiftKey ? null : pullAt(at)
+      const pull = held || isMovable || originalEvent.shiftKey ? null : middleAt(at) ?? pullAt(at)
       point({ hover: top, ghost: pull?.at ?? null, cursor: held || isMovable || pull ? 'move' : 'default' })
     })
   })

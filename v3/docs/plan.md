@@ -103,7 +103,7 @@ Every visible word or number is one of these, or it is removed:
 
 At every review gate, list the visible words and numbers in each new screenshot and mark each one name, value, label or warning. Anything unmarked is removed or the control is redesigned. Record the count removed in the progress log.
 
-A test enforces the mechanical part (`test/copy.test.ts`, phase 0): text in `src/ui/` longer than six words fails unless it is defined in `src/ui/warnings.ts`, and the banned terms in section 3 fail anywhere in `src/ui/`.
+A test enforces the mechanical part (`test/copy.test.ts`, phase 0): text in `src/ui/` longer than six words fails unless it is defined in `src/ui/warnings.ts` or `src/ui/about.ts`, and the banned terms in section 3 fail anywhere in `src/ui/`.
 
 ---
 
@@ -160,7 +160,7 @@ Checked in both modes: text colors reach 4.5 to 1 on `--surface` and `--panel`, 
 
 - Type: Inter, 11 / 12 / 13 / 14 / 17 / 22 px, weights 400, 500, 600. Numbers in tables and values use tabular figures. The starter page's DM Sans is replaced.
 - Space 4 / 8 / 12 / 16 / 24. Corners 6 px on controls, 10 px on floating map elements. One shadow, for things that float over the map.
-- Icons: one outline set (Lucide, as in the Transit Map tool). Drawing tools have a word under the icon. Other icon buttons have a tooltip.
+- Icons: one outline set (Lucide, as in the Transit Map tool). Drawing tools have a word under the icon. Other icon buttons have a tooltip. Each analysis in a menu has a sentence on hover, as the lead asked (`src/ui/about.ts`).
 - Map data colors are separate from interface colors and never use the interface navy. Ramps and the 31 point icons carry over from 2.x (`js/core/layer-palettes.js`, `js/core/point-icons.js`).
 - Dark mode exists from phase 0, through tokens only.
 - Transit routes default to eight distinct colors in a fixed order. Any can be changed.
@@ -366,11 +366,13 @@ Notes sit behind ⋯ until there is one. Merge, split and duplicate are in ⋯ a
 
 ### 6.4 Drawing (DrawRoute)
 
-- One bar under the toolbar. For Line it opens with the tool and starts with two switches, **Follow streets** and **Transit route**, both remembered (L15). For Point it opens with the tool and has only **Point** and **Stop**, remembered (L16). While drawing, any tool's bar has length, Undo point and Finish. Esc cancels; Enter or double-click finishes.
+- One bar under the toolbar. For Line it opens with the tool and starts with two switches, **Follow streets** and **Transit route**, both remembered (L15). For Point it opens with the tool and has only **Point** and **Stop**, remembered (L16), centered under the tool. For Polygon it opens with Freeform, Rectangle, Square, Hexagon and Circle. While drawing, any tool's bar has length, Undo point and Finish. Esc cancels; Enter or double-click finishes.
 - New points snap to existing features, transit routes and stops.
 - **Stops along a transit route:** Cross streets, a spacing, or None, in its details. Stops are named by cross street.
 - **Changed:** no stop list in the panel (the map and table show it) and no "Click to add…" text.
-- Right-click a stretch of a line to switch **Follow streets** for that stretch.
+- Right-click a stretch of a line to switch **Follow streets** or **Bend** for that stretch. A right-click on a point is only about that point.
+- One point or stop at a time; Shift+click places several. Shift holds right angles in lines, polygons and measurements.
+- A dot in the middle of each stretch becomes a point with a click, and a bend with Ctrl. Details in [phase 7b](plans/7b-drawing-controls.md).
 
 ### 6.5 Add (AddData)
 
@@ -878,6 +880,7 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-23, phase 7b** Drawing controls from the lead's notes: one point at a time, right angles, bends, dots in the middle of stretches, regular shapes, splitting transit routes, and what each analysis is on hover. Built by P. Choices are in [phase 7b](plans/7b-drawing-controls.md).
 - **2026-12-23, phase 7a** The lead's second test, on the preview with two agencies' timetables. Changes and recommendations are in [phase 7a](plans/7a-after-testing.md).
   - *Who:* P.
   - *Changed on purpose:* the map can be turned and tilted, which phase 1 had ruled out. Saved answers are worked out again once.

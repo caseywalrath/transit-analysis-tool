@@ -285,7 +285,9 @@ test('the map moves in when the area around a chosen point is too small to see',
   // Nor is it moved between one placed point and the next.
   await zoomed(9)
   await page.keyboard.press('s')
+  await page.keyboard.down('Shift')
   await page.mouse.click(x + 120, y + 60)
+  await page.keyboard.up('Shift')
   await expect(value(page, 'Area')).not.toHaveText('')
   expect(await zoomed()).toBe(9)
   await page.keyboard.press('v')
