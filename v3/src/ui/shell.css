@@ -242,6 +242,7 @@ button.shade:hover{background:var(--panel)}
 .figures+.link{margin-top:var(--sp-8)}
 .figures+.figures{margin-top:var(--sp-12)}
 .compared thead td{white-space:normal}
+.scenarios strong{font-weight:var(--fw-600)}
 .verdict{padding:0 var(--sp-8);border-radius:var(--r-control);background:var(--soft);font-size:var(--fs-12);line-height:20px;white-space:nowrap}
 .verdict[data-over]{background:var(--warn-soft);color:var(--warn);font-weight:var(--fw-600)}
 .legend{position:absolute;z-index:1;left:var(--sp-12);bottom:calc(var(--table-height) + 40px);max-width:220px;max-height:calc(100% - var(--table-height) - 180px);padding:var(--sp-8) var(--sp-12);overflow:auto;font-size:var(--fs-12)}

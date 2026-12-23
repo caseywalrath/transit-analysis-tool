@@ -2,7 +2,7 @@
 
 **Answers:** how many riders a change to a transit route, or a new one, would bring on an average weekday.
 
-**Status:** decided by the lead on 2026-12-23 (G6): the range of the response is 0.3 to 1.0.
+**Status:** decided by the lead on 2026-12-23 (G6): the range of the response is 0.3 to 1.0. Later that day: a new transit route's range is at least half to twice its middle, and ranges are shown as three scenarios.
 
 **In short:** a changed transit route starts from its own count and follows its trips, less than one for one. A new one gets what the most similar counted transit routes carry per revenue hour. Both are a range. Without counts there is no estimate.
 
@@ -56,9 +56,9 @@ These allow for the ups and downs that any transit route has. With changes of 5%
 ## A new transit route
 
 1. **The peers** are the 8 counted transit routes most like it in **demand per acre** and **trips a day** taken together, both as ratios, of the same kind: buses with buses. A one-way loop is compared with other loops, and with fewer than 3 of them with all, under a warning.
-2. **The estimate** is their middle boardings per revenue hour times its revenue hours. **The range** is from the lowest to the highest of them.
+2. **The estimate** is their middle boardings per revenue hour times its revenue hours. **The range** is from the lowest to the highest of them, and at least from half to twice the middle.
 3. The table lists them, and any can be left out. The next most similar takes its place.
-4. **Fewer than 8:** the range widens, by a tenth for 6 or 7, 15% for 5, 20% for 4 and 40% for 3, to hold as often. The highest is multiplied by that, and the lowest divided. Fewer than 3 give no estimate.
+4. **Fewer than 8:** the range widens, by a tenth for 6 or 7, 15% for 5, 20% for 4 and 40% for 3, to hold as often. The highest is multiplied by that, and the lowest divided. This matters where it reaches beyond half and twice. Fewer than 3 give no estimate.
 5. **Unlike anything counted:** when the third closest peer has less than half or more than twice its demand or trips, there is a warning.
 
 ### Tested on three agencies
@@ -94,14 +94,31 @@ Run on 2026-12-23 through the app's own ridership code, after the method was set
 - **By size:** off by 11% above 3,000 riders, 18% from 1,000 to 3,000, 25% from 200 to 1,000 and 41% below 200, where the middle is a fifth too high.
 - **A change in frequency, on a second agency:** Portland's [route reports](https://trimet.org/about/performance.htm), 2022 to 2024, 25 changes of 10% or more in revenue hours. The response was 0.44 (0.38 to 0.65), and 0.3 to 1.0 held 68%. The middle of 0.65 was off by 9%, against 19% for assuming no change.
 
+### As often too high as too low
+
+| | Bus routes | Too high | Too low | Total, of the real one | 8 in 10 estimates, of the real count |
+|---|---:|---:|---:|---:|---:|
+| Salt Lake City | 59 | 49% | 51% | 0.88 | 0.63 to 1.75 |
+| Pittsburgh | 94 | 49% | 51% | 0.96 | 0.70 to 1.52 |
+| Chicago | 124 | 53% | 47% | 1.01 | 0.84 to 1.40 |
+| Portland | 71 | 55% | 45% | 0.97 | 0.63 to 1.71 |
+| Miami | 72 | 49% | 51% | 0.99 | 0.67 to 1.65 |
+| All | 420 | 51% | 49% | 0.99 | 0.69 to 1.55 |
+| Launched | 16 | 56% | 44% | 0.80 | 0.60 to 2.51 |
+
+- **No lean:** the middle of all estimates is 1.01 times the count. What is off is scatter, so no correction factor would help, and raising or lowering the middle would only add an error.
+- **Who runs high:** transit routes with few riders come out too high and those with many too low, because an estimate goes toward the middle of its peers. In Salt Lake City 62% of those under 1,000 riders were too high, and 32% of those above. Sorted by the estimate, which is all that is known beforehand, there is no lean at any size.
+- **Changes:** too high in 22 of 50 cases in Pittsburgh a year later, and in 17 of 25 in Portland.
+
 ### Transit routes that were launched
 
 Existing transit routes have already proved themselves, so they flatter any such test. These 16 first appear in the counts of Salt Lake City (12, since 2018), Portland (3, since 2022) and Chicago (1, 2016). Some replaced an earlier one. Only those that already ran were peers.
 
-- 12 of 16 were within a factor of 2, and 9 within 1.5. Half were inside the range, against 80% of existing ones. **The range is too narrow for a launch.**
+- 12 of 16 were within a factor of 2, and 9 within 1.5. Half were inside the range, against 80% of existing ones. **The range of the peers is too narrow for a launch.**
 - The three largest, all bus rapid transit, carried more than the range: the middle was 59% to 78% of the count. A campus shuttle carried seven times its estimate.
 - Three small ones carried 30% to 45% of their estimate.
-- A range of at least half to twice the middle would have held 12 of 16, and 95% of existing ones.
+- **At least half to twice the middle**, as it is now, holds 12 of 16, and 95% of existing ones. Three launches were below it and one above. Of existing ones, 3% were below and 2% above. The upper end is rarely reached.
+- The 12 of Salt Lake City taken as one proposal carried 21,984. The estimate is 16,300, from 12,900 to 23,200.
 
 ### Frequency of a new transit route
 
@@ -109,8 +126,10 @@ Doubling only the trips of a new transit route multiplies its estimate by 2.2 to
 
 ## What is shown
 
-- **Riders on a weekday:** the range first, then the middle, to three digits. Before and after for a change.
-- **Cost per rider:** weekday cost over weekday riders, as a range.
+- **Three scenarios** of riders on a weekday, all of the same weight, so that none reads as the answer: **Conservative** is the low end of the range, **Typical** the middle, and **Optimistic** the high end. Beside each is the change from today and the cost per rider.
+- **Typical** is not the most likely number. It is the one that is passed as often as not.
+- **Digits:** two for new transit routes, three where a count is behind it.
+- Several together have scenarios of their own, which are closer than the sums of each, because not all go well or badly at once.
 - **Table:** each transit route, or the peers of a new one.
 
 ## Known limits

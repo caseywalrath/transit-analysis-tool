@@ -20,7 +20,11 @@ export interface RiderEstimate extends Pick<RoutePair, 'existing' | 'proposed'> 
   peers: Counted[] | null
   doubts: Doubt[]
 }
-export interface RidersOfAll { before: number; after: Range; /** Dollars on a weekday. */ cost: { before: number; after: number }; trips: { before: number; after: number }; hours: { before: number; after: number } }
+/** A range as three scenarios. Riders are as likely above the typical one as below it. */
+export const SCENARIOS = [['low', 'Conservative'], ['middle', 'Typical'], ['high', 'Optimistic']] as const satisfies readonly (readonly [keyof Range, string])[]
+/** An estimate is no surer than three digits, and one from peers alone than two. */
+export const roughly = (riders: number, isFromPeers: boolean): number => Number(riders.toPrecision(isFromPeers ? 2 : 3))
+export interface RidersOfAll { before: number; after: Range; isFromPeers: boolean; /** Dollars on a weekday. */ cost: { before: number; after: number }; trips: { before: number; after: number }; hours: { before: number; after: number } }
 
 /** On a weekday. A copy that stands in for a transit route of a feed carries what that did, until it has a count of its own. */
 export function countOf(project: Project, key: RouteKey | null): number | undefined {
@@ -82,7 +86,7 @@ export function ridersInAll(found: readonly RiderEstimate[]): RidersOfAll | null
   if (!sure.length) return null
   const both = (id: 'trips' | 'hours' | 'cost') => ({ before: sure.reduce((sum, { was }) => sum + (was?.[id] ?? 0), 0), after: sure.reduce((sum, { is }) => sum + (is?.[id] ?? 0), 0) })
   return {
-    before: sure.reduce((sum, { before }) => sum + before, 0), cost: both('cost'), trips: both('trips'), hours: both('hours'),
+    before: sure.reduce((sum, { before }) => sum + before, 0), cost: both('cost'), trips: both('trips'), hours: both('hours'), isFromPeers: sure.every(({ peers }) => peers),
     after: together(sure.map(({ before, after, was, is, peers }) => ({ own: after, shared: was && is?.trips && !peers ? changedTogether(before, onWeekday(was, was.nearby), onWeekday(is, is.ahead ?? is.nearby)) ?? undefined : undefined }))),
   }
 }

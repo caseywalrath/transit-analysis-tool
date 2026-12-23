@@ -76,12 +76,15 @@ export function peersOf(route: RouteOnWeekday, all: readonly Counted[]): Peers |
 }
 /** By how much the range of fewer peers grows, so that it holds as often as that of all. */
 const WIDER: Record<number, number> = { 3: 0.4, 4: 0.2, 5: 0.15, 6: 0.1, 7: 0.1 }
+/** A new transit route is no surer than half to twice its estimate, however alike its peers are: half of those launched fell outside what the peers say. */
+const LAUNCH = 2
 export const perHour = ({ riders, hours }: Counted): number => riders / hours
 export function fromPeers(peers: readonly Counted[], hours: number): Range {
   const each = peers.map(perHour).sort((a, b) => a - b)
   const wider = 1 + (WIDER[each.length] ?? 0)
   const half = each.length >> 1
-  return { low: (each[0]! / wider) * hours, middle: (each.length % 2 ? each[half]! : (each[half - 1]! + each[half]!) / 2) * hours, high: each.at(-1)! * wider * hours }
+  const middle = each.length % 2 ? each[half]! : (each[half - 1]! + each[half]!) / 2
+  return { low: Math.min(each[0]! / wider, middle / LAUNCH) * hours, middle: middle * hours, high: Math.max(each.at(-1)! * wider, middle * LAUNCH) * hours }
 }
 
 /**

@@ -898,8 +898,10 @@ Newest first. For each phase: what shipped, who did which task (by class), send-
 
 - **2026-12-23, ridership tested again** The method unchanged, on 420 bus routes of five agencies, two of them new to it, on 16 launched transit routes, and on changes in a second agency. [Results](methods/ridership.md#harder-tests-with-nothing-changed).
   - *Holds:* the right size for 94%, and the response to a change in frequency.
-  - *Does not hold:* the range of a new transit route is too narrow for a launch (8 of 16), and its riders follow frequency too strongly.
-  - *For the lead to decide:* a range of at least half to twice the middle for a new transit route. It changes a published number, so nothing is built.
+  - *Does not hold:* the range of a new transit route was too narrow for a launch (8 of 16), and its riders follow frequency too strongly.
+  - *No lean:* 51% of estimates were too high and 49% too low. The typical estimate is not raised or lowered.
+  - *Decided by the lead:* a range of at least half to twice the middle for a new transit route, shown as three scenarios. Built: Conservative, Typical and Optimistic, in the panel and the table, with two digits for new transit routes. "Conservative" instead of "pessimistic", as consultants write it.
+  - *Open:* how riders of a new transit route follow its frequency.
 - **2026-12-23, phase 9** Compare, Service equity and Ridership. Built to their sub-plans, [9](plans/9-compare-and-equity.md) and [9b](plans/9b-ridership.md).
   - *Who:* P.
   - *Different from this plan:* no separate networks to set up and nothing in Settings: a field on each transit route, and Network in each analysis. The menu keeps three headings, because "What changes" would hide that Service equity and Ridership also answer for one network. Ridership takes a day's trips, not periods, and minutes per mile, not minutes: a longer route is not a slower one.
