@@ -25,6 +25,14 @@
   --navy-hover:light-dark(#213a59,#4a729f);
   --on-navy:#ffffff;
   --soft:light-dark(#e6ecf3,#2b3a50);
+  /* How often transit comes, as the palette 'teal' has it. */
+  --every-0:#0b4f47;
+  --every-1:#1f7f73;
+  --every-2:#4fada0;
+  --every-3:#93cfc4;
+  --every-4:#c8e6e0;
+  --on-every:#ffffff;
+  --in-every:#0a2f2a;
   --focus:light-dark(#6f88a8,#7f97b5);
   --danger:light-dark(#b3363e,#f0959b);
   --warn:light-dark(#7a5210,#e8c77a);

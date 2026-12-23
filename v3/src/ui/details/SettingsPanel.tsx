@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 import { view } from '../../view.ts'
 import { IconButton } from '../controls/IconButton.tsx'
 import { CostSection } from './CostSection.tsx'
+import { StandardsSection } from './StandardsSection.tsx'
 import { StudySections } from './StudySections.tsx'
 
 /** What applies to the whole project. Every setting is always there, so that it can be found before it matters. */
@@ -15,6 +16,7 @@ export function SettingsPanel() {
       <div className="details-body">
         <StudySections />
         <CostSection />
+        <StandardsSection />
       </div>
     </>
   )

@@ -2,7 +2,7 @@
 
 The lead asked for a review of recent planning studies by six consulting firms, to find methods the tool could adapt. Smaller models (S and I) read 20 projects; P checked every figure below against the documents. Pages are PDF pages.
 
-**Status: proposed.** Nothing here is part of the plan until the lead approves it.
+**Status:** the lead approved ideas 1 to 5 on 2026-12-23, and they are built as [phase 8a](../plans/8a-after-studies.md). Ideas 6 and 7 belong to phases 9 and 10, and 8 waits.
 
 ## Ideas to adapt
 
@@ -17,7 +17,7 @@ The lead asked for a review of recent planning studies by six consulting firms, 
 | 7 | Route profile | One page: hours, frequency, rank among all routes, riders by trip and stop ([Columbus][cota] p. 55) | The figures, in several panels | One-page PDF of a transit route | 10 |
 | 8 | Transit against driving | Door-to-door transit time over driving time ([WMATA][mkt] p. 17) | Transit times | Waits for driving times that know congestion | Later |
 
-Also for 8a: count transfers in Route scores (see the [evidence](../plans/8-demand-and-routes.md#the-evidence-for-the-route-score)), and keep the change only if it follows riders better in both cities.
+Counting transfers in Route scores was also proposed for 8a, and dropped. The score no longer depends on timetables ([why](../plans/8a-after-studies.md#the-route-score-without-the-timetable)).
 
 **Our density limits stay.** WMATA's targets ask for less density than ours. At about 16 residents per acre (6 or 7 homes) it aims for every 15 minutes, and ours gives every 30.
 

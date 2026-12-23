@@ -20,9 +20,10 @@ const people = (residents: number, jobs: number | null): Counts => ({
 })
 const base = { look: {}, inputsHash: 'x' }
 const coverage: CoverageResult = {
-  ...base, id: 'cover', name: 'Coverage', kind: 'coverage', inputs: { routes: 'all', frequentMin: 15 },
+  ...base, id: 'cover', name: 'Coverage', kind: 'coverage', inputs: { routes: 'all', time: 'Midday' },
   output: {
-    frequent: square(0, 0.1), other: square(1, 0.1), whole: people(1000, 500), nearFrequent: people(300.4, 200), near: people(400.6, 250), streetsFrom: null, far: [],
+    parts: [[], square(0, 0.1), [], [], square(1, 0.1)], whole: people(1000, 500), near: [people(0, 0), people(300.4, 200), people(300.4, 200), people(300.4, 200), people(400.6, 250)],
+    groups: [{ id: 'poverty', near: [0, 40.2, 40.2, 40.2, 60], whole: 120 }], streetsFrom: null, far: [],
     routes: { r15: { every: 15, ...people(300.4, 200), alone: 250.2 }, r0: { every: null, ...people(150, 60), alone: 100 } },
   },
 }
@@ -59,7 +60,7 @@ test('results lead the list', () => {
 test('the legend shows what the map shows, in the order of the list', () => {
   const project = withResults(coverage, reach)
   assert.deepEqual(legendOf(project, '#ffffff').map(({ title, unit, rows }) => [title, unit, rows.map(({ label }) => label)]), [
-    ['Coverage', '', ['Every 15 min or better', 'Less often']],
+    ['Coverage', '', ['Every 10 min or better', 'Every 15 min', 'Every 30 min', 'Every 60 min', 'Less often']],
     ['Reach', 'Walking', ['5 min', '10 min']],
   ])
   project.results.cover!.hidden = true
@@ -94,11 +95,11 @@ test('a count colors the map by density, a share by itself, and areas without a 
 })
 
 test('chosen colors take the place of a palette\'s, one by one', () => {
-  const [own, other] = shownResult(coverage).classes
+  const [own, ...others] = shownResult(coverage).classes
   const { classes } = shownResult({ ...coverage, look: { colors: ['#123456'] } })
-  assert.deepEqual(classes.map(({ color }) => color), ['#123456', other!.color])
+  assert.deepEqual(classes.map(({ color }) => color), ['#123456', ...others.map(({ color }) => color)])
   assert.notEqual(own!.color, '#123456')
-  assert.deepEqual(shownResult({ ...coverage, look: { ramp: 'gone' } }).classes.map(({ color }) => color), [own!.color, other!.color])
+  assert.deepEqual(shownResult({ ...coverage, look: { ramp: 'gone' } }).classes.map(({ color }) => color), [own!, ...others].map(({ color }) => color))
 })
 
 test('a coverage table has a row for each transit route, and all of them once', () => {
@@ -106,6 +107,11 @@ test('a coverage table has a row for each transit route, and all of them once', 
   const table = resultTables(project, project.results.cover!)[0]!
   const lines = toCSV(table.columns, table.rows, table.total).trim().split(/\r?\n/)
   assert.deepEqual(lines, ['Number,Name,Every (min),Residents,Jobs,Residents near no other', '15,Colfax,15,300,200,250', '0,Broadway,,150,60,100', 'All,,,401,250,'])
+  const groups = resultTables(project, project.results.cover!)[1]!
+  assert.deepEqual(toCSV(groups.columns, groups.rows).trim().split(/\r?\n/), [
+    'Group,Every 10 min or better,Every 15 min or better,Every 30 min or better,Every 60 min or better,Near,All,Near (%)',
+    'Residents,0,300,300,300,401,1000,40.1', 'Jobs,0,200,200,200,250,500,50', 'In poverty,0,40,40,40,60,120,50',
+  ])
 })
 
 test('a reach table has columns for each time, and a total for several places only', () => {
@@ -127,7 +133,7 @@ test('a profile table leaves out what is unknown, and its file has the margins o
 
 test('exported shapes carry the figures, and each time reaches all the way in', () => {
   const near = shapesOut(withResults(coverage), ['cover'])
-  assert.deepEqual(near.map(({ fields }) => fields), [{ type: 'Result', near: 'Frequent', every: 15, residents: 300, jobs: 200 }, { type: 'Result', near: 'Other' }])
+  assert.deepEqual(near.map(({ fields }) => fields), [{ type: 'Result', near: 'Every 15 min or better', residents: 300, jobs: 200 }, { type: 'Result', near: 'Any', residents: 401, jobs: 250 }])
   const [five, ten] = shapesOut(withResults(reach), ['reach'])
   assert.deepEqual([five!.fields!.minutes, ten!.fields!.sq_miles], [5, 0.6123])
   assert.equal(ten!.geometry.type === 'polygon' && ten!.geometry.parts[0]!.length, 1, 'no hole where it is reached sooner')

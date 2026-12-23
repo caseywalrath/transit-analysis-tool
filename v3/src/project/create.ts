@@ -27,7 +27,7 @@ export const defaultStudy = (): Study => ({
 
 export const newProject = (name = 'Untitled'): Project => ({
   format: 'transit-analysis',
-  version: 5,
+  version: 6,
   id: newId(),
   name,
   study: defaultStudy(),

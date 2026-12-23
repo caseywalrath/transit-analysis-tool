@@ -9,10 +9,12 @@ import type { Answer } from '../src/data/answering.ts'
 import { areaProfile, coverage, reach } from '../src/data/answers.ts'
 import { cost } from '../src/data/costs.ts'
 import { demand } from '../src/data/demand.ts'
+import { frequency } from '../src/data/frequency.ts'
 import { routeScores } from '../src/data/routeScores.ts'
 import { stops } from '../src/data/stops.ts'
 import { times } from '../src/data/times.ts'
 import { areaSqMi } from '../src/engines/areas.ts'
+import { lengthMi } from '../src/engines/paths.ts'
 import type { Counts } from '../src/engines/people.ts'
 import { drawingsOf } from '../src/project/transit.ts'
 import type { AnalysisKind, Coverage, CoverageResult, Id, NearRule, Project, Result, ResultOf } from '../src/project/types.ts'
@@ -30,7 +32,7 @@ mock.method(globalThis, 'fetch', async (address: string) => {
   return address.endsWith('08.csv.gz') ? new Response(new Uint8Array(JOBS)) : new Response(JSON.stringify(answerTo(new URL(address))))
 })
 
-const JOB = { areaProfile, coverage, reach, demand, routeScores, times, cost, stops }
+const JOB = { areaProfile, coverage, reach, demand, routeScores, times, frequency, cost, stops }
 const tools = { pause: async () => {}, progress: () => {} }
 /** A result as the app adds it, with these inputs instead of its own. */
 function made<K extends AnalysisKind>(project: Project, kind: K, inputs: Partial<ResultOf<K>['inputs']> = {}, selected: Id[] = []): ResultOf<K> {
@@ -57,7 +59,7 @@ const FREQUENT = ['15', '0', '40']
 test('without the jobs file the rest is still answered', async () => {
   down.add('years.json')
   const withoutJobs = await answer(project, 'coverage')
-  assert.deepEqual([withoutJobs.near.jobs, typeof withoutJobs.near.residents.value], [{ value: null, problem: 'failed' }, 'number'])
+  assert.deepEqual([withoutJobs.near.at(-1)!.jobs, typeof withoutJobs.near[0]!.residents.value], [{ value: null, problem: 'failed' }, 'number'])
   const profile = await answer(project, 'areaProfile')
   assert.deepEqual([profile.counts.jobs, typeof profile.total.residents!.value, profile.areas[0]!.values.jobDensity], [{ value: null, problem: 'failed' }, 'number', null])
   down.clear()
@@ -66,19 +68,20 @@ test('without the jobs file the rest is still answered', async () => {
 for (const miles of [0.5, 0.25]) {
   test(`coverage of ${miles} miles is what the current app gives`, async () => {
     const wanted = expected.coverage[`${miles} mi, 64 sides`]!
-    const found = await answer(project, 'coverage', { near: { bus: straight(miles) } })
+    const found = await answer(project, 'coverage', { near: { bus: straight(miles) }, time: undefined })
     same(found.whole!, expected.area)
-    same(found.near, wanted.all)
-    same(found.nearFrequent, wanted.frequent)
+    same(found.near.at(-1)!, wanted.all)
+    // A transit route by itself is as frequent as there. Two that share stops now add up, which here changes nothing at 15 minutes.
+    same(found.near[1]!, wanted.frequent)
     for (const [number, counted] of Object.entries(wanted.routes)) same(found.routes[idOf(number)] as Counts, counted)
     assert.deepEqual(routes.filter(({ id }) => found.routes[id]!.every! <= 15).map(({ number }) => number).sort(), [...FREQUENT].sort())
     // It draws 32 sides around a stop there, where this draws 64: a hundredth of a percent of the residents, or a few thousandths near fewer.
     const now = expected.coverage[`${miles} mi, 32 sides`]!
-    close(found.near.residents, now.all.residents, 0.01)
-    close(found.nearFrequent.residents, now.frequent.residents, 0.01)
+    close(found.near.at(-1)!.residents, now.all.residents, 0.01)
+    close(found.near[1]!.residents, now.frequent.residents, 0.01)
     // What is drawn is inside the study area, and nothing twice.
     const area = project.features[project.study.areaId!]
-    assert.ok(area?.type === 'polygon' && areaSqMi(found.frequent) + areaSqMi(found.other) < areaSqMi(area.parts))
+    assert.ok(area?.type === 'polygon' && found.parts.reduce((sum, parts) => sum + areaSqMi(parts), 0) < areaSqMi(area.parts))
   })
 }
 
@@ -97,10 +100,10 @@ test('residents near one transit route only are those lost without it', async ()
   const all = await answer(project, 'coverage', { near })
   const id = idOf('24')
   const others = await answer(project, 'coverage', { near, routes: routes.map((route) => route.id).filter((one) => one !== id) })
-  close({ value: all.routes[id]!.alone }, all.near.residents.value! - others.near.residents.value!)
+  close({ value: all.routes[id]!.alone }, all.near.at(-1)!.residents.value! - others.near.at(-1)!.residents.value!)
 })
 
-test('a transit route that does not run that day covers nothing, and one without times is not frequent', async () => {
+test('a transit route that does not run that day covers nothing, and one without times is in the last class', async () => {
   const changed = structuredClone(project)
   const [saturday, untimed] = [changed.transitRoutes[idOf('15')]!, changed.transitRoutes[idOf('0')]!]
   saturday.schedule = { ...saturday.schedule, weekday: [] }
@@ -110,8 +113,8 @@ test('a transit route that does not run that day covers nothing, and one without
   assert.deepEqual([found.routes[saturday.id]!.every, found.routes[saturday.id]!.residents.value], [null, 0])
   assert.equal(found.routes[untimed.id]!.every, null)
   assert.ok(found.routes[untimed.id]!.residents.value! > 1000)
-  const question = questionOf(changed, made(changed, 'coverage')) as { routes: { id: Id; frequent: { straight: unknown[] } }[] }
-  assert.equal(question.routes.find(({ id }) => id === untimed.id)!.frequent.straight.length, 0)
+  const only = await answer(changed, 'coverage', { routes: [untimed.id] })
+  assert.deepEqual([only.near.slice(0, 4).map(({ residents }) => residents.value), only.near[4]!.residents.value! > 1000], [[0, 0, 0, 0], true])
 })
 
 test('coverage of 100 stops takes less than two seconds once everything is downloaded', async () => {
@@ -173,7 +176,7 @@ test('a demand map has everyone, and those that transit does not reach', async (
   const [none, one, more] = all.ratios[0]!
   assert.ok(none > 3 && one < none && more < one && more > 0.2)
   const without = await answer(project, 'demand', { without: { routes: 'all' } })
-  const near = (await answer(project, 'coverage')).near
+  const near = (await answer(project, 'coverage')).near.at(-1)!
   // What is gone lives near a stop: in the study area, and in what of the hexagons is outside it.
   const gone = sum(all, 'residents') - sum(without, 'residents')
   assert.ok(gone >= near.residents.value! * 0.999 && gone < near.residents.value! * 1.1, `${gone} ${near.residents.value}`)
@@ -181,7 +184,7 @@ test('a demand map has everyone, and those that transit does not reach', async (
   assert.ok(sum(frequent, 'residents') > sum(without, 'residents') && sum(frequent, 'residents') < sum(all, 'residents'))
 })
 
-test('a transit route scores higher when it runs more, and nothing when it does not run', async () => {
+test('the score of a transit route is the same whatever it runs', async () => {
   const before = await answer(project, 'routeScores')
   assert.deepEqual(before.routes.map(({ key }) => key).sort(), routes.map(({ id }) => id).sort())
   const [score, of] = [(output: typeof before, id: Id) => output.routes.find(({ key }) => key === id)!, idOf('24')]
@@ -193,29 +196,28 @@ test('a transit route scores higher when it runs more, and nothing when it does 
   const schedule = changed.transitRoutes[of]!.schedule
   schedule.weekday = schedule.weekday.map((band) => ({ ...band, everyMin: band.everyMin / 2 }))
   const more = score(await answer(changed, 'routeScores'), of)
-  assert.ok(more.score! > score(before, of).score! * 1.15 && more.demand === score(before, of).demand)
+  assert.deepEqual({ ...more, every: 0, trips: 0, to: 0 }, { ...score(before, of), every: 0, trips: 0, to: 0 })
+  assert.ok(more.trips > score(before, of).trips * 1.8 && more.every! < score(before, of).every!)
   schedule.weekday = []
-  const none = (await answer(changed, 'routeScores')).routes.at(-1)!
-  assert.deepEqual([none.key, none.score, none.trips, none.demand], [of, null, 0, score(before, of).demand])
-  // With the same frequency and hours for all, it no longer matters what runs.
-  const even = { every: 15, from: 360, to: 1320, mph: 12 }
-  assert.deepEqual(await answer(changed, 'routeScores', { same: even }), await answer(project, 'routeScores', { same: even }))
+  const none = score(await answer(changed, 'routeScores'), of)
+  assert.deepEqual([none.score, none.supports, none.trips, none.every], [score(before, of).score, score(before, of).supports, 0, null])
 })
 const withNear = (miles: number) => { const changed = structuredClone(project); changed.study.near.bus = straight(miles); return changed }
 
-test('a line has a score with the same frequency and hours: that of a transit route along it before it has stops', async () => {
+test('a line has the score of a transit route along it before it has stops', async () => {
   const start = ANALYSES.routeScores.start(project, [named('Speer–Leetsdale concept')])!
   assert.deepEqual([start.inputs.routes, start.inputs.lines], [[], [named('Speer–Leetsdale concept')]])
   const own = await answer(project, 'routeScores', {}, [named('Speer–Leetsdale concept')])
-  assert.deepEqual([own.routes.length, own.routes[0]!.both, own.routes[0]!.trips], [1, 1, 128])
+  assert.deepEqual([own.routes.length, own.routes[0]!.trips, own.routes[0]!.every, own.routes[0]!.score! > 0], [1, 0, null, true])
   const copied = structuredClone(project)
   const path = copied.features[drawingsOf(copied.transitRoutes[idOf('40')]!)[0]!]!
   copied.features.copy = { ...structuredClone(path), id: 'copy', name: 'Copy' }
   copied.order.push('copy')
   for (const { patterns } of copied.transitRoutes[idOf('40')]!.directions) for (const pattern of patterns) pattern.stopIds = []
-  const both = await answer(copied, 'routeScores', { routes: [idOf('40')], lines: ['copy'], same: start.inputs.same! })
+  const both = await answer(copied, 'routeScores', { routes: [idOf('40')], lines: ['copy'] })
   const [first, second] = [both.routes.find(({ key }) => key === 'copy')!, both.routes.find(({ key }) => key !== 'copy')!]
-  assert.deepEqual({ ...first, key: '' }, { ...second, key: '' })
+  const place = ({ score, demand, residents, jobs, supports }: typeof first) => ({ score, demand, residents, jobs, supports })
+  assert.deepEqual(place(first), place(second))
 })
 
 test('travel times are to a place, between places, and to jobs', async () => {
@@ -244,7 +246,8 @@ test('changing anything a result uses changes its question, and nothing else doe
   }
   const stop = Object.values(project.features).find((feature) => feature.type === 'point' && feature.role === 'stop')!.id
   const changes: Record<string, (draft: Project, own: CoverageResult) => void> = {
-    frequency: (_, { inputs }) => { inputs.frequentMin = 12 },
+    time: (_, { inputs }) => { inputs.time = 'AM peak' },
+    'start of midday': ({ study }) => { study.dayParts[2]!.from = 600 },
     routes: (_, { inputs }) => { inputs.routes = [idOf('15')] },
     day: (_, { inputs }) => { inputs.day = 'sunday' },
     'study day': ({ study }) => { study.day = 'sunday' },
@@ -312,11 +315,52 @@ test('a map of a profile has five classes that hold about as many areas, and say
   assert.equal(shownResult(result).unit, 'Residents per sq mi')
 })
 
-test('coverage is drawn in two classes, the frequent one darker', () => {
-  const output = { frequent: [[[[0, 0], [1, 0], [1, 1], [0, 0]]]], other: [], whole: null, routes: {} } as unknown as Coverage
+test('coverage is drawn in five classes, the more frequent the darker', () => {
+  const output = { parts: [[], [[[[0, 0], [1, 0], [1, 1], [0, 0]]]], [], [], []], near: [], groups: [], whole: null, routes: {} } as unknown as Coverage
   const { classes, shapes } = shownResult({ ...made(project, 'coverage'), output })
-  assert.deepEqual(classes.map(({ label }) => label), ['Every 15 min or better', 'Less often'])
+  assert.deepEqual(classes.map(({ label }) => label), ['Every 10 min or better', 'Every 15 min', 'Every 30 min', 'Every 60 min', 'Less often'])
   const light = (color: string) => [1, 3, 5].reduce((sum, at) => sum + parseInt(color.slice(at, at + 2), 16), 0)
-  assert.ok(light(classes[0]!.color) < light(classes[1]!.color))
-  assert.deepEqual(shapes.map(({ key }) => key), ['frequent'])
+  assert.ok(classes.every(({ color }, i) => !i || light(color) > light(classes[i - 1]!.color)))
+  assert.deepEqual(shapes.filter(({ parts }) => parts.length).map(({ at }) => at), [1])
+})
+
+test('the groups of people near transit are at most everyone in the area, and more in each class', async () => {
+  const { groups, near, whole } = await answer(project, 'coverage')
+  assert.deepEqual(groups.map(({ id }) => id), ['minority', 'poverty', 'noVehicle', 'over64', 'under18'])
+  for (const { id, near: own, whole: all } of groups) {
+    assert.equal(own.length, near.length)
+    assert.ok(own.every((value, i) => value >= (own[i - 1] ?? 0)) && own.at(-1)! <= all! && all! < whole!.residents.value!, id)
+  }
+  // Without an area there is nothing they are out of.
+  const wide = structuredClone(project)
+  wide.study.areaId = null
+  assert.ok((await answer(wide, 'coverage')).groups.every(({ whole: all }) => all === null))
+})
+
+test('a street has the frequency of what runs on it at that time', async () => {
+  const at = async (inputs: Partial<ResultOf<'frequency'>['inputs']> = {}) => (await answer(project, 'frequency', inputs)).streets
+  const [midday, evening] = [await at(), await at({ time: 'Evening' })]
+  const alone = (streets: typeof midday, number: string) => streets.find(({ routes: own }) => own.join() === idOf(number))!
+  assert.deepEqual([alone(midday, '0').every, alone(midday, '15').every], [12, 10])
+  assert.ok(alone(evening, '0').every > 12)
+  // Every mile of a transit route is in there once.
+  const [only] = await at({ routes: [idOf('15')] })
+  const path = drawingsOf(project.transitRoutes[idOf('15')]!).map((id) => project.features[id]!)[0]!
+  assert.ok(path.type !== 'point' && 'path' in path && Math.abs(only!.miles - lengthMi(path.path)) < 0.1, String(only!.miles))
+  assert.deepEqual((await at({ routes: [idOf('24')], day: 'sunday', time: 'Early' })).length, 0)
+})
+
+test('what is underserved supports transit that does not come, and nothing is with enough of it', async () => {
+  const under = await answer(project, 'demand', { without: { routes: 'all', under: true, time: 'Midday' } })
+  const all = await answer(project, 'demand')
+  const total = (of: typeof all) => of.hexagons.reduce((sum, { residents }) => sum + residents, 0)
+  assert.ok(under.hexagons.length > 0 && total(under) < total(all))
+  assert.ok(under.hexagons.every(({ supports }) => supports !== undefined && supports < 3))
+  // More of it leaves fewer, and none at all leaves everywhere that supports any.
+  const changed = structuredClone(project)
+  for (const route of Object.values(changed.transitRoutes)) route.schedule.weekday = [{ from: 300, to: 1440, everyMin: 10 }]
+  assert.ok(total(await answer(changed, 'demand', { without: { routes: 'all', under: true, time: 'Midday' } })) < total(under))
+  for (const route of Object.values(changed.transitRoutes)) route.schedule.weekday = []
+  const none = await answer(changed, 'demand', { without: { routes: 'all', under: true, time: 'Midday' } })
+  assert.ok(total(none) > total(under) && total(none) < total(all))
 })

@@ -4,8 +4,11 @@ Versions are published as GitHub pre-releases until 3.0.0.
 
 ## Unreleased
 
-- **Demand map**: likely transit riders per acre in hexagons, from residents, the vehicles at home, and jobs. The same map shows supported frequency, residents, jobs, households or any of four groups, and can leave out what transit is already near.
-- **Route scores**: how many likely riders and destinations each transit route connects as it runs, there and back, over the whole day. Demand, frequency, hours, both ways, directness and speed stand beside the score. **Same frequency and hours** compares corridors apart from their timetables, and scores lines that have none.
+- **Demand map**: likely transit riders per acre in hexagons, from residents, the vehicles at home, and jobs. The same map shows supported frequency, residents, jobs, households or any of four groups. It can leave out what transit is already near, or show only **Underserved** places: those with half the trips that they could support, or fewer.
+- **Route scores**: how many likely riders and destinations each transit route or line would connect, there and back, if all ran the same. The frequency it runs, and the one that the homes and jobs near it support, stand beside the score, with demand, hours, both ways, directness and speed in the table.
+- **Frequency**: how often something comes along each street, with the trips of all transit routes there taken together. The hours chart, Coverage and supported frequency have the same five colors.
+- **Standards** in Settings: the least frequency, hours and riders per hour for each class of transit route. The table shows which fall short, and of what.
+- Service and cost shows riders per hour against frequency once four transit routes have riders.
 - **Travel times** by transit between places, to a place from everywhere, or to jobs within a time you choose.
 - **Forecasts**: a layer with residents or jobs by year, from any agency's zones or a table by census area, gives every analysis a year to choose.
 - Area profile has nine more figures: one vehicle, ages 18 to 24, single parents, no internet at home, large apartment buildings, leaving before 6 AM, commutes of 45 minutes or more, low-wage jobs, and jobs in retail, health care and education.
@@ -34,7 +37,7 @@ Versions are published as GitHub pre-releases until 3.0.0.
 - Average riders by type of day for transit routes and stops: typed, pasted, or added from a CSV. Analyses then show riders per hour and cost per rider.
 - The table of transit routes can show Hours: when each runs and how often.
 - Export transit routes as GTFS, and a timetable's transit routes and stops as shapes.
-- Analyze: **Area profile** shows who lives and works around any features or transit routes, by income, vehicles, age, race, language, housing and commuting, and colors the map by any figure. **Coverage** shows the share of residents and jobs near transit, and near frequent transit. **Reach** shows how far people can walk from one or more points in up to three times.
+- Analyze: **Area profile** shows who lives and works around any features or transit routes, by income, vehicles, age, race, language, housing and commuting, and colors the map by any figure. **Coverage** shows the share of residents, jobs and five groups near transit, by how often it comes at any time of day. **Reach** shows how far people can walk from one or more points in up to three times.
 - Results stay in the project and keep up with it. Each has a table, colors of its own, a place in the legend, and its method and sources.
 - The map has a legend for results and layers. An exported image has it too, with a scale, a north arrow, and the sources and their years in small print.
 - Many more colors to choose from, those already in use, and any other by its hex or red, green and blue values.
@@ -69,12 +72,13 @@ Versions are published as GitHub pre-releases until 3.0.0.
 
 ### Saved projects
 
-- Projects are saved in a new form (version 5), with timetables, their dates and riders, and the new analyses, forecasts, filters and colors. Earlier ones still open, with their sites as points that keep their distance and look, and polygons as strongly filled as before.
+- Projects are saved in a new form (version 6), with timetables, their dates and riders, and the new analyses, standards, forecasts, filters and colors. Earlier ones still open, with their sites as points that keep their distance and look, and polygons as strongly filled as before.
 
 ### Different from the current app on purpose
 
 - Demand is one figure per acre instead of nine weighted factors, so a place has the same demand whatever else is selected. Its classes mean the same in every region.
-- Corridor Scoring is now Route scores. The current app averages those factors within half a mile, which ranks a short loop downtown above a long, frequent transit route. In a test with one agency's riders, the new score follows ridership much more closely ([how it was tested](docs/plans/8-demand-and-routes.md#the-evidence-for-the-route-score)).
+- Corridor Scoring is now Route scores. The current app averages those factors within half a mile, which ranks a short loop downtown above a long, frequent transit route. How often it runs is not part of the score, because agencies run more where more people ride ([why](docs/plans/8a-after-studies.md#the-route-score-without-the-timetable)).
+- Coverage has five classes of frequency at midday instead of one limit for the best part of the day, and transit routes that leave a stop the same way count together. **Any time** gives the current app's figures.
 - A forecast's change goes to where people live and work inside each zone, not evenly over its land.
 - Areas are 0.22% smaller. The current app measured them on a slightly larger Earth than its distances.
 - Waiting at a crossing is not added where only paths meet, and only counts when walking is timed.

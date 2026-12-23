@@ -1,13 +1,14 @@
 // What each analysis found.
 import type { KeyboardEvent, ReactNode } from 'react'
 import { classesOn } from '../../legend.ts'
-import type { Counts, Figure } from '../../engines/people.ts'
-import { FIGURES, type Amount, type FigureKind } from '../../engines/profile.ts'
+import type { Figure } from '../../engines/people.ts'
+import { FIGURES, figureOf, type Amount, type FigureKind } from '../../engines/profile.ts'
 import { shownResult } from '../../analyses/looks.ts'
 import { FREQUENCIES, frequencyOf, SHADES, shadeOf } from '../../analyses/shades.ts'
+import { SUPPORTED } from '../../engines/demand.ts'
 import { HEXAGON_ACRES } from '../../engines/hexagons.ts'
 import { amount, dollars, feet, percent, short, shortDollars, shortWay, squareMiles, whole } from '../../format.ts'
-import type { AreaProfile, AreaProfileResult, CostResult, Coverage, CoverageResult, Demand, DemandResult, HexagonFigures, Id, NetworkCost, Project, Reach, ReachResult, RouteScores, RouteScoresResult, StopsFound, StopsResult, Times, TimesResult, TransferWait } from '../../project/types.ts'
+import type { AreaProfile, AreaProfileResult, CostResult, Coverage, CoverageResult, Demand, DemandResult, Frequencies, FrequencyResult, HexagonFigures, Id, NetworkCost, Project, Reach, ReachResult, RouteScores, RouteScoresResult, StopsFound, StopsResult, Times, TimesResult, TransferWait } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { select, view } from '../../view.ts'
 import { Strip } from '../controls/RampField.tsx'
@@ -23,57 +24,96 @@ import { Value } from '../details/Value.tsx'
 import { Badge } from '../list/Mark.tsx'
 import { timeLabel } from '../schedule/times.ts'
 import { nameByKey, RATIOS, riddenBy } from './resultTable.ts'
-import { routeShown } from '../../feeds.ts'
+import { RidersChart, type Dot } from './RidersChart.tsx'
+import { routeShown, titleOf } from '../../feeds.ts'
 
 const count = (figure: Figure) => (figure.value === null ? '' : <Num margin={marginText(figure.margin)}>{whole(figure.value)}</Num>)
 
 const COUNTED = [{ key: 'residents', label: 'Residents' }, { key: 'jobs', label: 'Jobs' }] as const
-/** The figures of a coverage result, for each of its bands. */
-function bandsOf({ near, nearFrequent, whole: all }: Coverage) {
-  const less = (from: Figure, taken: Figure): Figure => (from.value === null || taken.value === null ? from : { value: Math.max(0, from.value - taken.value), years: from.years, areas: from.areas })
-  const each = (from: Counts, taken: Counts): Counts => ({ residents: less(from.residents, taken.residents), jobs: less(from.jobs, taken.jobs) })
-  return { frequent: nearFrequent, other: each(near, nearFrequent), not: all && each(all, near) }
+const lessOf = (from: Figure, taken: Figure | undefined): Figure => (!taken || from.value === null || taken.value === null ? from : { value: Math.max(0, from.value - taken.value), years: from.years, areas: from.areas })
+
+/** Who is near transit of each class of frequency, out of everyone in the area. */
+export function CoverageAnswer({ result, output: { near, whole: all, groups } }: { result: CoverageResult; output: Coverage }) {
+  const classes = classesOn(result, usePaper())
+  const last = near.at(-1)!
+  const bar = (upTo: readonly number[], everyone: number) => (
+    <span className="bar" aria-hidden>
+      {upTo.map((value, i) => <span key={i} style={{ width: `${(100 * Math.max(0, value - (upTo[i - 1] ?? 0))) / everyone}%`, background: classes[i]!.color }} />)}
+    </span>
+  )
+  const rows = [
+    ...classes.map(({ label, color }, i) => ({ label, color, residents: lessOf(near[i]!.residents, near[i - 1]?.residents), jobs: lessOf(near[i]!.jobs, near[i - 1]?.jobs) })),
+    ...(all ? [{ label: 'Not near', color: undefined, residents: lessOf(all.residents, last.residents), jobs: lessOf(all.jobs, last.jobs) }] : []),
+  ]
+  return (
+    <>
+      <div className="c-section">
+        {COUNTED.filter(({ key }) => last[key].value !== null).map(({ key, label }) => {
+          const everyone = all?.[key].value
+          return (
+            <div key={key} className="headline">
+              <span>{label}</span>
+              <strong className="num">{everyone ? percent((last[key].value! / everyone) * 100) : whole(last[key].value!)}</strong>
+              {!!everyone && bar(near.map((one) => one[key].value ?? 0), everyone)}
+            </div>
+          )
+        })}
+        <table className="figures">
+          <thead><tr><td /><th scope="col">Residents</th><th scope="col">Jobs</th></tr></thead>
+          <tbody>
+            {rows.map(({ label, color, residents, jobs }) => (
+              <tr key={label}>
+                <th scope="row"><span><Swatch color={color} />{label}</span></th>
+                <td>{count(residents)}</td>
+                <td>{count(jobs)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {groups.length > 0 && (
+        <Section title="Groups">
+          {groups.map(({ id, near: own, whole: everyone }) => (
+            <div key={id} className="headline headline-small">
+              <span>{figureOf(id).label}</span>
+              <span className="num">{everyone ? percent((own.at(-1)! / everyone) * 100) : whole(own.at(-1)!)}</span>
+              {!!everyone && bar(own, everyone)}
+            </div>
+          ))}
+        </Section>
+      )}
+    </>
+  )
 }
 
-export function CoverageAnswer({ result, output }: { result: CoverageResult; output: Coverage }) {
+/** Miles of street in each class. With a street chosen, what runs there. */
+export function FrequencyAnswer({ project, result, output: { streets } }: { project: Project; result: FrequencyResult; output: Frequencies }) {
   const classes = classesOn(result, usePaper())
-  const bands = bandsOf(output)
-  const rows: { key: keyof typeof bands; label: string; color?: string }[] = [
-    { key: 'frequent', label: classes[0]!.label, color: classes[0]!.color },
-    { key: 'other', label: classes[1]!.label, color: classes[1]!.color },
-    { key: 'not', label: 'Not near' },
-  ]
-  const shown = COUNTED.filter(({ key }) => output.near[key].value !== null)
+  const { lines } = shownResult(result)
+  const chosen = useChosen(result.id)
+  const one = chosen.length === 1 ? streets[chosen[0]!] : undefined
+  const miles = classes.map((_, at) => streets.reduce((sum, street, i) => sum + (lines[i]!.at === at ? street.miles : 0), 0))
   return (
-    <div className="c-section">
-      {shown.map(({ key, label }) => {
-        const all = output.whole?.[key].value
-        const share = (figure: Figure | undefined) => (all && figure?.value ? figure.value / all * 100 : 0)
-        return (
-          <div key={key} className="headline">
-            <span>{label}</span>
-            <strong className="num">{all ? percent(share(output.near[key])) : whole(output.near[key].value!)}</strong>
-            {!!all && (
-              <span className="bar" aria-hidden>
-                {rows.map((row) => row.color && <span key={row.key} style={{ width: `${share(bands[row.key]?.[key])}%`, background: row.color }} />)}
-              </span>
-            )}
-          </div>
-        )
-      })}
-      <table className="figures">
-        <thead><tr><td /><th scope="col">Residents</th><th scope="col">Jobs</th></tr></thead>
-        <tbody>
-          {rows.map(({ key, label, color }) => bands[key] && (
-            <tr key={key}>
-              <th scope="row"><span><Swatch color={color} />{label}</span></th>
-              <td>{count(bands[key].residents)}</td>
-              <td>{count(bands[key].jobs)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <>
+      {one && (
+        <Section title={`Every ${whole(one.every)} min`}>
+          {one.routes.map((key) => { const route = routeShown(project, key); return route && <div key={key} className="street-route"><Badge route={route} /><span>{route.name}</span></div> })}
+        </Section>
+      )}
+      <div className="c-section">
+        <table className="figures">
+          <thead><tr><td /><th scope="col">Miles</th></tr></thead>
+          <tbody>
+            {classes.map(({ label, color }, i) => (
+              <tr key={label}>
+                <th scope="row"><span><Swatch color={color} />{label}</span></th>
+                <td className="num">{miles[i]!.toFixed(miles[i]! < 100 ? 1 : 0)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   )
 }
 
@@ -154,6 +194,9 @@ export function DemandAnswer({ result, output: { hexagons, counts } }: { result:
   const chosen = useChosen(result.id).flatMap((at) => hexagons[at] ?? [])
   const { at: classAt } = classTotals(result, hexagons)
   const shown = shadeOf(result.shade)
+  // The most comes first, as frequencies already have it.
+  const listed = classes.map(({ label, color: one }, i) => ({ label, one, i }))
+  const rows = shown.id === 'supported' ? listed : listed.toReversed()
   const of = chosen.length ? chosen : hexagons
   const ids = SHADES.map(({ id }) => id)
   const color = (id: string) => { if (id !== result.shade) store.edit('Color map', (draft) => { (draft.results[result.id] as DemandResult).shade = id }) }
@@ -170,7 +213,7 @@ export function DemandAnswer({ result, output: { hexagons, counts } }: { result:
         <table className="figures">
           <thead><tr><td>{shown.unit}</td><th scope="col">Residents</th><th scope="col">Jobs</th></tr></thead>
           <tbody>
-            {classes.map(({ label, color: one }, i) => ({ label, one, i })).reverse().map(({ label, one, i }) => (
+            {rows.map(({ label, one, i }) => (
               <tr key={label}>
                 <th scope="row"><span><Swatch color={one} />{label}</span></th>
                 <td className="num">{whole(classAt[i]!.residents)}</td>
@@ -221,6 +264,7 @@ export function ScoresAnswer({ project, result, output: { routes } }: { project:
     ['Residents', whole(one.residents)],
     ['Jobs', whole(one.jobs)],
     ['Frequency', one.every === null ? null : `Every ${whole(one.every)} min`],
+    ['Supported frequency', FREQUENCIES[one.supports]!],
     ['Trips', one.from === null || one.to === null ? null : `${timeLabel(Math.round(one.from))}–${timeLabel(Math.round(one.to))}`],
     ['Both ways', percentage(one.both)],
     ['Directness', percentage(one.direct)],
@@ -231,10 +275,11 @@ export function ScoresAnswer({ project, result, output: { routes } }: { project:
       {one && <Section title={nameByKey(project, one.key)}>{values.map(([label, text]) => text !== null && <Value key={label} label={label}>{text}</Value>)}</Section>}
       <div className="c-section">
         <table className="figures ranked">
-          <thead><tr><td /><th scope="col">Score</th><th scope="col">Demand per acre</th></tr></thead>
+          <thead><tr><td /><th scope="col">Score</th><th scope="col">Every</th><th scope="col">Supported</th></tr></thead>
           <tbody>
-            {routes.slice(0, MOST_ROUTES).map(({ key, score, demand }, i) => {
+            {routes.slice(0, MOST_ROUTES).map(({ key, score, every, supports }, i) => {
               const route = routeShown(project, key)
+              const name = route ? route.name : nameByKey(project, key)
               const at = lines[i]?.at ?? null
               return (
                 <tr key={key} aria-selected={chosen.includes(i)}>
@@ -242,11 +287,12 @@ export function ScoresAnswer({ project, result, output: { routes } }: { project:
                     <button type="button" className="ranked-name" onClick={() => chooseRow(result.id, i)}>
                       <Swatch color={at === null ? undefined : classes[at]?.color} />
                       {route && <Badge route={route} />}
-                      <span>{route ? route.name : nameByKey(project, key)}</span>
+                      <span title={name}>{name}</span>
                     </button>
                   </th>
                   <td className="num">{score === null ? '' : whole(score)}</td>
-                  <td className="num">{demand.toFixed(1)}</td>
+                  <td className="num">{every === null ? '' : `${whole(every)} min`}</td>
+                  <td className="num">{SUPPORTED[supports] ? `${SUPPORTED[supports].every} min` : `Over ${SUPPORTED.at(-1)!.every}`}</td>
                 </tr>
               )
             })}
@@ -313,8 +359,14 @@ function medianOf(hexagons: Times['hexagons'], isMoreBetter: boolean): number | 
   return all.find(({ residents }) => (left -= residents) <= 0)?.value ?? null
 }
 
+/** Fewer say more as numbers. */
+const FEWEST_DOTS = 4
 export function CostAnswer({ project, result, output }: { project: Project; result: CostResult; output: NetworkCost }) {
-  const { all: ridden } = riddenBy(project, result)
+  const { all: ridden, each } = riddenBy(project, result)
+  const dots = [...each].flatMap(([key, one]): Dot[] => {
+    const [every, shown] = [output.routes[key]?.every, routeShown(project, key)]
+    return one?.hours && every && Number.isFinite(every) && shown ? [{ key, name: titleOf(shown), every, perHour: one.riders / one.hours }] : []
+  })
   const ratios = ridden ? RATIOS.flatMap(({ id, label, of, digits }) => { const value = of(ridden); return value === null ? [] : [{ id, label, text: `${id === 'costPerRider' ? '$' : ''}${value.toFixed(digits)}` }] }) : []
   const rows = [...DAYS.flatMap(({ value, label }) => (output.days[value] ? [{ label, ...output.days[value], vehicles: String(output.days[value].vehicles) }] : [])), { label: 'Year', ...output.year, vehicles: '' }]
   return (
@@ -336,6 +388,7 @@ export function CostAnswer({ project, result, output }: { project: Project; resu
         </tbody>
       </table>
       {ratios.length > 0 && <div className="more-values">{ratios.map(({ id, label, text }) => <Value key={id} label={label}>{text}</Value>)}</div>}
+      {dots.length >= FEWEST_DOTS && <RidersChart dots={dots} />}
     </div>
   )
 }

@@ -75,12 +75,13 @@ const wanted = new Map<Id, string>()
 /** Asks for the figures of a feed on its dates, if they are not known. */
 export async function askFigures({ study }: Pick<Project, 'study'>, { source: { fileId, dates } }: FeedLayer): Promise<void> {
   const parts = partsOf(study)
-  const asked = JSON.stringify([dates, parts])
+  const layoverPercent = study.cost.layover.percent
+  const asked = JSON.stringify([dates, parts, layoverPercent])
   wanted.set(fileId, asked)
   if (feeds.get().figures[fileId]?.asked === asked) return
   setFailed(fileId, false)
   try {
-    const found = await run('feedFigures', { fileId, dates, parts }, { slot: `feedFigures:${fileId}` })
+    const found = await run('feedFigures', { fileId, dates, parts, layoverPercent }, { slot: `feedFigures:${fileId}` })
     // The dates may have changed back meanwhile.
     if (wanted.get(fileId) === asked) feeds.set({ figures: { ...feeds.get().figures, [fileId]: { asked, found } } })
   } catch (error) {
