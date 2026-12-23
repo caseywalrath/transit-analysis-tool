@@ -230,3 +230,29 @@ test('a distance can be dragged, a transit route taken whole, and the name follo
   await page.getByRole('checkbox', { name: /0 Broadway$/ }).first().click()
   await expect(details(page).getByLabel('Name')).toHaveValue('My corridor')
 })
+
+test('the page never uses the worker of another build, and loads the new one', async ({ page }) => {
+  // As when a browser kept one of the two files from before an update.
+  await page.context().route('**/dist/worker.js*', async (route) => {
+    const answer = await route.fetch()
+    await route.fulfill({ response: answer, body: `self.name = 'another'\n${await answer.text()}` })
+  })
+  await openDenver(page)
+  await analyze(page, 'Service and cost')
+  await expect(details(page).getByText('App was updated')).toBeVisible()
+  await expect(page.locator('.headline')).toHaveCount(0)
+  await expect(page.locator('header').getByText('App was updated')).toBeVisible()
+  await checkAccess(page)
+  await page.context().unroute('**/dist/worker.js*')
+  const asked: string[] = []
+  page.on('request', (request) => { if (/dist\/(app|worker)\.js/.test(request.url())) asked.push(new URL(request.url()).pathname) })
+  await details(page).getByRole('button', { name: 'Reload' }).click()
+  await page.waitForEvent('load')
+  await expect(page.getByRole('treeitem', { name: 'Service and cost' })).toBeVisible()
+  await page.getByRole('treeitem', { name: 'Service and cost' }).click()
+  await expect(page.locator('.headline').first()).toContainText('$34,400,000', { timeout: 20_000 })
+  await expect(page.getByText('App was updated')).toHaveCount(0)
+  // Once for the browser to keep, and once by the page.
+  expect(asked.filter((path) => path.endsWith('app.js')).length).toBe(2)
+  expect(asked.some((path) => path.endsWith('worker.js'))).toBe(true)
+})

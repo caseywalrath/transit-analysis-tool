@@ -8,6 +8,7 @@ import { sampleProject } from './fixtures/sample.ts'
 /** Stands in for the worker, and answers only when a test says so. */
 const asked: { id: number; job: string; input: unknown }[] = []
 let answerTo: (event: { data: Reply }) => void = () => {}
+Object.assign(globalThis, { BUILD: 'test' })
 Object.defineProperty(globalThis, 'Worker', { value: class {
   addEventListener(type: string, listener: typeof answerTo) { if (type === 'message') answerTo = listener }
   postMessage(message: Request) { if ('job' in message) asked.push(message) }

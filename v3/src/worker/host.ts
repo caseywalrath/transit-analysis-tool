@@ -17,8 +17,11 @@ export interface Port {
 }
 
 const SLICE_MS = 40
+/** The name of the error when the page and the worker are not from the same build. */
+export const OTHER_BUILD = 'OtherBuild'
 
-export function serve(port: Port, jobs: JobList): void {
+/** Between two builds a job may be missing, or go by other rules without anyone noticing. So a worker that is not `ours` does none. */
+export function serve(port: Port, jobs: JobList, ours = true): void {
   const running = new Map<number, { canceled: boolean }>()
   const reply = (message: Reply) => port.postMessage(message)
 
@@ -38,6 +41,7 @@ export function serve(port: Port, jobs: JobList): void {
       progress(share) { if (!state.canceled) reply({ id, progress: share }) },
     }
     try {
+      if (!ours) throw Object.assign(new Error('The page is from another build'), { name: OTHER_BUILD })
       const job = jobs[name]
       if (!job) throw new Error(`Unknown job ${name}`)
       const output = await job(input as never, tools)

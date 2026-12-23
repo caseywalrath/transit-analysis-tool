@@ -5,6 +5,7 @@ import { useAllFeeds, useResults } from '../hooks.ts'
 import type { Id, Project, Result } from '../../project/types.ts'
 import { retryResult } from '../../results.ts'
 import { view } from '../../view.ts'
+import { reloadApp } from '../../worker/run.ts'
 import { Notice } from '../controls/Notice.tsx'
 import { showCounts } from '../add/counts.ts'
 import { resultProblems } from '../warnings.ts'
@@ -59,7 +60,7 @@ export function ResultDetails({ id }: { id: Id }) {
     <>
       {found.length > 0 && (
         <div className="c-section">
-          {found.map(({ text, action, opens }) => <Notice key={text} kind="warn" text={text} {...(action && { action: { label: action, onClick: () => (opens ? showCounts() : retryResult(id)) } })} />)}
+          {found.map(({ text, action, opens }) => <Notice key={text} kind="warn" text={text} {...(action && { action: { label: action, onClick: () => (opens === 'app' ? void reloadApp() : opens ? showCounts() : retryResult(id)) } })} />)}
         </div>
       )}
       {/* The figures of a profile are many, so what they are about comes first. */}

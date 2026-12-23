@@ -12,7 +12,7 @@ export interface RideOptions {
   /** Rides at most. */
   maxRounds?: number
   maxSec?: number
-  /** The least time between getting off and the next departure. */
+  /** The least time between getting off and the next departure. A walk between two stops counts toward it. */
   minTransferSec?: number
 }
 export interface Prepared { count: number; trips: readonly RoutedTrip[] }
@@ -25,13 +25,19 @@ export function route({ count, trips }: Prepared, access: readonly Access[], tra
   const limit = depart + maxSec
   const arrival = new Float64Array(count).fill(Infinity)
   const rounds = new Int8Array(count).fill(-1)
+  // From when on someone can board there. After a ride that is later than the arrival, by what is left of the least time.
+  const ready = new Float64Array(count).fill(Infinity)
   let label = new Float64Array(count).fill(Infinity)
   let isImproved = false
-  const offer = (stop: number, time: number, round: number) => {
-    if (!(time <= limit) || time >= arrival[stop]!) return
-    arrival[stop] = time
-    rounds[stop] = round
-    label[stop] = time
+  const offer = (stop: number, time: number, round: number, board = time) => {
+    if (!(time <= limit)) return
+    if (time < arrival[stop]!) {
+      arrival[stop] = time
+      rounds[stop] = round
+    }
+    if (board >= ready[stop]!) return
+    ready[stop] = board
+    label[stop] = board
     isImproved = true
   }
   for (const { stop, sec } of access) offer(stop, depart + sec, 0)
@@ -43,11 +49,10 @@ export function route({ count, trips }: Prepared, access: readonly Access[], tra
     isImproved = false
     const ridden = new Float64Array(count).fill(Infinity)
     const reached: number[] = []
-    const slack = round > 1 ? minTransferSec : 0
     for (const { stops, arr, dep } of trips) {
       if (dep[0]! > limit) break
       let on = 0
-      while (on < stops.length && before[stops[on]!]! + slack > dep[on]!) on++
+      while (on < stops.length && before[stops[on]!]! > dep[on]!) on++
       for (let i = on + 1; i < stops.length; i++) {
         const [stop, time] = [stops[i]!, arr[i]!]
         if (!(time <= limit)) continue
@@ -55,11 +60,11 @@ export function route({ count, trips }: Prepared, access: readonly Access[], tra
           if (ridden[stop] === Infinity) reached.push(stop)
           ridden[stop] = time
         }
-        offer(stop, time, round)
+        offer(stop, time, round, time + minTransferSec)
       }
     }
     // From every ride, even one that was no quicker: whoever walked there already cannot walk on, but whoever rode can.
-    for (const stop of reached) for (const { to, sec } of transfers[stop] ?? []) offer(to, ridden[stop]! + sec, round)
+    for (const stop of reached) for (const { to, sec } of transfers[stop] ?? []) offer(to, ridden[stop]! + sec, round, ridden[stop]! + Math.max(sec, minTransferSec))
   }
   return { arrival, rounds }
 }

@@ -9,6 +9,7 @@ import { sampleProject } from './fixtures/sample.ts'
 const asked: { id: number; job: string; input: unknown }[] = []
 const cancelled: number[] = []
 let answerTo: (event: { data: Reply }) => void = () => {}
+Object.assign(globalThis, { BUILD: 'test' })
 Object.defineProperty(globalThis, 'Worker', { value: class {
   addEventListener(type: string, listener: typeof answerTo) { if (type === 'message') answerTo = listener }
   postMessage(message: Request) { if ('job' in message) asked.push(message); else cancelled.push(message.cancel) }

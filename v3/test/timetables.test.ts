@@ -27,6 +27,7 @@ import { bandsOn, DAY_TYPES, tripsOn } from '../src/engines/schedule.ts'
 import { addFeed } from '../src/project/addShapes.ts'
 import { brokenLinks } from '../src/project/check.ts'
 import { addCopy } from '../src/project/copyRoute.ts'
+import { assume, type AssumptionId } from '../src/project/assumptions.ts'
 import { newProject } from '../src/project/create.ts'
 import { canRun, feedOut } from '../src/project/gtfsOut.ts'
 import { modeOfType } from '../src/project/modes.ts'
@@ -193,6 +194,19 @@ test('riding reaches farther than walking, and only as far as the trips go', asy
   const on = async (day: 'weekday' | 'sunday') => (await answer(project, 'reach', { minutes: [30], transit: { ...transit, routes: [key('BR')], day } }, ['start'])).times[0]!.sqMi
   assert.ok(Math.abs(await on('sunday') - foot.times[0]!.sqMi) < 0.001, 'Broadway has no trips on Sunday')
   assert.ok(await on('weekday') > foot.times[0]!.sqMi)
+})
+
+test('shorter walks reach less by transit, longer ones more', async () => {
+  const reached = async (id?: AssumptionId, value = 0) => {
+    const own = structuredClone(city)
+    // A sixth of a mile from one stop only, where one transit route runs.
+    own.features.start = { type: 'point', id: 'start', name: 'Start', at: [-104.985, 39.76], role: null }
+    own.order.push('start')
+    if (id) assume(own, id, value)
+    return (await answer(own, 'reach', { minutes: [60], transit: { routes: 'all', day: 'weekday', from: 420, to: 480 } }, ['start'])).times[0]!.sqMi
+  }
+  const [usual, near, close, far] = [await reached(), await reached('walkToStop', 0.05), await reached('walkFromStop', 0.1), await reached('walkFromStop', 0.5)]
+  assert.ok(near < usual && close < usual && usual < far, String([near, close, usual, far]))
 })
 
 test('trips between places wait for the next one, ride, and walk when that is quicker', async () => {

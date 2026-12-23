@@ -78,6 +78,7 @@ test('standards mark the transit routes that fall short of their class', async (
   await expect(table(page).getByRole('columnheader', { name: 'Class' })).toHaveCount(0)
   await page.locator('header').getByRole('button', { name: 'Settings' }).click()
   const settings = page.getByRole('region', { name: 'Standards' })
+  await settings.getByRole('button', { name: 'Standards', exact: true }).click()
   await settings.getByRole('button', { name: 'Add standards' }).click()
   const colfax = table(page).getByRole('row', { name: /Colfax/ })
   await expect(colfax).toContainText('Frequent')
@@ -93,7 +94,7 @@ test('standards mark the transit routes that fall short of their class', async (
 test('travel times are jobs within reach, times to one place or between places', async ({ page }) => {
   await openDenver(page)
   await analyze(page, 'Travel times')
-  await expect(page.locator('.headline strong')).toHaveText('45,356 jobs', ANSWERED)
+  await expect(page.locator('.headline strong')).toHaveText('43,678 jobs', ANSWERED)
   const kind = details(page).getByRole('combobox', { name: 'Times' })
   await kind.selectOption('To a place')
   await details(page).getByRole('button', { name: 'To', exact: true }).click()
@@ -105,6 +106,57 @@ test('travel times are jobs within reach, times to one place or between places',
   await page.getByRole('checkbox', { name: 'Colfax & Colorado hub' }).click()
   await page.keyboard.press('Escape')
   await expect(details(page).locator('table')).toContainText(/\d+/, ANSWERED)
+})
+
+test('the Method of every analysis leads to what it goes by', async ({ page }) => {
+  test.slow()
+  await openDenver(page)
+  const SHOWN: [name: string, values: string[]][] = [
+    ['Area profile', ['2020–2024']],
+    ['Coverage', ['9:00 AM to 3:00 PM']],
+    ['Demand map', ['12 households or 13 jobs per acre']],
+    ['Route scores', ['0.25 mi straight', '3.1 mph']],
+    ['Frequency', ['9:00 AM to 3:00 PM']],
+    ['Service and cost', ['$200 per revenue hour', 'Weekdays 255, Saturdays 52, Sundays 58']],
+    ['Ridership', ['0.65 (0.3 to 1)', '−0.4 (−0.2 to −0.6)']],
+    ['Service equity', ['In poverty']],
+  ]
+  for (const [name, values] of SHOWN) {
+    await analyze(page, name)
+    await expect(details(page).getByRole('button', { name: 'Method' })).toBeVisible(ANSWERED)
+    await details(page).getByRole('button', { name: 'Method' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Method' })
+    for (const value of values) await expect(dialog.getByRole('button', { name: value }).first()).toBeVisible(ANSWERED)
+    if (name === 'Ridership') await checkAccess(page)
+    await page.keyboard.press('Escape')
+  }
+})
+
+test('what a method takes as given can be changed from there, and put back', async ({ page }) => {
+  await openDenver(page)
+  await analyze(page, 'Travel times')
+  const jobs = page.locator('.headline strong')
+  await expect(jobs).toHaveText('43,678 jobs', ANSWERED)
+  await details(page).getByRole('button', { name: 'Method' }).click()
+  const given = page.getByRole('dialog', { name: 'Method' }).getByRole('region', { name: 'Trips by transit' })
+  await expect(given.getByRole('button')).toHaveText(['0.5 mi at most', '0.25 mi at most', '0.25 mi at most', '2 min or the walk', '2 at most'])
+  await given.getByRole('button', { name: '2 min or the walk' }).click()
+  // Straight to its section, with the others folded and nothing to put back.
+  const section = page.getByRole('region', { name: 'Trips by transit' })
+  await expect(section.getByRole('button', { name: 'Trips by transit' })).toBeFocused()
+  await expect(details(page).locator('[aria-expanded="true"]')).toHaveCount(1)
+  await expect(section.getByRole('button', { name: 'Reset' })).toHaveCount(0)
+  await section.getByRole('textbox', { name: 'Transfer time' }).fill('0')
+  await page.keyboard.press('Enter')
+  await expect(section.getByRole('button', { name: 'Reset' })).toBeVisible()
+  await details(page).getByRole('button', { name: 'Close' }).click()
+  await expect(jobs).toHaveText('45,356 jobs', ANSWERED)
+  await page.locator('header').getByRole('button', { name: 'Settings' }).click()
+  await section.getByRole('button', { name: 'Reset' }).click()
+  await expect(section.getByRole('textbox', { name: 'Transfer time' })).toHaveValue('2')
+  await expect(section.getByRole('button', { name: 'Reset' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(jobs).toHaveText('43,678 jobs', ANSWERED)
 })
 
 const square = (x: number, properties: object) => ({ type: 'Feature', properties, geometry: { type: 'Polygon', coordinates: [[[x, 39.7], [x + 0.02, 39.7], [x + 0.02, 39.72], [x, 39.72], [x, 39.7]]] } })
@@ -240,7 +292,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.locator('.figures tbody tr')).toHaveCount(5, ANSWERED)
     await checkAccess(page)
     await analyze(page, 'Travel times')
-    await expect(page.locator('.headline strong')).toHaveText('45,356 jobs', ANSWERED)
+    await expect(page.locator('.headline strong')).toHaveText('43,678 jobs', ANSWERED)
     await checkAccess(page)
     await add(page, 'Timetables')
     await expect(details(page).getByRole('button', { name: /^City Transit/ })).toContainText('End')

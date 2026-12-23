@@ -83,12 +83,12 @@ for (const theme of ['light', 'dark'] as const) {
   })
 }
 
-test('riders need a count, are a range, and follow the counts and what they are compared with', async ({ page }) => {
+test('riders need a count, are three scenarios, and follow the counts and what they are compared with', async ({ page }) => {
   await openDenver(page, twoNetworks())
   await analyze(page, 'Ridership')
   const none = details(page).getByText('No weekday riders')
   await expect(none).toBeVisible(ANSWERED)
-  await expect(details(page).locator('.headline')).toHaveCount(0)
+  await expect(details(page).locator('.scenarios')).toHaveCount(0)
   // Where counts are typed is one click away.
   await details(page).getByRole('button', { name: 'Add', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Table' }).getByRole('columnheader', { name: 'Weekday riders' })).toBeVisible()
@@ -97,7 +97,8 @@ test('riders need a count, are a range, and follow the counts and what they are 
     for (const route of Object.values(draft.transitRoutes)) if (riders[route.number]) route.riders = { weekday: riders[route.number]! }
   }))
   await row(page, 'Ridership').click()
-  await expect(details(page).locator('.headline strong').first()).toHaveText(/^[\d,]+–[\d,]+$/, ANSWERED)
+  const scenarios = details(page).locator('.scenarios')
+  await expect(scenarios.getByRole('row')).toHaveText([/Weekday riders/, /^Existing34,500/, /^Conservative[\d,]+−\d+%\$/, /^Typical/, /^Optimistic/], ANSWERED)
   await expect(none).toHaveCount(0)
   await expect(section(page, 'Changes').getByRole('row')).toHaveText([/Existing/, /Colfax20,000$/, /University[\d,]+–[\d,]+$/])
   await checkAccess(page)
@@ -108,13 +109,13 @@ test('riders need a count, are a range, and follow the counts and what they are 
   await page.getByRole('checkbox', { name: 'University' }).click()
   await page.keyboard.press('Escape')
   await expect(section(page, 'Similar transit routes').locator('tbody tr')).toHaveCount(4, ANSWERED)
-  const range = details(page).locator('.headline strong').first()
-  const before = await range.textContent()
+  await expect(scenarios.getByRole('row')).toHaveText([/Weekday riders/, /^Conservative/, /^Typical/, /^Optimistic/])
+  const before = await scenarios.textContent()
   await section(page, 'Similar transit routes').getByRole('row', { name: 'Colfax' }).getByRole('button', { name: 'Leave out' }).click()
   await expect(section(page, 'Similar transit routes').locator('tbody tr')).toHaveCount(3)
-  await expect(range).not.toHaveText(before!)
+  await expect(scenarios).not.toHaveText(before!)
   expect((Object.values((await project(page)).results)[0] as RidershipResult).inputs.without).toHaveLength(1)
   await checkAccess(page)
   await details(page).getByRole('button', { name: 'Reset' }).click()
-  await expect(range).toHaveText(before!)
+  await expect(scenarios).toHaveText(before!)
 })

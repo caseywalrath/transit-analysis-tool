@@ -25,6 +25,13 @@
 .c-section-actions{flex:none;display:flex;align-items:center;gap:var(--sp-4)}
 .c-section .c-row+.c-notice{margin-block-start:var(--sp-8)}
 .c-section-head h3{font-size:var(--fs-13);min-width:0;overflow-wrap:anywhere}
+.c-section-head h3:has(>.c-section-fold){flex:1}
+.c-section-fold{display:flex;align-items:center;gap:var(--sp-8);width:100%;min-height:var(--control);padding:0;border:0;background:none;font-weight:inherit;text-align:start;cursor:pointer}
+.c-section-fold svg{flex:none;color:var(--muted)}
+.c-section-fold[aria-expanded="true"] svg{transform:rotate(90deg)}
+.c-section:has(.c-section-fold){padding-block:var(--sp-4)}
+.c-section:has(.c-section-fold[aria-expanded="false"]) .c-section-head{margin-block-end:0}
+.c-section:has(.c-section-fold[aria-expanded="true"]){padding-block-end:var(--sp-16)}
 
 /* Fields */
 .c-input,.c-box{width:100%;min-height:var(--control);border:1px solid var(--control-edge);border-radius:var(--r-control);background:var(--surface)}

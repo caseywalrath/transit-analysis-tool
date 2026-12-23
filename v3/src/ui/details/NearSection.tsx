@@ -8,6 +8,7 @@ import type { Id, NearRule, Project } from '../../project/types.ts'
 import { view } from '../../view.ts'
 import { AmountField } from '../controls/AmountField.tsx'
 import { MIXED } from '../controls/mixed.ts'
+import { showNumber } from '../controls/number.ts'
 import { Notice } from '../controls/Notice.tsx'
 import { Progress } from '../controls/Progress.tsx'
 import { Row } from '../controls/Row.tsx'
@@ -57,6 +58,8 @@ export const SourcesLink = () => (
   </div>
 )
 
+/** "0.25 mi straight". */
+export const ruleText = (rule: NearRule): string => `${showNumber(amountOf(rule))} ${MEASURES.find(({ value }) => value === measureOf(rule))!.label}`
 /** What is near the selected points, taken together. */
 export function NearSection({ ids }: { ids: readonly Id[] }) {
   const around = useNearby()
