@@ -1,6 +1,6 @@
 # Transit Analysis Tool 3.0: implementation plan
 
-**Status:** phases 0 to 6 are built and on the preview. [Phase 7](plans/7-feeds-stops-cost.md) is built and waits for the lead to look at it before it is published. Gates G1, G2 and G3 are answered; the lead went on from G4. The pre-release `v3.0.0-alpha.1` has not been made on GitHub yet.
+**Status:** phases 0 to 7 are built and on the preview. Phase 8 is next. Gates G1, G2 and G3 are answered; the lead went on from G4. The pre-release `v3.0.0-alpha.1` has not been made on GitHub yet.
 **Sources:** [audit.md](audit.md), the nine-screen prototype set ([private link](https://claude.ai/artifact/9EGhGyN8qbBES9BsUw22js)), and the project lead's notes and answers of 2026-12-22.
 **Order of authority:** section 1 of this plan, then the rest of this plan, then the audit, then the prototypes. The prototypes predate several decisions; section 6 lists what changed.
 
