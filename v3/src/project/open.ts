@@ -15,11 +15,11 @@ export class OpenError extends Error {
 export function readProject(data: unknown): Project {
   const saved = data as Partial<Project> | null
   if (typeof saved !== 'object' || saved?.format !== 'transit-analysis' || typeof saved.version !== 'number') throw new OpenError('notProject')
-  if (saved.version > 7) throw new OpenError('newer')
+  if (saved.version > 8) throw new OpenError('newer')
   let [project, broken]: [Project | null, string[]] = [null, []]
   try {
     const [version, recent] = [saved.version as number, (saved.version as number) === 1 ? fromVersion1(saved as unknown as OldProject) : saved as Project]
-    project = fromVersion6(fromVersion5(version < 4 ? fromVersion3(version < 3 ? fromVersion2(recent) : recent) : recent, version))
+    project = fromVersion7(fromVersion6(fromVersion5(version < 4 ? fromVersion3(version < 3 ? fromVersion2(recent) : recent) : recent, version)), version)
     broken = brokenLinks(project)
   } catch {
     throw new OpenError('damaged')
@@ -34,7 +34,7 @@ type OldLayer = Layer & { source: ShapesSource }
 /** A site was a third kind of point, with its own look and distance. */
 function fromVersion1({ study: { near: { bus, rail, site }, ...study }, features, ...rest }: OldProject): Project {
   return {
-    ...rest, version: 7,
+    ...rest, version: 8,
     study: { ...study, near: { point: site, bus, rail } },
     features: Object.fromEntries(Object.entries(features).map(([id, feature]) => [id, feature.type === 'point' && (feature.role as string) === 'site'
       ? { ...feature, role: null, look: { color: '#b83280', size: 14, icon: 'ring', ...feature.look } } : feature])),
@@ -46,22 +46,22 @@ function fromVersion2({ features, layers, ...rest }: Project): Project {
   const { areaId } = rest.study
   const filled = <T extends { look?: Look }>(items: Record<Id, T>, part: number, isFilled: (item: T) => boolean) =>
     Object.fromEntries(Object.entries(items).map(([id, item]) => [id, item.look?.opacity !== undefined && isFilled(item) ? { ...item, look: { ...item.look, fill: Math.round(item.look.opacity * part * 100) / 100 } } : item]))
-  return { ...rest, version: 7, features: filled(features, 0.25, ({ id, type }) => type === 'polygon' && id !== areaId), layers: filled(layers as Record<Id, OldLayer>, 0.2, ({ source }) => source.has.includes('polygon')) }
+  return { ...rest, version: 8, features: filled(features, 0.25, ({ id, type }) => type === 'polygon' && id !== areaId), layers: filled(layers as Record<Id, OldLayer>, 0.2, ({ source }) => source.has.includes('polygon')) }
 }
 
 /** One date was meant for every feed. No project had a feed yet. */
 function fromVersion3({ study, ...rest }: Project): Project {
   const { feedDate: _, ...kept } = study as Study & { feedDate?: string | null }
-  return { ...rest, version: 7, study: kept }
+  return { ...rest, version: 8, study: kept }
 }
 
 /** Coverage had one frequency to set, and Route scores could follow the timetable. Answers of another shape are worked out again. */
 function fromVersion5(project: Project, version: number): Project {
   if (version > 5) return project
   return {
-    ...project, version: 7,
+    ...project, version: 8,
     results: Object.fromEntries(Object.entries(project.results).map(([id, result]) => {
-      if (result.kind !== 'coverage' && result.kind !== 'routeScores' && result.kind !== 'cost') return [id, result]
+      if (result.kind !== 'coverage' && (result.kind as string) !== 'routeScores' && result.kind !== 'cost') return [id, result]
       const { frequentMin, same, ...inputs } = result.inputs as typeof result.inputs & { frequentMin?: number; same?: unknown }
       // Colors were chosen for classes that are no longer there.
       const { colors, ...look } = result.look ?? {}
@@ -72,5 +72,17 @@ function fromVersion5(project: Project, version: number): Project {
 
 /** A list of networks that nothing used. */
 function fromVersion6({ networks: _, ...project }: Project & { networks?: unknown }): Project {
-  return { ...project, version: 7 }
+  return { ...project, version: 8 }
+}
+
+/** Route reach was a score, called Route scores. */
+function fromVersion7(project: Project, version: number): Project {
+  if (version > 7) return project
+  return {
+    ...project,
+    // Every class of a layer had as many values, and where they end is saved.
+    layers: Object.fromEntries(Object.entries(project.layers).map(([id, layer]) => [id, layer.look?.by?.edges ? { ...layer, look: { ...layer.look, by: { ...layer.look.by, method: 'quantile' } } } as Layer : layer])),
+    results: Object.fromEntries(Object.entries(project.results).map(([id, result]) => ((result.kind as string) === 'routeScores'
+      ? [id, { ...result, kind: 'routeReach', name: result.name.replace(/Route Scores(?=(, \d{4})?( \d+)?$)/, 'Route Reach'), inputs: { ...result.inputs, minutes: 45 }, output: null, inputsHash: '' } as Result] : [id, result]))),
+  }
 }

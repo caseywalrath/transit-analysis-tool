@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { areaSqMi } from '../src/engines/areas.ts'
-import { bothWays, DAY, directness, evenRides, placesOf, scoreOf, walkMinutes, type Mass, type Ride } from '../src/engines/connections.ts'
+import { bothWays, directness, milesRidden, placesOf, reachedOn, walkMinutes, type Nearby } from '../src/engines/connections.ts'
 import { adjustment, demandOf, EVEN, rideRatios, supportedBy } from '../src/engines/demand.ts'
 import { gridAround, HEXAGON_SQ_MI, hexagonAt, middleOf, ringOf } from '../src/engines/hexagons.ts'
 import { distMi, MI_PER_DEG, type LngLat } from '../src/engines/paths.ts'
@@ -63,72 +63,51 @@ test('a job counts twice, and either homes or jobs support a frequency', () => {
 // ---- Connections ----
 
 const at = (east: number, north: number): LngLat => [-105 + east / (MI_PER_DEG * Math.cos((40 * Math.PI) / 180)), 40 + north / MI_PER_DEG]
-const some = (riders: number, demand: number): Mass => ({ riders, nearRiders: riders, nearDemand: demand })
-/** Every so many minutes from 5 AM to midnight, or part of the day. */
-const often = (places: number[], minutes: number, every: number, [from, to] = [DAY.from, DAY.to]): Ride[] =>
-  Array.from({ length: Math.floor((to - from) / every) + 1 }, (_, i) => { const times = places.map((_, k) => from + i * every + (k * minutes) / (places.length - 1)); return { places, arr: times, dep: times } })
+const some = (walk: number, residents: number, jobs = 0): Nearby => ({ walk, residents, jobs })
 const [A, B] = [at(0, 0), at(3, 0)]
+const line = [[0, 1], [1, 0]]
 
 test('the two sides of a street are one place', () => {
   const { places, placeOf } = placesOf([at(0, 0), at(1, 0), at(1, 0.05), at(0.02, 0)])
   assert.deepEqual([places.length, placeOf], [2, [0, 1, 1, 0]])
   close(walkMinutes(1, 3), 26)
 })
-test('a score is what the average likely rider can get to, less for every minute of waiting and riding', () => {
-  // A trip every 10 minutes that takes 10: from 10 to 20 minutes after coming to the stop, all as often. The average of e^(-t/20).
-  const left = (20 / 10) * (Math.exp(-0.5) - Math.exp(-1))
-  const rides = [...often([0, 1], 10, 10), ...often([1, 0], 10, 10)]
-  close(scoreOf(rides, [A, B], [some(100, 0), some(0, 300)], 3), 300 * left, 0.01)
-  // Twice as many riders at the same place get to as much each.
-  close(scoreOf(rides, [A, B], [some(200, 0), some(0, 300)], 3), 300 * left, 0.01)
-  // Residents too far to walk are still counted among those the average is of.
-  close(scoreOf(rides, [A, B], [{ riders: 200, nearRiders: 100, nearDemand: 0 }, some(0, 300)], 3), 150 * left, 0.01)
-  assert.equal(scoreOf([], [A, B], [some(1, 0), some(0, 1)], 3), null)
-  assert.equal(scoreOf(rides, [A, B], [some(0, 9), some(0, 9)], 3), null)
+test('what is reached is what the walk, the wait, the ride and the walk leave time for', () => {
+  const reached = (near: Nearby[][], within: number, places = [A, B], ways = line) => reachedOn(milesRidden(ways, places), places, near, within, 3)
+  // Half of 15 minutes waiting, 3 miles at 12 mph, and a walk of 4 and of 5 minutes: 31.5.
+  const near = [[some(4, 100)], [some(5, 0, 300), some(9, 0, 50)]]
+  assert.deepEqual([31, 32, 35, 36].map((within) => reached(near, within)!.jobs), [0, 300, 300, 350])
+  // Those who live there count too, and more people at one place reach as much each.
+  assert.deepEqual(reached([[some(4, 200)], near[1]!], 36), { residents: 200, jobs: 350 })
+  // Someone too far to get there still counts among those the average is of.
+  assert.equal(reached([[some(4, 100), some(20, 100)], near[1]!], 36)!.jobs, 175)
+  assert.equal(reached([[], near[1]!], 36), null)
 })
-test('half the day is half the score, and a trip less often is less', () => {
-  const masses = [some(100, 0), some(0, 300)]
-  const score = (every: number, hours?: [number, number]) => scoreOf([...often([0, 1], 10, every, hours), ...often([1, 0], 10, every, hours)], [A, B], masses, 3)!
-  close(score(10, [DAY.from, (DAY.from + DAY.to) / 2]) / score(10), 0.5, 0.01)
-  assert.ok(score(10) > score(20) && score(20) > score(60))
+test('a ride counts only when it beats walking, and one way pays for the way around', () => {
+  // Half a mile: 13 minutes on foot, or 10 with the wait. A quarter: 6.5 on foot, or 8.75.
+  const reached = (miles: number, within: number) => reachedOn(milesRidden(line, [at(0, 0), at(miles, 0)]), [at(0, 0), at(miles, 0)], [[some(0, 1)], [some(0, 0, 7)]], within, 3)!.jobs
+  assert.deepEqual([[0.5, 9.9], [0.5, 10.1], [0.25, 6.4], [0.25, 6.6]].map(([miles, within]) => reached(miles!, within!)), [0, 7, 0, 7])
+  // Around a square of 2 miles a side, one way: 10 minutes to the next corner, and 30 from there back.
+  const corners = [at(0, 0), at(2, 0), at(2, 2), at(0, 2)]
+  const back = (ways: number[][]) => reachedOn(milesRidden(ways, corners), corners, [[some(0, 0, 9)], [some(0, 1)], [], []], 20, 3)!.jobs
+  assert.deepEqual([back([[0, 1, 2, 3, 0]]), back([[0, 1, 2, 3, 0], [0, 3, 2, 1, 0]])], [0, 9])
 })
-test('one way pays for the way around, and nothing for a way that never comes back', () => {
-  const corners = [at(0, 0), at(1.5, 0), at(1.5, 1.5), at(0, 1.5)]
-  const two = [some(100, 100), some(100, 100), some(0, 0), some(0, 0)]
-  const loop = [...often([0, 1, 2, 3, 0], 24, 15)]
-  const both = [...often([0, 1, 2, 3, 0], 24, 15), ...often([0, 3, 2, 1, 0], 24, 15)]
-  // Between the first two: 6 minutes there and 18 back, or 6 each way. Each minute is 5%, and there and back share the 12 that differ.
-  close(scoreOf(both, corners, two, 3)! / scoreOf(loop, corners, two, 3)!, Math.exp(0.05 * 6), 0.01)
-  assert.equal(scoreOf(often([0, 1], 10, 10), [A, B], [some(100, 100), some(100, 100)], 3), 0)
-})
-test('a ride counts only when it beats walking', () => {
-  // Half a mile: 13 minutes on foot. A trip every hour is worth waiting for only in the last 11 minutes before it.
-  const places = [at(0, 0), at(0.5, 0)]
-  const rides = [...often([0, 1], 2, 60), ...often([1, 0], 2, 60)]
-  close(scoreOf(rides, places, [some(1, 0), some(0, 1)], 3), (20 / 60) * (Math.exp(-0.1) - Math.exp(-0.65)), 1e-3)
-})
-test('both ways is the share of trips that also run back', () => {
-  const [out, back] = [often([0, 1, 2], 10, 60), often([2, 1, 0], 10, 60)]
-  assert.equal(bothWays([...out, ...back], 3), 1)
-  assert.equal(bothWays(out, 3), 0)
-  assert.equal(bothWays([...out, ...out, ...back], 3), 0.5)
+test('both ways is the share of the pairs of places that it also goes back between', () => {
+  assert.equal(bothWays([[0, 1, 2], [2, 1, 0]], 3), 1)
+  assert.equal(bothWays([[0, 1, 2]], 3), 0)
+  // Back only between two of the three.
+  assert.equal(bothWays([[0, 1, 2], [2, 1]], 3), 1 / 3)
 })
 test('a line is direct, a corner less so, and a loop least', () => {
+  const straight = (ways: number[][], places: LngLat[]) => directness(milesRidden(ways, places), places)
   const [line, corner] = [[at(0, 0), at(1, 0), at(2, 0)], [at(0, 0), at(1, 0), at(1, 1)]]
-  close(directness([[0, 1, 2], [2, 1, 0]], line), 1)
+  close(straight([[0, 1, 2], [2, 1, 0]], line), 1)
   // Two sides of a mile each, and 1.414 miles across them that take 2.
-  close(directness([[0, 1, 2], [2, 1, 0]], corner), (2 + Math.SQRT2) / 4)
+  close(straight([[0, 1, 2], [2, 1, 0]], corner), (2 + Math.SQRT2) / 4)
   // One way around a square: every pair takes the whole 4 miles there and back. Four sides and two diagonals.
-  close(directness([[0, 1, 2, 3, 0]], [at(0, 0), at(1, 0), at(1, 1), at(0, 1)]), (4 * 2 + 2 * 2 * Math.SQRT2) / (6 * 4))
-  assert.equal(directness([], line), null)
+  close(straight([[0, 1, 2, 3, 0]], [at(0, 0), at(1, 0), at(1, 1), at(0, 1)]), (4 * 2 + 2 * 2 * Math.SQRT2) / (6 * 4))
+  assert.equal(straight([], line), null)
 })
-test('the same service for all is trips at one speed, from the first hour to the last', () => {
-  const rides = evenRides([[0, 1], [1, 0]], [A, B], { every: 15, from: 360, to: 1320, mph: 12 })
-  assert.equal(rides.length, 128)
-  assert.deepEqual([rides[0]!.dep[0], rides[63]!.dep[0]], [360, 1305])
-  close(rides[0]!.arr[1]! - rides[0]!.dep[0]!, 15, 0.01)
-})
-
 // ---- Trips, taken apart ----
 
 const trip = (id: string, ...calls: [stop: number, time: number][]) => ({ id, stops: calls.map(([stop]) => stop), arr: calls.map(([, time]) => time), dep: calls.map(([, time]) => time) })

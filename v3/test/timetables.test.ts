@@ -14,7 +14,7 @@ import { demand } from '../src/data/demand.ts'
 import { equity } from '../src/data/equity.ts'
 import { frequency } from '../src/data/frequency.ts'
 import { ridership } from '../src/data/ridership.ts'
-import { routeScores } from '../src/data/routeScores.ts'
+import { routeReach } from '../src/data/routeReach.ts'
 import { copyRoute, feedFigures, readFeed, type FeedDrawing } from '../src/data/feeds.ts'
 import { stops } from '../src/data/stops.ts'
 import { times } from '../src/data/times.ts'
@@ -56,7 +56,7 @@ async function withFeed(draft: Project, zip: Uint8Array<ArrayBuffer>, id: Id): P
   assert.ok(isFeed(layer))
   return { layer, feed }
 }
-const JOB = { equity, areaProfile, coverage, reach, demand, ridership, routeScores, times, frequency, cost, stops }
+const JOB = { equity, areaProfile, coverage, reach, demand, ridership, routeReach, times, frequency, cost, stops }
 async function ask<K extends AnalysisKind>(project: Project, kind: K, inputs: Partial<ResultOf<K>['inputs']> = {}, selected: string[] = []): Promise<Answer<NonNullable<ResultOf<K>['output']>>> {
   const start = ANALYSES[kind].start(project, selected)!
   const result = { ...start, id: kind, name: '', kind, inputsHash: '', output: null, inputs: { ...start.inputs, ...inputs } } as unknown as ResultOf<K>
@@ -244,11 +244,11 @@ test('drawn transit routes exported as a feed load back with the same trips, and
   const [before, after] = [await answer(project, 'coverage'), await answer(loaded, 'coverage')]
   assert.ok(Math.abs(before.near.at(-1)!.residents.value! - after.near.at(-1)!.residents.value!) < before.near.at(-1)!.residents.value! * 1e-4)
   for (const { id, number } of routes) assert.equal(after.routes[idIn(number)]!.every, before.routes[id]!.every, number)
-  const [scores, readScores] = [await answer(project, 'routeScores'), await answer(loaded, 'routeScores')]
+  const [reached, readReached] = [await answer(project, 'routeReach'), await answer(loaded, 'routeReach')]
   for (const { id, number } of routes) {
-    const [was, is] = [scores.routes.find((one) => one.key === id)!, readScores.routes.find((one) => one.key === idIn(number))!]
-    assert.ok(Math.abs(was.score! - is.score!) < was.score! * 0.02, `${number} ${was.score} ${is.score}`)
-    assert.deepEqual([is.demand, is.residents, is.jobs, is.trips, is.both], [was.demand, was.residents, was.jobs, was.trips, was.both], number)
+    const [was, is] = [reached.routes.find((one) => one.key === id)!, readReached.routes.find((one) => one.key === idIn(number))!]
+    assert.ok(Math.abs(was.reached!.jobs - is.reached!.jobs) < was.reached!.jobs * 0.02, `${number} ${was.reached!.jobs} ${is.reached!.jobs}`)
+    assert.deepEqual([is.supports, is.residents, is.jobs, is.trips, is.both], [was.supports, was.residents, was.jobs, was.trips, was.both], number)
   }
   for (const [i, { residents }] of before.near.entries()) assert.ok(Math.abs(residents.value! - after.near[i]!.residents.value!) <= residents.value! * 1e-4, String(i))
   const [streets, readStreets] = [await answer(project, 'frequency'), await answer(loaded, 'frequency')]

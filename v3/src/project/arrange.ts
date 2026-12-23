@@ -10,7 +10,7 @@ const unlist = (draft: Project, gone: ReadonlySet<Id>) => { draft.order = draft.
 export const listFirst = (draft: Project, id: Id): void => { draft.order.unshift(id) }
 
 /** A file is kept only while a layer uses it. */
-function dropUnusedFiles(draft: Project): void {
+export function dropUnusedFiles(draft: Project): void {
   const used = new Set(Object.values(draft.layers).map(({ source }) => source.fileId))
   for (const id of Object.keys(draft.files)) if (!used.has(id)) delete draft.files[id]
 }
@@ -43,6 +43,7 @@ function leaveOut(draft: Project, { kind, inputs }: Result, gone: ReadonlySet<Id
     return keep(inputs.ids, (kept) => { inputs.ids = kept })
   }
   if ('areaId' in inputs && inputs.areaId && gone.has(inputs.areaId)) delete inputs.areaId
+  if ((kind === 'demand' || kind === 'times') && inputs.around?.length && !keep(inputs.around, (kept) => { inputs.around = kept })) delete inputs.around
   if (kind === 'demand') {
     const { without } = inputs
     if (without && without.routes !== 'all' && !keep(without.routes, (kept) => { without.routes = kept })) delete inputs.without
@@ -53,7 +54,7 @@ function leaveOut(draft: Project, { kind, inputs }: Result, gone: ReadonlySet<Id
     if (transit.routes !== 'all') keep(transit.routes, (kept) => { transit.routes = kept })
     return keep(inputs.ids, (kept) => { inputs.ids = kept }) && hasRoutes(draft)
   }
-  if (kind === 'routeScores' && inputs.lines) {
+  if (kind === 'routeReach' && inputs.lines) {
     keep(inputs.lines, (kept) => { inputs.lines = kept })
     if (inputs.lines.length) return inputs.routes === 'all' || keep(inputs.routes, (kept) => { inputs.routes = kept }) || true
     delete inputs.lines
@@ -89,7 +90,9 @@ export function replaceInResults(draft: Project, old: readonly Id[], instead: re
       const area = instead.find((id) => draft.features[id]?.type === 'polygon')
       if (area && inputs.areaId && gone.has(inputs.areaId)) inputs.areaId = area
     }
-    if ('ids' in inputs && inputs.ids.some((id) => gone.has(id))) inputs.ids = [...new Set(inputs.ids.flatMap((id) => (gone.has(id) ? instead : [id])))]
+    const others = (ids: readonly Id[]) => [...new Set(ids.flatMap((id) => (gone.has(id) ? instead : [id])))]
+    if ('ids' in inputs && inputs.ids.some((id) => gone.has(id))) inputs.ids = others(inputs.ids)
+    if ((kind === 'demand' || kind === 'times') && inputs.around?.some((id) => gone.has(id))) inputs.around = others(inputs.around)
   }
   clearResults(draft, gone)
   unlist(draft, new Set([...gone].filter((id) => !old.includes(id))))

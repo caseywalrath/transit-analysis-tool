@@ -126,6 +126,19 @@ export function rampColors(paletteId: string, n: number, reverse = false): strin
   return reverse ? colors.reverse() : colors
 }
 
+/** The same for any number of classes: past the colors a palette has, with others between them. */
+export function classColors(paletteId: string, n: number, reverse = false): string[] | null {
+  const own = paletteOf(paletteId)?.colors5
+  if (!own || n <= own.length) return rampColors(paletteId, n, reverse)
+  const colors = Array.from({ length: n }, (_, i) => {
+    const at = (i * (own.length - 1)) / (n - 1)
+    const [from, to] = [own[Math.floor(at)]!, own[Math.ceil(at)]!].map((hex) => hexToRgb(hex)!)
+    const part = (channel: keyof Rgb) => from![channel] + (to![channel] - from![channel]) * (at % 1)
+    return rgbToHex({ r: part('r'), g: part('g'), b: part('b') })
+  })
+  return reverse ? colors.reverse() : colors
+}
+
 /**
  * A map "match" expression over class indexes. The last color is the fallback, so any value
  * past the last index takes it. A single color comes back as a plain string.

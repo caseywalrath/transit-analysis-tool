@@ -4,7 +4,7 @@ import type { Places } from '../../engines/files/csv.ts'
 import { columnsOf as columnsIn, nameField } from '../../engines/files/fields.ts'
 import type { FileShape } from '../../engines/files/shapes.ts'
 import { readFeed, type OpenedFeed } from '../../feeds.ts'
-import { addDrawings, addFeed, addLayer, forecastOf, layerFile, nameIn } from '../../project/addShapes.ts'
+import { addDrawings, addFeed, addLayer, forecastOf, layerFile, nameIn, setFeedFile } from '../../project/addShapes.ts'
 import { newId } from '../../project/create.ts'
 import type { FeedSource, FileRef, Id } from '../../project/types.ts'
 import { library, store } from '../../session.ts'
@@ -69,10 +69,25 @@ export function openPanel(step: 'places' | 'timetables'): void {
 }
 
 /** Opens the browser's own file chooser. */
-export function chooseFiles(): void {
+export function chooseFiles(onChoose: (files: readonly File[]) => void = receiveFiles): void {
   const input = Object.assign(document.createElement('input'), { type: 'file', multiple: true })
-  input.onchange = () => receiveFiles([...input.files ?? []])
+  input.onchange = () => onChoose([...input.files ?? []])
   input.click()
+}
+/** Gives a feed whose file is gone another one. */
+export function replaceFeed(id: Id): void {
+  chooseFiles((chosen) => void (async () => {
+    const files: GivenFile[] = chosen.map((file) => ({ name: file.name, data: file }))
+    if (!files.length) return
+    adding.set({ ...CLOSED, step: 'reading', files })
+    const found = await run('openFiles', { files }, { slot: 'openFiles' }).catch(() => null)
+    const read = found?.feeds.length ? await readFeeds(found.feeds.slice(0, 1), files) : { added: [], unread: files.map(({ name }): Unread => ({ name, problem: 'unreadable' })), noRoom: false }
+    if (!read || adding.get().files !== files) return
+    const [one] = read.added
+    if (!one) return adding.set({ step: 'ready', unread: read.unread, noRoom: read.noRoom })
+    store.edit('Replace feed', (draft) => setFeedFile(draft, id, one.file, one.feed.busiest))
+    stopAdding()
+  })())
 }
 
 /** Reads files, however they came. A project opens at once; shapes wait to be added. */
@@ -145,8 +160,8 @@ async function read(): Promise<void> {
   view.set({ preview: sets.flatMap(({ shapes }) => shapes) })
 }
 
-/** Feeds need no choices, so they are added as soon as they are read. Null when the panel was closed meanwhile. */
-async function bringFeeds(given: readonly FeedFile[], files: Adding['files'], from?: FeedSource['from']): Promise<{ unread: Unread[]; noRoom: boolean } | null> {
+/** Stores feeds and reads them. Null when the panel was closed meanwhile. */
+async function readFeeds(given: readonly FeedFile[], files: Adding['files']): Promise<{ added: { file: FileRef; feed: OpenedFeed; name: string }[]; unread: Unread[]; noRoom: boolean } | null> {
   const unread: Unread[] = []
   const added: { file: FileRef; feed: OpenedFeed; name: string }[] = []
   const reader = new AbortController()
@@ -164,6 +179,13 @@ async function bringFeeds(given: readonly FeedFile[], files: Adding['files'], fr
   stop()
   if (!isWanted()) return null
   adding.set({ share: null })
+  return { added, unread, noRoom }
+}
+/** They need no choices, so they are added as soon as they are read. */
+async function bringFeeds(given: readonly FeedFile[], files: Adding['files'], from?: FeedSource['from']): Promise<{ unread: Unread[]; noRoom: boolean } | null> {
+  const read = await readFeeds(given, files)
+  if (!read) return null
+  const { added, unread, noRoom } = read
   if (added.length) {
     const made: Id[] = []
     store.edit('Add feed', (draft) => { for (const { file, feed, name } of added.toReversed()) made.unshift(addFeed(draft, file, name, feed.busiest, from)) })

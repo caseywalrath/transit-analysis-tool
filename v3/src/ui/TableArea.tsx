@@ -22,7 +22,7 @@ import { Tabs } from './controls/Tabs.tsx'
 import { DAYS } from './days.ts'
 import { MODES } from './details/modes.ts'
 import { NETWORK_OPTIONS } from './details/networks.ts'
-import { FeedFailed } from './FeedFailed.tsx'
+import { FeedFailed, FeedMissing } from './FeedFailed.tsx'
 import { useAllFeeds, useFeeds, useFigures, useProject, useView } from './hooks.ts'
 import { resultTables, type Line } from './results/resultTable.ts'
 import { DataTable, type CellChange, type Column } from './table/DataTable.tsx'
@@ -178,6 +178,7 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
   const tables = useMemo(() => (result && isOpen ? resultTables(project, result) : []), [project, result, isOpen, feeds.map((one) => openedFeed(one)).filter(Boolean).length])
   const part = useView((current) => current.feedPart)
   const which = useView((current) => current.resultPart)
+  const goTo = useView((current) => current.tableColumn)
   const [day, setDay] = useState<DayType>(project.study.day)
   const [isFiltering, setIsFiltering] = useState(false)
   const found = tables[which] ?? tables[0] ?? null
@@ -248,14 +249,14 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
       return <HoursChart label={label} rows={hours} selected={chosen} onSelect={(ids) => (shown === 'transitRoutes' ? choose(ids) : choose([feed!.id], ids.map(at)))} />
     }
     if (shown === 'layer' && feed) {
-      if (opened === null) return <div className="c-section"><Notice kind="error" text={warnings.missingFile} /></div>
+      if (opened === null) return <FeedMissing id={feed.id} />
       if (hasFailed) return <FeedFailed layer={feed} />
       if (!opened || !feedTable) return <div className="c-section"><Progress label="Loading" share={null} /></div>
       const base = part === 'stops' ? opened.routes.length : 0
       const placesOf = (ids: readonly string[]) => ids.flatMap((id) => (part === 'stops' ? opened.stopAt : opened.routeAt).get(id) ?? [])
       return (
         <DataTable<FeedRow>
-          key={`${feed.id} ${part}`} label={label} isFiltering={isFiltering} columns={feedTable.columns} rows={feedTable.rows} order={order as never} rowId={({ id }) => id}
+          key={`${feed.id} ${part}`} label={label} isFiltering={isFiltering} goTo={goTo} onWent={() => view.set({ tableColumn: null })} columns={feedTable.columns} rows={feedTable.rows} order={order as never} rowId={({ id }) => id}
           selected={selected.length === 1 && selected[0] === feed.id ? shapes.flatMap((shape) => feedTable.rows[shape - base]?.id ?? []) : []}
           onSelect={(ids) => choose([feed.id], placesOf(ids))}
           onPaste={paste}
@@ -286,7 +287,7 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
     }
     return (
       <DataTable
-        key={shown} label={label} isFiltering={isFiltering} columns={columns} rows={rows[shown as TableKind]} order={order as never} rowId={(thing) => thing.id} selected={selected}
+        key={shown} label={label} isFiltering={isFiltering} goTo={goTo} onWent={() => view.set({ tableColumn: null })} columns={columns} rows={rows[shown as TableKind]} order={order as never} rowId={(thing) => thing.id} selected={selected}
         onSelect={choose}
         onPaste={paste}
         onRowMenu={(at, ids) => {

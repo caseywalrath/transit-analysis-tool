@@ -3,11 +3,11 @@ import { useMemo, useRef, useState } from 'react'
 import { get, GROUPS, list } from '../../engines/pointIcons.ts'
 import { iconCanvas } from '../../iconArt.ts'
 import { openedFeed } from '../../feeds.ts'
-import { classCount, classesBy, colorBy, DEFAULT_RAMP } from '../../project/colorBy.ts'
+import { classCount, classesBy, colorBy, decimalsOf, DEFAULT_RAMP } from '../../project/colorBy.ts'
 import { ROUTE_COLORS } from '../../project/colors.ts'
 import { colorsIn, featureLook, layerLook, routeLook } from '../../project/looks.ts'
 import { isShapes, type ShapesLayer } from '../../project/routes.ts'
-import type { ColorBy, Feature, Id, Layer, Look, Project, TransitRoute } from '../../project/types.ts'
+import type { Classing, ColorBy, Feature, Id, Layer, Look, Project, TransitRoute } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { Button } from '../controls/Button.tsx'
 import { ColorField } from '../controls/ColorField.tsx'
@@ -22,7 +22,7 @@ import { Segmented } from '../controls/Segmented.tsx'
 import { Slider } from '../controls/Slider.tsx'
 import { useTooltip } from '../controls/Tooltip.tsx'
 import { useProject } from '../hooks.ts'
-import { PaletteRows } from '../results/ResultLook.tsx'
+import { ClassRows, PaletteRows } from '../results/ResultLook.tsx'
 import { layerColumns, useLayerData } from '../table/LayerTable.tsx'
 import { useField } from './useField.ts'
 
@@ -64,17 +64,31 @@ function ColorByRows({ layer }: { layer: ShapesLayer }) {
   if (!columns.length && !by) return <ColorRow ids={[id]} />
   const choose = (column: string) => store.edit('Color by', (draft) => {
     const own = draft.layers[id]!
-    const next = column === ONE ? null : colorBy(column, data!.features)
     const { by: was, ...look } = own.look ?? {}
+    const next = column === ONE ? null : colorBy(column, data!.features, was?.method === 'manual' ? {} : was)
     // Another column of numbers looks like the last.
     if (next) own.look = { ...look, by: { ...next, ...(next.numbers && was?.ramp && { ramp: was.ramp }), ...(next.numbers && was?.reverse && { reverse: true }) } }
     else if (Object.keys(look).length) own.look = look
     else delete own.look
   })
   const palette = (next: ColorBy) => { delete next.colors }
+  /** Puts the values into classes again. */
+  const classed = (label: string, change: Classing) => set(label, (next) => {
+    const again = colorBy(next.column, data!.features, { method: next.method, count: next.count, ...change })
+    if (!again) return
+    if (classCount(again) !== classCount(next)) palette(next)
+    Object.assign(next, again)
+  })
   return (
     <>
       <SelectField label="Color by" value={by?.column ?? ONE} options={[{ value: ONE, label: 'One color' }, ...[...new Set([...(by ? [by.column] : []), ...columns])].map((column) => ({ value: column, label: column }))]} onChange={choose} />
+      {by?.edges && data && (
+        <ClassRows
+          method={by.method} count={by.count} ends={by.edges.slice(1, -1)} decimals={decimalsOf(by.edges)}
+          onMethod={(method) => (method === 'manual' ? set('Set method', (next) => { next.method = method }) : classed('Set method', { method }))} onCount={(count) => classed('Set classes', { count })}
+          onEnds={(ends) => set('Set breaks', (next) => { Object.assign(next, { method: 'manual', edges: [next.edges![0], ...ends, next.edges!.at(-1)] }) })}
+        />
+      )}
       {!by ? <ColorRow ids={[id]} /> : (
         <PaletteRows
           classes={classesBy(by).slice(0, classCount(by))} ramp={by.numbers ? by.ramp ?? DEFAULT_RAMP : undefined} reverse={!!by.reverse}

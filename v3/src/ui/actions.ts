@@ -237,13 +237,13 @@ function analyze(kind: AnalysisKind): void {
   leaveDrawing()
   select([id])
 }
-const ICONS: Record<AnalysisKind, LucideIcon> = { areaProfile: UsersRound, coverage: Percent, reach: Footprints, equity: Scale, demand: Hexagon, routeScores: ChartNoAxesColumn, times: Timer, frequency: Repeat2, cost: CircleDollarSign, ridership: TicketCheck, stops: CircleDot }
+const ICONS: Record<AnalysisKind, LucideIcon> = { areaProfile: UsersRound, coverage: Percent, reach: Footprints, equity: Scale, demand: Hexagon, routeReach: ChartNoAxesColumn, times: Timer, frequency: Repeat2, cost: CircleDollarSign, ridership: TicketCheck, stops: CircleDot }
 const analysisItem = (kind: AnalysisKind): Extract<MenuItem, { label: string }> => ({ label: ANALYSES[kind].name, about: ABOUT[kind], icon: ICONS[kind], onSelect: () => analyze(kind) })
 /** Those that make sense for all of these things. */
 function analysesOf(project: Project, ids: readonly Id[]): MenuItem[] {
   const keys = keysChosen(project, ids, view.get().shapes)
   const every = (test: (project: Project, key: string) => boolean) => keys.length > 0 && keys.every((key) => test(project, key))
-  const fits: Record<AnalysisKind, boolean> = { areaProfile: every(isPlace), coverage: every(isRoute), reach: every(isPoint), equity: every(isRoute), demand: keys.length === 1 && project.features[keys[0]!]?.type === 'polygon', routeScores: every((_, key) => isRoute(project, key) || isPath(project.features[key])), times: hasRoutes(project) && every(isPoint), frequency: every(isRoute), cost: every(isRoute), ridership: every(isRoute), stops: every(isRoute) || every(isStop) }
+  const fits: Record<AnalysisKind, boolean> = { areaProfile: every(isPlace), coverage: every(isRoute), reach: every(isPoint), equity: every(isRoute), demand: every(isPlace), routeReach: every((_, key) => isRoute(project, key) || isPath(project.features[key])), times: hasRoutes(project) && every(isPlace), frequency: every(isRoute), cost: every(isRoute), ridership: every(isRoute), stops: every(isRoute) || every(isStop) }
   return HEADINGS.flatMap(({ kinds }) => kinds.filter((kind) => fits[kind]).map(analysisItem))
 }
 /** Every analysis. Those that the project has nothing for cannot be chosen. */

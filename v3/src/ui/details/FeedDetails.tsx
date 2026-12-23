@@ -10,7 +10,7 @@ import type { DayType, FeedSource } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { select } from '../../view.ts'
 import { copyFeedRoute, copying, toggleFeedRoutes } from '../feedActions.ts'
-import { FeedFailed } from '../FeedFailed.tsx'
+import { FeedFailed, FeedMissing } from '../FeedFailed.tsx'
 import { Button } from '../controls/Button.tsx'
 import { DateField } from '../controls/DateField.tsx'
 import { Notice } from '../controls/Notice.tsx'
@@ -169,7 +169,7 @@ export function FeedDetails({ layer }: { layer: FeedLayer }) {
   const hasFailed = useFeeds().failed[layer.source.fileId]
   const [figures = null] = useFigures([layer])
   const shapes = useView((current) => current.shapes)
-  if (feed === null) return <div className="c-section"><Notice kind="error" text={warnings.missingFile} /></div>
+  if (feed === null) return <FeedMissing id={layer.id} />
   if (hasFailed) return <FeedFailed layer={layer} />
   if (!feed) return <div className="c-section"><Progress label="Loading" share={null} /></div>
   const chosen = shapes.flatMap((shape) => thingAt(feed, shape) ?? [])

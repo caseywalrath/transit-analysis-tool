@@ -1,18 +1,19 @@
 // The panel of a result: its answer, what it is about, how it looks, and where its figures come from.
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { isDrawn } from '../../analyses/looks.ts'
 import { useAllFeeds, useResults } from '../hooks.ts'
+import { asAnswered } from '../../project/asAnswered.ts'
 import type { Id, Project, Result } from '../../project/types.ts'
-import { retryResult } from '../../results.ts'
+import { runResult } from '../../results.ts'
 import { view } from '../../view.ts'
-import { reloadApp } from '../../worker/run.ts'
+import { Button } from '../controls/Button.tsx'
 import { Notice } from '../controls/Notice.tsx'
-import { showCounts } from '../add/counts.ts'
-import { resultProblems } from '../warnings.ts'
+import { FIXES, resultProblems, warnings, type Fix } from '../warnings.ts'
 import { useProject } from '../hooks.ts'
-import { CostAnswer, CoverageAnswer, DemandAnswer, FrequencyAnswer, ProfileAnswer, ReachAnswer, ScoresAnswer, StopsAnswer, TimesAnswer } from './answers.tsx'
+import { CostAnswer, CoverageAnswer, DemandAnswer, FrequencyAnswer, ProfileAnswer, ReachAnswer, RouteReachAnswer, StopsAnswer, TimesAnswer } from './answers.tsx'
 import { EquityAnswer } from './EquityAnswer.tsx'
-import { CostInputs, CoverageInputs, DemandInputs, EquityInputs, FrequencyInputs, ProfileInputs, ReachInputs, RidershipInputs, ScoresInputs, StopsInputs, TimesInputs } from './inputs.tsx'
+import { fixResult } from './fixes.ts'
+import { CostInputs, CoverageInputs, CoverageSubject, DemandInputs, DemandSubject, EquityInputs, FrequencyInputs, ProfileInputs, ProfileSubject, ReachInputs, ReachSubject, RidershipInputs, RidershipSubject, RouteReachInputs, RouteReachSubject, RoutesSubject, StopsInputs, StopsSubject, TimesInputs, TimesSubject } from './inputs.tsx'
 import { RidershipAnswer } from './RidershipAnswer.tsx'
 import { ResultLookSection } from './ResultLook.tsx'
 
@@ -23,12 +24,25 @@ function answerOf(project: Project, result: Result): ReactNode {
     case 'reach': return result.output && <ReachAnswer result={result} output={result.output} />
     case 'equity': return result.output && <EquityAnswer project={project} result={result} output={result.output} />
     case 'demand': return result.output && <DemandAnswer result={result} output={result.output} />
-    case 'routeScores': return result.output && <ScoresAnswer project={project} result={result} output={result.output} />
+    case 'routeReach': return result.output && <RouteReachAnswer project={project} result={result} output={result.output} />
     case 'times': return result.output && <TimesAnswer project={project} result={result} output={result.output} />
     case 'frequency': return result.output && <FrequencyAnswer project={project} result={result} output={result.output} />
     case 'cost': return result.output && <CostAnswer project={project} result={result} output={result.output} />
     case 'ridership': return result.output && <RidershipAnswer project={project} result={result} />
     case 'stops': return result.output && <StopsAnswer project={project} result={result} output={result.output} />
+  }
+}
+function subjectOf(result: Result): ReactNode {
+  switch (result.kind) {
+    case 'areaProfile': return <ProfileSubject result={result} />
+    case 'coverage': return <CoverageSubject result={result} />
+    case 'reach': return <ReachSubject result={result} />
+    case 'equity': case 'frequency': case 'cost': return <RoutesSubject result={result} />
+    case 'demand': return <DemandSubject result={result} />
+    case 'routeReach': return <RouteReachSubject result={result} />
+    case 'times': return <TimesSubject result={result} />
+    case 'ridership': return <RidershipSubject result={result} />
+    case 'stops': return <StopsSubject result={result} />
   }
 }
 function inputsOf(result: Result): ReactNode {
@@ -38,7 +52,7 @@ function inputsOf(result: Result): ReactNode {
     case 'reach': return <ReachInputs result={result} />
     case 'equity': return <EquityInputs result={result} />
     case 'demand': return <DemandInputs result={result} />
-    case 'routeScores': return <ScoresInputs result={result} />
+    case 'routeReach': return <RouteReachInputs result={result} />
     case 'times': return <TimesInputs result={result} />
     case 'frequency': return <FrequencyInputs result={result} />
     case 'cost': return <CostInputs result={result} />
@@ -47,23 +61,35 @@ function inputsOf(result: Result): ReactNode {
   }
 }
 
+/** Of one that is not worked out until someone says so. */
+const RunBar = ({ id, isOld }: { id: Id; isOld: boolean }) => (
+  <div className="run-bar">
+    {isOld && <span>{warnings.outOfDate}</span>}
+    <Button kind="main" onClick={() => runResult(id)}>Run</Button>
+  </div>
+)
+
 export function ResultDetails({ id }: { id: Id }) {
   const project = useProject((current) => current)
-  const { stale, problems } = useResults()
+  const { stale, waiting, problems } = useResults()
+  const [copying, setCopying] = useState<'done' | 'failed' | null>(null)
   // For the names of what is in them.
   useAllFeeds()
   const result = project.results[id]
   if (!result) return null
   const found = resultProblems(project, result, problems[id] ?? null)
-  const answer = answerOf(project, result)
+  const answer = answerOf(project, asAnswered(result))
+  const fix = (one: Fix) => fixResult(id, one).then(() => { if (one === 'copyDetails') setCopying('done') }, () => setCopying('failed'))
   return (
     <>
+      <div className="c-section subject">{subjectOf(result)}</div>
       {found.length > 0 && (
         <div className="c-section">
-          {found.map(({ text, action, opens }) => <Notice key={text} kind="warn" text={text} {...(action && { action: { label: action, onClick: () => (opens === 'app' ? void reloadApp() : opens ? showCounts() : retryResult(id)) } })} />)}
+          {found.map(({ text, fixes = [] }) => <Notice key={text} kind="warn" text={text} actions={fixes.map((one) => ({ label: one === 'copyDetails' && copying === 'done' ? 'Copied' : FIXES[one], onClick: () => void fix(one) }))} />)}
+          {copying === 'failed' && <Notice kind="error" text={warnings.copyFailed} />}
         </div>
       )}
-      {/* The figures of a profile are many, so what they are about comes first. */}
+      {/* The figures of a profile are many, so everything about them comes first. */}
       {result.kind === 'areaProfile' && inputsOf(result)}
       {answer && <div className="answer" data-stale={stale.has(id) || undefined}>{answer}</div>}
       {result.kind !== 'areaProfile' && inputsOf(result)}
@@ -73,6 +99,7 @@ export function ResultDetails({ id }: { id: Id }) {
           <button type="button" className="link" onClick={() => view.set({ sourcesOpen: true })}>Method</button>
         </div>
       )}
+      {waiting.has(id) && <RunBar id={id} isOld={!!answer} />}
     </>
   )
 }
