@@ -4,6 +4,7 @@ import { isPlace, isStop, SAME_SERVICE } from '../../analyses/index.ts'
 import { dollars } from '../../format.ts'
 import { openedFeed, routeShown, routesMeant, stopShown, titleOf } from '../../feeds.ts'
 import { usualRule } from '../../project/around.ts'
+import { futureOf } from '../../project/forecast.ts'
 import { nameOf } from '../../project/items.ts'
 import { sections as listSections, type Row as ListRow } from '../../project/list.ts'
 import { kindOfMode, nearOf } from '../../project/near.ts'
@@ -22,6 +23,7 @@ import { Section } from '../controls/Section.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
 import { Switch } from '../controls/Switch.tsx'
 import { DAYS } from '../days.ts'
+import { ForecastField } from '../details/ForecastSection.tsx'
 import { RuleRow } from '../details/NearSection.tsx'
 import { useField } from '../details/useField.ts'
 import { useAllFeeds, useProject } from '../hooks.ts'
@@ -133,6 +135,16 @@ const edit = <R extends Result>(label: string, { id }: R, change: (result: R, dr
     change(own as unknown as R, draft)
     if (isUsual) own.name = newName(draft, own, id)
   })
+/** The year that residents and jobs are for: the project's, unless another was chosen. */
+function YearField({ result }: { result: AreaProfileResult | CoverageResult | ReachResult | DemandResult | RouteScoresResult | TimesResult }) {
+  const project = useProject((current) => current)
+  return (
+    <ForecastField value={futureOf(project, result.inputs.future)} onChange={(value) => edit('Set forecast', result, ({ inputs }, { study }) => {
+      if (value?.year === study.future?.year && value?.layerId === study.future?.layerId) delete inputs.future
+      else inputs.future = value
+    })} />
+  )
+}
 const Inputs = ({ onReset, children }: { onReset: (() => void) | false; children: ReactNode }) => (
   <Section title="Inputs" actions={onReset && <Button kind="quiet" onClick={onReset}>Reset</Button>}>{children}</Section>
 )
@@ -164,6 +176,7 @@ export function ProfileInputs({ result }: { result: AreaProfileResult }) {
           set={(draft, _, rule) => { (draft.results[result.id] as AreaProfileResult).inputs.near = rule }}
         />
       )}
+      <YearField result={result} />
     </Inputs>
   )
 }
@@ -199,6 +212,7 @@ export function CoverageInputs({ result }: { result: CoverageResult }) {
           }}
         />
       ))}
+      <YearField result={result} />
     </Inputs>
   )
 }
@@ -237,6 +251,7 @@ export function ReachInputs({ result }: { result: ReachResult }) {
           {TIMES.map((at) => <MinutesField key={at} result={result} at={at} value={minutes[at] ?? null} max={transit ? MOST.transit : MOST.foot} />)}
         </div>
       </Row>
+      <YearField result={result} />
     </Inputs>
   )
 }
@@ -278,6 +293,7 @@ export function DemandInputs({ result }: { result: DemandResult }) {
           <DayField day={without.day} onChange={(day) => change('Set day', (own) => setDay(own, day))} />
         </>
       )}
+      <YearField result={result} />
     </Inputs>
   )
 }
@@ -310,6 +326,7 @@ export function ScoresInputs({ result }: { result: RouteScoresResult }) {
           <AmountField label="Speed" numberLabel="Miles per hour" unit="mph" min={2} max={80} from={8} to={40} step={1} decimals={0} {...mph} />
         </>
       ) : <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />}
+      <YearField result={result} />
     </Inputs>
   )
 }
@@ -329,6 +346,7 @@ export function TimesInputs({ result }: { result: TimesResult }) {
       <RoutesPicker chosen={transit.routes} onChange={(chosen) => change('Set transit routes', (own) => { own.routes = chosen })} />
       <DayField day={transit.day} onChange={(day) => change('Set day', (own) => setDay(own, day))} />
       <PeriodField label={measure === 'to' ? 'Arriving' : 'Leaving'} from={transit.from} to={transit.to} onChange={(from, to) => change('Set period', (own) => Object.assign(own, { from, to }))} />
+      {measure !== 'between' && <YearField result={result} />}
     </Inputs>
   )
 }

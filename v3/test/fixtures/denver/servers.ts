@@ -31,6 +31,8 @@ const boxes = new Map([...census.blockGroups.features, ...census.tracts.features
 export function answerTo({ href, searchParams }: URL): unknown {
   const layer = /Tracts_Blocks\/MapServer\/(\d+)\/query/.exec(href)?.[1]
   if (layer) {
+    const ids = /GEOID IN \((.*)\)/.exec(searchParams.get('where') ?? '')?.[1]?.replaceAll("'", '').split(',')
+    if (ids) return { type: 'FeatureCollection', features: census[layer === '11' ? 'blockGroups' : 'tracts'].features.filter(({ properties }) => ids.includes(properties.GEOID)) }
     const [west, south, east, north] = searchParams.get('geometry')!.split(',').map(Number) as [number, number, number, number]
     if (layer === '2') return { features: census.blocks.features.filter(({ attributes: { INTPTLAT, INTPTLON } }) => Number(INTPTLON) >= west && Number(INTPTLON) <= east && Number(INTPTLAT) >= south && Number(INTPTLAT) <= north) }
     return { type: 'FeatureCollection', features: census[layer === '11' ? 'blockGroups' : 'tracts'].features.filter((shape) => { const box = boxes.get(shape)!; return box[0]! <= east && box[2]! >= west && box[1]! <= north && box[3]! >= south }) }
@@ -47,4 +49,10 @@ export function answerTo({ href, searchParams }: URL): unknown {
       [...places.map((at) => (row[at] === undefined ? null : String(row[at]))), geoid.slice(0, 2), geoid.slice(2, 5), ...(level === 'county' ? [] : [geoid.slice(5, 11)]), ...(level === 'blockGroup' ? [geoid.slice(11)] : [])])]
   }
   return href.endsWith('/data/jobs/years.json') ? { '08': 2023 } : null
+}
+/** The tracts with the most blocks in the middle of the project. */
+export const tractIds = (): string[] => {
+  const blocks = new Map<string, number>()
+  for (const { attributes: { GEOID } } of census.blocks.features) blocks.set(GEOID.slice(0, 11), (blocks.get(GEOID.slice(0, 11)) ?? 0) + 1)
+  return census.tracts.features.map(({ properties }) => properties.GEOID).filter((id) => (blocks.get(id) ?? 0) > 20).sort((a, b) => blocks.get(b)! - blocks.get(a)!)
 }

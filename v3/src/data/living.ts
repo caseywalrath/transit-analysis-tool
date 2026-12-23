@@ -4,9 +4,11 @@ import { adjustment, EVEN, RIDE_CELLS, rideRatios, VEHICLE_CELLS, type RideRatio
 import { marginOf, sumOf, type Block, type Estimate, type Figure } from '../engines/people.ts'
 import { squaresForBoxes, type Box } from '../engines/prefetchGrid.ts'
 import { shareReader, shareCells } from '../engines/profile.ts'
-import type { LngLat, Study } from '../project/types.ts'
+import type { CensusAsked } from '../project/forecast.ts'
+import type { LngLat } from '../project/types.ts'
 import { CannotAnswer, tidyNumber } from './answering.ts'
 import { areasNear, blocksNear, countiesOf, regionAround, residentsOf, surveyOf } from './census.ts'
+import { grown, growthNear } from './forecast.ts'
 import { jobsByBlock } from './jobs.ts'
 import { FAILED, jobsInside, nullWhenRefused, type Tools } from './near.ts'
 
@@ -26,17 +28,20 @@ export interface Living {
   residentsOf: (some: readonly LivingBlock[]) => Figure
   jobsOf: (some: readonly LivingBlock[]) => Promise<Figure>
 }
+/** People in a household where nobody lives yet. */
+const USUAL_HOME = 2.5
 /** Map squares of 0.05 degrees. A few hundred hold a large city and its suburbs. */
 export const MOST_SQUARES = 500
 
-export async function livingNear(boxes: readonly Box[], { level, year }: Study['census'], pause: Tools['pause']): Promise<Living> {
+export async function livingNear(boxes: readonly Box[], census: CensusAsked, pause: Tools['pause']): Promise<Living> {
+  const { level, year } = census
   if (squaresForBoxes([...boxes], 0.05).length > MOST_SQUARES) throw new CannotAnswer('tooLarge')
   const [areas, blocks] = await Promise.all([areasNear[level](boxes, pause), blocksNear(boxes, pause)])
   await pause()
   const ids = areas.map(({ geoid }) => geoid)
-  const [counted, survey, ratios, worked] = await Promise.all([
+  const [counted, survey, ratios, worked, growth] = await Promise.all([
     residentsOf(ids, level, year), surveyOf(ids, level, year, CELLS), ratiosAround(ids, year),
-    jobsByBlock(blocks.map(({ geoid }) => geoid)),
+    jobsByBlock(blocks.map(({ geoid }) => geoid)), growthNear(boxes, census, pause),
   ])
   await pause()
   const read = shareReader(survey)
@@ -50,8 +55,14 @@ export async function livingNear(boxes: readonly Box[], { level, year }: Study['
     const geoid = block.geoid.slice(0, length)
     const area = known.get(geoid)
     if (!area) return []
-    const residents = area.pop ? area.residents * (block.pop / area.pop) : 0
-    return [{ ...block, area: geoid, residents, riders: residents * area.rides, households: area.homes ? area.households * (block.homes / area.homes) : 0, jobs: worked?.get(block.geoid) ?? 0 }]
+    const added = growth?.get(block.geoid)
+    const residents = Math.max(0, (area.pop ? area.residents * (block.pop / area.pop) : 0) + (added?.residents ?? 0))
+    // Those who come live in households as large as those of today.
+    const homes = area.households > 0 && area.residents > 0 ? (added?.residents ?? 0) * (area.households / area.residents) : (added?.residents ?? 0) / USUAL_HOME
+    return [{
+      ...block, area: geoid, residents, riders: residents * area.rides,
+      households: Math.max(0, (area.homes ? area.households * (block.homes / area.homes) : 0) + homes), jobs: Math.max(0, (worked?.get(block.geoid) ?? 0) + (added?.jobs ?? 0)),
+    }]
   })
   return {
     blocks: living, ratios: [...ratios.values()],
@@ -62,9 +73,9 @@ export async function livingNear(boxes: readonly Box[], { level, year }: Study['
       const missing = [...shares.keys()].filter((geoid) => !counted.has(geoid)).length
       if (!areas.length || (missing && missing === shares.size)) return { value: null, problem: 'none' }
       const margin = marginOf(shares, (geoid) => counted.get(geoid))
-      return { value: tidyNumber(sumOf(shares, (geoid) => counted.get(geoid)?.value)), ...(margin !== null && { margin: tidyNumber(margin) }), years: [year], areas: shares.size, ...(missing > 0 && { problem: 'partial' as const }) }
+      return grown({ value: tidyNumber(sumOf(shares, (geoid) => counted.get(geoid)?.value)), ...(margin !== null && { margin: tidyNumber(margin) }), years: [year], areas: shares.size, ...(missing > 0 && { problem: 'partial' as const }) }, 'residents', some, growth)
     },
-    jobsOf: (some) => jobsInside(some, blocks.length > 0).catch((error: unknown) => nullWhenRefused(error) ?? FAILED),
+    jobsOf: async (some) => grown(await jobsInside(some, blocks.length > 0).catch((error: unknown) => nullWhenRefused(error) ?? FAILED), 'jobs', some, growth),
   }
 }
 

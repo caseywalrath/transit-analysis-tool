@@ -1,4 +1,5 @@
 // Edits that touch several places at once. Each takes a draft inside edit().
+import { tidyFutures } from './forecast.ts'
 import { findUsage, kindOf, membersOf, tableOf } from './items.ts'
 import { feedKey, hasRoutes } from './routes.ts'
 import type { Id, Pattern, Project, Result } from './types.ts'
@@ -73,10 +74,11 @@ function clearResults(draft: Project, gone: Set<Id>): void {
 export function replaceInResults(draft: Project, old: readonly Id[], instead: readonly Id[]): void {
   const gone = new Set(old)
   for (const { kind, inputs } of Object.values(draft.results)) {
-    if (kind === 'coverage' || kind === 'demand') {
+    if (kind === 'coverage' || kind === 'demand' || kind === 'times') {
       const area = instead.find((id) => draft.features[id]?.type === 'polygon')
       if (area && inputs.areaId && gone.has(inputs.areaId)) inputs.areaId = area
-    } else if ('ids' in inputs && inputs.ids.some((id) => gone.has(id))) inputs.ids = [...new Set(inputs.ids.flatMap((id) => (gone.has(id) ? instead : [id])))]
+    }
+    if ('ids' in inputs && inputs.ids.some((id) => gone.has(id))) inputs.ids = [...new Set(inputs.ids.flatMap((id) => (gone.has(id) ? instead : [id])))]
   }
   clearResults(draft, gone)
   unlist(draft, new Set([...gone].filter((id) => !old.includes(id))))
@@ -112,7 +114,7 @@ export function removeItems(draft: Project, ids: readonly Id[]): void {
   }
   for (const route of Object.values(draft.transitRoutes)) if (route.replaces && gone.has(feedKey(route.replaces)!.layerId)) delete route.replaces
   if (draft.study.areaId && gone.has(draft.study.areaId)) draft.study.areaId = null
-  if (draft.study.future && gone.has(draft.study.future.layerId)) draft.study.future = null
+  tidyFutures(draft)
   unlist(draft, gone)
   dropEmptyGroups(draft)
   dropUnusedFiles(draft)

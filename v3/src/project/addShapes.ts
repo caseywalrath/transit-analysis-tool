@@ -1,5 +1,6 @@
 // Adding shapes read from a file, as drawings or as a layer.
 import { toGeoJson } from '../engines/files/geojson.ts'
+import { forecastIn } from '../engines/forecast.ts'
 import type { FileShape } from '../engines/files/shapes.ts'
 import { addFeature } from './add.ts'
 import { listFirst } from './arrange.ts'
@@ -29,12 +30,16 @@ export function addDrawings(draft: Project, shapes: readonly FileShape[], title:
 export const layerFile = (shapes: readonly FileShape[]): Blob =>
   new Blob([JSON.stringify(toGeoJson(shapes.map(({ geometry, color, fields }) => ({ geometry, fields: color ? { ...fields, color } : fields }))))], { type: 'application/geo+json' })
 
+/** Its columns with residents or jobs in future years. */
+export const forecastOf = (shapes: readonly FileShape[]) => forecastIn([...new Set(shapes.flatMap(({ fields }) => Object.keys(fields)))], new Date().getFullYear())
+
 const KINDS = ['point', 'line', 'polygon'] as const
 export function addLayer(draft: Project, shapes: readonly FileShape[], file: FileRef, nameColumn: string | undefined): Id {
   const id = newId()
   const kinds = new Set(shapes.map(({ geometry }) => geometry.type))
+  const forecast = kinds.has('polygon') ? forecastOf(shapes) : null
   draft.files[file.id] = file
-  draft.layers[id] = { id, name: file.name, source: { kind: 'shapes', fileId: file.id, has: KINDS.filter((kind) => kinds.has(kind)), ...(nameColumn !== undefined && { nameColumn }) } } satisfies Layer
+  draft.layers[id] = { id, name: file.name, source: { kind: 'shapes', fileId: file.id, has: KINDS.filter((kind) => kinds.has(kind)), ...(nameColumn !== undefined && { nameColumn }), ...(forecast && { forecast }) } } satisfies Layer
   listFirst(draft, id)
   return id
 }

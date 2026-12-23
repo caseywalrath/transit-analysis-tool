@@ -1,4 +1,5 @@
 // Downloads by map square: what lies around a place is fetched once, a few squares at a time, and kept.
+import { boundsOf, type LngLat } from '../engines/paths.ts'
 import { squareKey, squareRect, squaresForBoxes, type Box, type Square } from '../engines/prefetchGrid.ts'
 import { keep, readKept } from './cache.ts'
 
@@ -81,6 +82,7 @@ export function squareSource<T>({ name, size, most, days, fetch, boxOf, idOf }: 
 
 const around = (rects: readonly Box[]): Box =>
   [Math.min(...rects.map(([west]) => west)), Math.min(...rects.map(([, south]) => south)), Math.max(...rects.map(([, , east]) => east)), Math.max(...rects.map(([, , , north]) => north))]
+export const boxOf = (path: readonly LngLat[]) => boundsOf(path)!.flat() as unknown as Box
 export const meets = (a: Box, b: Box): boolean => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1]
 
 /** Puts squares together in rectangles, so that one request can bring several. */

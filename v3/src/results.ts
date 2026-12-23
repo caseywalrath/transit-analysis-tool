@@ -8,7 +8,7 @@ import type { AnalysisKind, Id, Project, ReachByTransit, Result, ResultOf } from
 import { listFirst } from './project/arrange.ts'
 import { newId } from './project/create.ts'
 import { hasRoutes } from './project/routes.ts'
-import { newName } from './resultNames.ts'
+import { nameWithYear, newName } from './resultNames.ts'
 import { store } from './session.ts'
 import { createStore, view } from './view.ts'
 import { run } from './worker/run.ts'
@@ -25,7 +25,7 @@ const NONE: Results = { stale: new Set(), working: null, problems: {} }
 export const results = createStore<Results>(NONE)
 
 /** Raised when the calculations change, so that saved answers are worked out again. */
-const METHOD = 3
+const METHOD = 4
 /** Work quicker than this shows nothing while it lasts, so that nothing blinks. */
 const QUICK_MS = 400
 /** A question still being worked on after this long gives way to a newer one. Before, it finishes, so a drag shows figures along the way. */
@@ -73,6 +73,12 @@ function update(): void {
     halt()
   }
   const all = Object.values(project.results)
+  const misnamed = all.flatMap((result) => nameWithYear(project, result) ?? [])
+  if (misnamed.length) {
+    return store.derive((draft) => {
+      for (const result of Object.values(draft.results)) result.name = nameWithYear(draft, result) ?? result.name
+    })
+  }
   for (const id of asked.keys()) if (!project.results[id]) asked.delete(id)
   const now = new Map(all.map((result) => [result.id, ask(project, result)]))
   for (const [id, { hash }] of given) if (now.get(id)?.hash !== hash) given.delete(id)
@@ -161,7 +167,7 @@ export function stopResult(id: Id): void {
 }
 
 /** What people set and then want again: distances and limits, but not what a result is about. */
-const KEPT = ['near', 'whole', 'minutes', 'transit', 'frequentMin', 'closeFt']
+const KEPT = ['near', 'whole', 'minutes', 'transit', 'frequentMin', 'closeFt', 'future']
 /** Of the last one like it, so that a quick answer is seldom to the wrong question. */
 function lastUsed(project: Project, kind: AnalysisKind): object {
   const last = project.order.find((id) => project.results[id]?.kind === kind)

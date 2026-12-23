@@ -11,22 +11,24 @@ import { CELLS, profileOf, shadesOf, TRACT_CELLS, type Profile } from '../engine
 import { prepare } from '../engines/raptor.ts'
 import type { Delays } from '../engines/streets.ts'
 import type { Around, Ways } from '../project/around.ts'
+import type { CensusAsked } from '../project/forecast.ts'
 import type { FeedPart } from '../project/routes.ts'
-import type { AreaProfile, Coverage, DayType, LngLat, Minutes, Parts, Reach, Reached, StopKey, Study } from '../project/types.ts'
+import type { AreaProfile, Coverage, DayType, LngLat, Minutes, Parts, Reach, Reached, StopKey } from '../project/types.ts'
 import { answering, CannotAnswer, tidyNumber } from './answering.ts'
 import { areasNear, blocksNear, residentsOf, surveyOf } from './census.ts'
+import { grown, growthNear, growthOf } from './forecast.ts'
 import { jobsByArea, jobsIn } from './jobs.ts'
 import { MOST_SQUARES } from './living.ts'
-import { areasAround, boxOf, FAILED, jobsInside, joinedOf, nullWhenRefused, piecesOf, residentsIn, type Measured, type Near, type Tools } from './near.ts'
+import { areasAround, FAILED, jobsInside, joinedOf, nullWhenRefused, piecesOf, residentsIn, type Measured, type Near, type Tools } from './near.ts'
+import { boxOf } from './squares.ts'
 import { aroundsOf, feedArounds, openParts, placesIn, type FeedsAsked, type FeedStops, type NearFeeds, type RouteAround } from './transit.ts'
 
-type Census = Study['census']
 export interface ProfileQuestion {
   /** What is around each. Null for those of feeds. */
   things: { id: string; around: Around | null }[]
   feeds: NearFeeds | null
   ways: Ways
-  census: Census
+  census: CensusAsked
 }
 export interface CoverageQuestion {
   /** What is near each drawn one at its frequent stops, and at the others. `every` is null when it does not run. */
@@ -36,7 +38,7 @@ export interface CoverageQuestion {
   /** What the percentages are of. */
   area: Parts | null
   ways: Ways
-  census: Census
+  census: CensusAsked
 }
 export interface ReachQuestion {
   /** Where people start. `at` is null for the stops of feeds. */
@@ -48,28 +50,33 @@ export interface ReachQuestion {
   transit: { drawn: DrawnPart[]; feeds: FeedPart[]; day: DayType; from: Minutes; to: Minutes; mph: number } | null
   delays: Delays
   ways: Ways
-  census: Census
+  census: CensusAsked
 }
 
 const nobody = (...years: number[]): Figure => ({ value: 0, years, areas: 0 })
 
 /** The census around some areas, and how to count in any part of it. */
-async function fieldOf(parts: Parts, { level, year, partial }: Census, pause: Tools['pause']) {
+async function fieldOf(parts: Parts, census: CensusAsked, pause: Tools['pause']) {
+  const { level, year, partial } = census
   const boxes = parts.map(([outer]): Box => boxOf(outer!))
   if (squaresForBoxes(boxes, 0.05).length > MOST_SQUARES) throw new CannotAnswer('tooLarge')
   const [areas, blocks] = await Promise.all([areasNear[level](boxes, pause), blocksNear(boxes, pause)])
   await pause()
-  const residents = await residentsOf(areas.map(({ geoid }) => geoid), level, year)
+  const [residents, growth] = await Promise.all([
+    residentsOf(areas.map(({ geoid }) => geoid), level, year),
+    // Of whole census areas, which the map shows.
+    growthNear([...boxes, ...census.future ? areasClose(parts, areas).map((area) => boxOf(area.parts.flatMap(([outer]) => outer!))) : []], census, pause),
+  ])
   const share = (pieces: Parts, inside: readonly Block[], within?: Parts, some: readonly CensusArea[] = areas) => sharesInside(pieces, some, inside, partial, within)
   return {
-    areas, blocks, share,
+    areas, blocks, share, growth,
     livedIn: (geoid: string) => residents.get(geoid)?.value,
     residents: (pieces: Parts, inside: readonly Block[], within?: Parts): Figure => {
       const shares = share(pieces, inside, within)
       // Where there is a census but none of it is near, nobody is.
-      return areas.length && !shares.size ? nobody(year) : residentsIn(shares, areas, residents, year)
+      return grown(areas.length && !shares.size ? nobody(year) : residentsIn(shares, areas, residents, year), 'residents', inside, growth)
     },
-    jobs: (inside: readonly Block[]): Promise<Figure> => jobsInside(inside, blocks.length > 0).catch((error: unknown) => nullWhenRefused(error) ?? FAILED),
+    jobs: async (inside: readonly Block[]): Promise<Figure> => grown(await jobsInside(inside, blocks.length > 0).catch((error: unknown) => nullWhenRefused(error) ?? FAILED), 'jobs', inside, growth),
   }
 }
 const walkedOf = ({ streetsFrom, far }: Measured) => ({ streetsFrom, far })
@@ -91,12 +98,11 @@ export const areaProfile = answering(async ({ things: asked, feeds, ways, census
   const look = async (pieces: Parts): Promise<{ profile: Profile; counts: Counts }> => {
     await pause()
     const inside = blocksInside(pieces, field.blocks)
-    const jobs = await field.jobs(inside)
+    const [residents, jobs] = [field.residents(pieces, inside), await field.jobs(inside)]
     const work = jobs.value === null ? null : await jobsIn(inside.map(({ geoid }) => geoid))
-    return {
-      profile: tidy(profileOf(field.share(pieces, inside), surveys, work ?? { jobs: jobs.value }, areaSqMi(joinAreas(pieces)))),
-      counts: { residents: field.residents(pieces, inside), jobs },
-    }
+    const sqMi = areaSqMi(joinAreas(pieces))
+    const profile = profileOf(field.share(pieces, inside), surveys, work ?? { jobs: jobs.value }, sqMi)
+    return { profile: tidy(field.growth ? withCounts(profile, residents.value, jobs.value, sqMi) : profile), counts: { residents, jobs } }
   }
   const { profile: total, counts } = await look(all)
   const each: AreaProfile['each'] = {}
@@ -105,9 +111,23 @@ export const areaProfile = answering(async ({ things: asked, feeds, ways, census
   await pause()
   return {
     ...walkedOf(measured), total, each, counts,
-    areas: cut.map(({ area, parts }) => ({ geoid: area.geoid, parts: rounded(parts), values: tidyShades(shadesOf(area.geoid, surveys, jobs?.get(area.geoid), areaSqMi(area.parts))) })),
+    areas: cut.map(({ area, parts }) => {
+      const sqMi = areaSqMi(area.parts)
+      const values = shadesOf(area.geoid, surveys, jobs?.get(area.geoid), sqMi)
+      const own = field.growth ? blocksOf([area], field.blocks) : []
+      const households = (now: number | null | undefined, later: number | null) => (now && later !== null && values.residentDensity ? now * (later / values.residentDensity) : now ?? null)
+      const perSqMi = (value: number | null | undefined, of: 'residents' | 'jobs') => (value === null || value === undefined || !(sqMi > 0) ? value ?? null : Math.max(0, value + growthOf(own, field.growth, of) / sqMi))
+      const residentDensity = perSqMi(values.residentDensity, 'residents')
+      return { geoid: area.geoid, parts: rounded(parts), values: tidyShades({ ...values, residentDensity, jobDensity: perSqMi(values.jobDensity, 'jobs'), householdDensity: households(values.householdDensity, residentDensity) }) }
+    }),
   }
 })
+/** The same with other residents and jobs, in households as large as those of today. Shares stay those of today. */
+function withCounts(profile: Profile, residents: number | null, jobs: number | null, sqMi: number): Profile {
+  const per = (value: number | null) => ({ value: value === null || !(sqMi > 0) ? null : value / sqMi })
+  const [homes, today] = [profile.households!.value, profile.residents!.value]
+  return { ...profile, residents: { value: residents }, jobs: { value: jobs }, households: { value: homes && today && residents !== null ? homes * (residents / today) : homes }, residentDensity: per(residents), jobDensity: per(jobs) }
+}
 const tidy = (profile: Profile): Profile => Object.fromEntries(Object.entries(profile).map(([id, { value, margin }]) => [id, { value: value === null ? null : tidyNumber(value), ...(margin !== undefined && { margin: tidyNumber(margin) }) }]))
 const tidyShades = (shades: Record<string, number | null>) => Object.fromEntries(Object.entries(shades).map(([id, value]) => [id, value === null ? null : Number(value.toPrecision(5))]))
 
@@ -160,8 +180,11 @@ async function aloneIn(near: readonly { pieces: Parts }[], all: Parts, blocks: r
     const own = new Set(pieces)
     const some = areasClose(pieces, field.areas)
     const others = near.length > 1 ? all.filter((piece) => uses.get(piece)! > (own.has(piece) ? 1 : 0)) : []
-    const left = field.share(others, blocksInside(others, blocksOf(some, blocks)), within, some)
-    found.push(sumOf(new Map(some.map(({ geoid }) => [geoid, Math.max(0, (shares.get(geoid) ?? 0) - (left.get(geoid) ?? 0))])), field.livedIn))
+    const inOthers = blocksInside(others, blocksOf(some, blocks))
+    const left = field.share(others, inOthers, within, some)
+    const today = sumOf(new Map(some.map(({ geoid }) => [geoid, Math.max(0, (shares.get(geoid) ?? 0) - (left.get(geoid) ?? 0))])), field.livedIn)
+    const reached = new Set(inOthers)
+    found.push(field.growth ? Math.max(0, today + growthOf(blocksInside(pieces, blocks).filter((block) => !reached.has(block)), field.growth, 'residents')) : today)
   }
   return found
 }

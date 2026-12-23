@@ -1,4 +1,4 @@
-import { ChartNoAxesColumn, CircleStop, Ellipsis, StickyNote, X } from 'lucide-react'
+import { ChartNoAxesColumn, CircleStop, Ellipsis, StickyNote, TrendingUp, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { PointKind } from '../../drawSettings.ts'
 import { areaSqMi } from '../../engines/areas.ts'
@@ -34,6 +34,7 @@ import { cellOf, layerColumns, useLayerData } from '../table/LayerTable.tsx'
 import { warnings } from '../warnings.ts'
 import { RidersSection } from './DayTable.tsx'
 import { FeedDetails } from './FeedDetails.tsx'
+import { ForecastSection } from './ForecastSection.tsx'
 import { LookSection } from './LookSection.tsx'
 import { NearSection, SourcesLink } from './NearSection.tsx'
 import { TransitRouteDetails, TransitRoutesDetails } from './TransitRouteDetails.tsx'
@@ -180,12 +181,14 @@ function StopRoutes({ id }: { id: Id }) {
 }
 
 /** What is known about the shape of a layer that was chosen. */
-function LayerDetails({ layer }: { layer: ShapesLayer }) {
+function LayerDetails({ layer, withForecast }: { layer: ShapesLayer; withForecast: boolean }) {
   const data = useLayerData(layer)
   const [shape, ...more] = useView((current) => current.shapes)
   if (data === null) return <div className="c-section"><Notice kind="error" text={warnings.missingFile} /></div>
-  const properties = shape === undefined || more.length ? undefined : data?.features[shape]?.properties
-  if (!data || !properties) return null
+  if (!data) return null
+  const properties = shape === undefined || more.length ? undefined : data.features[shape]?.properties
+  // Of the layer while no shape of it is chosen.
+  if (!properties) return withForecast && <ForecastSection layer={layer} data={data} />
   const { nameColumn } = layer.source
   const rows = layerColumns(layer, data).flatMap((column) => {
     const value = cellOf(properties[column])
@@ -210,6 +213,7 @@ function Single({ id }: { id: Id }) {
   // Set by "Add notes"; afterwards the field stays while it is being emptied.
   const [added, setAdded] = useState(false)
   const [riders, setRiders] = useState(false)
+  const [forecast, setForecast] = useState(false)
   // The menu offers to delete the chosen point.
   useView((current) => current.handle)
   const isWorking = useResults().working === id
@@ -222,10 +226,13 @@ function Single({ id }: { id: Id }) {
   const layer = project.layers[id]
   const isRidden = kind === 'transitRoute' || (feature?.type === 'point' && feature.role === 'stop')
   const hasRiders = isRidden && (riders || ridersOf(project, id) !== undefined)
+  const canForecast = isShapes(layer) && layer.source.has.includes('polygon')
+  const hasForecast = canForecast && (forecast || !!layer.source.forecast)
   const hasNotes = drawn?.notes !== undefined
   if (hasNotes && !added) setAdded(true)
   const items = itemMenu(ids)
   if (isRidden && !hasRiders) items.splice(items.indexOf('line'), 0, { label: 'Add riders', icon: ChartNoAxesColumn, onSelect: () => setRiders(true) })
+  if (canForecast && !hasForecast) items.splice(items.indexOf('line'), 0, { label: 'Add forecast', icon: TrendingUp, onSelect: () => setForecast(true) })
   if (drawn && !hasNotes) items.splice(items.indexOf('line'), 0, { label: 'Add notes', icon: StickyNote, onSelect: () => setAdded(true) })
   return (
     <>
@@ -258,7 +265,7 @@ function Single({ id }: { id: Id }) {
           </div>
         )}
         {feature?.type === 'point' && <NearSection ids={ids} />}
-        {isFeed(layer) ? <FeedDetails layer={layer} /> : isShapes(layer) && <LayerDetails layer={layer} />}
+        {isFeed(layer) ? <FeedDetails layer={layer} /> : isShapes(layer) && <LayerDetails layer={layer} withForecast={hasForecast} />}
         {(drawn || isShapes(layer)) && <LookSection ids={ids} />}
         {hasRiders && <RidersSection of={id} />}
         {feature?.type === 'point' && feature.role === 'stop' && <StopRoutes id={id} />}

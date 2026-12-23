@@ -7,11 +7,13 @@ import { squaresForBoxes, type Box } from '../engines/prefetchGrid.ts'
 import { blocksInside } from '../engines/people.ts'
 import { prepare, profile, type Access, type Prepared, type Transfers } from '../engines/raptor.ts'
 import { legsOf, reversed, type Legs } from '../engines/trips.ts'
+import type { CensusAsked } from '../project/forecast.ts'
 import type { FeedPart } from '../project/routes.ts'
-import type { DayType, LngLat, Minutes, StopKey, Study, Times, TimesMeasure, TravelTime } from '../project/types.ts'
+import type { DayType, LngLat, Minutes, StopKey, Times, TimesMeasure, TravelTime } from '../project/types.ts'
 import { answering, CannotAnswer } from './answering.ts'
 import { blocksNear } from './census.ts'
 import { boxesAround, fieldPieces, hexagonsOf, type FieldAsked } from './demand.ts'
+import { growthNear } from './forecast.ts'
 import { jobsByBlock } from './jobs.ts'
 import { livingNear, MOST_SQUARES, type LivingBlock } from './living.ts'
 import type { Tools } from './near.ts'
@@ -26,7 +28,7 @@ export interface TimesQuestion {
   field: FieldAsked | null
   minutes: number
   transit: { drawn: DrawnPart[]; feeds: FeedPart[]; day: DayType; from: Minutes; to: Minutes; mph: number }
-  census: Study['census']
+  census: CensusAsked
 }
 /** The longest walk to or from a stop, in miles as people walk. To jobs all around a stop it is shorter, as in reach by transit. */
 const MOST_WALK = 0.5
@@ -64,7 +66,7 @@ export const times = answering(async ({ measure, places: asked, stops, field, mi
   const everyone = [...blocksIn.values()].flat()
   const value = measure === 'to'
     ? await minutesTo(places.map(({ at }) => at), kept, near, transfers, first, last, mph, pause)
-    : await jobsWithin(await worksites(network.stops, pieces, longest, mph, pause), prepare(kept), near, transfers, first, last, longest, mph, pause)
+    : await jobsWithin(await worksites(network.stops, pieces, longest, mph, census, pause), prepare(kept), near, transfers, first, last, longest, mph, pause)
   const hexagons: Times['hexagons'] = []
   for (const [id, blocks] of blocksIn) {
     const residents = Math.round(blocks.reduce((sum, one) => sum + one.residents, 0))
@@ -124,7 +126,7 @@ async function minutesTo(places: readonly LngLat[], network: { stops: readonly {
 }
 
 /** Blocks with jobs near any stop, or on foot from the map. The map itself may be much smaller than what transit reaches. */
-async function worksites(stops: readonly { at: LngLat | null }[], pieces: FieldAsked['area'] & {}, longest: number, mph: number, pause: Tools['pause']): Promise<Worksite[]> {
+async function worksites(stops: readonly { at: LngLat | null }[], pieces: FieldAsked['area'] & {}, longest: number, mph: number, census: CensusAsked, pause: Tools['pause']): Promise<Worksite[]> {
   const grown = ([west, south, east, north]: Box, miles: number): Box => {
     const [lat, lng] = [miles / 69, miles / (69 * Math.cos((((south + north) / 2) * Math.PI) / 180))]
     return [west - lng, south - lat, east + lng, north + lat]
@@ -135,9 +137,9 @@ async function worksites(stops: readonly { at: LngLat | null }[], pieces: FieldA
   ]
   if (squaresForBoxes(boxes, 0.05).length > MOST_SQUARES) throw new CannotAnswer('tooLarge')
   const blocks = await blocksNear(boxes, pause)
-  const jobs = await jobsByBlock(blocks.map(({ geoid }) => geoid))
+  const [jobs, growth] = await Promise.all([jobsByBlock(blocks.map(({ geoid }) => geoid)), growthNear(boxes, census, pause)])
   if (!jobs) return []
-  return blocks.flatMap(({ geoid, at }) => { const own = jobs.get(geoid); return own ? [{ at, jobs: own }] : [] })
+  return blocks.flatMap(({ geoid, at }) => { const own = (jobs.get(geoid) ?? 0) + (growth?.get(geoid)?.jobs ?? 0); return own > 0 ? [{ at, jobs: own }] : [] })
 }
 
 interface Worksite { at: LngLat; jobs: number }

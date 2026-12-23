@@ -7,6 +7,7 @@ import { Section } from '../controls/Section.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
 import { useProject } from '../hooks.ts'
 import { TimeField } from '../schedule/TimeField.tsx'
+import { ForecastField } from './ForecastSection.tsx'
 import { StudyNearRow } from './NearSection.tsx'
 import { useField } from './useField.ts'
 
@@ -41,6 +42,7 @@ function DayParts() {
 
 export function StudySections() {
   const id = useProject((project) => project.id)
+  const future = useProject((project) => project.study.future)
   const level = useField<Census['level']>('Set census areas', [id], ({ study }) => study.census.level, ({ study }, _, value) => { study.census.level = value })
   const year = useField('Set census year', [id], ({ study }) => String(study.census.year), ({ study }, _, value) => { study.census.year = Number(value) })
   const partial = useField<Census['partial']>('Set partly inside', [id], ({ study }) => study.census.partial, ({ study }, _, value) => { study.census.partial = value })
@@ -61,6 +63,7 @@ export function StudySections() {
         <SelectField label="Areas" options={LEVELS} value={level.value} onChange={level.onChange} />
         <SelectField label="Year" options={YEARS} value={year.value} onChange={year.onChange} />
         <SelectField label="Partly inside" options={PARTIAL} value={partial.value} onChange={partial.onChange} />
+        <ForecastField value={future} onChange={(value) => store.edit('Set forecast', ({ study }) => { study.future = value })} />
       </Section>
     </>
   )

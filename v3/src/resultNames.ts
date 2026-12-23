@@ -1,9 +1,10 @@
 // What a result is called until someone names it: what it is about, then the analysis.
-import { ANALYSES, isStop } from './analyses/index.ts'
+import { ANALYSES, hasPeople, isStop } from './analyses/index.ts'
 import { openedFeed, routeShown, stopShown } from './feeds.ts'
+import { futureOf } from './project/forecast.ts'
 import { membersOf } from './project/items.ts'
 import { feedKey, feedsIn, routeKey } from './project/routes.ts'
-import type { Id, Project, Result } from './project/types.ts'
+import type { FutureYear, Id, Project, Result } from './project/types.ts'
 
 type About = Pick<Result, 'kind' | 'inputs'>
 /** More numbers than this hide the name of the analysis. */
@@ -43,10 +44,24 @@ function subjectOf(project: Project, about: About): string {
 }
 const SMALL = new Set(['and', 'of'])
 const titled = (text: string) => text.split(' ').map((word) => (SMALL.has(word) ? word : word[0]!.toUpperCase() + word.slice(1))).join(' ')
-const usualName = (project: Project, about: About) => {
+/** The year that its residents and jobs are for, unless that is today. */
+export const yearOf = (project: Project, about: About): number | undefined => (hasPeople(about) ? futureOf(project, (about.inputs as { future?: FutureYear | null }).future)?.year : undefined)
+const plainName = (project: Project, about: About) => {
   const [subject, title] = [subjectOf(project, about), titled(ANALYSES[about.kind].name)]
   // The stops of a stop are itself.
   return about.kind === 'stops' && /\bStops$/.test(subject) ? subject : [subject, title].filter(Boolean).join(' ')
+}
+const usualName = (project: Project, about: About) => {
+  const [name, year] = [plainName(project, about), yearOf(project, about)]
+  return year ? `${name}, ${year}` : name
+}
+/** Its usual name when that has the wrong year, or none: the year can change in the settings, or go with its layer. */
+export function nameWithYear(project: Project, result: Result): string | null {
+  const year = yearOf(project, result)
+  if (!year && !/, \d{4}( \d+)?$/.test(result.name)) return null
+  const name = plainName(project, result)
+  const [ending, was] = result.name.startsWith(name) ? /^(?:, (\d{4}))?(?: \d+)?$/.exec(result.name.slice(name.length)) ?? [] : []
+  return ending === undefined || was === (year && String(year)) ? null : newName(project, result, result.id)
 }
 /** The usual name, with a number after it if another result has it. */
 export function newName(project: Project, about: About, id: Id): string {

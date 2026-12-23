@@ -43,6 +43,7 @@ export function unreadText({ name, problem }: Unread): string {
     case 'empty': return `No shapes in ${name}`
     case 'newer': return `${name} is from a newer version`
     case 'damaged': return `${name} is damaged`
+    case 'noAreas': return `Census areas in ${name} could not be loaded`
     case 'noMatch': return `Nothing here matches ${name}`
     default: return `Cannot read ${name}`
   }
@@ -92,6 +93,7 @@ const PROBLEMS: Record<ResultProblem, string> = {
   failed: 'Census data could not be loaded',
   tooLarge: 'Area is too large',
   feed: 'Transit feed is missing',
+  forecast: 'Forecast is missing',
   crashed: 'Calculation failed',
   stopped: warnings.outOfDate,
 }

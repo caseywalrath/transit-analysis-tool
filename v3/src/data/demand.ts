@@ -4,10 +4,12 @@ import { gridAround, hexagonAt } from '../engines/hexagons.ts'
 import { boundsOf } from '../engines/paths.ts'
 import { blocksInside } from '../engines/people.ts'
 import type { Around, Ways } from '../project/around.ts'
-import type { Demand, HexagonFigures, LngLat, Parts, Study } from '../project/types.ts'
+import type { CensusAsked } from '../project/forecast.ts'
+import type { Demand, HexagonFigures, LngLat, Parts } from '../project/types.ts'
 import { answering } from './answering.ts'
 import { livingNear, type LivingBlock } from './living.ts'
-import { areasAround, boxOf, piecesOf, type Tools } from './near.ts'
+import { areasAround, piecesOf, type Tools } from './near.ts'
+import { boxOf } from './squares.ts'
 import { aroundsOf, feedArounds, type FeedsAsked, type NearFeeds, type RouteAround } from './transit.ts'
 
 /** Where to look: an area, or what is around some things. */
@@ -16,7 +18,7 @@ export interface DemandQuestion extends FieldAsked {
   /** What transit reaches is left out. Null for nothing. */
   without: { routes: RouteAround[]; feeds: FeedsAsked | null; onlyFrequent: boolean } | null
   ways: Ways
-  census: Study['census']
+  census: CensusAsked
 }
 /** The pieces of the area that is meant. They may overlap. */
 export async function fieldPieces({ area, around, feeds }: FieldAsked, pause: Tools['pause']): Promise<Parts> {

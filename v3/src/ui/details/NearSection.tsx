@@ -64,12 +64,14 @@ export function NearSection({ ids }: { ids: readonly Id[] }) {
   if (ids.length > MOST_TOGETHER) return <Section title="Near">{within}</Section>
   const { parts, counts, problem, isWaiting } = around.ids.join() === ids.join() ? around : { parts: null, counts: null, problem: null, isWaiting: false }
   // Without an area there is nothing to count. The rows are there from the start, so that nothing moves when figures arrive.
+  const future = useProject((project) => project.study.future)
+  const ahead = future ? `, ${future.year}` : ''
   const isCounting = counts === null && problem !== 'failed'
   return (
     <Section title="Near">
       {within}
-      <Count label="Residents" figure={counts?.residents} isWaiting={isCounting} />
-      <Count label="Jobs" figure={counts?.jobs} isWaiting={isCounting} />
+      <Count label={`Residents${ahead}`} figure={counts?.residents} isWaiting={isCounting} />
+      <Count label={`Jobs${ahead}`} figure={counts?.jobs} isWaiting={isCounting} />
       {(parts || isCounting) && <Value label="Area">{parts ? squareMiles(areaSqMi(parts)) : ''}</Value>}
       {isWaiting && <Progress label="Loading" share={null} />}
       {nearProblems(problem, counts).map(({ text, canRetry }) => <Notice key={text} kind="warn" text={text} {...(canRetry && { action: { label: 'Retry', onClick: retryNearby } })} />)}

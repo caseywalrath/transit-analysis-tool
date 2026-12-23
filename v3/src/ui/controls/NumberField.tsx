@@ -16,18 +16,20 @@ interface NumberFieldProps extends Editing, NumberRules {
   step?: number
   hideLabel?: boolean
   placeholder?: string
+  /** Without commas, as years are written. */
+  plain?: boolean
 }
 
 /** A number with an optional unit. Only valid numbers reach `onChange`. */
 export function NumberField(props: NumberFieldProps) {
-  const { label, value, onChange, unit, min, max, step, decimals, optional, hideLabel, placeholder, ...editing } = props
+  const { label, value, onChange, unit, min, max, step, decimals, optional, hideLabel, placeholder, plain, ...editing } = props
   const id = useId()
   const unitId = useId()
   const draft = useDraft(value, editing)
   const rules = { min, max, decimals, optional }
   const { shown, typed } = draft
   const number = typeof shown === 'number' ? shown : null
-  const text = typed ?? (number === null ? '' : showNumber(number, decimals))
+  const text = typed ?? (number === null ? '' : plain ? String(number) : showNumber(number, decimals))
   const invalid = typed !== null && readNumber(typed, rules) === undefined
 
   const enter = (next: string) => {
