@@ -13,10 +13,13 @@ import { Segmented } from '../controls/Segmented.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
 import { Switch } from '../controls/Switch.tsx'
 import { unreadText, warnings } from '../warnings.ts'
+import { PlacesPanel } from './PlacesPanel.tsx'
+import { TimetablesPanel } from './TimetablesPanel.tsx'
 import { adding, chooseSet, choosePlace, chosenOf, columnsOf, countOf, finishAdding, MOST_FEATURES, nameColumnOf, stopAdding, type Adding } from './adding.ts'
 
 export const useAdding = <T,>(pick: (state: Adding) => T): T => useSyncExternalStore(adding.subscribe, () => pick(adding.get()))
 
+const TITLES: Partial<Record<Adding['step'], string>> = { places: 'Places', timetables: 'Timetables' }
 const KINDS: Record<Adding['as'], string> = { features: 'Features', layer: 'Layer', riders: 'Riders' }
 
 const option = (column: string) => ({ value: column, label: column })
@@ -46,7 +49,7 @@ function FileSet({ set, canLeave }: { set: ShapeSet; canLeave: boolean }) {
 
 /** What was read from some files, before it is added. The map shows it meanwhile. */
 export function AddPanel() {
-  const { step, share, sets, unread, as, noRoom, missed, left } = useAdding((state) => state)
+  const { step, share, sets, unread, as, noRoom, failed, missed, left } = useAdding((state) => state)
   const count = countOf(sets)
   const chosen = countOf(chosenOf({ sets, left }))
   const kinds: Adding['as'][] = [...(chosen <= MOST_FEATURES ? ['features' as const] : []), 'layer', ...(sets.every(({ counts }) => counts) ? ['riders' as const] : [])]
@@ -58,10 +61,14 @@ export function AddPanel() {
   return (
     <>
       <div className="details-head">
-        <h2>Add</h2>
+        <h2>{TITLES[step] ?? 'Add'}</h2>
         <IconButton icon={X} label="Close" onClick={stopAdding} />
       </div>
       <div className="details-body">
+        {failed && <div className="c-section"><Notice kind="error" text={warnings.downloadFailed} /></div>}
+        {step === 'places' && <PlacesPanel />}
+        {step === 'timetables' && <TimetablesPanel />}
+        {step === 'downloading' && <Progress label="Downloading" share={null} />}
         {step === 'reading' && <Progress label="Reading" share={share} />}
         {(unread.length > 0 || missed.length > 0 || (noRoom && !count)) && (
           <div className="c-section">

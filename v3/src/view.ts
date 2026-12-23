@@ -3,6 +3,7 @@
 import type { Handle } from './project/shape.ts'
 import { WHOLE, type Scope } from './project/transit.ts'
 import type { FileShape } from './engines/files/shapes.ts'
+import type { Box } from './engines/prefetchGrid.ts'
 import type { Id, LngLat } from './project/types.ts'
 
 export type Tool = 'select' | 'point' | 'line' | 'polygon' | 'text' | 'measure'
@@ -37,6 +38,8 @@ export interface View {
   covered: { right: number; bottom: number }
   /** The middle of the map. */
   center: LngLat
+  /** What the map shows, apart from what is covered. */
+  box: Box
   /** Degrees per screen pixel at the middle of the map. */
   pixel: LngLat
   /** How far the map is turned from north, and tilted, in degrees. */
@@ -94,7 +97,7 @@ export function createStore<T extends object>(initial: T): Store<T> {
 
 export const view = createStore<View>({
   selected: [], hover: null, shapes: [], band: null, preview: null, tool: 'select', settingsOpen: false, sourcesOpen: false, listOpen: true, tableOpen: false, feedPart: 'routes', resultPart: 0, menu: null, renaming: null, baseMap: '',
-  covered: { right: 0, bottom: 0 }, center: [-104.9903, 39.7392], pixel: [0.0005, 0.0004], bearing: 0, pitch: 0,
+  covered: { right: 0, bottom: 0 }, center: [-104.9903, 39.7392], box: [-105.24, 39.6, -104.74, 39.88], pixel: [0.0005, 0.0004], bearing: 0, pitch: 0,
   spot: null, street: null, drawing: null, handle: null, scope: WHOLE, drawingId: null, streets: null,
 })
 

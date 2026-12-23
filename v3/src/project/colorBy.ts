@@ -27,10 +27,13 @@ export function colorBy(column: string, features: readonly { properties: Record<
     const { breaks } = computeClassBreaks(numbers.flatMap((value) => Array<number>(uses.get(value)!).fill(value)), 'quantile', CLASSES)
     return { column, numbers: true, edges: [numbers[0]!, ...breaks, numbers.at(-1)!] }
   }
-  const count = [...uses.values()].reduce((sum, one) => sum + one, 0)
-  if (uses.size > VALUES && uses.size > count / 2) return null
-  const values = [...uses].sort(([a, m], [b, n]) => n - m || textOf(a).localeCompare(textOf(b), 'en', { numeric: true })).slice(0, VALUES).map(([value]) => textOf(value))
-  return { column, values, ...(uses.size > VALUES && { more: true }) }
+  // The number 1 and the text 1 look the same.
+  const texts = new Map<string, number>()
+  for (const [value, times] of uses) texts.set(textOf(value), (texts.get(textOf(value)) ?? 0) + times)
+  const count = [...texts.values()].reduce((sum, one) => sum + one, 0)
+  if (texts.size > VALUES && texts.size > count / 2) return null
+  const values = [...texts].sort(([a, m], [b, n]) => n - m || a.localeCompare(b, 'en', { numeric: true })).slice(0, VALUES).map(([value]) => value)
+  return { column, values, ...(texts.size > VALUES && { more: true }) }
 }
 
 export const classCount = ({ edges, values = [] }: ColorBy): number => (edges ? edges.length - 1 : values.length)

@@ -6,7 +6,7 @@ import type { FileShape } from '../../engines/files/shapes.ts'
 import { readFeed, type OpenedFeed } from '../../feeds.ts'
 import { addDrawings, addFeed, addLayer, forecastOf, layerFile, nameIn } from '../../project/addShapes.ts'
 import { newId } from '../../project/create.ts'
-import type { FileRef, Id } from '../../project/types.ts'
+import type { FeedSource, FileRef, Id } from '../../project/types.ts'
 import { library, store } from '../../session.ts'
 import { createStore, mapCommands, select, view } from '../../view.ts'
 import { isCanceled } from '../../worker/client.ts'
@@ -21,7 +21,8 @@ const FEW = 100
 export const MOST_FEATURES = 1000
 
 export interface Adding {
-  step: 'closed' | 'reading' | 'ready' | 'adding'
+  /** `places` and `timetables` are choosing among those around. */
+  step: 'closed' | 'places' | 'timetables' | 'downloading' | 'reading' | 'ready' | 'adding'
   /** How much of a feed was read, from 0 to 1. */
   share: number | null
   files: readonly GivenFile[]
@@ -36,12 +37,14 @@ export interface Adding {
   left: Readonly<Record<string, true>>
   /** The browser would not store a file. */
   noRoom: boolean
+  /** A timetable could not be downloaded. */
+  failed: boolean
   /** What a file of boardings calls transit routes and stops that are not here. */
   missed: readonly string[]
 }
 /** Boardings without places, which need no choices if there is something they are of. */
 const isCounts = ({ counts, table }: ShapeSet) => !!counts && !!table && !table.places
-const CLOSED: Adding = { step: 'closed', share: null, files: [], sets: [], unread: [], places: {}, as: 'features', names: {}, left: {}, noRoom: false, missed: [] }
+const CLOSED: Adding = { step: 'closed', share: null, files: [], sets: [], unread: [], places: {}, as: 'features', names: {}, left: {}, noRoom: false, failed: false, missed: [] }
 export const adding = createStore<Adding>(CLOSED)
 
 export const columnsOf = (shapes: readonly FileShape[]): string[] => columnsIn(shapes.map(({ fields }) => fields))
@@ -49,6 +52,21 @@ export const chosenOf = ({ sets, left }: Pick<Adding, 'sets' | 'left'>): ShapeSe
 export const countOf = (sets: readonly ShapeSet[]): number => sets.reduce((sum, { shapes }) => sum + shapes.length, 0)
 /** The column in use for a set's names. */
 export const nameColumnOf = ({ key, shapes }: ShapeSet, names: Adding['names']): string | undefined => (key in names ? names[key] || undefined : nameField(columnsOf(shapes)))
+
+/** Opens a panel to choose from what others publish. */
+export function openPanel(step: 'places' | 'timetables'): void {
+  leaveDrawing()
+  adding.set({ ...CLOSED, step })
+  view.set({ preview: null, settingsOpen: false, menu: null })
+  select([])
+  const stop = view.subscribe(() => {
+    const isOpen = adding.get().step === step
+    // Whatever is selected has details of its own.
+    if (isOpen && !view.get().selected.length) return
+    stop()
+    if (isOpen) stopAdding()
+  })
+}
 
 /** Opens the browser's own file chooser. */
 export function chooseFiles(): void {
@@ -64,6 +82,24 @@ export function receiveFiles(files: readonly File[]): void {
   adding.set({ ...CLOSED, step: 'reading', files: files.map((file) => ({ name: file.name, data: file })) })
   view.set({ preview: null, settingsOpen: false, menu: null })
   void read()
+}
+
+/** Adds a feed from the public catalog. */
+export async function addDownload(agency: string, from: FeedSource['from'], download: () => Promise<Blob | null>): Promise<void> {
+  const files: GivenFile[] = []
+  adding.set({ ...CLOSED, step: 'downloading', files })
+  const isWanted = () => adding.get().files === files
+  const data = await download().catch(() => null)
+  if (!isWanted()) return
+  if (!data) {
+    openPanel('timetables')
+    return adding.set({ failed: true })
+  }
+  adding.set({ step: 'reading' })
+  const added = await bringFeeds([{ name: `${agency}.zip`, data }], files, from)
+  if (!added) return
+  if (added.unread.length || added.noRoom) adding.set({ step: 'ready', ...added })
+  else stopAdding()
 }
 
 async function read(): Promise<void> {
@@ -110,7 +146,7 @@ async function read(): Promise<void> {
 }
 
 /** Feeds need no choices, so they are added as soon as they are read. Null when the panel was closed meanwhile. */
-async function bringFeeds(given: readonly FeedFile[], files: Adding['files']): Promise<{ unread: Unread[]; noRoom: boolean } | null> {
+async function bringFeeds(given: readonly FeedFile[], files: Adding['files'], from?: FeedSource['from']): Promise<{ unread: Unread[]; noRoom: boolean } | null> {
   const unread: Unread[] = []
   const added: { file: FileRef; feed: OpenedFeed; name: string }[] = []
   const reader = new AbortController()
@@ -130,7 +166,7 @@ async function bringFeeds(given: readonly FeedFile[], files: Adding['files']): P
   adding.set({ share: null })
   if (added.length) {
     const made: Id[] = []
-    store.edit('Add feed', (draft) => { for (const { file, feed, name } of added.toReversed()) made.unshift(addFeed(draft, file, name, feed.busiest)) })
+    store.edit('Add feed', (draft) => { for (const { file, feed, name } of added.toReversed()) made.unshift(addFeed(draft, file, name, feed.busiest, from)) })
     select(made)
     mapCommands.send({ do: 'fit', ids: made })
   }
