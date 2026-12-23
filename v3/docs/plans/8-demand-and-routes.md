@@ -66,10 +66,29 @@ Compared for 59 bus routes of one large agency, whose average weekday boardings 
 | Demand near the transit route, per mile | 0.65 | 0.54 | 0.47 |
 | **Route score, as scheduled** | **0.86** | **0.56** | **0.63** |
 | Route score, same service for all | 0.67 | 0.43 | 0.60 |
+| Trips a day alone, added after a second test | 0.88 | | 0.49 |
 
 A made-up one-way loop of 3.4 miles around downtown is first of 60 by 2.x's method and 41st by this one. Half a minute more or less in how quickly time discounts a trip changes little: 0.88 at 3% and 0.87 at 8% a minute.
 
-What this does not show: one agency is not every agency, and agencies put more service where the riders already are, which flatters any score that looks at service.
+### A second agency
+
+Tested after phase 8 was published, on 119 bus lines of Washington, DC (WMATA). Riders are the ridership score for each line in [WMATA's own appendix](https://www.wmata.com/content/dam/wmata-com/migrated-assets/initiatives/plans/better-bus/upload/bbnr_existingconditions_appendix_073123.pdf) (fiscal year 2022). The timetable is September 2024's, from before the routes were redesigned.
+
+| Measure | Riders | Riders per trip |
+|---|---|---|
+| Trips a day alone | 0.92 | 0.61 |
+| **Route score, as scheduled** | **0.77** | **0.61** |
+| Route score, same service for all | 0.49 | |
+| WMATA's population served | 0.47 | 0.51 |
+
+What the two tests show:
+
+- The score is not a forecast of riders. Most of its match with them is how much service runs, and trips a day alone does as well or better. Agencies put more service where the riders already are.
+- With the timetable taken out, the score does about as well as WMATA's own measure of population served.
+- It is too low for lines that feed Metrorail, because transfers are not counted, and too high downtown, where rail and walking compete.
+- Its use is to set demand beside service, not to rank by riders.
+
+The years of the riders and the timetable differ in Washington, and two agencies are not every agency.
 
 ## Different from the current app
 
