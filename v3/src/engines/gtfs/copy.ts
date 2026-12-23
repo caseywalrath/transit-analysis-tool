@@ -1,0 +1,193 @@
+// A feed's transit route as one that can be drawn and edited: its paths, stops, and a schedule with the same trips.
+import { type Band, DAY_END, DAY_START, type DayType, DAY_TYPES, type Schedule, tripsIn } from '../schedule.ts'
+import { distFt, lengthMi, simplify, type LngLat } from '../paths.ts'
+import { along } from '../stopPlacing.ts'
+import { median } from './bands.ts'
+import { shapePath, stopPath } from './drawing.ts'
+import type { Feed, Trip } from './feed.ts'
+import { stopLabels } from './names.ts'
+import { filteredEntries, tripStopIds } from './trips.ts'
+
+const DAY = 1440
+/** The longest time between trips that a schedule can say. */
+const MOST = 240
+const EDGE = 5
+/** Between trips. Those a timetable would use are tried first. */
+const USUAL = [1, 2, 3, 4, 5, 6, 8, 10, 12, ...Array.from({ length: 46 }, (_, i) => 15 + 5 * i)]
+/** Departures of two neighboring parts of the day are one period when their usual times apart differ by less than this share. */
+const ALIKE = 0.1
+
+interface Run { times: number[]; from: number; to: number }
+const usual = ({ times }: Run) => median(times.slice(1).map((time, i) => time - times[i]!))
+const apart = ({ times, from, to }: Run) => usual({ times, from, to }) ?? to - from
+
+/** Minutes between trips that make exactly `trips` of them in `length` minutes, as near to `wanted` as possible. */
+function everyFor(length: number, trips: number, wanted: number): number {
+  const [low, high] = [length / trips, trips > 1 ? length / (trips - 1) : Infinity]
+  const fits = (every: number) => every >= low - 1e-9 && every < high - 1e-9 && every <= MOST && tripsIn({ from: 0, to: length, everyMin: every }) === trips
+  const nearest = (choices: number[]) => choices.filter(fits).sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted))[0]
+  const whole = nearest(USUAL) ?? nearest(Array.from({ length: MOST }, (_, i) => i + 1))
+  if (whole) return whole
+  for (const scale of [10, 100, 1000]) {
+    const every = Math.ceil(low * scale) / scale
+    if (fits(every)) return every
+  }
+  return low
+}
+
+/** A stretch of trips too far apart to describe is cut at its longest gap. */
+function cut(run: Run): Run[] {
+  const { times, from, to } = run
+  if ((to - from) / times.length <= MOST) return [run]
+  if (times.length === 1) return [{ times, from: floor(times[0]!), to: Math.min(to, floor(times[0]!) + EDGE) }]
+  let at = 1
+  for (let i = 2; i < times.length; i++) if (times[i]! - times[i - 1]! > times[at]! - times[at - 1]!) at = i
+  return [{ times: times.slice(0, at), from, to: end(times[at - 1]!) }, { times: times.slice(at), from: floor(times[at]!), to }].flatMap(cut)
+}
+const floor = (minutes: number) => Math.floor(minutes / EDGE) * EDGE
+/** Just after the last trip. */
+const end = (minutes: number) => floor(minutes) + EDGE
+
+/**
+ * Periods that make exactly as many trips as there are departures (in seconds), one for each part of the day, or one for
+ * several that run alike. Parts are when they start, in minutes.
+ */
+export function bandsOf(departures: readonly number[], parts: readonly number[]): Band[] {
+  const times = departures.map((seconds) => {
+    const minutes = seconds / 60
+    return minutes < DAY_START ? minutes + DAY : minutes >= DAY_END ? Math.max(DAY_START, minutes - DAY) : minutes
+  }).sort((a, b) => a - b)
+  const edges = [DAY_START, ...new Set(parts.flatMap((start) => [start, start + DAY]).filter((start) => start > DAY_START && start < DAY_END).sort((a, b) => a - b)), DAY_END]
+  const runs: Run[] = []
+  edges.slice(0, -1).forEach((from, i) => {
+    const to = edges[i + 1]!
+    const own = times.filter((time) => time >= from && time < to)
+    if (own.length) runs.push({ times: own, from, to })
+  })
+  // Beside a part without trips, a period starts and ends with them.
+  const tight = runs.map((run, i): Run => ({
+    times: run.times,
+    from: runs[i - 1]?.to === run.from ? run.from : Math.max(run.from, floor(run.times[0]!)),
+    to: runs[i + 1]?.from === run.to ? run.to : Math.min(run.to, end(run.times.at(-1)!)),
+  }))
+  const joined: Run[] = []
+  for (const run of tight) {
+    const last = joined.at(-1)
+    const [a, b] = [last ? usual(last) : null, usual(run)]
+    if (last && last.to === run.from && a !== null && b !== null && Math.abs(a - b) <= ALIKE * Math.min(a, b)) joined[joined.length - 1] = { times: [...last.times, ...run.times], from: last.from, to: run.to }
+    else joined.push(run)
+  }
+  return joined.flatMap(cut).map((run) => ({ from: run.from, to: run.to, everyMin: everyFor(run.to - run.from, run.times.length, apart(run)) }))
+}
+
+export type Dates = Record<DayType, string | null>
+export interface CopiedPattern {
+  /** Position in the plan's drawings. */
+  drawing: number
+  /** Where it starts and ends when that is only part of the drawing. */
+  from?: string
+  to?: string
+  stopIds: string[]
+  schedule: Schedule
+  runMinutes: number
+}
+export interface CopyPlan {
+  /** One way, or there and back. The pattern with the most trips first. */
+  directions: CopiedPattern[][]
+  drawings: LngLat[][]
+  stops: { id: string; name: string; code: string; at: LngLat }[]
+}
+
+interface Found {
+  stopIds: string[]
+  days: Record<DayType, Trip[]>
+  shapes: Map<string, number>
+  /** Over a week. */
+  trips: number
+}
+const WEEK: Record<DayType, number> = { weekday: 5, saturday: 1, sunday: 1 }
+
+/** Trips of a transit route by the stops they make, each way by itself. Without directions in the feed, by where they end. */
+export function waysIn(feed: Feed, routeId: string, dates: Dates): Found[][] {
+  const found = new Map<string, Found & { directionId: string }>()
+  for (const day of DAY_TYPES) {
+    const date = dates[day]
+    if (!date) continue
+    for (const { ti, trip } of filteredEntries(feed, date, { routeIds: [routeId] })) {
+      const stopIds = tripStopIds(feed, ti)
+      const key = `${trip.directionId}|${stopIds.join('\u0001')}`
+      let one = found.get(key)
+      if (!one) found.set(key, (one = { directionId: trip.directionId, stopIds, days: { weekday: [], saturday: [], sunday: [] }, shapes: new Map(), trips: 0 }))
+      one.days[day].push(trip)
+      one.trips += WEEK[day]
+      one.shapes.set(trip.shapeId, (one.shapes.get(trip.shapeId) ?? 0) + WEEK[day])
+    }
+  }
+  const all = [...found.values()].sort((a, b) => b.trips - a.trips || b.stopIds.length - a.stopIds.length || (a.stopIds.join() < b.stopIds.join() ? -1 : 1))
+  if (!all.length) return []
+  const isSaid = all.every(({ directionId }) => directionId === '0' || directionId === '1')
+  const ends = ({ stopIds }: Found) => stopPath(feed, [stopIds[0]!, stopIds.at(-1)!])
+  const [out, back] = ends(all[0]!)
+  const goesBack = (one: Found & { directionId: string }) => {
+    if (isSaid) return one.directionId === '1'
+    const [from, to] = ends(one)
+    return !!(out && back && from && to) && distFt(from, back) + distFt(to, out) < distFt(from, out) + distFt(to, back)
+  }
+  return [all.filter((one) => !goesBack(one)), all.filter(goesBack)].filter((way) => way.length)
+}
+
+/** What its trips take on average over a week, so that a year's hours come out like the timetable's. */
+const minutesOf = ({ days }: Found) => {
+  let [seconds, trips] = [0, 0]
+  for (const day of DAY_TYPES) for (const { start, end: last } of days[day]) if (last > start) {
+    seconds += (last - start) * WEEK[day]
+    trips += WEEK[day]
+  }
+  return Math.round(seconds / Math.max(1, trips) / 6) / 10
+}
+const scheduleFrom = ({ days }: Found, parts: readonly number[]): Schedule => {
+  const [weekday, saturday, sunday] = DAY_TYPES.map((day) => bandsOf(days[day].map(({ start }) => start), parts)) as [Band[], Band[], Band[]]
+  const isSame = sunday.length > 0 && JSON.stringify(saturday) === JSON.stringify(sunday)
+  return { weekday, saturday: saturday.length ? saturday : 'none', sunday: isSame ? 'saturday' : sunday.length ? sunday : 'none' }
+}
+
+const DETAIL_FT = 10
+/** A stretch of a longer pattern's path that is this much longer or shorter than a pattern's own is another way. */
+const SAME_LENGTH = 0.05
+export function copyPlan(feed: Feed, routeId: string, dates: Dates, parts: readonly number[]): CopyPlan {
+  const drawings: LngLat[][] = []
+  const known = new Map<string, number>()
+  const stops = new Map<string, CopyPlan['stops'][number]>()
+  const labels = stopLabels(feed)
+  const placeOf = (id: string) => stopPath(feed, [id])[0]
+
+  const directions = waysIn(feed, routeId, dates).map((way) => {
+    const made: (CopiedPattern & { path: LngLat[] })[] = []
+    // The longest first, so that short turns find the path they are a part of.
+    for (const one of [...way].sort((a, b) => b.stopIds.length - a.stopIds.length || way.indexOf(a) - way.indexOf(b))) {
+      const stopIds = [...new Set(one.stopIds)].filter(placeOf)
+      const [shapeId = ''] = [...one.shapes].filter(([id]) => (feed.shapes.get(id)?.length ?? 0) > 2).sort((a, b) => b[1] - a[1])[0] ?? []
+      const path = shapeId ? shapePath(feed, shapeId) : stopPath(feed, one.stopIds)
+      if (path.length < 2) continue
+      const key = shapeId || one.stopIds.join('\u0001')
+      const ends = known.has(key) ? undefined : made.map((longer) => ({ longer, part: partOf(longer.path, longer.stopIds, stopIds, placeOf, lengthMi(path)) })).find(({ part }) => part)
+      if (!ends && !known.has(key)) known.set(key, drawings.push(simplify(path, DETAIL_FT)) - 1)
+      const drawing = ends ? ends.longer.drawing : known.get(key)!
+      made.push({ drawing, ...ends?.part, stopIds, schedule: scheduleFrom(one, parts), runMinutes: minutesOf(one), path: ends?.longer.path ?? path })
+      for (const id of stopIds) stops.set(id, { id, name: labels.get(id)?.name ?? '', code: labels.get(id)?.code ?? '', at: placeOf(id)! })
+    }
+    const order = new Map(way.map(({ stopIds }, i) => [[...new Set(stopIds)].filter(placeOf).join('\u0001'), i]))
+    return made.sort((a, b) => order.get(a.stopIds.join('\u0001'))! - order.get(b.stopIds.join('\u0001'))!).map(({ path: _, ...pattern }) => pattern)
+  })
+  return { directions: directions.filter((patterns) => patterns.length), drawings, stops: [...stops.values()] }
+}
+
+/** Where a pattern starts and ends along a longer one's path, if its stops follow each other there too. */
+function partOf(path: LngLat[], stopIds: readonly string[], own: readonly string[], placeOf: (id: string) => LngLat | undefined, miles: number): { from?: string; to?: string } | null {
+  const at = stopIds.indexOf(own[0]!)
+  if (at < 0 || own.length < 2 || own.some((id, i) => stopIds[at + i] !== id)) return null
+  const [first, last] = [own[0]!, own.at(-1)!]
+  const [start, stop] = [along(path, placeOf(first)!).along, along(path, placeOf(last)!).along]
+  if (stop <= start || Math.abs((stop - start) / 5280 - miles) > SAME_LENGTH * miles) return null
+  return { ...(at > 0 && { from: first }), ...(at + own.length < stopIds.length && { to: last }) }
+}
