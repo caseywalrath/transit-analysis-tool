@@ -2,10 +2,13 @@
 import { countIn, findArea } from '../data/near.ts'
 import { areaProfile, coverage, reach } from '../data/answers.ts'
 import { cost } from '../data/costs.ts'
+import { demand } from '../data/demand.ts'
 import { copyRoute, feedFigures, readFeed } from '../data/feeds.ts'
 import { openFiles } from '../data/openFile.ts'
+import { routeScores } from '../data/routeScores.ts'
 import { stops } from '../data/stops.ts'
+import { times } from '../data/times.ts'
 import { writeFile } from '../data/writeFile.ts'
 
-export const jobs = { openFiles, readFeed, feedFigures, copyRoute, writeFile, findArea, countIn, areaProfile, coverage, reach, cost, stops }
+export const jobs = { openFiles, readFeed, feedFigures, copyRoute, writeFile, findArea, countIn, areaProfile, coverage, reach, demand, routeScores, times, cost, stops }
 export type Jobs = typeof jobs

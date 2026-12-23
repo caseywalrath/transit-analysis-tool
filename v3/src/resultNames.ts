@@ -35,6 +35,9 @@ function subjectOf(project: Project, about: About): string {
     case 'areaProfile': case 'reach': return nameOfAll(project, inputs.ids)
     case 'coverage': return inputs.routes === 'all' ? area(inputs.areaId) : nameOfAll(project, inputs.routes)
     case 'cost': return inputs.routes === 'all' ? '' : nameOfAll(project, inputs.routes)
+    case 'demand': return area(inputs.areaId)
+    case 'routeScores': return inputs.routes === 'all' && !inputs.lines?.length ? '' : nameOfAll(project, [...inputs.routes === 'all' ? [] : inputs.routes, ...inputs.lines ?? []])
+    case 'times': return inputs.measure === 'jobs' ? area(inputs.areaId) : nameOfAll(project, inputs.ids)
     case 'stops': return inputs.stops ? nameOfAll(project, inputs.stops) : inputs.routes === 'all' ? '' : nameOfAll(project, inputs.routes)
   }
 }

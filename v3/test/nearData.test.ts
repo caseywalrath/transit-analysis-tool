@@ -120,7 +120,8 @@ test('a town or settlement is found only by its name, and a city also under anot
 // ---- Jobs ----
 
 test('jobs are added up by block, and states without figures are told apart', async () => {
-  assert.deepEqual([...parseJobs('w_geocode,C000,CE01\n080010001001000,12,3\n\n')], [['080010001001000', 12]])
+  assert.deepEqual([...parseJobs('w_geocode,C000,CE01\n080010001001000,12,3\n\n')], [['080010001001000', { jobs: 12, lowWage: 3, daily: null }]])
+  assert.deepEqual([...parseJobs('w_geocode,C000,CE01,CNS07,CNS15,CNS16\r\n080010001001000,12,3,1,2,4')], [['080010001001000', { jobs: 12, lowWage: 3, daily: 7 }]])
   Object.defineProperty(globalThis, 'location', { configurable: true, value: { href: 'https://example.test/v3/dist/worker.js' } })
   let isDown = true
   const asked = serve({
@@ -130,10 +131,10 @@ test('jobs are added up by block, and states without figures are told apart', as
   })
   await assert.rejects(jobsIn(['080010001001000']), FetchError)
   isDown = false
-  assert.deepEqual(await jobsIn(['080010001001000', '080010001001001', '080010001001009']), { jobs: 17, years: [2024], isPartial: false })
+  assert.deepEqual(await jobsIn(['080010001001000', '080010001001001', '080010001001009']), { jobs: 17, lowWage: null, daily: null, years: [2024], isPartial: false })
   assert.equal(asked.at(-1), 'https://example.test/v3/data/jobs/08.csv.gz')
-  assert.deepEqual(await jobsIn(['080010001001000', '260010001001000']), { jobs: 19, years: [2024, 2021], isPartial: false })
-  assert.deepEqual(await jobsIn(['080010001001000', '720010001001000']), { jobs: 12, years: [2024], isPartial: true })
+  assert.deepEqual(await jobsIn(['080010001001000', '260010001001000']), { jobs: 19, lowWage: null, daily: null, years: [2024, 2021], isPartial: false })
+  assert.deepEqual(await jobsIn(['080010001001000', '720010001001000']), { jobs: 12, lowWage: null, daily: null, years: [2024], isPartial: true })
   assert.equal(await jobsIn(['720010001001000']), null)
 })
 

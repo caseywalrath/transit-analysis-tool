@@ -6,8 +6,9 @@ import type { ProjectStore } from '../../project/store.ts'
 import { drawingAt, linkStops } from '../../project/transit.ts'
 import type { Feature, Id, LngLat } from '../../project/types.ts'
 import { select, toggled, view } from '../../view.ts'
+import { hasRows } from '../../analyses/looks.ts'
 import { pickShape } from '../layerShapes.ts'
-import { nextOf, pick, pickStreet } from '../pick.ts'
+import { nextOf, pick, pickRow, pickStreet } from '../pick.ts'
 import { onPress, type Drag, type Press } from '../press.ts'
 import { draw, type Drawn, type Scene } from '../scene.ts'
 import { snap, stretchAt } from '../snap.ts'
@@ -252,6 +253,11 @@ export function editTool(tools: MapTools): () => void {
   const isNear = (at: Point) => map.queryRenderedFeatures(at, { layers: ['near-area'] }).length > 0
   /** Not the area of a result, which is under everything else. */
   const isDrawing = (id: Id) => !store.get().results[id]
+  /** The row of a result's table that is under the pointer. */
+  const rowAt = (id: Id | null | undefined, at: Point) => {
+    const result = id ? store.get().results[id] : undefined
+    return result && hasRows(result) ? pickRow(map, at, REACH, result.id) : null
+  }
   map.on('click', ({ point, lngLat, originalEvent }) => {
     if (!isActive()) return
     const held = handleAt(point)
@@ -278,11 +284,15 @@ export function editTool(tools: MapTools): () => void {
       return select([id], !isSame ? [shape] : shapes.includes(shape) ? shapes.filter((one) => one !== shape) : [...shapes, shape])
     }
     if (more) {
+      const row = selected.length === 1 && selected[0] === found[0] ? rowAt(found[0], point) : null
+      if (row !== null) return select(selected, shapes.includes(row) ? shapes.filter((one) => one !== row) : [...shapes, row])
       if (found[0]) choose(toggled([found[0]]))
       return
     }
     if (!found.some(isDrawing) && isNear(point)) return
     const id = nextOf(found, selected.length === 1 ? selected[0] : undefined, again)
+    const row = rowAt(id, point)
+    if (row !== null) return select([id!], [row])
     choose(id ? [id] : [])
     const route = id && store.get().transitRoutes[id]
     if (route) view.set({ drawingId: drawingAt(store.get(), route, [lngLat.lng, lngLat.lat]) })

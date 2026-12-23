@@ -15,7 +15,8 @@ import type { FeedPart } from '../project/routes.ts'
 import type { AreaProfile, Coverage, DayType, LngLat, Minutes, Parts, Reach, Reached, StopKey, Study } from '../project/types.ts'
 import { answering, CannotAnswer, tidyNumber } from './answering.ts'
 import { areasNear, blocksNear, residentsOf, surveyOf } from './census.ts'
-import { jobsByArea } from './jobs.ts'
+import { jobsByArea, jobsIn } from './jobs.ts'
+import { MOST_SQUARES } from './living.ts'
 import { areasAround, boxOf, FAILED, jobsInside, joinedOf, nullWhenRefused, piecesOf, residentsIn, type Measured, type Near, type Tools } from './near.ts'
 import { aroundsOf, feedArounds, openParts, placesIn, type FeedsAsked, type FeedStops, type NearFeeds, type RouteAround } from './transit.ts'
 
@@ -49,9 +50,6 @@ export interface ReachQuestion {
   ways: Ways
   census: Census
 }
-
-/** Map squares of 0.05 degrees. A few hundred hold a large city and its suburbs. */
-const MOST_SQUARES = 500
 
 const nobody = (...years: number[]): Figure => ({ value: 0, years, areas: 0 })
 
@@ -94,8 +92,9 @@ export const areaProfile = answering(async ({ things: asked, feeds, ways, census
     await pause()
     const inside = blocksInside(pieces, field.blocks)
     const jobs = await field.jobs(inside)
+    const work = jobs.value === null ? null : await jobsIn(inside.map(({ geoid }) => geoid))
     return {
-      profile: tidy(profileOf(field.share(pieces, inside), surveys, jobs.value, areaSqMi(joinAreas(pieces)))),
+      profile: tidy(profileOf(field.share(pieces, inside), surveys, work ?? { jobs: jobs.value }, areaSqMi(joinAreas(pieces)))),
       counts: { residents: field.residents(pieces, inside), jobs },
     }
   }
