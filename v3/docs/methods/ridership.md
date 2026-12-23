@@ -76,6 +76,37 @@ Each bus route was predicted from the others of its agency, as if it had not bee
 - With 3 peers and nothing widened, the range held 48%; with 5, 66%. Widened as above, 3 to 7 peers held 78% to 84%.
 - The app itself, on Pittsburgh's timetable and counts, was off by 20% and held 76% of its 94 bus routes. It counts who is near stops, where the test counted who is near the path.
 
+### Harder tests, with nothing changed
+
+Run on 2026-12-23 through the app's own ridership code, after the method was settled. Portland and Miami had not been used before.
+
+| | Bus routes | Off by, median | Within a factor of 2 | Range held it | One rate for all: off by |
+|---|---:|---:|---:|---:|---:|
+| Salt Lake City | 59 | 29% | 90% | 83% | 35% |
+| Pittsburgh | 94 | 20% | 95% | 76% | 31% |
+| Chicago | 124 | 11% | 99% | 81% | 18% |
+| **Portland** | 71 | 26% | 93% | 77% | 33% |
+| **Miami** | 72 | 24% | 89% | 85% | 28% |
+| All | 420 | 19% | 94% | 80% | 27% |
+
+- **One rate for all** is the agency's middle boardings per revenue hour times the hours. It is within a factor of 2 for 88%. So most of the right size comes from the hours alone. The peers add which transit routes do better or worse for their hours, which one rate cannot say.
+- **Several deleted at once:** a random quarter of an agency's bus routes, 400 times. Each stayed within a factor of 2 for 88% to 99%. Their total was between 0.73 and 1.09 of the real one for 8 in 10 draws, and its range held it in 72% to 90%.
+- **By size:** off by 11% above 3,000 riders, 18% from 1,000 to 3,000, 25% from 200 to 1,000 and 41% below 200, where the middle is a fifth too high.
+- **A change in frequency, on a second agency:** Portland's [route reports](https://trimet.org/about/performance.htm), 2022 to 2024, 25 changes of 10% or more in revenue hours. The response was 0.44 (0.38 to 0.65), and 0.3 to 1.0 held 68%. The middle of 0.65 was off by 9%, against 19% for assuming no change.
+
+### Transit routes that were launched
+
+Existing transit routes have already proved themselves, so they flatter any such test. These 16 first appear in the counts of Salt Lake City (12, since 2018), Portland (3, since 2022) and Chicago (1, 2016). Some replaced an earlier one. Only those that already ran were peers.
+
+- 12 of 16 were within a factor of 2, and 9 within 1.5. Half were inside the range, against 80% of existing ones. **The range is too narrow for a launch.**
+- The three largest, all bus rapid transit, carried more than the range: the middle was 59% to 78% of the count. A campus shuttle carried seven times its estimate.
+- Three small ones carried 30% to 45% of their estimate.
+- A range of at least half to twice the middle would have held 12 of 16, and 95% of existing ones.
+
+### Frequency of a new transit route
+
+Doubling only the trips of a new transit route multiplies its estimate by 2.2 to 2.5, a response of 1.1 to 1.3. The same change to one that already runs gives 1.6. The peers change to more frequent ones, which are frequent because riders were there. That is the kind of value rejected above for changes. **Do not use the estimate to choose between frequencies of a new transit route.** Four other ways of using the frequency were tried. Those with a lower response were no better overall, and the one with 0.65 was far worse (32% to 71% off).
+
 ## What is shown
 
 - **Riders on a weekday:** the range first, then the middle, to three digits. Before and after for a change.
@@ -84,10 +115,12 @@ Each bus route was predicted from the others of its agency, as if it had not bee
 
 ## Known limits
 
-- **Agencies decide where frequent service goes.** The peers are frequent where riders were, so a frequent new transit route in a quiet place can be overestimated. Matching on demand reduces this and does not remove it.
+- **Agencies decide where frequent service goes.** The peers are frequent where riders were, so a frequent new transit route in a quiet place can be overestimated. Matching on demand reduces this and does not remove it: see [Frequency of a new transit route](#frequency-of-a-new-transit-route).
+- **Bus rapid transit can be underestimated** where the agency has little of it to compare with.
 - **Boardings are not new riders.** Some come from other transit routes nearby. The share of its likely riders who already have transit near them stands beside the estimate.
 - **It takes time.** New transit routes need one to three years to get there, by the same review.
 - **Weekdays only.** Nothing here was tested on weekends.
+- **A whole new network was not tested**, only its transit routes one at a time or several together. That needs the timetable and the counts from before and after.
 - A copy of a transit route in a feed has the count of that one until it gets its own.
 - Fares, traffic, gas prices, working from home and new buildings are not in it. A forecast of residents and jobs can be. The method says what a change of the network would do by itself, and riders of Pittsburgh fell by far more between 2019 and 2026 than its cuts explain.
 
