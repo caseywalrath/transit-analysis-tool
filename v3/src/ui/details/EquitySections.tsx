@@ -5,10 +5,10 @@ import type { Study } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { NumberField } from '../controls/NumberField.tsx'
 import { Row } from '../controls/Row.tsx'
-import { Section } from '../controls/Section.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
 import { Switch } from '../controls/Switch.tsx'
 import { useProject } from '../hooks.ts'
+import { SettingsSection } from './SettingsSection.tsx'
 import { useField } from './useField.ts'
 
 const KINDS: { value: EquityLimit['kind']; label: string }[] = [{ value: 'points', label: 'points' }, { value: 'ratio', label: 'ratio' }]
@@ -27,7 +27,7 @@ export function EquitySections() {
   const lowIncome = useField<Study['lowIncome']>('Set low-income', [id], ({ study }) => study.lowIncome, ({ study }, _, next) => { study.lowIncome = next })
   return (
     <>
-      <Section title="Service equity">
+      <SettingsSection id="equity">
         <Row label="Limit">
           <div className="times times-two">
             <NumberField label="Limit" hideLabel min={0} max={limit.kind === 'points' ? 100 : 1} step={limit.kind === 'points' ? 1 : 0.05} decimals={limit.kind === 'points' ? undefined : 2} {...value} />
@@ -35,11 +35,11 @@ export function EquitySections() {
           </div>
         </Row>
         <SelectField label="Low-income" options={INCOMES} {...lowIncome} />
-      </Section>
-      <Section title="Major changes">
+      </SettingsSection>
+      <SettingsSection id="major">
         {RULES.map((one) => <RuleField key={one.rule} {...one} />)}
         <Switch label="New or discontinued" checked={major.whole} onChange={(whole) => store.edit('Set major change', (draft) => setPolicy(draft, (policy) => { policy.major.whole = whole }))} />
-      </Section>
+      </SettingsSection>
     </>
   )
 }

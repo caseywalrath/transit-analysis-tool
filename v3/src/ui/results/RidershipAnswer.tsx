@@ -23,7 +23,7 @@ const MOST = 12
 
 export function RidershipAnswer({ project, result }: { project: Project; result: RidershipResult }) {
   const found = ridersFor(project, result)
-  const all = ridersInAll(found)
+  const all = ridersInAll(project, found)
   if (!all) return null
   const { before, after, cost, trips, hours, isFromPeers } = all
   const isNew = found.every(({ existing }) => existing === null)

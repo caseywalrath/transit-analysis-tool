@@ -1,32 +1,44 @@
-// Where the figures of the selected points or result come from, and what they leave out. The only place besides exports that names the datasets.
+// Where the figures of the selected points or result come from, how they were worked out, and what they leave out. The only place besides
+// exports that names the datasets. What someone can change is a link to where: only what is fixed is plain text.
 import { EVEN } from '../engines/connections.ts'
-import { SUPPORTED } from '../engines/demand.ts'
-import { RESPONSE, RIDE } from '../engines/ridership.ts'
-import { hasPeople } from '../analyses/index.ts'
+import { PER_JOB } from '../engines/demand.ts'
+import { PEERS } from '../engines/ridership.ts'
+import { hasPeople, hoursOf, middayOf } from '../analyses/index.ts'
 import { HEXAGON_ACRES } from '../engines/hexagons.ts'
 import type { Counts, Figure } from '../engines/people.ts'
-import { whole } from '../format.ts'
+import { dollars, whole } from '../format.ts'
 import { SOURCES, type Source } from '../sources.ts'
-import { LOW_INCOME } from '../project/equity.ts'
+import { GROUPS, type AssumptionGroupId, type AssumptionId } from '../project/assumptions.ts'
+import { LOW_INCOME, policyOf, RULE_NAMES } from '../project/equity.ts'
 import { censusFor, futureOf } from '../project/forecast.ts'
 import { feedKey, feedsIn } from '../project/routes.ts'
-import type { AnalysisKind, FutureYear, Result, RouteChoice } from '../project/types.ts'
+import type { AnalysisKind, EquityPolicy, FutureYear, Result, RouteChoice } from '../project/types.ts'
 import { view } from '../view.ts'
 import { Dialog } from './controls/Dialog.tsx'
 import { showNumber } from './controls/number.ts'
 import { Row } from './controls/Row.tsx'
 import { Section } from './controls/Section.tsx'
+import { AssumptionRows } from './details/AssumptionSection.tsx'
+import { ruleText } from './details/NearSection.tsx'
+import { SettingsRow } from './details/SettingsSection.tsx'
 import { LEVELS, PARTIAL } from './details/StudySections.tsx'
 import { Value } from './details/Value.tsx'
 import { useNearby, useProject, useView } from './hooks.ts'
+import { DAYS } from './days.ts'
 import { VEHICLES } from './results/resultTable.ts'
+import { timeLabel } from './schedule/times.ts'
 import { countsOf } from './warnings.ts'
 
+/** What is near a stop, by the distances of the project. Coverage has its own. */
+const NEAR_STOPS: AnalysisKind[] = ['equity', 'ridership', 'routeScores']
+/** A trip to one place ends with a walk as long as the first. */
+const BOTH_ENDS: Partial<Record<AssumptionId, AssumptionId>> = { walkFromStop: 'walkToStop' }
+const DEMAND = `Adjusted residents + ${PER_JOB} × jobs`
 /** These go by who lives in each block, whatever the setting. */
 const BY_BLOCK: AnalysisKind[] = ['demand', 'equity', 'ridership', 'routeScores', 'times']
-const between = ({ low, high }: { low: number; high: number }) => [low, high].map((value) => value.toFixed(1).replace('-', '−')).join(' to ')
+/** By how much each of these has to change. */
+const majorOf = ({ major }: EquityPolicy) => (['miles', 'hours', 'span'] as const).flatMap((rule) => (major[rule] === null ? [] : `${RULE_NAMES[rule]} ${showNumber(major[rule])}%`)).join(', ') || (major.whole ? 'New or discontinued' : 'None')
 const close = () => view.set({ sourcesOpen: false })
-const openSettings = () => view.set({ sourcesOpen: false, settingsOpen: true })
 const Link = ({ name, link }: Source) => <a href={link} target="_blank" rel="noreferrer">{name}</a>
 const labelOf = <T extends string>(options: readonly { value: T; label: string }[], value: T) => options.find((option) => option.value === value)!.label
 const countOf = (figure: Figure | undefined, unit: string) => (figure && figure.value !== null && figure.areas ? `${whole(figure.areas)} ${figure.areas === 1 ? unit.replace(/s$/, '') : unit}` : unit)
@@ -34,9 +46,10 @@ const countOf = (figure: Figure | undefined, unit: string) => (figure && figure.
 /** How a result was worked out, as far as its own settings do not show it. */
 function MethodSection({ result }: { result: Result }) {
   const project = useProject((current) => current)
-  const { walking } = project.study
+  const { walking, near, cost } = project.study
   const isIn = (routes: RouteChoice, inFeed: boolean) => (routes === 'all' ? inFeed ? feedsIn(project).length > 0 : Object.keys(project.transitRoutes).length > 0 : routes.some((key) => !!feedKey(key) === inFeed))
-  const isWalked = !!streetsOf(result) || (result.kind === 'stops' && !!result.output?.waits)
+  const isWalked = !!streetsOf(result) || result.kind === 'times' || result.kind === 'routeScores' || (result.kind === 'reach' && !!result.inputs.transit) || (result.kind === 'stops' && !!result.output?.waits)
+  const isNear = NEAR_STOPS.includes(result.kind) || (result.kind === 'demand' && !!result.inputs.without)
   return (
     <Section title="Method">
       {result.kind === 'coverage' && (
@@ -65,28 +78,26 @@ function MethodSection({ result }: { result: Result }) {
           {isIn(result.inputs.transit.routes, false) && <Value label="Rides, drawn">Trips at even intervals</Value>}
           <Value label="Leaving">Every 2 minutes of the period</Value>
           <Value label="Travel time">Median of those</Value>
-          <Value label="Walk to a stop">½ mi at most</Value>
-          <Value label="Walk from a stop">¼ mi at most</Value>
-          <Value label="Transfers">2 at most</Value>
         </>
       )}
       {result.kind === 'equity' && (
         <>
           <Value label="Residents">Near a stop, by their group</Value>
           <Value label="Minority">All but White, not Hispanic</Value>
-          <Value label="Low-income">{LOW_INCOME[project.study.lowIncome]}</Value>
+          <SettingsRow label="Low-income" section="equity">{LOW_INCOME[project.study.lowIncome]}</SettingsRow>
           <Value label="Weekly trips">5 weekdays, a Saturday, a Sunday</Value>
           <Value label="Counted once">Trips with several stops nearby</Value>
           {result.output?.before && <Value label="Lost and gained">All transit routes together</Value>}
           {result.output?.before && <Value label="Ratio">Below 1, the group does worse</Value>}
+          {result.output?.before && <SettingsRow label="Layover" section="cost">{`${showNumber(cost.layover.percent)}%`}</SettingsRow>}
+          {result.output?.before && <SettingsRow label="Major change" section="major">{majorOf(policyOf(project.study))}</SettingsRow>}
         </>
       )}
       {result.kind === 'demand' && (
         <>
-          <Value label="Demand">Adjusted residents + 2 × jobs</Value>
+          <Value label="Demand">{DEMAND}</Value>
           <Riders ratios={result.output!.ratios} />
           <Value label="Hexagon">{`${HEXAGON_ACRES} acres, water and parks included`}</Value>
-          {SUPPORTED.map(({ every, homes, jobs }) => <Value key={every} label={`Every ${every} min`}>{`${homes} households or ${jobs} jobs`}</Value>)}
           {result.inputs.without && <Together stop time={result.inputs.without.time} />}
           {result.inputs.without?.under && <Value label="Underserved">Comes less often than supported</Value>}
         </>
@@ -96,9 +107,10 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Score">Demand an average rider can reach</Value>
           <Value label="Same for all">{`Every ${EVEN.every} min, ${EVEN.mph} mph`}</Value>
           <Value label="Supported frequency">Average near its stops</Value>
+          <PartRow name={middayOf(project.study)} />
           <Value label="Walk and wait">Each minute counts 5% less</Value>
           <Value label="Transfers">Not counted</Value>
-          <Value label="Demand">Adjusted residents + 2 × jobs</Value>
+          <Value label="Demand">{DEMAND}</Value>
         </>
       )}
       {result.kind === 'times' && (
@@ -106,29 +118,29 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Trip">Walk, wait, ride, walk</Value>
           <Value label="Leaving">{`Every ${result.inputs.measure === 'jobs' ? 5 : 2} minutes of the period`}</Value>
           <Value label="Travel time">Median of those</Value>
-          <Value label="Walk to a stop">½ mi at most</Value>
-          <Value label="Walk from a stop">{result.inputs.measure === 'jobs' ? '¼ mi at most' : '½ mi at most'}</Value>
-          <Value label="Transfers">2 at most</Value>
-          <Row label="Walking"><button type="button" className="link" onClick={openSettings}>{`${showNumber(walking.speedMph)} mph`}</button></Row>
         </>
       )}
       {result.kind === 'cost' && (
         <>
           {isIn(result.inputs.routes, false) && <Value label="Vehicles, drawn">{VEHICLES.drawn}</Value>}
           {isIn(result.inputs.routes, true) && <Value label="Vehicles, feeds">{VEHICLES.feed}</Value>}
+          <RateRows />
+          <SettingsRow label="Spare vehicles" section="cost">{`${showNumber(cost.sparePercent)}%`}</SettingsRow>
+          <SettingsRow label="Days per year" section="cost">{DAYS.map(({ value, label }) => `${label}s ${cost.days[value]}`).join(', ')}</SettingsRow>
+          {cost.hours === 'platform' && <SettingsRow label="Deadhead" section="cost">{`${showNumber(cost.deadheadPercent)}%`}</SettingsRow>}
+          <PartRow name={middayOf(project.study)} />
         </>
       )}
       {result.kind === 'ridership' && (
         <>
-          <Value label="Elasticity, trips">{between(RESPONSE)}</Value>
-          <Value label="Elasticity, demand nearby">{between(RESPONSE)}</Value>
-          <Value label="Elasticity, minutes per mile">{between(RIDE)}</Value>
           <Value label="New transit routes">Riders per hour of similar ones</Value>
           <Value label="Similar">Demand per acre and trips</Value>
-          <Value label="Compared with">8 at most</Value>
-          <Value label="Fewer than 8">Range 10% to 40% wider</Value>
+          <Value label="Compared with">{`${PEERS} at most`}</Value>
+          <Value label={`Fewer than ${PEERS}`}>Range 10% to 40% wider</Value>
+          <Value label="Range, new transit routes">Half to double, at least</Value>
           <Value label="Together">Differences partly cancel out</Value>
-          <Value label="Demand">Adjusted residents + 2 × jobs</Value>
+          <RateRows />
+          <Value label="Demand">{DEMAND}</Value>
         </>
       )}
       {result.kind === 'stops' && (
@@ -145,19 +157,40 @@ function MethodSection({ result }: { result: Result }) {
           )}
         </>
       )}
-      {isWalked && (
-        <Row label="Walking">
-          <button type="button" className="link" onClick={openSettings}>{`${showNumber(walking.speedMph)} mph`}</button>
-        </Row>
-      )}
+      {isNear && <SettingsRow label="Near bus stops" section="near">{ruleText(near.bus)}</SettingsRow>}
+      {isNear && <SettingsRow label="Near rail stops" section="near">{ruleText(near.rail)}</SettingsRow>}
+      {isWalked && <SettingsRow label="Walking" section="walking">{`${showNumber(walking.speedMph)} mph`}</SettingsRow>}
     </Section>
   )
 }
+/** What the method takes as given, in the sections of Settings. */
+function GivenSections({ result }: { result: Result }) {
+  if (result.kind === 'reach' && !result.inputs.transit) return null
+  const instead = result.kind === 'times' && result.inputs.measure !== 'jobs' ? BOTH_ENDS : undefined
+  return (Object.keys(GROUPS) as AssumptionGroupId[]).map((id) => GROUPS[id].in.includes(result.kind) && <AssumptionRows key={id} id={id} instead={instead} />)
+}
 
+/** When a part of the day is. */
+function PartRow({ name }: { name: string }) {
+  const study = useProject((project) => project.study)
+  const hours = hoursOf(study, name)
+  return hours && <SettingsRow label={name} section="dayParts">{`${timeLabel(hours.from)} to ${timeLabel(hours.to)}`}</SettingsRow>
+}
+/** What an hour of a transit route costs, and how much of one is layover. */
+function RateRows() {
+  const { perHour, hours, layover } = useProject(({ study }) => study.cost)
+  return (
+    <>
+      <SettingsRow label="Rate" section="cost">{`${dollars(perHour)} per ${hours} hour`}</SettingsRow>
+      <SettingsRow label="Layover" section="cost">{`${showNumber(layover.percent)}%`}</SettingsRow>
+    </>
+  )
+}
 /** How the trips of several transit routes become one frequency. */
 const Together = ({ time, stop }: { time: string | undefined; stop?: boolean }) => (
   <>
     <Value label="Frequency">{`${time ?? 'Best of the day'}, one direction`}</Value>
+    {time && <PartRow name={time} />}
     <Value label={stop ? 'Shared stops' : 'Shared streets'}>Trips the same way added up</Value>
   </>
 )
@@ -209,16 +242,12 @@ export function SourcesDialog() {
   return (
     <Dialog title={result ? 'Method' : 'Sources'} onClose={close}>
       <div className="sources">
-        {result?.output && <MethodSection result={result} />}
+        {result?.output && <><MethodSection result={result} /><GivenSections result={result} /></>}
         {(!result || hasPeople(result)) && <><Section title="Residents">
           <Row label="Source"><Link {...SOURCES.residents} /></Row>
-          <Value label="Years">{`${year - 4}–${year}`}</Value>
-          <Value label="Areas">{countOf(residents, labelOf(LEVELS, level).toLowerCase())}</Value>
-          {!(result && BY_BLOCK.includes(result.kind)) && (
-            <Row label="Partly inside">
-              <button type="button" className="link" onClick={openSettings}>{labelOf(PARTIAL, partial)}</button>
-            </Row>
-          )}
+          <SettingsRow label="Years" section="census">{`${year - 4}–${year}`}</SettingsRow>
+          <SettingsRow label="Areas" section="census">{countOf(residents, labelOf(LEVELS, level).toLowerCase())}</SettingsRow>
+          {!(result && BY_BLOCK.includes(result.kind)) && <SettingsRow label="Partly inside" section="census">{labelOf(PARTIAL, partial)}</SettingsRow>}
           {!isAhead && <Value label="Margin of error">{margin ? `± ${whole(margin)}, 90% confidence` : '90% confidence'}</Value>}
         </Section>
         <Section title="Jobs">

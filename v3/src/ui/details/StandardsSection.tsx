@@ -6,17 +6,17 @@ import { store } from '../../session.ts'
 import { Button } from '../controls/Button.tsx'
 import { IconButton } from '../controls/IconButton.tsx'
 import { NumberField } from '../controls/NumberField.tsx'
-import { Section } from '../controls/Section.tsx'
 import { TextField } from '../controls/TextField.tsx'
 import { useProject } from '../hooks.ts'
 import { TimeField } from '../schedule/TimeField.tsx'
+import { SettingsSection } from './SettingsSection.tsx'
 
 const HEADS = ['Every (min)', 'From', 'Until', 'Riders/hour']
 export function StandardsSection() {
   const standards = useProject((project) => project.study.standards) ?? []
   const edit = (id: string, change: (standard: Standard) => void) => store.edit('Set standard', ({ study }) => change(study.standards!.find((one) => one.id === id)!))
   return (
-    <Section title="Standards">
+    <SettingsSection id="standards">
       {standards.map(({ id, name, every, from, to, perHour }) => (
         <div key={id} role="group" aria-label={name} className="standard">
           <div className="standard-name">
@@ -31,6 +31,6 @@ export function StandardsSection() {
         </div>
       ))}
       <Button kind="quiet" icon={Plus} onClick={() => store.edit('Add standards', addStandards)}>{standards.length ? 'Add class' : 'Add standards'}</Button>
-    </Section>
+    </SettingsSection>
   )
 }

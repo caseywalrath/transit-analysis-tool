@@ -15,6 +15,7 @@ import { partsAsHours, type Hours } from '../engines/frequency.ts'
 import { FT_PER_MI, lengthMi } from '../engines/paths.ts'
 import { bandsOn, DAY_TYPES, DAYS_A_WEEK, tripsOn } from '../engines/schedule.ts'
 import { pointAlong } from '../engines/stopPlacing.ts'
+import { limitsOf, ridingOf } from '../project/assumptions.ts'
 import { aroundOf, aroundRoute, delaysOf, stopIdsOf, usualRule, walkedWays, waysOf, type Around, type RuleFor, type Ways } from '../project/around.ts'
 import { censusFor } from '../project/forecast.ts'
 import { usedBy, visibleIds } from '../project/items.ts'
@@ -101,7 +102,7 @@ const areaProfile: Analysis<'areaProfile'> = {
 /** The part of the day at noon, when the frequency is what a transit route runs without a rush. */
 export const middayOf = ({ dayParts }: Pick<Study, 'dayParts'>): string => dayParts.findLast(({ from }) => from <= 720)!.name
 /** A part of the day by its name. Null for any time. */
-function hoursOf(study: Study, time: string | undefined): Hours | null {
+export function hoursOf(study: Study, time: string | undefined): Hours | null {
   const at = study.dayParts.findIndex(({ name }) => name === time)
   return at < 0 ? null : partsAsHours(partsOf(study))[at] ?? null
 }
@@ -159,7 +160,7 @@ const reach: Analysis<'reach'> = {
     if (!transit) return onFoot
     const { day: on = day, from, to } = transit
     // Without any transit route left, people still walk.
-    return perNetwork(project, transit, ({ drawn, feeds }): ReachQuestion => ({ ...onFoot, transit: { drawn: drawnParts(project, drawn, on), feeds, day: on, from, to, mph: speedMph } })) ?? onFoot
+    return perNetwork(project, transit, ({ drawn, feeds }): ReachQuestion => ({ ...onFoot, transit: { drawn: drawnParts(project, drawn, on), feeds, day: on, from, to, mph: speedMph, riding: ridingOf(project.study) } })) ?? onFoot
   },
 }
 
@@ -219,7 +220,7 @@ const demand: Analysis<'demand'> = {
     const field = fieldOf(project, areaId)
     if (!field) return null
     const census = censusFor(project, future)
-    const everywhere = { ...field, without: null, ways: { closed: [], links: [] }, census }
+    const everywhere = { ...field, limits: limitsOf(project.study), without: null, ways: { closed: [], links: [] }, census }
     return (without && perNetwork(project, without, (chosen): DemandQuestion => {
       const { transit, ways } = oftenAsked(project, chosen, without, usualRule(project))
       return { ...everywhere, without: { transit, within: without.under ? 'enough' : without.frequentMin ?? null }, ways }
@@ -287,7 +288,7 @@ const routeScores: Analysis<'routeScores'> = {
     if (!own.length && !feeds.length) return null
     const near = nearsOf(project, ruleFor)
     return {
-      drawn: own, feeds: feeds.length ? { feeds, near } : null, day, parts: partsOf(project.study), mph: project.study.walking.speedMph,
+      drawn: own, feeds: feeds.length ? { feeds, near } : null, day, parts: partsOf(project.study), mph: project.study.walking.speedMph, limits: limitsOf(project.study),
       ways: waysFor(project, own.map(({ around }) => around), feeds.length ? near : undefined), census: censusFor(project, future),
     }
   },
@@ -309,7 +310,7 @@ const times: Analysis<'times'> = {
     const { day: on = day, from, to } = transit
     return perNetwork(project, transit, ({ drawn, feeds }) => ({
       measure, places, stops: measure === 'jobs' ? [] : stopsIn(project, ids), field, minutes: measure === 'jobs' ? minutes : 0,
-      transit: { drawn: drawnParts(project, drawn, on), feeds, day: on, from, to, mph: speedMph }, census: censusFor(project, measure === 'between' ? null : future),
+      transit: { drawn: drawnParts(project, drawn, on), feeds, day: on, from, to, mph: speedMph, riding: ridingOf(project.study) }, census: censusFor(project, measure === 'between' ? null : future),
     }))
   },
 }

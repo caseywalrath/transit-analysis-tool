@@ -3,6 +3,7 @@
 import { changed, changedTogether, exactly, fromPeers, isLarge, isOtherKind, peersOf, together, type Counted, type Peers, type Range, type RouteOnWeekday } from './engines/ridership.ts'
 import { statusOf, type RoutePair, type Status } from './engines/routePairs.ts'
 import { openedFeed, pairsMeant, routesMeant } from './feeds.ts'
+import { elasticitiesOf } from './project/assumptions.ts'
 import { ridersOf } from './project/riders.ts'
 import { feedsIn, hasTwoNetworks, networkMeant } from './project/routes.ts'
 import type { NearbyRiders, Project, RiderFigures, RidershipResult, RouteChoice, RouteKey } from './project/types.ts'
@@ -51,6 +52,7 @@ export function ridersFor(project: Project, result: RidershipResult): RiderEstim
   const { inputs: { routes: chosen, without = [] }, output } = result
   const { routes } = output!
   const left = new Set(without)
+  const elasticities = elasticitiesOf(project.study)
   const counted = pairsOf(project, 'all').flatMap(({ existing: key }): Counted[] => {
     const [figures, riders] = [key === null ? undefined : routes[key], countOf(project, key)]
     return figures?.nearby && riders !== undefined && !left.has(key!) ? [{ ...onWeekday(figures, figures.nearby), key: key!, riders, hours: figures.hours }] : []
@@ -69,7 +71,7 @@ export function ridersFor(project: Project, result: RidershipResult): RiderEstim
     if (was) {
       const past = onWeekday(was, was.nearby)
       const isChange = !isOtherKind(past, after) && (existing === proposed || !is.onto || is.onto.includes(existing!))
-      if (isChange || !after.trips) return [{ ...one, before, after: after.trips ? changed(before, past, after) : exactly(0), doubts: isLarge(past.trips, after.trips) ? ['large'] : [] }]
+      if (isChange || !after.trips) return [{ ...one, before, after: after.trips ? changed(before, past, after, elasticities) : exactly(0), doubts: isLarge(past.trips, after.trips) ? ['large'] : [] }]
     }
     if (!after.trips) return [{ ...one, before, after: exactly(0) }]
     const like: Peers | null = peersOf(after, counted)
@@ -81,12 +83,12 @@ export function ridersFor(project: Project, result: RidershipResult): RiderEstim
 }
 
 /** All of those with an estimate. Null without any. */
-export function ridersInAll(found: readonly RiderEstimate[]): RidersOfAll | null {
+export function ridersInAll(project: Pick<Project, 'study'>, found: readonly RiderEstimate[]): RidersOfAll | null {
   const sure = found.filter((one): one is RiderEstimate & { before: number; after: Range } => one.before !== null && one.after !== null)
   if (!sure.length) return null
   const both = (id: 'trips' | 'hours' | 'cost') => ({ before: sure.reduce((sum, { was }) => sum + (was?.[id] ?? 0), 0), after: sure.reduce((sum, { is }) => sum + (is?.[id] ?? 0), 0) })
   return {
     before: sure.reduce((sum, { before }) => sum + before, 0), cost: both('cost'), trips: both('trips'), hours: both('hours'), isFromPeers: sure.every(({ peers }) => peers),
-    after: together(sure.map(({ before, after, was, is, peers }) => ({ own: after, shared: was && is?.trips && !peers ? changedTogether(before, onWeekday(was, was.nearby), onWeekday(is, is.ahead ?? is.nearby)) ?? undefined : undefined }))),
+    after: together(sure.map(({ before, after, was, is, peers }) => ({ own: after, shared: was && is?.trips && !peers ? changedTogether(before, onWeekday(was, was.nearby), onWeekday(is, is.ahead ?? is.nearby), elasticitiesOf(project.study)) ?? undefined : undefined }))),
   }
 }

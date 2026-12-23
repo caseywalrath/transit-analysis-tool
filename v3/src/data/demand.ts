@@ -1,5 +1,5 @@
 // How many people are likely to ride transit across an area, in hexagons. Runs in the worker.
-import { demandOf, SUPPORTED, supportedBy } from '../engines/demand.ts'
+import { demandOf, SUPPORTED, supportedBy, type Support } from '../engines/demand.ts'
 import { gridAround, HEXAGON_ACRES, hexagonAt } from '../engines/hexagons.ts'
 import { boundsOf } from '../engines/paths.ts'
 import { blocksInside } from '../engines/people.ts'
@@ -17,6 +17,8 @@ export interface FieldAsked { area: Parts | null; around: Around | null; feeds: 
 export interface DemandQuestion extends FieldAsked {
   /** What transit reaches is left out: any, or that with a trip every `within` minutes, or often enough for the place. Null for nothing. */
   without: { transit: OftenAsked; within: number | 'enough' | null } | null
+  /** What each frequency takes. */
+  limits: Support[]
   ways: Ways
   census: CensusAsked
 }
@@ -50,7 +52,7 @@ const tenth = (value: number) => Math.round(value * 10) / 10
 /** Half of the trips that a place supports are too few, so more than that are enough. One edge for each frequency in SUPPORTED. */
 const ENOUGH = SUPPORTED.map(({ every }) => 2 * every - 1)
 type Hexagon = [id: number, blocks: LivingBlock[], supports?: number]
-export const demand = comparing(async ({ without, ways, census, ...asked }: DemandQuestion, pause): Promise<Demand | null> => {
+export const demand = comparing(async ({ without, limits, ways, census, ...asked }: DemandQuestion, pause): Promise<Demand | null> => {
   const pieces = await fieldPieces(asked, pause)
   const living = await livingNear(boxesAround(pieces), census, pause)
   const inside = new Set(blocksInside(pieces, living.blocks))
@@ -82,13 +84,13 @@ export const demand = comparing(async ({ without, ways, census, ...asked }: Dema
   // What a place supports goes by all of it, and not only by those who are too far from what runs.
   if (isUnder) left = left.flatMap(([id, all]): Hexagon[] => {
     const per = (of: 'households' | 'jobs') => all.reduce((sum, one) => sum + one[of], 0) / HEXAGON_ACRES
-    const supports = supportedBy(per('households'), per('jobs'))
-    const some = supports < SUPPORTED.length ? all.filter((block) => !reached[supports]!.has(block)) : []
+    const supports = supportedBy(per('households'), per('jobs'), limits)
+    const some = supports < limits.length ? all.filter((block) => !reached[supports]!.has(block)) : []
     return some.length ? [[id, some, supports]] : []
   })
   const everyone = left.flatMap(([, some]) => some)
   if (!everyone.length) return nobody
-  const hexagons = left.map(([id, some, supports]) => ({ id, ...figuresIn(some, living.groups), ...(supports !== undefined && { supports }) }))
+  const hexagons = left.map(([id, some, supports]) => { const own = figuresIn(some, living.groups); return { id, supports: supports ?? supportedBy(own.homes / HEXAGON_ACRES, own.jobs / HEXAGON_ACRES, limits), ...own } })
   return {
     streetsFrom, far, grid, ratios,
     counts: { residents: living.residentsOf(everyone), jobs: await living.jobsOf(everyone) },

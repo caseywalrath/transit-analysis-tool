@@ -2,7 +2,7 @@
 
 **Answers:** how many riders a change to a transit route, or a new one, would bring on an average weekday.
 
-**Status:** decided by the lead on 2026-12-23 (G6): the range of the response is 0.3 to 1.0. Later that day: a new transit route's range is at least half to twice its middle, and ranges are shown as three scenarios.
+**Status:** decided by the lead on 2026-12-23 (G6): the range of the response is 0.3 to 1.0. These are the usual numbers. A project can have its own, under Ridership elasticity in Settings. Later that day: a new transit route's range is at least half to twice its middle, and ranges are shown as three scenarios.
 
 **In short:** a changed transit route starts from its own count and follows its trips, less than one for one. A new one gets what the most similar counted transit routes carry per revenue hour. Both are a range. Without counts there is no estimate.
 

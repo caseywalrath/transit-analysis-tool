@@ -300,7 +300,7 @@ function ridersTable(project: Project, result: RidershipResult): ResultTable {
   const { rows, of } = rowsOf(found)
   const at = (row: Line) => found[Number(row.id)]!
   const named = pairColumns(project, at, (row) => at(row).status)
-  const all = ridersInAll(found)
+  const all = ridersInAll(project, found)
   const each = (cost: number | null | undefined, riders: number | null | undefined) => (cost && riders ? round(cost / riders, 2) : null)
   const isBoth = hasTwoNetworks(project)
   return {

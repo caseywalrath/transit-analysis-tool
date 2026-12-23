@@ -43,6 +43,9 @@ export interface RouteCost {
   vehicles: number
 }
 
+/** All that an agency needs to own to run this many. */
+export const withSpares = (vehicles: number, percent: number): number => roundUp(vehicles * (1 + percent / 100))
+
 export function costRoute(route: CostRoute, settings: CostSettings): RouteCost {
   const layover = (minutes: number) => ('minutes' in settings.layover ? settings.layover.minutes : minutes * settings.layover.percent / 100)
   const patterns = route.directions.flat()
