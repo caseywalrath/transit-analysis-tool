@@ -4,7 +4,7 @@ import type { FileShape } from '../engines/files/shapes.ts'
 import { addFeature } from './add.ts'
 import { listFirst } from './arrange.ts'
 import { newId } from './create.ts'
-import type { FileRef, Id, Layer, Project } from './types.ts'
+import type { FeedSource, FileRef, Id, Layer, Project } from './types.ts'
 
 /** What a shape is called when `column` names the shapes. */
 export const nameIn = ({ fields }: Pick<FileShape, 'fields'>, column: string | undefined): string | undefined => {
@@ -35,6 +35,14 @@ export function addLayer(draft: Project, shapes: readonly FileShape[], file: Fil
   const kinds = new Set(shapes.map(({ geometry }) => geometry.type))
   draft.files[file.id] = file
   draft.layers[id] = { id, name: file.name, source: { kind: 'shapes', fileId: file.id, has: KINDS.filter((kind) => kinds.has(kind)), ...(nameColumn !== undefined && { nameColumn }) } } satisfies Layer
+  listFirst(draft, id)
+  return id
+}
+/** Adds a transit feed as a layer. */
+export function addFeed(draft: Project, file: FileRef, name: string, dates: FeedSource['dates']): Id {
+  const id = newId()
+  draft.files[file.id] = file
+  draft.layers[id] = { id, name, source: { kind: 'feed', fileId: file.id, dates } }
   listFirst(draft, id)
   return id
 }

@@ -56,9 +56,23 @@ export const dayEntries = (feed: Feed, date: string): DayTrips => {
 }
 
 export const filteredEntries = (feed: Feed, date: string, opts: RouteOptions = {}) => {
-  const { entries } = dayEntries(feed, date)
+  const day = dayEntries(feed, date)
+  // Asked for one transit route after another, looking through every trip each time would take minutes.
+  if (opts.routeIds?.length === 1) return byRoute(day).get(opts.routeIds[0]!) ?? []
   const f = routeFilter(opts)
-  return f ? entries.filter((e) => f.has(e.trip.routeId)) : entries
+  return f ? day.entries.filter((e) => f.has(e.trip.routeId)) : day.entries
+}
+const sorted = new WeakMap<DayTrips, Map<string, DayTrips['entries']>>()
+function byRoute(day: DayTrips): Map<string, DayTrips['entries']> {
+  let known = sorted.get(day)
+  if (known) return known
+  sorted.set(day, (known = new Map()))
+  for (const entry of day.entries) {
+    const own = known.get(entry.trip.routeId)
+    if (own) own.push(entry)
+    else known.set(entry.trip.routeId, [entry])
+  }
+  return known
 }
 
 export const tripsOnDate = (feed: Feed, date: string, opts: RouteOptions = {}): { date: string; trips: Trip[]; invalid: string[] } => {

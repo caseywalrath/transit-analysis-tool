@@ -37,6 +37,11 @@ function serve({ listed = [], there = listed, overpass = false }: { listed?: str
   })
   return asked
 }
+const areaFrom = async (...asked: Parameters<typeof findArea>) => {
+  const found = await findArea(...asked)
+  assert.ok(found && found !== 'tooLarge')
+  return found
+}
 afterEach(() => {
   mock.restoreAll()
   askOvertureAgain()
@@ -46,7 +51,7 @@ test('the walking area comes from another server when the street file cannot be 
   serve({})
   assert.equal(await findArea(FIVE_MINUTES, { pause }), null)
   const asked = serve({ overpass: true })
-  const found = (await findArea(FIVE_MINUTES, { pause }))!
+  const found = await areaFrom(FIVE_MINUTES, { pause })
   assert.ok(Math.abs(areaSqMi(found.parts) / area.sqMi - 1) < 0.01)
   assert.equal(asked.filter((address) => address.includes('overpass')).length, 1)
   // The street file is left alone for a while, and then asked for again.
@@ -61,7 +66,7 @@ test('the walking area comes from another server when the street file cannot be 
 
 test('the newest file that is there is read, and gives the walk the current app recorded', async () => {
   const asked = serve({ listed: ['2026-11-18.0', '2027-01-20.0', '2026-12-16.0'], there: ['2026-11-18.0', '2026-12-16.0'] })
-  const found = (await findArea(FIVE_MINUTES, { pause }))!
+  const found = await areaFrom(FIVE_MINUTES, { pause })
   assert.ok(Math.abs(areaSqMi(found.parts) / area.sqMi - 1) < 0.01, `${areaSqMi(found.parts)}, expected ${area.sqMi}`)
   assert.ok(found.streets.some(({ name, isMajor }) => name === 'East Colfax Avenue' && isMajor))
   assert.ok(asked.at(-1)!.includes('2026-12-16.0'))
@@ -70,16 +75,23 @@ test('the newest file that is there is read, and gives the walk the current app 
   assert.equal(asked.length, before)
 })
 
+test('places spread over a whole region are too many streets to load', async () => {
+  const asked = serve({})
+  const places = Array.from({ length: 90 }, (_, i) => ({ id: `${i}`, at: [-105.5 + (i % 10) * 0.1, 39.4 + Math.floor(i / 10) * 0.1] as [number, number] }))
+  assert.equal(await findArea({ ...FIVE_MINUTES, walks: [{ ...FIVE_MINUTES.walks[0]!, places }] }, { pause }), 'tooLarge')
+  assert.equal(asked.length, 0)
+})
+
 test('several places are one area, each spot in it once', async () => {
   serve({})
   const [lng, lat] = CAPITOL!
-  const found = (await findArea({ ...FIVE_MINUTES, straight: [0, 0.002, 1].map((east) => ({ id: `${east}`, at: [lng + east, lat], miles: 0.25 })) }, { pause }))!
+  const found = await areaFrom({ ...FIVE_MINUTES, straight: [0, 0.002, 1].map((east) => ({ id: `${east}`, at: [lng + east, lat], miles: 0.25 })) }, { pause })
   const one = areaSqMi([[circle([lng, lat], 0.25)]])
   assert.equal(found.parts.length, 2)
   assert.ok(areaSqMi(found.parts) > one * 2.2 && areaSqMi(found.parts) < one * 2.35, `${areaSqMi(found.parts) / one}`)
   assert.equal(found.isFar, false)
   // In the middle of an ocean.
-  const far = (await findArea({ ...FIVE_MINUTES, walks: [{ ...FIVE_MINUTES.walks[0]!, places: [{ id: 'capitol', at: CAPITOL! }, { id: 'sea', at: [-150, 30] }] }] }, { pause }))!
+  const far = await areaFrom({ ...FIVE_MINUTES, walks: [{ ...FIVE_MINUTES.walks[0]!, places: [{ id: 'capitol', at: CAPITOL! }, { id: 'sea', at: [-150, 30] }] }] }, { pause })
   assert.equal(far.isFar, true)
   assert.equal(far.parts.length, 2)
 })

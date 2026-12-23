@@ -9,7 +9,7 @@ import { extentOf } from '../src/project/items.ts'
 import { sections } from '../src/project/list.ts'
 import { shapesOut } from '../src/project/shapesOut.ts'
 import type { AreaProfileResult, CoverageResult, Parts, Project, ReachResult } from '../src/project/types.ts'
-import { resultTable } from '../src/ui/results/resultTable.ts'
+import { resultTables } from '../src/ui/results/resultTable.ts'
 import { toCSV } from '../src/ui/table/tableModel.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
@@ -100,26 +100,26 @@ test('chosen colors take the place of a palette\'s, one by one', () => {
 
 test('a coverage table has a row for each transit route, and all of them once', () => {
   const project = withResults(coverage)
-  const table = resultTable(project, project.results.cover!)!
+  const table = resultTables(project, project.results.cover!)[0]!
   const lines = toCSV(table.columns, table.rows, table.total).trim().split(/\r?\n/)
   assert.deepEqual(lines, ['Number,Name,Every (min),Residents,Jobs,Residents near no other', '15,Colfax,15,300,200,250', '0,Broadway,,150,60,100', 'All,,,401,250,'])
 })
 
 test('a reach table has columns for each time, and a total for several places only', () => {
   const project = withResults(reach)
-  const table = resultTable(project, project.results.reach!)!
+  const table = resultTables(project, project.results.reach!)[0]!
   assert.deepEqual(table.columns.map(({ label }) => label), ['Name', 'Residents, 5 min', 'Jobs, 5 min', 'Sq mi, 5 min', 'Residents, 10 min', 'Jobs, 10 min', 'Sq mi, 10 min'])
   assert.equal(toCSV(table.columns, table.rows, table.total).trim().split(/\r?\n/).at(-1), 'All,50,10,0.2,90,10,0.61')
   const one = withResults({ ...reach, inputs: { ...reach.inputs, ids: ['site'] } })
-  assert.equal(resultTable(one, one.results.reach!)!.total, undefined)
+  assert.equal(resultTables(one, one.results.reach!)[0]!.total, undefined)
 })
 
 test('a profile table leaves out what is unknown, and its file has the margins of error', () => {
   const project = withResults(profile)
-  const table = resultTable(project, project.results.prof!)!
+  const table = resultTables(project, project.results.prof!)[0]!
   assert.deepEqual(table.columns.map(({ label }) => label), ['Name', 'Residents', 'Area (sq mi)', 'In poverty (%)'])
   assert.deepEqual(table.more.map(({ label }) => label), ['Residents ±', 'In poverty ±'])
-  assert.equal(resultTable(project, { ...profile, output: null }), null)
+  assert.deepEqual(resultTables(project, { ...profile, output: null }), [])
 })
 
 test('exported shapes carry the figures, and each time reaches all the way in', () => {

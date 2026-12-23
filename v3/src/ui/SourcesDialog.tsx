@@ -2,7 +2,8 @@
 import type { Figure } from '../engines/people.ts'
 import { whole } from '../format.ts'
 import { SOURCES, type Source } from '../sources.ts'
-import type { Result } from '../project/types.ts'
+import { feedKey, feedsIn } from '../project/routes.ts'
+import type { AnalysisKind, Result, RouteChoice } from '../project/types.ts'
 import { view } from '../view.ts'
 import { Dialog } from './controls/Dialog.tsx'
 import { showNumber } from './controls/number.ts'
@@ -11,8 +12,10 @@ import { Section } from './controls/Section.tsx'
 import { LEVELS, PARTIAL } from './details/StudySections.tsx'
 import { Value } from './details/Value.tsx'
 import { useNearby, useProject, useView } from './hooks.ts'
+import { VEHICLES } from './results/resultTable.ts'
 import { countsOf } from './warnings.ts'
 
+const HAS_PEOPLE: AnalysisKind[] = ['areaProfile', 'coverage', 'reach']
 const close = () => view.set({ sourcesOpen: false })
 const openSettings = () => view.set({ sourcesOpen: false, settingsOpen: true })
 const Link = ({ name, link }: Source) => <a href={link} target="_blank" rel="noreferrer">{name}</a>
@@ -21,8 +24,10 @@ const countOf = (figure: Figure | undefined, unit: string) => (figure && figure.
 
 /** How a result was worked out, as far as its own settings do not show it. */
 function MethodSection({ result }: { result: Result }) {
-  const { walking } = useProject((project) => project.study)
-  const output = result.output!
+  const project = useProject((current) => current)
+  const { walking } = project.study
+  const isIn = (routes: RouteChoice, inFeed: boolean) => (routes === 'all' ? inFeed ? feedsIn(project).length > 0 : Object.keys(project.transitRoutes).length > 0 : routes.some((key) => !!feedKey(key) === inFeed))
+  const isWalked = !!streetsOf(result) || (result.kind === 'stops' && !!result.output?.waits)
   return (
     <Section title="Method">
       {result.kind === 'coverage' && (
@@ -34,10 +39,38 @@ function MethodSection({ result }: { result: Result }) {
       {result.kind === 'areaProfile' && (
         <>
           <Value label="Percentages">Whole census areas</Value>
-          <Value label="Income">Middle of all households inside</Value>
+          <Value label="Income">Median of all households inside</Value>
         </>
       )}
-      {output.streetsFrom && (
+      {result.kind === 'reach' && result.inputs.transit && (
+        <>
+          <Value label="Travel time">Median of the period</Value>
+          <Value label="Walk to a stop">½ mi at most</Value>
+          <Value label="Walk from a stop">¼ mi at most</Value>
+          <Value label="Transfers">2 at most</Value>
+          {isIn(result.inputs.transit.routes, false) && <Value label="Drawn transit routes">Trips at even intervals</Value>}
+        </>
+      )}
+      {result.kind === 'cost' && (
+        <>
+          {isIn(result.inputs.routes, false) && <Value label="Vehicles, drawn">{VEHICLES.drawn}</Value>}
+          {isIn(result.inputs.routes, true) && <Value label="Vehicles, feeds">{VEHICLES.feed}</Value>}
+        </>
+      )}
+      {result.kind === 'stops' && (
+        <>
+          <Value label="Frequency">Best of the day, one direction</Value>
+          <Value label="Combined">The one with fewer trips</Value>
+          {result.output?.waits && (
+            <>
+              <Value label="Shortest transfer">2 min or the walk</Value>
+              <Value label="Longest wait">2 hours</Value>
+              {isIn(result.inputs.routes, false) && <Value label="Drawn transit routes">No clock times</Value>}
+            </>
+          )}
+        </>
+      )}
+      {isWalked && (
         <Row label="Walking">
           <button type="button" className="link" onClick={openSettings}>{`${showNumber(walking.speedMph)} mph`}</button>
         </Row>
@@ -46,13 +79,15 @@ function MethodSection({ result }: { result: Result }) {
   )
 }
 
+const streetsOf = ({ output }: Result) => (output && 'streetsFrom' in output ? output.streetsFrom : undefined)
+
 export function SourcesDialog() {
   const project = useProject((current) => current)
   const { level, year, partial } = project.study.census
   const near = useNearby()
   const selected = useView((current) => current.selected)
   const result = project.results[selected[0] ?? '']
-  const { counts, streetsFrom } = result ? { counts: countsOf(result), streetsFrom: result.output?.streetsFrom } : near
+  const { counts, streetsFrom } = result ? { counts: countsOf(result), streetsFrom: streetsOf(result) } : near
   const { residents, jobs } = counts ?? {}
   const jobYears = !jobs || jobs.value === null ? [] : jobs.years
   const margin = residents && residents.value !== null ? residents.margin : undefined
@@ -60,7 +95,7 @@ export function SourcesDialog() {
     <Dialog title={result ? 'Method' : 'Sources'} onClose={close}>
       <div className="sources">
         {result?.output && <MethodSection result={result} />}
-        <Section title="Residents">
+        {(!result || HAS_PEOPLE.includes(result.kind)) && <><Section title="Residents">
           <Row label="Source"><Link {...SOURCES.residents} /></Row>
           <Value label="Years">{`${year - 4}–${year}`}</Value>
           <Value label="Areas">{countOf(residents, labelOf(LEVELS, level).toLowerCase())}</Value>
@@ -75,7 +110,7 @@ export function SourcesDialog() {
           <Value label="Areas">{countOf(jobs, 'blocks')}</Value>
           <Value label="Leaves out">Self-employed, military, railroad</Value>
           <Value label="Place">Address the employer reports</Value>
-        </Section>
+        </Section></>}
         {streetsFrom && (
           <Section title="Streets">
             <Row label="Source"><Link {...SOURCES.openStreetMap} /></Row>

@@ -87,6 +87,7 @@ textarea.c-input{resize:vertical}
 .c-dialog{width:440px;max-width:calc(100vw - 32px);padding:var(--sp-16);color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:var(--r-float);box-shadow:var(--shadow)}
 .c-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-8);margin-block-end:var(--sp-12)}
 .c-dialog-head h2{font-size:var(--fs-17);min-width:0;overflow-wrap:anywhere}
+.c-dialog>.c-notice{margin-block-end:var(--sp-8)}
 .c-dialog-actions{display:flex;justify-content:flex-end;gap:var(--sp-8);margin-block-start:var(--sp-16)}
 
 /* Progress and notice */

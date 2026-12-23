@@ -1,7 +1,10 @@
 // What the colors on the map mean. The legend on the map and the one in a picture are the same.
-import { blend, resultLook, shownResult } from './analyses/looks.ts'
+import { blend, isDrawn, resultLook, shownResult } from './analyses/looks.ts'
 import type { Counts, Figure } from './engines/people.ts'
+import { openedFeed } from './feeds.ts'
 import { layerLook } from './project/looks.ts'
+import { isFeed, type FeedLayer } from './project/routes.ts'
+import { ridersOf } from './project/riders.ts'
 import type { Project, Result } from './project/types.ts'
 import { SOURCES } from './sources.ts'
 
@@ -11,7 +14,7 @@ export interface LegendPart {
   /** What the values are of. */
   unit: string
   /** Colors as they look on the map. */
-  rows: { label: string; color: string }[]
+  rows: { label: string; color: string; /** Of the colors in a feed, those used most, instead of one. */ colors?: string[] }[]
 }
 
 const shownIn = (project: Project): Result[] => project.order.flatMap((id) => (project.results[id]?.output && !project.results[id].hidden ? [project.results[id]] : []))
@@ -23,18 +26,37 @@ export function classesOn(result: Result, paper: string): { label: string; color
 }
 /** The results and layers that show, in the order of the list. */
 export function legendOf(project: Project, paper: string): LegendPart[] {
-  const parts = shownIn(project).map((result): LegendPart => ({ key: result.id, title: result.name, unit: shownResult(result).unit, rows: classesOn(result, paper) }))
+  const parts = shownIn(project).filter(isDrawn).map((result): LegendPart => {
+    const { unit } = shownResult(result)
+    return { key: result.id, title: result.name, unit: result.kind === 'stops' && result.output!.stops.some(({ key }) => ridersOf(project, key)) ? `${unit}, sized by riders` : unit, rows: classesOn(result, paper) }
+  })
   const layers = project.order.flatMap((id) => (project.layers[id] && !project.layers[id].hidden ? [project.layers[id]] : []))
-  const rows = layers.map((layer) => ({ label: layer.name, color: layerLook(layer).color }))
+  const rows = layers.map((layer) => ({ label: layer.name, color: layerLook(layer).color, ...(isFeed(layer) && { colors: mostIn(layer) }) }))
   return rows.length ? [...parts, { key: 'layers', title: '', unit: '', rows }] : parts
 }
 
-const countsOf = ({ kind, output }: Result): Counts[] => (!output ? [] : kind === 'coverage' ? [output.near] : kind === 'reach' ? output.times : [output.counts])
+/** Up to three colors of a feed's transit routes, those used most first. */
+function mostIn(layer: FeedLayer): string[] {
+  const { color: plain } = layerLook(layer)
+  const uses = new Map<string, number>()
+  for (const { color } of openedFeed(layer)?.routes ?? []) uses.set(color ?? plain, (uses.get(color ?? plain) ?? 0) + 1)
+  return uses.size ? [...uses].sort(([, a], [, b]) => b - a).slice(0, 3).map(([color]) => color) : [plain]
+}
+
+function countsOf({ kind, output }: Result): Counts[] {
+  if (!output) return []
+  switch (kind) {
+    case 'coverage': return [output.near]
+    case 'reach': return output.times
+    case 'areaProfile': return [output.counts]
+    default: return []
+  }
+}
 export interface Credits { streetsFrom: 'overture' | 'openStreetMap' | null; residents: number[]; jobs: number[] }
 /** Where what shows comes from: who published the streets, and the years of the figures. */
 export function creditsOf(project: Project): Credits {
   const shown = shownIn(project)
-  const from = shown.flatMap(({ output }) => output!.streetsFrom ?? [])
+  const from = shown.flatMap(({ output }) => ('streetsFrom' in output! ? output.streetsFrom ?? [] : []))
   const years = (of: (counts: Counts) => Figure) => [...new Set(shown.flatMap((result) => countsOf(result).flatMap((counts) => { const figure = of(counts); return figure.value === null ? [] : figure.years })))].sort()
   return { streetsFrom: from.includes('overture') ? 'overture' : from[0] ?? null, residents: years(({ residents }) => residents), jobs: years(({ jobs }) => jobs) }
 }

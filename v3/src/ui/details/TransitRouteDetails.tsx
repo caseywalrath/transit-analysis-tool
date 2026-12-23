@@ -1,11 +1,13 @@
 // What a transit route is and what running it takes.
 import { useState } from 'react'
+import { openedFeed, titleOf } from '../../feeds.ts'
 import { dollars, miles } from '../../format.ts'
 import {
   choicesIn, costOf, directionName, milesOf, patternName, patternsIn, patternsOf, runMinutesOf, scheduleOf, scopeIn, setMode, setRange, setRunMinutes,
   setSchedule, setSpeed, setWays, speedOf, stopsOf, strayStops, unlinkStops, waysOf, WHOLE, type Scope, type Ways,
 } from '../../project/transit.ts'
-import type { Id, Mode, Project, Schedule, TransitRoute } from '../../project/types.ts'
+import { feedsIn, routeKey } from '../../project/routes.ts'
+import type { Id, Mode, Project, RouteKey, Schedule, TransitRoute } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { placeStops, setScope } from '../actions.ts'
 import { MenuButton, type MenuItem } from '../controls/Menu.tsx'
@@ -18,7 +20,7 @@ import { Section } from '../controls/Section.tsx'
 import { Segmented } from '../controls/Segmented.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
 import { TextField } from '../controls/TextField.tsx'
-import { useProject, useView } from '../hooks.ts'
+import { useAllFeeds, useProject, useView } from '../hooks.ts'
 import { mixSchedules } from '../schedule/mix.ts'
 import { ScheduleField } from '../schedule/ScheduleField.tsx'
 import { warnings } from '../warnings.ts'
@@ -150,6 +152,20 @@ function StopsRow({ project, route }: Omit<Routed, 'scope'>) {
   )
 }
 
+/** The transit route of a feed that it stands in for. */
+function ReplacesRow({ project, route }: Omit<Routed, 'scope'>) {
+  useAllFeeds()
+  const layers = feedsIn(project)
+  const feeds = layers.flatMap((layer) => { const feed = openedFeed(layer); return feed ? [{ layer, feed }] : [] })
+  const replaces = useField<RouteKey | ''>('Set replaced transit route', [route.id], () => route.replaces ?? '', (draft, id, value) => {
+    if (value) draft.transitRoutes[id]!.replaces = value
+    else delete draft.transitRoutes[id]!.replaces
+  })
+  if (!feeds.length) return null
+  const options = feeds.flatMap(({ layer, feed }) => feed.routes.map((one) => ({ value: routeKey(layer.id, one.id), label: [titleOf(one), feeds.length > 1 && layer.name].filter(Boolean).join(', ') })))
+  return <SelectField label="Replaces" options={[{ value: '', label: 'None' }, ...options]} {...replaces} />
+}
+
 /** One value for both directions when it reads the same, else one for each. */
 const each = (values: readonly string[]) => [...new Set(values)].join(' / ')
 
@@ -180,6 +196,7 @@ export function TransitRouteDetails({ id }: { id: Id }) {
         <SpeedRow ids={ids} />
         <WaysRow ids={ids} />
         <StopsRow project={project} route={route} />
+        <ReplacesRow project={project} route={route} />
       </div>
       <Section title="Schedule">
         <ScopeRows {...routed} />

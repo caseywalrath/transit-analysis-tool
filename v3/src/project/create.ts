@@ -12,7 +12,6 @@ export const defaultStudy = (): Study => ({
   future: null,
   near: { point: { along: 'straight', miles: 0.5 }, bus: { along: 'straight', miles: 0.25 }, rail: { along: 'straight', miles: 0.5 } },
   day: 'weekday',
-  feedDate: null,
   dayParts: [
     { name: 'Early', from: 0 },
     { name: 'AM peak', from: 6 * 60 },
@@ -28,7 +27,7 @@ export const defaultStudy = (): Study => ({
 
 export const newProject = (name = 'Untitled'): Project => ({
   format: 'transit-analysis',
-  version: 3,
+  version: 4,
   id: newId(),
   name,
   study: defaultStudy(),

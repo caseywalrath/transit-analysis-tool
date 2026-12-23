@@ -1,5 +1,6 @@
 // Edits that touch several places at once. Each takes a draft inside edit().
 import { findUsage, kindOf, membersOf, tableOf } from './items.ts'
+import { feedKey, hasRoutes } from './routes.ts'
 import type { Id, Pattern, Project, Result } from './types.ts'
 
 const unlist = (draft: Project, gone: ReadonlySet<Id>) => { draft.order = draft.order.filter((id) => !gone.has(id)) }
@@ -29,16 +30,20 @@ export function keepOnly(path: Pattern['path'], stopIds: Id[], stays: (id: Id) =
 
 /** Takes things out of what a result is about. False when it is about nothing any more. */
 function leaveOut(draft: Project, { kind, inputs }: Result, gone: ReadonlySet<Id>): boolean {
-  if (kind !== 'coverage') {
-    const [before, ids] = [inputs.ids.length, inputs.ids.filter((id) => !gone.has(id))]
-    if (ids.length < before) inputs.ids = ids
-    return ids.length > 0 || !before
+  /** What stays of a list, and whether that is still something. */
+  const keep = (keys: readonly string[], store: (kept: string[]) => void): boolean => {
+    const kept = keys.filter((key) => !gone.has(feedKey(key)?.layerId ?? key))
+    if (kept.length < keys.length) store(kept)
+    return kept.length > 0 || !keys.length
   }
-  if (inputs.areaId && gone.has(inputs.areaId)) delete inputs.areaId
-  if (inputs.routes === 'all') return Object.keys(draft.transitRoutes).length > 0
-  const [before, routes] = [inputs.routes.length, inputs.routes.filter((id) => !gone.has(id))]
-  if (routes.length < before) inputs.routes = routes
-  return routes.length > 0 || !before
+  if (kind === 'areaProfile' || kind === 'reach') {
+    const transit = kind === 'reach' ? inputs.transit : undefined
+    if (transit && transit.routes !== 'all') keep(transit.routes, (kept) => { transit.routes = kept })
+    return keep(inputs.ids, (kept) => { inputs.ids = kept })
+  }
+  if (kind === 'coverage' && inputs.areaId && gone.has(inputs.areaId)) delete inputs.areaId
+  if (kind === 'stops' && inputs.stops && !keep(inputs.stops, (kept) => { inputs.stops = kept })) return false
+  return inputs.routes === 'all' ? hasRoutes(draft) : keep(inputs.routes, (kept) => { inputs.routes = kept })
 }
 /** Takes things out of every result, and deletes those that are about nothing any more. Adds them to `gone`. */
 function clearResults(draft: Project, gone: Set<Id>): void {
@@ -55,7 +60,7 @@ export function replaceInResults(draft: Project, old: readonly Id[], instead: re
     if (kind === 'coverage') {
       const area = instead.find((id) => draft.features[id]?.type === 'polygon')
       if (area && inputs.areaId && gone.has(inputs.areaId)) inputs.areaId = area
-    } else if (inputs.ids.some((id) => gone.has(id))) inputs.ids = [...new Set(inputs.ids.flatMap((id) => (gone.has(id) ? instead : [id])))]
+    } else if ('ids' in inputs && inputs.ids.some((id) => gone.has(id))) inputs.ids = [...new Set(inputs.ids.flatMap((id) => (gone.has(id) ? instead : [id])))]
   }
   clearResults(draft, gone)
   unlist(draft, new Set([...gone].filter((id) => !old.includes(id))))
@@ -89,6 +94,7 @@ export function removeItems(draft: Project, ids: readonly Id[]): void {
   for (const network of Object.values(draft.networks)) {
     if (network.transitRouteIds !== 'all') network.transitRouteIds = network.transitRouteIds.filter((id) => !gone.has(id))
   }
+  for (const route of Object.values(draft.transitRoutes)) if (route.replaces && gone.has(feedKey(route.replaces)!.layerId)) delete route.replaces
   if (draft.study.areaId && gone.has(draft.study.areaId)) draft.study.areaId = null
   if (draft.study.future && gone.has(draft.study.future.layerId)) draft.study.future = null
   unlist(draft, gone)

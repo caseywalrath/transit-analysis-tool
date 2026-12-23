@@ -1,17 +1,17 @@
 import 'fake-indexeddb/auto'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { Layer } from '../src/project/types.ts'
+import type { Layer, ShapesSource } from '../src/project/types.ts'
 
 // The map code reads layers through the open session, which wants a browser.
 const { paintingOf } = await import('../src/map/layerShapes.ts')
-const layer = (more: Partial<Layer> & { has: Layer['source']['has'] }): Layer => {
+const layer = (more: Partial<Layer> & { has: ShapesSource['has'] }): Layer => {
   const { has, ...rest } = more
   return { id: 'parks', name: 'Parks', source: { kind: 'shapes', fileId: 'f', has }, ...rest }
 }
 
 test('a layer is painted by what it holds, areas under lines under points', () => {
-  const kinds = (...has: Layer['source']['has']) => paintingOf(layer({ has })).map(({ type }) => type)
+  const kinds = (...has: ShapesSource['has']) => paintingOf(layer({ has })).map(({ type }) => type)
   assert.deepEqual([kinds('point'), kinds('line'), kinds('polygon'), kinds('point', 'line', 'polygon')], [['circle'], ['line'], ['fill', 'line'], ['fill', 'line', 'circle']])
 })
 test('its look and whether it is hidden go into every part', () => {

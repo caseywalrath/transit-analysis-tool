@@ -15,7 +15,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 3
+  version: 4
   id: Id
   name: string
   study: Study
@@ -29,7 +29,11 @@ export interface Project {
   order: Id[]
   /** Feeds and other large files. Their contents are stored apart. */
   files: Record<Id, FileRef>
+  /** Of the last GTFS export. */
+  feedDetails?: FeedDetails
 }
+/** Whose a feed is, and its first and last day, as YYYY-MM-DD. */
+export interface FeedDetails { name: string; url: string; timezone: string; start: string; end: string }
 
 /** How something is drawn. A missing value means the default for its kind. */
 export interface Look {
@@ -64,6 +68,7 @@ export interface PointFeature extends Drawn {
   stopCode?: string
   /** Its own distance. Otherwise the study's is used. */
   near?: NearRule
+  riders?: Riders
 }
 export interface LineFeature extends Drawn {
   type: 'line'
@@ -97,6 +102,13 @@ export interface TextFeature extends Drawn {
 export type Feature = PointFeature | LineFeature | RouteFeature | PolygonFeature | TextFeature
 export type FeatureType = Feature['type']
 
+/** Average boardings on a type of day. */
+export type Riders = Partial<Record<DayType, number>>
+/** A transit route: the id of a drawn one, or that of a feed's layer, a slash, and its id in the feed. */
+export type RouteKey = string
+/** A stop: the id of a point, or that of a feed's layer, a hash, and its id in the feed. */
+export type StopKey = string
+
 export type Mode = 'bus' | 'brt' | 'lightRail' | 'streetcar' | 'subway' | 'commuterRail' | 'ferry' | 'gondola'
 
 /** The thing riders use, as opposed to the lines it follows, which are drawings. */
@@ -113,6 +125,9 @@ export interface TransitRoute extends Listed {
   speedMph: number
   /** Only when it differs from the project's rate. */
   costPerHour?: number
+  riders?: Riders
+  /** The feed's transit route that this one stands in for. */
+  replaces?: RouteKey
 }
 export interface Direction {
   id: 0 | 1
@@ -148,17 +163,29 @@ export interface Network {
   transitRouteIds: Id[] | 'all'
 }
 
-/** Reference shapes from a file, drawn below everything else. Too many, or too plain, to be features. */
+/** Something from a file, drawn below everything else: reference shapes, too many or too plain to be features, or a transit feed. */
 export interface Layer extends Listed {
-  source: {
-    kind: 'shapes'
-    /** GeoJSON, whatever the original was. */
-    fileId: Id
-    has: ('point' | 'line' | 'polygon')[]
-    /** The column that names each shape. */
-    nameColumn?: string
-  }
+  source: ShapesSource | FeedSource
   look?: Look
+}
+export interface ShapesSource {
+  kind: 'shapes'
+  /** GeoJSON, whatever the original was. */
+  fileId: Id
+  has: ('point' | 'line' | 'polygon')[]
+  /** The column that names each shape. */
+  nameColumn?: string
+}
+/** An agency's timetable. The file is the GTFS as it came. */
+export interface FeedSource {
+  kind: 'feed'
+  fileId: Id
+  /** The date, as YYYYMMDD, that stands for each type of day. Null when nothing runs on any. */
+  dates: Record<DayType, string | null>
+  /** Transit routes that are not on the map. They still count. */
+  hiddenRouteIds?: string[]
+  /** By their ids in the feed. */
+  riders?: { routes: Record<string, Riders>; stops: Record<string, Riders> }
 }
 
 export interface FileRef {
@@ -169,7 +196,7 @@ export interface FileRef {
 }
 
 /** One analysis: what was asked, and the last answer. */
-export type Result = AreaProfileResult | CoverageResult | ReachResult
+export type Result = AreaProfileResult | CoverageResult | ReachResult | CostResult | StopsResult
 export type AnalysisKind = Result['kind']
 export type ResultOf<K extends AnalysisKind> = Extract<Result, { kind: K }>
 
@@ -195,7 +222,7 @@ export type Parts = LngLat[][][]
 interface Walked { streetsFrom: 'overture' | 'openStreetMap' | null; far: Id[] }
 
 export interface AreaProfileResult extends Answered<{
-  /** Features and transit routes. */
+  /** Features, and transit routes by their keys. */
   ids: Id[]
   /** For all of them but polygons. Otherwise each has its own distance, or the study's. */
   near?: NearRule
@@ -214,8 +241,11 @@ export interface AreaProfile extends Walked {
   areas: { geoid: string; parts: Parts; values: Record<string, number | null> }[]
 }
 
+/** All of the project's transit routes and those of its feeds, but for those of a feed that a drawn one replaces. */
+export type RouteChoice = RouteKey[] | 'all'
+
 export interface CoverageResult extends Answered<{
-  routes: Id[] | 'all'
+  routes: RouteChoice
   /** Otherwise the study area. */
   areaId?: Id
   day?: DayType
@@ -232,15 +262,24 @@ export interface Coverage extends Walked {
   nearFrequent: Counts
   near: Counts
   /** `alone` are the residents near no other of them. `every` is null when it does not run that day. */
-  routes: Record<Id, { every: number | null; residents: Figure; jobs: Figure; alone: number | null }>
+  routes: Record<RouteKey, { every: number | null; residents: Figure; jobs: Figure; alone: number | null }>
 }
 
 export interface ReachResult extends Answered<{
   /** Points and stops. */
-  ids: Id[]
+  ids: StopKey[]
   /** Up to three. */
   minutes: number[]
+  /** Otherwise on foot only. */
+  transit?: ReachByTransit
 }, Reach> { kind: 'reach' }
+export interface ReachByTransit {
+  routes: RouteChoice
+  day?: DayType
+  /** When people leave: any time in this period. */
+  from: Minutes
+  to: Minutes
+}
 export interface Reach extends Walked {
   /** From the shortest. Of each, what is drawn leaves out what is reached sooner; the figures do not. */
   times: ({ minutes: number; parts: Parts } & Reached)[]
@@ -248,6 +287,60 @@ export interface Reach extends Walked {
   each: Record<Id, Reached[]>
 }
 export interface Reached extends Counts { sqMi: number }
+
+export interface CostResult extends Answered<{ routes: RouteChoice }, NetworkCost> { kind: 'cost' }
+export interface ServiceFigures { trips: number; hours: number; cost: number }
+/** What runs: by type of day, and in a year. `hours` are revenue hours. */
+export interface RouteCostFigures {
+  /** Null on days without trips. */
+  days: Record<DayType, (ServiceFigures & { vehicles: number }) | null>
+  year: ServiceFigures
+  /** The most out at once, on the busiest type of day. */
+  vehicles: number
+}
+export interface NetworkCost extends RouteCostFigures {
+  routes: Record<RouteKey, RouteCostFigures>
+}
+
+export interface StopsResult extends Answered<{
+  routes: RouteChoice
+  /** Only these, with the waits for transfers among them. Otherwise every stop of the transit routes. */
+  stops?: StopKey[]
+  day?: DayType
+  /** Neighbors closer than this many feet are close enough to combine. */
+  closeFt: number
+}, StopsFound> { kind: 'stops' }
+export interface StopsFound {
+  stops: StopFigures[]
+  /** The middle distance from a stop to the next, in feet. */
+  spacing: number | null
+  /** Null without chosen stops. */
+  waits: TransferWait[] | null
+}
+export interface StopFigures {
+  key: StopKey
+  at: LngLat
+  routes: RouteKey[]
+  trips: number
+  /** Minutes between trips one way, in the best part of the day. */
+  every: number | null
+  /** Feet to the closest of the next stops. */
+  next: number | null
+  /** The neighbor it could be combined with. */
+  into?: StopKey
+}
+/** From arriving on one transit route to leaving on another, in minutes. */
+export interface TransferWait {
+  from: WaitEnd
+  to: WaitEnd
+  /** How many arrivals have a trip to change to. */
+  changes: number
+  usual: number
+  shortest: number
+  longest: number
+}
+/** `way` is the direction in words. */
+export interface WaitEnd { route: RouteKey; way: string }
 
 export interface DayPart {
   name: string
@@ -268,8 +361,6 @@ export interface Study {
   /** How far counts as near a point, and near a stop that only buses serve or that others do. */
   near: { point: NearRule; bus: NearRule; rail: NearRule }
   day: DayType
-  /** YYYYMMDD, for feeds. */
-  feedDate: string | null
   /** Each part runs until the next one starts. The last has no end. */
   dayParts: DayPart[]
   walking: { speedMph: number; majorCrossingSec: number; minorCrossingSec: number; closedStreets: number[] }

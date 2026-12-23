@@ -26,10 +26,51 @@ export interface Counts { residents: Figure; jobs: Figure }
 type Bounds = [LngLat, LngLat]
 const meet = (a: Bounds, b: Bounds) => a[0][0] <= b[1][0] && a[1][0] >= b[0][0] && a[0][1] <= b[1][1] && a[1][1] >= b[0][1]
 
+/** Bounds are asked for again and again of the same census areas and circles. */
+const bounds = new WeakMap<Parts, Bounds | null>()
+function around(parts: Parts): Bounds | null {
+  let known = bounds.get(parts)
+  if (known === undefined) bounds.set(parts, (known = boundsOf(parts.flatMap(([outer]) => outer!))))
+  return known
+}
+
+/** Blocks by squares of this many degrees, so that thousands of small areas look only at what is close. */
+const CELL = 0.01
+const cellOf = (value: number) => Math.floor(value / CELL)
+const cells = new WeakMap<readonly Block[], Map<string, number[]>>()
+function cellsOf(blocks: readonly Block[]): Map<string, number[]> {
+  let found = cells.get(blocks)
+  if (!found) {
+    cells.set(blocks, (found = new Map()))
+    for (const [i, { at: [lng, lat] }] of blocks.entries()) {
+      const key = `${cellOf(lng)} ${cellOf(lat)}`
+      const cell = found.get(key)
+      if (cell) cell.push(i)
+      else found.set(key, [i])
+    }
+  }
+  return found
+}
 export function blocksInside(parts: Parts, blocks: readonly Block[]): Block[] {
-  const bounded = parts.map((rings) => ({ rings, bounds: boundsOf(rings[0]!)! }))
-  return blocks.filter(({ at }) => bounded.some(({ rings: [outer, ...holes], bounds: [[west, south], [east, north]] }) =>
-    at[0] >= west && at[0] <= east && at[1] >= south && at[1] <= north && pointInRing(at, outer!) && !holes.some((hole) => pointInRing(at, hole))))
+  const isInside = new Uint8Array(blocks.length)
+  const near = cellsOf(blocks)
+  for (const rings of parts) {
+    const [outer, ...holes] = rings
+    const [[west, south], [east, north]] = boundsOf(outer!)!
+    const look = (i: number) => {
+      const { at } = blocks[i]!
+      if (!isInside[i] && at[0] >= west && at[0] <= east && at[1] >= south && at[1] <= north && pointInRing(at, outer!) && !holes.some((hole) => pointInRing(at, hole))) isInside[i] = 1
+    }
+    const [columns, rows] = [cellOf(east) - cellOf(west) + 1, cellOf(north) - cellOf(south) + 1]
+    if (columns * rows > near.size) for (let i = 0; i < blocks.length; i++) look(i)
+    else for (let x = cellOf(west); x <= cellOf(east); x++) for (let y = cellOf(south); y <= cellOf(north); y++) near.get(`${x} ${y}`)?.forEach(look)
+  }
+  return blocks.filter((_, i) => isInside[i])
+}
+/** Those of some census areas that any of these pieces could reach. */
+export function areasClose(pieces: Parts, areas: readonly CensusArea[]): CensusArea[] {
+  const boxes = pieces.map(([outer]) => boundsOf(outer!)!)
+  return areas.filter((area) => { const own = around(area.parts); return own && boxes.some((box) => meet(own, box)) })
 }
 
 /**
@@ -39,8 +80,8 @@ export function blocksInside(parts: Parts, blocks: readonly Block[]): Block[] {
 export function sharesInside(parts: Parts, areas: readonly CensusArea[], inside: readonly Block[], partial: Partial, within?: Parts): Map<string, number> {
   const pieces = parts.map((rings) => ({ rings, bounds: boundsOf(rings[0]!)! }))
   const near = areas.flatMap((area) => {
-    const bounds = boundsOf(area.parts.flatMap(([outer]) => outer!))
-    const close = bounds ? pieces.filter((piece) => meet(bounds, piece.bounds)).map(({ rings }) => rings) : []
+    const own = around(area.parts)
+    const close = own ? pieces.filter((piece) => meet(own, piece.bounds)).map(({ rings }) => rings) : []
     return close.length ? [{ ...area, close }] : []
   })
   // Working out land takes long, so only where it decides: everywhere, or where nobody lives.
@@ -71,8 +112,8 @@ export function sharesInside(parts: Parts, areas: readonly CensusArea[], inside:
 export function cutAreas(parts: Parts, areas: readonly CensusArea[]): { area: CensusArea; parts: Parts }[] {
   const pieces = parts.map((rings) => ({ rings, bounds: boundsOf(rings[0]!)! }))
   return areas.flatMap((area) => {
-    const bounds = boundsOf(area.parts.flatMap(([outer]) => outer!))
-    const close = bounds ? pieces.filter((piece) => meet(bounds, piece.bounds)).map(({ rings }) => rings) : []
+    const own = around(area.parts)
+    const close = own ? pieces.filter((piece) => meet(own, piece.bounds)).map(({ rings }) => rings) : []
     if (!close.length) return []
     const joined = joinAreas(close)
     const cut = isWithin(area.parts, joined) ? area.parts : sharedBy(joined, area.parts)
@@ -83,8 +124,8 @@ const holds = (parts: Parts, at: LngLat) => parts.some(([outer, ...holes]) => po
 /** Whether one area holds all of another: every corner is inside, and none of its own corners reaches in. Cutting is slower. */
 function isWithin(inner: Parts, outer: Parts): boolean {
   if (!inner.every((rings) => rings.every((ring) => ring.every((at) => holds(outer, at))))) return false
-  const bounds = boundsOf(inner.flatMap(([ring]) => ring!))!
-  return !outer.some((rings) => rings.some((ring) => ring.some((at) => meet([at, at], bounds) && holds(inner, at))))
+  const box = around(inner)!
+  return !outer.some((rings) => rings.some((ring) => ring.some((at) => meet([at, at], box) && holds(inner, at))))
 }
 
 function landShare(parts: Parts, area: Parts, within?: Parts): number {

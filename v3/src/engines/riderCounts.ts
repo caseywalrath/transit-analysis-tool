@@ -1,0 +1,106 @@
+// Boardings from a table, given to the transit routes and stops they are of.
+import type { Table } from './files/csv.ts'
+import { DAY_TYPES, type DayType } from './schedule.ts'
+
+type Counted = Partial<Record<DayType, number>>
+/** What one row counts, by whatever the row calls its transit route and stop. */
+export interface CountRow { route: string[]; stop: string[]; riders: Counted }
+
+const wordsOf = (text: string) => text.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+const DAYS: Record<DayType, RegExp> = { weekday: /^(weekdays?|wkda?y|wd|mon fri|m f)$/, saturday: /^sat(urdays?)?$/, sunday: /^sun(days?)?$/ }
+const dayIn = (words: readonly string[]) => DAY_TYPES.find((day) => words.some((word, i) => DAYS[day].test(word) || DAYS[day].test(`${word} ${words[i + 1]}`)))
+const isCount = (words: readonly string[]) => words.some((word) => /^(board(ings?|ed)?|ons?|rider(s|ship)?|passengers?)$/.test(word))
+/** Of the same days, but not boardings. */
+const isOther = (words: readonly string[]) => words.some((word) => /^(alight(ings?|ed)?|offs?|loads?|trips?|hours?|miles?|per|percent|pct|productivity|rank|change|cost|headways?|frequency|frequencies|every|span|speed|vehicles?|buses)$/.test(word))
+/** Nothing but the day, so that it can only be the count. */
+const isOnlyDay = (words: readonly string[]) => words.every((word) => /^(week|wk)?da?ys?$|^(wkdy|wd|mon|fri|m|f|sat|saturday|saturdays|sun|sunday|sundays|avg|ave|average|mean|daily|total|counts?|\d+)$/.test(word))
+/** The ways to name a thing, those that tell the most apart first. */
+const NAMES = {
+  route: [/^(transit )?(route|line|rte|rt)( (no|num|number|code|short name|short))?$/, /^(route|line) id$/, /^(route|line) (long )?(name|desc|description)$/],
+  stop: [/^(bus |transit )?(stop|station)( (no|num|number|code))?$/, /^(stop|station) id$/, /^(stop|station) name$/],
+}
+
+/** Null when the table is something else, or holds more than one month or year, which cannot be added together. */
+export function countsIn({ columns, rows }: Table): CountRow[] | null {
+  const heads = columns.map(wordsOf)
+  const named = (kind: keyof typeof NAMES) => NAMES[kind].flatMap((pattern) => heads.flatMap((words, i) => (pattern.test(words.join(' ')) ? [i] : [])))
+  const [routes, stops] = [named('route'), named('stop')]
+  if (!routes.length && !stops.length) return null
+  if (heads.some((words, i) => words.some((word) => /^(month|date|year|quarter)$/.test(word)) && new Set(rows.map((row) => row[i]!.trim())).size > 1)) return null
+
+  const usable = heads.flatMap((words, i) => (isOther(words) || routes.includes(i) || stops.includes(i) ? [] : [{ i, words, day: dayIn(words) }]))
+  const byDay = DAY_TYPES.flatMap((day) => {
+    const own = usable.filter((one) => one.day === day)
+    const best = own.find(({ words }) => isCount(words)) ?? own.find(({ words }) => isOnlyDay(words))
+    return best ? [{ day, i: best.i }] : []
+  })
+  const single = usable.find(({ words, day }) => !day && isCount(words))
+  // A row for each type of day instead of a column.
+  const dayAt = byDay.length ? -1 : heads.findIndex((_, i) => rows.some((row) => dayIn(wordsOf(row[i]!))) && rows.every((row) => wordsOf(row[i]!).length < 4) && !routes.includes(i) && !stops.includes(i))
+  if (!byDay.length && !single) return null
+
+  const found = rows.flatMap((row): CountRow[] => {
+    const text = (at: number[]) => at.map((i) => row[i]!.trim()).filter(Boolean)
+    const riders: Counted = {}
+    const count = (day: DayType | undefined, i: number) => {
+      const value = row[i]!.trim().replaceAll(',', '')
+      if (day && value && Number(value) >= 0) riders[day] = Number(value)
+    }
+    if (byDay.length) for (const { day, i } of byDay) count(day, i)
+    else count(dayAt < 0 ? 'weekday' : dayIn(wordsOf(row[dayAt]!)), single!.i)
+    const [route, stop] = [text(routes), text(stops)]
+    return Object.keys(riders).length && (route.length || stop.length) ? [{ route, stop, riders }] : []
+  })
+  return found.length ? found : null
+}
+
+/** A transit route or stop that can have a count, by its names, those that tell the most apart first. */
+export interface Countable { key: string; kind: 'route' | 'stop'; names: readonly string[] }
+
+const plain = (text: string) => text.toLowerCase().replace(/\s+/g, ' ').trim().replace(/^(route|line|stop) (?=.)/, '').replace(/^0+(?=\d)/, '').replace(/^(\d+)\.0+$/, '$1')
+
+/** By name. Null for one that several have. */
+function indexOf(things: readonly Countable[], kind: Countable['kind']): Map<string, string | null> {
+  const index = new Map<string, string | null>()
+  const own = things.filter((thing) => thing.kind === kind)
+  for (let level = 0; own.some(({ names }) => names.length > level); level++) {
+    const now = new Map<string, string | null>()
+    for (const { key, names } of own) {
+      const name = plain(names[level] ?? '')
+      if (name && !index.has(name)) now.set(name, now.has(name) ? null : key)
+    }
+    for (const [name, key] of now) index.set(name, key)
+  }
+  return index
+}
+
+/**
+ * The riders of each thing the rows name, added up, and the names nothing has. `drawn` things and those of one feed can both
+ * have the same count, since a copy is counted instead of what it was copied from. Of several feeds, the one that has more of
+ * the names comes first.
+ */
+export function matchCounts(rows: readonly CountRow[], drawn: readonly Countable[], feeds: readonly (readonly Countable[])[]): { riders: Map<string, Counted>; missed: string[] } {
+  const riders = new Map<string, Counted>()
+  const missed = new Set<string>()
+  for (const kind of ['route', 'stop'] as const) {
+    const named = rows.filter((row) => row[kind].length)
+    const keyIn = (index: Map<string, string | null>, names: readonly string[]) => names.map((name) => index.get(plain(name))).find((key) => key)
+    const inDrawn = indexOf(drawn, kind)
+    const inFeeds = feeds.map((things) => indexOf(things, kind))
+      .map((index) => ({ index, has: new Set(named.flatMap((row) => keyIn(index, row[kind]) ?? [])).size }))
+      .sort((a, b) => b.has - a.has).map(({ index }) => index)
+    for (const row of named) {
+      let inFeed: string | undefined
+      for (const index of inFeeds) inFeed ??= keyIn(index, row[kind]) ?? undefined
+      const keys = [keyIn(inDrawn, row[kind]), inFeed].filter((key) => key !== null && key !== undefined)
+      if (!keys.length) missed.add(row[kind][0]!)
+      for (const key of keys) {
+        const sum = riders.get(key) ?? {}
+        for (const day of DAY_TYPES) if (row.riders[day] !== undefined) sum[day] = (sum[day] ?? 0) + row.riders[day]
+        riders.set(key, sum)
+      }
+    }
+  }
+  for (const sum of riders.values()) for (const day of DAY_TYPES) if (sum[day] !== undefined) sum[day] = Math.round(sum[day] * 10) / 10
+  return { riders, missed: [...missed] }
+}

@@ -1,7 +1,8 @@
 // Keeps every result that can be seen up to date: whenever anything one depends on changes, it is worked out again and stored
 // in the project. What waits, runs or failed is kept here, and is not saved.
 import { ANALYSES, questionOf } from './analyses/index.ts'
-import type { Unanswered } from './data/answers.ts'
+import type { Unanswered } from './data/answering.ts'
+import { keysChosen } from './feeds.ts'
 import type { AnalysisKind, Id, Project, Result, ResultOf } from './project/types.ts'
 import { listFirst } from './project/arrange.ts'
 import { newId } from './project/create.ts'
@@ -21,7 +22,7 @@ const NONE: Results = { stale: new Set(), working: null, problems: {} }
 export const results = createStore<Results>(NONE)
 
 /** Raised when the calculations change, so that saved answers are worked out again. */
-const METHOD = 1
+const METHOD = 2
 /** Work quicker than this shows nothing while it lasts, so that nothing blinks. */
 const QUICK_MS = 400
 /** A question still being worked on after this long gives way to a newer one. Before, it finishes, so a drag shows figures along the way. */
@@ -49,7 +50,7 @@ function hashOf(text: string): string {
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36)
 }
 /** Whether two projects are the same in everything a question can come from. */
-const sameSources = (a: Project, b: Project) => a.features === b.features && a.transitRoutes === b.transitRoutes && a.study === b.study && a.order === b.order
+const sameSources = (a: Project, b: Project) => a.features === b.features && a.transitRoutes === b.transitRoutes && a.layers === b.layers && a.study === b.study && a.order === b.order
 
 function ask(project: Project, result: Result): Asked {
   const last = asked.get(result.id)
@@ -155,7 +156,8 @@ export function stopResult(id: Id): void {
 /** Adds a result about what is selected. Null when there is nothing for it. */
 export function addResult(kind: AnalysisKind): Id | null {
   const { name, start } = ANALYSES[kind]
-  const begun = start(store.get(), view.get().selected)
+  const { selected, shapes } = view.get()
+  const begun = start(store.get(), keysChosen(store.get(), selected, shapes))
   if (!begun) return null
   const id = newId()
   store.edit(`Add ${name.toLowerCase()}`, (draft) => {

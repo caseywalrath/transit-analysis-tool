@@ -19,6 +19,10 @@ test('each part of the day has its own frequency', () => {
   const bands = bandsOf([...every(360, 540, 10), ...every(540, 900, 30), ...every(900, 1080, 10)], PARTS)
   assert.deepEqual(bands, [{ from: 360, to: 540, everyMin: 10 }, { from: 540, to: 900, everyMin: 30 }, { from: 900, to: 1075, everyMin: 10 }])
 })
+test('a single trip in a part of the day belongs to the period it keeps time with', () => {
+  assert.deepEqual(bandsOf(every(480, 1200, 60), PARTS), [{ from: 480, to: 1145, everyMin: 60 }])
+  assert.deepEqual(bandsOf([...every(540, 900, 30), 1000 * 60], PARTS).map(({ from, to }) => [from, to]), [[540, 900], [900, 1005]])
+})
 test('trips after midnight stay at the end of the day, and those far apart stay apart', () => {
   assert.deepEqual(bandsOf([1500 * 60], PARTS), [{ from: 1500, to: 1505, everyMin: 5 }])
   assert.deepEqual(bandsOf([30 * 60], PARTS), [{ from: 1470, to: 1475, everyMin: 5 }], 'half past midnight is late, not early')
@@ -77,6 +81,22 @@ test('ways are told apart by where they end, and a short turn is part of the lon
   assert.equal(out![0]!.schedule.sunday, 'saturday')
   assert.equal(out![1]!.schedule.saturday, 'none')
   assert.equal(out![0]!.runMinutes, 15)
+})
+
+test('a short turn with the shape of the longer trips ends where it ends', () => {
+  const one = (id: string, stops: string[], start: number) => ({ row: `r,wk,${id},S`, times: stops.map((name, i) => `${id},${clock(start + i * 5)},${clock(start + i * 5)},${name},${i + 1}`) })
+  const same = [one('x', ['a', 'b', 'c', 'd'], 360), one('y', ['a', 'b', 'c', 'd'], 420), one('z', ['a', 'b', 'c'], 390)]
+  const feed = feedFromTexts({
+    'routes.txt': 'route_id,route_short_name,route_long_name,route_type\nr,7,Main,3',
+    'stops.txt': ['stop_id,stop_name,stop_lat,stop_lon', stop('a', -105), stop('b', -104.99), stop('c', -104.98), stop('d', -104.97)].join('\n'),
+    'calendar.txt': 'service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nwk,1,1,1,1,1,0,0,20260101,20260131',
+    'trips.txt': ['route_id,service_id,trip_id,shape_id', ...same.map(({ row }) => row)].join('\n'),
+    'stop_times.txt': ['trip_id,arrival_time,departure_time,stop_id,stop_sequence', ...same.flatMap(({ times }) => times)].join('\n'),
+    'shapes.txt': ['shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence', ...[-105, -104.985, -104.97].map((lng, i) => `S,39.7,${lng},${i + 1}`)].join('\n'),
+  })
+  const plan = copyPlan(feed, 'r', { weekday: '20260105', saturday: null, sunday: null }, PARTS)
+  assert.deepEqual(plan.directions.flat().map(({ stopIds, from, to, runMinutes }) => [stopIds.join(''), from, to, runMinutes]).sort(), [['abc', undefined, 'c', 10], ['abcd', undefined, undefined, 15]])
+  assert.equal(plan.drawings.length, 1)
 })
 
 test('a transit route is drawn once where its paths overlap', async () => {

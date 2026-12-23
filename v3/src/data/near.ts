@@ -1,14 +1,16 @@
 // What is around some places: the area within a walk, and who lives and works in an area. Runs in the worker.
 import { circle } from '../engines/areas.ts'
+import { joinCircles, type Circle } from '../engines/circles.ts'
 import { joinAreas } from '../engines/clip.ts'
 import { aroundPath, walkArea } from '../engines/near.ts'
 import { boundsOf, type LngLat } from '../engines/paths.ts'
 import { blocksInside, marginOf, sharesInside, sumOf, type Block, type CensusArea, type Counts, type Estimate, type Figure, type Partial } from '../engines/people.ts'
-import { reachBox, type Box } from '../engines/prefetchGrid.ts'
+import { reachBox, squaresForBoxes, type Box } from '../engines/prefetchGrid.ts'
 import { buildStreets, MAX_SNAP_MI, type Streets, type Walked } from '../engines/streets.ts'
 import type { Around, Ways } from '../project/around.ts'
 import type { Id, Study } from '../project/types.ts'
 import { areasNear, blocksNear, residentsOf } from './census.ts'
+import { CannotAnswer } from './answering.ts'
 import { FetchError } from './fetchJson.ts'
 import { jobsIn } from './jobs.ts'
 import { meets } from './squares.ts'
@@ -27,11 +29,32 @@ export interface AreaFound {
   isFar: boolean
 }
 const KM_PER_MI = 1.609344
+/** Map squares of 0.05 degrees. The streets of a large city, but not of all its suburbs, fit in a browser. */
+const MOST_WALKED = 80
 let built: { ways: unknown; key: string; streets: Streets } | null = null
 
+/** What is around a thing: circles, which are quick to join, and anything else. They may overlap. */
+export interface Near { circles: Circle[]; parts: LngLat[][][] }
+/** Each circle drawn once, though many transit routes share a stop. */
+let drawn = new Map<string, LngLat[][]>()
+const drawnCircle = ({ at, miles }: Circle): LngLat[][] => {
+  const key = `${at.join()} ${miles}`
+  let found = drawn.get(key)
+  if (!found) drawn.set(key, (found = [circle(at, miles)]))
+  return found
+}
+/** Everything as areas of its own, each once. */
+export const piecesOf = (all: readonly Near[]): LngLat[][][] => [...new Set(all.flatMap(({ circles, parts }) => [...circles.map(drawnCircle), ...parts]))]
+/** Everything as one area. */
+export function joinedOf(all: readonly Near[]): LngLat[][][] {
+  const [circles, parts] = [all.flatMap((one) => one.circles), all.flatMap((one) => one.parts)]
+  if (!circles.length) return joinAreas(parts)
+  return parts.length ? joinAreas([...joinCircles(circles), ...parts]) : joinCircles(circles)
+}
+
 export interface Measured {
-  /** What is around each thing. Its parts may overlap. */
-  areas: LngLat[][][][]
+  /** What is around each thing. */
+  areas: Near[]
   streets: Walked[]
   streetsFrom: StreetSource | null
   /** Those with no street close by. */
@@ -46,6 +69,7 @@ export async function areasAround(things: readonly Around[], { closed, links }: 
   let streets: Streets | null = null
   let streetsFrom: StreetSource | null = null
   if (boxes.length) {
+    if (squaresForBoxes(boxes, 0.05).length > MOST_WALKED) throw new CannotAnswer('tooLarge')
     const found = await waysNear(boxes, pause).catch(nullWhenRefused)
     if (!found) return null
     streetsFrom = found.from
@@ -55,31 +79,38 @@ export async function areasAround(things: readonly Around[], { closed, links }: 
     if (built?.ways !== found.ways || built.key !== key) built = { ways: found.ways, key, streets: buildStreets(found.ways, { closed: shut, links: near }) }
     streets = built.streets
   }
-  const areas: LngLat[][][][] = []
+  const areas: Near[] = []
+  if (drawn.size > 20_000) drawn = new Map()
   for (const { straight, paths, parts, walks } of things) {
     await pause()
-    const pieces = [...parts, ...straight.map(({ at, miles }) => [circle(at, miles)]), ...paths.flatMap(({ path, miles }) => aroundPath(path, miles))]
+    const circles: Circle[] = straight.map(({ at, miles }) => ({ at, miles }))
+    const pieces = [...parts, ...paths.flatMap(({ path, miles }) => aroundPath(path, miles))]
     for (const { places, miles, delays } of walks) {
       await pause()
       const area = walkArea(streets!, places.map(({ at }) => at), miles, { delays, closed: shut })
-      pieces.push(...area.parts, ...area.missed.map((i) => [circle(places[i]!.at, miles)]))
+      pieces.push(...area.parts)
+      circles.push(...area.missed.map((i) => ({ at: places[i]!.at, miles })))
       for (const i of area.missed) far.add(places[i]!.id)
       for (const street of area.streets) {
         const before = walked.get(street.id)
         walked.set(street.id, before ? { ...before, paths: [...before.paths, ...street.paths] } : street)
       }
     }
-    areas.push(pieces)
+    areas.push({ circles, parts: pieces })
   }
   return { areas, streets: [...walked.values()], streetsFrom, far: [...far] }
 }
 
 /** Null when the streets cannot be downloaded. */
-export async function findArea({ closed, links, ...around }: AreaInput, { pause }: Tools): Promise<AreaFound | null> {
-  const found = await areasAround([around], { closed, links }, pause)
+export async function findArea({ closed, links, ...around }: AreaInput, { pause }: Tools): Promise<AreaFound | 'tooLarge' | null> {
+  const found = await areasAround([around], { closed, links }, pause).catch((error: unknown) => {
+    if (error instanceof CannotAnswer && error.problem === 'tooLarge') return 'tooLarge' as const
+    throw error
+  })
+  if (found === 'tooLarge') return found
   if (!found) return null
   await pause()
-  return { parts: joinAreas(found.areas[0]!), streets: found.streets, streetsFrom: found.streetsFrom, isFar: found.far.length > 0 }
+  return { parts: joinedOf(found.areas), streets: found.streets, streetsFrom: found.streetsFrom, isFar: found.far.length > 0 }
 }
 export const boxOf = (path: readonly LngLat[]) => boundsOf(path)!.flat() as unknown as Box
 
