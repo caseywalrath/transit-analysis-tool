@@ -2,14 +2,17 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
 import { isDrawn } from '../../analyses/looks.ts'
 import { moveItems } from '../../project/arrange.ts'
-import { sections as sectionsOf, type Row, type SectionId } from '../../project/list.ts'
+import { sections as sectionsOf, type FeedRouteItem, type Row, type SectionId } from '../../project/list.ts'
+import { isFeed } from '../../project/routes.ts'
 import type { Id, Result } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { readValue, writeValue } from '../../storage.ts'
 import { select, toggleSelected, view } from '../../view.ts'
 import { startRename, toggleHidden, leaveDrawing } from '../actions.ts'
-import { useProject, useResults, useView } from '../hooks.ts'
+import { toggleFeedRoutes } from '../feedActions.ts'
+import { useAllFeeds, useFeeds, useProject, useResults, useView } from '../hooks.ts'
 import { visibility } from '../visibility.ts'
+import { placeOf, withFeedRoutes } from './feedRows.ts'
 import { ListRow } from './ListRow.tsx'
 import { dropAt, idsOf, movingWith, stepMove, visibleRows, type Drop, type VisibleRow } from './moves.ts'
 
@@ -17,6 +20,7 @@ const TITLES: Record<SectionId, string> = { results: 'Results', transitRoutes: '
 /** How close to the list's top or bottom a drag starts scrolling it. */
 const EDGE = 28
 
+/** Groups that are closed and feeds that are open: a feed starts closed. */
 const readFolded = (projectId: Id): ReadonlySet<Id> => new Set(JSON.parse(readValue(`folded:${projectId}`) ?? '[]') as Id[])
 
 const move = (ids: readonly Id[], to: { before: Id | null; groupId?: Id }) => store.edit('Move', (draft) => moveItems(draft, ids, to))
@@ -28,57 +32,86 @@ const idAt = (target: EventTarget | null): Id | null => (target as Element | nul
 export function Tree() {
   const project = useProject((current) => current)
   const selected = useView((current) => current.selected)
+  const shapes = useView((current) => current.shapes)
   const hover = useView((current) => current.hover)
   const renaming = useView((current) => current.renaming)
   const { stale, working } = useResults()
-  const sections = useMemo(() => sectionsOf(project), [project])
-  const [folded, setFolded] = useState(() => readFolded(project.id))
+  useAllFeeds()
+  const { opened } = useFeeds()
+  const sections = useMemo(() => withFeedRoutes(project, sectionsOf(project)), [project, opened])
+  const [changed, setChanged] = useState(() => readFolded(project.id))
+  const folded = useMemo(() => new Set(sections.flatMap((section) => section.rows).filter(({ id, kind, members }) => members && changed.has(id) === (kind === 'group')).map(({ id }) => id)), [sections, changed])
   const rows = useMemo(() => visibleRows(sections, folded), [sections, folded])
-  const chosen = useMemo(() => new Set(selected), [selected])
+  /** Of a feed, its chosen transit routes too, by key. */
+  const chosen = useMemo(() => {
+    const layer = selected.length === 1 ? project.layers[selected[0]!] : undefined
+    const routes = isFeed(layer) && shapes.length ? opened[layer.source.fileId]?.routes : undefined
+    return new Set([...selected, ...shapes.flatMap((at) => (routes?.[at] ? [`${selected[0]}/${routes[at].id}`] : []))])
+  }, [selected, shapes, project.layers, opened])
   const [cursor, setCursor] = useState<Id | null>(null)
   const [drop, setDrop] = useState<(Drop & { top: number }) | null>(null)
   const tree = useRef<HTMLDivElement>(null)
   const anchor = useRef<Id | null>(null)
   /** The selection the list itself last made, which needs no scrolling to. */
-  const own = useRef(selected)
+  const own = useRef({ selected, shapes })
   const dragged = useRef(false)
   const stopDrag = useRef<() => void>(null)
 
   const find = (id: Id | null): VisibleRow | undefined => rows.find(({ row }) => row.id === id)
   const tabStop = find(cursor)?.row.id ?? rows[0]?.row.id
-  const element = (id: Id) => tree.current!.querySelector<HTMLElement>(`[data-id="${id}"]`)
+  const element = (id: Id) => tree.current!.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)
   const focus = (id: Id) => {
     setCursor(id)
     element(id)?.focus()
   }
-  const choose = (ids: readonly Id[]) => {
+  const choose = (ids: readonly Id[], places?: readonly number[]) => {
     leaveDrawing()
-    select(ids)
-    own.current = view.get().selected
+    select(ids, places)
+    own.current = view.get()
+  }
+  /** The transit routes of one feed, or everything else. */
+  const chooseRows = (picked: readonly Row[]) => {
+    const places = picked.flatMap((row) => placeOf(project, row.id) ?? [])
+    if (places[0]) choose([places[0].layer.id], places.filter(({ layer }) => layer === places[0]!.layer).map(({ shape }) => shape))
+    else choose([...new Set(picked.flatMap(idsOf))])
+  }
+  const toggle = (row: Row) => {
+    const place = placeOf(project, row.id)
+    if (!place) {
+      const ids = idsOf(row)
+      const now = view.get()
+      // The feed itself is not chosen while only parts of it are.
+      if (now.shapes.length && ids[0] === now.selected[0]) return choose(ids)
+      leaveDrawing()
+      toggleSelected(ids)
+      own.current = view.get()
+      return
+    }
+    const now = selected.length === 1 && selected[0] === place.layer.id ? shapes : []
+    choose([place.layer.id], now.includes(place.shape) ? now.filter((shape) => shape !== place.shape) : [...now, place.shape])
   }
 
-  const fold = (id: Id, close: boolean) => {
-    const next = new Set(folded)
-    if (close) next.add(id)
-    else next.delete(id)
-    setFolded(next)
+  const fold = (id: Id) => {
+    const next = new Set(changed)
+    if (!next.delete(id)) next.add(id)
+    setChanged(next)
     writeValue(`folded:${project.id}`, JSON.stringify([...next]))
   }
 
   useEffect(() => {
-    if (selected === own.current) return
-    own.current = selected
-    const first = selected.find((id) => find(id))
+    if (selected === own.current.selected && shapes === own.current.shapes) return
+    own.current = { selected, shapes }
+    const first = [...chosen].reverse().find((id) => find(id))
     if (!first) return
     setCursor(first)
     element(first)?.scrollIntoView({ block: 'nearest' })
-  }, [selected])
+  }, [selected, shapes])
 
   // A thing to be renamed has to be on screen.
   useEffect(() => {
     if (!renaming) return
     const group = sections.flatMap((section) => section.rows).find((row) => row.members?.some(({ id }) => id === renaming))
-    if (group && folded.has(group.id)) fold(group.id, false)
+    if (group && folded.has(group.id)) fold(group.id)
   }, [renaming])
 
   useEffect(() => () => stopDrag.current?.(), [])
@@ -87,7 +120,8 @@ export function Tree() {
     const from = rows.findIndex((shown) => shown.row.id === anchor.current)
     const to = rows.findIndex((shown) => shown.row.id === row.id)
     const range = from < 0 ? [rows[to]!] : rows.slice(Math.min(from, to), Math.max(from, to) + 1)
-    choose([...new Set(range.flatMap((shown) => idsOf(shown.row)))])
+    // Not both a feed's transit routes and what is around them.
+    chooseRows(range.map((shown) => shown.row).filter(({ kind }) => (kind === 'feedRoute') === (row.kind === 'feedRoute')))
   }
 
   const onClick = (event: MouseEvent) => {
@@ -96,30 +130,29 @@ export function Tree() {
     const shown = find(idAt(target))
     if (!shown || target.closest('input')) return
     const { row } = shown
-    if (target.closest('[data-eye]')) return toggleHidden([row.id])
+    if (target.closest('[data-eye]')) {
+      const place = placeOf(project, row.id)
+      return place ? toggleFeedRoutes(place.layer.id, [place.routeId], !row.item.hidden) : toggleHidden([row.id])
+    }
     focus(row.id)
-    if (target.closest('[data-fold]')) return fold(row.id, !folded.has(row.id))
+    if (target.closest('[data-fold]')) return fold(row.id)
     if (event.shiftKey) return extendTo(row)
     anchor.current = row.id
-    if (event.ctrlKey || event.metaKey) {
-      leaveDrawing()
-      toggleSelected(idsOf(row))
-      own.current = view.get().selected
-    } else choose(idsOf(row))
+    if (event.ctrlKey || event.metaKey) toggle(row)
+    else chooseRows([row])
   }
 
   const onDoubleClick = (event: MouseEvent) => {
     const target = event.target as Element
     const id = idAt(target)
-    if (id && !target.closest('[data-fold], [data-eye], input')) view.set({ renaming: id })
+    if (id && find(id)?.row.kind !== 'feedRoute' && !target.closest('[data-fold], [data-eye], input')) view.set({ renaming: id })
   }
 
   const onContextMenu = (event: MouseEvent) => {
     const shown = find(idAt(event.target))
     if (!shown || (event.target as Element).closest('input')) return
     event.preventDefault()
-    const ids = idsOf(shown.row)
-    if (!ids.every((id) => chosen.has(id))) choose(ids)
+    if (!idsOf(shown.row).every((id) => chosen.has(id))) chooseRows([shown.row])
     // The keyboard's menu key reports no useful point.
     const box = element(shown.row.id)!.getBoundingClientRect()
     view.set({ menu: event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : { x: box.left + 24, y: box.bottom } })
@@ -138,7 +171,7 @@ export function Tree() {
     if (event.altKey) {
       if (key !== 'ArrowUp' && key !== 'ArrowDown') return
       const ids = movingWith(rows, row.id, chosen)
-      const to = stepMove(project, sections, rows, ids, key === 'ArrowUp' ? -1 : 1)
+      const to = ids.length > 0 && stepMove(project, sections, rows, ids, key === 'ArrowUp' ? -1 : 1)
       if (to) {
         move(ids, to)
         requestAnimationFrame(() => element(row.id)?.focus())
@@ -148,20 +181,18 @@ export function Tree() {
     else if (key === 'Home') go(0)
     else if (key === 'End') go(rows.length - 1)
     else if (key === 'ArrowRight') {
-      if (row.members && folded.has(row.id)) fold(row.id, false)
+      if (row.members && folded.has(row.id)) fold(row.id)
       else if (row.members) go(at + 1)
     } else if (key === 'ArrowLeft') {
-      if (row.members && !folded.has(row.id)) fold(row.id, true)
+      if (row.members && !folded.has(row.id)) fold(row.id)
       else if (parent) focus(parent.id)
     } else if (key === ' ') {
       anchor.current = row.id
-      leaveDrawing()
-      toggleSelected(idsOf(row))
-      own.current = view.get().selected
+      toggle(row)
     } else if (key === 'Enter') {
       anchor.current = row.id
-      choose(idsOf(row))
-    } else if (key === 'F2') startRename(row.id)
+      chooseRows([row])
+    } else if (key === 'F2' && row.kind !== 'feedRoute') startRename(row.id)
     else return
     event.preventDefault()
   }
@@ -170,7 +201,7 @@ export function Tree() {
     dragged.current = false
     const target = event.target as Element
     const id = idAt(target)
-    if (!id || event.button !== 0 || event.pointerType === 'touch' || target.closest('input, [data-eye], [data-fold]')) return
+    if (!id || find(id)?.row.kind === 'feedRoute' || event.button !== 0 || event.pointerType === 'touch' || target.closest('input, [data-eye], [data-fold]')) return
     const scroller = tree.current!.parentElement!
     const start = { x: event.clientX, y: event.clientY }
     let pointer = start
@@ -232,7 +263,7 @@ export function Tree() {
 
   const onPointerOver = (event: PointerEvent) => {
     const shown = find(idAt(event.target))
-    view.set({ hover: shown && shown.row.kind !== 'group' ? shown.row.id : null })
+    view.set({ hover: shown && shown.row.kind !== 'group' && shown.row.kind !== 'feedRoute' ? shown.row.id : null })
     // A tooltip only for a name that is cut off.
     const name = (event.target as Element).closest<HTMLElement>('.row-name')
     if (name) name.title = name.scrollWidth > name.clientWidth ? name.textContent! : ''
@@ -240,7 +271,7 @@ export function Tree() {
 
   const done = useRef((id: Id, refocus: boolean) => {
     // Not when a name is being edited again by then, or taking the focus would end that.
-    if (refocus) requestAnimationFrame(() => { if (!view.get().renaming) tree.current?.querySelector<HTMLElement>(`[data-id="${id}"]`)?.focus() })
+    if (refocus) requestAnimationFrame(() => { if (!view.get().renaming) tree.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)?.focus() })
   }).current
   // One function for every row, so that unchanged rows are not drawn again.
   const onDone = useRef((refocus: boolean) => {
@@ -249,18 +280,21 @@ export function Tree() {
   }).current
 
   const render = (row: Row, parent?: Row) => {
-    const members = row.members
+    const { members, item } = row
     const closed = members && folded.has(row.id)
+    const route = row.kind === 'feedRoute' ? item as FeedRouteItem : null
+    const isMemberChosen = members?.some(({ id }) => chosen.has(id))
     return (
       <ListRow
         key={row.id}
         id={row.id}
         kind={row.kind}
-        item={row.item}
-        selected={members ? members.every(({ id }) => chosen.has(id)) : chosen.has(row.id)}
+        item={item}
+        // An open feed leaves it to the ones that are chosen.
+        selected={row.kind === 'group' ? members!.every(({ id }) => chosen.has(id)) : chosen.has(row.id) && (closed || !isMemberChosen)}
         hovered={hover === row.id}
-        hidden={row.kind === 'result' && !isDrawn(row.item as Result) ? null : visibility(project, [row.id]).hidden}
-        muted={!!row.item.hidden || !!parent?.item.hidden}
+        hidden={route ? (route.isReplaced ? null : route.hidden) : row.kind === 'result' && !isDrawn(item as Result) ? null : visibility(project, [row.id]).hidden}
+        muted={!!item.hidden || !!route?.isReplaced || !!parent?.item.hidden}
         focusable={tabStop === row.id}
         editing={renaming === row.id}
         stale={stale.has(row.id) && working !== row.id}

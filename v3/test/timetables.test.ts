@@ -13,6 +13,7 @@ import { cost } from '../src/data/costs.ts'
 import { copyRoute, feedFigures, readFeed, type FeedDrawing } from '../src/data/feeds.ts'
 import { stops } from '../src/data/stops.ts'
 import { writeFile } from '../src/data/writeFile.ts'
+import { parseTime } from '../src/engines/gtfs/csv.ts'
 import { feedFromTexts } from '../src/engines/gtfs/feed.ts'
 import { routeFigures } from '../src/engines/gtfs/figures.ts'
 import { distFt } from '../src/engines/paths.ts'
@@ -158,6 +159,22 @@ test('transfers at chosen stops wait for the next trip that can be made', async 
   assert.deepEqual([one.shortest, one.usual > 3 && one.usual < 20, one.longest <= 21, one.changes], [4, true, true, 34])
 })
 
+test('one stop is enough for its transfers, with the stops close to it', async () => {
+  // Broadway & Colfax is less than 660 feet from Colfax & Broadway.
+  const { waits, stops: found } = await answer(city, 'stops', { stops: [at('b3')] })
+  assert.deepEqual([found.length, waits!.length], [1, 8])
+  assert.ok(waits!.every(({ from, to }) => [from.route, to.route].includes(key('BR'))))
+})
+
+test('the whole line of a transit route takes in more than its stops, drawn or in a feed', async () => {
+  const project = structuredClone(city)
+  const id = await copyOf(project, 'BR')
+  for (const own of [id, key('BR')]) {
+    const [stopsOnly, line] = [await answer(project, 'areaProfile', {}, [own]), await answer(project, 'areaProfile', { whole: true }, [own])]
+    assert.ok(line.counts.residents.value! > stopsOnly.counts.residents.value!, own)
+  }
+})
+
 test('riding reaches farther than walking, and only as far as the trips go', async () => {
   const project = structuredClone(city)
   project.features.start = { type: 'point', id: 'start', name: 'Start', at: [-104.9868, 39.7402], role: null }
@@ -221,4 +238,13 @@ test('riders of a feed are kept with its layer, and a copy takes them along', as
 test('route types of every kind have a mode', () => {
   assert.deepEqual(['0', '1', '2', '3', '4', '5', '6', '7', '11', '12', '100', '401', '700', '900', '1000', '1300', '', 'x'].map(modeOfType),
     ['lightRail', 'subway', 'commuterRail', 'bus', 'ferry', 'streetcar', 'gondola', 'gondola', 'bus', 'subway', 'commuterRail', 'subway', 'bus', 'streetcar', 'ferry', 'gondola', 'bus', 'bus'])
+})
+test('times that fill in the hour with a space are read, and those that cannot be are counted', async () => {
+  assert.deepEqual([' 4:15:00', '4:15:00', '04:15:00', ' 04:15:00 ', '  4:15:00'].map(parseTime), Array(5).fill(15300))
+  assert.deepEqual(['4:15', 'x4:15:00', ' :15:00', '1 :15:00'].map(parseTime), Array(4).fill(-1))
+  const trips = (times: string[]) => feedFromTexts({
+    'stop_times.txt': `trip_id,arrival_time,departure_time,stop_id,stop_sequence\n${times.map((time, i) => `a,${time},${time},s${i},${i}`).join('\n')}`,
+  }).st
+  assert.equal(trips([' 4:15:00', '', '10:15:00']).badTimes, 0)
+  assert.equal(trips(['4.15', '', '10:15:00']).badTimes, 1)
 })

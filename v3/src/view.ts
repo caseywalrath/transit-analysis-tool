@@ -37,6 +37,9 @@ export interface View {
   center: LngLat
   /** Degrees per screen pixel at the middle of the map. */
   pixel: LngLat
+  /** How far the map is turned from north, and tilted, in degrees. */
+  bearing: number
+  pitch: number
   /** Where the right-click menu was opened on the map. */
   spot: LngLat | null
   /** The street the right-click menu is about instead, one of those around the selected points. */
@@ -85,7 +88,7 @@ export function createStore<T extends object>(initial: T): Store<T> {
 
 export const view = createStore<View>({
   selected: [], hover: null, shapes: [], preview: null, tool: 'select', settingsOpen: false, sourcesOpen: false, listOpen: true, tableOpen: false, feedPart: 'routes', resultPart: 0, menu: null, renaming: null, baseMap: '',
-  covered: { right: 0, bottom: 0 }, center: [-104.9903, 39.7392], pixel: [0.0005, 0.0004],
+  covered: { right: 0, bottom: 0 }, center: [-104.9903, 39.7392], pixel: [0.0005, 0.0004], bearing: 0, pitch: 0,
   spot: null, street: null, drawing: null, handle: null, scope: WHOLE, drawingId: null, streets: null,
 })
 
@@ -103,7 +106,7 @@ export function toggled(ids: readonly Id[]): Id[] {
 }
 
 export type MapCommand =
-  | { do: 'zoomIn' } | { do: 'zoomOut' }
+  | { do: 'zoomIn' } | { do: 'zoomOut' } | { do: 'north' }
   /** Brings these into view. */
   | { do: 'fit'; ids: readonly Id[] }
   | { do: 'goTo'; at: LngLat; zoom?: number; bounds?: [LngLat, LngLat] }

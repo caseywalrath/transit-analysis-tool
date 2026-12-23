@@ -1,0 +1,60 @@
+// What a result is called until someone names it: what it is about, then the analysis.
+import { ANALYSES, isStop } from './analyses/index.ts'
+import { openedFeed, routeShown, stopShown } from './feeds.ts'
+import { membersOf } from './project/items.ts'
+import { feedKey, feedsIn, routeKey } from './project/routes.ts'
+import type { Id, Project, Result } from './project/types.ts'
+
+type About = Pick<Result, 'kind' | 'inputs'>
+/** More numbers than this hide the name of the analysis. */
+const MOST_NUMBERS = 3
+
+function nameOfOne(project: Project, key: string): string {
+  const route = routeShown(project, key)
+  if (route) return route.number ? `Route ${route.number}` : route.name
+  return project.features[key]?.name ?? stopShown(project, key)?.name ?? ''
+}
+function nameOfAll(project: Project, keys: readonly string[]): string {
+  if (keys.length < 2) return keys[0] === undefined ? '' : nameOfOne(project, keys[0])
+  const chosen = new Set(keys)
+  const isAll = (some: readonly string[]) => some.length === chosen.size && some.every((key) => chosen.has(key))
+  const feed = feedsIn(project).find((layer) => feedKey(keys[0]!)?.layerId === layer.id && isAll(openedFeed(layer)?.routes.map(({ id }) => routeKey(layer.id, id)) ?? []))
+  if (feed) return feed.name
+  const groupId = (project.features[keys[0]!] ?? project.transitRoutes[keys[0]!])?.groupId
+  if (groupId && isAll(membersOf(project, groupId))) return project.groups[groupId]!.name
+  const routes = keys.flatMap((key) => routeShown(project, key) ?? [])
+  if (routes.length < keys.length) return `${keys.length} ${keys.every((key) => isStop(project, key)) ? 'Stops' : 'Features'}`
+  const numbers = routes.map(({ number }) => number)
+  return numbers.length <= MOST_NUMBERS && numbers.every(Boolean) ? `Routes ${numbers.join(', ')}` : `${keys.length} Routes`
+}
+/** Empty for the whole project. */
+function subjectOf(project: Project, about: About): string {
+  const { kind, inputs } = about as Result
+  const area = (id: Id | undefined) => (id ? project.features[id]?.name ?? '' : '')
+  switch (kind) {
+    case 'areaProfile': case 'reach': return nameOfAll(project, inputs.ids)
+    case 'coverage': return inputs.routes === 'all' ? area(inputs.areaId) : nameOfAll(project, inputs.routes)
+    case 'cost': return inputs.routes === 'all' ? '' : nameOfAll(project, inputs.routes)
+    case 'stops': return inputs.stops ? nameOfAll(project, inputs.stops) : inputs.routes === 'all' ? '' : nameOfAll(project, inputs.routes)
+  }
+}
+const SMALL = new Set(['and', 'of'])
+const titled = (text: string) => text.split(' ').map((word) => (SMALL.has(word) ? word : word[0]!.toUpperCase() + word.slice(1))).join(' ')
+const usualName = (project: Project, about: About) => {
+  const [subject, title] = [subjectOf(project, about), titled(ANALYSES[about.kind].name)]
+  // The stops of a stop are itself.
+  return about.kind === 'stops' && /\bStops$/.test(subject) ? subject : [subject, title].filter(Boolean).join(' ')
+}
+/** The usual name, with a number after it if another result has it. */
+export function newName(project: Project, about: About, id: Id): string {
+  const taken = new Set(Object.values(project.results).filter((one) => one.id !== id).map(({ name }) => name))
+  const name = usualName(project, about)
+  let own = name
+  for (let n = 2; taken.has(own); n++) own = `${name} ${n}`
+  return own
+}
+/** Whether a result still has its usual name, so that it follows what the result is about. */
+export function hasUsualName(project: Project, result: Result): boolean {
+  const name = usualName(project, result)
+  return result.name === name || (result.name.startsWith(`${name} `) && /^\d+$/.test(result.name.slice(name.length + 1)))
+}

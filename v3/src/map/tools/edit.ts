@@ -245,9 +245,13 @@ export function editTool(tools: MapTools): () => void {
     const route = id && store.get().transitRoutes[id]
     if (route) view.set({ drawingId: drawingAt(store.get(), route, [lngLat.lng, lngLat.lat]) })
   })
+  let turned = false
+  map.on('mousedown', () => { turned = false })
+  for (const start of ['rotatestart', 'pitchstart'] as const) map.on(start, () => { turned = true })
   map.on('contextmenu', ({ point, lngLat, originalEvent }) => {
     originalEvent.preventDefault()
-    if (!isActive()) return
+    // The right button was held to turn the map.
+    if (!isActive() || turned) return
     const held = handleAt(point)
     const found = pick(map, point, REACH)
     // Streets lie over an area drawn around them.

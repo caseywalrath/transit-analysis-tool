@@ -39,16 +39,10 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
     // Shift and drag selects a box.
     boxZoom: false,
     doubleClickZoom: false,
-    // North stays up.
-    dragRotate: false,
-    pitchWithRotate: false,
-    touchPitch: false,
-    maxPitch: 0,
     locale: { 'Map.Title': 'Map' },
   })
   // Half the usual step, for finer zooming.
   map.scrollZoom.setWheelZoomRate(1 / 900)
-  map.touchZoomRotate.disableRotation()
   map.keyboard.disableRotation()
   map.addControl(new AttributionControl({ compact: true }), 'bottom-left')
   map.addControl(new ScaleControl({ maxWidth: 120, unit: 'imperial' }), 'bottom-left')
@@ -143,31 +137,36 @@ function showBaseMap(map: LibreMap): () => void {
   return () => { for (const stop of stops) stop() }
 }
 
-type Camera = { center: LngLat; zoom: number }
+type Camera = { center: LngLat; zoom: number; bearing?: number; pitch?: number }
 /** Where a project was last looked at in this browser, else around everything in it, else Denver. */
 function cameraOf(project: Project): Camera | { bounds: LngLatBoundsLike; fitBoundsOptions: { padding: number; maxZoom: number } } {
   try {
-    const { center, zoom } = JSON.parse(readValue(`camera:${project.id}`) ?? '') as Camera
-    if ([...center, zoom].every(Number.isFinite)) return { center, zoom }
+    const { center, zoom, bearing = 0, pitch = 0 } = JSON.parse(readValue(`camera:${project.id}`) ?? '') as Camera
+    if ([...center, zoom, bearing, pitch].every(Number.isFinite)) return { center, zoom, bearing, pitch }
   } catch { /* None was kept. */ }
   const bounds = extentOf(project, Object.keys(project.features))
   return bounds ? { bounds, fitBoundsOptions: { padding: EDGE, maxZoom: 16 } } : { center: DENVER, zoom: 10 }
 }
+/** With north up, whichever way the map is turned. */
 const pixelOf = (map: LibreMap): LngLat => {
-  const [a, b] = [map.unproject([0, 0]), map.unproject([1, 1])]
-  return [b.lng - a.lng, a.lat - b.lat]
+  const lng = 360 / (512 * 2 ** map.getZoom())
+  return [lng, lng * Math.cos((map.getCenter().lat * Math.PI) / 180)]
 }
 function keepCamera(map: LibreMap, { get, subscribe }: ProjectStore): () => void {
   let last = get()
   const keep = () => {
     const { lng, lat } = map.getCenter()
     view.set({ center: [lng, lat], pixel: pixelOf(map) })
-    writeValue(`camera:${last.id}`, JSON.stringify({ center: [lng, lat], zoom: map.getZoom() }))
+    writeValue(`camera:${last.id}`, JSON.stringify({ center: [lng, lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() }))
   }
+  const turn = () => view.set({ bearing: map.getBearing(), pitch: map.getPitch() })
   const { lng, lat } = map.getCenter()
   let chosen = readValue(`baseMap:${last.id}`) ?? ''
   view.set({ center: [lng, lat], pixel: pixelOf(map), baseMap: chosen })
+  turn()
   map.on('moveend', keep)
+  map.on('rotate', turn)
+  map.on('pitch', turn)
   const stops = [
     subscribe(() => {
       const next = get()
@@ -179,7 +178,7 @@ function keepCamera(map: LibreMap, { get, subscribe }: ProjectStore): () => void
       chosen = readValue(`baseMap:${next.id}`) ?? ''
       view.set({ baseMap: chosen })
       const camera = cameraOf(next)
-      if ('bounds' in camera) map.fitBounds(camera.bounds, { ...camera.fitBoundsOptions, animate: false })
+      if ('bounds' in camera) map.jumpTo({ bearing: 0, pitch: 0 }).fitBounds(camera.bounds, { ...camera.fitBoundsOptions, animate: false })
       else map.jumpTo(camera)
     }),
     view.subscribe(() => {
@@ -197,7 +196,7 @@ function goTo(map: LibreMap, bounds: [LngLat, LngLat], maxZoom: number): void {
   // What was just selected opens its details by the next frame.
   requestAnimationFrame(() => {
     const { right, bottom } = view.get().covered
-    map.fitBounds(bounds, { padding: { top: EDGE, left: EDGE, right: right + EDGE, bottom: bottom + EDGE }, maxZoom, duration: 600 })
+    map.fitBounds(bounds, { padding: { top: EDGE, left: EDGE, right: right + EDGE, bottom: bottom + EDGE }, maxZoom, bearing: map.getBearing(), duration: 600 })
   })
 }
 
@@ -237,6 +236,7 @@ function followCommands(map: LibreMap, { get }: ProjectStore): () => void {
     switch (command.do) {
       case 'zoomIn': zoom(1); break
       case 'zoomOut': zoom(-1); break
+      case 'north': map.easeTo({ bearing: 0, pitch: 0, duration: 300 }); break
       case 'fit': {
         const layers = command.ids.flatMap((id) => get().layers[id] ?? [])
         const { selected, shapes } = view.get()

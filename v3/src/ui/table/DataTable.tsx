@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, FocusEvent, KeyboardEvent, MouseEvent, PointerEvent } from 'react'
-import { canEditCell, cellText, parseTSV, pasteChanges, readCell, sortRows, toHTML, toTSV, visibleRange } from './tableModel.ts'
+import { canEditCell, cellText, filterRows, parseTSV, pasteChanges, readCell, sortRows, toHTML, toTSV, visibleRange } from './tableModel.ts'
 import type { Cell, CellChange, Column, SortDirection } from './tableModel.ts'
 
 export type { Cell, CellChange, Column }
@@ -20,6 +20,8 @@ export interface DataTableProps<R> {
   onRowMenu?: (at: { x: number; y: number }, ids: string[]) => void
   /** A pinned last row, by column id. */
   total?: Partial<Record<string, Cell>>
+  /** Shows a field under each column's name. */
+  isFiltering?: boolean
   /** Filled with what is shown, in its sorted order, for exporting. */
   order?: { current: { columns: Column<R>[]; rows: R[] } | null }
 }
@@ -27,6 +29,7 @@ export interface DataTableProps<R> {
 // The same heights as in table.css.
 const ROW = 28
 const HEADER = 30
+const FILTERS = 32
 const WIDTH = 120
 const MIN_WIDTH = 40
 
@@ -41,7 +44,7 @@ interface Edit<R> {
 }
 
 /** A grid with sorting, editing in place, copy and paste. It fills its parent, whose height must be bounded. */
-export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, onPaste, onRowMenu, total, order }: DataTableProps<R>) {
+export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, onPaste, onRowMenu, total, isFiltering = false, order }: DataTableProps<R>) {
   const id = useId()
   const grid = useRef<HTMLDivElement>(null)
   const [sort, setSort] = useState<{ columnId: string; direction: SortDirection } | null>(null)
@@ -61,10 +64,12 @@ export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, 
   const beforeClick = useRef<readonly string[]>([])
   const resize = useRef<{ columnId: string; x: number; width: number } | null>(null)
 
+  const [typed, setTyped] = useState<Record<string, string>>({})
   const sorted = useMemo(() => {
+    const kept = isFiltering ? filterRows(rows, columns, typed) : rows
     const column = sort && columns.find((each) => each.id === sort.columnId)
-    return column ? sortRows(rows, column, sort.direction) : rows
-  }, [rows, columns, sort])
+    return column ? sortRows(kept, column, sort.direction) : kept
+  }, [rows, columns, sort, typed, isFiltering])
   const held = edit?.order
   const shown = useMemo(() => {
     if (!held) return sorted
@@ -99,6 +104,13 @@ export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, 
   const widthOf = (column: Column<R>) => widths[column.id] ?? column.width ?? WIDTH
   const totalWidth = columns.reduce((sum, column) => sum + widthOf(column), 0)
   const footer = total ? ROW : 0
+  const header = HEADER + (isFiltering ? FILTERS : 0)
+  const headRows = isFiltering ? 2 : 1
+  const wasFiltering = useRef(isFiltering)
+  useEffect(() => {
+    if (isFiltering && !wasFiltering.current) grid.current!.querySelector<HTMLInputElement>('.c-table-filters input')?.focus()
+    wasFiltering.current = isFiltering
+  }, [isFiltering])
 
   // Handlers that outlive a render (blur, clipboard) read the newest props from here.
   const latest = useRef({ columns, shown, rowId, selected, onPaste, rowIndex, columnIndex })
@@ -122,7 +134,7 @@ export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, 
   const showRow = (index: number) => {
     const element = grid.current!
     const top = index * ROW
-    const room = element.clientHeight - HEADER - footer
+    const room = element.clientHeight - header - footer
     if (top < element.scrollTop) element.scrollTop = top
     else if (top + ROW > element.scrollTop + room) element.scrollTop = top + ROW - room
   }
@@ -264,7 +276,7 @@ export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, 
     const row = shown[rowIndex]
     const column = columns[columnIndex]
     if (!column || altKey) return
-    const page = Math.max(1, Math.floor((grid.current!.clientHeight - HEADER - footer) / ROW))
+    const page = Math.max(1, Math.floor((grid.current!.clientHeight - header - footer) / ROW))
     if (key === 'ArrowUp') moveTo(rowIndex - 1, columnIndex)
     else if (key === 'ArrowDown') moveTo(rowIndex + 1, columnIndex)
     else if (key === 'ArrowLeft') moveTo(rowIndex, columnIndex - 1)
@@ -341,7 +353,7 @@ export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, 
   }
 
   const fit = (columnId: string, index: number) => {
-    const cells = [...grid.current!.querySelectorAll<HTMLElement>(`[aria-colindex="${index + 1}"]`)]
+    const cells = [...grid.current!.querySelectorAll<HTMLElement>(`[aria-colindex="${index + 1}"]:not(.c-table-filters *)`)]
     const widest = cells.map((cell) => {
       const { paddingInlineStart, paddingInlineEnd, columnGap } = getComputedStyle(cell)
       const parts = [...cell.querySelectorAll<HTMLElement>(':scope > :not(.c-table-resize)')]
@@ -387,7 +399,7 @@ export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, 
       ref={grid}
       role="grid"
       aria-label={label}
-      aria-rowcount={shown.length + (total ? 2 : 1)}
+      aria-rowcount={shown.length + headRows + (total ? 1 : 0)}
       aria-colcount={columns.length}
       aria-multiselectable
       aria-activedescendant={columns.length ? `${id}-${rowIndex}-${columnIndex}` : undefined}
@@ -430,6 +442,25 @@ export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, 
             )
           })}
         </div>
+        {isFiltering && (
+          // What is typed here is not for the grid.
+          <div role="row" aria-rowindex={2} className="c-table-row c-table-filters" onKeyDown={(event) => { if (event.key !== 'Escape' || !(event.target as HTMLInputElement).value) event.stopPropagation() }}>
+            {columns.map((column, index) => (
+              <div key={column.id} role="gridcell" aria-colindex={index + 1} className="c-table-cell">
+                <input
+                  type="search" className="c-table-editor" aria-label={`Filter ${column.label}`} value={typed[column.id] ?? ''}
+                  onChange={({ target }) => { setTyped({ ...typed, [column.id]: target.value }); grid.current!.scrollTop = 0 }}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Escape' || !typed[column.id]) return
+                    event.stopPropagation()
+                    event.preventDefault()
+                    setTyped({ ...typed, [column.id]: '' })
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+        )}
       </div>
       {shown.length > 0 && (
         <div role="rowgroup" className="c-table-body" style={{ height: shown.length * ROW }}>
@@ -439,7 +470,7 @@ export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, 
               const row = shown[at]!
               const key = rowId(row)
               return (
-                <div key={key} role="row" aria-rowindex={at + 2} aria-selected={chosen.has(key)} className="c-table-row" style={{ top: at * ROW }}>
+                <div key={key} role="row" aria-rowindex={at + headRows + 1} aria-selected={chosen.has(key)} className="c-table-row" style={{ top: at * ROW }}>
                   {columns.map((column, index) => {
                     const editing = edit?.rowId === key && edit.columnId === column.id ? edit : null
                     const editable = canEditCell(column, row)
@@ -473,7 +504,7 @@ export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, 
       )}
       {total && (
         <div role="rowgroup" className="c-table-total">
-          <div role="row" aria-rowindex={shown.length + 2} className="c-table-row">
+          <div role="row" aria-rowindex={shown.length + headRows + 1} className="c-table-row">
             {columns.map((column, index) => (
               <div key={column.id} role="gridcell" aria-colindex={index + 1} aria-readonly className={cellClass(index)}>
                 <span className="c-table-text">{cellText(column, total[column.id] ?? null)}</span>

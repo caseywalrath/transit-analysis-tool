@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { itemOf } from '../project/items.ts'
 import { store } from '../session.ts'
@@ -17,7 +17,7 @@ import { MapControls } from './MapControls.tsx'
 import { QuestionHost } from './Question.tsx'
 import { handleShortcut } from './shortcuts.ts'
 import { SourcesDialog } from './SourcesDialog.tsx'
-import { clampHeight, savedHeight, TableArea } from './TableArea.tsx'
+import { BAR, clampHeight, savedHeight, TableArea } from './TableArea.tsx'
 import { DrawingBar } from './toolbar/DrawingBar.tsx'
 import { Toolbar } from './toolbar/Toolbar.tsx'
 
@@ -56,6 +56,8 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
   const panel = isAdding ? 'add' : settingsOpen ? 'settings' : selected.length ? 'selection' : null
   const table = tableOpen && hasRows
   const height = clampHeight(wanted, stageHeight)
+  // Its tabs stay in sight.
+  const tableHeight = !hasRows ? 0 : table ? height : BAR
 
   useLayoutEffect(() => view.set({ listOpen: matchMedia('(min-width: 1100px)').matches }), [])
   useEffect(() => mountMap(map.current!), [])
@@ -71,10 +73,10 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
   }, [])
   useLayoutEffect(() => {
     const right = narrow ? 0 : details.current?.offsetWidth ?? 0
-    const bottom = narrow || !table ? 0 : height
+    const bottom = narrow ? Math.min(BAR, tableHeight) : tableHeight
     const { covered } = view.get()
     if (covered.right !== right || covered.bottom !== bottom) view.set({ covered: { right, bottom } })
-  }, [narrow, panel, table, height])
+  }, [narrow, panel, tableHeight])
 
   return (
     <div className="app">
@@ -83,7 +85,7 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
         <aside id="list" className="side" aria-label="List" hidden={!listOpen}>
           <ProjectList />
         </aside>
-        <section ref={stage} className="stage" data-details={panel ? '' : undefined} style={{ '--table-height': table ? `${height}px` : '0px' } as React.CSSProperties}>
+        <section ref={stage} className="stage" data-details={panel ? '' : undefined} style={{ '--table-height': `${tableHeight}px` } as React.CSSProperties}>
           <button type="button" className="list-handle" aria-label={listOpen ? 'Hide list' : 'Show list'} aria-controls="list" aria-expanded={listOpen} onClick={() => view.set({ listOpen: !listOpen })}>
             {listOpen ? <ChevronLeft size={12} strokeWidth={2} aria-hidden /> : <ChevronRight size={12} strokeWidth={2} aria-hidden />}
           </button>
@@ -97,13 +99,7 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
               {panel === 'add' ? <AddPanel /> : panel === 'settings' ? <SettingsPanel /> : <Details ids={selected} />}
             </aside>
           )}
-          {table && <TableArea height={height} max={clampHeight(Infinity, stageHeight)} onResize={(next) => setWanted(clampHeight(next, stageHeight))} />}
-          {hasRows && (
-            <button type="button" className="table-button" aria-expanded={table} onClick={() => view.set({ tableOpen: !tableOpen })}>
-              Table
-              {table ? <ChevronDown size={14} strokeWidth={2} aria-hidden /> : <ChevronUp size={14} strokeWidth={2} aria-hidden />}
-            </button>
-          )}
+          {hasRows && <TableArea isOpen={table} height={height} max={clampHeight(Infinity, stageHeight)} onResize={(next) => setWanted(clampHeight(next, stageHeight))} />}
           <Legend />
           <MapControls />
         </section>

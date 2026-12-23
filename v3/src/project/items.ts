@@ -17,7 +17,7 @@ export function itemOf(project: Tables, id: Id): Item | undefined {
 export const tableOf = (project: Tables, kind: Kind) => project[TABLE[kind]] as Record<Id, Item>
 
 /** "15 Colfax" for a transit route, the name for anything else. */
-export const nameOf = (item: Item): string => ('number' in item ? [item.number, item.name].filter(Boolean).join(' ') : item.name)
+export const nameOf = (item: Item | { name: string; number: string }): string => ('number' in item ? [item.number, item.name].filter(Boolean).join(' ') : item.name)
 
 const TYPES = { point: 'Point', stop: 'Stop', line: 'Line', route: 'Line', polygon: 'Polygon', text: 'Text' }
 /** What kind of drawing it is, in words. */

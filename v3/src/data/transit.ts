@@ -2,14 +2,16 @@
 import { waysIn, type Dates } from '../engines/gtfs/copy.ts'
 import { field } from '../engines/gtfs/csv.ts'
 import type { Feed } from '../engines/gtfs/feed.ts'
+import { placesAlong } from '../engines/areas.ts'
 import { linesIn } from '../engines/gtfs/figures.ts'
+import { routePaths } from '../engines/gtfs/drawing.ts'
 import { stopLabels } from '../engines/gtfs/names.ts'
 import { isStationStop } from '../engines/gtfs/stops.ts'
 import { hasCoords, stopAt } from '../engines/gtfs/trips.ts'
 import { leastOf } from '../engines/often.ts'
 import type { Delays } from '../engines/streets.ts'
 import { byRoute, everyAt, type TransitLine } from '../engines/transitLines.ts'
-import type { Around } from '../project/around.ts'
+import { ALONG_MI, type Around } from '../project/around.ts'
 import { modeOfType } from '../project/modes.ts'
 import { kindOfMode } from '../project/near.ts'
 import { routeKey, stopKey, type FeedPart } from '../project/routes.ts'
@@ -64,6 +66,11 @@ export interface StopNear { miles: number; delays: Delays | null }
 export type StopNears = Record<'bus' | 'rail', StopNear>
 const aroundStops = (stops: { id: StopKey; at: LngLat }[], { miles, delays }: StopNear): Around =>
   ({ straight: delays ? [] : stops.map((stop) => ({ ...stop, miles })), walks: delays && stops.length ? [{ places: stops, miles, delays }] : [], paths: [], parts: [] })
+const alongPaths = (id: Id, paths: LngLat[][], { miles, delays }: StopNear): Around => ({
+  straight: [], parts: [],
+  paths: delays ? [] : paths.map((path) => ({ path, miles })),
+  walks: delays && paths.length ? [{ places: paths.flatMap((path) => placesAlong(path, ALONG_MI)).map((at) => ({ id, at })), miles, delays }] : [],
+})
 
 /** Some stops of a feed, by their ids there. */
 export interface FeedStops { layerId: Id; fileId: Id; ids: string[] }
@@ -78,12 +85,17 @@ export async function placesIn(stops: readonly FeedStops[], pause: Tools['pause'
   return found
 }
 
-export interface NearFeeds { feeds: FeedPart[]; stops: FeedStops[]; near: StopNears }
+export interface NearFeeds { feeds: FeedPart[]; stops: FeedStops[]; near: StopNears; /** Along transit routes, as the map draws them, and not only at their stops. */ whole?: true }
 /** What is near each of these transit routes and stops, by key: at every stop that a transit route has on any type of day. */
-export async function aroundsOf({ feeds, stops, near }: NearFeeds, pause: Tools['pause']): Promise<Map<string, Around>> {
+export async function aroundsOf({ feeds, stops, near, whole }: NearFeeds, pause: Tools['pause']): Promise<Map<string, Around>> {
   const found = new Map<string, Around>()
   const isRail = (feed: Feed, routeId: string) => kindOfMode(modeOfType(field(feed.routes.get(routeId)!, 'route_type'))) === 'rail'
   for (const { layerId, feed, dates, routeIds } of await openParts(feeds, pause)) {
+    if (whole) {
+      const paths = await routePaths(feed, pause, new Set(routeIds))
+      for (const id of routeIds) found.set(routeKey(layerId, id), alongPaths(routeKey(layerId, id), paths.get(id) ?? [], near[isRail(feed, id) ? 'rail' : 'bus']))
+      continue
+    }
     for (const id of routeIds) {
       await pause()
       const own = new Set(waysIn(feed, id, dates).flatMap((way) => way.flatMap(({ stopIds }) => stopIds)))
