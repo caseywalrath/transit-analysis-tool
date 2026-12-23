@@ -177,6 +177,8 @@ button.row{cursor:pointer}
 .details-head>.c-progress{position:absolute;left:0;right:0;bottom:-2px}
 .details-head>.c-progress .c-progress-track{height:3px}
 .answer[data-stale]{opacity:.55}
+.stacked{display:grid;gap:var(--sp-8)}
+.run-bar{position:sticky;bottom:0;display:flex;align-items:center;justify-content:flex-end;gap:var(--sp-12);padding:var(--sp-12) var(--sp-16);border-top:1px solid var(--rule);background:var(--surface);color:var(--muted);font-size:var(--fs-12)}
 .answer .c-section-head{margin-block-end:var(--sp-4)}
 .headline{display:grid;grid-template-columns:1fr auto;align-items:baseline;column-gap:var(--sp-8)}
 .headline+.headline{margin-top:var(--sp-12)}

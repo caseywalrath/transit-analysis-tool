@@ -7,12 +7,12 @@ import { DAY_TYPES } from '../../engines/schedule.ts'
 import { store } from '../../session.ts'
 import { select, view } from '../../view.ts'
 
-/** Opens the table where riders are typed: of a feed, or of what is drawn. */
+/** Opens the table where weekday riders are typed: of a feed, or of what is drawn. */
 export function showCounts(): void {
   const project = store.get()
   const [feed] = feedsIn(project)
   select(feed ? [feed.id] : Object.keys(project.transitRoutes).slice(0, 1))
-  view.set({ tableOpen: true, feedPart: 'routes' })
+  view.set({ tableOpen: true, feedPart: 'routes', tableColumn: 'weekdayRiders' })
 }
 
 /** The names nothing has, or null when nothing has any of them. */

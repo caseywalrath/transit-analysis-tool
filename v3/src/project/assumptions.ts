@@ -51,7 +51,7 @@ export const GROUPS: Readonly<Record<AssumptionGroupId, AssumptionGroup>> = {
     rows: [{ label: 'Walk to a stop', ids: ['walkToStop'] }, { label: 'Walk from a stop', ids: ['walkFromStop'] }, { label: 'Walk to transfer', ids: ['walkBetweenStops'] }, { label: 'Transfer time', ids: ['transferTime'], also: ['stops'] }, { label: 'Transfers', ids: ['transfers'] }],
   },
   supported: {
-    title: 'Supported frequency', in: ['demand', 'routeScores'], columns: ['Households per acre', 'Jobs per acre'], order: 'down',
+    title: 'Supported frequency', in: ['demand', 'routeReach'], columns: ['Households per acre', 'Jobs per acre'], order: 'down',
     rows: [{ label: 'Every 15 min', ids: ['homes15', 'jobs15'] }, { label: 'Every 30 min', ids: ['homes30', 'jobs30'] }, { label: 'Every 60 min', ids: ['homes60', 'jobs60'] }],
   },
   elasticity: {

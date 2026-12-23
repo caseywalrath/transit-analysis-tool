@@ -10,7 +10,7 @@ const row = (page: Page, name: string | RegExp) => page.getByRole('treeitem', { 
 const cell = (page: Page, name: string) => page.getByRole('region', { name: 'Table' }).getByRole('row', { name: new RegExp(name) })
 const analyze = async (page: Page, name: string) => {
   await page.getByRole('button', { name: 'Analyze' }).click()
-  await page.getByRole('menuitem', { name }).click()
+  await page.getByRole('menuitem', { name, exact: true }).click()
 }
 const add = (page: Page, name: string, data: Uint8Array | string) => chooseToAdd(page, { name, mimeType: 'application/octet-stream', buffer: Buffer.from(data) })
 const FEED = zipped(timetable())

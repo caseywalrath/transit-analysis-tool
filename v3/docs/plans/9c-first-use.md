@@ -2,7 +2,7 @@
 
 **Afterward you can:** say what every figure means, choose what an analysis is about before a slow one starts, set the classes of a map, and get past anything that is missing.
 
-**Status:** proposed 2026-12-23. Nothing here is built. The lead decides the four questions at the end.
+**Status:** built 2026-12-23. The lead approved all four recommendations ("Build all four"). [What was decided while building](#decided-while-building) is at the end.
 
 **Where it came from:** the lead opened the app as someone new would, with the timetable of Salt Lake City and nothing else. Everything below was then measured the same way.
 
@@ -12,19 +12,19 @@
 
 **The problem:** route 2 scores 53,000. That reads as people, and it is not. No one can say it aloud to a board.
 
-**A plain figure can take its place:** residents and jobs within 45 minutes, on that transit route alone, if it came every 15 minutes, with the walk and the wait counted. For route 2 it is about 16,000 residents and 82,000 jobs.
+**A plain figure can take its place:** residents and jobs within 45 minutes, on that transit route alone, if it came every 15 minutes, with the walk and the wait counted. For route 2 it is 19,500 residents and 92,800 jobs.
 
-The order of bus routes by each, against the order by riders per trip. 1 is the same order, 0 is none. Within so many minutes is residents and jobs added up, with 10 minutes of walking and half the time between trips.
+The order of bus routes by each, against the order by riders per trip. 1 is the same order, 0 is none. Within so many minutes is residents and jobs added up, as the app works it out.
 
 | | Bus routes | Score | Within 45 min | Within 30 min | Demand per acre |
 |---|---:|---:|---:|---:|---:|
-| Salt Lake City | 59 | 0.60 | 0.61 | 0.59 | 0.49 |
-| Pittsburgh | 94 | 0.53 | 0.46 | 0.38 | 0.15 |
-| Chicago | 124 | 0.70 | 0.67 | 0.57 | 0.48 |
-| Portland | 71 | 0.59 | 0.55 | 0.46 | 0.15 |
-| Miami | 72 | 0.50 | 0.45 | 0.41 | 0.29 |
+| Salt Lake City | 59 | 0.60 | 0.63 | 0.59 | 0.49 |
+| Pittsburgh | 94 | 0.53 | 0.44 | 0.37 | 0.15 |
+| Chicago | 124 | 0.70 | 0.67 | 0.58 | 0.48 |
+| Portland | 71 | 0.59 | 0.52 | 0.44 | 0.15 |
+| Miami | 72 | 0.50 | 0.43 | 0.38 | 0.29 |
 
-It puts them in nearly the score's order (0.81 to 0.98). What is lost against real riders is small, and it has no weights to defend.
+It puts them in nearly the score's order (0.79 to 0.98). Against real riders it is as good in Salt Lake City and somewhat worse in the other four (by 0.03 to 0.09). That is the price of a figure that anyone can check and that has no weights to defend.
 
 **Recommended:** show the plain figure in place of the score, residents and jobs apart, and call the analysis **Route reach**.
 
@@ -92,3 +92,30 @@ Service equity, Stops, Service and cost, Frequency, Coverage, Demand map, Route 
 | 2 | Run for slow ones only, or for all? | Slow ones only |
 | 3 | What maps start with | Natural breaks at round numbers |
 | 4 | The table in section 4 | As it stands |
+
+## Decided while building
+
+**Route reach**
+- The time limit is an input, from 5 to 90 minutes, starting at 45. A result remembers it, and the next one starts with it.
+- The map colors residents and jobs together. The panel and the table have them apart, rounded to hundreds.
+- Projects from before open with their Route scores as Route reach, worked out again.
+
+**What a result is about**
+- The new choice of area is **Within 1 mi of**, followed by what it is around. It takes transit routes, stops, places and drawings alike.
+- Stops of a timetable can now be picked from a list wherever a place can, with their code beside them. Lists of more than 12 can be searched.
+
+**Run**
+- Jobs within reach waits from the start, since it is known to be slow. Once it took less than 5 seconds for the same area, it follows along by itself. Anything else waits after it took more than 5 seconds twice in a row, because a first time includes downloads.
+- **Stop** and then **Run** is the same as before with another word. **Update** is gone.
+- While an answer waits, it keeps the time limit and the kind of times that it was worked out for, on the map, in the table and in what is exported.
+
+**Classes**
+- A break is rounded as coarsely as it can be while every class keeps something in it and no more than 5% of what sets the values apart is lost.
+- Classes that hold one value each show that value.
+- Typing where one class ends makes the method Manual. Choosing another figure to map goes back to natural breaks, since typed ends mean nothing for it.
+- Layers colored before this keep their classes, as Quantile. Results take the new ones.
+- Maps of a change keep their fixed classes too.
+
+**What stops someone new**
+- Weekday riders needed has **Table** and **File** in place of Add, one for each way.
+- Copy details puts the name of the analysis, the version, the error and the browser on the clipboard, and nothing of the project.

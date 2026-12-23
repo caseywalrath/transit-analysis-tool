@@ -6,7 +6,7 @@ import type { DemandQuestion, FieldAsked } from '../data/demand.ts'
 import type { DrawnRuns, EquityQuestion } from '../data/equity.ts'
 import type { FrequencyQuestion } from '../data/frequency.ts'
 import type { DrawnRidden, RidershipQuestion } from '../data/ridership.ts'
-import type { DrawnScored, RouteScoresQuestion } from '../data/routeScores.ts'
+import type { DrawnConnecting, RouteReachQuestion } from '../data/routeReach.ts'
 import type { StopsQuestion } from '../data/stops.ts'
 import type { TimesQuestion } from '../data/times.ts'
 import type { DrawnRoute, OftenAsked, StopNears } from '../data/transit.ts'
@@ -26,7 +26,7 @@ import { chosenIn, chosenRoutes, feedKey, hasRoutes, hasTwoNetworks, isFeed, isI
 import { costRouteOf, drawingsOf, isClosed, patternsOf, scheduleOf, speedOf, stopsOf, tripPath } from '../project/transit.ts'
 import type { AnalysisKind, DayType, Feature, Id, LngLat, NearRule, Project, Result, ResultOf, RouteChoice, RoutesChosen, RoutesOfOne, Study, TimesMeasure, TransitRoute } from '../project/types.ts'
 
-interface Questions { areaProfile: ProfileQuestion; coverage: CoverageQuestion; reach: ReachQuestion; equity: EquityQuestion; demand: DemandQuestion; routeScores: RouteScoresQuestion; times: TimesQuestion; frequency: FrequencyQuestion; cost: CostQuestion; ridership: RidershipQuestion; stops: StopsQuestion }
+interface Questions { areaProfile: ProfileQuestion; coverage: CoverageQuestion; reach: ReachQuestion; equity: EquityQuestion; demand: DemandQuestion; routeReach: RouteReachQuestion; times: TimesQuestion; frequency: FrequencyQuestion; cost: CostQuestion; ridership: RidershipQuestion; stops: StopsQuestion }
 type Start<K extends AnalysisKind> = Omit<ResultOf<K>, 'id' | 'name' | 'kind' | 'inputsHash' | 'output'>
 export interface Analysis<K extends AnalysisKind> {
   name: string
@@ -88,7 +88,8 @@ const areaProfile: Analysis<'areaProfile'> = {
   start(project, selected) {
     const { areaId } = project.study
     const ids = some(selected.filter((key) => isPlace(project, key))) ?? some(areaId ? [areaId] : []) ?? some(listed(project, ({ transitRoutes }, id) => id in transitRoutes)) ?? some(listed(project, isOnItsOwn))
-    return ids && { inputs: { ids }, shade: 'residents' }
+    // With only a feed there is everything to choose from, and nothing to begin with.
+    return ids || hasRoutes(project) ? { inputs: { ids: ids ?? [] }, shade: 'residents' } : null
   },
   ask(project, { inputs: { ids, near, whole, future } }) {
     const ruleFor: RuleFor = near ? () => near : usualRule(project)
@@ -149,7 +150,7 @@ const reach: Analysis<'reach'> = {
     const visible = visibleIds(project)
     const own = listed(project, (_, id) => isPoint(project, id) && isOnItsOwn(project, id) && visible.has(id))
     const ids = some(chosen) ?? some(own.length > 10 ? own.slice(0, 1) : own) ?? some(listed(project, isPoint).slice(0, 1))
-    return ids && { inputs: { ids, minutes: [5, 10, 15] } }
+    return ids || hasRoutes(project) ? { inputs: { ids: ids ?? [], minutes: [5, 10, 15] } } : null
   },
   ask(project, { inputs: { ids, minutes, transit, future } }) {
     const { walking: { speedMph }, day } = project.study
@@ -201,23 +202,32 @@ const equity: Analysis<'equity'> = {
 const areaFrom = (project: Project, selected: readonly string[]): Id | undefined =>
   (selected.length === 1 && project.features[selected[0]!]?.type === 'polygon' && selected[0] !== project.study.areaId ? selected[0] : undefined)
 const MILE: NearRule = { along: 'straight', miles: 1 }
-/** Where a map of hexagons is of, whichever network it is about. Null in a project without any place. */
-function fieldOf(project: Project, areaId: Id | null | undefined): FieldAsked | null {
+/** Where a map of hexagons is of: a polygon chosen by itself, or what is around anything else that is. */
+function mapFrom(project: Project, selected: readonly string[]): { areaId?: Id; around?: Id[] } {
+  const areaId = areaFrom(project, selected)
+  const around = some(selected.filter((key) => isPlace(project, key) && key !== project.study.areaId))
+  return areaId ? { areaId } : around ? { around } : {}
+}
+/** The same as a question, whichever network it is about. Null without any place. */
+function fieldOf(project: Project, { areaId = project.study.areaId ?? undefined, around }: { areaId?: Id | undefined; around?: Id[] | undefined }): FieldAsked | null {
   const area = areaId ? project.features[areaId] : undefined
-  if (area?.type === 'polygon') return { area: area.parts, around: null, feeds: null }
-  const ids = listed(project, (_, id) => id in project.transitRoutes || (id in project.features && isOnItsOwn(project, id)))
-  const { feeds } = chosenRoutes(project, 'all', 'either')
+  if (!around && area?.type === 'polygon') return { area: area.parts, around: null, feeds: null }
+  const chosen = around?.filter((id) => isPlace(project, id))
+  const ids = chosen?.filter((id) => !feedKey(id)) ?? listed(project, (_, id) => id in project.transitRoutes || (id in project.features && isOnItsOwn(project, id)))
+  const stops = chosen ? stopsIn(project, chosen) : []
+  const { feeds } = chosenRoutes(project, chosen ? chosen.filter((id) => feedKey(id)?.kind === 'route') : 'all', 'either')
   const near = { miles: 1, delays: null }
-  return ids.length || feeds.length ? { area: null, around: ids.length ? aroundOf(project, ids, () => MILE, true) : null, feeds: feeds.length ? { feeds, stops: [], near: { bus: near, rail: near } } : null } : null
+  const inFeeds = feeds.length || stops.length ? { feeds, stops, near: { bus: near, rail: near } } : null
+  return ids.length || inFeeds ? { area: null, around: ids.length ? aroundOf(project, ids, () => MILE, true) : null, feeds: inFeeds } : null
 }
 const demand: Analysis<'demand'> = {
   name: 'Demand map',
   start(project, selected) {
-    const areaId = areaFrom(project, selected)
-    return fieldOf(project, areaId ?? project.study.areaId) && { inputs: { ...(areaId && { areaId }) }, shade: 'demand' }
+    const inputs = mapFrom(project, selected)
+    return fieldOf(project, inputs) && { inputs, shade: 'supported' }
   },
-  ask(project, { inputs: { areaId = project.study.areaId, without, future } }) {
-    const field = fieldOf(project, areaId)
+  ask(project, { inputs: { areaId, around, without, future } }) {
+    const field = fieldOf(project, { areaId, around })
     if (!field) return null
     const census = censusFor(project, future)
     const everywhere = { ...field, limits: limitsOf(project.study), without: null, ways: { closed: [], links: [] }, census }
@@ -249,7 +259,7 @@ function drawnPlaces(id: Id, patterns: readonly (DrawnPattern & { path: readonly
   }
 }
 const isLine = (feature: Feature | undefined) => feature?.type === 'line' || feature?.type === 'route'
-function scoredRoute(project: Project, route: TransitRoute, day: DayType, ruleFor: RuleFor): DrawnScored {
+function connectingRoute(project: Project, route: TransitRoute, day: DayType, ruleFor: RuleFor): DrawnConnecting {
   const patterns = patternsOf(route)
   const bands = patterns.flatMap((pattern) => bandsOn(scheduleOf(route, pattern), day).filter((band) => tripsOn([band])))
   const starts = bands.flatMap((band) => { const trips = tripsOn([band]); return [band.from, band.from + (trips - 1) * band.everyMin] })
@@ -262,7 +272,7 @@ function scoredRoute(project: Project, route: TransitRoute, day: DayType, ruleFo
   }
 }
 /** A line that is no transit route: there and back along it. */
-function scoredLine(project: Project, id: Id, ruleFor: RuleFor): DrawnScored[] {
+function connectingLine(project: Project, id: Id, ruleFor: RuleFor): DrawnConnecting[] {
   const line = project.features[id]
   if (line?.type !== 'line' && line?.type !== 'route') return []
   const none = { weekday: [], saturday: [], sunday: [] }
@@ -271,24 +281,24 @@ function scoredLine(project: Project, id: Id, ruleFor: RuleFor): DrawnScored[] {
     part: drawnPlaces(id, [line.path, line.path.toReversed()].map((path, i) => ({ id: `${id}${i}`, directionId: String(i), path, bands: none, runMinutes: 0, miles: 0, stops: [] }))),
   }]
 }
-const routeScores: Analysis<'routeScores'> = {
-  name: 'Route scores',
+const routeReach: Analysis<'routeReach'> = {
+  name: 'Route reach',
   start(project, selected) {
     const isAlone = (id: Id) => isLine(project.features[id]) && isOnItsOwn(project, id)
     const [routes, lines] = [selected.filter((key) => isRoute(project, key)), selected.filter(isAlone)]
-    if (lines.length) return { inputs: { routes, lines } }
-    if (hasRoutes(project)) return { inputs: ofOne(routesFrom(project, selected)) }
+    if (lines.length) return { inputs: { routes, lines, minutes: 45 } }
+    if (hasRoutes(project)) return { inputs: { ...ofOne(routesFrom(project, selected)), minutes: 45 } }
     const all = listed(project, (_, id) => isAlone(id))
-    return all.length ? { inputs: { routes: [], lines: all } } : null
+    return all.length ? { inputs: { routes: [], lines: all, minutes: 45 } } : null
   },
-  ask(project, { inputs: { routes, network, lines = [], day = project.study.day, future } }) {
+  ask(project, { inputs: { routes, network, lines = [], minutes, day = project.study.day, future } }) {
     const { drawn, feeds } = chosenRoutes(project, routes, networkMeant(project, network))
     const ruleFor = usualRule(project)
-    const own = [...drawn.map((route) => scoredRoute(project, route, day, ruleFor)), ...lines.flatMap((id) => scoredLine(project, id, ruleFor))]
+    const own = [...drawn.map((route) => connectingRoute(project, route, day, ruleFor)), ...lines.flatMap((id) => connectingLine(project, id, ruleFor))]
     if (!own.length && !feeds.length) return null
     const near = nearsOf(project, ruleFor)
     return {
-      drawn: own, feeds: feeds.length ? { feeds, near } : null, day, parts: partsOf(project.study), mph: project.study.walking.speedMph, limits: limitsOf(project.study),
+      drawn: own, feeds: feeds.length ? { feeds, near } : null, day, within: minutes, parts: partsOf(project.study), mph: project.study.walking.speedMph, limits: limitsOf(project.study),
       ways: waysFor(project, own.map(({ around }) => around), feeds.length ? near : undefined), census: censusFor(project, future),
     }
   },
@@ -299,13 +309,13 @@ const times: Analysis<'times'> = {
   start(project, selected) {
     if (!hasRoutes(project)) return null
     const ids = selected.filter((key) => isPoint(project, key))
-    const areaId = areaFrom(project, selected)
-    return { inputs: { measure: ids.length > 1 ? 'between' : ids.length ? 'to' : 'jobs', ids, ...(areaId && { areaId }), minutes: 45, transit: { routes: 'all', from: 420, to: 480 } } }
+    // Points are where people go. Anything else is where they are.
+    return { inputs: { measure: ids.length > 1 ? 'between' : ids.length ? 'to' : 'jobs', ids, ...(!ids.length && mapFrom(project, selected)), minutes: 45, transit: { routes: 'all', from: 420, to: 480 } } }
   },
-  ask(project, { inputs: { measure, ids, areaId = project.study.areaId, minutes, transit, future } }) {
+  ask(project, { inputs: { measure, ids, areaId, around, minutes, transit, future } }) {
     const { walking: { speedMph }, day } = project.study
     const places = measure === 'jobs' ? [] : ids.filter((id) => isPoint(project, id)).map((id) => { const point = project.features[id]; return { id, at: point?.type === 'point' ? point.at : null } })
-    const field = measure === 'between' ? null : fieldOf(project, areaId)
+    const field = measure === 'between' ? null : fieldOf(project, { areaId, around })
     if (places.length < { between: 2, to: 1, jobs: 0 }[measure] || (measure !== 'between' && !field)) return null
     const { day: on = day, from, to } = transit
     return perNetwork(project, transit, ({ drawn, feeds }) => ({
@@ -386,13 +396,13 @@ const stops: Analysis<'stops'> = {
   },
 }
 
-export const ANALYSES: { [K in AnalysisKind]: Analysis<K> } = { areaProfile, coverage, reach, equity, demand, routeScores, times, frequency, cost, ridership, stops }
+export const ANALYSES: { [K in AnalysisKind]: Analysis<K> } = { areaProfile, coverage, reach, equity, demand, routeReach, times, frequency, cost, ridership, stops }
 /** Whether residents and jobs are part of its answer. */
 export const hasPeople = ({ kind, inputs }: Pick<Result, 'kind' | 'inputs'>): boolean => kind !== 'cost' && kind !== 'stops' && kind !== 'frequency' && !(kind === 'times' && (inputs as { measure: TimesMeasure }).measure === 'between')
 /** By what they answer. */
 export const HEADINGS: { heading: string; kinds: AnalysisKind[] }[] = [
   { heading: 'Who is nearby', kinds: ['areaProfile', 'coverage', 'reach', 'equity'] },
-  { heading: 'Where to run', kinds: ['demand', 'routeScores', 'times'] },
+  { heading: 'Where to run', kinds: ['demand', 'routeReach', 'times'] },
   { heading: 'What runs', kinds: ['frequency', 'cost', 'ridership', 'stops'] },
 ]
 /** The question of any result. */

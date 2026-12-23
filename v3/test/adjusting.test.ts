@@ -8,7 +8,7 @@ import { answerTo, denver, JOBS } from './fixtures/denver/servers.ts'
 import { ANALYSES, questionOf } from '../src/analyses/index.ts'
 import type { Answer } from '../src/data/answering.ts'
 import { demand } from '../src/data/demand.ts'
-import { routeScores } from '../src/data/routeScores.ts'
+import { routeReach } from '../src/data/routeReach.ts'
 import { times } from '../src/data/times.ts'
 import { USUAL_RIDING, walksBetween } from '../src/engines/byTransit.ts'
 import { withSpares } from '../src/engines/cost.ts'
@@ -23,7 +23,7 @@ import type { AnalysisKind, Id, Project, ResultOf, Study } from '../src/project/
 
 Object.assign(globalThis, { location: { href: 'https://app.test/v3/dist/worker.js' } })
 mock.method(globalThis, 'fetch', async (address: string | URL) => (String(address).endsWith('08.csv.gz') ? new Response(new Uint8Array(JOBS)) : new Response(JSON.stringify(answerTo(new URL(String(address)))))))
-const JOB = { demand, routeScores, times }
+const JOB = { demand, routeReach, times }
 const tools = { pause: async () => {}, progress: () => {} }
 
 const project = denver()
@@ -170,11 +170,11 @@ test('what takes more homes and jobs is supported in fewer places', async () => 
   assume(own, 'jobs15', 60)
   const often = async (one: Project) => (await answer(one, 'demand')).hexagons.filter(({ supports }) => supports === 0).length
   assert.ok(await often(own) < await often(project))
-  const [before, after] = [await answer(project, 'routeScores'), await answer(own, 'routeScores')]
+  const [before, after] = [await answer(project, 'routeReach'), await answer(own, 'routeReach')]
   const all = structuredClone(own)
   for (const id of ['homes30', 'jobs30', 'homes60', 'jobs60'] as const) assume(all, id, 40)
-  assert.deepEqual(after.routes.map(({ score }) => score).sort(), before.routes.map(({ score }) => score).sort())
-  assert.ok((await answer(all, 'routeScores')).routes.some(({ key, supports }) => supports > before.routes.find((one) => one.key === key)!.supports))
+  assert.deepEqual(after.routes.map(({ reached }) => reached), before.routes.map(({ reached }) => reached))
+  assert.ok((await answer(all, 'routeReach')).routes.some(({ key, supports }) => supports > before.routes.find((one) => one.key === key)!.supports))
 })
 
 test('riders follow a change as much as is taken as given', () => {

@@ -88,7 +88,7 @@ export const FEED_PROBLEMS: Record<FeedProblem, string> = {
 export function nearProblems(area: 'failed' | 'tooLarge' | 'far' | null, counts: Counts | null): { text: string; canRetry?: boolean }[] {
   const found: { text: string; canRetry?: boolean }[] = []
   if (area === 'failed') found.push({ text: 'Streets could not be loaded', canRetry: true })
-  if (area === 'tooLarge') found.push({ text: PROBLEMS.tooLarge })
+  if (area === 'tooLarge') found.push({ text: warnings.tooLarge })
   if (area === 'far') found.push({ text: 'No street nearby, straight line used' })
   if (!counts) return found
   const { residents, jobs } = counts
@@ -102,15 +102,19 @@ export function nearProblems(area: 'failed' | 'tooLarge' | 'far' | null, counts:
   return found
 }
 
-const PROBLEMS: Record<ResultProblem, string> = {
-  streets: 'Streets could not be loaded',
-  failed: 'Census data could not be loaded',
-  tooLarge: warnings.tooLarge,
-  feed: 'Transit feed is missing',
-  forecast: 'Forecast is missing',
-  crashed: 'Calculation failed',
-  stopped: warnings.outOfDate,
-  updated: warnings.updated,
+/** What the buttons beside a warning about a result do. */
+export type Fix = 'retry' | 'reload' | 'change' | 'replaceFeed' | 'removeForecast' | 'copyDetails' | 'countsTable' | 'countsFile'
+export const FIXES: Record<Fix, string> = { retry: 'Retry', reload: 'Reload', change: 'Change', replaceFeed: 'Replace', removeForecast: 'Remove', copyDetails: 'Copy details', countsTable: 'Table', countsFile: 'File' }
+export interface Fixable { text: string; fixes?: readonly Fix[] }
+/** Each with what can help. Trying again only does where a download failed. */
+const PROBLEMS: Record<ResultProblem, { text: string; fixes: readonly Fix[] }> = {
+  streets: { text: 'Streets could not be loaded', fixes: ['retry'] },
+  failed: { text: 'Census data could not be loaded', fixes: ['retry'] },
+  tooLarge: { text: warnings.tooLarge, fixes: ['change'] },
+  feed: { text: 'Transit feed is missing', fixes: ['replaceFeed'] },
+  forecast: { text: 'Forecast is missing', fixes: ['removeForecast'] },
+  crashed: { text: 'Calculation failed', fixes: ['copyDetails'] },
+  updated: { text: warnings.updated, fixes: ['reload'] },
 }
 /** The counts that a result's figures are part of. */
 export function countsOf({ kind, output }: Result): Counts | null {
@@ -118,30 +122,30 @@ export function countsOf({ kind, output }: Result): Counts | null {
   switch (kind) {
     case 'coverage': return output.whole ?? output.near.at(-1)!
     case 'reach': return output.times.at(-1) ?? null
-    case 'areaProfile': case 'demand': case 'routeScores': case 'ridership': case 'times': return output.counts
+    case 'areaProfile': case 'demand': case 'routeReach': case 'ridership': case 'times': return output.counts
     case 'equity': return { residents: output.residents, jobs: { value: 0, years: [], areas: 0 } }
     default: return null
   }
 }
 const DOUBTS: { id: Doubt; text: string }[] = [
-  { id: 'none', text: 'No weekday riders' }, { id: 'idle', text: 'Riders without weekday trips' }, { id: 'few', text: 'Too few transit routes with riders' }, { id: 'large', text: 'Over twice or under half the trips' },
+  { id: 'none', text: 'Weekday riders needed' }, { id: 'idle', text: 'Riders without weekday trips' }, { id: 'few', text: 'Too few transit routes with riders' }, { id: 'large', text: 'Over twice or under half the trips' },
   { id: 'mixed', text: 'Loops and other transit routes compared' }, { id: 'far', text: 'Few similar transit routes' },
 ]
 /** What makes estimates of riders less sure than their range says, or impossible. */
-const doubtsAbout = (project: Project, found: readonly RiderEstimate[]) => (countedIn(project).length ? DOUBTS : DOUBTS.slice(0, 1)).flatMap(({ id, text }, _, { length }) => {
+const doubtsAbout = (project: Project, found: readonly RiderEstimate[]): Fixable[] => (countedIn(project).length ? DOUBTS : DOUBTS.slice(0, 1)).flatMap(({ id, text }, _, { length }) => {
   // Without any count, that is all there is to say.
   const names = found.filter(({ doubts }) => length === 1 || doubts.includes(id)).flatMap(({ existing, proposed }) => { const route = routeShown(project, proposed ?? existing!); return route ? [route.number || route.name] : [] })
   if (!names.length) return []
-  return [{ text: names.length < found.length ? `${text}: ${fewOf(names)}` : text, ...((id === 'none' || id === 'few') && { action: 'Add', opens: 'counts' as const }) }]
+  return [{ text: names.length < found.length ? `${text}: ${fewOf(names)}` : text, ...((id === 'none' || id === 'few') && { fixes: ['countsTable', 'countsFile'] as const }) }]
 })
-/** What is wrong with a result. `action` works it out again. */
-export function resultProblems(project: Project, result: Result, problem: ResultProblem | null): { text: string; action?: string; opens?: 'counts' | 'app' }[] {
+/** What is wrong with a result. */
+export function resultProblems(project: Project, result: Result, problem: ResultProblem | null): Fixable[] {
   const far = (result.output && 'far' in result.output ? result.output.far : []).flatMap((id) => { const item = itemOf(project, id); return item ? [nameOf(item)] : stopShown(project, id)?.name ?? [] })
   return [
-    ...(problem ? [{ text: PROBLEMS[problem], ...(problem !== 'tooLarge' && (problem === 'updated' ? { action: 'Reload', opens: 'app' as const } : { action: problem === 'stopped' ? 'Update' : 'Retry' })) }] : []),
+    ...(problem ? [PROBLEMS[problem]] : []),
     ...(far.length ? [{ text: `No street near ${far.length > 3 ? `${far.slice(0, 3).join(', ')} and ${far.length - 3} more` : far.join(', ')}, straight line used` }] : []),
     // One that failed is asked for again, since it is not kept.
-    ...nearProblems(null, countsOf(result)).map(({ text, canRetry }) => ({ text, ...(canRetry && { action: 'Retry' }) })),
+    ...nearProblems(null, countsOf(result)).map(({ text, canRetry }) => ({ text, ...(canRetry && { fixes: ['retry'] as const }) })),
     ...(result.kind === 'ridership' && result.output ? doubtsAbout(project, ridersFor(project, result)) : []),
   ]
 }

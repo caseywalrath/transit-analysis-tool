@@ -3,11 +3,13 @@ import { useId, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { Popover } from './Popover.tsx'
 import { nextIndex } from './roving.ts'
-import { Row } from './Row.tsx'
+import { Field } from './Row.tsx'
 
 export interface PickerOption {
   id: string
   label: string
+  /** Tells apart those with the same name. */
+  more?: string
   mark?: ReactNode
   /** The ids of those it stands for. */
   members?: readonly string[]
@@ -16,6 +18,7 @@ export interface PickerOption {
 }
 interface PickerProps {
   label: string
+  hideLabel?: boolean | undefined
   sections: { title: string; options: PickerOption[] }[]
   /** `'all'` stays all when more are added. Only with `withAll`. */
   chosen: readonly string[] | 'all'
@@ -27,12 +30,22 @@ interface PickerProps {
   onChange: (chosen: string[] | 'all') => void
 }
 
+/** Lists longer than this can be searched. */
+const MANY = 12
+/** Of one section. A region has thousands of stops, which no one reads through. */
+const MOST = 200
+
 /** Any number of things out of a list, by name. */
-export function Picker({ label, sections, chosen, withAll, all: meant, disabled, onChange }: PickerProps) {
+export function Picker({ label, hideLabel, sections, chosen, withAll, all: meant, disabled, onChange }: PickerProps) {
   const id = useId()
   const button = useRef<HTMLButtonElement>(null)
   const [at, setAt] = useState<DOMRect | null>(null)
   const [stop, setStop] = useState(0)
+  const search = useRef<HTMLInputElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const [typed, setTyped] = useState('')
+  /** Those chosen when it was opened come first in a list too long to show. */
+  const [first, setFirst] = useState<ReadonlySet<string>>(new Set())
   const single = sections.flatMap(({ options }) => options.filter(({ members }) => !members))
   const every = single.map((option) => option.id)
   const picked = new Set(chosen === 'all' ? meant ?? every : chosen)
@@ -41,6 +54,13 @@ export function Picker({ label, sections, chosen, withAll, all: meant, disabled,
   const inWhole = new Set(wholes.flatMap(({ members }) => members!))
   const names = listed.filter((option) => wholes.includes(option) || (!option.members && picked.has(option.id) && !inWhole.has(option.id))).map((option) => option.label)
   const text = chosen === 'all' ? 'All' : names.join(', ') || 'None'
+  const canSearch = listed.length > MANY
+  const words = canSearch ? typed.toLowerCase().split(/\s+/).filter(Boolean) : []
+  const shown = sections.flatMap(({ title, options }) => {
+    const found = options.filter(({ label: name, more = '' }) => { const own = `${name} ${more}`.toLowerCase(); return words.every((word) => own.includes(word)) })
+    const inOrder = found.length > MOST ? [...found.filter((one) => first.has(one.id)), ...found.filter((one) => !first.has(one.id))] : found
+    return found.length ? [{ title, options: inOrder.slice(0, MOST), left: Math.max(0, found.length - MOST) }] : []
+  })
 
   const toggle = (ids: readonly string[]) => {
     const isOn = ids.every((one) => picked.has(one))
@@ -48,10 +68,13 @@ export function Picker({ label, sections, chosen, withAll, all: meant, disabled,
     onChange(every.filter((one) => (ids.includes(one) ? !isOn : picked.has(one))))
   }
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const isTyped = event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey
+    // What is typed goes where the focus is by then.
+    if (isTyped && search.current) return search.current.focus()
     const all = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('button')]
     const index = all.indexOf(event.target as HTMLButtonElement)
     let next = nextIndex(event.key, index, all.length)
-    if (next === null && event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    if (next === null && isTyped) {
       const starts = (button: HTMLButtonElement) => button.dataset.label!.toLowerCase().startsWith(event.key.toLowerCase())
       const after = [...all.slice(index + 1), ...all.slice(0, index + 1)].find(starts)
       next = after ? all.indexOf(after) : index
@@ -63,18 +86,19 @@ export function Picker({ label, sections, chosen, withAll, all: meant, disabled,
   }
 
   let place = 0
-  const row = ({ label: name, mark, isMember }: Omit<PickerOption, 'id'>, checked: boolean | 'mixed', onClick: () => void) => {
+  const row = ({ label: name, more, mark, isMember }: Omit<PickerOption, 'id'>, checked: boolean | 'mixed', onClick: () => void) => {
     const own = place++
     return (
       <button key={own} type="button" role="checkbox" aria-checked={checked} tabIndex={own === stop ? 0 : -1} className="c-pick" data-label={name} data-member={isMember || undefined} onClick={() => { setStop(own); onClick() }}>
         <span className="c-pick-box" aria-hidden>{checked === 'mixed' ? <Minus size={12} strokeWidth={3} /> : checked && <Check size={12} strokeWidth={3} />}</span>
         {mark}
         <span className="c-pick-label">{name}</span>
+        {more && <span className="c-pick-more">{more}</span>}
       </button>
     )
   }
   return (
-    <Row label={label} htmlFor={id}>
+    <Field label={label} htmlFor={id} hideLabel={!!hideLabel}>
       <button
         ref={button}
         id={id}
@@ -87,6 +111,8 @@ export function Picker({ label, sections, chosen, withAll, all: meant, disabled,
         onClick={() => {
           button.current!.focus()
           setStop(0)
+          setTyped('')
+          setFirst(picked)
           setAt(at ? null : button.current!.getBoundingClientRect())
         }}
       >
@@ -95,9 +121,16 @@ export function Picker({ label, sections, chosen, withAll, all: meant, disabled,
       </button>
       {at && (
         <Popover at={at} label={label} onClose={() => setAt(null)}>
-          <div className="c-picks" onKeyDown={onKeyDown}>
-            {withAll && row({ label: 'All' }, chosen === 'all' || (picked.size > 0 && 'mixed'), () => onChange(chosen === 'all' ? [] : 'all'))}
-            {sections.map(({ title, options }) => (
+          {canSearch && (
+            <input
+              ref={search} type="text" className="c-input c-pick-search" aria-label="Search" placeholder="Search" value={typed}
+              onChange={({ target }) => { setTyped(target.value); setStop(0) }}
+              onKeyDown={(event) => { if (event.key !== 'ArrowDown') return; event.preventDefault(); list.current!.querySelector<HTMLButtonElement>('button')?.focus() }}
+            />
+          )}
+          <div ref={list} className="c-picks" onKeyDown={onKeyDown}>
+            {withAll && !words.length && row({ label: 'All' }, chosen === 'all' || (picked.size > 0 && 'mixed'), () => onChange(chosen === 'all' ? [] : 'all'))}
+            {shown.map(({ title, options, left }) => (
               <div key={title} role="group" aria-label={title}>
                 {(sections.length > 1) && <div className="c-menu-heading" aria-hidden>{title}</div>}
                 {options.map((option) => {
@@ -105,11 +138,12 @@ export function Picker({ label, sections, chosen, withAll, all: meant, disabled,
                   const on = ids.filter((one) => picked.has(one)).length
                   return row(option, on === ids.length || (on > 0 && 'mixed'), () => toggle(ids))
                 })}
+                {left > 0 && <div className="c-menu-heading">{left.toLocaleString('en-US')} more</div>}
               </div>
             ))}
           </div>
         </Popover>
       )}
-    </Row>
+    </Field>
   )
 }

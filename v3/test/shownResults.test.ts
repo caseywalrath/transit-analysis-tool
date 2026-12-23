@@ -1,14 +1,14 @@
 // What is shown of a result: its legend, table, exported shapes and place in the list.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { blend, shownResult } from '../src/analyses/looks.ts'
+import { blend, shadeBy, shownResult } from '../src/analyses/looks.ts'
 import { amount, percent } from '../src/format.ts'
 import type { Counts } from '../src/engines/people.ts'
 import { creditsOf, legendOf, sourceLine } from '../src/legend.ts'
 import { extentOf } from '../src/project/items.ts'
 import { sections } from '../src/project/list.ts'
 import { shapesOut } from '../src/project/shapesOut.ts'
-import type { AreaProfileResult, CoverageResult, Parts, Project, ReachResult } from '../src/project/types.ts'
+import type { AreaProfileResult, CoverageResult, Parts, Project, ReachResult, ResultLook } from '../src/project/types.ts'
 import { resultTables } from '../src/ui/results/resultTable.ts'
 import { toCSV } from '../src/ui/table/tableModel.ts'
 import { sampleProject } from './fixtures/sample.ts'
@@ -92,6 +92,20 @@ test('a count colors the map by density, a share by itself, and areas without a 
   assert.equal(unit, 'Residents per sq mi')
   assert.deepEqual(shapes.map(({ at }) => at), [0, classes.length - 1, null])
   assert.equal(shownResult({ ...profile, shade: 'poverty' }).unit, 'In poverty')
+})
+
+test('classes end where someone says, until the map is of something else', () => {
+  const areas = [100, 200, 300, 400, 900, 1000].map((residentDensity, i) => ({ geoid: String(i), parts: profile.output!.areas[0]!.parts, values: { residentDensity, poverty: i } }))
+  const result = (look: ResultLook): AreaProfileResult => ({ ...profile, output: { ...profile.output!, areas }, look }) as unknown as AreaProfileResult
+  const typed = shownResult(result({ method: 'manual', breaks: [250, 5000] }))
+  assert.deepEqual(typed.classes.map(({ label }) => label), ['Up to 250', '250–5,000', 'Over 5,000'])
+  assert.deepEqual(typed.shapes.map(({ at }) => at), [0, 0, 1, 1, 1, 1])
+  assert.equal(shownResult(result({ method: 'equal', count: 3 })).classes.length, 3)
+  const other = result({ method: 'manual', breaks: [250], opacity: 0.5 })
+  shadeBy(other, 'poverty')
+  assert.deepEqual([other.shade, other.look], ['poverty', { opacity: 0.5 }])
+  // Those that mean something by themselves stay as they are.
+  assert.equal(shownResult(coverage).breaks, null)
 })
 
 test('chosen colors take the place of a palette\'s, one by one', () => {

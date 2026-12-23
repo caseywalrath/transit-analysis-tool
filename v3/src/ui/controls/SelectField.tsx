@@ -10,13 +10,16 @@ interface SelectFieldProps<T extends string> {
   value: T | Mixed
   onChange: (value: T) => void
   hideLabel?: boolean
+  /** Of a label elsewhere. */
+  id?: string
 }
 
 /** One choice from a list, as the browser's own select. */
-export function SelectField<T extends string>({ label, options, value, onChange, hideLabel }: SelectFieldProps<T>) {
-  const id = useId()
+export function SelectField<T extends string>({ label, options, value, onChange, hideLabel, id: given }: SelectFieldProps<T>) {
+  const own = useId()
+  const id = given ?? own
   return (
-    <Field label={label} htmlFor={id} hideLabel={hideLabel}>
+    <Field label={label} htmlFor={id} hideLabel={hideLabel} isLabeled={!!given}>
       <div className="c-select">
         <select id={id} className="c-input" value={value === MIXED ? '' : value} onChange={(event) => onChange(event.target.value as T)}>
           {value === MIXED && (

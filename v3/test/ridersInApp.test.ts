@@ -8,7 +8,7 @@ import { ANALYSES, questionOf } from '../src/analyses/index.ts'
 import type { Answer } from '../src/data/answering.ts'
 import { cost } from '../src/data/costs.ts'
 import { ridership } from '../src/data/ridership.ts'
-import { routeScores } from '../src/data/routeScores.ts'
+import { routeReach } from '../src/data/routeReach.ts'
 import { exactly } from '../src/engines/ridership.ts'
 import { duplicateItems } from '../src/project/duplicate.ts'
 import { setRiders } from '../src/project/riders.ts'
@@ -52,12 +52,13 @@ test('what is found about a transit route is what the other analyses say of it',
   const { output } = await answered(own)
   assert.deepEqual(Object.keys(output.routes).sort(), routes.map(({ id }) => id).sort())
   const costs = found(await cost(questionOf(project, { ...ANALYSES.cost.start(project, [])!, id: 'c', kind: 'cost', name: '', inputsHash: '', output: null }) as Parameters<typeof cost>[0], tools))!
-  const scores = found(await routeScores(questionOf(project, { ...ANALYSES.routeScores.start(project, [])!, id: 's', kind: 'routeScores', name: '', inputsHash: '', output: null }) as Parameters<typeof routeScores>[0], tools))!
+  const near = found(await routeReach(questionOf(project, { ...ANALYSES.routeReach.start(project, [])!, id: 's', kind: 'routeReach', name: '', inputsHash: '', output: null }) as Parameters<typeof routeReach>[0], tools))!
   for (const { id, number } of routes) {
     const [mine, { trips, hours, cost: dollars }] = [output.routes[id]!, costs.routes[id]!.days.weekday!]
     assert.deepEqual([mine.trips, mine.hours, mine.cost], [trips, hours, dollars], number)
-    const { demand } = scores.routes.find(({ key }) => key === id)!
-    assert.ok(Math.abs(mine.nearby!.perAcre - demand) <= demand * 0.01, `${number}: ${mine.nearby!.perAcre}, ${demand}`)
+    const { residents, jobs } = near.routes.find(({ key }) => key === id)!
+    // Residents adjusted for their vehicles, and two for each job.
+    assert.ok(mine.nearby!.all > (residents + 2 * jobs) * 0.8 && mine.nearby!.all < (residents + 2 * jobs) * 1.4, `${number}: ${mine.nearby!.all}, ${residents}, ${jobs}`)
     assert.ok(mine.pace! > 2 && mine.pace! < 12, `${number}: ${mine.pace}`)
   }
   // Only a new one is held against what is there now.
@@ -71,7 +72,7 @@ test('without a count there is no estimate', async () => {
   const { result } = await answered(own)
   assert.equal(ridersInAll(own, ridersFor(own, result)), null)
   assert.deepEqual([of(own, result, broadway).doubts, of(own, result, university).doubts], [['none'], ['few']])
-  assert.deepEqual(resultProblems(own, result, null), [{ text: 'No weekday riders', action: 'Add', opens: 'counts' }])
+  assert.deepEqual(resultProblems(own, result, null), [{ text: 'Weekday riders needed', fixes: ['countsTable', 'countsFile'] }])
 })
 
 test('the same trips have the same riders, a discontinued one none, and a new one those of its peers', async () => {

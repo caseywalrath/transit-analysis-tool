@@ -8,6 +8,7 @@ import { HEXAGON_ACRES } from '../engines/hexagons.ts'
 import type { Counts, Figure } from '../engines/people.ts'
 import { dollars, whole } from '../format.ts'
 import { SOURCES, type Source } from '../sources.ts'
+import { asAnswered } from '../project/asAnswered.ts'
 import { GROUPS, type AssumptionGroupId, type AssumptionId } from '../project/assumptions.ts'
 import { LOW_INCOME, policyOf, RULE_NAMES } from '../project/equity.ts'
 import { censusFor, futureOf } from '../project/forecast.ts'
@@ -30,12 +31,12 @@ import { timeLabel } from './schedule/times.ts'
 import { countsOf } from './warnings.ts'
 
 /** What is near a stop, by the distances of the project. Coverage has its own. */
-const NEAR_STOPS: AnalysisKind[] = ['equity', 'ridership', 'routeScores']
+const NEAR_STOPS: AnalysisKind[] = ['equity', 'ridership', 'routeReach']
 /** A trip to one place ends with a walk as long as the first. */
 const BOTH_ENDS: Partial<Record<AssumptionId, AssumptionId>> = { walkFromStop: 'walkToStop' }
 const DEMAND = `Adjusted residents + ${PER_JOB} × jobs`
 /** These go by who lives in each block, whatever the setting. */
-const BY_BLOCK: AnalysisKind[] = ['demand', 'equity', 'ridership', 'routeScores', 'times']
+const BY_BLOCK: AnalysisKind[] = ['demand', 'equity', 'ridership', 'routeReach', 'times']
 /** By how much each of these has to change. */
 const majorOf = ({ major }: EquityPolicy) => (['miles', 'hours', 'span'] as const).flatMap((rule) => (major[rule] === null ? [] : `${RULE_NAMES[rule]} ${showNumber(major[rule])}%`)).join(', ') || (major.whole ? 'New or discontinued' : 'None')
 const close = () => view.set({ sourcesOpen: false })
@@ -48,7 +49,7 @@ function MethodSection({ result }: { result: Result }) {
   const project = useProject((current) => current)
   const { walking, near, cost } = project.study
   const isIn = (routes: RouteChoice, inFeed: boolean) => (routes === 'all' ? inFeed ? feedsIn(project).length > 0 : Object.keys(project.transitRoutes).length > 0 : routes.some((key) => !!feedKey(key) === inFeed))
-  const isWalked = !!streetsOf(result) || result.kind === 'times' || result.kind === 'routeScores' || (result.kind === 'reach' && !!result.inputs.transit) || (result.kind === 'stops' && !!result.output?.waits)
+  const isWalked = !!streetsOf(result) || result.kind === 'times' || result.kind === 'routeReach' || (result.kind === 'reach' && !!result.inputs.transit) || (result.kind === 'stops' && !!result.output?.waits)
   const isNear = NEAR_STOPS.includes(result.kind) || (result.kind === 'demand' && !!result.inputs.without)
   return (
     <Section title="Method">
@@ -102,15 +103,14 @@ function MethodSection({ result }: { result: Result }) {
           {result.inputs.without?.under && <Value label="Underserved">Comes less often than supported</Value>}
         </>
       )}
-      {result.kind === 'routeScores' && (
+      {result.kind === 'routeReach' && (
         <>
-          <Value label="Score">Demand an average rider can reach</Value>
+          <Value label="Within">{`${result.inputs.minutes} min of the average resident`}</Value>
+          <Value label="Trip">Walk, wait, ride, walk</Value>
           <Value label="Same for all">{`Every ${EVEN.every} min, ${EVEN.mph} mph`}</Value>
           <Value label="Supported frequency">Average near its stops</Value>
           <PartRow name={middayOf(project.study)} />
-          <Value label="Walk and wait">Each minute counts 5% less</Value>
           <Value label="Transfers">Not counted</Value>
-          <Value label="Demand">{DEMAND}</Value>
         </>
       )}
       {result.kind === 'times' && (
@@ -241,7 +241,7 @@ export function SourcesDialog() {
   return (
     <Dialog title={result ? 'Method' : 'Sources'} onClose={close}>
       <div className="sources">
-        {result?.output && <><MethodSection result={result} /><GivenSections result={result} /></>}
+        {result?.output && <><MethodSection result={asAnswered(result)} /><GivenSections result={result} /></>}
         {(!result || hasPeople(result)) && <><Section title="Residents">
           <Row label="Source"><Link {...SOURCES.residents} /></Row>
           <SettingsRow label="Years" section="census">{`${year - 4}–${year}`}</SettingsRow>

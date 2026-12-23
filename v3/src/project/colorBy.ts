@@ -1,17 +1,17 @@
 // Coloring the shapes of a layer by one of their columns. The classes are kept, so that a map looks the same without its file.
-import { computeClassBreaks, formatBreakLabels } from '../engines/classBreaks.ts'
-import { rampColors } from '../engines/palettes.ts'
+import { breaksFor, decimalsIn, endLabels, USUAL_CLASSES } from '../engines/classBreaks.ts'
+import { classColors } from '../engines/palettes.ts'
 import { textOf } from '../engines/gpkgFilter.ts'
 import { ROUTE_COLORS } from './colors.ts'
-import type { ColorBy } from './types.ts'
+import type { Classing, ColorBy } from './types.ts'
 
-/** More shades than this cannot be told apart on a map, and more colors cannot be kept apart. */
-const [CLASSES, VALUES] = [5, ROUTE_COLORS.length]
+/** More colors than this cannot be kept apart. */
+const VALUES = ROUTE_COLORS.length
 export const NO_DATA = '#b8bec8'
 export const DEFAULT_RAMP = 'gnbu'
 
 /** Null when almost every shape has a value of its own, as with names. */
-export function colorBy(column: string, features: readonly { properties: Record<string, unknown> | null }[]): ColorBy | null {
+export function colorBy(column: string, features: readonly { properties: Record<string, unknown> | null }[], { method, count: classes }: Classing = {}): ColorBy | null {
   const uses = new Map<unknown, number>()
   let isNumber = true
   for (const { properties } of features) {
@@ -23,9 +23,9 @@ export function colorBy(column: string, features: readonly { properties: Record<
   if (!uses.size) return null
   if (isNumber) {
     const numbers = [...uses.keys()].sort((a, b) => (a as number) - (b as number)) as number[]
-    if (numbers.length <= CLASSES) return { column, numbers: true, values: numbers.map(textOf) }
-    const { breaks } = computeClassBreaks(numbers.flatMap((value) => Array<number>(uses.get(value)!).fill(value)), 'quantile', CLASSES)
-    return { column, numbers: true, edges: [numbers[0]!, ...breaks, numbers.at(-1)!] }
+    if (numbers.length <= USUAL_CLASSES) return { column, numbers: true, values: numbers.map(textOf) }
+    const breaks = breaksFor(numbers.flatMap((value) => Array<number>(uses.get(value)!).fill(value)), !method || method === 'manual' ? 'natural' : method, classes)
+    return { column, numbers: true, ...(method && { method }), ...(classes && { count: classes }), edges: [numbers[0]!, ...breaks, numbers.at(-1)!] }
   }
   // The number 1 and the text 1 look the same.
   const texts = new Map<string, number>()
@@ -41,14 +41,19 @@ export const classCount = ({ edges, values = [] }: ColorBy): number => (edges ? 
 export function classesBy(by: ColorBy): { label: string; color: string }[] {
   const { edges, values = [], numbers, more, ramp = DEFAULT_RAMP, reverse = false, colors = [] } = by
   const count = classCount(by)
-  const own = numbers ? rampColors(ramp, count, reverse) ?? rampColors(DEFAULT_RAMP, count, reverse)! : ROUTE_COLORS.map(({ value }) => value)
+  const own = numbers ? classColors(ramp, count, reverse) ?? classColors(DEFAULT_RAMP, count, reverse)! : ROUTE_COLORS.map(({ value }) => value)
   return [
     ...(edges ? labelsOf(edges) : values.map((value) => (value === 'true' ? 'Yes' : value === 'false' ? 'No' : value))).map((label, i) => ({ label, color: colors[i] ?? own[i]! })),
     ...(more ? [{ label: 'Other', color: NO_DATA }] : []),
   ]
 }
-function labelsOf(edges: readonly number[]): string[] {
+/** How finely the ends of classes are written: whole numbers unless they are close together, or are round ones between two of those. */
+export function decimalsOf(edges: readonly number[]): number {
   const across = edges.at(-1)! - edges[0]!
-  const text = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: across >= 20 ? 0 : across >= 2 ? 1 : 3 })
-  return formatBreakLabels(edges.slice(1, -1), edges[0]!, edges.at(-1)!, text)
+  const round = edges.slice(1, -1).filter((end) => Number(end.toPrecision(3)) === end)
+  return Math.max(across >= 20 ? 0 : across >= 2 ? 1 : 3, ...round.map(decimalsIn))
+}
+function labelsOf(edges: readonly number[]): string[] {
+  const digits = { maximumFractionDigits: decimalsOf(edges) }
+  return endLabels(edges.slice(1, -1), (value) => value.toLocaleString('en-US', digits))
 }
