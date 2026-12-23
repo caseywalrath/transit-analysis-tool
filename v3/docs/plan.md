@@ -897,6 +897,10 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-23, ridership validation written down** Every test run again with the published method, with its data, tables and limits in one place: [Ridership: validation](methods/ridership-validation.md). The method note keeps only the method.
+  - *Who:* P.
+  - *Corrected:* the note gave how often the range of a change held with the ups and downs of any transit route allowed for (66%). The app shows it without, which is 60%, and both are now given. New to the note: eight deep cuts in Pittsburgh lost fewer riders than estimated.
+- **2026-12-23, first use of each analysis** The lead's notes from a first visit, measured: [9c](plans/9c-first-use.md). Proposed, with four questions for the lead. Nothing is built.
 - **2026-12-23, "Calculation failed" in Ridership** Found by the lead on the published site, right after phase 9. The page and its worker are two files, and the browser had kept the worker of the version before, which did not know the new analysis. Others would have gone by old rules without a word.
   - *Who:* P.
   - *Built:* both carry the build they are from (`BUILD`, made of the source by `build.mjs`). The page asks for the worker of its own build, and a worker does nothing for another one. The app then says **App was updated**, with Reload, which also asks for each file again.
@@ -911,7 +915,7 @@ Newest first. For each phase: what shipped, who did which task (by class), send-
   - *No figure changes* until someone changes a setting. The one new figure is the fleet with spares, as in 2.x.
   - *One home for each number:* `src/project/assumptions.ts` has what methods take as given, and `src/project/settings.ts` the sections and what Reset puts back. `test/adjusting.test.ts` fails when a number does nothing, or when the guide does not say which analyses go by it.
   - *Not made adjustable, on purpose:* the weight of a job (G5), what Route scores take every transit route to run (8a), and the range of a new transit route. The guide has the reasons.
-- **2026-12-23, ridership tested again** The method unchanged, on 420 bus routes of five agencies, two of them new to it, on 16 launched transit routes, and on changes in a second agency. [Results](methods/ridership.md#harder-tests-with-nothing-changed).
+- **2026-12-23, ridership tested again** The method unchanged, on 420 bus routes of five agencies, two of them new to it, on 16 launched transit routes, and on changes in a second agency. [Results](methods/ridership-validation.md).
   - *Holds:* the right size for 94%, and the response to a change in frequency.
   - *Does not hold:* the range of a new transit route was too narrow for a launch (8 of 16), and its riders follow frequency too strongly.
   - *No lean:* 51% of estimates were too high and 49% too low. The typical estimate is not raised or lowered.
