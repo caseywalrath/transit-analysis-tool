@@ -53,11 +53,15 @@ test('says when the peers are not like it, or too few', () => {
 })
 test('a new transit route carries what its peers do in an hour, and fewer of them say less', () => {
   const all = [30, 20, 25, 45, 40, 35, 50, 28].map((each, i) => counted(String(i), { riders: each * 40 }))
-  assert.deepEqual(fromPeers(all, 10), { low: 200, middle: 325, high: 500 })
-  const three = fromPeers(all.slice(0, 3), 10)
-  near(three.low, 200 / 1.4)
+  // At least from half to twice the middle, and all the way to a peer that is further off.
+  assert.deepEqual(fromPeers(all, 10), { low: 162.5, middle: 325, high: 650 })
+  const [quiet, busy] = [fromPeers([counted('quiet', { riders: 5 * 40 }), ...all.slice(1)], 10), fromPeers([...all.slice(0, 7), counted('busy', { riders: 90 * 40 })], 10)]
+  assert.deepEqual([quiet.low, quiet.high, busy.high], [50, 2 * quiet.middle, 900])
+  const wide = [10, 25, 60].map((each, i) => counted(String(i), { riders: each * 40 }))
+  const three = fromPeers(wide, 10)
+  near(three.low, 100 / 1.4)
   near(three.middle, 250)
-  near(three.high, 420)
+  near(three.high, 600 * 1.4)
 })
 test('several together are surer than each, but not than what they have in common', () => {
   const [own, shared] = [{ low: 90, middle: 100, high: 120 }, { low: 95, middle: 100, high: 110 }]
