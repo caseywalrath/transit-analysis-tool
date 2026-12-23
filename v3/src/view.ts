@@ -1,6 +1,7 @@
 // What this tab is looking at: selection, open panels, the active tool. Not saved in the project and not undone.
 // The map and the interface never import each other; they meet here and in the project store.
 import type { Handle } from './project/shape.ts'
+import type { SettingsId } from './project/settings.ts'
 import { WHOLE, type Scope } from './project/transit.ts'
 import type { FileShape } from './engines/files/shapes.ts'
 import type { Box } from './engines/prefetchGrid.ts'
@@ -21,6 +22,10 @@ export interface View {
   tool: Tool
   /** The project's settings, in the details panel over whatever is selected. */
   settingsOpen: boolean
+  /** The sections of Settings that are unfolded. */
+  settings: readonly SettingsId[]
+  /** The one that a link leads to, until it is shown. */
+  settingsAt: SettingsId | null
   /** Where the figures of the selected points come from, in a dialog. */
   sourcesOpen: boolean
   listOpen: boolean
@@ -96,7 +101,7 @@ export function createStore<T extends object>(initial: T): Store<T> {
 }
 
 export const view = createStore<View>({
-  selected: [], hover: null, shapes: [], band: null, preview: null, tool: 'select', settingsOpen: false, sourcesOpen: false, listOpen: true, tableOpen: false, feedPart: 'routes', resultPart: 0, menu: null, renaming: null, baseMap: '',
+  selected: [], hover: null, shapes: [], band: null, preview: null, tool: 'select', settingsOpen: false, settings: [], settingsAt: null, sourcesOpen: false, listOpen: true, tableOpen: false, feedPart: 'routes', resultPart: 0, menu: null, renaming: null, baseMap: '',
   covered: { right: 0, bottom: 0 }, center: [-104.9903, 39.7392], box: [-105.24, 39.6, -104.74, 39.88], pixel: [0.0005, 0.0004], bearing: 0, pitch: 0,
   spot: null, street: null, drawing: null, handle: null, scope: WHOLE, drawingId: null, streets: null,
 })
@@ -107,6 +112,8 @@ export function select(ids: readonly Id[], shapes = NONE): void {
   const same = ids.length === view.get().selected.length && ids.every((id, i) => id === view.get().selected[i])
   view.set({ selected: same ? view.get().selected : ids, settingsOpen: false, menu: null, street: null, handle: null, shapes, ...(!same && { scope: WHOLE, drawingId: null }) })
 }
+/** Opens Settings at one of its sections. */
+export const openSettings = (section: SettingsId): void => view.set({ sourcesOpen: false, settingsOpen: true, settings: [section], settingsAt: section, menu: null })
 /** Adds what is not selected; if all of it already is, takes it out. */
 export const toggleSelected = (ids: readonly Id[]): void => select(toggled(ids))
 export function toggled(ids: readonly Id[]): Id[] {

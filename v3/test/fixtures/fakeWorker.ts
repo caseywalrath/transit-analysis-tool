@@ -3,6 +3,7 @@ import { jobs } from '../../src/worker/jobs.ts'
 import { serve, type Port } from '../../src/worker/host.ts'
 
 type Listener = (event: MessageEvent) => void
+Object.assign(globalThis, { BUILD: 'test' })
 Object.defineProperty(globalThis, 'Worker', { value: class {
   private listeners: Listener[] = []
   private asked: Listener[] = []

@@ -50,14 +50,16 @@ export const demandOf = (riders: number, jobs: number): number => riders + PER_J
 
 // ---- How often transit an area can support ----
 
-/** Minutes between trips, with the least homes and the least jobs per acre. See docs/plans/8-demand-and-routes.md for whose limits these are. */
-export const SUPPORTED: readonly { every: number; homes: number; jobs: number }[] = [
+/** Minutes between trips, with the least homes and the least jobs per acre. */
+export interface Support { every: number; homes: number; jobs: number }
+/** The usual ones. See docs/plans/8-demand-and-routes.md for whose limits these are. */
+export const SUPPORTED: readonly Support[] = [
   { every: 15, homes: 12, jobs: 13 },
   { every: 30, homes: 6, jobs: 8 },
   { every: 60, homes: 3, jobs: 4 },
 ]
 /** The best that either homes or jobs support, as a place in the list above. Its length when that is none of them. */
-export function supportedBy(homes: number, jobs: number): number {
-  const found = SUPPORTED.findIndex((one) => homes >= one.homes || jobs >= one.jobs)
-  return found < 0 ? SUPPORTED.length : found
+export function supportedBy(homes: number, jobs: number, limits: readonly Support[] = SUPPORTED): number {
+  const found = limits.findIndex((one) => homes >= one.homes || jobs >= one.jobs)
+  return found < 0 ? limits.length : found
 }

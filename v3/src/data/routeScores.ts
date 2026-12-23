@@ -1,7 +1,7 @@
 // How well transit routes connect the people and jobs near them, whatever they run, and what they run beside it. Runs in the worker.
 import { rounded } from '../engines/clip.ts'
 import { bothWays, directness, DISCOUNT, EVEN, evenRides, placesOf, scoreOf, walkMinutes, type Mass } from '../engines/connections.ts'
-import { demandOf, supportedBy } from '../engines/demand.ts'
+import { demandOf, supportedBy, type Support } from '../engines/demand.ts'
 import { waysIn, type Dates } from '../engines/gtfs/copy.ts'
 import { routePaths } from '../engines/gtfs/drawing.ts'
 import { routeFigures } from '../engines/gtfs/figures.ts'
@@ -29,12 +29,14 @@ export interface RouteScoresQuestion {
   parts: number[]
   /** Walking. */
   mph: number
+  /** What each frequency takes. */
+  limits: Support[]
   ways: Ways
   census: CensusAsked
 }
 interface Scored { key: string; around: Around; stops: { id: string; at: LngLat }[]; /** The stops of the main pattern each way. */ mains: string[][]; runs: Runs; paths: LngLat[][] }
 
-export const routeScores = answering(async ({ drawn, feeds, day, parts, mph, ways, census }: RouteScoresQuestion, pause): Promise<RouteScores | null> => {
+export const routeScores = answering(async ({ drawn, feeds, day, parts, mph, limits, ways, census }: RouteScoresQuestion, pause): Promise<RouteScores | null> => {
   const opened = await openParts(feeds?.feeds ?? [], pause)
   const arounds = feeds ? await aroundsOf({ feeds: feeds.feeds, stops: [], near: feeds.near }, pause) : new Map<string, Around>()
   const all: Scored[] = drawn.map(({ key, around, part, runs, paths }) => ({
@@ -69,7 +71,7 @@ export const routeScores = answering(async ({ drawn, feeds, day, parts, mph, way
   const found: RouteScore[] = []
   for (const [i, one] of all.entries()) {
     await pause()
-    found.push(scored(one, blocksInside(near[i]!, living.blocks), acresOf(measured.areas[i]!), mph))
+    found.push(scored(one, blocksInside(near[i]!, living.blocks), acresOf(measured.areas[i]!), mph, limits))
   }
   const everyone = blocksInside(near.flat(), living.blocks)
   return {
@@ -82,7 +84,7 @@ export const routeScores = answering(async ({ drawn, feeds, day, parts, mph, way
 const feedStops = ({ straight, walks }: Around, layerId: string) => [...straight, ...walks.flatMap(({ places }) => places)].map(({ id, at }) => ({ id: `${layerId}:${feedKey(id)!.id}`, at }))
 
 const three = (value: number) => Number(value.toPrecision(3))
-function scored({ key, stops, mains, runs, paths }: Scored, blocks: readonly LivingBlock[], acres: number, mph: number): RouteScore {
+function scored({ key, stops, mains, runs, paths }: Scored, blocks: readonly LivingBlock[], acres: number, mph: number, limits: readonly Support[]): RouteScore {
   const { places, placeOf } = placesOf(stops.map(({ at }) => at))
   const place = new Map(stops.map(({ id }, i) => [id, placeOf[i]!]))
   const ways = mains.map((main) => main.flatMap((id) => place.get(id) ?? [])).filter((way) => way.length > 1)
@@ -109,7 +111,7 @@ function scored({ key, stops, mains, runs, paths }: Scored, blocks: readonly Liv
   const direct = directness(ways, places)
   return {
     key, paths, score: score === null ? null : three(score),
-    demand: acres > 0 ? three(demandOf(sum.riders, sum.jobs) / acres) : 0, supports: supportedBy(acres > 0 ? sum.households / acres : 0, acres > 0 ? sum.jobs / acres : 0),
+    demand: acres > 0 ? three(demandOf(sum.riders, sum.jobs) / acres) : 0, supports: supportedBy(acres > 0 ? sum.households / acres : 0, acres > 0 ? sum.jobs / acres : 0, limits),
     residents: Math.round(sum.residents), jobs: Math.round(sum.jobs), ...runs, mph: runs.mph === null ? null : Number(runs.mph.toFixed(1)),
     both: rides.length ? Number(bothWays(rides, places.length).toFixed(3)) : null, direct: direct === null ? null : Number(direct.toFixed(3)),
   }

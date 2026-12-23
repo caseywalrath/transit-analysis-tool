@@ -69,7 +69,7 @@ test('what is found about a transit route is what the other analyses say of it',
 test('without a count there is no estimate', async () => {
   const own = networks()
   const { result } = await answered(own)
-  assert.equal(ridersInAll(ridersFor(own, result)), null)
+  assert.equal(ridersInAll(own, ridersFor(own, result)), null)
   assert.deepEqual([of(own, result, broadway).doubts, of(own, result, university).doubts], [['none'], ['few']])
   assert.deepEqual(resultProblems(own, result, null), [{ text: 'No weekday riders', action: 'Add', opens: 'counts' }])
 })
@@ -85,7 +85,7 @@ test('the same trips have the same riders, a discontinued one none, and a new on
   const rates = COUNTS.map(([key, riders]) => riders / output.routes[key]!.hours).sort((a, b) => a - b)
   const { hours } = output.routes[university]!
   assert.ok(Math.abs(after!.middle - ((rates[1]! + rates[2]!) / 2) * hours) < 1e-6 && after!.low < rates[0]! * hours && after!.high > rates[3]! * hours, JSON.stringify(after))
-  const all = ridersInAll(ridersFor(own, result))!
+  const all = ridersInAll(own, ridersFor(own, result))!
   assert.equal(all.before, 34_500)
   assert.ok(Math.abs(all.after.middle - 14_500 - after!.middle) < 1e-6)
   // One that is left out is not among them, nor is its place taken by nothing at all.
@@ -123,7 +123,7 @@ test('a change is held to what it is a change of, and a new count changes it at 
   elsewhere.study.pairs = { [copy]: evans }
   assert.equal(of(elsewhere, result, copy).peers!.length, 4)
   // No count is used twice.
-  assert.equal(ridersInAll(ridersFor(elsewhere, result))!.before, 34_500)
+  assert.equal(ridersInAll(elsewhere, ridersFor(elsewhere, result))!.before, 34_500)
 })
 
 test('results about some transit routes follow what they are said to be a change of', () => {

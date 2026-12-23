@@ -7,6 +7,8 @@ export interface Cut {
 }
 
 export const FT_PER_MI = 5280
+/** Streets are longer than the straight line by about this much. */
+export const DETOUR = 1.3
 /** One degree of latitude, on a sphere of the Earth's mean radius (6,371.0088 km). Turf uses the same. */
 export const MI_PER_DEG = (Math.PI / 180) * 3958.7613
 

@@ -1,0 +1,223 @@
+// What a planner can change about the methods: that each number does something, that the usual ones are the ones of before, and that
+// every section of Settings can be put back. docs/adjusting.md is held to the same list.
+import './fixtures/fakeDb.ts'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { mock, test } from 'node:test'
+import { answerTo, denver, JOBS } from './fixtures/denver/servers.ts'
+import { ANALYSES, questionOf } from '../src/analyses/index.ts'
+import type { Answer } from '../src/data/answering.ts'
+import { demand } from '../src/data/demand.ts'
+import { routeScores } from '../src/data/routeScores.ts'
+import { times } from '../src/data/times.ts'
+import { USUAL_RIDING, walksBetween } from '../src/engines/byTransit.ts'
+import { withSpares } from '../src/engines/cost.ts'
+import { SUPPORTED } from '../src/engines/demand.ts'
+import { DETOUR, distMi, type LngLat } from '../src/engines/paths.ts'
+import { changed, USUAL_ELASTICITIES } from '../src/engines/ridership.ts'
+import { assume, assumed, ASSUMPTIONS, elasticitiesOf, GROUPS, limitsNow, limitsOf, ridingOf, rowsIn, type AssumptionGroupId, type AssumptionId } from '../src/project/assumptions.ts'
+import { defaultStudy } from '../src/project/create.ts'
+import { policyOf, setPolicy, USUAL_POLICY } from '../src/project/equity.ts'
+import { isAdjusted, resetSettings, SETTINGS, type SettingsId } from '../src/project/settings.ts'
+import type { AnalysisKind, Id, Project, ResultOf, Study } from '../src/project/types.ts'
+
+Object.assign(globalThis, { location: { href: 'https://app.test/v3/dist/worker.js' } })
+mock.method(globalThis, 'fetch', async (address: string | URL) => (String(address).endsWith('08.csv.gz') ? new Response(new Uint8Array(JOBS)) : new Response(JSON.stringify(answerTo(new URL(String(address)))))))
+const JOB = { demand, routeScores, times }
+const tools = { pause: async () => {}, progress: () => {} }
+
+const project = denver()
+const place = Object.values(project.features).find((feature) => feature.type === 'point' && feature.role !== 'stop')!.id
+const ids = Object.keys(ASSUMPTIONS) as AssumptionId[]
+const groups = Object.keys(GROUPS) as AssumptionGroupId[]
+const settings = Object.keys(SETTINGS) as SettingsId[]
+const made = <K extends AnalysisKind>(kind: K, inputs: object = {}, selected: Id[] = []): ResultOf<K> => {
+  const start = ANALYSES[kind].start(project, selected)!
+  return { ...start, id: kind, name: '', kind, inputsHash: '', output: null, inputs: { ...start.inputs, ...inputs } } as unknown as ResultOf<K>
+}
+/** Results that go by as much as they can. */
+const RESULTS = (Object.keys(ANALYSES) as AnalysisKind[]).map((kind) => (kind === 'reach' ? made(kind, { transit: { routes: 'all' } }, [place]) : made(kind)))
+const withNumber = (id: AssumptionId, value: number): Project => { const own = structuredClone(project); assume(own, id, value); return own }
+/** Another number, one that its place in the group allows. */
+const another = (id: AssumptionId): number => {
+  const { usual, min, max } = ASSUMPTIONS[id]
+  const row = groups.flatMap((group) => GROUPS[group].rows.map((one, at) => ({ group, at, column: one.ids.indexOf(id) }))).find(({ column }) => column >= 0)!
+  const now = limitsNow({}, GROUPS[row.group], row.at, row.column)
+  assert.ok(now.min >= min && now.max <= max && now.min <= usual && now.max >= usual && now.min < now.max, id)
+  return usual === now.max ? (usual + now.min) / 2 : (usual + now.max) / 2
+}
+
+/** Something else in each section. */
+const CHANGES: Record<SettingsId, ((study: Study) => void) | null> = {
+  near: (study) => { study.near.rail = { along: 'streets', minutes: 15 } },
+  walking: (study) => { study.walking.speedMph = 2.8 },
+  dayParts: (study) => { study.dayParts[2]!.from = 600 },
+  census: (study) => { study.census.partial = 'whole' },
+  cost: (study) => { study.cost.sparePercent = 20 },
+  equity: (study) => { study.lowIncome = 'twicePoverty' },
+  major: (study) => { setPolicy({ study }, ({ major }) => { major.span = 25 }) },
+  riding: (study) => { assume({ study }, 'transferTime', 5) },
+  supported: (study) => { assume({ study }, 'jobs60', 3) },
+  elasticity: (study) => { assume({ study }, 'tripsHigh', 0.8) },
+  // Each class goes by itself.
+  standards: null,
+}
+
+test('every number is in one section, inside its limits', () => {
+  assert.deepEqual(groups.flatMap((group) => GROUPS[group].rows.flatMap((row) => row.ids)).sort(), [...ids].sort())
+  for (const group of groups) {
+    const { title, rows, columns, in: kinds } = GROUPS[group]
+    assert.ok(kinds.length, group)
+    assert.equal(SETTINGS[group].title, title)
+    for (const row of rows) assert.equal(row.ids.length, columns?.length ?? 1, row.label)
+    for (const text of [title, ...rows.map(({ label }) => label), ...(columns ?? [])]) assert.ok(text.split(' ').length <= 6 && !text.endsWith('.'), text)
+  }
+  for (const id of ids) { const { usual, min, max } = ASSUMPTIONS[id]; assert.ok(usual >= min && usual <= max, id) }
+})
+
+test('a project that changed nothing goes by the usual numbers', () => {
+  assert.deepEqual(ridingOf({}), USUAL_RIDING)
+  assert.deepEqual(limitsOf({}), SUPPORTED)
+  assert.deepEqual(elasticitiesOf({}), USUAL_ELASTICITIES)
+  assert.equal(defaultStudy().assumptions, undefined)
+})
+
+test('each number changes the results that say they go by it, and no others', () => {
+  const asked = (own: Project) => RESULTS.map((result) => JSON.stringify(questionOf(own, result)))
+  const usual = asked(project)
+  for (const group of groups) {
+    for (const id of GROUPS[group].rows.flatMap((row) => row.ids)) {
+      const own = withNumber(id, another(id))
+      // Ridership is worked out from the answer, so that its question stays as it is.
+      if (group === 'elasticity') assert.notDeepEqual(elasticitiesOf(own.study), USUAL_ELASTICITIES, id)
+      const differ = asked(own).flatMap((question, i) => (question === usual[i] ? [] : RESULTS[i]!.kind))
+      assert.deepEqual(differ.sort(), group === 'elasticity' ? [] : (Object.keys(ANALYSES) as AnalysisKind[]).filter((kind) => rowsIn(group, kind).some((row) => row.ids.includes(id))).sort(), id)
+    }
+  }
+})
+
+test('only what is not usual is saved', () => {
+  const own = structuredClone(project)
+  assume(own, 'transfers', 1)
+  assume(own, 'homes15', 20)
+  assert.deepEqual(own.study.assumptions, { transfers: 1, homes15: 20 })
+  assume(own, 'transfers', 2)
+  assert.deepEqual([own.study.assumptions, assumed(own.study, 'transfers')], [{ homes15: 20 }, 2])
+  assume(own, 'homes15', 12)
+  assert.ok(!('assumptions' in own.study))
+})
+
+test('a number stays between its neighbors', () => {
+  assert.deepEqual(limitsNow({}, GROUPS.elasticity, 0, 1), { min: 0.3, max: 1 })
+  assert.deepEqual(limitsNow({}, GROUPS.elasticity, 2, 0), { min: -0.4, max: 0 })
+  assert.deepEqual(limitsNow({ assumptions: { homes30: 9 } }, GROUPS.supported, 0, 0), { min: 9, max: 500 })
+  assert.deepEqual(limitsNow({}, GROUPS.riding, 0, 0), { min: 0.05, max: 2 })
+})
+
+test('every section can be put back, and only what it holds', () => {
+  const kept = { areaId: 'a', future: { layerId: 'l', from: null, to: 2050 } } as unknown as Partial<Study>
+  const usual = { ...defaultStudy(), ...kept }
+  usual.walking.closedStreets = [7]
+  const all = structuredClone(usual)
+  for (const id of settings) {
+    assert.equal(isAdjusted(usual, id), false, id)
+    const change = CHANGES[id]
+    if (!change) { assert.equal(SETTINGS[id].reset, undefined); continue }
+    const study = structuredClone(usual)
+    change(study)
+    change(all)
+    assert.deepEqual(settings.filter((one) => isAdjusted(study, one)), [id])
+    resetSettings({ study }, id)
+    assert.deepEqual(study, usual, id)
+  }
+  assert.deepEqual(settings.filter((one) => isAdjusted(all, one)), settings.filter((id) => CHANGES[id]))
+  for (const id of settings) resetSettings({ study: all }, id)
+  assert.deepEqual(all, usual)
+})
+
+test('a policy that is the usual one again is not a policy of its own', () => {
+  const study = defaultStudy()
+  setPolicy({ study }, (policy) => { policy.limit = { kind: 'ratio', value: 0.8 } })
+  assert.equal(policyOf(study).limit.kind, 'ratio')
+  setPolicy({ study }, (policy) => { policy.limit = { ...USUAL_POLICY.limit } })
+  assert.equal(study.equity, undefined)
+})
+
+test('walks between stops are found however long they may be', () => {
+  // Four in a row, a quarter mile apart, across the edges of the search.
+  const stops = Array.from({ length: 12 }, (_, i) => ({ at: [-104.99 + (i % 4) * 0.0047, 39.7 + Math.floor(i / 4) * 0.009] as LngLat }))
+  for (const most of [0.25, 0.5, 1]) {
+    const wanted = stops.map((from, i) => stops.flatMap(({ at }, to) => (to !== i && distMi(from.at, at) * DETOUR <= most ? [to] : [])))
+    assert.deepEqual(Array.from(walksBetween(stops, 3, most), (walks) => (walks ?? []).map(({ to }) => to).sort((a, b) => a - b)), wanted, String(most))
+  }
+})
+
+async function answer<K extends keyof typeof JOB>(own: Project, kind: K, inputs: object = {}): Promise<NonNullable<ResultOf<K>['output']>> {
+  const found = await (JOB[kind] as (question: unknown, use: typeof tools) => Promise<Answer<never>>)(questionOf(own, made(kind, inputs)), tools)
+  assert.ok('output' in found, JSON.stringify(found))
+  return found.output
+}
+
+test('travel times go by the same walks and transfers', async () => {
+  const jobs = async (own: Project) => (await answer(own, 'times')).hexagons!.reduce((sum, { value }) => sum + (value ?? 0), 0)
+  const usual = await jobs(project)
+  assert.ok(await jobs(withNumber('walkFromStop', 0.5)) > usual)
+  assert.ok(await jobs(withNumber('transfers', 0)) < usual)
+})
+
+test('what takes more homes and jobs is supported in fewer places', async () => {
+  const own = withNumber('homes15', 40)
+  assume(own, 'jobs15', 60)
+  const often = async (one: Project) => (await answer(one, 'demand')).hexagons.filter(({ supports }) => supports === 0).length
+  assert.ok(await often(own) < await often(project))
+  const [before, after] = [await answer(project, 'routeScores'), await answer(own, 'routeScores')]
+  const all = structuredClone(own)
+  for (const id of ['homes30', 'jobs30', 'homes60', 'jobs60'] as const) assume(all, id, 40)
+  assert.deepEqual(after.routes.map(({ score }) => score).sort(), before.routes.map(({ score }) => score).sort())
+  assert.ok((await answer(all, 'routeScores')).routes.some(({ key, supports }) => supports > before.routes.find((one) => one.key === key)!.supports))
+})
+
+test('riders follow a change as much as is taken as given', () => {
+  const day = { trips: 30, hours: 30, near: 4000, perAcre: 10, pace: 5, group: 'bus' }
+  const twice = (own: Project) => changed(1000, day as never, { ...day, trips: 60 } as never, elasticitiesOf(own.study))!
+  assert.ok(twice(withNumber('tripsHigh', 0.7)).high < twice(project).high)
+  assert.equal(twice(withNumber('nearbyHigh', 0.7)).high, twice(project).high)
+})
+
+test('spare vehicles are a share of those that run, rounded up as in the current app', () => {
+  for (const [vehicles, percent, all] of [[35, 15, 41], [20, 15, 23], [20, 0, 20], [0, 15, 0], [1, 20, 2]] as const) assert.equal(withSpares(vehicles, percent), all, `${vehicles}, ${percent}%`)
+})
+
+const guide = readFileSync(new URL('../docs/adjusting.md', import.meta.url), 'utf8')
+test('the guide names every section and every number', () => {
+  for (const name of [...settings.map((id) => SETTINGS[id].title), ...groups.flatMap((group) => GROUPS[group].rows.map(({ label }) => label))]) assert.ok(guide.includes(name), name)
+})
+
+/** Worked out on the page from the answer, so the question does not have it. */
+const ON_THE_PAGE: Partial<Record<AnalysisKind, SettingsId[]>> = { equity: ['equity', 'major'], ridership: ['elasticity'] }
+test('the guide says which sections each analysis goes by', () => {
+  const own = structuredClone(project)
+  // By time on foot, so that walking counts too.
+  for (const kind of ['point', 'bus', 'rail'] as const) own.study.near[kind] = { along: 'streets', minutes: 10 }
+  const time = 'AM peak'
+  const fullest: Partial<Record<AnalysisKind, ReturnType<typeof made>>> = {
+    areaProfile: made('areaProfile', {}, [place]), coverage: made('coverage', { time }), demand: made('demand', { without: { routes: 'all', time } }),
+    reach: made('reach', { transit: { routes: 'all' } }, [place]), frequency: made('frequency', { time }),
+  }
+  const [said, found]: [Partial<Record<AnalysisKind, string>>, Partial<Record<AnalysisKind, string>>] = [{}, {}]
+  for (const { kind } of RESULTS) {
+    const result = fullest[kind] ?? made(kind)
+    const usual = JSON.stringify(questionOf(own, result))
+    const used = settings.filter((id) => {
+      const other = structuredClone(own)
+      CHANGES[id]?.(other.study)
+      if (id === 'near') for (const one of ['point', 'bus'] as const) other.study.near[one] = { along: 'streets', minutes: 12 }
+      if (id === 'cost') other.study.cost.layover = { percent: 25 }
+      return ON_THE_PAGE[kind]?.includes(id) || JSON.stringify(questionOf(other, result)) !== usual
+    })
+    const row = guide.split('\n').find((line) => line.startsWith(`| ${ANALYSES[kind].name} |`))
+    said[kind] = row?.split('|')[3]?.trim()
+    found[kind] = used.map((id) => SETTINGS[id].title).join(', ')
+  }
+  assert.deepEqual(said, found)
+})

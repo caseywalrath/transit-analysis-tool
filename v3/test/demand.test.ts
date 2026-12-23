@@ -142,6 +142,24 @@ test('a trip is taken apart into its walks, waits and rides', () => {
   const { arrival } = route(prepare(reversed(network, 1780)), egress, [], 0)
   assert.equal(arrival[0], 1780 - 600)
 })
+test('a transfer takes its least time, or the walk when that is longer', () => {
+  // Off at 1 at 900 and at 2 at 960. From 2 it is a walk to 3. Then every 30 seconds a ride from 1 to 4, and from 3 to 5.
+  const later = Array.from({ length: 20 }, (_, i) => [trip(`x${i}`, [1, 900 + i * 30], [4, 1000 + i * 30]), trip(`y${i}`, [3, 900 + i * 30], [5, 1000 + i * 30])]).flat()
+  const prepared = prepare({ stops: Array.from({ length: 6 }), trips: [trip('a', [0, 600], [1, 900], [2, 960]), ...later] })
+  const access = [{ stop: 0, sec: 60 }]
+  const arrivals = (walk: number, minTransferSec: number) => {
+    const transfers: Transfers = [undefined, undefined, [{ to: 3, sec: walk }]]
+    const { arrival } = route(prepared, access, transfers, 540, { minTransferSec })
+    for (const stop of [3, 4, 5]) assert.equal(legsOf(prepared, access, [{ stop, sec: 0 }], transfers, 540, { minTransferSec })?.total, arrival[stop]! - 540)
+    return [3, 4, 5].map((stop) => arrival[stop])
+  }
+  assert.deepEqual(arrivals(45, 0), [1005, 1000, 1120])
+  // Someone who only walks on, to where they are going, needs no more than the walk.
+  assert.deepEqual(arrivals(45, 120), [1005, 1120, 1180])
+  assert.deepEqual(arrivals(200, 120), [1160, 1120, 1270])
+  // The first ride needs no such time.
+  assert.equal(route(prepared, access, [], 540, { minTransferSec: 600 }).arrival[1], 900)
+})
 test('it is as quick as the router finds, in any timetable', () => {
   const next = random(11)
   const pick = (n: number) => Math.floor(next() * n)
@@ -153,10 +171,11 @@ test('it is as quick as the router finds, in any timetable', () => {
     const transfers: Transfers = Array.from({ length: 16 }, (_, stop) => [{ to: (stop + 5) % 16, sec: 100 + pick(200) }])
     const [prepared, access] = [prepare({ stops: Array.from({ length: 16 }), trips }), [{ stop: pick(16), sec: pick(200) }]]
     const depart = pick(2000)
-    const { arrival, rounds } = route(prepared, access, transfers, depart)
+    const options = { minTransferSec: round % 2 ? 0 : 60 + pick(240) }
+    const { arrival, rounds } = route(prepared, access, transfers, depart, options)
     for (let stop = 0; stop < 16; stop++) {
       if (rounds[stop] === 0) continue
-      const legs = legsOf(prepared, access, [{ stop, sec: 50 }], transfers, depart)
+      const legs = legsOf(prepared, access, [{ stop, sec: 50 }], transfers, depart, options)
       assert.equal(legs?.total ?? Infinity, arrival[stop]! + 50 - depart > 7200 ? Infinity : arrival[stop]! + 50 - depart)
       if (legs) assert.equal(legs.walk + legs.wait + legs.ride, legs.total)
     }

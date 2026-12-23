@@ -8,10 +8,13 @@ export const LIMITS: Record<EquityLimit['kind'], number> = { points: 5, ratio: 0
 /** To start from, in line with what most agencies have. */
 export const USUAL_POLICY: EquityPolicy = { limit: { kind: 'points', value: LIMITS.points }, major: { miles: 25, hours: 25, span: null, whole: true } }
 export const policyOf = ({ equity }: Pick<Study, 'equity'>): EquityPolicy => equity ?? USUAL_POLICY
-/** Changes the policy of a draft, which is its own from then on. */
+/** Changes the policy of a draft. Only one that is not the usual one is saved. */
 export function setPolicy({ study }: { study: Study }, change: (policy: EquityPolicy) => void): void {
   study.equity ??= { limit: { ...USUAL_POLICY.limit }, major: { ...USUAL_POLICY.major } }
   change(study.equity)
+  const { limit, major } = study.equity
+  const isUsual = limit.kind === USUAL_POLICY.limit.kind && limit.value === USUAL_POLICY.limit.value && (Object.keys(USUAL_POLICY.major) as (keyof MajorChange)[]).every((rule) => major[rule] === USUAL_POLICY.major[rule])
+  if (isUsual) delete study.equity
 }
 export const limitText = ({ kind, value }: EquityLimit): string => (kind === 'points' ? `${value} ${value === 1 ? 'point' : 'points'}` : `Ratio of ${value.toFixed(2)}`)
 export const GROUP_NAMES: Record<EquityGroup, string> = { minority: 'Minority residents', lowIncome: 'Low-income residents' }
@@ -26,7 +29,7 @@ export function changeOf(before: RouteRuns | null, after: RouteRuns | null, majo
   const changes = { miles: of('miles'), hours: of('hours'), span: of('span') }
   return { status, changes, rules: rulesMet(status, changes, major) }
 }
-const RULE_NAMES: Record<Exclude<MajorRule, 'whole'>, string> = { miles: 'Route miles', hours: 'Revenue hours', span: 'Span' }
+export const RULE_NAMES: Record<Exclude<MajorRule, 'whole'>, string> = { miles: 'Route miles', hours: 'Revenue hours', span: 'Span' }
 /** Why a change is a major one, in words. Empty when it is not. */
 export const majorText = ({ status, rules }: Change): string =>
   (rules.includes('whole') ? (status === 'new' ? 'New' : 'Discontinued') : rules.flatMap((rule) => (rule === 'whole' ? [] : RULE_NAMES[rule])).join(', '))

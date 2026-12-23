@@ -3,12 +3,14 @@ import { useEffect, useState } from 'react'
 import { store } from '../session.ts'
 import { setTheme } from '../theme.ts'
 import { view } from '../view.ts'
+import { reloadApp } from '../worker/run.ts'
 import { analyzeMenu, leaveDrawing } from './actions.ts'
 import { chooseFiles, openPanel, stopAdding } from './add/adding.ts'
 import { IconButton } from './controls/IconButton.tsx'
 import { MenuButton, type MenuItem } from './controls/Menu.tsx'
+import { Notice } from './controls/Notice.tsx'
 import { ExportMenu } from './ExportMenu.tsx'
-import { useProject, useRedoLabel, useSaveStatus, useTheme, useUndoLabel, useView } from './hooks.ts'
+import { useProject, useRedoLabel, useSaveStatus, useTheme, useUndoLabel, useUpdated, useView } from './hooks.ts'
 import { ProjectMenu } from './ProjectMenu.tsx'
 import { warnings } from './warnings.ts'
 
@@ -30,6 +32,7 @@ export function Header() {
   const project = useProject((current) => current)
   const { name } = project
   const status = useSaveStatus()
+  const isUpdated = useUpdated()
   const undo = useUndoLabel()
   const redo = useRedoLabel()
   const theme = useTheme()
@@ -51,6 +54,7 @@ export function Header() {
           {warnings.notSaved}
         </span>
       )}
+      {isUpdated && <Notice kind="warn" text={warnings.updated} action={{ label: 'Reload', onClick: () => void reloadApp() }} />}
       <IconButton icon={Undo2} label={undo ? `Undo ${undo.toLowerCase()}` : 'Undo'} disabled={!undo} onClick={store.undo} />
       <IconButton icon={Redo2} label={redo ? `Redo ${redo.toLowerCase()}` : 'Redo'} disabled={!redo} onClick={store.redo} />
       <div className="header-end">

@@ -25,6 +25,7 @@ import { SelectField } from '../controls/SelectField.tsx'
 import { DAYS } from '../days.ts'
 import { ForecastField } from '../details/ForecastSection.tsx'
 import { RuleRow } from '../details/NearSection.tsx'
+import { SettingsRow } from '../details/SettingsSection.tsx'
 import { useField } from '../details/useField.ts'
 import { useAllFeeds, useProject } from '../hooks.ts'
 import { Badge, Mark } from '../list/Mark.tsx'
@@ -340,8 +341,8 @@ export function EquityInputs({ result }: { result: EquityResult }) {
   return (
     <Inputs onReset={false}>
       <RoutesFields result={result} of={ownRoutes} />
-      {networkMeant(project, result.inputs.network) === 'compare' && <SettingsRow label="Limit">{limitText(policyOf(project.study).limit)}</SettingsRow>}
-      <SettingsRow label="Low-income">{LOW_INCOME[lowIncome]}</SettingsRow>
+      {networkMeant(project, result.inputs.network) === 'compare' && <SettingsRow label="Limit" section="equity">{limitText(policyOf(project.study).limit)}</SettingsRow>}
+      <SettingsRow label="Low-income" section="equity">{LOW_INCOME[lowIncome]}</SettingsRow>
       <YearField result={result} />
     </Inputs>
   )
@@ -444,15 +445,11 @@ export function CostInputs({ result }: { result: CostResult }) {
   return (
     <Inputs onReset={false}>
       <RoutesFields result={result} of={ownRoutes} />
-      <SettingsRow label="Rate">{`${dollars(perHour)} per ${hours} hour`}</SettingsRow>
-      <SettingsRow label="Layover">{`${layover.percent}%`}</SettingsRow>
+      <SettingsRow label="Rate" section="cost">{`${dollars(perHour)} per ${hours} hour`}</SettingsRow>
+      <SettingsRow label="Layover" section="cost">{`${layover.percent}%`}</SettingsRow>
     </Inputs>
   )
 }
-/** A setting of the whole project, which opens them. */
-export const SettingsRow = ({ label, children }: { label: string; children: string }) => (
-  <Row label={label}><button type="button" className="link" onClick={() => view.set({ sourcesOpen: false, settingsOpen: true })}>{children}</button></Row>
-)
 
 export function StopsInputs({ result }: { result: StopsResult }) {
   const project = useProject((current) => current)

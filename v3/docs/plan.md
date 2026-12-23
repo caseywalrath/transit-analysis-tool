@@ -80,13 +80,13 @@ Every visible word or number is one of these, or it is removed:
 - Success messages. The result appearing is the message.
 - Empty-state text. An empty section is not drawn at all, heading included.
 - Info buttons, tours and tips.
-- Settings that repeat the study setup, or that nearly nobody changes.
+- In a result, settings that repeat the study setup or that few people change. They are in Settings, and Method links to them ([Adjusting the analyses](adjusting.md)).
 
 ### 2.3 Where necessary information goes instead
 
 | Information | Place |
 |---|---|
-| Method, sources, dates, settings used | Exports, and **Method** at the bottom of a result |
+| Method, sources, dates, settings used | Exports, and **Method** at the bottom of a result. There, what is a link can be changed, and what is plain text is fixed |
 | A problem with a number | Beside that number, in a few words, with the action that fixes it if there is one |
 | Something the user cannot do yet | The control is not shown. If its absence would puzzle, show it disabled with a tooltip |
 | A long-running step | A thin progress bar on the thing being worked on, with Stop |
@@ -244,6 +244,7 @@ interface Study {
   walking: { speedMph: number; majorCrossingSec: number; minorCrossingSec: number; closedStreets: number[] }
   cost: CostSettings
   lowIncome: 'poverty' | 'twicePoverty'
+  assumptions?: Partial<Record<AssumptionId, number>>   // only what is not usual. src/project/assumptions.ts has the rest
 }
 interface NearRule { along: 'straight' | 'streets'; miles?: number; minutes?: number }
 
@@ -360,7 +361,7 @@ Notes sit behind ⋯ until there is one. Merge, split and duplicate are in ⋯ a
 
 **Schedule control.** Weekday, Saturday, Sunday tabs over a bar of time periods. Drag an edge to change hours, click a period to set its frequency, click a gap to add one. The same control edits one transit route, one direction or several at once. It is the only schedule editor.
 
-**Project and settings.** The project's name opens a menu under itself: its name to edit, New, Open, and the other projects. **Settings**, at the right of the header, opens the right panel over whatever is selected, which comes back when it closes. It always lists Near, Walking, Census and Cost, so that a setting can be found before it matters.
+**Project and settings.** The project's name opens a menu under itself: its name to edit, New, Open, and the other projects. **Settings**, at the right of the header, opens the right panel over whatever is selected, which comes back when it closes. It always lists every section, folded, so that a setting can be found before it matters. A link from a result opens the section it is about.
 
 **Sources**, a link at the bottom of a point's details, is the one place that names the datasets: source, years, how many census areas, what jobs leave out, and the **Partly inside** choice in use, which opens Settings.
 
@@ -538,7 +539,7 @@ Added by [8a](plans/8a-after-studies.md).
 ### 8.6 Service and cost
 - **Answers:** what does this network take to run?
 - **Inputs:** network or group; cost settings from the project.
-- **Shows:** cost per year, vehicles, revenue hours. **Table:** transit routes by day type and year.
+- **Shows:** cost per year, vehicles, the fleet with spares, revenue hours. **Table:** transit routes by day type and year.
 - **Riders, where there are counts:** weekday, Saturday and Sunday boardings, per revenue hour and per trip. The network's figure is all boardings divided by all hours, never an average of the routes' own figures.
 - **Riders per hour by frequency** (8a): a dot for each transit route, once four have riders.
 - **Standards** (8a): classes in Settings with the least frequency, hours and riders per hour. The table of transit routes names what each falls short of.
@@ -705,7 +706,7 @@ Two sub-plans: Compare with Service equity, then Ridership. Each starts with a w
 ### 9.10 Finish
 Sub-plan: short.
 
-Present; PDF; transit route sheets; a pass over every screen against section 2; performance targets; accessibility review by hand; tablet layout; a short user guide in the repository, not in the app; the switch: 3.0 to the main address, 2.x to `/v2/`, old addresses still working.
+Present; PDF, whose method line names every setting that is not as usual (`isAdjusted` in `src/project/settings.ts`); transit route sheets; a pass over every screen against section 2; performance targets; accessibility review by hand; tablet layout; a short user guide in the repository, not in the app; the switch: 3.0 to the main address, 2.x to `/v2/`, old addresses still working.
 
 Gate G8. Release `3.0.0`.
 
@@ -896,6 +897,26 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-23, "Calculation failed" in Ridership** Found by the lead on the published site, right after phase 9. The page and its worker are two files, and the browser had kept the worker of the version before, which did not know the new analysis. Others would have gone by old rules without a word.
+  - *Who:* P.
+  - *Built:* both carry the build they are from (`BUILD`, made of the source by `build.mjs`). The page asks for the worker of its own build, and a worker does nothing for another one. The app then says **App was updated**, with Reload, which also asks for each file again.
+- **2026-12-23, the time a transfer takes** Decided by the lead: 2 minutes at least, or the walk when that is longer, in Reach and Travel times as in Stops. It is **Transfer time** under Trips by transit in Settings, for all three.
+  - *Who:* P.
+  - *Differs from 2.x:* Reach by transit and Travel times find a little less, since a ride that leaves within 2 minutes of getting off is no longer caught. With 0 they are as before, which the recorded values still hold.
+  - *In the router:* the walk between two stops counts toward the least time, as in Stops. 2.x's unused option added it to the walk.
+- **2026-12-23, adjusting the analyses** The lead asked of every analysis: can the user get under the hood, is the control where they would look, and is the next one easy to add? The answer for each is in [Adjusting the analyses](adjusting.md), which is also the recipe.
+  - *Who:* P.
+  - *Found:* the parts that refresh, save and undo were ready for any new setting. But 19 numbers of the methods could not be changed at all, some of which 2.x offered. Method showed them as text typed by hand, and left out a few that a result goes by.
+  - *Built:* **Trips by transit**, **Supported frequency** and **Ridership elasticity** in Settings; spare vehicles, saved since phase 3 and never shown; links from Method straight to the right section; sections that fold, so that Settings is an overview; Reset for each, there only where something was changed.
+  - *No figure changes* until someone changes a setting. The one new figure is the fleet with spares, as in 2.x.
+  - *One home for each number:* `src/project/assumptions.ts` has what methods take as given, and `src/project/settings.ts` the sections and what Reset puts back. `test/adjusting.test.ts` fails when a number does nothing, or when the guide does not say which analyses go by it.
+  - *Not made adjustable, on purpose:* the weight of a job (G5), what Route scores take every transit route to run (8a), and the range of a new transit route. The guide has the reasons.
+- **2026-12-23, ridership tested again** The method unchanged, on 420 bus routes of five agencies, two of them new to it, on 16 launched transit routes, and on changes in a second agency. [Results](methods/ridership.md#harder-tests-with-nothing-changed).
+  - *Holds:* the right size for 94%, and the response to a change in frequency.
+  - *Does not hold:* the range of a new transit route was too narrow for a launch (8 of 16), and its riders follow frequency too strongly.
+  - *No lean:* 51% of estimates were too high and 49% too low. The typical estimate is not raised or lowered.
+  - *Decided by the lead:* a range of at least half to twice the middle for a new transit route, shown as three scenarios. Built: Conservative, Typical and Optimistic, in the panel and the table, with two digits for new transit routes. "Conservative" instead of "pessimistic", as consultants write it.
+  - *Open:* how riders of a new transit route follow its frequency.
 - **2026-12-23, phase 9** Compare, Service equity and Ridership. Built to their sub-plans, [9](plans/9-compare-and-equity.md) and [9b](plans/9b-ridership.md).
   - *Who:* P.
   - *Different from this plan:* no separate networks to set up and nothing in Settings: a field on each transit route, and Network in each analysis. The menu keeps three headings, because "What changes" would hide that Service equity and Ridership also answer for one network. Ridership takes a day's trips, not periods, and minutes per mile, not minutes: a longer route is not a slower one.

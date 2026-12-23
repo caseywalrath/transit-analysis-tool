@@ -33,7 +33,7 @@
 
 ### Reach by transit
 16. **On foot, or on foot and transit.** By transit it uses the chosen transit routes, leaving any time in a period (7 to 8 a.m. unless changed), and shows the middle travel time over departures every two minutes, as the current app does.
-17. The way to a stop is at most half a mile, from it a quarter mile, and between stops a quarter mile, in a straight line with 30% added for the way streets run. At most two transfers.
+17. The way to a stop is at most half a mile, from it a quarter mile, and between stops a quarter mile, in a straight line with 30% added for the way streets run. At most two transfers. (Since 2026-12-23 each takes two minutes at least, as in 14.)
 
 ### Riders
 18. **Average boardings** on weekdays, Saturdays and Sundays are typed on a transit route or stop, or pasted into the table, or added from a CSV that names them by number, id, name or stop code. A CSV without places is added at once; one with places can become features, a layer or riders. What finds no match is listed. A copy gets the count too, and a CSV of trips, headways or several months is not taken for one.

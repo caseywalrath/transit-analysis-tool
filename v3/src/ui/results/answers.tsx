@@ -5,6 +5,7 @@ import type { Counts, Figure } from '../../engines/people.ts'
 import { FIGURES, figureOf, type Amount, type FigureKind } from '../../engines/profile.ts'
 import { shownResult } from '../../analyses/looks.ts'
 import { FREQUENCIES, frequencyOf, HOW_OFTEN, SHADES, shadeOf } from '../../analyses/shades.ts'
+import { withSpares } from '../../engines/cost.ts'
 import { EDGES, classOf as classOfEvery } from '../../engines/frequency.ts'
 import { demandPairs, isCompared, timesPairs } from '../../project/changes.ts'
 import { SUPPORTED } from '../../engines/demand.ts'
@@ -492,12 +493,13 @@ function medianOf(hexagons: Times['hexagons'], isMoreBetter: boolean): number | 
 
 /** Fewer say more as numbers. */
 const FEWEST_DOTS = 4
-function CostChange({ output: { before, ...after } }: { output: NetworkCost }) {
+function CostChange({ project, output: { before, ...after } }: { project: Project; output: NetworkCost }) {
+  const { sparePercent } = project.study.cost
   const pair = (label: string, of: (one: RouteCostFigures) => number | null, text?: (value: number) => string) => ({ label, before: of(before!), after: of(after), ...(text && { text }) })
   return (
     <>
       <div className="c-section">
-        <ComparedTable of="Year" rows={[pair('Cost', ({ year }) => year.cost, shortDollars), pair('Revenue hours', ({ year }) => year.hours), pair('Trips', ({ year }) => year.trips), pair('Vehicles', ({ vehicles }) => vehicles)]} />
+        <ComparedTable of="Year" rows={[pair('Cost', ({ year }) => year.cost, shortDollars), pair('Revenue hours', ({ year }) => year.hours), pair('Trips', ({ year }) => year.trips), pair('Vehicles', ({ vehicles }) => vehicles), pair('Fleet with spares', ({ vehicles }) => withSpares(vehicles, sparePercent))]} />
       </div>
       <Section title="Revenue hours">
         <ComparedTable rows={DAYS.filter(({ value }) => before!.days[value] ?? after.days[value]).map(({ value, label }) => pair(label, ({ days }) => days[value]?.hours ?? 0))} />
@@ -506,7 +508,7 @@ function CostChange({ output: { before, ...after } }: { output: NetworkCost }) {
     </>
   )
 }
-export const CostAnswer = (props: { project: Project; result: CostResult; output: NetworkCost }) => (props.output.before ? <CostChange output={props.output} /> : <CostNow {...props} />)
+export const CostAnswer = (props: { project: Project; result: CostResult; output: NetworkCost }) => (props.output.before ? <CostChange {...props} /> : <CostNow {...props} />)
 function CostNow({ project, result, output }: { project: Project; result: CostResult; output: NetworkCost }) {
   const { all: ridden, each } = riddenBy(project, result)
   const dots = [...each].flatMap(([key, one]): Dot[] => {
@@ -533,7 +535,10 @@ function CostNow({ project, result, output }: { project: Project; result: CostRe
           ))}
         </tbody>
       </table>
-      {ratios.length > 0 && <div className="more-values">{ratios.map(({ id, label, text }) => <Value key={id} label={label}>{text}</Value>)}</div>}
+      <div className="more-values">
+        <Value label="Fleet with spares">{whole(withSpares(output.vehicles, project.study.cost.sparePercent))}</Value>
+        {ratios.map(({ id, label, text }) => <Value key={id} label={label}>{text}</Value>)}
+      </div>
       {dots.length >= FEWEST_DOTS && <RidersChart dots={dots} />}
     </div>
   )

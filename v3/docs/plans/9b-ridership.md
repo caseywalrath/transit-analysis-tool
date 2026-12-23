@@ -13,8 +13,8 @@
 
 ## What the panel has
 
-1. The range of riders, and of the cost of each.
-2. Existing, proposed and change: riders, trips, revenue hours, cost per rider.
+1. Existing, and three scenarios of the same weight, **Conservative**, **Typical** and **Optimistic**: weekday riders, change, cost per rider.
+2. Existing, proposed and change: trips, revenue hours.
 3. The transit routes that change most, each with its count and its range.
 4. For one new transit route by itself: what it is compared with, each with a button to leave it out, and how many of its likely riders already have transit.
 

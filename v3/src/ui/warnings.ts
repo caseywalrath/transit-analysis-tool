@@ -18,6 +18,7 @@ const fewOf = (names: readonly string[]) => `${names.slice(0, MOST_NAMES).join('
 export const routeNames = (routes: readonly TransitRoute[]): string => fewOf(routes.map(nameOf))
 export const warnings = {
   notSaved: 'Not saved',
+  updated: 'App was updated',
   outOfDate: 'Out of date',
   searchFailed: 'Search failed',
   noPlaces: 'No places found',
@@ -109,6 +110,7 @@ const PROBLEMS: Record<ResultProblem, string> = {
   forecast: 'Forecast is missing',
   crashed: 'Calculation failed',
   stopped: warnings.outOfDate,
+  updated: warnings.updated,
 }
 /** The counts that a result's figures are part of. */
 export function countsOf({ kind, output }: Result): Counts | null {
@@ -133,10 +135,10 @@ const doubtsAbout = (project: Project, found: readonly RiderEstimate[]) => (coun
   return [{ text: names.length < found.length ? `${text}: ${fewOf(names)}` : text, ...((id === 'none' || id === 'few') && { action: 'Add', opens: 'counts' as const }) }]
 })
 /** What is wrong with a result. `action` works it out again. */
-export function resultProblems(project: Project, result: Result, problem: ResultProblem | null): { text: string; action?: string; opens?: 'counts' }[] {
+export function resultProblems(project: Project, result: Result, problem: ResultProblem | null): { text: string; action?: string; opens?: 'counts' | 'app' }[] {
   const far = (result.output && 'far' in result.output ? result.output.far : []).flatMap((id) => { const item = itemOf(project, id); return item ? [nameOf(item)] : stopShown(project, id)?.name ?? [] })
   return [
-    ...(problem ? [{ text: PROBLEMS[problem], ...(problem !== 'tooLarge' && { action: problem === 'stopped' ? 'Update' : 'Retry' }) }] : []),
+    ...(problem ? [{ text: PROBLEMS[problem], ...(problem !== 'tooLarge' && (problem === 'updated' ? { action: 'Reload', opens: 'app' as const } : { action: problem === 'stopped' ? 'Update' : 'Retry' })) }] : []),
     ...(far.length ? [{ text: `No street near ${far.length > 3 ? `${far.slice(0, 3).join(', ')} and ${far.length - 3} more` : far.join(', ')}, straight line used` }] : []),
     // One that failed is asked for again, since it is not kept.
     ...nearProblems(null, countsOf(result)).map(({ text, canRetry }) => ({ text, ...(canRetry && { action: 'Retry' }) })),
