@@ -1,12 +1,14 @@
 // How far people get by transit in some minutes: a walk to a stop, rides, and a walk from the last one.
 import type { Circle } from './circles.ts'
 import { DETOUR, distMi, type LngLat } from './paths.ts'
-import { profile, type Prepared, type Transfers } from './raptor.ts'
+import { profile, type Prepared, type RideOptions, type Transfers } from './raptor.ts'
 
-/** The longest walks, in miles as people walk, and the most changes from one ride to the next. */
-export interface Riding { toStop: number; fromStop: number; between: number; transfers: number }
-/** As in the current app. */
-export const USUAL_RIDING: Riding = { toStop: 0.5, fromStop: 0.25, between: 0.25, transfers: 2 }
+/** The longest walks, in miles as people walk, and the most changes from one ride to the next. `transferMin` is the least time of one, in minutes. */
+export interface Riding { toStop: number; fromStop: number; between: number; transfers: number; transferMin: number }
+/** As in the current app, which had the least time of a transfer only in its waits at stops. */
+export const USUAL_RIDING: Riding = { toStop: 0.5, fromStop: 0.25, between: 0.25, transfers: 2, transferMin: 2 }
+/** As the router takes them. */
+export const ridesOf = ({ transfers, transferMin }: Riding): Pick<RideOptions, 'maxRounds' | 'minTransferSec'> => ({ maxRounds: transfers + 1, minTransferSec: transferMin * 60 })
 /** Between two times to leave, in seconds. */
 const STEP = 120
 /** Smaller areas around a stop say nothing. */
@@ -58,7 +60,7 @@ export async function reachedByTransit(at: LngLat, minutes: readonly number[], {
     if (miles <= riding.toStop) onFoot.set(i, (miles * 3600) / mph)
   })
   if (!onFoot.size) return minutes.map(() => [])
-  const { typical } = await profile(prepared, [...onFoot].map(([stop, sec]) => ({ stop, sec })), transfers, from, to, STEP, { maxSec: Math.max(...minutes) * 60, maxRounds: riding.transfers + 1 }, pause)
+  const { typical } = await profile(prepared, [...onFoot].map(([stop, sec]) => ({ stop, sec })), transfers, from, to, STEP, { maxSec: Math.max(...minutes) * 60, ...ridesOf(riding) }, pause)
   return minutes.map((most) => stops.flatMap((stop, i): Circle[] => {
     const taken = typical[i]!
     // Whoever walked there has walked as far as the streets around the start say.

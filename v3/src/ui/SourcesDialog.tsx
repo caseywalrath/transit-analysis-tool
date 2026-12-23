@@ -150,7 +150,6 @@ function MethodSection({ result }: { result: Result }) {
           {result.output?.waits && (
             <>
               <Value label="Transfers">Up to 660 ft apart</Value>
-              <Value label="Shortest transfer">2 min or the walk</Value>
               <Value label="Longest wait">2 hours</Value>
               {isIn(result.inputs.routes, false) && <Value label="Drawn transit routes">No clock times</Value>}
             </>
@@ -165,9 +164,9 @@ function MethodSection({ result }: { result: Result }) {
 }
 /** What the method takes as given, in the sections of Settings. */
 function GivenSections({ result }: { result: Result }) {
-  if (result.kind === 'reach' && !result.inputs.transit) return null
+  if ((result.kind === 'reach' && !result.inputs.transit) || (result.kind === 'stops' && !result.output?.waits)) return null
   const instead = result.kind === 'times' && result.inputs.measure !== 'jobs' ? BOTH_ENDS : undefined
-  return (Object.keys(GROUPS) as AssumptionGroupId[]).map((id) => GROUPS[id].in.includes(result.kind) && <AssumptionRows key={id} id={id} instead={instead} />)
+  return (Object.keys(GROUPS) as AssumptionGroupId[]).map((id) => <AssumptionRows key={id} id={id} kind={result.kind} instead={instead} />)
 }
 
 /** When a part of the day is. */

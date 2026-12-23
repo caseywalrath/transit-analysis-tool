@@ -897,6 +897,10 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-23, the time a transfer takes** Decided by the lead: 2 minutes at least, or the walk when that is longer, in Reach and Travel times as in Stops. It is **Transfer time** under Trips by transit in Settings, for all three.
+  - *Who:* P.
+  - *Differs from 2.x:* Reach by transit and Travel times find a little less, since a ride that leaves within 2 minutes of getting off is no longer caught. With 0 they are as before, which the recorded values still hold.
+  - *In the router:* the walk between two stops counts toward the least time, as in Stops. 2.x's unused option added it to the walk.
 - **2026-12-23, adjusting the analyses** The lead asked of every analysis: can the user get under the hood, is the control where they would look, and is the next one easy to add? The answer for each is in [Adjusting the analyses](adjusting.md), which is also the recipe.
   - *Who:* P.
   - *Found:* the parts that refresh, save and undo were ready for any new setting. But 19 numbers of the methods could not be changed at all, some of which 2.x offered. Method showed them as text typed by hand, and left out a few that a result goes by.
@@ -904,7 +908,6 @@ Newest first. For each phase: what shipped, who did which task (by class), send-
   - *No figure changes* until someone changes a setting. The one new figure is the fleet with spares, as in 2.x.
   - *One home for each number:* `src/project/assumptions.ts` has what methods take as given, and `src/project/settings.ts` the sections and what Reset puts back. `test/adjusting.test.ts` fails when a number does nothing, or when the guide does not say which analyses go by it.
   - *Not made adjustable, on purpose:* the weight of a job (G5), what Route scores take every transit route to run (8a), and the range of a new transit route. The guide has the reasons.
-  - *Open, for the lead:* a transfer takes 2 minutes at least in Stops and none in Reach and Travel times, as in 2.x. One number for both would change published figures.
 - **2026-12-23, ridership tested again** The method unchanged, on 420 bus routes of five agencies, two of them new to it, on 16 launched transit routes, and on changes in a second agency. [Results](methods/ridership.md#harder-tests-with-nothing-changed).
   - *Holds:* the right size for 94%, and the response to a change in frequency.
   - *Does not hold:* the range of a new transit route was too narrow for a launch (8 of 16), and its riders follow frequency too strongly.
