@@ -23,6 +23,7 @@ Every merge to `main` publishes both (`.github/workflows/pages.yml`). The plan i
 | `src/view.ts` | What this tab is looking at: selection, open panels, active tool |
 | `src/nearby.ts` | What is around the selected points |
 | `src/feeds.ts` | Open timetables, as the page knows them |
+| `src/ridership.ts` | Riders of each transit route, from the counts and what an answer found |
 | `src/layerData.ts` | The shapes of layers |
 | `src/results.ts` | Keeps results up to date |
 | `src/resultNames.ts` | What a new result is called |

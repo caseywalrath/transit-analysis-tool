@@ -1,11 +1,13 @@
 // Where the figures of the selected points or result come from, and what they leave out. The only place besides exports that names the datasets.
 import { EVEN } from '../engines/connections.ts'
 import { SUPPORTED } from '../engines/demand.ts'
+import { RESPONSE, RIDE } from '../engines/ridership.ts'
 import { hasPeople } from '../analyses/index.ts'
 import { HEXAGON_ACRES } from '../engines/hexagons.ts'
 import type { Counts, Figure } from '../engines/people.ts'
 import { whole } from '../format.ts'
 import { SOURCES, type Source } from '../sources.ts'
+import { LOW_INCOME } from '../project/equity.ts'
 import { censusFor, futureOf } from '../project/forecast.ts'
 import { feedKey, feedsIn } from '../project/routes.ts'
 import type { AnalysisKind, FutureYear, Result, RouteChoice } from '../project/types.ts'
@@ -21,7 +23,8 @@ import { VEHICLES } from './results/resultTable.ts'
 import { countsOf } from './warnings.ts'
 
 /** These go by who lives in each block, whatever the setting. */
-const BY_BLOCK: AnalysisKind[] = ['demand', 'routeScores', 'times']
+const BY_BLOCK: AnalysisKind[] = ['demand', 'equity', 'ridership', 'routeScores', 'times']
+const between = ({ low, high }: { low: number; high: number }) => [low, high].map((value) => value.toFixed(1).replace('-', '−')).join(' to ')
 const close = () => view.set({ sourcesOpen: false })
 const openSettings = () => view.set({ sourcesOpen: false, settingsOpen: true })
 const Link = ({ name, link }: Source) => <a href={link} target="_blank" rel="noreferrer">{name}</a>
@@ -67,6 +70,17 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Transfers">2 at most</Value>
         </>
       )}
+      {result.kind === 'equity' && (
+        <>
+          <Value label="Residents">Near a stop, by their group</Value>
+          <Value label="Minority">All but White, not Hispanic</Value>
+          <Value label="Low-income">{LOW_INCOME[project.study.lowIncome]}</Value>
+          <Value label="Weekly trips">5 weekdays, a Saturday, a Sunday</Value>
+          <Value label="Counted once">Trips with several stops nearby</Value>
+          {result.output?.before && <Value label="Lost and gained">All transit routes together</Value>}
+          {result.output?.before && <Value label="Ratio">Below 1, the group does worse</Value>}
+        </>
+      )}
       {result.kind === 'demand' && (
         <>
           <Value label="Demand">Adjusted residents + 2 × jobs</Value>
@@ -102,6 +116,19 @@ function MethodSection({ result }: { result: Result }) {
         <>
           {isIn(result.inputs.routes, false) && <Value label="Vehicles, drawn">{VEHICLES.drawn}</Value>}
           {isIn(result.inputs.routes, true) && <Value label="Vehicles, feeds">{VEHICLES.feed}</Value>}
+        </>
+      )}
+      {result.kind === 'ridership' && (
+        <>
+          <Value label="Elasticity, trips">{between(RESPONSE)}</Value>
+          <Value label="Elasticity, demand nearby">{between(RESPONSE)}</Value>
+          <Value label="Elasticity, minutes per mile">{between(RIDE)}</Value>
+          <Value label="New transit routes">Riders per hour of similar ones</Value>
+          <Value label="Similar">Demand per acre and trips</Value>
+          <Value label="Compared with">8 at most</Value>
+          <Value label="Fewer than 8">Range 10% to 40% wider</Value>
+          <Value label="Together">Differences partly cancel out</Value>
+          <Value label="Demand">Adjusted residents + 2 × jobs</Value>
         </>
       )}
       {result.kind === 'stops' && (

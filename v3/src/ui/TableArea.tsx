@@ -3,12 +3,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { openedFeed } from '../feeds.ts'
 import { hoursOf, everyOf } from '../project/network.ts'
-import { feedsIn, isFeed, isShapes } from '../project/routes.ts'
+import { feedsIn, isFeed, isShapes, setMembership } from '../project/routes.ts'
 import { rename } from '../project/arrange.ts'
 import { typeOf, usedBy } from '../project/items.ts'
 import { layerLook } from '../project/looks.ts'
 import { costOf, milesOf, patternsOf, setMode, setSpeed, speedOf } from '../project/transit.ts'
-import type { DayType, Feature, Id, Mode, Project, TransitRoute } from '../project/types.ts'
+import type { DayType, Feature, Id, Membership, Mode, Project, TransitRoute } from '../project/types.ts'
 import { store } from '../session.ts'
 import { readValue, writeValue } from '../storage.ts'
 import { select, view, type View } from '../view.ts'
@@ -21,6 +21,7 @@ import { SelectField } from './controls/SelectField.tsx'
 import { Tabs } from './controls/Tabs.tsx'
 import { DAYS } from './days.ts'
 import { MODES } from './details/modes.ts'
+import { NETWORK_OPTIONS } from './details/networks.ts'
 import { FeedFailed } from './FeedFailed.tsx'
 import { useAllFeeds, useFeeds, useFigures, useProject, useView } from './hooks.ts'
 import { resultTables, type Line } from './results/resultTable.ts'
@@ -89,6 +90,10 @@ function columnsFor(project: Project, kind: TableKind): TableColumn[] {
         write: (draft, id, value) => {
           if (draft.transitRoutes[id]) setMode(draft, id, value as Mode)
         },
+      }),
+      editable({
+        id: 'network', label: 'Network', value: (thing) => route(thing).network ?? 'proposed', width: 170, edit: { kind: 'choice', options: NETWORK_OPTIONS },
+        write: (draft, id, value) => setMembership(draft, id, value as Membership),
       }),
     ], [
       number('length', 'Length (mi)', (one) => round(milesOf(project, patternsOf(one)[0]!), 2)),

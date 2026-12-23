@@ -1,5 +1,5 @@
 // Transit routes and stops wherever they are from: drawn, or in a feed. Results name both by keys.
-import type { FeedSource, Id, Layer, Project, RouteChoice, RouteKey, ShapesSource, StopKey, TransitRoute } from './types.ts'
+import type { FeedSource, Id, Layer, Membership, NetworkChoice, NetworkName, Project, Result, RouteChoice, RouteKey, RoutesChosen, ShapesSource, StopKey, TransitRoute } from './types.ts'
 
 export type FeedLayer = Layer & { source: FeedSource }
 export const isFeed = (layer: Layer | undefined): layer is FeedLayer => layer?.source.kind === 'feed'
@@ -27,6 +27,51 @@ export function isThere({ transitRoutes, features, layers }: Project, key: strin
 export const replacedIn = ({ transitRoutes }: Pick<Project, 'transitRoutes'>, layerId: Id): string[] =>
   Object.values(transitRoutes).flatMap(({ replaces }) => { const key = replaces ? feedKey(replaces) : null; return key?.layerId === layerId ? [key.id] : [] }).sort()
 
+export const NETWORKS = ['existing', 'proposed'] as const satisfies NetworkName[]
+const isIn = (one: Membership, network: NetworkName) => one === 'both' || one === network
+/** The networks that a transit route is in. A drawn one takes the place of a feed's in its own networks. Null when that leaves none. */
+export function membershipOf({ transitRoutes, layers }: Pick<Project, 'transitRoutes' | 'layers'>, key: RouteKey): Membership | null {
+  const inFeed = feedKey(key)
+  if (!inFeed) return transitRoutes[key]?.network ?? 'proposed'
+  const layer = layers[inFeed.layerId]
+  const own = isFeed(layer) ? layer.source.networks?.[inFeed.id] ?? layer.source.network ?? 'both' : 'both'
+  const instead = Object.values(transitRoutes).flatMap(({ replaces, network }): Membership[] => (replaces === key ? [network ?? 'proposed'] : []))
+  if (!instead.length) return own
+  const left = NETWORKS.filter((network) => isIn(own, network) && !instead.some((one) => isIn(one, network)))
+  return left.length > 1 ? 'both' : left[0] ?? null
+}
+export const isInNetwork = (project: Pick<Project, 'transitRoutes' | 'layers'>, key: RouteKey, network: NetworkName): boolean => {
+  const own = membershipOf(project, key)
+  return !!own && isIn(own, network)
+}
+/** Puts a transit route in others than it was in. */
+export function setMembership(draft: Project, key: RouteKey, network: Membership): void {
+  const inFeed = feedKey(key)
+  if (!inFeed) {
+    const route = draft.transitRoutes[key]
+    if (!route) return
+    if (network === 'proposed') delete route.network
+    else route.network = network
+    return
+  }
+  const layer = draft.layers[inFeed.layerId]
+  if (!isFeed(layer)) return
+  const { [inFeed.id]: _, ...others } = layer.source.networks ?? {}
+  const next = network === (layer.source.network ?? 'both') ? others : { ...others, [inFeed.id]: network }
+  if (Object.keys(next).length) layer.source.networks = next
+  else delete layer.source.networks
+}
+/** The same for all of a feed. */
+export function setFeedNetwork(draft: Project, layerId: Id, network: Membership): void {
+  const layer = draft.layers[layerId]
+  if (!isFeed(layer)) return
+  if (network === 'both') delete layer.source.network
+  else layer.source.network = network
+  const others = Object.entries(layer.source.networks ?? {}).filter(([, one]) => one !== network)
+  if (others.length) layer.source.networks = Object.fromEntries(others)
+  else delete layer.source.networks
+}
+
 /** Some transit routes of one feed, as the worker is told about them. */
 export interface FeedPart {
   layerId: Id
@@ -37,19 +82,49 @@ export interface FeedPart {
   without: string[]
 }
 export interface Chosen { drawn: TransitRoute[]; feeds: FeedPart[] }
-export function chosenRoutes(project: Project, routes: RouteChoice): Chosen {
+/** All are those of a network, or of `either` one. Those that are named are meant whatever they are in. */
+export function chosenRoutes(project: Project, routes: RouteChoice, network: NetworkName | 'either' = 'proposed'): Chosen {
   const { transitRoutes, order } = project
+  const isMeant = (key: RouteKey) => (network === 'either' ? membershipOf(project, key) !== null : isInNetwork(project, key, network))
   const only = new Map<Id, string[]>()
   if (routes !== 'all') for (const key of routes) {
     const inFeed = feedKey(key)
     if (inFeed) only.set(inFeed.layerId, [...(only.get(inFeed.layerId) ?? []), inFeed.id])
   }
   return {
-    drawn: order.flatMap((id) => (transitRoutes[id] && (routes === 'all' || routes.includes(id)) ? [transitRoutes[id]] : [])),
-    feeds: feedsIn(project).flatMap(({ id, source: { fileId, dates } }): FeedPart[] => {
-      if (routes !== 'all' && !only.has(id)) return []
-      return [{ layerId: id, fileId, dates, only: only.get(id) ?? null, without: routes === 'all' ? replacedIn(project, id) : [] }]
+    drawn: order.flatMap((id) => (transitRoutes[id] && (routes === 'all' ? isMeant(id) : routes.includes(id)) ? [transitRoutes[id]] : [])),
+    feeds: feedsIn(project).flatMap(({ id, source: { fileId, dates, network: usual, networks = {} } }): FeedPart[] => {
+      const part = { layerId: id, fileId, dates }
+      if (routes !== 'all') return only.has(id) ? [{ ...part, only: only.get(id)!, without: [] }] : []
+      const special = [...new Set([...Object.keys(networks), ...replacedIn(project, id)])].sort()
+      const own = special.filter((route) => isMeant(routeKey(id, route)))
+      if (network === 'either' || isIn(usual ?? 'both', network)) return [{ ...part, only: null, without: special.filter((route) => !own.includes(route)) }]
+      return own.length ? [{ ...part, only: own, without: [] }] : []
     }),
+  }
+}
+/** The only network with something of its own, or null where there are two to compare. */
+function onlyNetwork(project: Project): NetworkName | null {
+  const [existing, proposed] = NETWORKS.map((network) => chosenRoutes(project, 'all', network)) as [Chosen, Chosen]
+  const isNone = ({ drawn, feeds }: Chosen) => !drawn.length && !feeds.length
+  if (isNone(existing) || isNone(proposed)) return isNone(proposed) && !isNone(existing) ? 'existing' : 'proposed'
+  const textOf = ({ drawn, feeds }: Chosen) => JSON.stringify([drawn.map(({ id }) => id), feeds])
+  return textOf(existing) === textOf(proposed) ? 'proposed' : null
+}
+export const hasTwoNetworks = (project: Project): boolean => onlyNetwork(project) === null
+/** What a choice comes to. With one network, there is only that. */
+export const networkMeant = <Choice extends NetworkChoice>(project: Project, network: Choice | undefined): Choice | NetworkName => onlyNetwork(project) ?? network ?? 'proposed'
+/** The transit routes that are meant in one of two networks that are compared. */
+export const chosenIn = (project: Project, routes: RouteChoice, network: NetworkName): Chosen =>
+  chosenRoutes(project, routes === 'all' ? routes : routes.filter((key) => isInNetwork(project, key, network)), network)
+/** The transit routes that a result is about, where its inputs have them. */
+export function routesOf(about: Pick<Result, 'kind' | 'inputs'>): RoutesChosen | undefined {
+  const { kind, inputs } = about as Result
+  switch (kind) {
+    case 'areaProfile': return undefined
+    case 'reach': case 'times': return inputs.transit
+    case 'demand': return inputs.without
+    default: return inputs
   }
 }
 /** The stops of feeds among some keys, those of each together. */

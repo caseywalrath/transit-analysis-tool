@@ -77,8 +77,10 @@ export function filterRows<R>(rows: R[], columns: readonly Column<R>[], typed: R
   return tests.length ? rows.filter((row) => tests.every((test) => test(row))) : rows
 }
 
+/** A choice goes out as it reads, and comes back the same way. */
+const written = <R>(column: Column<R>, row: R): Cell => { const value = column.value(row); return column.edit?.kind === 'choice' ? cellText(column, value) : value }
 const matrix = <R>(columns: readonly Column<R>[], rows: readonly R[], header: boolean): Cell[][] => {
-  const body = rows.map((row) => columns.map((column) => column.value(row)))
+  const body = rows.map((row) => columns.map((column) => written(column, row)))
   return header ? [columns.map((column) => column.label), ...body] : body
 }
 

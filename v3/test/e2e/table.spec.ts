@@ -146,7 +146,7 @@ test('rows copy with a header and paste back', async ({ page, context }) => {
   await cell(0, 0).click()
   await cell(1, 0).click({ modifiers: ['Shift'] })
   await page.keyboard.press('ControlOrMeta+c')
-  expect(await read()).toBe('Name\tMode\tSpeed\tCost\nRoute 2\tbus\t12.5\t1234.5\nRoute 10\tbus\t13.5\t2469')
+  expect(await read()).toBe('Name\tMode\tSpeed\tCost\nRoute 2\tBus\t12.5\t1234.5\nRoute 10\tBus\t13.5\t2469')
   await cell(3, 0).click()
   await page.keyboard.press('ControlOrMeta+v')
   await expect(cell(3, 0)).toHaveText('Route 2')

@@ -13,7 +13,7 @@ import { jobsByBlock } from './jobs.ts'
 import { FAILED, jobsInside, nullWhenRefused, type Tools } from './near.ts'
 
 /** Groups of residents, or for `homes` of households, by their names in an area profile. */
-const GROUPS = [{ id: 'noVehicle', of: 'homes' }, { id: 'poverty', of: 'residents' }, { id: 'over64', of: 'residents' }, { id: 'young', of: 'residents' }] as const
+const GROUPS = [{ id: 'noVehicle', of: 'homes' }, { id: 'poverty', of: 'residents' }, { id: 'twicePoverty', of: 'residents' }, { id: 'over64', of: 'residents' }, { id: 'young', of: 'residents' }, { id: 'minority', of: 'residents' }] as const
 const HOMES = 'B25044_001'
 const CELLS = [...new Set([HOMES, ...VEHICLE_CELLS.flat(), ...shareCells(GROUPS.map(({ id }) => id))])]
 

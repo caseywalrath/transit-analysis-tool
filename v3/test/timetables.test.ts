@@ -11,7 +11,9 @@ import type { Answer } from '../src/data/answering.ts'
 import { areaProfile, coverage, reach } from '../src/data/answers.ts'
 import { cost } from '../src/data/costs.ts'
 import { demand } from '../src/data/demand.ts'
+import { equity } from '../src/data/equity.ts'
 import { frequency } from '../src/data/frequency.ts'
+import { ridership } from '../src/data/ridership.ts'
 import { routeScores } from '../src/data/routeScores.ts'
 import { copyRoute, feedFigures, readFeed, type FeedDrawing } from '../src/data/feeds.ts'
 import { stops } from '../src/data/stops.ts'
@@ -53,7 +55,7 @@ async function withFeed(draft: Project, zip: Uint8Array<ArrayBuffer>, id: Id): P
   assert.ok(isFeed(layer))
   return { layer, feed }
 }
-const JOB = { areaProfile, coverage, reach, demand, routeScores, times, frequency, cost, stops }
+const JOB = { equity, areaProfile, coverage, reach, demand, ridership, routeScores, times, frequency, cost, stops }
 async function ask<K extends AnalysisKind>(project: Project, kind: K, inputs: Partial<ResultOf<K>['inputs']> = {}, selected: string[] = []): Promise<Answer<NonNullable<ResultOf<K>['output']>>> {
   const start = ANALYSES[kind].start(project, selected)!
   const result = { ...start, id: kind, name: '', kind, inputsHash: '', output: null, inputs: { ...start.inputs, ...inputs } } as unknown as ResultOf<K>
@@ -217,7 +219,6 @@ test('drawn transit routes exported as a feed load back with the same trips, and
   const zip = new Uint8Array(await (await writeFile({ format: 'gtfs', feed: feedOut(project, routes, details) })).arrayBuffer())
   const loaded = structuredClone(project)
   loaded.transitRoutes = {}
-  loaded.networks = {}
   loaded.order = loaded.order.filter((id) => loaded.features[id])
   const { layer: exported, feed: back } = await withFeed(loaded, zip, 'exported')
   assert.deepEqual([back.agency, back.range, back.problems], [{ name: 'Study', url: 'https://example.org', timezone: 'America/Denver' }, { start: '20270101', end: '20271231' }, []])

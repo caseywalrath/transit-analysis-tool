@@ -57,7 +57,8 @@ function countsOf({ kind, output }: Result): Counts[] {
   switch (kind) {
     case 'coverage': return output.near.slice(-1)
     case 'reach': return output.times
-    case 'areaProfile': case 'demand': case 'routeScores': return [output.counts]
+    case 'areaProfile': case 'demand': case 'routeScores': case 'ridership': return [output.counts]
+    case 'equity': return [{ residents: output.residents, jobs: { value: null, problem: 'none' } }]
     case 'times': return output.counts ? [output.counts] : []
     default: return []
   }

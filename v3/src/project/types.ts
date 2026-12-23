@@ -8,7 +8,9 @@ import type { Forecast } from '../engines/forecast.ts'
 import type { Counts, Figure } from '../engines/people.ts'
 import type { LngLat } from '../engines/paths.ts'
 import type { Profile } from '../engines/profile.ts'
+import type { MajorChange } from '../engines/routePairs.ts'
 import type { Band, DayType, Schedule } from '../engines/schedule.ts'
+import type { EquityLimit, EquitySums } from '../engines/serviceEquity.ts'
 import type { Standard } from '../engines/standards.ts'
 
 export type { Band, DayType, LngLat, Schedule }
@@ -19,17 +21,16 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 6
+  version: 7
   id: Id
   name: string
   study: Study
   features: Record<Id, Feature>
   transitRoutes: Record<Id, TransitRoute>
   groups: Record<Id, Group>
-  networks: Record<Id, Network>
   layers: Record<Id, Layer>
   results: Record<Id, Result>
-  /** Every listed thing (all of the above except networks), first in the list and on top of the map first. */
+  /** Every listed thing, first in the list and on top of the map first. */
   order: Id[]
   /** Feeds and other large files. Their contents are stored apart. */
   files: Record<Id, FileRef>
@@ -136,8 +137,10 @@ export interface TransitRoute extends Listed {
   riders?: Riders
   /** The class it is in, when someone chose it. */
   standard?: Id
-  /** The feed's transit route that this one stands in for. */
+  /** The feed's transit route that this one stands in for, in the networks it is in. */
   replaces?: RouteKey
+  /** Otherwise the proposed one. */
+  network?: 'existing' | 'both'
 }
 export interface Direction {
   id: 0 | 1
@@ -165,13 +168,10 @@ export interface Pattern {
 }
 export interface Group extends Listed {}
 
-/** Transit routes to analyze or compare: drawn ones, a feed's, or a feed with some replaced by drawn ones. */
-export interface Network {
-  id: Id
-  name: string
-  feed?: { fileId: Id; removedRouteIds: string[] }
-  transitRouteIds: Id[] | 'all'
-}
+/** What runs today, and what is planned. */
+export type NetworkName = 'existing' | 'proposed'
+/** The networks that a transit route is in. */
+export type Membership = NetworkName | 'both'
 
 /** Something from a file, drawn below everything else: reference shapes, too many or too plain to be features, or a transit feed. */
 export interface Layer extends Listed {
@@ -220,6 +220,10 @@ export interface FeedSource {
   dates: Record<DayType, string | null>
   /** Transit routes that are not on the map. They still count. */
   hiddenRouteIds?: string[]
+  /** Otherwise all of it is in both. */
+  network?: NetworkName
+  /** The transit routes that are in others than the rest of the feed. */
+  networks?: Record<string, Membership>
   /** By their ids in the feed. */
   riders?: { routes: Record<string, Riders>; stops: Record<string, Riders> }
   /** The classes that someone chose, by transit route. */
@@ -236,7 +240,7 @@ export interface FileRef {
 }
 
 /** One analysis: what was asked, and the last answer. */
-export type Result = AreaProfileResult | CoverageResult | ReachResult | DemandResult | RouteScoresResult | TimesResult | FrequencyResult | CostResult | StopsResult
+export type Result = AreaProfileResult | CoverageResult | ReachResult | EquityResult | DemandResult | RouteScoresResult | TimesResult | FrequencyResult | CostResult | RidershipResult | StopsResult
 export type AnalysisKind = Result['kind']
 export type ResultOf<K extends AnalysisKind> = Extract<Result, { kind: K }>
 
@@ -260,6 +264,10 @@ export interface ResultLook {
 export type Parts = LngLat[][][]
 /** In place of the study's year. Null is today. */
 interface InYear { future?: FutureYear | null }
+/** Two networks side by side, or the existing one. Without either, or where the project has only one, it is what is proposed. */
+export type NetworkChoice = 'existing' | 'compare'
+/** What about the same in the existing network, when two were compared. */
+interface Compared<Output> { before?: Output }
 /** Where the streets came from, and which points or paths had none close by and were measured in a straight line. */
 interface Walked { streetsFrom: 'overture' | 'openStreetMap' | null; far: Id[] }
 /** `time` is the name of a part of the study's day. Without one, a transit route is as frequent as in its best. */
@@ -287,18 +295,22 @@ export interface AreaProfile extends Walked {
   areas: { geoid: string; parts: Parts; values: Record<string, number | null> }[]
 }
 
-/** All of the project's transit routes and those of its feeds, but for those of a feed that a drawn one replaces. */
+/** All are those of a network. */
 export type RouteChoice = RouteKey[] | 'all'
+export interface RoutesChosen { routes: RouteChoice; network?: NetworkChoice }
+/** For what says little about two networks side by side. */
+export interface RoutesOfOne { routes: RouteChoice; network?: 'existing' }
 
-export interface CoverageResult extends Answered<InYear & AtTime & {
-  routes: RouteChoice
+export interface CoverageResult extends Answered<InYear & AtTime & RoutesChosen & {
   /** Otherwise the study area. */
   areaId?: Id
   near?: Partial<Record<'bus' | 'rail', NearRule>>
 }, Coverage> { kind: 'coverage' }
-export interface Coverage extends Walked {
-  /** What is drawn: near transit of each class of frequency, without what is near a more frequent one. See engines/frequency.ts. */
+export interface Coverage extends Walked, Compared<Coverage> {
+  /** What is drawn: near transit of each class of frequency, without what is near a more frequent one. See engines/frequency.ts. For two networks, what changed instead. */
   parts: Parts[]
+  /** Who is in each part of what changed. */
+  changed?: Counts[]
   /** Near transit of each class or a more frequent one, so the last is near any. */
   near: Counts[]
   /** Of the whole area. Null without one. */
@@ -317,14 +329,15 @@ export interface ReachResult extends Answered<InYear & {
   /** Otherwise on foot only. */
   transit?: ReachByTransit
 }, Reach> { kind: 'reach' }
-export interface ReachByTransit {
-  routes: RouteChoice
+export interface ReachByTransit extends RoutesChosen {
   day?: DayType
   /** When people leave: any time in this period. */
   from: Minutes
   to: Minutes
 }
-export interface Reach extends Walked {
+export interface Reach extends Walked, Compared<Reach> {
+  /** What changed for two networks, which is what is drawn then, and who is there. */
+  changed?: ({ parts: Parts } & Counts)[]
   /** From the shortest. Of each, what is drawn leaves out what is reached sooner; the figures do not. */
   times: ({ minutes: number; parts: Parts } & Reached)[]
   /** The same figures from each place, in the order of `times`. */
@@ -332,12 +345,37 @@ export interface Reach extends Walked {
 }
 export interface Reached extends Counts { sqMi: number }
 
+/** Whose share of what changes is compared with that of everyone else. */
+export type EquityGroup = 'minority' | 'lowIncome'
+export interface EquityResult extends Answered<InYear & RoutesChosen, Equity> { kind: 'equity' }
+/** The trips of a week near those who live near one of the networks. */
+export interface Equity extends Walked {
+  residents: Figure
+  everyone: EquitySums
+  groups: Record<EquityGroup, EquitySums>
+  /** Where the grid is anchored; see hexagons.ts. */
+  grid: LngLat
+  /** Those where someone lives. `trips` are near the average resident, and the shares are from 0 to 1. */
+  hexagons: ({ id: number; residents: number; trips: number; before?: number } & Record<EquityGroup, number>)[]
+  routes: Record<RouteKey, RouteRuns>
+  before?: { routes: Record<RouteKey, RouteRuns> }
+}
+/** What says whether a change to a transit route is a major one. */
+export interface RouteRuns {
+  /** Of street, there and back counted once. */
+  miles: number
+  /** Revenue hours in a year. */
+  hours: number
+  trips: number
+  /** Hours from the first trip to the last on a weekday. Null without trips that day. */
+  span: number | null
+}
+
 export interface DemandResult extends Answered<InYear & {
   /** Otherwise the study area, or without one everything within a mile of what is drawn. */
   areaId?: Id
   /** Only what these do not reach. */
-  without?: AtTime & {
-    routes: RouteChoice
+  without?: AtTime & RoutesChosen & {
     /** Only those with a trip every this many minutes. */
     frequentMin?: number
     /** Or those that run half as often as each place supports, or less, leave it out. */
@@ -350,7 +388,7 @@ export interface DemandResult extends Answered<InYear & {
 }
 /** Who and what is in one hexagon. `riders` are the residents, adjusted for how much they ride. */
 export interface HexagonFigures { residents: number; riders: number; homes: number; jobs: number; noVehicle: number; poverty: number; over64: number; young: number }
-export interface Demand extends Walked {
+export interface Demand extends Walked, Compared<Demand> {
   counts: Counts
   /** Where the grid is anchored; see hexagons.ts. */
   grid: LngLat
@@ -360,8 +398,7 @@ export interface Demand extends Walked {
   ratios: [none: number, one: number, more: number][]
 }
 
-export interface RouteScoresResult extends Answered<InYear & {
-  routes: RouteChoice
+export interface RouteScoresResult extends Answered<InYear & RoutesOfOne & {
   /** Lines that are no transit routes. */
   lines?: Id[]
   /** Of what runs. The score does not depend on it. */
@@ -406,23 +443,34 @@ export interface TimesResult extends Answered<InYear & {
   minutes: number
   transit: ReachByTransit
 }, Times> { kind: 'times' }
-export interface Times {
+export interface Times extends Compared<Times> {
   pairs: TravelTime[]
   grid: LngLat
   /** `value` is minutes, or jobs. Null where it takes longer than anyone would. */
   hexagons: { id: number; value: number | null; residents: number }[]
   counts: Counts | null
+  /** What the average resident reaches, and that of some groups, by their figures in the area profile. Of jobs only. */
+  averages?: { id: string; value: number }[]
 }
 /** In minutes. Null when nobody gets there. */
 export interface TravelTime { from: StopKey; to: StopKey; minutes: number | null; walk: number; wait: number; ride: number; transfers: number }
 
-export interface FrequencyResult extends Answered<AtTime & { routes: RouteChoice }, Frequencies> { kind: 'frequency' }
+export interface FrequencyResult extends Answered<AtTime & RoutesChosen, Frequencies> { kind: 'frequency' }
 export interface Frequencies {
   /** Each street once, the most frequent first. */
-  streets: { routes: RouteKey[]; /** Minutes between trips of all of them together, one way. */ every: number; miles: number; paths: LngLat[][] }[]
+  streets: Street[]
+}
+export interface Street {
+  routes: RouteKey[]
+  /** Minutes between trips of all of them together, one way. Null where only the existing network runs. */
+  every: number | null
+  /** The same in the existing network, when two were compared. Null where it does not run. */
+  before?: number | null
+  miles: number
+  paths: LngLat[][]
 }
 
-export interface CostResult extends Answered<{ routes: RouteChoice }, NetworkCost> { kind: 'cost' }
+export interface CostResult extends Answered<RoutesChosen, NetworkCost> { kind: 'cost' }
 export interface ServiceFigures { trips: number; hours: number; cost: number }
 /** What runs: by type of day, and in a year. `hours` are revenue hours. */
 export interface RouteCostFigures {
@@ -432,13 +480,37 @@ export interface RouteCostFigures {
   /** The most out at once, on the busiest type of day. */
   vehicles: number
 }
-export interface NetworkCost extends RouteCostFigures {
+export interface NetworkCost extends RouteCostFigures, Compared<NetworkCost> {
   /** `every` is at midday on weekdays. */
   routes: Record<RouteKey, RouteCostFigures & { every: number | null }>
 }
 
-export interface StopsResult extends Answered<{
+/** Always about both networks, where there are two. */
+export interface RidershipResult extends Answered<InYear & {
   routes: RouteChoice
+  /** Those with a count that new transit routes are not compared with. */
+  without?: RouteKey[]
+}, Ridership> { kind: 'ridership' }
+/** What riders on a weekday are estimated from. The counts are not in it, so that a new one shows at once. */
+export interface Ridership extends Walked { counts: Counts; routes: Record<RouteKey, RiderFigures> }
+export interface RiderFigures extends ServiceFigures {
+  /** Minutes of a mile. Null where that is not known. */
+  pace: number | null
+  isLoop?: true
+  isRail?: true
+  /** Null where nothing depends on them. */
+  nearby: NearbyRiders | null
+  /** In the year of a forecast. */
+  ahead?: NearbyRiders
+  /** Of those near one that the existing network does not have, the share who already have transit nearby. */
+  covered?: number
+  /** Existing ones that are near half of them or more. */
+  onto?: RouteKey[]
+}
+/** Likely riders near the stops of a transit route, as the Demand map counts them. */
+export interface NearbyRiders { all: number; perAcre: number }
+
+export interface StopsResult extends Answered<RoutesOfOne & {
   /** Only these, with the waits for transfers among them. Otherwise every stop of the transit routes. */
   stops?: StopKey[]
   day?: DayType
@@ -503,8 +575,13 @@ export interface Study {
   cost: CostSettings
   /** What each class of transit routes should at least run. Only when someone set them. */
   standards?: Standard[]
+  /** For each of these proposed transit routes, the existing one that it is a change of. Null for none. Others pair up by number and name. */
+  pairs?: Record<RouteKey, RouteKey | null>
   lowIncome: 'poverty' | 'twicePoverty'
+  /** What an agency's policy says about who bears a change. Without one, the usual limits. */
+  equity?: EquityPolicy
 }
+export interface EquityPolicy { limit: EquityLimit; major: MajorChange }
 export interface CostSettings extends CostRates {
   /** A share of each round trip's run time. */
   layover: { percent: number }

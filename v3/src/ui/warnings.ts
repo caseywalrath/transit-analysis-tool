@@ -5,10 +5,12 @@ import type { FeedFigures } from '../engines/gtfs/figures.ts'
 import type { FeedProblem } from '../engines/gtfs/health.ts'
 import type { Counts } from '../engines/people.ts'
 import { DAY_TYPES } from '../engines/schedule.ts'
-import { stopShown } from '../feeds.ts'
+import { routeShown, stopShown } from '../feeds.ts'
 import { itemOf, nameOf } from '../project/items.ts'
+import { countedIn } from '../project/riders.ts'
 import type { FeedSource, Project, Result, TransitRoute } from '../project/types.ts'
 import type { ResultProblem } from '../results.ts'
+import { ridersFor, type Doubt, type RiderEstimate } from '../ridership.ts'
 
 /** Of those without a match, how many are named. */
 const MOST_NAMES = 8
@@ -114,17 +116,30 @@ export function countsOf({ kind, output }: Result): Counts | null {
   switch (kind) {
     case 'coverage': return output.whole ?? output.near.at(-1)!
     case 'reach': return output.times.at(-1) ?? null
-    case 'areaProfile': case 'demand': case 'routeScores': case 'times': return output.counts
+    case 'areaProfile': case 'demand': case 'routeScores': case 'ridership': case 'times': return output.counts
+    case 'equity': return { residents: output.residents, jobs: { value: 0, years: [], areas: 0 } }
     default: return null
   }
 }
+const DOUBTS: { id: Doubt; text: string }[] = [
+  { id: 'none', text: 'No weekday riders' }, { id: 'idle', text: 'Riders without weekday trips' }, { id: 'few', text: 'Too few transit routes with riders' }, { id: 'large', text: 'Over twice or under half the trips' },
+  { id: 'mixed', text: 'Loops and other transit routes compared' }, { id: 'far', text: 'Few similar transit routes' },
+]
+/** What makes estimates of riders less sure than their range says, or impossible. */
+const doubtsAbout = (project: Project, found: readonly RiderEstimate[]) => (countedIn(project).length ? DOUBTS : DOUBTS.slice(0, 1)).flatMap(({ id, text }, _, { length }) => {
+  // Without any count, that is all there is to say.
+  const names = found.filter(({ doubts }) => length === 1 || doubts.includes(id)).flatMap(({ existing, proposed }) => { const route = routeShown(project, proposed ?? existing!); return route ? [route.number || route.name] : [] })
+  if (!names.length) return []
+  return [{ text: names.length < found.length ? `${text}: ${fewOf(names)}` : text, ...((id === 'none' || id === 'few') && { action: 'Add', opens: 'counts' as const }) }]
+})
 /** What is wrong with a result. `action` works it out again. */
-export function resultProblems(project: Project, result: Result, problem: ResultProblem | null): { text: string; action?: string }[] {
+export function resultProblems(project: Project, result: Result, problem: ResultProblem | null): { text: string; action?: string; opens?: 'counts' }[] {
   const far = (result.output && 'far' in result.output ? result.output.far : []).flatMap((id) => { const item = itemOf(project, id); return item ? [nameOf(item)] : stopShown(project, id)?.name ?? [] })
   return [
     ...(problem ? [{ text: PROBLEMS[problem], ...(problem !== 'tooLarge' && { action: problem === 'stopped' ? 'Update' : 'Retry' }) }] : []),
     ...(far.length ? [{ text: `No street near ${far.length > 3 ? `${far.slice(0, 3).join(', ')} and ${far.length - 3} more` : far.join(', ')}, straight line used` }] : []),
     // One that failed is asked for again, since it is not kept.
     ...nearProblems(null, countsOf(result)).map(({ text, canRetry }) => ({ text, ...(canRetry && { action: 'Retry' }) })),
+    ...(result.kind === 'ridership' && result.output ? doubtsAbout(project, ridersFor(project, result)) : []),
   ]
 }

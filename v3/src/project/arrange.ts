@@ -9,9 +9,9 @@ const unlist = (draft: Project, gone: ReadonlySet<Id>) => { draft.order = draft.
 /** Adds an id at the top of the list. */
 export const listFirst = (draft: Project, id: Id): void => { draft.order.unshift(id) }
 
-/** A file is kept only while a layer or a network uses it. */
+/** A file is kept only while a layer uses it. */
 function dropUnusedFiles(draft: Project): void {
-  const used = new Set([...Object.values(draft.layers).map(({ source }) => source.fileId), ...Object.values(draft.networks).map(({ feed }) => feed?.fileId)])
+  const used = new Set(Object.values(draft.layers).map(({ source }) => source.fileId))
   for (const id of Object.keys(draft.files)) if (!used.has(id)) delete draft.files[id]
 }
 
@@ -59,8 +59,19 @@ function leaveOut(draft: Project, { kind, inputs }: Result, gone: ReadonlySet<Id
     delete inputs.lines
     if (inputs.routes !== 'all' && !inputs.routes.length) return false
   }
+  if (kind === 'ridership' && inputs.without) {
+    keep(inputs.without, (kept) => { inputs.without = kept })
+    if (!inputs.without.length) delete inputs.without
+  }
   if (kind === 'stops' && inputs.stops && !keep(inputs.stops, (kept) => { inputs.stops = kept })) return false
   return inputs.routes === 'all' ? hasRoutes(draft) : keep(inputs.routes, (kept) => { inputs.routes = kept })
+}
+/** Those of a feed go with its layer. */
+export function dropPairs({ study }: Project, gone: ReadonlySet<Id>): void {
+  const isGone = (key: string | null) => key !== null && gone.has(feedKey(key)?.layerId ?? key)
+  const left = Object.entries(study.pairs ?? {}).filter(([proposed, existing]) => !isGone(proposed) && !isGone(existing))
+  if (left.length) study.pairs = Object.fromEntries(left)
+  else delete study.pairs
 }
 /** Takes things out of every result, and deletes those that are about nothing any more. Adds them to `gone`. */
 function clearResults(draft: Project, gone: Set<Id>): void {
@@ -109,9 +120,7 @@ export function removeItems(draft: Project, ids: readonly Id[]): void {
     if (kind) delete tableOf(draft, kind)[id]
   }
   clearResults(draft, gone)
-  for (const network of Object.values(draft.networks)) {
-    if (network.transitRouteIds !== 'all') network.transitRouteIds = network.transitRouteIds.filter((id) => !gone.has(id))
-  }
+  dropPairs(draft, gone)
   for (const route of Object.values(draft.transitRoutes)) if (route.replaces && gone.has(feedKey(route.replaces)!.layerId)) delete route.replaces
   if (draft.study.areaId && gone.has(draft.study.areaId)) draft.study.areaId = null
   tidyFutures(draft)
