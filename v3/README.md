@@ -15,12 +15,16 @@ Every merge to `main` publishes both (`.github/workflows/pages.yml`). The plan i
 |---|---|
 | `src/project/` | The saved project: its types, edits and undo, saving, opening |
 | `src/engines/` | Calculations: plain functions with no page, map or network access |
+| `src/analyses/` | The analyses: what each starts with, what its answer depends on, and how it is drawn |
 | `src/worker/` | Runs heavy calculations off the page's main thread |
 | `src/map/` | The map, what is drawn on it, and the drawing and editing tools. No React |
 | `src/data/` | Requests to outside services (places, streets, census, jobs), and reading and writing files |
 | `src/ui/` | React panels and dialogs. `src/ui/controls/` has the shared controls |
 | `src/view.ts` | What this tab is looking at: selection, open panels, active tool |
 | `src/nearby.ts` | What is around the selected points |
+| `src/results.ts` | Keeps results up to date |
+| `src/legend.ts` | What the legend and the credits of a picture say |
+| `src/textBox.ts` | How a label is broken into lines |
 | `src/sources.ts` | The datasets behind the figures, by name and link |
 | `src/session.ts` | Which project is open and where it is saved |
 | `src/storage.ts` | All browser storage |

@@ -1,0 +1,203 @@
+import type { Page } from '@playwright/test'
+import type { CoverageResult, Project } from '../../src/project/types.ts'
+import { denver } from '../fixtures/denver/servers.ts'
+import { checkAccess, expect, openDenver, test, useTheme } from './helpers.ts'
+
+const project = (page: Page): Promise<Project> => page.evaluate(() => window.session.store.get())
+const details = (page: Page) => page.getByRole('complementary', { name: 'Details' })
+const row = (page: Page, name: string) => page.getByRole('treeitem', { name, exact: true })
+const analyze = async (page: Page, name: string) => {
+  await page.getByRole('button', { name: 'Analyze' }).click()
+  await page.getByRole('menuitem', { name }).click()
+}
+/** The reference project with a point where the test streets are. */
+const withCapitol = () => {
+  const made = denver()
+  made.features.capitol = { type: 'point', id: 'capitol', name: 'Capitol', at: [-104.9805, 39.7385], role: null }
+  made.order.unshift('capitol')
+  return made
+}
+const ANSWERED = { timeout: 15000 }
+
+test('coverage of the reference project gives the current app\'s figures, and follows its inputs', async ({ page }) => {
+  await openDenver(page)
+  await analyze(page, 'Coverage')
+  await expect(page.locator('.headline strong')).toHaveText(['20.6%', '43.3%'], ANSWERED)
+  await expect(page.locator('.figures tbody tr')).toHaveText([/104,346193,515$/, /34,72830,358$/, /^Not near/])
+  await expect(page.getByRole('region', { name: 'Legend' })).toContainText('Every 15 min or better')
+
+  await details(page).getByLabel('Bus stops distance').fill('0.5')
+  await expect(page.locator('.headline strong')).toHaveText(['44.0%', '70.3%'], ANSWERED)
+  await page.keyboard.press('Enter')
+  await details(page).getByLabel('Area').selectOption({ label: 'East Denver study area' })
+  await details(page).getByRole('button', { name: 'Reset' }).click()
+  await expect(page.locator('.headline strong')).toHaveText(['20.6%', '43.3%'], ANSWERED)
+  await page.keyboard.press('Control+z')
+  await expect(page.locator('.headline strong')).toHaveText(['44.0%', '70.3%'])
+})
+
+test('its table lists the transit routes, and its Method names the sources', async ({ page }) => {
+  await openDenver(page)
+  await analyze(page, 'Coverage')
+  await expect(page.locator('.headline')).toHaveCount(2, ANSWERED)
+  await page.getByRole('button', { name: 'Table', exact: true }).click()
+  await expect(page.getByRole('tab', { selected: true })).toHaveText('Coverage')
+  await expect(page.getByRole('row', { name: /Colfax/ })).toContainText('50,607')
+  await expect(page.getByRole('row', { name: /^All/ })).toContainText('139,074')
+  await details(page).getByRole('button', { name: 'Method' }).click()
+  await expect(page.getByRole('dialog', { name: 'Method' })).toContainText('LODES')
+  await page.keyboard.press('Escape')
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export' }).click().then(() => page.getByRole('menuitem', { name: 'Table' }).click())])
+  expect(download.suggestedFilename()).toBe('Coverage.csv')
+})
+
+test('dragging a stop refreshes a result on the way', async ({ page }) => {
+  await openDenver(page)
+  await analyze(page, 'Coverage')
+  await expect(page.locator('.headline')).toHaveCount(2, ANSWERED)
+  const total = () => project(page).then(({ results }) => (Object.values(results)[0] as CoverageResult).output!.near.residents.value)
+  const before = await total()
+  const stop = await page.evaluate(() => {
+    const { features } = window.session.store.get()
+    const one = Object.values(features).find((feature) => feature.type === 'point' && feature.role === 'stop')! as { id: string; at: [number, number] }
+    window.map.jumpTo({ center: one.at, zoom: 13 })
+    window.session.store.beginGesture('Move')
+    return one
+  })
+  for (let step = 1; step <= 4; step++) {
+    await page.evaluate(({ id, at, step }) => window.session.store.edit('Move', (draft) => { (draft.features[id] as { at: number[] }).at = [at[0], at[1] - step * 0.004] }), { ...stop, step })
+    await page.waitForTimeout(500)
+  }
+  expect(await total(), 'before the drag ended').not.toBe(before)
+  await page.evaluate(() => window.session.store.endGesture())
+  await expect.poll(() => project(page).then(({ results }) => Object.values(results)[0]!.inputsHash !== '')).toBe(true)
+  await page.keyboard.press('Control+z')
+  await expect.poll(total).toBe(before)
+})
+
+test('an area profile colors the map by the figure that is chosen', async ({ page }) => {
+  await openDenver(page)
+  await row(page, 'Speer–Leetsdale concept').click()
+  await analyze(page, 'Area profile')
+  const figure = (name: string) => details(page).getByRole('radio', { name: new RegExp(`^${name}`) })
+  await expect(figure('Residents 73,473')).toBeChecked(ANSWERED)
+  const legend = page.getByRole('region', { name: 'Legend' })
+  await expect(legend).toContainText('Residents per sq mi')
+  await figure('No vehicle').click()
+  await expect(legend).toContainText('No vehicle')
+  await page.keyboard.press('ArrowDown')
+  await expect(figure('Under 18')).toBeChecked()
+  await expect(legend).toContainText('Under 18')
+  // A margin of error is there for whoever looks for it.
+  await figure('In poverty').hover()
+  await expect(page.getByRole('tooltip', { includeHidden: true })).toHaveText(/^± [\d.]+%$/)
+
+  await details(page).getByRole('button', { name: 'Palette' }).click()
+  await page.getByRole('radio', { name: 'Purples' }).click()
+  await page.keyboard.press('Escape')
+  await details(page).getByRole('button', { name: 'Reset' }).click()
+  expect(Object.values((await project(page)).results)[0]!.look).toBeUndefined()
+})
+
+test('reach from a point has three times, and one can be added or taken out', async ({ page }) => {
+  await openDenver(page, withCapitol())
+  await row(page, 'Capitol').click()
+  await details(page).getByRole('button', { name: 'More' }).click()
+  await page.getByRole('menuitem', { name: 'Reach' }).click()
+  const rows = page.locator('.figures tbody tr')
+  await expect(rows).toHaveText([/^5 min/, /^10 min/, /^15 min/], ANSWERED)
+  await details(page).getByLabel('Second time').fill('')
+  await page.keyboard.press('Tab')
+  await expect(rows).toHaveText([/^5 min/, /^15 min/], ANSWERED)
+  await details(page).getByLabel('First time').fill('8')
+  await expect(rows.first()).toHaveText(/^8 min/, ANSWERED)
+  await details(page).getByLabel('Second time').fill('')
+  await page.keyboard.press('Tab')
+  await expect(rows).toHaveText([/^8 min/], ANSWERED)
+  // Typed digit by digit, and in the last of the empty ones.
+  await details(page).getByLabel('Third time').pressSequentially('12')
+  await page.keyboard.press('Enter')
+  await expect(rows).toHaveText([/^8 min/, /^12 min/], ANSWERED)
+})
+
+test('a profile of a stop that transit routes use says so', async ({ page }) => {
+  await openDenver(page)
+  const { id, name } = await page.evaluate(() => {
+    const { features, transitRoutes } = window.session.store.get()
+    const { path, stopIds } = Object.values(transitRoutes)[0]!.directions[0]!.patterns[0]!
+    return features[stopIds[0]!] ?? features[path.featureId]!
+  })
+  await page.evaluate((one) => window.session.store.edit('Add', (draft) => {
+    draft.results.prof = { id: 'prof', name: 'Area profile', kind: 'areaProfile', shade: 'residents', inputs: { ids: [one] }, inputsHash: '', output: null }
+    draft.order.unshift('prof')
+  }), id)
+  await row(page, 'Area profile').click()
+  const around = details(page).getByRole('button', { name: 'Around' })
+  await expect(around).toHaveText(name)
+  await around.click()
+  await expect(page.getByRole('checkbox', { name, exact: true })).toBeChecked()
+})
+
+test('each analysis works with the keyboard only', async ({ page }) => {
+  await openDenver(page, withCapitol())
+  await page.getByRole('button', { name: 'Analyze' }).focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('c')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.headline')).toHaveCount(2, ANSWERED)
+  await details(page).getByRole('button', { name: 'Transit routes' }).focus()
+  await page.keyboard.press('Enter')
+  // Everything, then the group of three, then its first.
+  await expect(page.getByRole('checkbox', { name: 'All' })).toBeFocused()
+  for (const key of ['ArrowDown', 'ArrowDown', 'Space']) await page.keyboard.press(key)
+  await expect(page.getByRole('checkbox', { name: 'Frequent network' })).toHaveAttribute('aria-checked', 'mixed')
+  await expect(page.getByRole('checkbox', { name: 'All' })).toHaveAttribute('aria-checked', 'mixed')
+  await page.keyboard.press('Escape')
+  await expect(details(page).getByRole('button', { name: 'Transit routes' })).toBeFocused()
+  await expect.poll(async () => (Object.values((await project(page)).results)[0] as CoverageResult).inputs.routes.length).toBe(4)
+
+  await row(page, 'Capitol').focus()
+  await page.keyboard.press('Enter')
+  for (const name of ['Area profile', 'Reach']) {
+    await page.getByRole('button', { name: 'Analyze' }).focus()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press(name[0]!.toLowerCase())
+    await page.keyboard.press('Enter')
+    await expect(details(page).getByLabel('Name')).toHaveValue(name)
+    await expect(details(page).getByRole('button', { name: 'Method' })).toBeVisible(ANSWERED)
+    await row(page, 'Capitol').focus()
+    await page.keyboard.press('Enter')
+  }
+})
+
+test('what fails is said once, with a way to try again', async ({ page }) => {
+  await openDenver(page)
+  let isDown = true
+  await page.context().route((url) => url.href.includes('Tracts_Blocks'), (route) => (isDown ? route.fulfill({ status: 403 }) : route.fallback()))
+  await analyze(page, 'Coverage')
+  await expect(details(page).getByText('Census data could not be loaded')).toBeVisible(ANSWERED)
+  isDown = false
+  await details(page).getByRole('button', { name: 'Retry' }).click()
+  await expect(page.locator('.headline')).toHaveCount(2, ANSWERED)
+  await expect(details(page).getByText('Census data could not be loaded')).toBeHidden()
+})
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`no accessibility violations in results, ${theme}`, async ({ page }) => {
+    await useTheme(page, theme)
+    await openDenver(page, withCapitol())
+    await analyze(page, 'Coverage')
+    await expect(page.locator('.headline')).toHaveCount(2, ANSWERED)
+    await details(page).getByRole('button', { name: 'Transit routes' }).click()
+    await checkAccess(page)
+    await page.keyboard.press('Escape')
+    await row(page, 'Capitol').click()
+    await analyze(page, 'Area profile')
+    await expect(details(page).getByRole('radio').first()).toBeVisible(ANSWERED)
+    await details(page).getByRole('button', { name: 'Palette' }).click()
+    await checkAccess(page)
+    await page.keyboard.press('Escape')
+    await details(page).getByRole('button', { name: 'Method' }).click()
+    await checkAccess(page)
+  })
+}

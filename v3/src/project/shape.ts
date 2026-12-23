@@ -4,7 +4,7 @@
 // A line is saved as a route feature when any of it follows streets, and as a line feature when none does. Nobody using the
 // app sees the difference. A route feature is made of legs between waypoints. Changing a waypoint leaves the legs beside it
 // straight and pending, which src/streets.ts notices.
-import { joinAreas } from '../engines/areas.ts'
+import { joinAreas } from '../engines/clip.ts'
 import { chainLines } from '../engines/joinLines.ts'
 import { distFt, nearestOnSegment, type Cut } from '../engines/paths.ts'
 import type { Feature, Id, LineFeature, LngLat, PolygonFeature, Project, RouteFeature } from './types.ts'

@@ -17,12 +17,12 @@ const typeIs = (...types: string[]): ExpressionSpecification => ['in', ['geometr
 
 /** How one layer is painted, bottom to top. */
 export function paintingOf(layer: Layer): LayerSpecification[] {
-  const { color, opacity, width, size, dash } = layerLook(layer)
+  const { color, opacity, fill, width, size, dash } = layerLook(layer)
   const { has } = layer.source
   const source = nameOf(layer.id)
   const visibility = layer.hidden ? 'none' as const : 'visible' as const
   const all: (LayerSpecification | false)[] = [
-    has.includes('polygon') && { id: `${source}:fill`, type: 'fill', source, filter: typeIs('Polygon', 'MultiPolygon'), layout: { visibility }, paint: { 'fill-color': color, 'fill-opacity': opacity * 0.2 } },
+    has.includes('polygon') && { id: `${source}:fill`, type: 'fill', source, filter: typeIs('Polygon', 'MultiPolygon'), layout: { visibility }, paint: { 'fill-color': color, 'fill-opacity': fill } },
     (has.includes('polygon') || has.includes('line')) && {
       id: `${source}:line`, type: 'line', source, filter: ['!', typeIs('Point', 'MultiPoint')], layout: { visibility, 'line-join': 'round' },
       paint: { 'line-color': color, 'line-width': width, 'line-opacity': opacity, 'line-dasharray': dash === 'dashed' ? [2.5, 1.8] : dash === 'dotted' ? [0.5, 1.8] : [1, 0] },

@@ -1,5 +1,6 @@
 // Turns the project into what the map draws. Pure: no map here. layers.ts says how each property is painted.
 import type { Feature as GeoFeature, Geometry } from 'geojson'
+import { NO_DATA, resultLook, shownResult } from '../analyses/looks.ts'
 import type { FileShape } from '../engines/files/shapes.ts'
 import { get, imageId, SHAPES } from '../engines/pointIcons.ts'
 import type { Walked } from '../engines/streets.ts'
@@ -7,13 +8,14 @@ import { membersOf, usedBy, visibleIds } from '../project/items.ts'
 import { listedOrder } from '../project/list.ts'
 import { featureLook, routeLook, type FullLook } from '../project/looks.ts'
 import { drawingsOf, patternsIn, patternsOf, scopeIn, tripPath, WHOLE, type Scope } from '../project/transit.ts'
-import type { Feature, Id, LngLat, PointFeature, Project, TransitRoute } from '../project/types.ts'
+import { textBox } from '../textBox.ts'
+import type { Feature, Id, LngLat, PointFeature, Project, Result, TransitRoute } from '../project/types.ts'
 
-export type SourceName = 'polygons' | 'lines' | 'points' | 'texts' | 'near' | 'glow' | 'preview' | 'draft' | 'handles'
+export type SourceName = 'results' | 'polygons' | 'lines' | 'points' | 'texts' | 'near' | 'glow' | 'preview' | 'draft' | 'handles'
 export interface Drawn extends GeoFeature {
   properties: { key: string; owner: Id } & Record<string, unknown>
 }
-export interface Scene extends Record<'polygons' | 'lines' | 'points' | 'texts', Drawn[]> {
+export interface Scene extends Record<'results' | 'polygons' | 'lines' | 'points' | 'texts', Drawn[]> {
   /** What was drawn for each feature or transit route that is not hidden. */
   of: ReadonlyMap<Id, readonly Drawn[]>
 }
@@ -35,7 +37,7 @@ function remember<Key extends object, Rest extends readonly unknown[], Answer>(m
 }
 
 const drawFeature = remember((feature: Feature, sort: number, isStudyArea: boolean): Drawn => {
-  const look = featureLook(feature)
+  const look = featureLook(feature, isStudyArea)
   const { id } = feature
   switch (feature.type) {
     case 'point': {
@@ -43,9 +45,8 @@ const drawFeature = remember((feature: Feature, sort: number, isStudyArea: boole
       return draw(id, id, { type: 'Point', coordinates: feature.at }, { sort, color: look.color, opacity: look.opacity, size: look.size, kind: icon ? 'icon' : feature.role ?? 'dot', icon: icon ?? '', anchor: SHAPES[get(look.icon).shape].anchor })
     }
     case 'line': case 'route': return draw(id, id, lineOf(feature.path), { sort, kind: 'drawing', ...strokeOf(look) })
-    // The study area has no fill, so the map inside it stays clear and clickable.
-    case 'polygon': return draw(id, id, { type: 'MultiPolygon', coordinates: feature.parts }, { sort, fill: isStudyArea ? 0 : look.opacity * 0.25, ...strokeOf(look) })
-    case 'text': return draw(id, id, { type: 'Point', coordinates: feature.at }, { sort, text: feature.text, color: look.color, opacity: look.opacity, size: look.size })
+    case 'polygon': return draw(id, id, { type: 'MultiPolygon', coordinates: feature.parts }, { sort, fill: look.fill, ...strokeOf(look) })
+    case 'text': return draw(id, id, { type: 'Point', coordinates: feature.at }, { sort, text: textBox(feature, look.size).lines.join('\n'), color: look.color, opacity: look.opacity, size: look.size })
   }
 })
 
@@ -53,17 +54,29 @@ const drawFeature = remember((feature: Feature, sort: number, isStudyArea: boole
 const drawRoute = remember((route: TransitRoute, sort: number, ...paths: (Feature | undefined)[]): Drawn[] =>
   paths.flatMap((path) => (path?.type === 'line' || path?.type === 'route' ? [draw(`${route.id}|${path.id}`, route.id, lineOf(path.path), { sort, kind: 'transitRoute', ...strokeOf(routeLook(route)) })] : [])))
 
+/** Its classes in their colors. Areas of a profile have thin edges between them, and the others an edge around them. */
+const drawResult = remember((result: Result, sort: number): Drawn[] => {
+  const { classes, shapes } = shownResult(result)
+  const { opacity } = resultLook(result)
+  const isMosaic = result.kind === 'areaProfile'
+  return shapes.map(({ key, at, parts }) => {
+    const color = at === null ? NO_DATA : classes[at]!.color
+    return draw(`${result.id}|${key}`, result.id, { type: 'MultiPolygon', coordinates: parts }, { sort, color, fill: opacity, edge: isMosaic ? '#ffffff' : color, width: isMosaic ? 0.6 : 1.2 })
+  })
+})
+
 const pathsOf = (project: Project, route: TransitRoute): (Feature | undefined)[] =>
   drawingsOf(route).map((id) => project.features[id])
 
 export function buildScene(project: Project): Scene {
   const drawnBy = new Map<Id, Drawn[]>()
-  const scene = { polygons: [] as Drawn[], lines: [] as Drawn[], points: [] as Drawn[], texts: [] as Drawn[], of: drawnBy }
+  const scene = { results: [] as Drawn[], polygons: [] as Drawn[], lines: [] as Drawn[], points: [] as Drawn[], texts: [] as Drawn[], of: drawnBy }
   const used = usedBy(project)
   const visible = visibleIds(project)
   // Counted from the bottom, so a new thing on top leaves every other number alone.
   const order = listedOrder(project)
   const place = new Map(order.map((id, i) => [id, order.length - i]))
+  for (const result of Object.values(project.results)) if (!result.hidden) scene.results.push(...drawResult(result, place.get(result.id) ?? 0))
   for (const feature of Object.values(project.features)) {
     const isPath = used.has(feature.id) && feature.type !== 'point'
     if (!visible.has(feature.id) || isPath) continue
@@ -88,6 +101,8 @@ export function buildGlow(project: Project, scene: Scene, selected: readonly Id[
   const route = selected.length === 1 ? project.transitRoutes[selected[0]!] : undefined
   return [...new Set([...selected, ...hovered])].flatMap((id) => {
     const drawn = scene.of.get(id) ?? []
+    // The one selected label has a frame.
+    if (selected.length === 1 && id === selected[0] && project.features[id]?.type === 'text') return []
     if (id !== route?.id || !drawn.length || (scope.direction === null && patternsOf(route).length <= route.directions.length)) return drawn.map((item) => glowOf(item, strong.has(id)))
     return patternsIn(route, scopeIn(route, scope)).map((pattern) => draw(pattern.id, id, lineOf(tripPath(project, pattern)), { strong: true, width: routeLook(route).width, size: 0 }))
   })

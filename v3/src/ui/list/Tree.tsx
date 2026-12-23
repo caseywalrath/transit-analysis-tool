@@ -7,7 +7,7 @@ import { store } from '../../session.ts'
 import { readValue, writeValue } from '../../storage.ts'
 import { select, toggleSelected, view } from '../../view.ts'
 import { startRename, toggleHidden, leaveDrawing } from '../actions.ts'
-import { useProject, useView } from '../hooks.ts'
+import { useProject, useResults, useView } from '../hooks.ts'
 import { visibility } from '../visibility.ts'
 import { ListRow } from './ListRow.tsx'
 import { dropAt, idsOf, movingWith, stepMove, visibleRows, type Drop, type VisibleRow } from './moves.ts'
@@ -29,6 +29,7 @@ export function Tree() {
   const selected = useView((current) => current.selected)
   const hover = useView((current) => current.hover)
   const renaming = useView((current) => current.renaming)
+  const { stale, working } = useResults()
   const sections = useMemo(() => sectionsOf(project), [project])
   const [folded, setFolded] = useState(() => readFolded(project.id))
   const rows = useMemo(() => visibleRows(sections, folded), [sections, folded])
@@ -261,6 +262,7 @@ export function Tree() {
         muted={!!row.item.hidden || !!parent?.item.hidden}
         focusable={tabStop === row.id}
         editing={renaming === row.id}
+        stale={stale.has(row.id) && working !== row.id}
         target={drop?.groupId === row.id}
         member={!!parent}
         folded={closed}

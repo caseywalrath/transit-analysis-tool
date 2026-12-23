@@ -3,13 +3,15 @@ import { useRef, useState } from 'react'
 import { get, GROUPS, list } from '../../engines/pointIcons.ts'
 import { iconCanvas } from '../../iconArt.ts'
 import { ROUTE_COLORS } from '../../project/colors.ts'
-import { featureLook, layerLook, routeLook } from '../../project/looks.ts'
+import { colorsIn, featureLook, layerLook, routeLook } from '../../project/looks.ts'
 import type { Feature, Id, Layer, Look, Project, TransitRoute } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { Button } from '../controls/Button.tsx'
 import { ColorField } from '../controls/ColorField.tsx'
 import { MIXED, type Mixed } from '../controls/mixed.ts'
+import { NumberField } from '../controls/NumberField.tsx'
 import { Popover } from '../controls/Popover.tsx'
+import { stepGrid } from '../controls/roving.ts'
 import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
 import { Segmented } from '../controls/Segmented.tsx'
@@ -24,7 +26,7 @@ type Thing = Feature | TransitRoute | Layer
 const thingOf = (project: Project, id: Id): Thing | undefined => project.features[id] ?? project.transitRoutes[id] ?? project.layers[id]
 const lookOf = (project: Project, id: Id) => {
   const [route, layer] = [project.transitRoutes[id], project.layers[id]]
-  return route ? routeLook(route) : layer ? layerLook(layer) : featureLook(project.features[id]!)
+  return route ? routeLook(route) : layer ? layerLook(layer) : featureLook(project.features[id]!, project.study.areaId === id)
 }
 /** Sets one part of the look. Nothing left means no look at all, so that Reset is not offered. */
 function setLook<K extends keyof Look>(draft: Project, id: Id, key: K, value: Look[K]): void {
@@ -42,7 +44,7 @@ function ColorRow({ ids }: Ids) {
     if (route) route.color = color
     else setLook(draft, id, 'color', color)
   })
-  return <ColorField label="Color" colors={ROUTE_COLORS} value={value} onChange={onChange} onStart={onStart} onEnd={onEnd} onCancel={onCancel} />
+  return <ColorField label="Color" colors={ROUTE_COLORS} used={() => colorsIn(store.get())} value={value} onChange={onChange} onStart={onStart} onEnd={onEnd} onCancel={onCancel} />
 }
 
 const COLUMNS = 8
@@ -63,17 +65,6 @@ function IconPicture({ id, color }: { id: string; color: string }) {
       ref={(holder) => holder?.replaceChildren(iconCanvas(id, color, devicePixelRatio))}
     />
   )
-}
-
-/** Left and right step through all the icons; up and down go to the nearest one in the next line. */
-function stepIcon(buttons: HTMLButtonElement[], from: number, key: string): HTMLButtonElement | undefined {
-  if (key === 'ArrowLeft') return buttons[from - 1]
-  if (key === 'ArrowRight') return buttons[from + 1]
-  const here = buttons[from]!
-  const down = key === 'ArrowDown' ? 1 : -1
-  const beyond = buttons.filter((button) => (button.offsetTop - here.offsetTop) * down > 0)
-  const line = beyond.map((button) => button.offsetTop).sort((a, b) => (a - b) * down)[0]
-  return beyond.filter((button) => button.offsetTop === line).sort((a, b) => Math.abs(a.offsetLeft - here.offsetLeft) - Math.abs(b.offsetLeft - here.offsetLeft))[0]
 }
 
 function IconRow({ ids }: Ids) {
@@ -109,7 +100,7 @@ function IconRow({ ids }: Ids) {
               if (!event.key.startsWith('Arrow')) return
               event.preventDefault()
               const buttons = [...event.currentTarget.querySelectorAll('button')]
-              stepIcon(buttons, buttons.indexOf(event.target as HTMLButtonElement), event.key)?.focus()
+              stepGrid(buttons, buttons.indexOf(event.target as HTMLButtonElement), event.key)?.focus()
             }}
           >
             {GROUPS.map((group, g) => (
@@ -167,7 +158,7 @@ function DashRow({ ids }: Ids) {
 
 interface NumberProps extends Ids {
   label: string
-  field: 'size' | 'width' | 'opacity'
+  field: 'size' | 'width' | 'opacity' | 'fill'
   min: number
   max: number
   step: number
@@ -181,6 +172,14 @@ function NumberRow({ ids, label, field, min, max, step, unit, scale = 1 }: Numbe
   return <Slider label={label} min={min} max={max} step={step} format={format} {...number} />
 }
 
+/** Its frame on the map does the same by hand. */
+function TextSizeRow({ ids }: Ids) {
+  const size = useField<number | null>('Resize text', ids, (project, id) => lookOf(project, id).size, (draft, id, value) => { if (value !== null) setLook(draft, id, 'size', value) })
+  return <NumberField label="Size" unit="px" min={6} max={96} step={1} decimals={0} {...size} />
+}
+
+const isText = (thing: Thing) => 'type' in thing && thing.type === 'text'
+const hasFill = (thing: Thing) => ('source' in thing ? thing.source.has.includes('polygon') : 'type' in thing && thing.type === 'polygon')
 const isLine = (thing: Thing) => ('source' in thing ? thing.source.has.some((kind) => kind !== 'point') : !('type' in thing) || thing.type === 'line' || thing.type === 'route' || thing.type === 'polygon')
 const hasSize = (thing: Thing) => ('source' in thing ? thing.source.has.includes('point') : 'type' in thing && (thing.type === 'point' || thing.type === 'text'))
 
@@ -203,10 +202,12 @@ export function LookSection({ ids }: Ids) {
     >
       <ColorRow ids={ids} />
       {all((thing) => 'type' in thing && thing.type === 'point' && thing.role !== 'stop') && <IconRow ids={ids} />}
-      {all(hasSize) && <NumberRow ids={ids} label="Size" field="size" min={3} max={40} step={1} unit=" px" />}
+      {all(isText) && <TextSizeRow ids={ids} />}
+      {all(hasSize) && !all(isText) && <NumberRow ids={ids} label="Size" field="size" min={3} max={40} step={1} unit=" px" />}
       {lines && <DashRow ids={ids} />}
       {lines && <NumberRow ids={ids} label="Width" field="width" min={1} max={12} step={0.5} unit=" px" />}
-      <NumberRow ids={ids} label="Opacity" field="opacity" min={5} max={100} step={5} unit="%" scale={100} />
+      {all(hasFill) && <NumberRow ids={ids} label="Fill" field="fill" min={0} max={100} step={5} unit="%" scale={100} />}
+      <NumberRow ids={ids} label={all(hasFill) ? 'Border' : 'Opacity'} field="opacity" min={all(hasFill) ? 0 : 5} max={100} step={5} unit="%" scale={100} />
     </Section>
   )
 }

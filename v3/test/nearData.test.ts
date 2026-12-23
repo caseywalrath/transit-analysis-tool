@@ -196,13 +196,13 @@ test('a stop has the distance of what serves it', () => {
   assert.deepEqual(kinds(), ['bus', 'rail', 'rail', 'bus', 'point'])
   assert.equal(nearOf(project, 's-broadway'), project.study.near.rail)
 })
-test('a distance keeps its length when it is measured another way', () => {
+test('a distance keeps its length when it is measured another way, and a walking time starts at 15 minutes', () => {
   const half = { along: 'straight', miles: 0.5 } as const
   assert.deepEqual(remeasured(half, 'streets', 3), { along: 'streets', miles: 0.5 })
   const timed = remeasured(half, 'minutes', 3)
-  assert.deepEqual(timed, { along: 'streets', minutes: 10 })
-  assert.equal(milesOf(timed, 3), 0.5)
-  assert.deepEqual(remeasured(timed, 'straight', 3), half)
+  assert.deepEqual(timed, { along: 'streets', minutes: 15 })
+  assert.equal(milesOf(timed, 3), 0.75)
+  assert.deepEqual(remeasured(timed, 'straight', 3), { along: 'straight', miles: 0.75 })
   assert.deepEqual(remeasured({ along: 'straight', miles: 10 }, 'streets', 3), { along: 'streets', miles: 3 })
-  assert.deepEqual(remeasured({ along: 'straight', miles: 0.05 }, 'minutes', 6), { along: 'streets', minutes: 1 })
+  assert.deepEqual(remeasured({ along: 'straight', miles: 0.05 }, 'minutes', 6), { along: 'streets', minutes: 15 })
 })

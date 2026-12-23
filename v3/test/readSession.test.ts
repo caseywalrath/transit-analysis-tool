@@ -108,6 +108,21 @@ test('drawings keep their name, color, group and hidden state', () => {
   ])
 })
 
+test('a transit route labeled with only its number takes the name of its drawing', () => {
+  const labeled = (drawing: string, label: string) => {
+    const project = open('drawn', (data: { routes?: { properties: { name: string; attributes?: { serviceId?: string } } }[] }) => {
+      const { properties } = data.routes!.find((route) => route.properties.name === '15 Colfax')!
+      properties.name = drawing
+      properties.attributes = { ...properties.attributes, serviceId: label }
+    })
+    const { number, name } = Object.values(project.transitRoutes).find((route) => route.number === '15' || route.name.includes('Colfax'))!
+    return [number, name]
+  }
+  assert.deepEqual(labeled('15 Colfax', '15'), ['15', 'Colfax'])
+  assert.deepEqual(labeled('Colfax', '15'), ['15', 'Colfax'])
+  assert.deepEqual(labeled('15', '15'), ['15', ''])
+})
+
 test('the first sessions called points stations', () => {
   const project = open('drawn', (data: Record<string, unknown>) => {
     data.version = 1

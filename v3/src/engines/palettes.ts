@@ -41,6 +41,13 @@ export const PALETTES: Readonly<Record<string, Palette>> = {
   quality: { label: 'Red–Green', family: 'diverging', colors5: ['#C53030', '#C05621', '#D69E2E', '#68A357', '#276749'] },
 }
 
+/** Not in the current app. */
+export const NEW_PALETTES: Readonly<Record<string, Palette>> = {
+  teal: { label: 'Teal', family: 'sequential', colors5: ['#e3f3f0', '#abd9d0', '#5fb8ab', '#23897c', '#0b554c'] },
+  oranges: { label: 'Oranges', family: 'sequential', colors5: ['#feedde', '#fdc38d', '#f9984a', '#dd6b20', '#8f3b06'] },
+}
+const paletteOf = (id: string): Palette | undefined => PALETTES[id] ?? NEW_PALETTES[id]
+
 // Near-white ramp ends fade to nothing as the outer band of a ring on a light basemap. Colors whose
 // channel average is above this are scaled down uniformly, which keeps the hue.
 const LIGHTNESS_CEILING = 180
@@ -106,9 +113,12 @@ export function list(allow?: readonly Family[] | null): PaletteInfo[] {
     .map(([id, pal]) => ({ id, label: pal.label, family: pal.family }))
 }
 
+/** The same with those that the current app does not have, which come first. */
+export const listAll = (): PaletteInfo[] => [...Object.entries(NEW_PALETTES).map(([id, { label, family }]) => ({ id, label, family })), ...list()]
+
 /** n colors sampled evenly from a palette, reversed when asked. Null for an unknown palette; [] for n below 1. */
 export function rampColors(paletteId: string, n: number, reverse = false): string[] | null {
-  const pal = PALETTES[paletteId]
+  const pal = paletteOf(paletteId)
   if (!pal) return null
   if (n < 1) return []
   const colors = pickRampColors(pal.colors5, n)
@@ -163,8 +173,7 @@ export function shade(hex: string, amount: number): string {
 
 /** The family of a palette, or null for an unknown one. */
 export function familyOf(paletteId: string): Family | null {
-  const pal = PALETTES[paletteId]
-  return pal ? pal.family : null
+  return paletteOf(paletteId)?.family ?? null
 }
 
 /** Whether a palette may be used where spec allows only some families. No restriction means every palette is allowed. */

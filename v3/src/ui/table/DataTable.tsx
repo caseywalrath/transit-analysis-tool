@@ -119,16 +119,24 @@ export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, 
     if (document.activeElement === document.body) grid.current!.focus({ preventScroll: true })
   }, [editLost])
 
+  const showRow = (index: number) => {
+    const element = grid.current!
+    const top = index * ROW
+    const room = element.clientHeight - HEADER - footer
+    if (top < element.scrollTop) element.scrollTop = top
+    else if (top + ROW > element.scrollTop + room) element.scrollTop = top + ROW - room
+  }
+  // One chosen on the map comes into view. One chosen here already is.
+  const single = selected.length === 1 ? selected[0]! : null
+  useLayoutEffect(() => {
+    const index = single === null ? -1 : indexOfRow(single)
+    if (index >= 0) showRow(index)
+  }, [single])
   useLayoutEffect(() => {
     if (!reveal.current) return
     reveal.current = false
     const element = grid.current!
-    if (rowIndex >= 0) {
-      const top = rowIndex * ROW
-      const room = element.clientHeight - HEADER - footer
-      if (top < element.scrollTop) element.scrollTop = top
-      else if (top + ROW > element.scrollTop + room) element.scrollTop = top + ROW - room
-    }
+    if (rowIndex >= 0) showRow(rowIndex)
     if (columnIndex > 0) {
       const first = widthOf(columns[0]!)
       const left = columns.slice(0, columnIndex).reduce((sum, column) => sum + widthOf(column), 0)

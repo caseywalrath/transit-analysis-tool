@@ -1,6 +1,6 @@
 // Edits that touch several places at once. Each takes a draft inside edit().
 import { findUsage, kindOf, membersOf, tableOf } from './items.ts'
-import type { Id, Pattern, Project } from './types.ts'
+import type { Id, Pattern, Project, Result } from './types.ts'
 
 const unlist = (draft: Project, gone: ReadonlySet<Id>) => { draft.order = draft.order.filter((id) => !gone.has(id)) }
 
@@ -27,6 +27,40 @@ export function keepOnly(path: Pattern['path'], stopIds: Id[], stays: (id: Id) =
   if (path.to && !stays(path.to)) delete path.to
 }
 
+/** Takes things out of what a result is about. False when it is about nothing any more. */
+function leaveOut(draft: Project, { kind, inputs }: Result, gone: ReadonlySet<Id>): boolean {
+  if (kind !== 'coverage') {
+    const [before, ids] = [inputs.ids.length, inputs.ids.filter((id) => !gone.has(id))]
+    if (ids.length < before) inputs.ids = ids
+    return ids.length > 0 || !before
+  }
+  if (inputs.areaId && gone.has(inputs.areaId)) delete inputs.areaId
+  if (inputs.routes === 'all') return Object.keys(draft.transitRoutes).length > 0
+  const [before, routes] = [inputs.routes.length, inputs.routes.filter((id) => !gone.has(id))]
+  if (routes.length < before) inputs.routes = routes
+  return routes.length > 0 || !before
+}
+/** Takes things out of every result, and deletes those that are about nothing any more. Adds them to `gone`. */
+function clearResults(draft: Project, gone: Set<Id>): void {
+  for (const result of Object.values(draft.results)) {
+    if (leaveOut(draft, result, gone)) continue
+    delete draft.results[result.id]
+    gone.add(result.id)
+  }
+}
+/** Something becomes something else: a drawing that is merged into another, or a transit route that is only drawings again. Results go on with those. */
+export function replaceInResults(draft: Project, old: readonly Id[], instead: readonly Id[]): void {
+  const gone = new Set(old)
+  for (const { kind, inputs } of Object.values(draft.results)) {
+    if (kind === 'coverage') {
+      const area = instead.find((id) => draft.features[id]?.type === 'polygon')
+      if (area && inputs.areaId && gone.has(inputs.areaId)) inputs.areaId = area
+    } else if (inputs.ids.some((id) => gone.has(id))) inputs.ids = [...new Set(inputs.ids.flatMap((id) => (gone.has(id) ? instead : [id])))]
+  }
+  clearResults(draft, gone)
+  unlist(draft, new Set([...gone].filter((id) => !old.includes(id))))
+}
+
 /**
  * Deletes things and every mention of them. A group takes its members with it. Drawings and stops go with the transit route
  * they belong to, unless another one uses them. So does a transit route whose last path is deleted.
@@ -51,6 +85,7 @@ export function removeItems(draft: Project, ids: readonly Id[]): void {
     const kind = kindOf(draft, id)
     if (kind) delete tableOf(draft, kind)[id]
   }
+  clearResults(draft, gone)
   for (const network of Object.values(draft.networks)) {
     if (network.transitRouteIds !== 'all') network.transitRouteIds = network.transitRouteIds.filter((id) => !gone.has(id))
   }

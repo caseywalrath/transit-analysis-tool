@@ -6,6 +6,7 @@ const isPoint = (feature: Project['features'][Id] | undefined): feature is Point
 /** Which of the study's distances is meant. */
 export type NearKind = keyof Study['near']
 const BUSES: ReadonlySet<Mode> = new Set(['bus', 'brt'])
+export const kindOfMode = (mode: Mode): NearKind => (BUSES.has(mode) ? 'bus' : 'rail')
 export function nearKind(project: Project, id: Id): NearKind {
   const point = project.features[id]
   if (!isPoint(point) || point.role !== 'stop') return 'point'
@@ -30,12 +31,14 @@ export const ruleOf = (measure: Measure, amount: number): NearRule =>
   (measure === 'minutes' ? { along: 'streets', minutes: amount } : { along: measure, miles: amount })
 /** Farther would mean downloading a whole region. */
 export const MOST: Record<Measure, number> = { straight: 10, streets: 3, minutes: 60 }
-/** The same distance measured another way, to the nearest minute or twentieth of a mile. */
+/** Where walking times start. How long people walk is not a matter of how far a circle reached. */
+const USUAL_MINUTES = 15
+/** The same distance measured another way, to the nearest twentieth of a mile. */
 export function remeasured(rule: NearRule, measure: Measure, speedMph: number): NearRule {
   const amount = amountOf(rule)
   const from = measureOf(rule)
   const same = (from === 'minutes') === (measure === 'minutes') ? amount
-    : measure === 'minutes' ? Math.max(1, Math.round((amount / speedMph) * 60)) : Math.max(0.05, Math.round((amount / 60) * speedMph * 20) / 20)
+    : measure === 'minutes' ? USUAL_MINUTES : Math.max(0.05, Math.round((amount / 60) * speedMph * 20) / 20)
   return ruleOf(measure, Math.min(MOST[measure], same))
 }
 export const milesOf = ({ miles, minutes }: NearRule, speedMph: number): number => miles ?? ((minutes ?? 0) / 60) * speedMph

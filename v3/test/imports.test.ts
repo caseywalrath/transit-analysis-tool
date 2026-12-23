@@ -16,11 +16,11 @@ interface Rule {
 
 const RULES: Record<string, Rule> = {
   // geojson is only types.
-  engines: { allow: [], packages: ['@turf/', 'geojson'] },
+  engines: { allow: [], packages: ['@turf/', 'geojson', 'polyclip-ts', 'polygon-clipping'] },
   project: { allow: ['engines/', 'storage.ts'], packages: ['immer', 'fflate'] },
   data: { allow: ['engines/', 'project/', 'storage.ts', 'config.ts'] },
   worker: { allow: ['engines/', 'project/', 'data/'] },
-  analyses: { allow: ['engines/', 'project/', 'data/', 'worker/', 'ui/controls/', 'ui/warnings.ts', 'view.ts'] },
+  analyses: { allow: ['engines/', 'project/', 'data/', 'worker/', 'ui/controls/', 'ui/warnings.ts', 'view.ts', 'format.ts'] },
   map: { anythingBut: ['ui/'] },
   ui: { anythingBut: ['map/'] },
 }
@@ -214,5 +214,5 @@ test('packages for files and walking areas load with the worker, not with the pa
   }
   visit('main.tsx')
   assert.ok(reached.has('ui/add/adding.ts'))
-  for (const name of ['fflate', 'proj4', 'pmtiles', '@turf/buffer', '@turf/intersect']) assert.ok(!reached.has(name), `${name} is reached from main.tsx`)
+  for (const name of ['fflate', 'proj4', 'pmtiles', '@turf/buffer', '@turf/polygon-smooth']) assert.ok(!reached.has(name), `${name} is reached from main.tsx`)
 })

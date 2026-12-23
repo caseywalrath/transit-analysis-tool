@@ -1,10 +1,11 @@
 // The map. It draws the open project and reports what is clicked; panels never touch it directly.
 import { AttributionControl, Map as LibreMap, ScaleControl, setWorkerUrl, type LngLatBoundsLike } from 'maplibre-gl'
-import { baseMapFor, refuseCarto } from '../baseMaps.ts'
+import { baseMapFor, paperOf, refuseCarto } from '../baseMaps.ts'
 import { parseImageId } from '../engines/pointIcons.ts'
 import { boundsOf } from '../engines/paths.ts'
 import { iconCanvas } from '../iconArt.ts'
 import { extentOf } from '../project/items.ts'
+import { creditsOf, legendOf, sourceLine } from '../legend.ts'
 import { nearby, NOTHING, type Nearby } from '../nearby.ts'
 import { nearOf } from '../project/near.ts'
 import type { ProjectStore } from '../project/store.ts'
@@ -75,22 +76,24 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
       if (preview !== previewed) send('preview', buildPreview((previewed = preview) ?? []))
     }
     let near: { around: Nearby; first: Feature | undefined } | null = null
+    const credit = () => creditSources(map, near?.first ? near.around : NOTHING, project!)
     const drawNear = () => {
       const around = nearby.get()
       // Any that can be seen speaks for the rest.
       const first = around.ids.map((id) => project!.features[id]).find((one) => one && !one.hidden)
       if (near?.around === around && near.first === first) return
       near = { around, first }
-      creditSources(map, first ? around : NOTHING)
+      credit()
       send('near', first?.type === 'point' ? buildNear(around, first) : [])
     }
     const drawProject = () => {
       if (store.get() === project) return
       project = store.get()
       scene = buildScene(project)
-      for (const name of ['polygons', 'lines', 'points', 'texts'] as const) send(name, scene[name])
+      for (const name of ['results', 'polygons', 'lines', 'points', 'texts'] as const) send(name, scene[name])
       drawGlow()
       drawNear()
+      credit()
     }
     drawProject()
     stops.push(store.subscribe(drawProject), nearby.subscribe(drawNear), view.subscribe(drawGlow), view.subscribe(drawPreview), showLayers(map, store))
@@ -107,9 +110,11 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
 }
 
 /** Names whose streets and figures show. The map reads it again whenever something is sent to it. */
-function creditSources(map: LibreMap, { streetsFrom, counts }: Nearby): void {
+function creditSources(map: LibreMap, { streetsFrom: walked, counts }: Nearby, project: Project): void {
   const { openStreetMap, overture, census } = SOURCES
-  const hasFigures = counts && (counts.residents.value !== null || counts.jobs.value !== null)
+  const shown = creditsOf(project)
+  const streetsFrom = shown.streetsFrom === 'overture' ? shown.streetsFrom : walked ?? shown.streetsFrom
+  const hasFigures = [...shown.residents, ...shown.jobs].length > 0 || (counts && (counts.residents.value !== null || counts.jobs.value !== null))
   // Apart from the others, so that the map leaves it out when the background names it too.
   map.getSource('glow')!.attribution = streetsFrom ? creditOf(openStreetMap) : ''
   map.getSource('near')!.attribution = [streetsFrom === 'overture' && overture, hasFigures && census].flatMap((one) => (one ? creditOf(one) : [])).join(' ')
@@ -244,7 +249,7 @@ function followCommands(map: LibreMap, { get }: ProjectStore): () => void {
         else go([drawn])
         break
       }
-      case 'picture': void takePicture(map).then(command.give, () => command.give(null)); break
+      case 'picture': void takePicture(map, legendOf(get(), paperOf(baseMapFor(view.get().baseMap, theme.get().theme))), sourceLine(get())).then(command.give, () => command.give(null)); break
       case 'goTo': goTo(map, command.bounds ?? [command.at, command.at], command.bounds ? 18 : command.zoom ?? 14)
     }
   })
