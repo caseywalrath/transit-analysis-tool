@@ -97,7 +97,7 @@ Every visible word or number is one of these, or it is removed:
 - Show the effect while the user is choosing: buffers, stops, lengths and costs update live.
 - Good defaults, so a first result needs no setup.
 - Everything can be undone, so no "are you sure" except when leaving unsaved files behind.
-- Results refresh by themselves, downloads included. The old answer stays, faded, until the new one is there. One that was stopped says **Out of date**, with **Update**.
+- Results refresh by themselves, downloads included. The old answer stays, faded, until the new one is there. Only one that takes more than about 5 seconds waits for **Run**, and says **Out of date** until then ([9c](plans/9c-first-use.md)).
 
 ### 2.5 The review question
 
@@ -354,7 +354,7 @@ Selecting several things shows the fields they share, with "Mixed" where they di
 | **Several points or stops** | One area around all of them, nobody counted twice |
 | **Line** | Name, length, **Transit route** (None, New, or an existing one). Look |
 | **Polygon** | Name, area. **Study area** switch. Look, with Fill and Border apart |
-| **Layer** | Forecast, if it has one. Filter. Look, with **Color by**: any column of numbers in five classes, or of text with a color for each value |
+| **Layer** | Forecast, if it has one. Filter. Look, with **Color by**: any column of numbers in classes, or of text with a color for each value |
 | **Result** | Section 8 |
 
 Notes sit behind ⋯ until there is one. Merge, split and duplicate are in ⋯ and in the right-click menu.
@@ -392,7 +392,7 @@ A menu, not a screen: eleven names under three headings. Choosing one creates a 
 | Who is nearby | Where to run | What runs |
 |---|---|---|
 | Area profile | Demand map | Frequency |
-| Coverage | Route scores | Service and cost |
+| Coverage | Route reach | Service and cost |
 | Reach | Travel times | Ridership |
 | Service equity | | Stops |
 
@@ -444,7 +444,7 @@ Decided 2026-12-23 (G5). The rules in full, and what they were tested on, are in
 
 - **Demand per acre** is residents, adjusted for how much people with none, one or more vehicles at home ride transit there, plus two for each job.
 - It has no weights to set, and its classes mean the same in every region. Ratios are pulled toward 1 by their margin of error, because few people ride in most places.
-- The demand map, route scores and ridership all read the same score.
+- The demand map and ridership read the same score. Route reach (8.5) has plain counts instead, since 9c.
 - 2.x's nine weighted factors are not carried over. Its scores depended on what else was selected.
 
 ### 7.4 Future years
@@ -507,26 +507,26 @@ Each needs a test that would fail with the 2.x behavior.
 
 ### 8.4 Demand map
 - **Answers:** where is transit demand likely highest?
-- **Inputs:** area, forecast, and what to show: everywhere, **Not near transit** or **Underserved**.
-- **Shows:** hexagons in fixed classes per acre, so two maps can be compared, and the residents and jobs in each class. Any figure can be put on the map instead: supported frequency, residents, jobs, or one group.
+- **Inputs:** area (the project, a polygon, or within a mile of chosen transit routes and places), forecast, and what to show: everywhere, **Not near transit** or **Underserved**.
+- **Shows:** hexagons in fixed classes per acre, so two maps can be compared, and the residents and jobs in each class. It opens on supported frequency. Any figure can be put on the map instead: demand, residents, jobs, or one group.
 - **Supported frequency:** the frequency that the homes or jobs per acre of a place can support, whichever is higher.
 - **Not near transit** keeps only the people and jobs a network does not reach, by Coverage's own distances.
 - **Underserved** (8a) keeps those with half the trips that their place supports, or fewer.
 - **From 2.x:** the idea of `tpi-scoring.js`, not its method (7.3).
 
-### 8.5 Route scores
-2.x calls this Corridor Scoring. The lead asked on 2026-12-23 what it should score, and later that day whether the service that runs should be part of it. It is not, since [8a](plans/8a-after-studies.md#the-route-score-without-the-timetable): service and riders cause each other, so a score with both would partly measure itself.
+### 8.5 Route reach
+2.x calls this Corridor Scoring, and phases 8 and 8a called it Route scores. The lead asked what a score means to someone new, and it became plain counts in [9c](plans/9c-first-use.md). The service that runs is not part of it, since [8a](plans/8a-after-studies.md#the-route-score-without-the-timetable): service and riders cause each other, so a figure with both would partly measure itself.
 
-- **Answers:** which transit route or line would connect the most likely riders to the most destinations, whatever runs there today?
-- **Inputs:** transit routes, lines, day.
-- **Shows:** transit routes ranked by score, with the frequency each runs and the one its homes and jobs support, so that a high score with little service stands out. **Table:** demand, first and last trip, trips, both ways, directness, speed, residents and jobs beside them.
-- A loop scores low because the way back is long.
+- **Answers:** how many residents and jobs can someone get to on this transit route or line alone, if it came every 15 minutes?
+- **Inputs:** transit routes, lines, time limit (45 min), day.
+- **Shows:** transit routes ranked by residents and jobs within the limit, with the frequency each runs and the one its homes and jobs support, so that a long reach with little service stands out. **Table:** demand, first and last trip, trips, both ways, directness, speed, residents and jobs beside them.
+- A loop reaches little because the way back is long.
 
 ### 8.5a Travel times
 Added by G4a.
 
 - **Answers:** how long does it take by transit between these places, to this place from everywhere, or how many jobs are within reach?
-- **Inputs:** which of the three, places, time, area, transit routes, day, period.
+- **Inputs:** which of the three, places, time, area (as in 8.4), transit routes, day, period. Jobs within reach waits for Run.
 - **Shows:** a grid of times between places, or a map of hexagons with the median resident as the headline.
 
 ### 8.5b Frequency
@@ -699,6 +699,8 @@ Gates G4a and G5, both decided.
 **8a**, after the lead read the [consultant studies](research/consultant-studies.md): Frequency, Coverage by frequency and group, Underserved, standards, riders against frequency, and route scores without the timetable. [Sub-plan](plans/8a-after-studies.md).
 
 ### 9.9 Compare, equity, ridership
+**9c**, after the lead's first visit as someone new: Route reach, what a result is about first, Run for slow ones, classes that can be set, and no dead ends. [Sub-plan](plans/9c-first-use.md).
+
 Two sub-plans: Compare with Service equity, then Ridership. Each starts with a written method for the lead (G6, G7) before any building.
 
 **Done when:** sections 8.8 and 8.9 are met, and the method notes for both are in `v3/docs/methods/`. Release `beta.1`.
@@ -882,7 +884,7 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 | Walkshed | Reach, and Near | 5, 6 |
 | Transit Travelshed | Reach, by transit | 7 |
 | Transit Propensity | Demand map | 8 |
-| Corridor Scoring | Route scores | 8 |
+| Corridor Scoring | Route reach | 8, 9c |
 | Route Costing, GTFS Service & Cost | Service and cost | 3, 7 |
 | GTFS stop reports | Stops | 7 |
 | GTFS Compare | Compare | 9 |
@@ -897,10 +899,18 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-23, phase 9c, the first use of each analysis** Built all four parts of [9c](plans/9c-first-use.md), as the lead approved them.
+  - *Who:* P.
+  - *Built:* **Route reach** in place of the route score. What a result is about above its figures in every panel, and an area **Within 1 mi of** what is chosen. **Run** for what takes long. Natural breaks at round numbers, with method, number and ends of classes in Look, for results and layers. A way on from each warning.
+  - *Files:* `src/engines/classBreaks.ts` (natural breaks, rounding), `src/data/routeReach.ts`, `src/ui/results/fields.tsx` (shared fields), `src/ui/results/fixes.ts`, `src/project/asAnswered.ts`. Project files are version 8.
+  - *Found while looking at it:* an answer that waits for Run took on the label of the inputs that were just changed, so 45 minutes' jobs read as 30's. A result now keeps what its answer was asked.
+  - *Differs from 2.x:* maps with free classes have other ends than its quantiles. No figure does.
+  - *Checked:* 1,342 unit tests and 163 in the browser. By eye with the whole timetable of Salt Lake City: with route 2 chosen first, Travel times took 2.9 seconds, against 16 to 19 for the region.
+  - *For the next analysis:* it has a `…Subject` and an `…Inputs` in `src/ui/results/inputs.tsx`. One with free classes uses `classesOf` in `src/analyses/looks.ts`. One whose panel names an input adds it to `saidOf`.
 - **2026-12-23, ridership validation written down** Every test run again with the published method, with its data, tables and limits in one place: [Ridership: validation](methods/ridership-validation.md). The method note keeps only the method.
   - *Who:* P.
   - *Corrected:* the note gave how often the range of a change held with the ups and downs of any transit route allowed for (66%). The app shows it without, which is 60%, and both are now given. New to the note: eight deep cuts in Pittsburgh lost fewer riders than estimated.
-- **2026-12-23, first use of each analysis** The lead's notes from a first visit, measured: [9c](plans/9c-first-use.md). Proposed, with four questions for the lead. Nothing is built.
+- **2026-12-23, first use of each analysis** The lead's notes from a first visit, measured: [9c](plans/9c-first-use.md). Four questions for the lead, all answered with the recommendation.
 - **2026-12-23, "Calculation failed" in Ridership** Found by the lead on the published site, right after phase 9. The page and its worker are two files, and the browser had kept the worker of the version before, which did not know the new analysis. Others would have gone by old rules without a word.
   - *Who:* P.
   - *Built:* both carry the build they are from (`BUILD`, made of the source by `build.mjs`). The page asks for the worker of its own build, and a worker does nothing for another one. The app then says **App was updated**, with Reload, which also asks for each file again.

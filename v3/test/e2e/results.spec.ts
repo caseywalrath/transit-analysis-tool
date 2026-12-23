@@ -103,7 +103,7 @@ test('reach from a point has three times, and one can be added or taken out', as
   await openDenver(page, withCapitol())
   await row(page, 'Capitol').click()
   await details(page).getByRole('button', { name: 'More' }).click()
-  await page.getByRole('menuitem', { name: 'Reach' }).click()
+  await page.getByRole('menuitem', { name: 'Reach', exact: true }).click()
   const rows = page.locator('.figures tbody tr')
   await expect(rows).toHaveText([/^5 min/, /^10 min/, /^15 min/], ANSWERED)
   await details(page).getByLabel('Second time').fill('')

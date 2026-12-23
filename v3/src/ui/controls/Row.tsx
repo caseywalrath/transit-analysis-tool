@@ -19,14 +19,14 @@ export function Row({ label, children, htmlFor }: RowProps) {
   )
 }
 
-/** A field in its Row, or alone with a label only screen readers get. */
-export function Field({ label, htmlFor, hideLabel, children }: RowProps & { htmlFor: string; hideLabel?: boolean }) {
+/** A field in its Row, or alone with a label only screen readers get, unless it has one already. */
+export function Field({ label, htmlFor, hideLabel, isLabeled, children }: RowProps & { htmlFor: string; hideLabel?: boolean; isLabeled?: boolean }) {
   if (!hideLabel) return <Row label={label} htmlFor={htmlFor}>{children}</Row>
   return (
     <div className="c-field">
-      <label className="sr-only" htmlFor={htmlFor}>
+      {!isLabeled && <label className="sr-only" htmlFor={htmlFor}>
         {label}
-      </label>
+      </label>}
       {children}
     </div>
   )

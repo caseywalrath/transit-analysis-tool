@@ -4,8 +4,9 @@ import { toGeoJson } from '../engines/files/geojson.ts'
 import { forecastIn } from '../engines/forecast.ts'
 import type { FileShape } from '../engines/files/shapes.ts'
 import { addFeature } from './add.ts'
-import { listFirst } from './arrange.ts'
+import { dropUnusedFiles, listFirst } from './arrange.ts'
 import { newId } from './create.ts'
+import { isFeed } from './routes.ts'
 import type { FeedSource, FileRef, Id, Layer, Project, ShapesSource } from './types.ts'
 
 /** What a shape is called when `column` names the shapes. */
@@ -46,6 +47,14 @@ export function addLayer(draft: Project, shapes: readonly FileShape[], file: Fil
   return id
 }
 /** Adds a transit feed as a layer. */
+/** Another file in place of one that is gone. Whatever goes by its transit routes keeps to their ids. */
+export function setFeedFile(draft: Project, id: Id, file: FileRef, dates: FeedSource['dates']): void {
+  const layer = draft.layers[id]
+  if (!isFeed(layer)) return
+  draft.files[file.id] = file
+  Object.assign(layer.source, { fileId: file.id, dates })
+  dropUnusedFiles(draft)
+}
 export function addFeed(draft: Project, file: FileRef, name: string, dates: FeedSource['dates'], from?: FeedSource['from']): Id {
   const id = newId()
   draft.files[file.id] = file

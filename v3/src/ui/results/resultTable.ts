@@ -8,11 +8,12 @@ import { FIGURES, figureOf, type FigureKind, type Profile } from '../../engines/
 import { percentChange, statusOf, type RoutePair, type Status } from '../../engines/routePairs.ts'
 import { accessRatio, judged } from '../../engines/serviceEquity.ts'
 import { pairsMeant, routeShown, routesMeant, setPair, stopShown, titleOf } from '../../feeds.ts'
+import { asAnswered } from '../../project/asAnswered.ts'
 import { CHANGED, classOfStreet, demandPairs, equityPairs, isCompared, nearLabels, timesPairs } from '../../project/changes.ts'
 import { changeOf, GROUP_NAMES, limitText, majorText, policyOf } from '../../project/equity.ts'
 import { itemOf, nameOf } from '../../project/items.ts'
 import { riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
-import type { AreaProfileResult, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FrequencyResult, Id, LngLat, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteScoresResult, RoutesChosen, StopsResult, TimesResult } from '../../project/types.ts'
+import type { AreaProfileResult, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FrequencyResult, Id, LngLat, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RoutesChosen, StopsResult, TimesResult } from '../../project/types.ts'
 import { hasTwoNetworks } from '../../project/routes.ts'
 import { countOf, ridersFor, ridersInAll, roughly, SCENARIOS, type RiderEstimate } from '../../ridership.ts'
 import { store } from '../../session.ts'
@@ -439,18 +440,18 @@ function demandTable({ output }: DemandResult): ResultTable {
   }
 }
 
-function scoresTable(project: Project, { output }: RouteScoresResult): ResultTable {
+function routeReachTable(project: Project, { inputs: { minutes }, output }: RouteReachResult): ResultTable {
   const { rows, of } = rowsOf(output!.routes)
   const share = (value: number | null) => round(value === null ? null : value * 100)
   const time = (value: number | null) => (value === null ? '' : timeLabel(Math.round(value)))
   return {
     label: 'Transit routes',
     columns: [
-      of('rank', 'Rank', ({ score }, at) => (score === null ? null : at + 1), { ...number, width: 80 }),
+      of('rank', 'Rank', ({ reached }, at) => (reached ? at + 1 : null), { ...number, width: 80 }),
       of('number', 'Number', ({ key }) => routeShown(project, key)?.number ?? '', { width: 90 }),
       of('name', 'Name', ({ key }) => routeShown(project, key)?.name ?? nameByKey(project, key), { width: 220 }),
-      of('score', 'Score', ({ score }) => score, number),
-      of('demand', 'Demand per acre', ({ demand }) => round(demand, 1), { decimals: 1, width: 140 }),
+      of('residents', `Residents within ${minutes} min`, ({ reached }) => reached?.residents ?? null, { ...number, width: 180 }),
+      of('jobs', `Jobs within ${minutes} min`, ({ reached }) => reached?.jobs ?? null, { ...number, width: 150 }),
       of('every', 'Every (min)', ({ every }) => round(every), number),
       of('supported', 'Supported every (min)', ({ supports }) => SUPPORTED[supports]?.every ?? null, { ...number, width: 160 }),
       of('from', 'First trip', ({ from }) => time(from), { width: 100 }),
@@ -459,8 +460,8 @@ function scoresTable(project: Project, { output }: RouteScoresResult): ResultTab
       of('both', 'Both ways (%)', ({ both }) => share(both), number),
       of('direct', 'Directness (%)', ({ direct }) => share(direct), number),
       of('mph', 'Speed (mph)', ({ mph }) => mph, { decimals: 1 }),
-      of('residents', 'Residents', ({ residents }) => residents, number),
-      of('jobs', 'Jobs', ({ jobs }) => jobs, number),
+      of('residentsNear', 'Residents nearby', ({ residents }) => residents, { ...number, width: 140 }),
+      of('jobsNear', 'Jobs nearby', ({ jobs }) => jobs, number),
     ],
     rows, more: [], isShapes: true,
   }
@@ -568,7 +569,8 @@ function bearersMap({ output }: EquityResult): ResultTable {
 }
 
 /** None until there is an answer. */
-export function resultTables(project: Project, result: Result): ResultTable[] {
+export function resultTables(project: Project, inProject: Result): ResultTable[] {
+  const result = asAnswered(inProject)
   if (!result.output) return []
   switch (result.kind) {
     case 'coverage': return isCompared(result) ? [coverageChange(project, result), groupsChange(result)] : [coverageTable(project, result), groupsTable(result)]
@@ -577,7 +579,7 @@ export function resultTables(project: Project, result: Result): ResultTable[] {
     case 'reach': return [reachTable(project, result)]
     case 'areaProfile': return [profileTable(project, result)]
     case 'demand': return [isCompared(result) ? demandChange(result) : demandTable(result)]
-    case 'routeScores': return [scoresTable(project, result)]
+    case 'routeReach': return [routeReachTable(project, result)]
     case 'times': return [timesTable(project, result)]
     case 'cost': return [isCompared(result) ? costChange(project, result) : costTable(project, result)]
     case 'ridership': return [ridersTable(project, result), ...peersTable(project, result)]

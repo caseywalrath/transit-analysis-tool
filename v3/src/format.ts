@@ -19,6 +19,11 @@ export const percent = (value: number): string => `${fixed(value, 1)}%`
 export const dashed = (date: string): string => date.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3')
 /** "NB" for Northbound. Other directions stay as they are. */
 export const shortWay = (way: string): string => way.replace(/^(North|South|East|West)bound$/, (_, side: string) => `${side[0]}B`)
+/** The same without rounding, for a value that someone set or that is round already. */
+export const exactly = (unit: Unit, value: number): string => {
+  const text = value.toLocaleString('en-US', { maximumFractionDigits: 3 })
+  return unit === 'percent' ? `${text}%` : unit === 'dollars' ? `$${text}` : text
+}
 /** A figure of an area profile. */
 export const amount = (unit: Unit, value: number): string =>
   (unit === 'percent' ? percent(value) : unit === 'dollars' ? `${dollars(value)}${value >= TOP_INCOME ? '+' : ''}` : unit === 'sqMi' ? squareMiles(value) : whole(value))
