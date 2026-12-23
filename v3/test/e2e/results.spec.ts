@@ -86,8 +86,8 @@ test('an area profile colors the map by the figure that is chosen', async ({ pag
   await figure('No vehicle').click()
   await expect(legend).toContainText('No vehicle')
   await page.keyboard.press('ArrowDown')
-  await expect(figure('Under 18')).toBeChecked()
-  await expect(legend).toContainText('Under 18')
+  await expect(figure('One vehicle')).toBeChecked()
+  await expect(legend).toContainText('One vehicle')
   // A margin of error is there for whoever looks for it.
   await figure('In poverty').hover()
   await expect(page.getByRole('tooltip', { includeHidden: true })).toHaveText(/^± [\d.]+%$/)

@@ -3,17 +3,19 @@ import { circle } from '../engines/areas.ts'
 import { joinCircles, type Circle } from '../engines/circles.ts'
 import { joinAreas } from '../engines/clip.ts'
 import { aroundPath, walkArea } from '../engines/near.ts'
-import { boundsOf, type LngLat } from '../engines/paths.ts'
+import type { LngLat } from '../engines/paths.ts'
 import { blocksInside, marginOf, sharesInside, sumOf, type Block, type CensusArea, type Counts, type Estimate, type Figure, type Partial } from '../engines/people.ts'
 import { reachBox, squaresForBoxes, type Box } from '../engines/prefetchGrid.ts'
 import { buildStreets, MAX_SNAP_MI, type Streets, type Walked } from '../engines/streets.ts'
 import type { Around, Ways } from '../project/around.ts'
-import type { Id, Study } from '../project/types.ts'
+import type { CensusAsked } from '../project/forecast.ts'
+import type { Id } from '../project/types.ts'
 import { areasNear, blocksNear, residentsOf } from './census.ts'
 import { CannotAnswer } from './answering.ts'
 import { FetchError } from './fetchJson.ts'
+import { grown, growthNear } from './forecast.ts'
 import { jobsIn } from './jobs.ts'
-import { meets } from './squares.ts'
+import { boxOf, meets } from './squares.ts'
 import { waysNear, type StreetSource } from './streetMap.ts'
 
 export interface Tools { pause: () => Promise<void> }
@@ -112,7 +114,6 @@ export async function findArea({ closed, links, ...around }: AreaInput, { pause 
   await pause()
   return { parts: joinedOf(found.areas), streets: found.streets, streetsFrom: found.streetsFrom, isFar: found.far.length > 0 }
 }
-export const boxOf = (path: readonly LngLat[]) => boundsOf(path)!.flat() as unknown as Box
 
 export const FAILED: Figure = { value: null, problem: 'failed' }
 const NONE: Figure = { value: null, problem: 'none' }
@@ -138,7 +139,8 @@ export async function jobsInside(inside: readonly Block[], known: boolean): Prom
   return { value: found.jobs, years, areas: inside.length, ...(found.isPartial ? { problem: 'partial' } : years.length > 1 && { problem: 'years' }) }
 }
 
-export async function countIn({ parts, census: { level, year, partial } }: { parts: LngLat[][][]; census: Study['census'] }, { pause }: Tools): Promise<Counts> {
+export async function countIn({ parts, census }: { parts: LngLat[][][]; census: CensusAsked }, { pause }: Tools): Promise<Counts> {
+  const { level, year, partial } = census
   if (!parts.length) return { residents: ZERO, jobs: ZERO }
   const boxes = parts.map(([outer]) => boxOf(outer!))
   const [areas, blocks] = await Promise.all([areasNear[level](boxes, pause).catch(nullWhenRefused), blocksNear(boxes, pause).catch(nullWhenRefused)])
@@ -151,8 +153,9 @@ export async function countIn({ parts, census: { level, year, partial } }: { par
     return residentsIn(shares, areas, await residentsOf([...shares.keys()], level, year), year)
   }
   const orFailed = (error: unknown) => { nullWhenRefused(error); return FAILED }
-  const [counted, worked] = await Promise.all([residents().catch(orFailed), jobsInside(inside, blocks.length > 0).catch(orFailed)])
-  return { residents: counted, jobs: worked }
+  const [counted, worked, growth] = await Promise.all([residents().catch(orFailed), jobsInside(inside, blocks.length > 0).catch(orFailed), growthNear(boxes, census, pause).catch((error: unknown) => { if (!(error instanceof CannotAnswer)) nullWhenRefused(error); return 'failed' as const })])
+  if (growth === 'failed') return { residents: FAILED, jobs: FAILED }
+  return { residents: grown(counted, 'residents', inside, growth), jobs: grown(worked, 'jobs', inside, growth) }
 }
 
 /** Anything but a failed download is a mistake of ours and should show as one. */

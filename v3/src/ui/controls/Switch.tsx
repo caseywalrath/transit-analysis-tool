@@ -1,23 +1,24 @@
 import { useId } from 'react'
 import { MIXED } from './mixed.ts'
 import type { Mixed } from './mixed.ts'
-import { Row } from './Row.tsx'
+import { Field } from './Row.tsx'
 import { useTooltip, withShortcut } from './Tooltip.tsx'
 
 interface SwitchProps {
   label: string
   checked: boolean | Mixed
   shortcut?: string
+  hideLabel?: boolean
   onChange: (checked: boolean) => void
 }
 
 /** An on or off setting. */
-export function Switch({ label, checked, shortcut, onChange }: SwitchProps) {
+export function Switch({ label, checked, shortcut, hideLabel, onChange }: SwitchProps) {
   const id = useId()
   const tooltip = useTooltip(shortcut && withShortcut(label, shortcut))
   const mixed = checked === MIXED
   return (
-    <Row label={label} htmlFor={id}>
+    <Field label={label} htmlFor={id} hideLabel={hideLabel}>
       <button
         {...tooltip}
         id={id}
@@ -36,6 +37,6 @@ export function Switch({ label, checked, shortcut, onChange }: SwitchProps) {
           Mixed
         </span>
       )}
-    </Row>
+    </Field>
   )
 }

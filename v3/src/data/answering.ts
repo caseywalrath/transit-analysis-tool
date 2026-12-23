@@ -2,8 +2,8 @@
 import { FetchError } from './fetchJson.ts'
 import type { Tools } from './near.ts'
 
-/** `streets` or `failed`: something could not be downloaded. `feed`: the file of a feed is not in this browser. */
-export type Unanswered = 'streets' | 'failed' | 'tooLarge' | 'feed'
+/** `streets` or `failed`: something could not be downloaded. `feed` or `forecast`: the file of one is not in this browser. */
+export type Unanswered = 'streets' | 'failed' | 'tooLarge' | 'feed' | 'forecast'
 export type Answer<Output> = { output: Output } | { problem: Unanswered }
 
 export class CannotAnswer extends Error {

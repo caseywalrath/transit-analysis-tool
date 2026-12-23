@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test as base, type Page } from '@playwright/test'
+import { expect, test as base, type FileChooser, type Page } from '@playwright/test'
 import type * as Session from '../../src/session.ts'
 import { answerTo, denver, JOBS } from '../fixtures/denver/servers.ts'
 
@@ -95,6 +95,14 @@ export const openDenver = async (page: Page, project = denver()) => {
   }
   await stub(page, '/data/jobs/08.csv.gz', { body: JOBS })
   await page.evaluate((one) => window.session.openNew(one), project)
+}
+
+/** Brings in files from the Add menu, as the browser's own chooser would. */
+export const chooseToAdd = async (page: Page, files: Parameters<FileChooser['setFiles']>[0]) => {
+  const chooser = page.waitForEvent('filechooser')
+  await page.locator('header').getByRole('button', { name: 'Add', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'File' }).click()
+  await (await chooser).setFiles(files)
 }
 
 /** Fails on any WCAG A or AA violation axe can find on the page as it is now. */

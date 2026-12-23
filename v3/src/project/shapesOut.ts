@@ -3,6 +3,8 @@ import { areaSqMi } from '../engines/areas.ts'
 import { joinAreas } from '../engines/clip.ts'
 import { shapesFromGeoJson } from '../engines/files/geojson.ts'
 import type { FieldValue, FileShape, Geometry } from '../engines/files/shapes.ts'
+import { demandOf } from '../engines/demand.ts'
+import { HEXAGON_ACRES, ringOf } from '../engines/hexagons.ts'
 import { lengthMi } from '../engines/paths.ts'
 import type { Counts } from '../engines/people.ts'
 import { FIGURES } from '../engines/profile.ts'
@@ -92,13 +94,19 @@ function fromResult(project: Project, result: Result, { route, stop }: Names): F
         riders: ridersOf(project, key)?.[result.inputs.day ?? project.study.day],
       }),
     }))
+    case 'demand': return result.output!.hexagons.flatMap(({ id, ...one }) => shape([[ringOf(result.output!.grid, id)]], { demand_per_acre: round(demandOf(one.riders, one.jobs) / HEXAGON_ACRES, 2), ...Object.fromEntries(Object.entries(one).map(([figure, value]) => [column(figure), value])) }))
+    case 'times': return result.output!.hexagons.flatMap(({ id, value, residents }) => shape([[ringOf(result.output!.grid, id)]], { [result.inputs.measure === 'jobs' ? 'jobs' : 'minutes']: value ?? undefined, residents }))
+    case 'routeScores': return result.output!.routes.flatMap(({ key, paths, score, demand, every, trips, both, direct, residents, jobs }) => paths.map((path): FileShape => ({
+      geometry: { type: 'line', path }, name: route(key),
+      fields: known({ type: 'Result', score: score ?? undefined, demand_per_acre: demand, every: every ?? undefined, trips, both_ways: both ?? undefined, directness: direct ?? undefined, residents, jobs }),
+    })))
     // Nowhere in particular.
     case 'cost': return []
   }
 }
 /** What transit routes and stops are called, by key: numbers for transit routes. */
 export interface Names { route: (key: RouteKey) => string; stop: (key: StopKey) => string }
-const drawnNames = ({ transitRoutes, features }: Project): Names => ({ route: (key) => transitRoutes[key]?.number ?? '', stop: (key) => features[key]?.name ?? '' })
+const drawnNames = ({ transitRoutes, features }: Project): Names => ({ route: (key) => transitRoutes[key]?.number ?? features[key]?.name ?? '', stop: (key) => features[key]?.name ?? '' })
 
 /** Features, transit routes and results, in the order given. A transit route brings its stops, and stands for the drawings under it. */
 export function shapesOut(project: Project, ids: readonly Id[], names = drawnNames(project)): FileShape[] {
@@ -115,7 +123,7 @@ export function shapesOut(project: Project, ids: readonly Id[], names = drawnNam
 }
 
 /** Whether any of these is somewhere on the map. */
-export const hasShapes = ({ results }: Pick<Project, 'results'>, ids: readonly Id[]) => ids.some((id) => !results[id] || (results[id].output && results[id].kind !== 'cost'))
+export const hasShapes = ({ results }: Pick<Project, 'results'>, ids: readonly Id[]) => ids.some((id) => { const one = results[id]; return !one || (one.output && one.kind !== 'cost' && !(one.kind === 'times' && one.inputs.measure === 'between')) })
 
 interface InFeed {
   routes: readonly { id: string; number: string; name: string; mode: Mode; color: string | null; paths: LngLat[][] }[]

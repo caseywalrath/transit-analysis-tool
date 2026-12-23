@@ -11,7 +11,7 @@ import { readProject } from '../src/project/open.ts'
 import { shapesOut } from '../src/project/shapesOut.ts'
 import { stopsOf } from '../src/project/transit.ts'
 import { isFeed, routeKey } from '../src/project/routes.ts'
-import type { CostResult, CoverageResult, PointFeature, Project, ShapesSource, StopsResult } from '../src/project/types.ts'
+import type { CostResult, CoverageResult, DemandResult, PointFeature, Project, RouteScoresResult, ShapesSource, StopsResult, TimesResult } from '../src/project/types.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
 const fixture = (name: string) => readFileSync(new URL(`fixtures/${name}`, import.meta.url))
@@ -160,6 +160,13 @@ test('project files of every version open with all they held', async () => {
       assert.deepEqual([cost.output!.routes[copy.id]!.days.weekday!.trips, stops.output!.stops.length > 5], [68, true], name)
       assert.ok(textsIn(files.find(({ id }) => id === feed.source.fileId)!.bytes)!['stop_times.txt'], name)
     }
+    if (name > 'version-5') {
+      const { zonesLayer, 'parks-layer': parks } = project.layers
+      const [demand, scores, times] = ['demand', 'scores', 'times'].map((id) => project.results[id]) as [DemandResult, RouteScoresResult, TimesResult]
+      assert.deepEqual([project.study.future, demand.inputs.future, (zonesLayer!.source as ShapesSource).forecast!.years.length], [{ layerId: 'zonesLayer', year: 2050 }, project.study.future, 2], name)
+      assert.deepEqual([zonesLayer!.look?.by?.column, zonesLayer!.filter!.conditions[0]!.op, (parks!.source as ShapesSource).from!.places], ['pop_2050', 'gt', 'parks'], name)
+      assert.deepEqual([demand.shade, demand.output!.hexagons[0]!.riders, scores.inputs.lines, scores.output!.routes[0]!.score, times.output!.pairs[0]!.minutes], ['demand', 950.5, ['link'], 1230, 21.5], name)
+    }
     const { source } = project.layers['parks-layer']!
     const data = JSON.parse(new TextDecoder().decode(files.find(({ id }) => id === source.fileId)!.bytes)) as GeoJSON.FeatureCollection
     assert.equal(data.features[0]!.properties![(source as ShapesSource).nameColumn!], 'Civic Center Park', name)
@@ -170,7 +177,7 @@ test('a site of version 1 is a point that keeps its look and distance', () => {
   const { study: { near: { point, ...near }, ...study }, ...project } = sampleProject()
   const old = (feature: object) => readProject(structuredClone({ ...project, version: 1, study: { ...study, near: { ...near, site: { along: 'straight', miles: 0.7 } } }, features: { ...project.features, site: { type: 'point', id: 'site', name: 'Union Station', at: [-105, 39.75], role: 'site', ...feature } } }))
   const { study: { near: distances }, features, version } = old({ near: { along: 'streets', minutes: 5 } })
-  assert.deepEqual([version, distances.point.miles, distances.bus], [4, 0.7, near.bus])
+  assert.deepEqual([version, distances.point.miles, distances.bus], [newProject().version, 0.7, near.bus])
   assert.deepEqual(features.site, { type: 'point', id: 'site', name: 'Union Station', at: [-105, 39.75], role: null, near: { along: 'streets', minutes: 5 }, look: { color: '#b83280', size: 14, icon: 'ring' } })
   assert.deepEqual(features['s-york'], project.features['s-york'])
   assert.deepEqual((old({ look: { icon: 'star', opacity: 0.5 } }).features.site!.look), { color: '#b83280', size: 14, icon: 'star', opacity: 0.5 })
@@ -187,7 +194,7 @@ test('up to version 2, the inside of a polygon was as strong as its outline allo
   old.order.push('edge')
   old.study.areaId = 'edge'
   const { features, layers, version } = readProject(old)
-  assert.deepEqual([version, features.downtown!.look, features.trail!.look, layers.parks!.look, features.edge!.look], [4, { opacity: 0.6, color: '#111111', fill: 0.15 }, { opacity: 0.6 }, { opacity: 0.5, fill: 0.1 }, { opacity: 0.6, color: '#111111' }])
+  assert.deepEqual([version, features.downtown!.look, features.trail!.look, layers.parks!.look, features.edge!.look], [newProject().version, { opacity: 0.6, color: '#111111', fill: 0.15 }, { opacity: 0.6 }, { opacity: 0.5, fill: 0.1 }, { opacity: 0.6, color: '#111111' }])
 })
 
 test('an export holds transit routes by direction, and what is drawn', () => {

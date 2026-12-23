@@ -7,6 +7,7 @@ import type { Survey, SurveyRow } from '../engines/profile.ts'
 import type { Study } from '../project/types.ts'
 import { keep, readKept } from './cache.ts'
 import { FetchError, fetchJson } from './fetchJson.ts'
+import { regionOf } from './regions.ts'
 import { squareSource } from './squares.ts'
 
 type Level = Study['census']['level']
@@ -24,6 +25,7 @@ export async function askTigerweb<T>(layer: string, query: Record<string, string
 const inBox = (box: Box) => ({ geometry: box.join(), geometryType: 'esriGeometryEnvelope' })
 
 // The layers of 2020 carry the counts of 2020, which the current ones do not.
+const LAYERS: Record<Level, number> = { blockGroup: 11, tract: 10 }
 const areasFrom = (name: string, layer: number) => squareSource<CensusArea>({
   name, size: 0.05, most: 4, days: Infinity,
   fetch: async (box) => (await askTigerweb<Shape>(`Tracts_Blocks/MapServer/${layer}`, { ...inBox(box), outFields: 'GEOID,POP100,HU100', geometryPrecision: '6', f: 'geojson' }))
@@ -32,7 +34,21 @@ const areasFrom = (name: string, layer: number) => squareSource<CensusArea>({
   idOf: ({ geoid }) => geoid,
 })
 /** The census areas in the map squares that some boxes touch. */
-export const areasNear: Record<Level, ReturnType<typeof areasFrom>> = { blockGroup: areasFrom('blockGroups', 11), tract: areasFrom('tracts', 10) }
+export const areasNear: Record<Level, ReturnType<typeof areasFrom>> = { blockGroup: areasFrom('blockGroups', LAYERS.blockGroup), tract: areasFrom('tracts', LAYERS.tract) }
+
+/** Tracts or block groups by their ids. Leaves out those that were not there in 2020. */
+export async function shapesOf(geoids: readonly string[], level: Level): Promise<Map<string, LngLat[][][]>> {
+  const found = new Map<string, LngLat[][][]>()
+  const batches = Array.from({ length: Math.ceil(geoids.length / 100) }, (_, i) => geoids.slice(i * 100, (i + 1) * 100))
+  // A few at a time, so that the server keeps answering.
+  await Promise.all([0, 1, 2, 3].map(async (first) => {
+    for (let i = first; i < batches.length; i += 4) {
+      const shapes = await askTigerweb<Shape>(`Tracts_Blocks/MapServer/${LAYERS[level]}`, { where: `GEOID IN (${batches[i]!.map((geoid) => `'${geoid}'`).join()})`, outFields: 'GEOID', geometryPrecision: '5', f: 'geojson' })
+      for (const shape of shapes) found.set(String(shape.properties.GEOID), partsOf(shape))
+    }
+  }))
+  return found
+}
 
 interface BlockRow { attributes: { GEOID: string; INTPTLAT: string; INTPTLON: string; POP100: number; HU100: number } }
 export const blocksNear = squareSource<Block>({
@@ -76,8 +92,23 @@ export async function residentsOf(geoids: readonly string[], level: Level, year:
   return new Map([...rows].flatMap(([geoid, [value, margin]]) => (typeof value === 'number' ? [[geoid, { value, margin: margin ?? null }]] : [])))
 }
 
-/** Every area of a county, or of Connecticut. */
-function countyOf(place: string, level: Level, year: number, cells: readonly string[]): Promise<Rows> {
+/** Cells for whole counties by their five digits, or for all counties of a state by its two. One row for each. */
+export async function countiesOf(all: readonly string[], year: number, cells: readonly string[]): Promise<SurveyRow[]> {
+  // Connecticut's regions have figures since 2022.
+  const counties = all.filter((county) => year >= 2022 || county === CONNECTICUT || !county.startsWith(CONNECTICUT))
+  const states = [...new Set(counties.map((county) => county.slice(0, 2)))]
+  const places = states.map((state) => state + (counties.includes(state) ? '' : counties.filter((county) => county.startsWith(state)).map((county) => county.slice(2)).join()))
+  const batches = Array.from({ length: Math.ceil(cells.length / MOST_CELLS) }, (_, i) => cells.slice(i * MOST_CELLS, (i + 1) * MOST_CELLS))
+  return (await Promise.all(places.map(async (place) => {
+    const found = await Promise.all(batches.map((batch) => countyOf(place, 'county', year, batch)))
+    return Object.keys(found[0] ?? {}).map((county) => found.flatMap((batch) => batch[county]!))
+  }))).flat()
+}
+/** The region around the place of a census area: the counties to ask for. */
+export const regionAround = (geoid: string): readonly string[] => (geoid.startsWith(CONNECTICUT) ? [CONNECTICUT] : regionOf(geoid.slice(0, 5)))
+
+/** Every area of a county, or of Connecticut. For the level of counties, `place` can be several with commas between them. */
+function countyOf(place: string, level: Level | 'county', year: number, cells: readonly string[]): Promise<Rows> {
   const name = `acs:${year}:${level}:${place}:${cells.join()}`
   let asking = asked.get(name)
   if (!asking) {
@@ -85,11 +116,11 @@ function countyOf(place: string, level: Level, year: number, cells: readonly str
       const kept = await readKept<Rows>(name)
       if (kept) return kept.value
       const [state, county] = [place.slice(0, 2), place.slice(2) || '*']
-      const within = level === 'tract' ? `for=tract:*&in=state:${state}&in=county:${county}` : `for=block%20group:*&in=state:${state}&in=county:${county}&in=tract:*`
+      const within = level === 'county' ? `for=county:${county}&in=state:${state}` : level === 'tract' ? `for=tract:*&in=state:${state}&in=county:${county}` : `for=block%20group:*&in=state:${state}&in=county:${county}&in=tract:*`
       const columns = cells.flatMap((cell) => [`${cell}E`, `${cell}M`])
       const table = await fetchJson(`https://api.census.gov/data/${year}/acs/acs5?get=${columns.join()}&${within}&key=${CENSUS_KEY}`, { timeoutMs: 45_000 }) as (string | null)[][]
       if (!Array.isArray(table)) throw new FetchError('badData', 'The survey did not return a table')
-      const rows = Object.fromEntries(table.slice(1).map((row) => [matching(row.slice(columns.length).join('')), row.slice(0, columns.length).map((text, i) => {
+      const rows = Object.fromEntries(table.slice(1).map((row) => [level === 'county' ? row.slice(columns.length).join('') : matching(row.slice(columns.length).join('')), row.slice(0, columns.length).map((text, i) => {
         const value = Number(text ?? NaN)
         // Other large negative numbers stand for reasons there is no figure.
         return value >= 0 ? value : i % 2 && value === EXACT ? 0 : null

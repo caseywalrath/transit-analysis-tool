@@ -10,8 +10,11 @@ import { ANALYSES, questionOf } from '../src/analyses/index.ts'
 import type { Answer } from '../src/data/answering.ts'
 import { areaProfile, coverage, reach } from '../src/data/answers.ts'
 import { cost } from '../src/data/costs.ts'
+import { demand } from '../src/data/demand.ts'
+import { routeScores } from '../src/data/routeScores.ts'
 import { copyRoute, feedFigures, readFeed, type FeedDrawing } from '../src/data/feeds.ts'
 import { stops } from '../src/data/stops.ts'
+import { times } from '../src/data/times.ts'
 import { writeFile } from '../src/data/writeFile.ts'
 import { parseTime } from '../src/engines/gtfs/csv.ts'
 import { feedFromTexts } from '../src/engines/gtfs/feed.ts'
@@ -49,7 +52,7 @@ async function withFeed(draft: Project, zip: Uint8Array<ArrayBuffer>, id: Id): P
   assert.ok(isFeed(layer))
   return { layer, feed }
 }
-const JOB = { areaProfile, coverage, reach, cost, stops }
+const JOB = { areaProfile, coverage, reach, demand, routeScores, times, cost, stops }
 async function ask<K extends AnalysisKind>(project: Project, kind: K, inputs: Partial<ResultOf<K>['inputs']> = {}, selected: string[] = []): Promise<Answer<NonNullable<ResultOf<K>['output']>>> {
   const start = ANALYSES[kind].start(project, selected)!
   const result = { ...start, id: kind, name: '', kind, inputsHash: '', output: null, inputs: { ...start.inputs, ...inputs } } as unknown as ResultOf<K>
@@ -189,6 +192,23 @@ test('riding reaches farther than walking, and only as far as the trips go', asy
   assert.ok(await on('weekday') > foot.times[0]!.sqMi)
 })
 
+test('trips between places wait for the next one, ride, and walk when that is quicker', async () => {
+  const project = structuredClone(city)
+  const places = { north: [-104.9875, 39.76], south: [-104.9875, 39.7111], close: [-104.9875, 39.7125] } as const
+  for (const [id, place] of Object.entries(places)) { project.features[id] = { type: 'point', id, name: id, at: [...place], role: null }; project.order.push(id) }
+  const { pairs } = await answer(project, 'times', {}, Object.keys(places))
+  const pair = (from: string, to: string) => pairs.find((one) => one.from === from && one.to === to)!
+  // Every 15 minutes from the hour, 20 minutes on the way. Leaving on every even minute of an hour, the middle wait is 7.
+  assert.deepEqual(pair('north', 'south'), { from: 'north', to: 'south', minutes: 27, walk: 0, wait: 7, ride: 20, transfers: 0 })
+  assert.deepEqual([pair('south', 'close').ride, pair('south', 'close').wait], [0, 0])
+  const sunday = await answer(project, 'times', { transit: { routes: [key('BR')], day: 'sunday', from: 420, to: 480 } }, Object.keys(places))
+  assert.ok(sunday.pairs.every(({ ride }) => ride === 0))
+  // Arriving at any time of the hour, it takes as long from there.
+  const to = await answer(project, 'times', { transit: { routes: [key('BR')], day: 'weekday', from: 420, to: 480 } }, ['south'])
+  const quick = to.hexagons.filter(({ value }) => value !== null && value < 40)
+  assert.ok(quick.length > 3)
+})
+
 test('drawn transit routes exported as a feed load back with the same trips, and give the same answers', async () => {
   const project = denver()
   const routes = Object.values(project.transitRoutes)
@@ -208,6 +228,12 @@ test('drawn transit routes exported as a feed load back with the same trips, and
   const [before, after] = [await answer(project, 'coverage'), await answer(loaded, 'coverage')]
   assert.ok(Math.abs(before.near.residents.value! - after.near.residents.value!) < before.near.residents.value! * 1e-4)
   for (const { id, number } of routes) assert.equal(after.routes[idIn(number)]!.every, before.routes[id]!.every, number)
+  const [scores, readScores] = [await answer(project, 'routeScores'), await answer(loaded, 'routeScores')]
+  for (const { id, number } of routes) {
+    const [was, is] = [scores.routes.find((one) => one.key === id)!, readScores.routes.find((one) => one.key === idIn(number))!]
+    assert.ok(Math.abs(was.score! - is.score!) < was.score! * 0.02, `${number} ${was.score} ${is.score}`)
+    assert.deepEqual([is.demand, is.residents, is.jobs, is.trips, is.both], [was.demand, was.residents, was.jobs, was.trips, was.both], number)
+  }
   assert.ok(Math.abs(before.nearFrequent.residents.value! - after.nearFrequent.residents.value!) < before.nearFrequent.residents.value! * 1e-4)
 })
 

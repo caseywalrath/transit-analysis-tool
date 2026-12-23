@@ -8,8 +8,8 @@ import { view } from '../../view.ts'
 import { Notice } from '../controls/Notice.tsx'
 import { resultProblems } from '../warnings.ts'
 import { useProject } from '../hooks.ts'
-import { CostAnswer, CoverageAnswer, ProfileAnswer, ReachAnswer, StopsAnswer } from './answers.tsx'
-import { CostInputs, CoverageInputs, ProfileInputs, ReachInputs, StopsInputs } from './inputs.tsx'
+import { CostAnswer, CoverageAnswer, DemandAnswer, ProfileAnswer, ReachAnswer, ScoresAnswer, StopsAnswer, TimesAnswer } from './answers.tsx'
+import { CostInputs, CoverageInputs, DemandInputs, ProfileInputs, ReachInputs, ScoresInputs, StopsInputs, TimesInputs } from './inputs.tsx'
 import { ResultLookSection } from './ResultLook.tsx'
 
 function answerOf(project: Project, result: Result): ReactNode {
@@ -17,6 +17,9 @@ function answerOf(project: Project, result: Result): ReactNode {
     case 'areaProfile': return result.output && <ProfileAnswer result={result} output={result.output} />
     case 'coverage': return result.output && <CoverageAnswer result={result} output={result.output} />
     case 'reach': return result.output && <ReachAnswer result={result} output={result.output} />
+    case 'demand': return result.output && <DemandAnswer result={result} output={result.output} />
+    case 'routeScores': return result.output && <ScoresAnswer project={project} result={result} output={result.output} />
+    case 'times': return result.output && <TimesAnswer project={project} result={result} output={result.output} />
     case 'cost': return result.output && <CostAnswer project={project} result={result} output={result.output} />
     case 'stops': return result.output && <StopsAnswer project={project} result={result} output={result.output} />
   }
@@ -26,6 +29,9 @@ function inputsOf(result: Result): ReactNode {
     case 'areaProfile': return <ProfileInputs result={result} />
     case 'coverage': return <CoverageInputs result={result} />
     case 'reach': return <ReachInputs result={result} />
+    case 'demand': return <DemandInputs result={result} />
+    case 'routeScores': return <ScoresInputs result={result} />
+    case 'times': return <TimesInputs result={result} />
     case 'cost': return <CostInputs result={result} />
     case 'stops': return <StopsInputs result={result} />
   }

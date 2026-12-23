@@ -20,8 +20,8 @@ export interface FetchOptions {
   retries?: number
   /** The wait before a retry. Tests pass 0 so they do not sit through the second. */
   waitMs?: number
-  /** The first and last byte wanted, for a part of a file. */
-  bytes?: readonly [number, number]
+  /** The first and last byte wanted, for a part of a file. Without a first, how many of the last. */
+  bytes?: readonly [number | '', number]
 }
 
 const RETRY_REASONS: ReadonlySet<FetchReason> = new Set(['offline', 'timeout', 'busy'])

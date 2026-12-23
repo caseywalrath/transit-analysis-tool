@@ -34,6 +34,13 @@ export const warnings = {
   exportFailed: 'Export failed',
   noBoundary: 'Boundary not found',
   copyFailed: 'Copy failed',
+  refreshFailed: 'Refresh failed',
+  placesFailed: 'Places could not be loaded',
+  noneHere: (names: readonly string[]) => `None here: ${fewOf(names)}`,
+  tooLarge: 'Area is too large',
+  timetablesFailed: 'Timetables could not be loaded',
+  noTimetables: 'No timetables here',
+  downloadFailed: 'Download failed',
 } as const
 
 /** Why a file could not be read. */
@@ -43,19 +50,24 @@ export function unreadText({ name, problem }: Unread): string {
     case 'empty': return `No shapes in ${name}`
     case 'newer': return `${name} is from a newer version`
     case 'damaged': return `${name} is damaged`
+    case 'noAreas': return `Census areas in ${name} could not be loaded`
     case 'noMatch': return `Nothing here matches ${name}`
     default: return `Cannot read ${name}`
   }
 }
 
-const dateText = (date: string) => new Date(Number(date.slice(0, 4)), Number(date.slice(4, 6)) - 1, Number(date.slice(6))).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+export const dateText = (date: string) => new Date(Number(date.slice(0, 4)), Number(date.slice(4, 6)) - 1, Number(date.slice(6))).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+const today = () => {
+  const now = new Date()
+  return String(now.getFullYear() * 10_000 + (now.getMonth() + 1) * 100 + now.getDate())
+}
+/** Whether a date, as YYYYMMDD, is before today. */
+export const isPast = (date: string): boolean => date < today()
 /** What makes a feed's figures those of another time, or none at all. */
 export function feedWarnings({ dates }: Pick<FeedSource, 'dates'>, range: { end: string } | null, figures: FeedFigures | null): string[] {
-  const now = new Date()
-  const today = String(now.getFullYear() * 10_000 + (now.getMonth() + 1) * 100 + now.getDate())
   const idle = figures ? DAY_TYPES.filter((day) => dates[day] && !Object.values(figures.routes).some(({ trips }) => trips[day])) : []
   return [
-    ...(range && range.end < today ? [`Timetable ended ${dateText(range.end)}`] : []),
+    ...(range && isPast(range.end) ? [`Timetable ended ${dateText(range.end)}`] : []),
     ...[...new Set(idle.map((day) => dates[day]!))].map((date) => `Nothing runs on ${dateText(date)}`),
   ]
 }
@@ -90,8 +102,9 @@ export function nearProblems(area: 'failed' | 'tooLarge' | 'far' | null, counts:
 const PROBLEMS: Record<ResultProblem, string> = {
   streets: 'Streets could not be loaded',
   failed: 'Census data could not be loaded',
-  tooLarge: 'Area is too large',
+  tooLarge: warnings.tooLarge,
   feed: 'Transit feed is missing',
+  forecast: 'Forecast is missing',
   crashed: 'Calculation failed',
   stopped: warnings.outOfDate,
 }
@@ -101,7 +114,7 @@ export function countsOf({ kind, output }: Result): Counts | null {
   switch (kind) {
     case 'coverage': return output.whole ?? output.near
     case 'reach': return output.times.at(-1) ?? null
-    case 'areaProfile': return output.counts
+    case 'areaProfile': case 'demand': case 'routeScores': case 'times': return output.counts
     default: return null
   }
 }

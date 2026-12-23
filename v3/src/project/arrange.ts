@@ -1,4 +1,5 @@
 // Edits that touch several places at once. Each takes a draft inside edit().
+import { tidyFutures } from './forecast.ts'
 import { findUsage, kindOf, membersOf, tableOf } from './items.ts'
 import { feedKey, hasRoutes } from './routes.ts'
 import type { Id, Pattern, Project, Result } from './types.ts'
@@ -41,7 +42,23 @@ function leaveOut(draft: Project, { kind, inputs }: Result, gone: ReadonlySet<Id
     if (transit && transit.routes !== 'all') keep(transit.routes, (kept) => { transit.routes = kept })
     return keep(inputs.ids, (kept) => { inputs.ids = kept })
   }
-  if (kind === 'coverage' && inputs.areaId && gone.has(inputs.areaId)) delete inputs.areaId
+  if ('areaId' in inputs && inputs.areaId && gone.has(inputs.areaId)) delete inputs.areaId
+  if (kind === 'demand') {
+    const { without } = inputs
+    if (without && without.routes !== 'all' && !keep(without.routes, (kept) => { without.routes = kept })) delete inputs.without
+    return true
+  }
+  if (kind === 'times') {
+    const { transit } = inputs
+    if (transit.routes !== 'all') keep(transit.routes, (kept) => { transit.routes = kept })
+    return keep(inputs.ids, (kept) => { inputs.ids = kept }) && hasRoutes(draft)
+  }
+  if (kind === 'routeScores' && inputs.lines) {
+    keep(inputs.lines, (kept) => { inputs.lines = kept })
+    if (inputs.lines.length) return inputs.routes === 'all' || keep(inputs.routes, (kept) => { inputs.routes = kept }) || true
+    delete inputs.lines
+    if (inputs.routes !== 'all' && !inputs.routes.length) return false
+  }
   if (kind === 'stops' && inputs.stops && !keep(inputs.stops, (kept) => { inputs.stops = kept })) return false
   return inputs.routes === 'all' ? hasRoutes(draft) : keep(inputs.routes, (kept) => { inputs.routes = kept })
 }
@@ -57,10 +74,11 @@ function clearResults(draft: Project, gone: Set<Id>): void {
 export function replaceInResults(draft: Project, old: readonly Id[], instead: readonly Id[]): void {
   const gone = new Set(old)
   for (const { kind, inputs } of Object.values(draft.results)) {
-    if (kind === 'coverage') {
+    if (kind === 'coverage' || kind === 'demand' || kind === 'times') {
       const area = instead.find((id) => draft.features[id]?.type === 'polygon')
       if (area && inputs.areaId && gone.has(inputs.areaId)) inputs.areaId = area
-    } else if ('ids' in inputs && inputs.ids.some((id) => gone.has(id))) inputs.ids = [...new Set(inputs.ids.flatMap((id) => (gone.has(id) ? instead : [id])))]
+    }
+    if ('ids' in inputs && inputs.ids.some((id) => gone.has(id))) inputs.ids = [...new Set(inputs.ids.flatMap((id) => (gone.has(id) ? instead : [id])))]
   }
   clearResults(draft, gone)
   unlist(draft, new Set([...gone].filter((id) => !old.includes(id))))
@@ -96,7 +114,7 @@ export function removeItems(draft: Project, ids: readonly Id[]): void {
   }
   for (const route of Object.values(draft.transitRoutes)) if (route.replaces && gone.has(feedKey(route.replaces)!.layerId)) delete route.replaces
   if (draft.study.areaId && gone.has(draft.study.areaId)) draft.study.areaId = null
-  if (draft.study.future && gone.has(draft.study.future.layerId)) draft.study.future = null
+  tidyFutures(draft)
   unlist(draft, gone)
   dropEmptyGroups(draft)
   dropUnusedFiles(draft)

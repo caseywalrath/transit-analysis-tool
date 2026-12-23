@@ -1,15 +1,16 @@
 // What each analysis is about. Everything else comes from the project's settings.
 import { useRef, useState, type ReactNode } from 'react'
-import { isPlace, isStop } from '../../analyses/index.ts'
+import { isPlace, isStop, SAME_SERVICE } from '../../analyses/index.ts'
 import { dollars } from '../../format.ts'
 import { openedFeed, routeShown, routesMeant, stopShown, titleOf } from '../../feeds.ts'
 import { usualRule } from '../../project/around.ts'
+import { futureOf } from '../../project/forecast.ts'
 import { nameOf } from '../../project/items.ts'
 import { sections as listSections, type Row as ListRow } from '../../project/list.ts'
 import { kindOfMode, nearOf } from '../../project/near.ts'
 import { hasStops } from '../../project/network.ts'
 import { feedKey, feedsIn, hasRoutes, isThere, routeKey } from '../../project/routes.ts'
-import type { AreaProfileResult, CostResult, CoverageResult, DayType, Id, NearRule, Project, ReachResult, Result, RouteChoice, StopsResult } from '../../project/types.ts'
+import type { AreaProfileResult, CostResult, CoverageResult, DayType, DemandResult, Id, NearRule, Project, ReachResult, Result, RouteChoice, RouteScoresResult, StopsResult, TimesMeasure, TimesResult } from '../../project/types.ts'
 import { hasUsualName, newName } from '../../resultNames.ts'
 import { store } from '../../session.ts'
 import { view } from '../../view.ts'
@@ -20,7 +21,9 @@ import { Picker, type PickerOption } from '../controls/Picker.tsx'
 import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
+import { Switch } from '../controls/Switch.tsx'
 import { DAYS } from '../days.ts'
+import { ForecastField } from '../details/ForecastSection.tsx'
 import { RuleRow } from '../details/NearSection.tsx'
 import { useField } from '../details/useField.ts'
 import { useAllFeeds, useProject } from '../hooks.ts'
@@ -95,6 +98,33 @@ function DayField({ day, onChange }: { day: DayType | undefined; onChange: (day:
   const usual = useProject((project) => project.study.day)
   return <SelectField label="Day" value={day ?? usual} options={DAYS} onChange={(value) => onChange(value === usual ? null : value)} />
 }
+/** The study area, unless another polygon was chosen. `none` is what there is without either. */
+function AreaField({ areaId, none, onChange }: { areaId: Id | undefined; none: string; onChange: (areaId: Id | null) => void }) {
+  const project = useProject((current) => current)
+  const { areaId: usual } = project.study
+  const areas = project.order.flatMap((id) => { const feature = project.features[id]; return feature?.type === 'polygon' && id !== usual ? [feature] : [] })
+  return (
+    <SelectField
+      label="Area" value={areaId ?? STUDY}
+      options={[{ value: STUDY, label: usual ? project.features[usual]!.name : none }, ...areas.map(({ id, name }) => ({ value: id, label: name }))]}
+      onChange={(value) => onChange(value === STUDY ? null : value)}
+    />
+  )
+}
+const setArea = (inputs: { areaId?: Id }, areaId: Id | null) => { if (areaId) inputs.areaId = areaId; else delete inputs.areaId }
+/** Without a study area. */
+const AROUND = '1 mi around the project'
+/** From one time to another, at least an hour apart once one passes the other. */
+function PeriodField({ label, from, to, onChange }: { label: string; from: number; to: number; onChange: (from: number, to: number) => void }) {
+  return (
+    <Row label={label}>
+      <div className="times times-two">
+        <TimeField label={`${label} from`} hideLabel value={from} onChange={(value) => onChange(value, to <= value ? value + 60 : to)} />
+        <TimeField label={`${label} until`} hideLabel value={to} onChange={(value) => onChange(from >= value ? Math.max(0, value - 60) : from, value)} />
+      </div>
+    </Row>
+  )
+}
 const setDay = (inputs: { day?: DayType }, day: DayType | null) => { if (day) inputs.day = day; else delete inputs.day }
 
 const edit = <R extends Result>(label: string, { id }: R, change: (result: R, draft: Project) => void) =>
@@ -105,6 +135,16 @@ const edit = <R extends Result>(label: string, { id }: R, change: (result: R, dr
     change(own as unknown as R, draft)
     if (isUsual) own.name = newName(draft, own, id)
   })
+/** The year that residents and jobs are for: the project's, unless another was chosen. */
+function YearField({ result }: { result: AreaProfileResult | CoverageResult | ReachResult | DemandResult | RouteScoresResult | TimesResult }) {
+  const project = useProject((current) => current)
+  return (
+    <ForecastField value={futureOf(project, result.inputs.future)} onChange={(value) => edit('Set forecast', result, ({ inputs }, { study }) => {
+      if (value?.year === study.future?.year && value?.layerId === study.future?.layerId) delete inputs.future
+      else inputs.future = value
+    })} />
+  )
+}
 const Inputs = ({ onReset, children }: { onReset: (() => void) | false; children: ReactNode }) => (
   <Section title="Inputs" actions={onReset && <Button kind="quiet" onClick={onReset}>Reset</Button>}>{children}</Section>
 )
@@ -136,6 +176,7 @@ export function ProfileInputs({ result }: { result: AreaProfileResult }) {
           set={(draft, _, rule) => { (draft.results[result.id] as AreaProfileResult).inputs.near = rule }}
         />
       )}
+      <YearField result={result} />
     </Inputs>
   )
 }
@@ -146,21 +187,14 @@ const STUDY = ''
 
 export function CoverageInputs({ result }: { result: CoverageResult }) {
   const project = useProject((current) => current)
-  const { study } = project
   const { routes, areaId, day, near } = result.inputs
   const frequent = useField<number | null>('Set frequent', [result.id], ({ results }, id) => (results[id] as CoverageResult).inputs.frequentMin, ({ results }, id, value) => { if (value) (results[id] as CoverageResult).inputs.frequentMin = value })
-  const areas = project.order.flatMap((id) => { const feature = project.features[id]; return feature?.type === 'polygon' && id !== study.areaId ? [feature] : [] })
   const modes = new Set(routesMeant(project, routes).map(({ mode }) => kindOfMode(mode)))
   const isChanged = !!(areaId || day || near)
   return (
     <Inputs onReset={isChanged && (() => edit('Reset inputs', result, ({ inputs }) => { delete inputs.areaId; delete inputs.day; delete inputs.near }))}>
       <RoutesPicker chosen={routes} onChange={(chosen) => edit('Set transit routes', result, ({ inputs }) => { inputs.routes = chosen })} />
-      <SelectField
-        label="Area"
-        value={areaId ?? STUDY}
-        options={[{ value: STUDY, label: study.areaId ? project.features[study.areaId]!.name : 'None' }, ...areas.map(({ id, name }) => ({ value: id, label: name }))]}
-        onChange={(value) => edit('Set area', result, ({ inputs }) => { if (value === STUDY) delete inputs.areaId; else inputs.areaId = value })}
-      />
+      <AreaField areaId={areaId} none="None" onChange={(id) => edit('Set area', result, ({ inputs }) => setArea(inputs, id))} />
       <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />
       <AmountField label="Frequent" numberLabel="Frequent minutes" unit="min" min={1} max={120} from={5} to={60} step={5} decimals={0} {...frequent} />
       {KINDS.filter(({ kind }) => modes.has(kind)).map(({ kind, label }) => (
@@ -178,6 +212,7 @@ export function CoverageInputs({ result }: { result: CoverageResult }) {
           }}
         />
       ))}
+      <YearField result={result} />
     </Inputs>
   )
 }
@@ -208,12 +243,7 @@ export function ReachInputs({ result }: { result: ReachResult }) {
         <>
           <RoutesPicker chosen={transit.routes} onChange={(chosen) => change('Set transit routes', (own) => { own.routes = chosen })} />
           <DayField day={transit.day} onChange={(day) => change('Set day', (own) => setDay(own, day))} />
-          <Row label="Leaving">
-            <div className="times times-two">
-              <TimeField label="Leaving from" hideLabel value={transit.from} onChange={(from) => change('Set period', (own) => { own.from = from; if (own.to <= from) own.to = from + 60 })} />
-              <TimeField label="Leaving until" hideLabel value={transit.to} onChange={(to) => change('Set period', (own) => { own.to = to; if (own.from >= to) own.from = Math.max(0, to - 60) })} />
-            </div>
-          </Row>
+          <PeriodField label="Leaving" from={transit.from} to={transit.to} onChange={(from, to) => change('Set period', (own) => Object.assign(own, { from, to }))} />
         </>
       )}
       <Row label="Minutes">
@@ -221,6 +251,7 @@ export function ReachInputs({ result }: { result: ReachResult }) {
           {TIMES.map((at) => <MinutesField key={at} result={result} at={at} value={minutes[at] ?? null} max={transit ? MOST.transit : MOST.foot} />)}
         </div>
       </Row>
+      <YearField result={result} />
     </Inputs>
   )
 }
@@ -244,6 +275,80 @@ function MinutesField({ result, at, value, max }: { result: ReachResult; at: num
     store.endGesture()
   }
   return <NumberField label={names[at]!} hideLabel min={1} max={max} step={5} decimals={0} optional value={value ?? added} onChange={change} onStart={() => store.beginGesture('Set minutes')} onEnd={end} onCancel={() => { setAdded(null); store.cancelGesture() }} />
+}
+
+const HOW_OFTEN = [{ value: 'any', label: 'Any frequency' }, ...[15, 30, 60].map((every) => ({ value: String(every), label: `Every ${every} min or better` }))]
+export function DemandInputs({ result }: { result: DemandResult }) {
+  const project = useProject((current) => current)
+  const { areaId, without } = result.inputs
+  const change = (label: string, set: (own: NonNullable<DemandResult['inputs']['without']>) => void) => edit(label, result, ({ inputs }) => { if (inputs.without) set(inputs.without) })
+  return (
+    <Inputs onReset={false}>
+      <AreaField areaId={areaId} none={AROUND} onChange={(id) => edit('Set area', result, ({ inputs }) => setArea(inputs, id))} />
+      {(without || hasRoutes(project)) && <Switch label="Not near transit" checked={!!without} onChange={(isOn) => edit('Not near transit', result, ({ inputs }) => { if (isOn) inputs.without = { routes: 'all' }; else delete inputs.without })} />}
+      {without && (
+        <>
+          <RoutesPicker chosen={without.routes} onChange={(chosen) => change('Set transit routes', (own) => { own.routes = chosen })} />
+          <SelectField label="Frequency" value={String(without.frequentMin ?? 'any')} options={HOW_OFTEN} onChange={(value) => change('Set frequency', (own) => { if (value === 'any') delete own.frequentMin; else own.frequentMin = Number(value) })} />
+          <DayField day={without.day} onChange={(day) => change('Set day', (own) => setDay(own, day))} />
+        </>
+      )}
+      <YearField result={result} />
+    </Inputs>
+  )
+}
+
+export function ScoresInputs({ result }: { result: RouteScoresResult }) {
+  const project = useProject((current) => current)
+  const { routes, lines = [], day, same } = result.inputs
+  type Same = NonNullable<RouteScoresResult['inputs']['same']>
+  const field = (label: string, key: 'every' | 'mph') => useField<number | null>(label, [result.id], ({ results }, id) => (results[id] as RouteScoresResult).inputs.same?.[key] ?? SAME_SERVICE[key], ({ results }, id, value) => { const own = (results[id] as RouteScoresResult).inputs.same; if (value && own) own[key] = value })
+  const [every, mph] = [field('Set frequency', 'every'), field('Set speed', 'mph')]
+  const isAlone = (id: Id) => project.features[id]?.type === 'line' || project.features[id]?.type === 'route'
+  const sections = optionsOf(project, isAlone)
+  const setSame = (next: Same) => edit('Set period', result, ({ inputs }) => { inputs.same = next })
+  return (
+    <Inputs onReset={false}>
+      {hasRoutes(project) && <RoutesPicker chosen={routes} onChange={(chosen) => edit('Set transit routes', result, ({ inputs }) => { inputs.routes = chosen })} />}
+      {(sections.length > 0 || lines.length > 0) && (
+        <Picker label="Lines" sections={sections} chosen={lines} onChange={(next) => edit('Set lines', result, ({ inputs }) => {
+          if (next.length) inputs.lines = next as string[]
+          else delete inputs.lines
+          // They have no timetable of their own.
+          if (next.length && !inputs.same) inputs.same = { ...SAME_SERVICE }
+        })} />
+      )}
+      <Switch label="Same frequency and hours" checked={!!same} onChange={(isOn) => edit('Same frequency and hours', result, ({ inputs }) => { if (isOn) inputs.same = { ...SAME_SERVICE }; else delete inputs.same })} />
+      {same ? (
+        <>
+          <AmountField label="Every" numberLabel="Minutes between trips" unit="min" min={1} max={240} from={5} to={60} step={5} decimals={0} {...every} />
+          <PeriodField label="Hours" from={same.from} to={same.to} onChange={(from, to) => setSame({ ...same, from, to })} />
+          <AmountField label="Speed" numberLabel="Miles per hour" unit="mph" min={2} max={80} from={8} to={40} step={1} decimals={0} {...mph} />
+        </>
+      ) : <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />}
+      <YearField result={result} />
+    </Inputs>
+  )
+}
+
+const MEASURES: { value: TimesMeasure; label: string }[] = [{ value: 'between', label: 'Between places' }, { value: 'to', label: 'To a place' }, { value: 'jobs', label: 'Jobs within reach' }]
+export function TimesInputs({ result }: { result: TimesResult }) {
+  const project = useProject((current) => current)
+  const { measure, ids, areaId, transit } = result.inputs
+  const within = useField<number | null>('Set minutes', [result.id], ({ results }, id) => (results[id] as TimesResult).inputs.minutes, ({ results }, id, value) => { if (value) (results[id] as TimesResult).inputs.minutes = value })
+  const change = (label: string, set: (own: TimesResult['inputs']['transit']) => void) => edit(label, result, ({ inputs }) => set(inputs.transit))
+  return (
+    <Inputs onReset={false}>
+      <SelectField label="Times" value={measure} options={MEASURES} onChange={(value) => edit('Set times', result, ({ inputs }) => { inputs.measure = value })} />
+      {measure !== 'jobs' && <PlacesPicker label={measure === 'to' ? 'To' : 'Places'} sections={withUsed(project, (id) => project.features[id]?.type === 'point')} chosen={ids} onChange={(chosen) => edit('Set inputs', result, ({ inputs }) => { inputs.ids = chosen })} />}
+      {measure === 'jobs' && <AmountField label="Within" numberLabel="Within minutes" unit="min" min={5} max={90} from={15} to={90} step={5} decimals={0} {...within} />}
+      {measure !== 'between' && <AreaField areaId={areaId} none={AROUND} onChange={(id) => edit('Set area', result, ({ inputs }) => setArea(inputs, id))} />}
+      <RoutesPicker chosen={transit.routes} onChange={(chosen) => change('Set transit routes', (own) => { own.routes = chosen })} />
+      <DayField day={transit.day} onChange={(day) => change('Set day', (own) => setDay(own, day))} />
+      <PeriodField label={measure === 'to' ? 'Arriving' : 'Leaving'} from={transit.from} to={transit.to} onChange={(from, to) => change('Set period', (own) => Object.assign(own, { from, to }))} />
+      {measure !== 'between' && <YearField result={result} />}
+    </Inputs>
+  )
 }
 
 export function CostInputs({ result }: { result: CostResult }) {

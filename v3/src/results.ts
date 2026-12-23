@@ -1,13 +1,14 @@
 // Keeps every result that can be seen up to date: whenever anything one depends on changes, it is worked out again and stored
 // in the project. What waits, runs or failed is kept here, and is not saved.
 import { ANALYSES, questionOf } from './analyses/index.ts'
+import { isFilled } from './analyses/looks.ts'
 import type { Unanswered } from './data/answering.ts'
 import { keysChosen } from './feeds.ts'
 import type { AnalysisKind, Id, Project, ReachByTransit, Result, ResultOf } from './project/types.ts'
 import { listFirst } from './project/arrange.ts'
 import { newId } from './project/create.ts'
 import { hasRoutes } from './project/routes.ts'
-import { newName } from './resultNames.ts'
+import { nameWithYear, newName } from './resultNames.ts'
 import { store } from './session.ts'
 import { createStore, view } from './view.ts'
 import { run } from './worker/run.ts'
@@ -24,7 +25,7 @@ const NONE: Results = { stale: new Set(), working: null, problems: {} }
 export const results = createStore<Results>(NONE)
 
 /** Raised when the calculations change, so that saved answers are worked out again. */
-const METHOD = 3
+const METHOD = 4
 /** Work quicker than this shows nothing while it lasts, so that nothing blinks. */
 const QUICK_MS = 400
 /** A question still being worked on after this long gives way to a newer one. Before, it finishes, so a drag shows figures along the way. */
@@ -72,6 +73,12 @@ function update(): void {
     halt()
   }
   const all = Object.values(project.results)
+  const misnamed = all.flatMap((result) => nameWithYear(project, result) ?? [])
+  if (misnamed.length) {
+    return store.derive((draft) => {
+      for (const result of Object.values(draft.results)) result.name = nameWithYear(draft, result) ?? result.name
+    })
+  }
   for (const id of asked.keys()) if (!project.results[id]) asked.delete(id)
   const now = new Map(all.map((result) => [result.id, ask(project, result)]))
   for (const [id, { hash }] of given) if (now.get(id)?.hash !== hash) given.delete(id)
@@ -137,6 +144,10 @@ async function begin(id: Id, { question, hash }: Asked): Promise<void> {
   }
   // Still going on in a drag: what shows it is being worked on stays.
   if (asked.get(id)?.hash === hash) results.set({ working: null })
+  // Its shapes may be others now.
+  const { selected, shapes, band } = view.get()
+  if (selected[0] === id && shapes.length) view.set({ shapes: [] })
+  if (band?.id === id) view.set({ band: null })
   store.derive((draft) => {
     const result = draft.results[id]
     if (result) Object.assign(result, { output: answer.output, inputsHash: hash })
@@ -156,7 +167,7 @@ export function stopResult(id: Id): void {
 }
 
 /** What people set and then want again: distances and limits, but not what a result is about. */
-const KEPT = ['near', 'whole', 'minutes', 'transit', 'frequentMin', 'closeFt']
+const KEPT = ['near', 'whole', 'minutes', 'transit', 'frequentMin', 'closeFt', 'future']
 /** Of the last one like it, so that a quick answer is seldom to the wrong question. */
 function lastUsed(project: Project, kind: AnalysisKind): object {
   const last = project.order.find((id) => project.results[id]?.kind === kind)
@@ -177,6 +188,8 @@ export function addResult(kind: AnalysisKind): Id | null {
   store.edit(`Add ${name.toLowerCase()}`, (draft) => {
     const inputs = { ...begun.inputs, ...lastUsed(draft, kind) }
     const result = { ...begun, inputs, id, name: '', kind, inputsHash: '', output: null } as ResultOf<typeof kind>
+    // One map at a time: colors over colors mean nothing.
+    if (isFilled(result)) for (const other of Object.values(draft.results)) if (isFilled(other)) other.hidden = true
     draft.results[id] = { ...result, name: newName(draft, result, id) } as ResultOf<typeof kind>
     listFirst(draft, id)
   })

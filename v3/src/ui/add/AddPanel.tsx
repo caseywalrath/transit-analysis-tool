@@ -11,18 +11,24 @@ import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
 import { Segmented } from '../controls/Segmented.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
+import { Switch } from '../controls/Switch.tsx'
 import { unreadText, warnings } from '../warnings.ts'
-import { adding, choosePlace, columnsOf, countOf, finishAdding, MOST_FEATURES, nameColumnOf, stopAdding, type Adding } from './adding.ts'
+import { PlacesPanel } from './PlacesPanel.tsx'
+import { TimetablesPanel } from './TimetablesPanel.tsx'
+import { adding, chooseSet, choosePlace, chosenOf, columnsOf, countOf, finishAdding, MOST_FEATURES, nameColumnOf, stopAdding, type Adding } from './adding.ts'
 
 export const useAdding = <T,>(pick: (state: Adding) => T): T => useSyncExternalStore(adding.subscribe, () => pick(adding.get()))
 
+const TITLES: Partial<Record<Adding['step'], string>> = { places: 'Places', timetables: 'Timetables' }
 const KINDS: Record<Adding['as'], string> = { features: 'Features', layer: 'Layer', riders: 'Riders' }
 
 const option = (column: string) => ({ value: column, label: column })
 
-function FileSet({ set }: { set: ShapeSet }) {
+/** `canLeave` is while there are others. */
+function FileSet({ set, canLeave }: { set: ShapeSet; canLeave: boolean }) {
   const names = useAdding((state) => state.names)
   const places = useAdding((state) => state.places[set.key])
+  const isLeft = useAdding((state) => !!state.left[set.key])
   const columns = useMemo(() => columnsOf(set.shapes), [set])
   // Once asked for, they stay to be corrected.
   const isAsking = !!set.table && (!set.table.places || !!places)
@@ -30,10 +36,10 @@ function FileSet({ set }: { set: ShapeSet }) {
     <SelectField label={label} value={places?.[axis] ?? ''} options={[...(places?.[axis] ? [] : [{ value: '', label: '' }]), ...set.table!.columns.map(option)]} onChange={(column) => choosePlace(set.key, axis, column)} />
   )
   return (
-    <Section title={set.name}>
+    <Section title={set.name} actions={canLeave && <Switch hideLabel label={set.name} checked={!isLeft} onChange={(isChosen) => chooseSet(set.key, isChosen)} />}>
       {isAsking && place('lat', 'Latitude')}
       {isAsking && place('lng', 'Longitude')}
-      {columns.length > 0 && (
+      {columns.length > 0 && !isLeft && (
         <SelectField label="Names" value={nameColumnOf(set, names) ?? ''} options={[{ value: '', label: 'None' }, ...columns.map(option)]} onChange={(column) => adding.set({ names: { ...names, [set.key]: column } })} />
       )}
       {set.skipped > 0 && <Notice kind="warn" text={warnings.noPlace(set.skipped, set.table ? 'row' : 'shape')} />}
@@ -43,9 +49,10 @@ function FileSet({ set }: { set: ShapeSet }) {
 
 /** What was read from some files, before it is added. The map shows it meanwhile. */
 export function AddPanel() {
-  const { step, share, sets, unread, as, noRoom, missed } = useAdding((state) => state)
+  const { step, share, sets, unread, as, noRoom, failed, missed, left } = useAdding((state) => state)
   const count = countOf(sets)
-  const kinds: Adding['as'][] = [...(count <= MOST_FEATURES ? ['features' as const] : []), 'layer', ...(sets.every(({ counts }) => counts) ? ['riders' as const] : [])]
+  const chosen = countOf(chosenOf({ sets, left }))
+  const kinds: Adding['as'][] = [...(chosen <= MOST_FEATURES ? ['features' as const] : []), 'layer', ...(sets.every(({ counts }) => counts) ? ['riders' as const] : [])]
   const full = noRoom && <Notice kind="error" text={warnings.noRoom} />
   useEffect(() => {
     const bounds = boundsOf(sets.flatMap(({ shapes }) => shapes.flatMap(({ geometry }) => (geometry.type === 'point' ? [geometry.at] : geometry.type === 'line' ? geometry.path : geometry.parts.flat(2)))))
@@ -54,10 +61,14 @@ export function AddPanel() {
   return (
     <>
       <div className="details-head">
-        <h2>Add</h2>
+        <h2>{TITLES[step] ?? 'Add'}</h2>
         <IconButton icon={X} label="Close" onClick={stopAdding} />
       </div>
       <div className="details-body">
+        {failed && <div className="c-section"><Notice kind="error" text={warnings.downloadFailed} /></div>}
+        {step === 'places' && <PlacesPanel />}
+        {step === 'timetables' && <TimetablesPanel />}
+        {step === 'downloading' && <Progress label="Downloading" share={null} />}
         {step === 'reading' && <Progress label="Reading" share={share} />}
         {(unread.length > 0 || missed.length > 0 || (noRoom && !count)) && (
           <div className="c-section">
@@ -66,7 +77,7 @@ export function AddPanel() {
             {!count && full}
           </div>
         )}
-        {sets.map((set) => <FileSet key={set.key} set={set} />)}
+        {sets.map((set) => <FileSet key={set.key} set={set} canLeave={sets.length > 1} />)}
         {count > 0 && (
           <div className="c-section">
             {kinds.length > 1 && (
@@ -77,7 +88,7 @@ export function AddPanel() {
             {full}
             <div className="add-actions">
               <Button onClick={stopAdding}>Cancel</Button>
-              <Button kind="main" disabled={step !== 'ready'} onClick={() => void finishAdding()}>Add</Button>
+              <Button kind="main" disabled={step !== 'ready' || !chosen} onClick={() => void finishAdding()}>Add</Button>
             </div>
           </div>
         )}

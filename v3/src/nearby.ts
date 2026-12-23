@@ -6,7 +6,8 @@ import { circle } from './engines/areas.ts'
 import type { Counts } from './engines/people.ts'
 import type { Walked } from './engines/streets.ts'
 import { aroundOf, waysOf } from './project/around.ts'
-import type { Id, LngLat, Project, Study } from './project/types.ts'
+import { censusFor, type CensusAsked } from './project/forecast.ts'
+import type { Id, LngLat, Project } from './project/types.ts'
 import { store } from './session.ts'
 import { createStore, view } from './view.ts'
 import { run } from './worker/run.ts'
@@ -31,7 +32,7 @@ export const nearby = createStore<Nearby>(NOTHING)
 export const MOST_TOGETHER = 100
 
 /** `circle` alone is quick enough to work out here. */
-interface Question { ids: readonly Id[]; circle: { at: LngLat; miles: number } | null; area: AreaInput; census: Study['census'] }
+interface Question { ids: readonly Id[]; circle: { at: LngLat; miles: number } | null; area: AreaInput; census: CensusAsked }
 /** How long an answer to the last question may stay while the next is worked out, so that nothing blinks during a drag. */
 const STALE_MS = 300
 /** A question still running after this long gives way to a newer one. Before, it finishes, so a drag shows figures along the way. */
@@ -50,7 +51,7 @@ function questionOf(project: Project): Question | null {
   const points = selected.flatMap((id) => { const one = project.features[id]; return one?.type === 'point' ? [one] : [] })
   if (!points.length || points.length < selected.length || points.length > MOST_TOGETHER) return null
   const around = aroundOf(project, points.map(({ id }) => id))
-  return { ids: selected, circle: points.length === 1 ? around.straight[0] ?? null : null, area: { ...around, ...waysOf(project, [around]) }, census: project.study.census }
+  return { ids: selected, circle: points.length === 1 ? around.straight[0] ?? null : null, area: { ...around, ...waysOf(project, [around]) }, census: censusFor(project) }
 }
 
 function update(): void {
