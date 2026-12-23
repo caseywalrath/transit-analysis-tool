@@ -1,13 +1,16 @@
 // What can be done to the selected things. The right-click menu, the ⋯ menu and the keyboard all come here.
-import { Ban, CircleMinus, Combine, Copy, Eye, EyeOff, Footprints, Group, ListPlus, ListX, Maximize, Pencil, Percent, RotateCcw, Scissors, Slash, Trash2, Ungroup, UsersRound, Waypoints, type LucideIcon } from 'lucide-react'
-import { ANALYSES, isPlace } from '../analyses/index.ts'
+import { Ban, CircleDollarSign, CircleDot, CircleMinus, Combine, Copy, Eye, EyeOff, Footprints, Group, ListPlus, ListX, Maximize, Pencil, PencilLine, Percent, RotateCcw, Scissors, Slash, Trash2, Ungroup, UsersRound, Waypoints, type LucideIcon } from 'lucide-react'
+import { ANALYSES, HEADINGS, isPlace, isPoint, isRoute, isStop } from '../analyses/index.ts'
+import { isDrawn } from '../analyses/looks.ts'
 import { streetsAlong } from '../data/crossStreets.ts'
 import { crossings, placeStops as stopsAlong } from '../engines/stopPlacing.ts'
+import { keysChosen, openedFeed, thingAt } from '../feeds.ts'
 import { nextName } from '../project/add.ts'
 import { groupItems, removeItems, replaceInResults, setHidden, ungroup } from '../project/arrange.ts'
 import { newId } from '../project/create.ts'
 import { duplicateItems } from '../project/duplicate.ts'
 import { usedBy } from '../project/items.ts'
+import { isFeed } from '../project/routes.ts'
 import { editable, handlesOf, isPath, legNear, mergePaths, mergePolygons, nearestOn, removeHandle, setFollows, splitPath, type PathFeature } from '../project/shape.ts'
 import { addPath, addPattern, drawingAt, drawingsOf, makeTransitRoute, patternsIn, removePattern, scopeIn, setStops, unmakeTransitRoute, WHOLE, type Scope } from '../project/transit.ts'
 import type { AnalysisKind, Id, LngLat, PolygonFeature, Project } from '../project/types.ts'
@@ -16,6 +19,7 @@ import { store } from '../session.ts'
 import { mapCommands, select, view, type Street, type Tool } from '../view.ts'
 import { stopAdding } from './add/adding.ts'
 import type { MenuItem } from './controls/Menu.tsx'
+import { copyFeedRoute, toggleFeedRoutes } from './feedActions.ts'
 import { groupOf, visibility } from './visibility.ts'
 
 const groupable = (project: Project, ids: readonly Id[]) => ids.length > 1 && ids.every((id) => project.features[id] || project.transitRoutes[id])
@@ -34,10 +38,14 @@ export function deleteItems(ids: readonly Id[]): void {
   select([])
 }
 
+/** Those that can be on the map. */
+const onMap = ({ results }: Project, ids: readonly Id[]) => ids.filter((id) => !results[id] || isDrawn(results[id]))
 /** Hides them, or shows them when none of them can be seen. */
-export function toggleHidden(ids: readonly Id[]): void {
+export function toggleHidden(all: readonly Id[]): void {
+  const project = store.get()
+  const ids = onMap(project, all)
   if (!ids.length) return
-  const { hidden, targets } = visibility(store.get(), ids)
+  const { hidden, targets } = visibility(project, ids)
   store.edit(hidden ? 'Show' : 'Hide', (draft) => setHidden(draft, targets, !hidden))
 }
 
@@ -200,27 +208,39 @@ function analyze(kind: AnalysisKind): void {
   leaveDrawing()
   select([id])
 }
-const ICONS: Record<AnalysisKind, LucideIcon> = { areaProfile: UsersRound, coverage: Percent, reach: Footprints }
+const ICONS: Record<AnalysisKind, LucideIcon> = { areaProfile: UsersRound, coverage: Percent, reach: Footprints, cost: CircleDollarSign, stops: CircleDot }
 const analysisItem = (kind: AnalysisKind): Extract<MenuItem, { label: string }> => ({ label: ANALYSES[kind].name, icon: ICONS[kind], onSelect: () => analyze(kind) })
 /** Those that make sense for all of these things. */
 function analysesOf(project: Project, ids: readonly Id[]): MenuItem[] {
-  const every = (test: (id: Id) => boolean) => ids.every(test)
-  return [
-    every((id) => isPlace(project, id)) && analysisItem('areaProfile'),
-    every((id) => id in project.transitRoutes) && analysisItem('coverage'),
-    every((id) => project.features[id]?.type === 'point') && analysisItem('reach'),
-  ].filter((item) => item !== false)
+  const keys = keysChosen(project, ids, view.get().shapes)
+  const every = (test: (project: Project, key: string) => boolean) => keys.length > 0 && keys.every((key) => test(project, key))
+  const fits: Record<AnalysisKind, boolean> = { areaProfile: every(isPlace), coverage: every(isRoute), reach: every(isPoint), cost: every(isRoute), stops: every(isRoute) || every(isStop) }
+  return HEADINGS.flatMap(({ kinds }) => kinds.filter((kind) => fits[kind]).map(analysisItem))
 }
 /** Every analysis. Those that the project has nothing for cannot be chosen. */
 export const analyzeMenu = (project: Project): MenuItem[] =>
-  (Object.keys(ANALYSES) as AnalysisKind[]).map((kind) => ({ ...analysisItem(kind), disabled: !ANALYSES[kind].start(project, []) }))
+  HEADINGS.flatMap(({ heading, kinds }): MenuItem[] => [{ heading }, ...kinds.map((kind) => ({ ...analysisItem(kind), disabled: !ANALYSES[kind].start(project, []) }))])
+
+/** For the transit routes chosen in a feed. */
+function feedMenu(project: Project, ids: readonly Id[]): (MenuItem | false)[] {
+  const layer = ids.length === 1 ? project.layers[ids[0]!] : undefined
+  const feed = isFeed(layer) && openedFeed(layer)
+  if (!feed || !isFeed(layer)) return []
+  const routes = view.get().shapes.flatMap((shape) => { const thing = thingAt(feed, shape); return thing?.kind === 'route' ? [thing.route.id] : [] })
+  if (!routes.length) return []
+  const isHidden = routes.every((id) => layer.source.hiddenRouteIds?.includes(id))
+  return [
+    routes.length === 1 && { label: 'Edit a copy', icon: PencilLine, onSelect: () => void copyFeedRoute(layer.id, routes[0]!) },
+    { label: `${isHidden ? 'Show' : 'Hide'} transit route${routes.length > 1 ? 's' : ''}`, icon: isHidden ? Eye : EyeOff, onSelect: () => toggleFeedRoutes(layer.id, routes, !isHidden) },
+  ]
+}
 
 /** The menu for some selected things. `spot` is where on the map it was opened, if it was. */
 export function itemMenu(ids: readonly Id[], spot: LngLat | null = null): MenuItem[] {
   const project = store.get()
   const whole = groupOf(project, ids)
   const named = ids.length === 1 ? ids[0]! : whole
-  const { hidden } = visibility(project, ids)
+  const { hidden } = visibility(project, onMap(project, ids))
   const copyable = ids.every((id) => project.features[id] || project.transitRoutes[id] || project.results[id])
   const analyses = analysesOf(project, ids)
   const merge = merging(project, ids)
@@ -237,9 +257,10 @@ export function itemMenu(ids: readonly Id[], spot: LngLat | null = null): MenuIt
     !!split && { label: 'Split here', icon: Scissors, onSelect: split },
     !!removePoint && { label: 'Delete point', icon: CircleMinus, shortcut: 'Del', onSelect: removePoint },
     ...transitMenu(project, ids),
+    ...feedMenu(project, ids),
     !whole && groupable(project, ids) && { label: 'Group', icon: Group, onSelect: () => makeGroup(ids) },
     !!whole && { label: 'Ungroup', icon: Ungroup, onSelect: () => store.edit('Ungroup', (draft) => ungroup(draft, whole)) },
-    { label: `${hidden ? 'Show' : 'Hide'}${what}`, icon: hidden ? Eye : EyeOff, shortcut: 'H', onSelect: () => toggleHidden(ids) },
+    onMap(project, ids).length > 0 && { label: `${hidden ? 'Show' : 'Hide'}${what}`, icon: hidden ? Eye : EyeOff, shortcut: 'H', onSelect: () => toggleHidden(ids) },
     ...(analyses.length ? [{ heading: 'Analyze' }, ...analyses] : []),
     'line',
     { label: `Delete${what}`, icon: Trash2, shortcut: removePoint ? undefined : 'Del', danger: true, onSelect: () => deleteItems(ids) },

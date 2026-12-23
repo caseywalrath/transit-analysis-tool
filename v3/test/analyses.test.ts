@@ -5,7 +5,10 @@ import { mock, test } from 'node:test'
 import { answerTo, denver, JOBS } from './fixtures/denver/servers.ts'
 import { ANALYSES, questionOf } from '../src/analyses/index.ts'
 import { shownResult } from '../src/analyses/looks.ts'
-import { areaProfile, coverage, reach, type Answer } from '../src/data/answers.ts'
+import type { Answer } from '../src/data/answering.ts'
+import { areaProfile, coverage, reach } from '../src/data/answers.ts'
+import { cost } from '../src/data/costs.ts'
+import { stops } from '../src/data/stops.ts'
 import { areaSqMi } from '../src/engines/areas.ts'
 import type { Counts } from '../src/engines/people.ts'
 import type { AnalysisKind, Coverage, CoverageResult, Id, NearRule, Project, Result, ResultOf } from '../src/project/types.ts'
@@ -23,8 +26,8 @@ mock.method(globalThis, 'fetch', async (address: string) => {
   return address.endsWith('08.csv.gz') ? new Response(new Uint8Array(JOBS)) : new Response(JSON.stringify(answerTo(new URL(address))))
 })
 
-const JOB = { areaProfile, coverage, reach }
-const tools = { pause: async () => {} }
+const JOB = { areaProfile, coverage, reach, cost, stops }
+const tools = { pause: async () => {}, progress: () => {} }
 /** A result as the app adds it, with these inputs instead of its own. */
 function made<K extends AnalysisKind>(project: Project, kind: K, inputs: Partial<ResultOf<K>['inputs']> = {}, selected: Id[] = []): ResultOf<K> {
   const start = ANALYSES[kind].start(project, selected)!

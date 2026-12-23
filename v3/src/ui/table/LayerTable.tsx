@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Feature, FeatureCollection } from 'geojson'
 import { knownData, layerData } from '../../layerData.ts'
-import type { Layer } from '../../project/types.ts'
+import type { ShapesLayer } from '../../project/routes.ts'
 import { Notice } from '../controls/Notice.tsx'
 import { warnings } from '../warnings.ts'
 import { DataTable, type Cell, type Column } from './DataTable.tsx'
 
 /** A layer's shapes: undefined while they are read, null when the file is gone. */
-export function useLayerData(layer: Layer): FeatureCollection | null | undefined {
+export function useLayerData(layer: ShapesLayer): FeatureCollection | null | undefined {
   const [, redraw] = useState(0)
   useEffect(() => {
     let isShown = true
@@ -20,7 +20,7 @@ export function useLayerData(layer: Layer): FeatureCollection | null | undefined
 export const cellOf = (value: unknown): Cell => (typeof value === 'number' || typeof value === 'string' ? value : typeof value === 'boolean' ? (value ? 'Yes' : 'No') : null)
 
 /** The columns of a layer, the one that names its shapes first. */
-export function layerColumns({ source: { nameColumn } }: Layer, { features }: FeatureCollection): string[] {
+export function layerColumns({ source: { nameColumn } }: ShapesLayer, { features }: FeatureCollection): string[] {
   const all = new Set<string>(nameColumn === undefined ? [] : [nameColumn])
   for (const { properties } of features) for (const key of Object.keys(properties ?? {})) all.add(key)
   return [...all]
@@ -28,7 +28,7 @@ export function layerColumns({ source: { nameColumn } }: Layer, { features }: Fe
 
 interface Line { id: string; shape: Feature }
 interface LayerTableProps {
-  layer: Layer
+  layer: ShapesLayer
   shapes: readonly number[]
   onSelect: (shapes: number[]) => void
   onRowMenu: (at: { x: number; y: number }, shapes: number[]) => void

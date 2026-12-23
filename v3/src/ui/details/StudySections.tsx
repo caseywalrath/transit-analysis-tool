@@ -1,9 +1,12 @@
 // Settings of the whole project that decide what is counted around a place.
+import { STEP } from '../../engines/schedule.ts'
 import type { Study } from '../../project/types.ts'
+import { store } from '../../session.ts'
 import { NumberField } from '../controls/NumberField.tsx'
 import { Section } from '../controls/Section.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
 import { useProject } from '../hooks.ts'
+import { TimeField } from '../schedule/TimeField.tsx'
 import { StudyNearRow } from './NearSection.tsx'
 import { useField } from './useField.ts'
 
@@ -27,6 +30,15 @@ function WalkingRow({ id, label, unit, name, min, max, step }: { id: string; lab
   return <NumberField label={label} unit={unit} min={min} max={max} step={step} {...field} />
 }
 
+/** When each part of the day starts. The first one starts with the day. */
+function DayParts() {
+  const parts = useProject((project) => project.study.dayParts)
+  const move = (at: number, minutes: number) => store.edit('Set part of the day', ({ study: { dayParts } }) => {
+    dayParts[at]!.from = Math.min(Math.max(minutes, dayParts[at - 1]!.from + STEP), (dayParts[at + 1]?.from ?? 1440) - STEP)
+  })
+  return <Section title="Parts of the day">{parts.map(({ name, from }, at) => at > 0 && <TimeField key={name} label={name} value={from} onChange={(minutes) => move(at, minutes)} />)}</Section>
+}
+
 export function StudySections() {
   const id = useProject((project) => project.id)
   const level = useField<Census['level']>('Set census areas', [id], ({ study }) => study.census.level, ({ study }, _, value) => { study.census.level = value })
@@ -44,6 +56,7 @@ export function StudySections() {
         <WalkingRow id={id} label="Major crossing" unit="sec" name="majorCrossingSec" min={0} max={300} step={5} />
         <WalkingRow id={id} label="Minor crossing" unit="sec" name="minorCrossingSec" min={0} max={300} step={5} />
       </Section>
+      <DayParts />
       <Section title="Census">
         <SelectField label="Areas" options={LEVELS} value={level.value} onChange={level.onChange} />
         <SelectField label="Year" options={YEARS} value={year.value} onChange={year.onChange} />

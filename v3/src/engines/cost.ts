@@ -1,6 +1,6 @@
 // What running a transit route takes: trips, hours, miles, vehicles and money, per day and per year.
 // The method is the current app's Route Costing (docs/reference/modules/route-costing.md), with both directions always counted.
-import { bestEvery, DAY_TYPES, roundUp, tripsOn, type Band, type DayType } from './schedule.ts'
+import { bestEvery, DAY_TYPES, roundUp, tripsIn, tripsOn, type Band, type DayType } from './schedule.ts'
 
 /** One path that trips follow, one way. For a loop, once around. */
 export interface CostPattern {
@@ -54,7 +54,9 @@ export function costRoute(route: CostRoute, settings: CostSettings): RouteCost {
   const layovers = patterns.map(({ runMinutes, loop }) => (isPair ? pairLayover : loop ? layover(runMinutes) : layover(2 * runMinutes) / 2))
 
   const on = (day: DayType): DayCost => {
-    let [trips, miles, running, resting, empty, vehicles] = [0, 0, 0, 0, 0, 0]
+    let [trips, miles, running, resting, empty] = [0, 0, 0, 0, 0]
+    /** Vehicles each pattern needs while a period lasts. */
+    const needs: (Band & { vehicles: number })[] = []
     patterns.forEach((pattern, i) => {
       const { miles: length, runMinutes, bands } = pattern
       const ways = isOneWay(pattern) ? 2 : 1
@@ -64,9 +66,10 @@ export function costRoute(route: CostRoute, settings: CostSettings): RouteCost {
       running += count * runMinutes
       resting += count * layovers[i]!
       if (ways === 2) empty += count * runMinutes
-      const every = bestEvery(bands[day])
-      if (every && !isPair) vehicles += (runMinutes + layovers[i]!) * ways / every
+      for (const band of bands[day]) if (tripsIn(band)) needs.push({ ...band, vehicles: (runMinutes + layovers[i]!) * ways / band.everyMin })
     })
+    // Patterns that run at different times of the day can share vehicles.
+    let vehicles = Math.max(0, ...needs.map(({ from }) => needs.reduce((sum, need) => sum + (need.from <= from && need.to > from ? need.vehicles : 0), 0)))
     if (isPair) {
       // Every vehicle goes out and back, so the busier direction sets how many there are.
       const every = bestEvery(patterns.flatMap(({ bands }) => bands[day]))

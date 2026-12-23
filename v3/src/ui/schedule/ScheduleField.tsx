@@ -16,12 +16,11 @@ import { Switch } from '../controls/Switch.tsx'
 import { Tabs } from '../controls/Tabs.tsx'
 import { useTooltip } from '../controls/Tooltip.tsx'
 import type { Editing } from '../controls/editing.ts'
+import { DAY_NAMES, DAYS } from '../days.ts'
+import { blockText, Hours, percent, shade, span } from './bars.tsx'
 import type { MixedSchedule } from './mix.ts'
-import { frequencyLabel, hourLabel, parseTime, periodLabel, timeLabel } from './times.ts'
-
-const DAY_NAMES: Record<DayType, string> = { weekday: 'Weekday', saturday: 'Saturday', sunday: 'Sunday' }
-const TABS = DAY_TYPES.map((value) => ({ value, label: DAY_NAMES[value] }))
-const HOURS = Array.from({ length: (DAY_END - DAY_START) / 180 + 1 }, (_, index) => DAY_START + index * 180)
+import { TimeField } from './TimeField.tsx'
+import { periodLabel, timeLabel } from './times.ts'
 
 // Pixels. A block narrower than NARROW gets a hit area wider than itself, and its edges reach less far into it.
 const NARROW = 24
@@ -29,9 +28,6 @@ const EDGE = 5
 const NARROW_EDGE = 4
 const NARROW_REACH = 8
 const DRAG_START = 3
-
-const percent = (minutes: number) => (100 * (minutes - DAY_START)) / (DAY_END - DAY_START)
-const span = ({ from, to }: Band) => ({ left: `${percent(from)}%`, width: `${percent(to) - percent(from)}%` })
 
 type Edge = 'from' | 'to'
 interface Hit {
@@ -77,10 +73,6 @@ function freeTime(bands: readonly Band[]) {
   return longest.length >= STEP ? longest.from : null
 }
 
-const shade = (everyMin: number) => (everyMin <= 10 ? 3 : everyMin <= 15 ? 2 : everyMin <= 30 ? 1 : 0)
-// Roughly what a character of the block's text takes, plus its margins.
-const fits = (text: string, width: number) => width >= text.length * 7 + 6
-
 interface BlockProps {
   band: Band
   width: number
@@ -93,9 +85,7 @@ interface BlockProps {
 }
 
 function Block({ band, width, chosen, disabled, tabIndex, onFocus, onPress, onKeyDown }: BlockProps) {
-  const full = frequencyLabel(band.everyMin)
-  const short = String(band.everyMin)
-  const text = width < 22 ? '' : fits(full, width) ? full : fits(short, width) ? short : ''
+  const text = blockText(band.everyMin, width)
   const name = periodLabel(band)
   const tooltip = useTooltip(text ? undefined : name)
   return (
@@ -125,46 +115,6 @@ function Block({ band, width, chosen, disabled, tabIndex, onFocus, onPress, onKe
     >
       {text}
     </button>
-  )
-}
-
-/** A time typed as text. It takes effect on Enter or on leaving; unreadable text goes back to what it was. */
-function TimeField({ label, value, onChange }: { label: string; value: number; onChange: (minutes: number) => void }) {
-  const id = useId()
-  const [typed, setTyped] = useState<string | null>(null)
-  const pending = useRef<() => void>(() => {})
-  const commit = () => {
-    pending.current = () => {}
-    if (typed === null) return
-    setTyped(null)
-    const minutes = parseTime(typed, value)
-    if (minutes !== null && minutes !== value) onChange(minutes)
-  }
-  useLayoutEffect(() => {
-    pending.current = commit
-  })
-  // A popover closed by a press elsewhere goes away before its field can blur.
-  useEffect(() => () => pending.current(), [])
-  return (
-    <Field label={label} htmlFor={id}>
-      <input
-        id={id}
-        className="c-input num"
-        type="text"
-        value={typed ?? timeLabel(value)}
-        onChange={(event) => setTyped(event.target.value)}
-        onFocus={(event) => event.target.select()}
-        onBlur={commit}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') commit()
-          else if (event.key === 'Escape' && typed !== null) {
-            event.preventDefault()
-            event.stopPropagation()
-            setTyped(null)
-          }
-        }}
-      />
-    </Field>
   )
 }
 
@@ -378,7 +328,7 @@ export function ScheduleField({ value, onChange, onStart, onEnd, onCancel }: Sch
   return (
     <div className="sch">
       <div className="sch-head">
-        <Tabs label="Day" tabs={TABS} value={day} onChange={setDay} />
+        <Tabs label="Day" tabs={DAYS} value={day} onChange={setDay} />
         <MenuButton iconOnly icon={Ellipsis} label="Schedule actions" items={menu} />
       </div>
       {day === 'sunday' && (
@@ -428,13 +378,7 @@ export function ScheduleField({ value, onChange, onStart, onEnd, onCancel }: Sch
           )}
         </div>
         <div className="sch-add">{free !== null && <IconButton icon={Plus} label="Add period" onClick={() => add(free)} />}</div>
-        <div className="sch-hours" aria-hidden>
-          {HOURS.map((time) => (
-            <span key={time} style={{ left: `${percent(time)}%` }}>
-              {hourLabel(time)}
-            </span>
-          ))}
-        </div>
+        <Hours />
       </div>
       {open && chosen && anchor?.id === chosen.id && (
         <Popover key={chosen.id} at={anchor.rect} label="Period" onClose={() => setChosen((now) => (now?.id === anchor.id ? null : now))}>

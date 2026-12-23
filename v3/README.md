@@ -22,6 +22,8 @@ Every merge to `main` publishes both (`.github/workflows/pages.yml`). The plan i
 | `src/ui/` | React panels and dialogs. `src/ui/controls/` has the shared controls |
 | `src/view.ts` | What this tab is looking at: selection, open panels, active tool |
 | `src/nearby.ts` | What is around the selected points |
+| `src/feeds.ts` | Open timetables, as the page knows them |
+| `src/layerData.ts` | The shapes of layers |
 | `src/results.ts` | Keeps results up to date |
 | `src/legend.ts` | What the legend and the credits of a picture say |
 | `src/textBox.ts` | How a label is broken into lines |

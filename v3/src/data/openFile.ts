@@ -10,6 +10,8 @@ import { OpenError, type OpenProblem } from '../project/open.ts'
 import { unpackProject, type PackedFile } from '../project/projectFile.ts'
 import { isSession, readSession } from '../project/readSession.ts'
 import type { LngLat, Project } from '../project/types.ts'
+import { countsIn, type CountRow } from '../engines/riderCounts.ts'
+import { timesIn } from './feeds.ts'
 
 export interface GivenFile { name: string; data: Blob }
 /** The shapes of one file, or of one file in a ZIP. */
@@ -21,12 +23,17 @@ export interface ShapeSet {
   skipped: number
   /** Set for a CSV: its columns, and which of them place the rows, if that is known. */
   table?: { columns: string[]; places: Places | null }
+  /** Boardings, in a CSV that has them. */
+  counts?: CountRow[]
 }
-export interface Unread { name: string; problem: FileProblem | OpenProblem }
+/** A transit feed, still packed. Its tables are read once it is in the browser's files. */
+export interface FeedFile { name: string; data: Blob }
+export interface Unread { name: string; problem: FileProblem | OpenProblem | 'noMatch' }
 export interface Found {
   /** A project, or a session of the current app. Whatever came with it is left out. */
   project?: { project: Project; files: PackedFile[] }
   sets: ShapeSet[]
+  feeds: FeedFile[]
   unread: Unread[]
 }
 
@@ -35,13 +42,14 @@ interface Entry { key: string; name: string; bytes: Uint8Array }
 /** Reads everything it can. `places` gives the place columns of a CSV by its key. */
 export async function openFiles({ files, places = {} }: { files: GivenFile[]; places?: Record<string, Places> }): Promise<Found> {
   const loose: Entry[] = []
-  const found: Found = { sets: [], unread: [] }
+  const found: Found = { sets: [], feeds: [], unread: [] }
   /** The dropped file each entry came from, for naming what could not be read. */
   const read = async (from: string, work: () => Found | Promise<Found>) => {
     try {
-      const { project, sets, unread } = await work()
+      const { project, sets, feeds, unread } = await work()
       if (project) found.project ??= project
       found.sets.push(...sets)
+      found.feeds.push(...feeds)
       found.unread.push(...unread)
     } catch (error) {
       if (!(error instanceof FileError || error instanceof OpenError)) throw error
@@ -50,7 +58,7 @@ export async function openFiles({ files, places = {} }: { files: GivenFile[]; pl
   }
   for (const [i, { name, data }] of files.entries()) {
     const entry: Entry = { key: String(i), name, bytes: new Uint8Array(await data.arrayBuffer()) }
-    if (isZip(entry.bytes)) await read(name, () => readZip(entry, places))
+    if (isZip(entry.bytes)) await read(name, () => readZip(entry, places, data))
     else loose.push(entry)
   }
   // Dropped together, so that the parts of a shapefile find each other.
@@ -73,20 +81,30 @@ function together(entries: Entry[]): Entry[][] {
   return [...shapefiles, ...entries.filter((entry) => !taken.has(entry)).map((entry) => [entry])]
 }
 
-function readZip({ key, name, bytes }: Entry, places: Record<string, Places>): Found {
+function readZip({ key, name, bytes }: Entry, places: Record<string, Places>, data?: Blob): Found {
   let entries: Entry[]
   try {
+    // Unpacking a feed takes long, and its names are enough to know it by.
+    let isFeed = false
+    unzipSync(bytes, { filter: (file) => { isFeed ||= timesIn(file.name) !== null; return false } })
+    if (isFeed) return { sets: [], feeds: [{ name: stem(name), data: data ?? new Blob([bytes as BlobPart]) }], unread: [] }
     entries = Object.entries(unzipSync(bytes, { filter: (file) => !/(^|\/)(__MACOSX\/|\.)|\/$/.test(file.name) })).map(([path, data]) => ({ key: `${key}/${path}`, name: path, bytes: data }))
   } catch {
     throw new FileError('unreadable')
   }
   const packed = unpackProject(entries)
-  if (packed) return { project: packed, sets: [], unread: [] }
-  // A transit feed is several tables that only mean something together.
-  if (entries.some((entry) => /(^|\/)stop_times\.txt$/i.test(entry.name))) throw new FileError('unreadable')
-  const found: Found = { sets: [], unread: [] }
+  if (packed) return { project: packed, sets: [], feeds: [], unread: [] }
+  const found: Found = { sets: [], feeds: [], unread: [] }
   let problem: FileProblem | OpenProblem = 'unreadable'
-  for (const group of together(entries)) {
+  // Some agencies pack one feed for buses and one for trains together.
+  for (const entry of entries.filter((one) => isZip(one.bytes))) {
+    try {
+      found.feeds.push(...readZip(entry, places).feeds)
+    } catch (error) {
+      if (!(error instanceof FileError)) throw error
+    }
+  }
+  for (const group of together(entries.filter((one) => !isZip(one.bytes)))) {
     try {
       const one = readEntries(group, places)
       if (one.project) return one
@@ -98,7 +116,7 @@ function readZip({ key, name, bytes }: Entry, places: Record<string, Places>): F
       if (error.problem !== 'unreadable') problem = error.problem
     }
   }
-  if (!found.sets.length) throw new FileError(problem as FileProblem)
+  if (!found.sets.length && !found.feeds.length) throw new FileError(problem as FileProblem)
   return found
 }
 
@@ -107,7 +125,7 @@ function readEntries([entry, ...parts]: Entry[], places: Record<string, Places>)
   const { key, name, bytes } = entry!
   const as = (shapes: FileShapes): Found => {
     if (!shapes.shapes.length) throw new FileError('empty')
-    return { sets: [{ key, name: stem(name), ...shapes }], unread: [] }
+    return { sets: [{ key, name: stem(name), ...shapes }], feeds: [], unread: [] }
   }
   if (isShp(entry!)) {
     const part = (kind: string) => parts.find((one) => ending(one.name) === kind)?.bytes
@@ -124,13 +142,13 @@ function readEntries([entry, ...parts]: Entry[], places: Record<string, Places>)
     } catch {
       throw new FileError('unreadable')
     }
-    if (isSession(data)) return { project: { project: sessionFrom(data, stem(name)), files: [] }, sets: [], unread: [] }
+    if (isSession(data)) return { project: { project: sessionFrom(data, stem(name)), files: [] }, sets: [], feeds: [], unread: [] }
     return as(shapesFromGeoJson(data))
   }
   if (start === '<') return as(shapesFromKml(text))
   const table = readTable(text)
   if (table.columns.length < 2 || !table.rows.length) throw new FileError('unreadable')
-  return { sets: [{ key, name: stem(name), ...placeRows(table, places[key]) }], unread: [] }
+  return { sets: [{ key, name: stem(name), ...placeRows(table, places[key]) }], feeds: [], unread: [] }
 }
 
 /** Anything can be wrong in a file someone has edited. */
@@ -143,13 +161,14 @@ function sessionFrom(data: Parameters<typeof readSession>[0], name: string): Pro
 }
 
 /** Without places, a table is still to be asked about: its columns come back with no shapes. */
-function placeRows(table: Table, byHand: Places | undefined): FileShapes & Pick<ShapeSet, 'table'> {
+function placeRows(table: Table, byHand: Places | undefined): FileShapes & Pick<ShapeSet, 'table' | 'counts'> {
   const chosen = byHand ?? placeColumns(table)
   const { columns } = table
-  if (!chosen) return { shapes: [], skipped: 0, table: { columns, places: null } }
+  const counts = countsIn(table) ?? undefined
+  if (!chosen) return { shapes: [], skipped: 0, ...(counts && { counts }), table: { columns, places: null } }
   try {
     const found = shapesFrom(table, chosen)
-    return { ...found, table: { columns, places: byHand ?? (found.shapes.length ? chosen : null) } }
+    return { ...found, ...(counts && { counts }), table: { columns, places: byHand ?? (found.shapes.length ? chosen : null) } }
   } catch (error) {
     // Columns chosen by hand that hold something else can be chosen again.
     if (!byHand || !(error instanceof FileError)) throw error

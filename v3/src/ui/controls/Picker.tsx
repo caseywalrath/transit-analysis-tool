@@ -20,19 +20,26 @@ interface PickerProps {
   /** `'all'` stays all when more are added. Only with `withAll`. */
   chosen: readonly string[] | 'all'
   withAll?: boolean
+  /** What `'all'` stands for, when that is not everything listed. */
+  all?: readonly string[]
+  /** The list is not whole yet. */
+  disabled?: boolean
   onChange: (chosen: string[] | 'all') => void
 }
 
 /** Any number of things out of a list, by name. */
-export function Picker({ label, sections, chosen, withAll, onChange }: PickerProps) {
+export function Picker({ label, sections, chosen, withAll, all: meant, disabled, onChange }: PickerProps) {
   const id = useId()
   const button = useRef<HTMLButtonElement>(null)
   const [at, setAt] = useState<DOMRect | null>(null)
   const [stop, setStop] = useState(0)
   const single = sections.flatMap(({ options }) => options.filter(({ members }) => !members))
   const every = single.map((option) => option.id)
-  const picked = new Set(chosen === 'all' ? every : chosen)
-  const names = single.filter((option) => picked.has(option.id)).map((option) => option.label)
+  const picked = new Set(chosen === 'all' ? meant ?? every : chosen)
+  const listed = sections.flatMap(({ options }) => options)
+  const wholes = listed.filter(({ members }) => members?.length && members.every((one) => picked.has(one)))
+  const inWhole = new Set(wholes.flatMap(({ members }) => members!))
+  const names = listed.filter((option) => wholes.includes(option) || (!option.members && picked.has(option.id) && !inWhole.has(option.id))).map((option) => option.label)
   const text = chosen === 'all' ? 'All' : names.join(', ') || 'None'
 
   const toggle = (ids: readonly string[]) => {
@@ -73,6 +80,7 @@ export function Picker({ label, sections, chosen, withAll, onChange }: PickerPro
         id={id}
         type="button"
         className="c-input c-picker"
+        disabled={disabled}
         aria-haspopup="dialog"
         aria-expanded={at !== null}
         title={text}

@@ -1,0 +1,188 @@
+// What is in a transit feed: its dates, its transit routes and its stops.
+import { ChevronLeft, Eye, EyeOff } from 'lucide-react'
+import { useSyncExternalStore } from 'react'
+import { routesAtStop, routeShown, thingAt, type OpenedFeed } from '../../feeds.ts'
+import type { FeedRoute, FeedStop } from '../../data/feeds.ts'
+import type { FeedFigures } from '../../engines/gtfs/figures.ts'
+import { dashed, miles, whole } from '../../format.ts'
+import { feedKey, replacedIn, routeKey, stopKey, type FeedLayer } from '../../project/routes.ts'
+import type { DayType, FeedSource } from '../../project/types.ts'
+import { store } from '../../session.ts'
+import { select } from '../../view.ts'
+import { copyFeedRoute, copying, toggleFeedRoutes } from '../feedActions.ts'
+import { FeedFailed } from '../FeedFailed.tsx'
+import { Button } from '../controls/Button.tsx'
+import { DateField } from '../controls/DateField.tsx'
+import { Notice } from '../controls/Notice.tsx'
+import { Progress } from '../controls/Progress.tsx'
+import { Row } from '../controls/Row.tsx'
+import { Section } from '../controls/Section.tsx'
+import { DAYS } from '../days.ts'
+import { useFeed, useFeeds, useFigures, useProject, useView } from '../hooks.ts'
+import { Badge } from '../list/Mark.tsx'
+import { Bar, Hours } from '../schedule/bars.tsx'
+import { FEED_PROBLEMS, feedWarnings, warnings } from '../warnings.ts'
+import { DayTable, ridersRow } from './DayTable.tsx'
+import { LookSection } from './LookSection.tsx'
+import { Value } from './Value.tsx'
+
+interface Shown { layer: FeedLayer; feed: OpenedFeed; figures: FeedFigures | null }
+
+const isSame = (a: FeedSource['dates'], b: FeedSource['dates']) => DAYS.every(({ value }) => a[value] === b[value])
+function Dates({ layer: { id, source }, feed: { range, busiest } }: Shown) {
+  const set = (dates: FeedSource['dates']) => store.edit('Set dates', (draft) => { (draft.layers[id]!.source as FeedSource).dates = dates })
+  return (
+    <Section title="Dates" actions={!isSame(source.dates, busiest) && <Button kind="quiet" onClick={() => set(busiest)}>Reset</Button>}>
+      {DAYS.map(({ value: day, label }) => (
+        <Row key={day} label={label} htmlFor={`${id}-${day}`}>
+          <DateField
+            id={`${id}-${day}`} value={dashed(source.dates[day] ?? '')} min={range ? dashed(range.start) : undefined} max={range ? dashed(range.end) : undefined}
+            onChange={(date) => set({ ...source.dates, [day]: date.replaceAll('-', '') || null })}
+          />
+        </Row>
+      ))}
+    </Section>
+  )
+}
+
+function RouteRow({ layer, feed, route, isReplaced }: Omit<Shown, 'figures'> & { route: FeedRoute; isReplaced?: boolean }) {
+  const project = useProject((current) => current)
+  const isHidden = layer.source.hiddenRouteIds?.includes(route.id)
+  const EyeIcon = isHidden ? EyeOff : Eye
+  const name = [route.number, route.name].filter(Boolean).join(' ')
+  return (
+    <div className={`row${isHidden || isReplaced ? ' row-muted' : ''}`}>
+      <button type="button" className="row-main" onClick={() => select([layer.id], [feed.routeAt.get(route.id)!])}>
+        <Badge route={routeShown(project, routeKey(layer.id, route.id))!} />
+        <span className="row-name">{route.name || route.number}</span>
+      </button>
+      {!isReplaced && (
+        <button type="button" className="eye" data-on={isHidden || undefined} aria-label={`${isHidden ? 'Show' : 'Hide'} ${name}`} title={isHidden ? 'Show' : 'Hide'} onClick={() => toggleFeedRoutes(layer.id, [route.id], !isHidden)}>
+          <EyeIcon size={14} strokeWidth={1.75} aria-hidden />
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** The feed as a whole. */
+function Whole({ layer, feed, figures }: Shown) {
+  const project = useProject((current) => current)
+  const replaced = new Set(replacedIn(project, layer.id))
+  const found = feedWarnings(layer.source, feed.range, figures)
+  return (
+    <>
+      {found.length > 0 && <div className="c-section">{found.map((text) => <Notice key={text} kind="warn" text={text} />)}</div>}
+      <Dates layer={layer} feed={feed} figures={figures} />
+      <LookSection ids={[layer.id]} />
+      {feed.problems.length > 0 && (
+        <Section title="Problems">
+          {feed.problems.map(({ problem, count }) => <Value key={problem} label={FEED_PROBLEMS[problem]}>{whole(count)}</Value>)}
+        </Section>
+      )}
+      <Section title="Transit routes">
+        {feed.routes.map((route) => <RouteRow key={route.id} layer={layer} feed={feed} route={route} isReplaced={replaced.has(route.id)} />)}
+      </Section>
+    </>
+  )
+}
+
+const number = (value: number | null | undefined) => (value ? whole(value) : '')
+function CopyButton({ layerId, routeId }: { layerId: string; routeId: string }) {
+  const { key, failed } = useSyncExternalStore(copying.subscribe, copying.get)
+  const isThis = key === routeKey(layerId, routeId)
+  return (
+    <>
+      <div className="add-actions"><Button disabled={isThis && !failed} onClick={() => void copyFeedRoute(layerId, routeId)}>Edit a copy</Button></div>
+      {isThis && failed && <Notice kind="error" text={warnings.copyFailed} />}
+    </>
+  )
+}
+
+function OneRoute({ layer, feed, figures, route }: Shown & { route: FeedRoute }) {
+  const project = useProject((current) => current)
+  const key = routeKey(layer.id, route.id)
+  const found = figures?.routes[route.id]
+  const by = (make: (day: DayType) => number | null | undefined) => (day: DayType) => number(make(day))
+  const instead = project.order.flatMap((id) => (project.transitRoutes[id]?.replaces === key ? [project.transitRoutes[id]] : []))
+  return (
+    <>
+      <div className="c-section">
+        <div className="feed-title"><Badge route={routeShown(project, key)!} /><h3>{route.name || route.number}</h3></div>
+        {found && (
+          <>
+            <div className="sch-days">
+              {DAYS.map(({ value, label }) => found.trips[value] > 0 && (
+                <div key={value} className="sch-day"><span className="c-row-label">{label}</span><Bar bands={found.bands[value]} /></div>
+              ))}
+              <Hours />
+            </div>
+            <DayTable rows={[
+              { label: 'Trips', cell: by((day) => found.trips[day]) },
+              { label: 'Every', cell: (day) => (found.every[day] === null ? '' : `${whole(found.every[day])} min`) },
+              ridersRow(key),
+            ]} />
+            <div className="feed-values">
+              <Value label="Length">{miles(found.miles)}</Value>
+              <Value label="Run time">{`${whole(found.runMinutes)} min`}</Value>
+            </div>
+          </>
+        )}
+        <CopyButton layerId={layer.id} routeId={route.id} />
+      </div>
+      {instead.length > 0 && (
+        <Section title="Replaced by">
+          {instead.map((one) => (
+            <button key={one.id} type="button" className="row" onClick={() => select([one.id])}><Badge route={one} /><span className="row-name">{one.name}</span></button>
+          ))}
+        </Section>
+      )}
+    </>
+  )
+}
+
+function OneStop({ layer, feed, figures, stop }: Shown & { stop: FeedStop }) {
+  const trips = figures?.stops[stop.id]
+  return (
+    <>
+      <div className="c-section">
+        <div className="feed-title"><h3>{stop.name}</h3></div>
+        {stop.code && <Value label="Stop code">{stop.code}</Value>}
+        {trips && <DayTable rows={[{ label: 'Trips', cell: (day) => number(trips[day]) }, ridersRow(stopKey(layer.id, stop.id))]} />}
+      </div>
+      <Section title="Transit routes">
+        {routesAtStop(layer, feed, stop).map((key) => <RouteRow key={key} layer={layer} feed={feed} route={feed.routes[feed.routeAt.get(feedKey(key)!.id)!]!} />)}
+      </Section>
+    </>
+  )
+}
+
+export function FeedDetails({ layer }: { layer: FeedLayer }) {
+  const feed = useFeed(layer)
+  const hasFailed = useFeeds().failed[layer.source.fileId]
+  const [figures = null] = useFigures([layer])
+  const shapes = useView((current) => current.shapes)
+  if (feed === null) return <div className="c-section"><Notice kind="error" text={warnings.missingFile} /></div>
+  if (hasFailed) return <FeedFailed layer={layer} />
+  if (!feed) return <div className="c-section"><Progress label="Loading" share={null} /></div>
+  const chosen = shapes.flatMap((shape) => thingAt(feed, shape) ?? [])
+  if (!chosen.length) return <Whole layer={layer} feed={feed} figures={figures} />
+  const [one] = chosen
+  return (
+    <>
+      <div className="feed-back"><button type="button" className="row" onClick={() => select([layer.id])}><ChevronLeft size={16} strokeWidth={1.75} aria-hidden />All transit routes</button></div>
+      {chosen.length > 1
+        ? (
+          <Section title={`${chosen.length} selected`}>
+            {chosen.map((each) => (each.kind === 'route'
+              ? <RouteRow key={`/${each.route.id}`} layer={layer} feed={feed} route={each.route} />
+              : <button key={`#${each.stop.id}`} type="button" className="row" onClick={() => select([layer.id], [feed.stopAt.get(each.stop.id)!])}><span className="row-name">{each.stop.name}</span></button>))}
+          </Section>
+        )
+        : one!.kind === 'route'
+          ? <OneRoute key={one!.route.id} layer={layer} feed={feed} figures={figures} route={one!.route} />
+          : <OneStop key={one!.stop.id} layer={layer} feed={feed} figures={figures} stop={one!.stop} />}
+      {!figures && <Progress label="Loading" share={null} />}
+    </>
+  )
+}

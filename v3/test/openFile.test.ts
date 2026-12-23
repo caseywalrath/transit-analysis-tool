@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { strToU8, unzipSync, zipSync } from 'fflate'
+import { textsIn } from '../src/data/feeds.ts'
 import { openFiles, type GivenFile } from '../src/data/openFile.ts'
 import { writeFile, type ShapeFormat } from '../src/data/writeFile.ts'
 import { brokenLinks } from '../src/project/check.ts'
@@ -9,7 +10,8 @@ import { newProject } from '../src/project/create.ts'
 import { readProject } from '../src/project/open.ts'
 import { shapesOut } from '../src/project/shapesOut.ts'
 import { stopsOf } from '../src/project/transit.ts'
-import type { CoverageResult, PointFeature, Project } from '../src/project/types.ts'
+import { isFeed, routeKey } from '../src/project/routes.ts'
+import type { CostResult, CoverageResult, PointFeature, Project, ShapesSource, StopsResult } from '../src/project/types.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
 const fixture = (name: string) => readFileSync(new URL(`fixtures/${name}`, import.meta.url))
@@ -48,6 +50,14 @@ test('a CSV without clear place columns waits to be told them', async () => {
   assert.deepEqual(placed!.shapes.map(({ geometry }) => geometry), [{ type: 'point', at: [-105, 39.7] }, { type: 'point', at: [-105.1, 39.8] }])
 })
 
+test('counts of riders can still have places that are chosen by hand', async () => {
+  const given = file('riders.csv', 'Stop,Boardings,Coord1,Coord2\nMain,50,39.7,-105\n')
+  const [set] = (await open(given)).sets
+  assert.deepEqual([set!.counts?.length, set!.table], [1, { columns: ['Stop', 'Boardings', 'Coord1', 'Coord2'], places: null }])
+  const [placed] = (await openFiles({ files: [given], places: { [set!.key]: { lat: 'Coord1', lng: 'Coord2' } } })).sets
+  assert.deepEqual([placed!.shapes.length, placed!.counts?.length], [1, 1])
+})
+
 test('files of the same name are kept apart', async () => {
   const [one, two] = [file('trees.csv', 'kind,a,b\nElm,39.7,-105\n'), file('trees.csv', 'kind,a,b\nOak,-105,39.7\n')]
   const { sets } = await open(one, two, file('trees.json', point('Ash')))
@@ -82,14 +92,14 @@ test('Excel text in other encodings', async () => {
 
 test('what cannot be read is named, with the reason', async () => {
   const feed = zip({ 'stops.txt': 'stop_id,stop_lat,stop_lon\n1,39.7,-105', 'stop_times.txt': 'trip_id\n1' })
-  const { sets, unread } = await open(
+  const { sets, feeds, unread } = await open(
     file('photo.png', new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0])), file('feed.zip', feed), file('notes.txt', 'Call Casey'),
     file('empty.geojson', '{"type":"FeatureCollection","features":[]}'), file('feet.csv', 'lat,lng\n1700000,3140000'), file('bad.json', '{"a":'),
     file('cut.zip', zip({ a: 'b' }).slice(0, 40)), file('stray.dbf', new Uint8Array(40)), file('session.json', '{"version":9,"points":[]}'), file('good.json', point('G')),
   )
-  assert.deepEqual(sets.map(({ name }) => name), ['good'])
+  assert.deepEqual([sets, feeds].map((all) => all.map(({ name }) => name)), [['good'], ['feed']])
   assert.deepEqual(Object.fromEntries(unread.map(({ name, problem }) => [name, problem])), {
-    'photo.png': 'unreadable', 'feed.zip': 'unreadable', 'notes.txt': 'unreadable', 'empty.geojson': 'empty', 'feet.csv': 'projection', 'bad.json': 'unreadable',
+    'photo.png': 'unreadable', 'notes.txt': 'unreadable', 'empty.geojson': 'empty', 'feet.csv': 'projection', 'bad.json': 'unreadable',
     'cut.zip': 'unreadable', 'stray.dbf': 'unreadable', 'session.json': 'newer',
   })
 })
@@ -140,9 +150,19 @@ test('project files of every version open with all they held', async () => {
       const cover = project.results.cover as CoverageResult
       assert.deepEqual([downtown!.look, label?.type === 'text' && label.width, cover.output!.near.residents.value, cover.inputs.frequentMin], [{ fill: 0.4, opacity: 0.8 }, 90, 400, 12], name)
     }
+    if (name > 'version-4') {
+      const feed = Object.values(project.layers).find(isFeed)!
+      const key = (id: string) => routeKey(feed.id, id)
+      const [cost, stops] = (['cost', 'stops'] as const).map((kind) => Object.values(project.results).find((result) => result.kind === kind)!) as [CostResult, StopsResult]
+      assert.deepEqual([feed.name, feed.source.dates, feed.source.hiddenRouteIds, feed.source.riders], ['City Transit', { weekday: '20260101', saturday: '20260103', sunday: null }, ['BR'], { routes: { BR: { weekday: 9000 } }, stops: { b3: { saturday: 400 } } }], name)
+      const copy = Object.values(project.transitRoutes).find(({ replaces }) => replaces === key('BR'))!
+      assert.deepEqual([copy.number, r15!.riders, project.feedDetails!.name], ['1', { weekday: 12000 }, 'Colfax study'], name)
+      assert.deepEqual([cost.output!.routes[copy.id]!.days.weekday!.trips, stops.output!.stops.length > 5], [68, true], name)
+      assert.ok(textsIn(files.find(({ id }) => id === feed.source.fileId)!.bytes)!['stop_times.txt'], name)
+    }
     const { source } = project.layers['parks-layer']!
     const data = JSON.parse(new TextDecoder().decode(files.find(({ id }) => id === source.fileId)!.bytes)) as GeoJSON.FeatureCollection
-    assert.equal(data.features[0]!.properties![source.nameColumn!], 'Civic Center Park', name)
+    assert.equal(data.features[0]!.properties![(source as ShapesSource).nameColumn!], 'Civic Center Park', name)
   }
 })
 
@@ -150,7 +170,7 @@ test('a site of version 1 is a point that keeps its look and distance', () => {
   const { study: { near: { point, ...near }, ...study }, ...project } = sampleProject()
   const old = (feature: object) => readProject(structuredClone({ ...project, version: 1, study: { ...study, near: { ...near, site: { along: 'straight', miles: 0.7 } } }, features: { ...project.features, site: { type: 'point', id: 'site', name: 'Union Station', at: [-105, 39.75], role: 'site', ...feature } } }))
   const { study: { near: distances }, features, version } = old({ near: { along: 'streets', minutes: 5 } })
-  assert.deepEqual([version, distances.point.miles, distances.bus], [3, 0.7, near.bus])
+  assert.deepEqual([version, distances.point.miles, distances.bus], [4, 0.7, near.bus])
   assert.deepEqual(features.site, { type: 'point', id: 'site', name: 'Union Station', at: [-105, 39.75], role: null, near: { along: 'streets', minutes: 5 }, look: { color: '#b83280', size: 14, icon: 'ring' } })
   assert.deepEqual(features['s-york'], project.features['s-york'])
   assert.deepEqual((old({ look: { icon: 'star', opacity: 0.5 } }).features.site!.look), { color: '#b83280', size: 14, icon: 'star', opacity: 0.5 })
@@ -167,7 +187,7 @@ test('up to version 2, the inside of a polygon was as strong as its outline allo
   old.order.push('edge')
   old.study.areaId = 'edge'
   const { features, layers, version } = readProject(old)
-  assert.deepEqual([version, features.downtown!.look, features.trail!.look, layers.parks!.look, features.edge!.look], [3, { opacity: 0.6, color: '#111111', fill: 0.15 }, { opacity: 0.6 }, { opacity: 0.5, fill: 0.1 }, { opacity: 0.6, color: '#111111' }])
+  assert.deepEqual([version, features.downtown!.look, features.trail!.look, layers.parks!.look, features.edge!.look], [4, { opacity: 0.6, color: '#111111', fill: 0.15 }, { opacity: 0.6 }, { opacity: 0.5, fill: 0.1 }, { opacity: 0.6, color: '#111111' }])
 })
 
 test('an export holds transit routes by direction, and what is drawn', () => {

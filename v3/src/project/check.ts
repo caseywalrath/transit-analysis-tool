@@ -1,3 +1,4 @@
+import { feedKey, isFeed, isThere } from './routes.ts'
 import type { Id, Project } from './types.ts'
 
 /** Lists every broken link inside a project. Empty means it is sound. Run on opened files and in tests. */
@@ -31,6 +32,7 @@ export function brokenLinks(project: Project): string[] {
     }
   }
   for (const route of Object.values(transitRoutes)) {
+    need(!route.replaces || isThere(project, route.replaces, 'route') && feedKey(route.replaces), `${route.id} replaces something missing`)
     need(route.directions.length === 1 || route.directions.length === 2, `${route.id} has the wrong number of directions`)
     need(route.directions.every(({ id }, i) => id === i), `${route.id} has its directions out of order`)
     for (const direction of route.directions) {
@@ -48,13 +50,17 @@ export function brokenLinks(project: Project): string[] {
     if (network.transitRouteIds !== 'all') for (const id of network.transitRouteIds) need(transitRoutes[id], `${network.id} has a missing transit route`)
   }
   for (const { id, kind, inputs } of Object.values(results)) {
-    if (kind !== 'coverage') for (const one of inputs.ids) need(features[one] || (kind === 'areaProfile' && transitRoutes[one]), `${id} is about something missing`)
-    else {
-      need(!inputs.areaId || features[inputs.areaId]?.type === 'polygon', `${id} has a missing area`)
-      if (inputs.routes !== 'all') for (const one of inputs.routes) need(transitRoutes[one], `${id} has a missing transit route`)
-    }
+    const routes = kind === 'areaProfile' ? 'all' : kind === 'reach' ? inputs.transit?.routes ?? 'all' : inputs.routes
+    if (routes !== 'all') for (const one of routes) need(isThere(project, one, 'route'), `${id} has a missing transit route`)
+    if (kind === 'areaProfile') for (const one of inputs.ids) need(features[one] || isThere(project, one, 'route') || isThere(project, one, 'stop'), `${id} is about something missing`)
+    if (kind === 'reach') for (const one of inputs.ids) need(features[one] || isThere(project, one, 'stop'), `${id} is about something missing`)
+    if (kind === 'coverage') need(!inputs.areaId || features[inputs.areaId]?.type === 'polygon', `${id} has a missing area`)
+    if (kind === 'stops') for (const one of inputs.stops ?? []) need(isThere(project, one, 'stop'), `${id} has a missing stop`)
   }
-  for (const layer of Object.values(layers)) need(files[layer.source.fileId], `${layer.id} uses a missing file`)
+  for (const layer of Object.values(layers)) {
+    need(files[layer.source.fileId], `${layer.id} uses a missing file`)
+    if (isFeed(layer)) need(files[layer.source.fileId]?.kind === 'gtfs', `${layer.id} is not a feed`)
+  }
   need(!study.areaId || features[study.areaId]?.type === 'polygon', 'the study area is missing')
   need(!study.future || layers[study.future.layerId], 'the population forecast is missing')
   return found

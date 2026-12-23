@@ -6,11 +6,19 @@ const ACRES_PER_SQ_MI = 640
 const fixed = (value: number, digits: number) => value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 
 export const miles = (value: number): string => (value < 0.2 ? `${fixed(value * FT_PER_MI, 0)} ft` : `${fixed(value, value < 10 ? 2 : 1)} mi`)
+export const feet = (value: number): string => `${fixed(value, 0)} ft`
 export const squareMiles = (value: number): string => (value < 0.1 ? `${fixed(value * ACRES_PER_SQ_MI, 1)} acres` : `${fixed(value, value < 10 ? 2 : 1)} sq mi`)
 /** To three meaningful digits: more would claim a precision no plan has. */
 export const dollars = (value: number): string => `$${Number(value.toPrecision(3)).toLocaleString('en-US', { maximumFractionDigits: 0 })}`
+/** In little room: "$246.9M". */
+export const shortDollars = (value: number): string => `$${short(value)}`
+export const short = (value: number): string => (value < 100_000 ? fixed(value, 0) : value < 1e6 ? `${fixed(value / 1000, 0)}K` : value < 1e9 ? `${fixed(value / 1e6, 1)}M` : `${fixed(value / 1e9, 1)}B`)
 export const whole = (value: number): string => fixed(value, 0)
 export const percent = (value: number): string => `${fixed(value, 1)}%`
+/** A feed's date as a date field has it: YYYY-MM-DD. */
+export const dashed = (date: string): string => date.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3')
+/** "NB" for Northbound. Other directions stay as they are. */
+export const shortWay = (way: string): string => way.replace(/^(North|South|East|West)bound$/, (_, side: string) => `${side[0]}B`)
 /** A figure of an area profile. */
 export const amount = (unit: Unit, value: number): string =>
   (unit === 'percent' ? percent(value) : unit === 'dollars' ? `${dollars(value)}${value >= TOP_INCOME ? '+' : ''}` : unit === 'sqMi' ? squareMiles(value) : whole(value))

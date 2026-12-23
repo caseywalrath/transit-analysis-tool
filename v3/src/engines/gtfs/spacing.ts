@@ -3,6 +3,7 @@ import type { Feed } from './feed.ts'
 import { dominantPatternsByRoute } from './patterns.ts'
 import { dayStopDepartures, isStationStop, stopDistance } from './stops.ts'
 import type { RouteOptions } from './trips.ts'
+import { closePairs } from '../transitLines.ts'
 
 const FEET_PER_METER = 3.28084
 const DEFAULT_SPACING_FT = [600, 750, 1320, 2640]
@@ -114,33 +115,10 @@ export const consolidationCandidates = (feed: Feed, date: string, opts: Consolid
     const ix = feed.stopIndex.get(id)
     return ix === undefined ? 0 : (day.deps[ix]?.length ?? 0)
   }
-  // A stop that ends any route's main pattern stays, even where another route passes through it.
-  const ends = new Set(routes.flatMap((r) => r.patterns.flatMap(({ stops }) => (stops.length ? [stops[0]!, stops.at(-1)!] : []))))
-  const best = new Map<string, { removeStopId: string; keepStopId: string; feet: number; trips: number }>()
-  for (const { patterns } of routes) {
-    for (const { stops } of patterns) {
-      const last = stops.length - 1
-      for (let k = 0; k < last; k++) {
-        const a = stops[k]!
-        const b = stops[k + 1]!
-        const feet = stopFeet(feed, a, b)
-        if (feet === null || !(feet < maxFt)) continue
-        if (isStationStop(feed, a) || isStationStop(feed, b)) continue
-        const ta = tripsAt(a)
-        const tb = tripsAt(b)
-        const removeA = ta < tb
-        const removeStopId = removeA ? a : b
-        const at = removeA ? k : k + 1
-        if (at === 0 || at === last || ends.has(removeStopId)) continue
-        if (only && !only.has(removeStopId)) continue
-        const current = best.get(removeStopId)
-        if (current && current.feet <= feet) continue
-        best.set(removeStopId, { removeStopId, keepStopId: removeA ? b : a, feet, trips: removeA ? ta : tb })
-      }
-    }
-  }
+  const best = closePairs(routes.flatMap((r) => r.patterns.map(({ stops }) => stops)), { maxFt, feet: (a, b) => stopFeet(feed, a, b), tripsAt, isStation: (id) => isStationStop(feed, id) })
   let saved = 0
-  const list = [...best.values()].map(({ removeStopId, keepStopId, feet, trips }) => {
+  const list = [...best].filter(([id]) => !only || only.has(id)).map(([removeStopId, { into: keepStopId, feet }]) => {
+    const trips = tripsAt(removeStopId)
     const adjacent = (stops: string[]) =>
       stops.some((id, m) => (id === removeStopId && stops[m + 1] === keepStopId) || (id === keepStopId && stops[m + 1] === removeStopId))
     const routeIds = routes.filter((r) => r.patterns.some((p) => adjacent(p.stops))).map((r) => r.routeId)
