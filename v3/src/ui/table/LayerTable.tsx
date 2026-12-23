@@ -30,13 +30,14 @@ interface Line { id: string; shape: Feature }
 interface LayerTableProps {
   layer: ShapesLayer
   shapes: readonly number[]
+  isFiltering: boolean
   onSelect: (shapes: number[]) => void
   onRowMenu: (at: { x: number; y: number }, shapes: number[]) => void
   order: { current: { columns: Column<never>[]; rows: never[] } | null }
 }
 
 /** Every column a layer came with. */
-export function LayerTable({ layer, shapes, onSelect, onRowMenu, order }: LayerTableProps) {
+export function LayerTable({ layer, shapes, isFiltering, onSelect, onRowMenu, order }: LayerTableProps) {
   const data = useLayerData(layer)
   const rows = useMemo(() => (data?.features ?? []).map((shape, i): Line => ({ id: String(i), shape })), [data])
   const columns = useMemo(() => (data ? layerColumns(layer, data) : []).map((key): Column<Line> => ({ id: key, label: key, value: ({ shape }) => cellOf(shape.properties?.[key]) })), [data, layer])
@@ -47,6 +48,7 @@ export function LayerTable({ layer, shapes, onSelect, onRowMenu, order }: LayerT
   return (
     <DataTable
       label={layer.name}
+      isFiltering={isFiltering}
       columns={columns}
       rows={rows}
       rowId={({ id }) => id}

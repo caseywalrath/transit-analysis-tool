@@ -1,0 +1,10 @@
+// What each analysis is for, in a sentence, shown on hover.
+import type { AnalysisKind } from '../project/types.ts'
+
+export const ABOUT: Record<AnalysisKind, string> = {
+  areaProfile: 'Who lives and works around features or transit routes: residents, jobs, income, age, vehicles and commuting.',
+  coverage: 'What share of residents and jobs is near a stop, and near one with frequent trips.',
+  reach: 'How far people get from a point within a set time, on foot or also by transit, and who is there.',
+  cost: 'What transit routes take to run: trips, vehicles, revenue hours and cost per year.',
+  stops: 'Trips, frequency and spacing at each stop, and how long transfers take.',
+}

@@ -19,12 +19,14 @@ export interface WaitOptions {
   mph?: number
   /** After this long there is no connection. */
   mostSec?: number
+  /** Every change starts or ends at one of these. */
+  through?: ReadonlySet<number>
 }
 
 /** Walks between stops are longer than the straight line between them. */
 const DETOUR = 1.3
 /** Between every two transit routes, each way, at any of these stops. */
-export function waitsAt({ stops, trips }: Network, places: readonly number[], { leastSec = 120, mph = 3, mostSec = 7200 }: WaitOptions = {}): Wait[] {
+export function waitsAt({ stops, trips }: Network, places: readonly number[], { leastSec = 120, mph = 3, mostSec = 7200, through }: WaitOptions = {}): Wait[] {
   const here = new Set(places)
   interface Line { route: string; directionId: string; arrivals: { stop: number; sec: number }[]; departures: Map<number, number[]> }
   const lines = new Map<string, Line>()
@@ -59,7 +61,7 @@ export function waitsAt({ stops, trips }: Network, places: readonly number[], { 
     const waits: number[] = []
     for (const { stop, sec } of from.arrivals) {
       let next = Infinity
-      for (const [other, times] of to.departures) next = Math.min(next, times[firstFrom(times, sec + change(stop, other))] ?? Infinity)
+      for (const [other, times] of to.departures) if (!through || through.has(stop) || through.has(other)) next = Math.min(next, times[firstFrom(times, sec + change(stop, other))] ?? Infinity)
       if (next - sec <= mostSec) waits.push(next - sec)
     }
     if (waits.length) found.push({ from: endOf(from), to: endOf(to), changes: waits.length, usual: median(waits)!, shortest: Math.min(...waits), longest: Math.max(...waits) })

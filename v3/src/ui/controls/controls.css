@@ -50,6 +50,9 @@ textarea.c-input{resize:vertical}
 .c-switch[data-mixed]::after{inset-inline-start:9px;top:7px;height:2px;border-radius:0}
 
 /* Slider */
+.c-amount{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:var(--sp-8);align-items:center}
+.c-amount .c-field{margin:0}
+.c-amount>:nth-child(n+3){grid-column:1/-1}
 .c-slider{display:flex;align-items:center;gap:var(--sp-8)}
 .c-slider input{flex:1;min-width:0;height:4px;margin:var(--sp-8) 0;appearance:none;border-radius:2px;background:linear-gradient(to right,var(--navy-fill) var(--filled),var(--soft) var(--filled));cursor:pointer}
 .c-slider input::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border:2px solid var(--surface);border-radius:50%;background:var(--navy-fill);box-shadow:0 0 0 1px var(--control-edge)}
@@ -64,6 +67,7 @@ textarea.c-input{resize:vertical}
 .c-segmented button[aria-checked="true"]{background:var(--soft);color:var(--navy);font-weight:var(--fw-600)}
 .c-tabs{display:flex;gap:var(--sp-16);border-bottom:1px solid var(--rule);overflow-x:auto}
 .c-tabs button{flex:none;padding:var(--sp-8) 0;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font-weight:var(--fw-500);cursor:pointer}
+.c-tabs span{display:block;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .c-tabs button:focus-visible{outline-offset:-2px}
 .c-tabs button[aria-selected="true"]{border-bottom-color:var(--navy);color:var(--navy)}
 
@@ -74,8 +78,9 @@ textarea.c-input{resize:vertical}
 .c-menu{min-width:180px;max-width:320px;padding:var(--sp-4);overflow-wrap:anywhere}
 .c-popover{width:300px;padding:var(--sp-12)}
 .c-menu-item{display:flex;align-items:center;gap:var(--sp-8);width:100%;min-height:var(--control);padding:var(--sp-4) var(--sp-8);border:0;border-radius:var(--r-control);background:none;text-align:start;cursor:pointer}
-.c-menu-item:hover:enabled,.c-menu-item:focus{background:var(--soft)}
-.c-menu-item:disabled{opacity:.45;cursor:default}
+.c-menu-item:hover:not([aria-disabled="true"]),.c-menu-item:focus{background:var(--soft)}
+.c-menu-item[aria-disabled="true"]{cursor:default}
+.c-menu-item[aria-disabled="true"]>*{opacity:.45}
 .c-menu-danger{color:var(--danger)}
 .c-menu-mark{flex:none;display:flex;width:16px}
 .c-menu-label{flex:1;min-width:0}

@@ -19,10 +19,16 @@ export function place(anchor: Box, size: Size, view: Size): { x: number; y: numb
   return { x: clamp(x, right), y: clamp(y, bottom) }
 }
 
+/** Beside the anchor and level with it, on the right where it fits. */
+export function placeBeside(anchor: Box, size: Size, view: Size): { x: number; y: number } {
+  const right = anchor.x + anchor.width + MARGIN
+  return { x: right + size.width <= view.width - MARGIN ? right : clamp(anchor.x - MARGIN - size.width, right), y: clamp(anchor.y, view.height - MARGIN - size.height) }
+}
+
 /** Puts an element where `place` says, measured at its current size. */
-export function moveTo(element: HTMLElement, anchor: Box): void {
+export function moveTo(element: HTMLElement, anchor: Box, put = place): void {
   const view = { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight }
-  const { x, y } = place(anchor, { width: element.offsetWidth, height: element.offsetHeight }, view)
+  const { x, y } = put(anchor, { width: element.offsetWidth, height: element.offsetHeight }, view)
   element.style.left = `${x}px`
   element.style.top = `${y}px`
 }

@@ -94,7 +94,7 @@ function Block({ band, width, chosen, disabled, tabIndex, onFocus, onPress, onKe
       type="button"
       className="sch-block"
       style={span(band)}
-      data-step={shade(band.everyMin)}
+      data-step={shade(band)}
       data-chosen={chosen || undefined}
       data-thin={width < 8 || undefined}
       aria-label={name}

@@ -43,6 +43,7 @@ export const LAYERS: LayerSpecification[] = [
   { id: 'draft-length', type: 'symbol', ...from('draft'), filter: kindIs('length'), layout: { 'symbol-placement': 'line-center', 'text-field': get('text'), 'text-font': ['Inter'], 'text-size': 12, 'text-offset': [0, -0.8] }, paint: { 'text-color': '#1a202c', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } },
   { id: 'draft-label', type: 'symbol', ...from('draft'), filter: kindIs('label'), layout: { 'text-field': get('text'), 'text-font': ['Inter'], 'text-size': 13, 'text-anchor': 'left', 'text-offset': [1, 0], 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': '#1a202c', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } },
   { id: 'handle-ghost', type: 'circle', ...from('handles'), filter: kindIs('ghost'), paint: { 'circle-radius': 4.5, 'circle-color': '#ffffff', 'circle-opacity': 0.75, 'circle-stroke-color': DRAFT, 'circle-stroke-width': 1.5, 'circle-stroke-opacity': 0.75 } },
+  { id: 'handle-middle', type: 'circle', ...from('handles'), filter: kindIs('middle'), paint: { 'circle-radius': 3, 'circle-color': '#ffffff', 'circle-stroke-color': DRAFT, 'circle-stroke-width': 1, 'circle-stroke-opacity': 0.7 } },
   { id: 'handle', type: 'circle', ...from('handles'), filter: kindIs('handle', 'active'), paint: { 'circle-radius': 5, 'circle-color': ['match', get('kind'), 'active', DRAFT, '#ffffff'], 'circle-stroke-color': ['match', get('kind'), 'active', '#ffffff', DRAFT], 'circle-stroke-width': 2 } },
 ]
 /** What a click can land on, first choice first. */

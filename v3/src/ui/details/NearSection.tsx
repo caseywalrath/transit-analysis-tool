@@ -6,9 +6,9 @@ import { MOST_TOGETHER, retryNearby } from '../../nearby.ts'
 import { amountOf, measureOf, MOST, nearOf, remeasured, ruleOf, setNear, type Measure, type NearKind } from '../../project/near.ts'
 import type { Id, NearRule, Project } from '../../project/types.ts'
 import { view } from '../../view.ts'
+import { AmountField } from '../controls/AmountField.tsx'
 import { MIXED } from '../controls/mixed.ts'
 import { Notice } from '../controls/Notice.tsx'
-import { NumberField } from '../controls/NumberField.tsx'
 import { Progress } from '../controls/Progress.tsx'
 import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
@@ -34,12 +34,9 @@ export function RuleRow({ label, ids, get, set }: Rule) {
   const most = measure.value === MIXED ? Math.min(...Object.values(MOST)) : MOST[measure.value]
   const isTimed = measure.value === 'minutes'
   return (
-    <Row label={label}>
-      <div className="near-rule">
-        <NumberField label={`${label} distance`} hideLabel min={isTimed ? 1 : 0.05} max={most} step={isTimed ? 1 : 0.05} decimals={isTimed ? 0 : 2} {...amount} />
-        <SelectField label={`${label} measured`} hideLabel options={MEASURES} value={measure.value} onChange={measure.onChange} />
-      </div>
-    </Row>
+    <AmountField label={label} numberLabel={`${label} distance`} {...(isTimed ? { min: 1, from: 1, to: 30, step: 1, decimals: 0 } : { min: 0.05, from: 0.05, to: 2, step: 0.05, decimals: 2 })} max={most} {...amount}>
+      <SelectField label={`${label} measured`} hideLabel options={MEASURES} value={measure.value} onChange={measure.onChange} />
+    </AmountField>
   )
 }
 

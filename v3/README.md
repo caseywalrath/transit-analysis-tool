@@ -25,6 +25,7 @@ Every merge to `main` publishes both (`.github/workflows/pages.yml`). The plan i
 | `src/feeds.ts` | Open timetables, as the page knows them |
 | `src/layerData.ts` | The shapes of layers |
 | `src/results.ts` | Keeps results up to date |
+| `src/resultNames.ts` | What a new result is called |
 | `src/legend.ts` | What the legend and the credits of a picture say |
 | `src/textBox.ts` | How a label is broken into lines |
 | `src/sources.ts` | The datasets behind the figures, by name and link |

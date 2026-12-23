@@ -12,6 +12,8 @@ export interface Column<R> {
   value: (row: R) => Cell
   /** What is drawn, when it differs from the value. */
   show?: (row: R) => ReactNode
+  /** Several values with commas between them. */
+  isList?: boolean
   /** Numbers only. */
   decimals?: number
   /** Starting width in px. */
@@ -51,6 +53,28 @@ export function sortRows<R>(rows: readonly R[], column: Column<R>, direction: So
     .map((row) => ({ row, value: column.value(row) }))
     .sort(({ value: a }, { value: b }) => (a === null || b === null ? Number(a === null) - Number(b === null) : sign * compare(a, b)))
     .map(({ row }) => row)
+}
+
+const COMPARED: Record<string, (value: number, than: number) => boolean> = { '<': (a, b) => a < b, '>': (a, b) => a > b, '<=': (a, b) => a <= b, '>=': (a, b) => a >= b, '=': (a, b) => a === b }
+/** Whether a row matches what is typed for a column. Whole numbers and members of a list count before parts of them: 20 is not 200, unless there is no 20. */
+function filterFor<R>(rows: readonly R[], column: Column<R>, text: string): (row: R) => boolean {
+  const [, sign, than] = /^(<=|>=|<|>|=)\s*(-?[\d,]*\.?\d+)$/.exec(text) ?? []
+  if (sign) return (row) => { const value = column.value(row); return typeof value === 'number' && COMPARED[sign]!(value, Number(than!.replaceAll(',', ''))) }
+  const words = (row: R): string[] => {
+    const value = column.value(row)
+    const shown = cellText(column, value).toLowerCase()
+    return column.isList ? shown.split(', ') : typeof value === 'number' ? [shown, String(value)] : [shown]
+  }
+  const isPart = !column.isList && !rows.some((row) => typeof column.value(row) === 'number')
+  if (isPart) return (row) => words(row)[0]!.includes(text)
+  const wanted = (column.isList ? text.split(',') : [text]).map((one) => one.trim()).filter(Boolean)
+  const known = new Set(wanted.filter((one) => rows.some((row) => words(row).includes(one))))
+  return (row) => { const own = words(row); return wanted.some((one) => (known.has(one) ? own.includes(one) : own.some((word) => word.startsWith(one)))) }
+}
+/** The rows that match everything typed, by column id. */
+export function filterRows<R>(rows: R[], columns: readonly Column<R>[], typed: Readonly<Record<string, string>>): R[] {
+  const tests = columns.flatMap((column) => { const text = typed[column.id]?.trim().toLowerCase(); return text ? [filterFor(rows, column, text)] : [] })
+  return tests.length ? rows.filter((row) => tests.every((test) => test(row))) : rows
 }
 
 const matrix = <R>(columns: readonly Column<R>[], rows: readonly R[], header: boolean): Cell[][] => {

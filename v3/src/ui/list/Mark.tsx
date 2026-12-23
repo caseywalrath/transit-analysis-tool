@@ -3,7 +3,8 @@ import { useEffect, useRef } from 'react'
 import { colorsOf, isDrawn } from '../../analyses/looks.ts'
 import { iconCanvas } from '../../iconArt.ts'
 import { inkOn } from '../../project/colors.ts'
-import type { Item, Kind } from '../../project/items.ts'
+import type { Item } from '../../project/items.ts'
+import type { FeedRouteItem, RowKind } from '../../project/list.ts'
 import { featureLook, layerLook } from '../../project/looks.ts'
 import { isPath } from '../../project/shape.ts'
 import type { Feature, Layer, Result, TransitRoute } from '../../project/types.ts'
@@ -68,11 +69,11 @@ const ResultMark = ({ result }: { result: Result }) => (!isDrawn(result) ? <Circ
   </svg>
 ))
 
-/** The small picture in front of a listed thing's name. */
-export function Mark({ kind, item, folded }: { kind: Kind; item: Item; folded?: boolean }) {
-  if (kind === 'transitRoute') return <Badge route={item as TransitRoute} />
+/** The small picture in front of a listed thing's name. What has rows under it has the arrow that opens it instead. */
+export function Mark({ kind, item, folded }: { kind: RowKind; item: Item | FeedRouteItem; folded?: boolean }) {
+  if (kind === 'transitRoute' || kind === 'feedRoute') return <Badge route={item as TransitRoute | FeedRouteItem} />
   if (kind === 'feature') return <Drawing feature={item as Feature} />
-  if (kind === 'layer') return <LayerMark layer={item as Layer} />
+  if (kind === 'layer' && folded === undefined) return <LayerMark layer={item as Layer} />
   if (kind === 'result') return <ResultMark result={item as Result} />
   const Chevron = folded ? ChevronRight : ChevronDown
   return (

@@ -7,9 +7,10 @@ import type { ButtonKind } from './Button.tsx'
 import { IconButton } from './IconButton.tsx'
 import { useTopLayer } from './placement.ts'
 import { nextIndex } from './roving.ts'
+import { useTooltip } from './Tooltip.tsx'
 
 export type MenuItem =
-  | { label: string; icon?: LucideIcon; shortcut?: string; danger?: boolean; checked?: boolean; disabled?: boolean; onSelect: () => void }
+  | { label: string; icon?: LucideIcon; shortcut?: string; danger?: boolean; checked?: boolean; disabled?: boolean; /** Shown on hover. */ about?: string; onSelect: () => void }
   | { heading: string }
   | 'line'
 
@@ -24,11 +25,11 @@ interface MenuProps {
 export function Menu({ items, at, onClose, label }: MenuProps) {
   const { ref, restoreFocus } = useTopLayer(at, onClose)
   const marked = items.some((item) => item !== 'line' && 'label' in item && (item.icon !== undefined || item.checked !== undefined))
-  const choices = () => [...ref.current!.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')]
+  const choices = () => [...ref.current!.querySelectorAll<HTMLButtonElement>('button')]
 
   useLayoutEffect(() => {
     const all = choices()
-    const first = all.find((button) => button.ariaChecked === 'true') ?? all[0]
+    const first = all.find((button) => button.ariaChecked === 'true') ?? all.find((button) => button.ariaDisabled !== 'true')
     ;(first ?? ref.current!).focus()
   }, [])
 
@@ -65,37 +66,44 @@ export function Menu({ items, at, onClose, label }: MenuProps) {
             </div>
           )
         }
-        const { label: name, icon, shortcut, danger, checked, disabled, onSelect } = item
-        const Icon = checked ? Check : icon
-        return (
-          <button
-            key={index}
-            type="button"
-            role={checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
-            aria-checked={checked}
-            aria-keyshortcuts={shortcut}
-            tabIndex={-1}
-            className={danger ? 'c-menu-item c-menu-danger' : 'c-menu-item'}
-            data-label={name}
-            disabled={disabled}
-            onClick={() => {
-              // Focus goes back first, so whatever the choice opens returns it to the right place.
-              restoreFocus()
-              onSelect()
-              onClose()
-            }}
-          >
-            {marked && <span className="c-menu-mark">{Icon && <Icon size={16} strokeWidth={1.75} aria-hidden />}</span>}
-            <span className="c-menu-label">{name}</span>
-            {shortcut && (
-              <span className="c-menu-shortcut" aria-hidden>
-                {shortcut}
-              </span>
-            )}
-          </button>
-        )
+        return <Item key={index} item={item} marked={marked} onChoose={() => {
+          // Focus goes back first, so whatever the choice opens returns it to the right place.
+          restoreFocus()
+          item.onSelect()
+          onClose()
+        }} />
       })}
     </div>
+  )
+}
+
+/** One that cannot be chosen now can still be reached, to find out what it is. */
+function Item({ item, marked, onChoose }: { item: Extract<MenuItem, { label: string }>; marked: boolean; onChoose: () => void }) {
+  const { label, icon, shortcut, danger, checked, disabled, about } = item
+  const tooltip = useTooltip(about, true)
+  const Icon = checked ? Check : icon
+  return (
+    <button
+      {...tooltip}
+      type="button"
+      role={checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+      aria-checked={checked}
+      aria-keyshortcuts={shortcut}
+      aria-disabled={disabled || undefined}
+      aria-description={about}
+      tabIndex={-1}
+      className={danger ? 'c-menu-item c-menu-danger' : 'c-menu-item'}
+      data-label={label}
+      onClick={disabled ? undefined : onChoose}
+    >
+      {marked && <span className="c-menu-mark">{Icon && <Icon size={16} strokeWidth={1.75} aria-hidden />}</span>}
+      <span className="c-menu-label">{label}</span>
+      {shortcut && (
+        <span className="c-menu-shortcut" aria-hidden>
+          {shortcut}
+        </span>
+      )}
+    </button>
   )
 }
 

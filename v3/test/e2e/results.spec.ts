@@ -158,12 +158,12 @@ test('each analysis works with the keyboard only', async ({ page }) => {
 
   await row(page, 'Capitol').focus()
   await page.keyboard.press('Enter')
-  for (const name of ['Area profile', 'Reach']) {
+  for (const name of ['Area Profile', 'Reach']) {
     await page.getByRole('button', { name: 'Analyze' }).focus()
     await page.keyboard.press('Enter')
     await page.keyboard.press(name[0]!.toLowerCase())
     await page.keyboard.press('Enter')
-    await expect(details(page).getByLabel('Name')).toHaveValue(name)
+    await expect(details(page).getByLabel('Name')).toHaveValue(`Capitol ${name}`)
     await expect(details(page).getByRole('button', { name: 'Method' })).toBeVisible(ANSWERED)
     await row(page, 'Capitol').focus()
     await page.keyboard.press('Enter')
@@ -201,3 +201,32 @@ for (const theme of ['light', 'dark'] as const) {
     await checkAccess(page)
   })
 }
+
+test('a distance can be dragged, a transit route taken whole, and the name follows what it is about', async ({ page }) => {
+  await openDenver(page)
+  await row(page, '15 Colfax').click()
+  await analyze(page, 'Area profile')
+  await expect(details(page).getByLabel('Name')).toHaveValue('Route 15 Area Profile')
+  const people = async () => { const [one] = Object.values((await project(page)).results); return one?.kind === 'areaProfile' ? one.output?.counts.residents.value ?? 0 : 0 }
+  await expect.poll(people, ANSWERED).toBeGreaterThan(0)
+  const near = await people()
+  await details(page).getByRole('combobox', { name: 'From' }).selectOption('Whole line')
+  await expect.poll(people, ANSWERED).toBeGreaterThan(near)
+  const whole = await people()
+  const slider = details(page).getByRole('slider', { name: 'Within' })
+  await slider.focus()
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight')
+  await expect(details(page).getByLabel('Within distance')).toHaveValue('0.50')
+  await expect.poll(people, ANSWERED).toBeGreaterThan(whole)
+  // A value beyond the slider can be typed.
+  await details(page).getByLabel('Within distance').fill('3')
+  await expect(slider).toHaveValue('2')
+  await details(page).getByRole('button', { name: 'Around' }).click()
+  await page.getByRole('checkbox', { name: /0 Broadway$/ }).first().click()
+  await page.keyboard.press('Escape')
+  await expect(details(page).getByLabel('Name')).toHaveValue(/^Routes (0, 15|15, 0) Area Profile$/)
+  await details(page).getByLabel('Name').fill('My corridor')
+  await details(page).getByRole('button', { name: 'Around' }).click()
+  await page.getByRole('checkbox', { name: /0 Broadway$/ }).first().click()
+  await expect(details(page).getByLabel('Name')).toHaveValue('My corridor')
+})

@@ -14,8 +14,9 @@ import { Button } from '../controls/Button.tsx'
 import { Notice } from '../controls/Notice.tsx'
 import { Progress } from '../controls/Progress.tsx'
 import { nextIndex } from '../controls/roving.ts'
-import { useProject, useView } from '../hooks.ts'
+import { useAllFeeds, useFeeds, useProject, useView } from '../hooks.ts'
 import { warnings } from '../warnings.ts'
+import { placeOf, searchFeeds } from './feedRows.ts'
 import { Mark } from './Mark.tsx'
 import { Tree } from './Tree.tsx'
 
@@ -33,7 +34,9 @@ export function ProjectList() {
   const [outline, setOutline] = useState<{ place: Place; failed: boolean } | null>(null)
   const request = useRef<AbortController>(null)
   const results = useRef<HTMLDivElement>(null)
-  const rows = useMemo(() => search(project, text), [project, text])
+  const layers = useAllFeeds()
+  const { opened } = useFeeds()
+  const rows = useMemo(() => [...search(project, text), ...searchFeeds(project, layers, text)], [project, text, opened])
   const used = usedBy(project)
 
   const change = (next: string) => {
@@ -78,9 +81,10 @@ export function ProjectList() {
   }
 
   const open = (row: Row) => {
-    const ids = row.kind === 'group' ? membersOf(project, row.id) : [row.id]
+    const place = row.kind === 'feedRoute' ? placeOf(project, row.id) : null
+    const ids = place ? [place.layer.id] : row.kind === 'group' ? membersOf(project, row.id) : [row.id]
     leaveDrawing()
-    select(ids)
+    select(ids, place ? [place.shape] : undefined)
     mapCommands.send({ do: 'fit', ids })
   }
 
@@ -125,7 +129,7 @@ export function ProjectList() {
               return (
                 <button key={row.id} type="button" className="row found" onClick={() => open(row)}>
                   <Mark kind={row.kind} item={row.item} />
-                  <span className="row-name">{row.item.name}</span>
+                  <span className="row-name">{row.item.name || ('number' in row.item && row.item.number)}</span>
                   {numbers.length > 0 && <span className="row-routes">{numbers.join(', ')}</span>}
                 </button>
               )

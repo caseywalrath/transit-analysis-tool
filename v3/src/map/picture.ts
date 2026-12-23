@@ -1,4 +1,4 @@
-// A picture of the part of the map that shows, with its legend, scale and credits.
+// A picture of the part of the map that shows, with its legend, scale, north and credits.
 import type { Map as LibreMap } from 'maplibre-gl'
 import type { LegendPart } from '../legend.ts'
 import { view } from '../view.ts'
@@ -36,49 +36,88 @@ export async function takePicture(map: LibreMap, legend: readonly LegendPart[], 
     for (const name of passing) map.setLayoutProperty(name, 'visibility', 'visible')
   }
   context.scale(ratio, ratio)
-  writeLegend(context, legend, writeCredits(map, context, height, sources))
+  writeLegend(context, legend, writeCredits(map, context, width, height, sources))
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
 }
 
-/** Returns how far down is still free. */
-function writeCredits(map: LibreMap, context: CanvasRenderingContext2D, height: number, sources: string): number {
+/** In small print along the bottom, with the scale and north above it where they would meet. Returns how far down is still free. */
+function writeCredits(map: LibreMap, context: CanvasRenderingContext2D, width: number, height: number, sources: string): number {
   const find = (part: string) => map.getContainer().querySelector<HTMLElement>(`.maplibregl-ctrl-${part}`)
   const [scale, credits] = [find('scale'), find('attrib-inner')]
   const style = getComputedStyle(scale ?? map.getContainer())
   const [ink, paper] = [style.color, getComputedStyle(document.body).backgroundColor]
-  context.font = `11px ${style.fontFamily}`
-  context.textBaseline = 'middle'
-  let bottom = height - 8
-  const line = (text: string, width: number, paint: (top: number) => void = () => {}) => {
-    const top = bottom - 18
-    context.globalAlpha = 0.85
+  const paperUnder = (left: number, top: number, across: number, down: number) => {
+    context.globalAlpha = 0.8
     context.fillStyle = paper
-    context.fillRect(8, top, width, 18)
+    context.fillRect(left, top, across, down)
     context.globalAlpha = 1
     context.fillStyle = ink
-    context.fillText(text, 14, top + 9.5)
-    paint(top)
-    bottom = top - 4
   }
-  if (scale) {
-    const width = scale.offsetWidth
-    line(scale.textContent!, width, (top) => {
-      context.strokeStyle = ink
-      context.lineWidth = 2
-      context.beginPath()
-      context.moveTo(9, top)
-      context.lineTo(9, top + 17)
-      context.lineTo(8 + width - 1, top + 17)
-      context.lineTo(8 + width - 1, top)
-      context.stroke()
-    })
+  context.textBaseline = 'middle'
+
+  context.font = `9px ${style.fontFamily}`
+  const lines: string[] = []
+  for (const word of [credits?.textContent?.trim(), sources].filter(Boolean).join(' · ').split(/\s+/)) {
+    const longer = lines.length ? `${lines.at(-1)} ${word}` : word
+    if (lines.length && context.measureText(longer).width <= width - 8) lines[lines.length - 1] = longer
+    else lines.push(word)
   }
-  for (const text of [credits?.textContent?.trim(), sources]) if (text) line(text, context.measureText(text).width + 12)
-  return bottom
+  const across = Math.max(...lines.map((line) => context.measureText(line).width)) + 8
+  const top = height - lines.length * SMALL
+  if (lines[0]) {
+    paperUnder(width - across, top, across, height - top)
+    context.textAlign = 'right'
+    lines.forEach((line, i) => context.fillText(line, width - 4, top + SMALL * (i + 0.5) + 0.5))
+    context.textAlign = 'left'
+  }
+
+  // A tilted map has no one scale.
+  const long = scale && map.getPitch() < 1 ? scale.offsetWidth : 0
+  const bottom = width - across > 8 + long + 40 ? height - 8 : top - 6
+  if (long) {
+    context.font = `11px ${style.fontFamily}`
+    paperUnder(8, bottom - 18, long, 18)
+    context.fillText(scale!.textContent!, 14, bottom - 8.5)
+    context.strokeStyle = ink
+    context.lineWidth = 2
+    context.beginPath()
+    context.moveTo(9, bottom - 18)
+    context.lineTo(9, bottom - 1)
+    context.lineTo(7 + long, bottom - 1)
+    context.lineTo(7 + long, bottom - 18)
+    context.stroke()
+  }
+  drawNorth(context, [long ? long + 24 : 20, bottom - 16], (-map.getBearing() * Math.PI) / 180, ink, paper, style.fontFamily)
+  return bottom - 34
+}
+const SMALL = 12
+
+function drawNorth(context: CanvasRenderingContext2D, [x, y]: [number, number], turn: number, ink: string, paper: string, font: string): void {
+  context.save()
+  context.translate(x, y)
+  context.rotate(turn)
+  context.beginPath()
+  context.moveTo(0, -5)
+  context.lineTo(6, 14)
+  context.lineTo(0, 10)
+  context.lineTo(-6, 14)
+  context.closePath()
+  context.lineJoin = 'round'
+  context.strokeStyle = paper
+  context.lineWidth = 4
+  context.stroke()
+  context.fillStyle = ink
+  context.fill()
+  context.font = `600 11px ${font}`
+  context.textAlign = 'center'
+  context.lineWidth = 3
+  context.strokeText('N', 0, -11)
+  context.fillText('N', 0, -11)
+  context.restore()
 }
 
 const [PAD, ROW, SWATCH] = [10, 18, 14]
-/** The same legend as on the map, above the scale and credits. */
+/** The same legend as on the map, above the scale. */
 function writeLegend(context: CanvasRenderingContext2D, legend: readonly LegendPart[], bottom: number): void {
   if (!legend.length) return
   const look = getComputedStyle(document.body)

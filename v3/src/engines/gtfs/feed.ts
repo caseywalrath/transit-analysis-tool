@@ -18,6 +18,8 @@ export interface StopTimes {
   tripStart: Int32Array
   rowCount: number
   badRows: number
+  /** Rows with a time that cannot be read. */
+  badTimes: number
   duplicateRows: number
 }
 
@@ -133,6 +135,7 @@ export class StopTimesBuilder {
   private tripLookup = new Map<string, number>()
   private stopLookup = new Map<string, number>()
   private badRows = 0
+  private badTimes = 0
   private col: { trip: number; arr: number; dep: number; stop: number; seq: number; tp: number } | null = null
 
   header(fields: string[]) {
@@ -176,6 +179,7 @@ export class StopTimesBuilder {
     }
     let a = c.arr >= 0 ? parseTime(v[c.arr]!) : -1
     let d = c.dep >= 0 ? parseTime(v[c.dep]!) : -1
+    if ((a < 0 && c.arr >= 0 && v[c.arr]!.trim()) || (d < 0 && c.dep >= 0 && v[c.dep]!.trim())) this.badTimes++
     if (a < 0) a = d
     else if (d < 0) d = a
     let tp = 255
@@ -238,7 +242,7 @@ export class StopTimesBuilder {
       trip: new Int32Array(kept), stop: new Int32Array(kept), seq: new Int32Array(kept),
       arr: new Int32Array(kept), dep: new Int32Array(kept), tp: new Uint8Array(kept),
       tripStart: new Int32Array(nTrips + 1),
-      rowCount: kept, badRows: this.badRows, duplicateRows,
+      rowCount: kept, badRows: this.badRows, badTimes: this.badTimes, duplicateRows,
     }
     let w = 0
     for (let t = 0; t < nTrips; t++) {

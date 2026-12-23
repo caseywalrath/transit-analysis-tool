@@ -3,9 +3,11 @@
 import { ANALYSES, questionOf } from './analyses/index.ts'
 import type { Unanswered } from './data/answering.ts'
 import { keysChosen } from './feeds.ts'
-import type { AnalysisKind, Id, Project, Result, ResultOf } from './project/types.ts'
+import type { AnalysisKind, Id, Project, ReachByTransit, Result, ResultOf } from './project/types.ts'
 import { listFirst } from './project/arrange.ts'
 import { newId } from './project/create.ts'
+import { hasRoutes } from './project/routes.ts'
+import { newName } from './resultNames.ts'
 import { store } from './session.ts'
 import { createStore, view } from './view.ts'
 import { run } from './worker/run.ts'
@@ -22,7 +24,7 @@ const NONE: Results = { stale: new Set(), working: null, problems: {} }
 export const results = createStore<Results>(NONE)
 
 /** Raised when the calculations change, so that saved answers are worked out again. */
-const METHOD = 2
+const METHOD = 3
 /** Work quicker than this shows nothing while it lasts, so that nothing blinks. */
 const QUICK_MS = 400
 /** A question still being worked on after this long gives way to a newer one. Before, it finishes, so a drag shows figures along the way. */
@@ -153,6 +155,18 @@ export function stopResult(id: Id): void {
   update()
 }
 
+/** What people set and then want again: distances and limits, but not what a result is about. */
+const KEPT = ['near', 'whole', 'minutes', 'transit', 'frequentMin', 'closeFt']
+/** Of the last one like it, so that a quick answer is seldom to the wrong question. */
+function lastUsed(project: Project, kind: AnalysisKind): object {
+  const last = project.order.find((id) => project.results[id]?.kind === kind)
+  if (!last) return {}
+  const own = Object.fromEntries(Object.entries(project.results[last]!.inputs).filter(([name]) => KEPT.includes(name)))
+  const { transit, ...others } = own as { transit?: ReachByTransit }
+  // Transit routes are what it is about.
+  return transit && hasRoutes(project) ? { ...others, transit: { ...transit, routes: 'all' } } : others
+}
+
 /** Adds a result about what is selected. Null when there is nothing for it. */
 export function addResult(kind: AnalysisKind): Id | null {
   const { name, start } = ANALYSES[kind]
@@ -161,10 +175,9 @@ export function addResult(kind: AnalysisKind): Id | null {
   if (!begun) return null
   const id = newId()
   store.edit(`Add ${name.toLowerCase()}`, (draft) => {
-    const taken = new Set(Object.values(draft.results).map((one) => one.name))
-    let own = name
-    for (let n = 2; taken.has(own); n++) own = `${name} ${n}`
-    draft.results[id] = { ...begun, id, name: own, kind, inputsHash: '', output: null } as ResultOf<typeof kind>
+    const inputs = { ...begun.inputs, ...lastUsed(draft, kind) }
+    const result = { ...begun, inputs, id, name: '', kind, inputsHash: '', output: null } as ResultOf<typeof kind>
+    draft.results[id] = { ...result, name: newName(draft, result, id) } as ResultOf<typeof kind>
     listFirst(draft, id)
   })
   return id

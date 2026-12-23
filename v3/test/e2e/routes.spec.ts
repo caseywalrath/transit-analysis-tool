@@ -116,7 +116,7 @@ test('a drawing becomes a transit route, and a drawing again', async ({ page }) 
   await draw(page, 'drawing', p(-7, 1), p(-1, 1))
   await field(page, 'Transit route').selectOption({ label: 'New' })
   await expect.poll(async () => (await made(page))?.name).toBe('Line 1')
-  await more(page, 'Change to drawing')
+  await more(page, 'Change to line')
   await expect.poll(() => made(page)).toBeUndefined()
   await expect(field(page, 'Transit route')).toHaveValue('none')
   // Another line back to its start becomes the way back.
@@ -159,8 +159,8 @@ test('stops go at cross streets or a spacing, and follow the points on the map',
 
   // What is chosen is what is placed, and only a stop joins. Each is one step.
   const names = async () => Object.values((await project(page)).features).filter(({ name }) => /^(Point|Stop) \d/.test(name)).map(({ name }) => name)
-  await page.keyboard.press('s')
   for (const [name, east] of [['Point', -5.5], ['Stop', -3]] as const) {
+    await page.keyboard.press('s')
     await bar(page).getByRole('radio', { name }).click()
     await click(page, p(east, 1))
     await expect(details(page).getByRole('textbox', { name: 'Name' })).toHaveValue(`${name} 1`)
@@ -171,7 +171,6 @@ test('stops go at cross streets or a spacing, and follow the points on the map',
   await expect.poll(names).toEqual(['Point 1'])
   await expect.poll(stops).toEqual([])
   await page.keyboard.press('Control+y')
-  await page.keyboard.press('v')
   await expect.poll(async () => (await stops()).length).toBe(1)
   // Dragged away, it leaves.
   await click(page, p(-3, 1))
@@ -179,6 +178,21 @@ test('stops go at cross streets or a spacing, and follow the points on the map',
   await expect.poll(stops).toEqual([])
   await undo(page)
   await expect.poll(async () => (await stops()).length).toBe(1)
+})
+
+test('a transit route is split into two', async ({ page }) => {
+  await openSample(page)
+  await draw(page, 'drawing', p(-7, 1), p(-1, 1))
+  await field(page, 'Transit route').selectOption({ label: 'New' })
+  await expect.poll(async () => (await made(page))?.name).toBe('Line 1')
+  await page.waitForTimeout(400)
+  const { x, y } = await at(page, p(-3, 1))
+  await page.mouse.click(x, y, { button: 'right' })
+  await page.getByRole('menuitem', { name: 'Split here' }).click()
+  const routes = async () => Object.values((await project(page)).transitRoutes).filter(({ name }) => /^Line/.test(name)).map(({ name }) => name).sort()
+  await expect.poll(routes).toEqual(['Line 1', 'Line 2'])
+  await undo(page)
+  await expect.poll(routes).toEqual(['Line 1'])
 })
 
 test('without cross streets it says so, and offers to retry', async ({ page }) => {
