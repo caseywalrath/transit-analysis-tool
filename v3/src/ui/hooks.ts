@@ -9,6 +9,7 @@ import { results } from '../results.ts'
 import { autosave, store } from '../session.ts'
 import { theme } from '../theme.ts'
 import { view, type View } from '../view.ts'
+import { updated } from '../worker/run.ts'
 
 /** Follows part of the project. `pick` must return a value already in the project, not a new object. */
 export const useProject = <T>(pick: (project: Project) => T): T => useSyncExternalStore(store.subscribe, () => pick(store.get()))
@@ -17,6 +18,8 @@ export const useSaveStatus = () => useSyncExternalStore(autosave.subscribe, auto
 export const useView = <T>(pick: (current: View) => T): T => useSyncExternalStore(view.subscribe, () => pick(view.get()))
 export const useNearby = () => useSyncExternalStore(nearby.subscribe, nearby.get)
 export const useResults = () => useSyncExternalStore(results.subscribe, results.get)
+/** Whether the page has to be loaded again to work out anything. */
+export const useUpdated = () => useSyncExternalStore(updated.subscribe, updated.get)
 export const useFeeds = () => useSyncExternalStore(feeds.subscribe, feeds.get)
 /** Undefined while it is being read, null when it cannot be. */
 export function useFeed({ source: { fileId } }: FeedLayer): OpenedFeed | null | undefined {

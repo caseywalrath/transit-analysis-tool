@@ -2,9 +2,16 @@
 // --gallery makes the build the browser tests use: it adds the script for controls.html and exposes the
 // open project to tests. It is never published.
 import { build } from 'esbuild'
-import { copyFile, mkdir, readFile, rm } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { copyFile, mkdir, readdir, readFile, rm } from 'node:fs/promises'
+import { join } from 'node:path'
 
 const { version } = JSON.parse(await readFile('package.json', 'utf8'))
+// The same for the same source, so that the page and the worker can tell whether they belong together.
+const sources = (await readdir('src', { recursive: true, withFileTypes: true })).filter((entry) => entry.isFile()).map(({ parentPath, name }) => join(parentPath, name)).sort()
+const hash = createHash('sha256')
+for (const file of ['pnpm-lock.yaml', ...sources]) hash.update(file).update(await readFile(file))
+const id = hash.digest('hex').slice(0, 12)
 const testing = process.argv.includes('--gallery')
 await rm('dist', { recursive: true, force: true })
 await mkdir('dist')
@@ -18,7 +25,7 @@ await build({
   sourcemap: true,
   legalComments: 'linked',
   loader: { '.woff2': 'file' },
-  define: { APP_VERSION: JSON.stringify(version), TESTING: String(testing), 'process.env.NODE_ENV': '"production"' },
+  define: { APP_VERSION: JSON.stringify(version), BUILD: JSON.stringify(id), TESTING: String(testing), 'process.env.NODE_ENV': '"production"' },
 })
 await copyFile('node_modules/@fontsource-variable/inter/LICENSE', 'dist/Inter-LICENSE.txt')
 // The map library loads this itself, as a module.

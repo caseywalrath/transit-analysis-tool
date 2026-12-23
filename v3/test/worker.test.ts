@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 import { createClient, isCanceled } from '../src/worker/client.ts'
-import { serve, type JobTools, type Port } from '../src/worker/host.ts'
+import { OTHER_BUILD, serve, type JobTools, type Port } from '../src/worker/host.ts'
 
 let finished: string[] = []
 const jobs = {
@@ -20,13 +20,13 @@ const jobs = {
 
 const open: MessagePort[] = []
 afterEach(() => { for (const port of open.splice(0)) port.close(); finished = [] })
-function client() {
+function client(ours = true) {
   return createClient<typeof jobs>(() => {
     const { port1, port2 } = new MessageChannel()
     port1.start()
     port2.start()
     open.push(port1, port2)
-    serve(port2 as unknown as Port, jobs)
+    serve(port2 as unknown as Port, jobs, ours)
     return port1 as unknown as Port
   })
 }
@@ -45,6 +45,13 @@ test('progress arrives before the answer', async () => {
 
 test('a failure keeps its name and message', async () => {
   await assert.rejects(client().run('fail', 'too big'), { name: 'RangeError', message: 'too big' })
+})
+
+test('a worker of another build does nothing, even what it could', async () => {
+  const { run } = client(false)
+  await assert.rejects(run('double', 2), { name: OTHER_BUILD })
+  await assert.rejects(run('count', { name: 'a', ms: 1 }), { name: OTHER_BUILD })
+  assert.deepEqual(finished, [])
 })
 
 test('a canceled job stops and never answers', async () => {
