@@ -5,7 +5,7 @@ import { routesAtStop, routeShown, thingAt, type OpenedFeed } from '../../feeds.
 import type { FeedRoute, FeedStop } from '../../data/feeds.ts'
 import type { FeedFigures } from '../../engines/gtfs/figures.ts'
 import { dashed, miles, whole } from '../../format.ts'
-import { feedKey, replacedIn, routeKey, stopKey, type FeedLayer } from '../../project/routes.ts'
+import { feedKey, routeKey, stopKey, type FeedLayer } from '../../project/routes.ts'
 import type { DayType, FeedSource } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { select } from '../../view.ts'
@@ -45,30 +45,26 @@ function Dates({ layer: { id, source }, feed: { range, busiest } }: Shown) {
   )
 }
 
-function RouteRow({ layer, feed, route, isReplaced }: Omit<Shown, 'figures'> & { route: FeedRoute; isReplaced?: boolean }) {
+function RouteRow({ layer, feed, route }: Omit<Shown, 'figures'> & { route: FeedRoute }) {
   const project = useProject((current) => current)
   const isHidden = layer.source.hiddenRouteIds?.includes(route.id)
   const EyeIcon = isHidden ? EyeOff : Eye
   const name = [route.number, route.name].filter(Boolean).join(' ')
   return (
-    <div className={`row${isHidden || isReplaced ? ' row-muted' : ''}`}>
+    <div className={`row${isHidden ? ' row-muted' : ''}`}>
       <button type="button" className="row-main" onClick={() => select([layer.id], [feed.routeAt.get(route.id)!])}>
         <Badge route={routeShown(project, routeKey(layer.id, route.id))!} />
         <span className="row-name">{route.name || route.number}</span>
       </button>
-      {!isReplaced && (
-        <button type="button" className="eye" data-on={isHidden || undefined} aria-label={`${isHidden ? 'Show' : 'Hide'} ${name}`} title={isHidden ? 'Show' : 'Hide'} onClick={() => toggleFeedRoutes(layer.id, [route.id], !isHidden)}>
-          <EyeIcon size={14} strokeWidth={1.75} aria-hidden />
-        </button>
-      )}
+      <button type="button" className="eye" data-on={isHidden || undefined} aria-label={`${isHidden ? 'Show' : 'Hide'} ${name}`} title={isHidden ? 'Show' : 'Hide'} onClick={() => toggleFeedRoutes(layer.id, [route.id], !isHidden)}>
+        <EyeIcon size={14} strokeWidth={1.75} aria-hidden />
+      </button>
     </div>
   )
 }
 
 /** The feed as a whole. */
 function Whole({ layer, feed, figures }: Shown) {
-  const project = useProject((current) => current)
-  const replaced = new Set(replacedIn(project, layer.id))
   const found = feedWarnings(layer.source, feed.range, figures)
   return (
     <>
@@ -80,9 +76,6 @@ function Whole({ layer, feed, figures }: Shown) {
           {feed.problems.map(({ problem, count }) => <Value key={problem} label={FEED_PROBLEMS[problem]}>{whole(count)}</Value>)}
         </Section>
       )}
-      <Section title="Transit routes">
-        {feed.routes.map((route) => <RouteRow key={route.id} layer={layer} feed={feed} route={route} isReplaced={replaced.has(route.id)} />)}
-      </Section>
     </>
   )
 }
@@ -170,7 +163,7 @@ export function FeedDetails({ layer }: { layer: FeedLayer }) {
   const [one] = chosen
   return (
     <>
-      <div className="feed-back"><button type="button" className="row" onClick={() => select([layer.id])}><ChevronLeft size={16} strokeWidth={1.75} aria-hidden />All transit routes</button></div>
+      <div className="feed-back"><button type="button" className="row" onClick={() => select([layer.id])}><ChevronLeft size={16} strokeWidth={1.75} aria-hidden /><span className="row-name">{layer.name}</span></button></div>
       {chosen.length > 1
         ? (
           <Section title={`${chosen.length} selected`}>

@@ -44,11 +44,14 @@ function MethodSection({ result }: { result: Result }) {
       )}
       {result.kind === 'reach' && result.inputs.transit && (
         <>
-          <Value label="Travel time">Median of the period</Value>
+          <Value label="Trip">Walk, wait, ride, walk</Value>
+          {isIn(result.inputs.transit.routes, true) && <Value label="Rides, feeds">Every trip in the timetable</Value>}
+          {isIn(result.inputs.transit.routes, false) && <Value label="Rides, drawn">Trips at even intervals</Value>}
+          <Value label="Leaving">Every 2 minutes of the period</Value>
+          <Value label="Travel time">Median of those</Value>
           <Value label="Walk to a stop">½ mi at most</Value>
           <Value label="Walk from a stop">¼ mi at most</Value>
           <Value label="Transfers">2 at most</Value>
-          {isIn(result.inputs.transit.routes, false) && <Value label="Drawn transit routes">Trips at even intervals</Value>}
         </>
       )}
       {result.kind === 'cost' && (
@@ -63,6 +66,7 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Combined">The one with fewer trips</Value>
           {result.output?.waits && (
             <>
+              <Value label="Transfers">Up to 660 ft apart</Value>
               <Value label="Shortest transfer">2 min or the walk</Value>
               <Value label="Longest wait">2 hours</Value>
               {isIn(result.inputs.routes, false) && <Value label="Drawn transit routes">No clock times</Value>}

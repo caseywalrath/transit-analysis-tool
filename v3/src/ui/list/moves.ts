@@ -15,13 +15,13 @@ export const visibleRows = (sections: readonly Section[], folded: ReadonlySet<Id
     rows.flatMap((row) => [{ row, section }, ...(folded.has(row.id) ? [] : (row.members ?? []).map((member) => ({ row: member, section, parent: row })))]),
   )
 
-/** Selecting a group selects its members. */
-export const idsOf = (row: Row): Id[] => (row.members ? row.members.map(({ id }) => id) : [row.id])
+/** Selecting a group selects its members. Not for the transit route of a feed, which is a part of its layer. */
+export const idsOf = (row: Row): Id[] => (row.kind === 'group' ? row.members!.map(({ id }) => id) : [row.id])
 
 /** What moves when this row is dragged: the selected rows of its section if it is one of them, otherwise it alone. */
 export function movingWith(rows: readonly VisibleRow[], id: Id, selected: ReadonlySet<Id>): Id[] {
   const dragged = rows.find(({ row }) => row.id === id)
-  if (!dragged) return []
+  if (!dragged || dragged.row.kind === 'feedRoute') return []
   if (dragged.row.kind === 'group' || !selected.has(id)) return [id]
   return rows.filter(({ row, section }) => section === dragged.section && row.kind !== 'group' && selected.has(row.id)).map(({ row }) => row.id)
 }
@@ -68,6 +68,11 @@ export function dropAt(project: Project, sections: readonly Section[], rows: rea
   if (!over) return null
   // A group goes only between top-level rows.
   if (moving.hasGroup && over.parent) over = rows.find(({ row }) => row.id === over!.parent!.id)!
+  // A feed's transit routes stay under it, so over them is below it.
+  if (over.row.kind === 'feedRoute') {
+    over = rows.find(({ row }) => row.id === over!.parent!.id)!
+    share = 1
+  }
   const { row, parent, section } = over
   if (moving.ids.has(row.id)) return null
   const sameSection = section === moving.section
@@ -84,11 +89,11 @@ export function dropAt(project: Project, sections: readonly Section[], rows: rea
     return into(parent, following(project, row.id, moving.ids), { id: row.id, edge: 'bottom' })
   }
   const open = row.members && rows.some(({ parent: group }) => group?.id === row.id)
-  if (row.members && !moving.hasGroup && share >= 0.25 && share <= 0.75) {
+  if (row.kind === 'group' && !moving.hasGroup && share >= 0.25 && share <= 0.75) {
     return into(row, following(project, last(row), moving.ids), { id: open ? last(row) : row.id, edge: 'bottom' })
   }
   if (upper) return between(row.id, { id: row.id, edge: 'top' })
-  if (open && !moving.hasGroup) return into(row, row.members![0]!.id, { id: row.members![0]!.id, edge: 'top' })
+  if (open && row.kind === 'group' && !moving.hasGroup) return into(row, row.members![0]!.id, { id: row.members![0]!.id, edge: 'top' })
   return between(nextSibling(topRows(sections, section), row.id, moving.ids), { id: open ? last(row) : row.id, edge: 'bottom' })
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { FocusEvent, KeyboardEvent, PointerEvent } from 'react'
-import { moveTo } from './placement.ts'
+import { moveTo, placeBeside } from './placement.ts'
 
 const DELAY_MS = 400
 
@@ -22,7 +22,7 @@ function hide() {
   document.removeEventListener('scroll', hide, true)
 }
 
-function show(trigger: Element, text: string, delay: number) {
+function show(trigger: Element, text: string, delay: number, beside: boolean) {
   hide()
   owner = trigger
   timer = window.setTimeout(() => {
@@ -37,7 +37,8 @@ function show(trigger: Element, text: string, delay: number) {
     ;(host && host !== document.documentElement ? host : document.body).append(tip)
     tip.showPopover()
     const { x, y, width, height } = trigger.getBoundingClientRect()
-    moveTo(tip, { x: x + (width - tip.offsetWidth) / 2, y, width: tip.offsetWidth, height })
+    if (beside) moveTo(tip, { x, y, width, height }, placeBeside)
+    else moveTo(tip, { x: x + (width - tip.offsetWidth) / 2, y, width: tip.offsetWidth, height })
     document.addEventListener('keydown', onEscape, true)
     document.addEventListener('scroll', hide, true)
   }, delay)
@@ -46,8 +47,8 @@ function show(trigger: Element, text: string, delay: number) {
 /** A tooltip's words for a control with a keyboard shortcut. */
 export const withShortcut = (label: string, shortcut?: string) => (shortcut ? `${label} (${shortcut})` : label)
 
-/** Props to spread on a tooltip's trigger. No text means no tooltip. */
-export function useTooltip(text: string | undefined) {
+/** Props to spread on a tooltip's trigger. No text means no tooltip. In a column, `beside` keeps the neighbors in sight. */
+export function useTooltip(text: string | undefined, beside = false) {
   const trigger = useRef<Element | null>(null)
   useEffect(
     () => () => {
@@ -57,7 +58,7 @@ export function useTooltip(text: string | undefined) {
   )
   const open = (element: Element, delay: number) => {
     trigger.current = element
-    if (text) show(element, text, delay)
+    if (text) show(element, text, delay, beside)
   }
   return {
     onPointerEnter: (event: PointerEvent) => {

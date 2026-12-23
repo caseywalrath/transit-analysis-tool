@@ -3,14 +3,14 @@ import { leastOf } from '../often.ts'
 import { lengthMi } from '../paths.ts'
 import { DAY_TYPES, type Band, type DayType } from '../schedule.ts'
 import { everyAt, type TransitLine } from '../transitLines.ts'
-import { bandsOf, waysIn, type Dates, type Way } from './copy.ts'
+import { bandsOf, hoursOf, waysIn, type Dates, type Way } from './copy.ts'
 import { shapePath, stopPath } from './drawing.ts'
 import type { Feed } from './feed.ts'
 import { filteredEntries, timesFor } from './trips.ts'
 
 type ByDay<T> = Record<DayType, T>
 export interface FeedRouteFigures {
-  /** Of the direction with the most trips. */
+  /** When it runs and how often, in the direction with the most trips. */
   bands: ByDay<Band[]>
   /** Both ways. */
   trips: ByDay<number>
@@ -53,7 +53,7 @@ export function routeFigures(feed: Feed, routeId: string, dates: Dates, parts: r
   const starts = byDay((day) => ways.map((way) => way.flatMap(({ days }) => days[day].map(({ start }) => start))))
   const runs = DAY_TYPES.flatMap((day) => main.days[day]).filter(({ start, end }) => end > start)
   return {
-    bands: byDay((day) => bandsOf(starts[day].reduce((most, way) => (way.length > most.length ? way : most)), parts)),
+    bands: byDay((day) => hoursOf(starts[day].reduce((most, way) => (way.length > most.length ? way : most)), parts)),
     trips: byDay((day) => starts[day].flat().length),
     every: byDay((day) => leastOf(everyAt(linesIn(feed, routeId, ways, day, parts), parts).values())),
     span: byDay((day) => { const all = starts[day].flat(); return all.length ? [all.reduce((a, b) => Math.min(a, b)) / 60, all.reduce((a, b) => Math.max(a, b)) / 60] : null }),

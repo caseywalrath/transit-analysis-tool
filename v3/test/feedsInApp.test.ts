@@ -12,6 +12,7 @@ import { readProject } from '../src/project/open.ts'
 import { isFeed, routeKey, stopKey, type FeedLayer } from '../src/project/routes.ts'
 import { feedShapesOut, hasShapes } from '../src/project/shapesOut.ts'
 import { addResult, followResults } from '../src/results.ts'
+import { newName } from '../src/resultNames.ts'
 import { store } from '../src/session.ts'
 import { openDatabase } from '../src/storage.ts'
 import { addCounts } from '../src/ui/add/counts.ts'
@@ -65,6 +66,26 @@ test('riders in a file go to what has the name, one step to undo, and the table 
   store.undo()
   assert.equal(layer().source.riders, undefined)
   assert.equal(await riders('Route,Riders\n99,5\n'), null)
+})
+
+test('a result is named for what it is about, and follows it until it has a name of its own', () => {
+  const nameOf = (kind: Parameters<typeof addResult>[0], shapes: number[]) => { select([id], shapes); const made = addResult(kind)!; return store.get().results[made]!.name }
+  assert.equal(nameOf('coverage', [0]), 'Route 1 Coverage')
+  assert.equal(nameOf('coverage', [0]), 'Route 1 Coverage 2')
+  assert.equal(nameOf('areaProfile', [0, 1]), 'Routes 1, 2 Area Profile')
+  assert.equal(nameOf('cost', []), 'City Transit Service and Cost')
+  assert.equal(nameOf('stops', [feed.stopAt.get('b3')!]), 'Broadway & Colfax Stops')
+  assert.equal(nameOf('reach', [feed.stopAt.get('b3')!, feed.stopAt.get('c2')!]), '2 Stops Reach')
+  assert.equal(newName(store.get(), { kind: 'coverage', inputs: { routes: 'all', frequentMin: 15 } }, ''), 'Coverage')
+})
+
+test('another of the same analysis starts with the distances of the last', () => {
+  select([id], [0])
+  const first = addResult('areaProfile')!
+  store.edit('Set distance', ({ results }) => { const one = results[first]!; if (one.kind === 'areaProfile') one.inputs = { ...one.inputs, near: { along: 'straight', miles: 1 }, whole: true } })
+  select([id], [1])
+  const second = addResult('areaProfile')!
+  assert.deepEqual(store.get().results[second]!.inputs, { ids: [route('CX')], near: { along: 'straight', miles: 1 }, whole: true })
 })
 
 test('a table that is no count of riders is not taken for one', async () => {

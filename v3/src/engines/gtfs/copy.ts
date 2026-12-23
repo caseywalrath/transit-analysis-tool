@@ -16,6 +16,10 @@ const EDGE = 5
 const USUAL = [1, 2, 3, 4, 5, 6, 8, 10, 12, ...Array.from({ length: 46 }, (_, i) => 15 + 5 * i)]
 /** Departures of two neighboring parts of the day are one period when their usual times apart differ by less than this share. */
 const ALIKE = 0.1
+/** The same for a part of the day with a single trip, which has no usual time apart. */
+const NEAR = 0.5
+/** Without a trip for this long, and this many times longer than usual that day, a transit route is not running. */
+const BREAK = { minutes: 120, times: 2.5 }
 
 /** A period with the times trips leave in it, all in minutes. */
 export interface Run { times: number[]; from: number; to: number }
@@ -72,12 +76,22 @@ export function runsOf(departures: readonly number[], parts: readonly number[]):
     const minutes = seconds / 60
     return minutes < DAY_START ? minutes + DAY : minutes >= DAY_END ? Math.max(DAY_START, minutes - DAY) : minutes
   }).sort((a, b) => a - b)
+  const often = median(times.slice(1).map((time, i) => time - times[i]!)) ?? 0
+  const isBreak = (before: number | undefined, after: number | undefined) =>
+    before !== undefined && after !== undefined && after - before >= BREAK.minutes && after - before > BREAK.times * often
   const edges = [DAY_START, ...new Set(parts.flatMap((start) => [start, start + DAY]).filter((start) => start > DAY_START && start < DAY_END).sort((a, b) => a - b)), DAY_END]
   const runs: Run[] = []
   edges.slice(0, -1).forEach((from, i) => {
     const to = edges[i + 1]!
     const own = times.filter((time) => time >= from && time < to)
-    if (own.length) runs.push({ times: own, from, to })
+    let first = 0
+    own.forEach((time, at) => {
+      if (at < own.length - 1 && !isBreak(time, own[at + 1])) return
+      const before = first ? own[first - 1] : runs.at(-1)?.times.at(-1)
+      const after = own[at + 1] ?? times.find((other) => other >= to)
+      runs.push({ times: own.slice(first, at + 1), from: isBreak(before, own[first]) ? floor(own[first]!) : from, to: isBreak(time, after) ? end(time) : to })
+      first = at + 1
+    })
   })
   // Beside a part without trips, a period starts and ends with them.
   const tight = runs.map((run, i): Run => ({
@@ -91,7 +105,8 @@ export function runsOf(departures: readonly number[], parts: readonly number[]):
     // A single trip is as far apart as it is from the one beside it.
     const gap = last ? run.times[0]! - last.times.at(-1)! : 0
     const [a, b] = [(last && usual(last)) ?? gap, usual(run) ?? gap]
-    if (last && last.to === run.from && Math.abs(a - b) <= ALIKE * Math.min(a, b)) joined[joined.length - 1] = { times: [...last.times, ...run.times], from: last.from, to: run.to }
+    const single = !!last && (run.times.length < 2 || last.times.length < 2)
+    if (last && last.to === run.from && Math.abs(a - b) <= (single ? NEAR : ALIKE) * Math.min(a, b)) joined[joined.length - 1] = { times: [...last.times, ...run.times], from: last.from, to: run.to }
     else joined.push(run)
   }
   for (let i = 1; i < joined.length; i++) meet(joined[i - 1]!, joined[i]!)
@@ -100,6 +115,20 @@ export function runsOf(departures: readonly number[], parts: readonly number[]):
 /** The same as a schedule, with exactly as many trips as there are departures. */
 export const bandsOf = (departures: readonly number[], parts: readonly number[]): Band[] =>
   runsOf(departures, parts).map((run) => ({ from: run.from, to: run.to, everyMin: everyFor(run.to - run.from, run.times.length, apart(run)) }))
+
+/** The same to look at rather than to run: the usual time between trips, to the minute. */
+export const hoursOf = (departures: readonly number[], parts: readonly number[]): Band[] =>
+  runsOf(departures, parts).map((run): Band => {
+    const mean = (run.times.at(-1)! - run.times[0]!) / (run.times.length - 1)
+    const middle = apart(run)
+    // A few extra trips do not change a timetable's frequency. Trips that come in pairs have no usual time between them.
+    return { from: run.from, to: run.to, everyMin: run.times.length < 2 ? run.to - run.from : Math.max(1, Math.round(Math.abs(middle - mean) <= ALIKE * mean ? middle : mean)) }
+  }).reduce<Band[]>((bands, band) => {
+    const last = bands.at(-1)
+    if (last && last.to === band.from && last.everyMin === band.everyMin) last.to = band.to
+    else bands.push(band)
+    return bands
+  }, [])
 
 export type Dates = Record<DayType, string | null>
 export interface CopiedPattern {

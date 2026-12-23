@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronUp, Filter, Table2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { openedFeed } from '../feeds.ts'
@@ -12,6 +13,7 @@ import { store } from '../session.ts'
 import { readValue, writeValue } from '../storage.ts'
 import { select, view, type View } from '../view.ts'
 import { leaveDrawing } from './actions.ts'
+import { IconButton } from './controls/IconButton.tsx'
 import { Notice } from './controls/Notice.tsx'
 import { Progress } from './controls/Progress.tsx'
 import { Segmented } from './controls/Segmented.tsx'
@@ -39,6 +41,8 @@ const setPart = (feedPart: Part) => view.set({ feedPart })
 const PARTS: { value: Part; label: string }[] = [{ value: 'routes', label: 'Transit routes' }, { value: 'hours', label: 'Hours' }, { value: 'stops', label: 'Stops' }]
 const LABELS: Record<TableKind, string> = { transitRoutes: 'Transit routes', stops: 'Stops', features: 'Features' }
 const MIN = 120
+/** The height of its bar, which is all that shows when it is closed. */
+export const BAR = 36
 const round = (value: number, digits: number) => Number(value.toFixed(digits))
 
 export const tableKind = (project: Project, id: Id): TableKind | null => {
@@ -121,7 +125,7 @@ function columnsFor(project: Project, kind: TableKind): TableColumn[] {
           else delete point.stopCode
         },
       }),
-      { id: 'routes', label: 'Transit routes', width: 160, value: (thing) => (used.get(thing.id) ?? []).map((id) => project.transitRoutes[id]!.number).filter(Boolean).join(', ') },
+      { id: 'routes', label: 'Transit routes', width: 160, isList: true, value: (thing) => (used.get(thing.id) ?? []).map((id) => project.transitRoutes[id]!.number).filter(Boolean).join(', ') },
     ], [])
   }
   return [
@@ -132,6 +136,7 @@ function columnsFor(project: Project, kind: TableKind): TableColumn[] {
 }
 
 interface TableAreaProps {
+  isOpen: boolean
   height: number
   max: number
   onResize: (height: number) => void
@@ -141,7 +146,7 @@ interface TableAreaProps {
 export const savedHeight = () => Number(readValue('tableHeight')) || 260
 export const clampHeight = (height: number, stage: number) => Math.round(Math.max(MIN, Math.min(height, stage * 0.7)))
 
-export function TableArea({ height, max, onResize }: TableAreaProps) {
+export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
   const project = useProject((current) => current)
   const selected = useView((current) => current.selected)
   const rows = useMemo(() => tableRows(project), [project])
@@ -160,16 +165,18 @@ export function TableArea({ height, max, onResize }: TableAreaProps) {
   const result = project.results[resultId ?? '']
   const feed = isFeed(layer) ? layer : null
   const feeds = useAllFeeds()
-  const [figures = null] = useFigures(feed ? [feed] : [])
+  const [figures = null] = useFigures(feed && isOpen ? [feed] : [])
   const { failed } = useFeeds()
   const hasFailed = !!feed && failed[feed.source.fileId]
   const opened = feed ? openedFeed(feed) : null
-  const tables = useMemo(() => (result ? resultTables(project, result) : []), [project, result, feeds.map((one) => openedFeed(one)).filter(Boolean).length])
+  const tables = useMemo(() => (result && isOpen ? resultTables(project, result) : []), [project, result, isOpen, feeds.map((one) => openedFeed(one)).filter(Boolean).length])
   const part = useView((current) => current.feedPart)
   const which = useView((current) => current.resultPart)
   const [day, setDay] = useState<DayType>(project.study.day)
+  const [isFiltering, setIsFiltering] = useState(false)
   const found = tables[which] ?? tables[0] ?? null
-  const shown = tab === 'layer' ? (layer ? tab : kinds[0]) : tab === 'result' ? (found ? tab : kinds[0]) : tab && rows[tab].length ? tab : kinds[0] ?? (layer && 'layer')
+  const hasTable = isOpen ? !!found : !!result?.output
+  const shown = tab === 'layer' ? (layer ? tab : kinds[0]) : tab === 'result' ? (hasTable ? tab : kinds[0]) : tab && rows[tab].length ? tab : kinds[0] ?? (layer && 'layer')
 
   useEffect(() => {
     if (selected === own.current) return
@@ -186,19 +193,20 @@ export function TableArea({ height, max, onResize }: TableAreaProps) {
   const firstStop = feed && opened && selected[0] === feed.id && shapes.length ? shapes[0]! >= opened.routes.length : null
   useEffect(() => { if (firstStop !== null && firstStop !== (part === 'stops')) setPart(firstStop ? 'stops' : 'routes') }, [shapes, firstStop])
 
-  const columns = useMemo(() => (shown && shown !== 'layer' && shown !== 'result' ? columnsFor(project, shown) : []), [project, shown])
-  const feedTable = useMemo(() => (shown === 'layer' && feed && opened && part !== 'hours' ? (part === 'stops' ? feedStopsTable : feedRoutesTable)(project, feed, opened, figures) : null), [project, shown, feed, opened, figures, part])
-  const label = shown === 'layer' ? layer!.name : shown === 'result' ? [result!.name, tables.length > 1 && found!.label].filter(Boolean).join(', ') : shown ? LABELS[shown] : ''
-  const isHours = part === 'hours' && (shown === 'transitRoutes' || (shown === 'layer' && !!feed))
+  const columns = useMemo(() => (isOpen && shown && shown !== 'layer' && shown !== 'result' ? columnsFor(project, shown) : []), [project, shown, isOpen])
+  const feedTable = useMemo(() => (isOpen && shown === 'layer' && feed && opened && part !== 'hours' ? (part === 'stops' ? feedStopsTable : feedRoutesTable)(project, feed, opened, figures) : null), [project, shown, feed, opened, figures, part, isOpen])
+  const label = shown === 'layer' ? layer!.name : shown === 'result' ? [result!.name, tables.length > 1 && found?.label].filter(Boolean).join(', ') : shown ? LABELS[shown] : ''
+  const isHours = isOpen && part === 'hours' && (shown === 'transitRoutes' || (shown === 'layer' && !!feed))
   const hours = useMemo((): HoursRow[] => (!isHours ? []
     : shown === 'transitRoutes' ? rows.transitRoutes.map((one) => ({ id: one.id, route: one as TransitRoute, bands: hoursOf(project, one as TransitRoute, day) }))
       : (opened?.routes ?? []).map(({ id, number, name, color }) => ({ id, route: { number, name, color: color ?? layerLook(feed!).color }, bands: figures?.routes[id]?.bands[day] ?? [] }))), [isHours, shown, rows, project, day, opened, figures, feed])
   const order = useRef<{ columns: Column<never>[]; rows: never[] }>(null)
   useEffect(() => {
+    if (!isOpen) return
     const { more = [], total } = (shown === 'result' && found) || {}
     shownTable.current = () => isHours ? { name: `${label}, hours`, csv: hoursCSV(hours) } : ({ name: label, csv: order.current ? toCSV([...order.current.columns, ...(more as Column<unknown>[] as Column<never>[])], order.current.rows, total) : '' })
     return () => { shownTable.current = null }
-  }, [label, shown, found, isHours, hours])
+  }, [label, shown, found, isHours, hours, isOpen])
 
   const choose = (ids: string[], picked: readonly number[] = []) => {
     leaveDrawing()
@@ -241,7 +249,7 @@ export function TableArea({ height, max, onResize }: TableAreaProps) {
       const placesOf = (ids: readonly string[]) => ids.flatMap((id) => (part === 'stops' ? opened.stopAt : opened.routeAt).get(id) ?? [])
       return (
         <DataTable<FeedRow>
-          key={`${feed.id} ${part}`} label={label} columns={feedTable.columns} rows={feedTable.rows} order={order as never} rowId={({ id }) => id}
+          key={`${feed.id} ${part}`} label={label} isFiltering={isFiltering} columns={feedTable.columns} rows={feedTable.rows} order={order as never} rowId={({ id }) => id}
           selected={selected.length === 1 && selected[0] === feed.id ? shapes.flatMap((shape) => feedTable.rows[shape - base]?.id ?? []) : []}
           onSelect={(ids) => choose([feed.id], placesOf(ids))}
           onPaste={paste}
@@ -256,7 +264,7 @@ export function TableArea({ height, max, onResize }: TableAreaProps) {
     if (shown === 'layer' && isShapes(layer)) {
       return (
         <LayerTable
-          key={layer.id} layer={layer} shapes={selected.length === 1 && selected[0] === layer.id ? shapes : []} order={order}
+          key={layer.id} layer={layer} isFiltering={isFiltering} shapes={selected.length === 1 && selected[0] === layer.id ? shapes : []} order={order}
           onSelect={(picked) => choose([layer.id], picked)}
           onRowMenu={(at, picked) => {
             if (!picked.every((shape) => view.get().shapes.includes(shape))) choose([layer.id], picked)
@@ -265,10 +273,10 @@ export function TableArea({ height, max, onResize }: TableAreaProps) {
         />
       )
     }
-    if (shown === 'result') return <DataTable<Line> key={`${result!.id} ${found!.label}`} label={label} columns={found!.columns} rows={found!.rows} total={found!.total} order={order as never} rowId={({ id }) => id} selected={lines} onSelect={setLines} />
+    if (shown === 'result') return <DataTable<Line> key={`${result!.id} ${found!.label}`} label={label} isFiltering={isFiltering} columns={found!.columns} rows={found!.rows} total={found!.total} order={order as never} rowId={({ id }) => id} selected={lines} onSelect={setLines} />
     return (
       <DataTable
-        key={shown} label={label} columns={columns} rows={rows[shown as TableKind]} order={order as never} rowId={(thing) => thing.id} selected={selected}
+        key={shown} label={label} isFiltering={isFiltering} columns={columns} rows={rows[shown as TableKind]} order={order as never} rowId={(thing) => thing.id} selected={selected}
         onSelect={choose}
         onPaste={paste}
         onRowMenu={(at, ids) => {
@@ -280,9 +288,10 @@ export function TableArea({ height, max, onResize }: TableAreaProps) {
   }
 
   if (!shown) return null
+  const Chevron = isOpen ? ChevronDown : ChevronUp
   return (
     <section className="table-area" aria-label="Table">
-      <div
+      {isOpen && <div
         role="separator"
         aria-orientation="horizontal"
         aria-label="Table height"
@@ -293,17 +302,23 @@ export function TableArea({ height, max, onResize }: TableAreaProps) {
         className="table-resize"
         onPointerDown={onPointerDown}
         onKeyDown={onKeyDown}
-      />
+      />}
       <div className="table-bar">
-        <Tabs<Tab> label="Table" tabs={[...kinds.map((kind) => ({ value: kind, label: LABELS[kind] })), ...(layer ? [{ value: 'layer' as const, label: layer.name }] : []), ...(found ? [{ value: 'result' as const, label: result!.name }] : [])]} value={shown} onChange={setTab} />
-        <div className="table-tools">
+        <button type="button" className="table-toggle" aria-expanded={isOpen} onClick={() => view.set({ tableOpen: !isOpen })}>
+          <Table2 size={16} strokeWidth={1.75} aria-hidden />
+          Table
+          <Chevron size={14} strokeWidth={2} aria-hidden />
+        </button>
+        <Tabs<Tab> label="Table" tabs={[...kinds.map((kind) => ({ value: kind, label: LABELS[kind] })), ...(layer ? [{ value: 'layer' as const, label: layer.name }] : []), ...(hasTable ? [{ value: 'result' as const, label: result!.name }] : [])]} value={isOpen ? shown : null} onChange={(next) => { setTab(next); view.set({ tableOpen: true }) }} />
+        {isOpen && <div className="table-tools">
           {isHours && <SelectField label="Day" hideLabel options={DAYS} value={day} onChange={setDay} />}
           {shown === 'transitRoutes' && <Segmented<'table' | 'hours'> label="Show as" options={[{ value: 'table', label: 'Table' }, { value: 'hours', label: 'Hours' }]} value={isHours ? 'hours' : 'table'} onChange={(value) => setPart(value === 'hours' ? 'hours' : 'routes')} />}
           {shown === 'layer' && feed && <Segmented<Part> label="Show" options={PARTS} value={part} onChange={setPart} />}
           {shown === 'result' && tables.length > 1 && <Segmented label="Show" options={tables.map((one, i) => ({ value: String(i), label: one.label }))} value={String(tables.indexOf(found!))} onChange={(value) => { view.set({ resultPart: Number(value) }); setLines([]) }} />}
-        </div>
+          {!isHours && <IconButton icon={Filter} label="Filter" pressed={isFiltering} onClick={() => setIsFiltering(!isFiltering)} />}
+        </div>}
       </div>
-      <div className="table-holder">{body()}</div>
+      {isOpen && <div className="table-holder">{body()}</div>}
     </section>
   )
 }

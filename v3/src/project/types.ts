@@ -76,7 +76,7 @@ export interface LineFeature extends Drawn {
   /** A walking connection the street map is missing. */
   walkLink?: boolean
 }
-/** A line that follows streets for at least one leg. The app calls it a line too. */
+/** A line that follows streets or bends for at least one leg. The app calls it a line too. */
 export interface RouteFeature extends Drawn {
   type: 'route'
   path: LngLat[]
@@ -86,11 +86,15 @@ export interface RouteFeature extends Drawn {
   straight?: number[]
   /** Legs that are drawn straight until the streets between their ends are known. */
   pending?: number[]
+  /** Legs that are curves instead, and by how much: see `src/engines/arcs.ts`. */
+  bends?: { leg: number; bend: number }[]
 }
 export interface PolygonFeature extends Drawn {
   type: 'polygon'
   /** One or more areas. Each is its outer ring, then any holes. Rings end where they start. */
   parts: LngLat[][][]
+  /** Sides that are curves, from one position in a ring to another. */
+  bends?: { part: number; ring: number; from: number; to: number; bend: number }[]
 }
 export interface TextFeature extends Drawn {
   type: 'text'
@@ -226,6 +230,8 @@ export interface AreaProfileResult extends Answered<{
   ids: Id[]
   /** For all of them but polygons. Otherwise each has its own distance, or the study's. */
   near?: NearRule
+  /** Around the whole length of transit routes, and not only their stops. */
+  whole?: true
 }, AreaProfile> {
   kind: 'areaProfile'
   /** The figure that colors the map. */

@@ -23,10 +23,10 @@ export const byUse = (a: Used, b: Used): number => b.trips - a.trips || b.miles 
 const DETAIL_FT = 10
 const GRID = 1e4
 /** Every path of each transit route, the most used first. A stretch that an earlier path of the same route covers is left out. */
-export async function routePaths(feed: Feed, pause: () => Promise<void> | void = () => {}): Promise<Map<string, LngLat[][]>> {
+export async function routePaths(feed: Feed, pause: () => Promise<void> | void = () => {}, only?: ReadonlySet<string>): Promise<Map<string, LngLat[][]>> {
   const shapes = new Map<string, Map<string, Used & { path: () => LngLat[] }>>()
   for (const { routeId, shapeId, ti, routeOk } of feed.trips) {
-    if (!routeOk) continue
+    if (!routeOk || (only && !only.has(routeId))) continue
     let own = shapes.get(routeId)
     if (!own) shapes.set(routeId, (own = new Map()))
     const hasShape = feed.shapes.has(shapeId)

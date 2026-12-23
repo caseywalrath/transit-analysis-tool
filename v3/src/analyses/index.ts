@@ -60,11 +60,11 @@ const areaProfile: Analysis<'areaProfile'> = {
     const ids = some(selected.filter((key) => isPlace(project, key))) ?? some(areaId ? [areaId] : []) ?? some(listed(project, ({ transitRoutes }, id) => id in transitRoutes)) ?? some(listed(project, isOnItsOwn))
     return ids && { inputs: { ids }, shade: 'residents' }
   },
-  ask(project, { inputs: { ids, near } }) {
+  ask(project, { inputs: { ids, near, whole } }) {
     const ruleFor: RuleFor = near ? () => near : usualRule(project)
-    const things = ids.filter((id) => isPlace(project, id)).map((id) => ({ id, around: feedKey(id) ? null : aroundOf(project, [id], ruleFor) }))
+    const things = ids.filter((id) => isPlace(project, id)).map((id) => ({ id, around: feedKey(id) ? null : aroundOf(project, [id], ruleFor, whole) }))
     const routes = things.flatMap(({ id }) => (feedKey(id)?.kind === 'route' ? [id] : []))
-    const feeds = things.some(({ around }) => !around) ? { feeds: chosenRoutes(project, routes).feeds, stops: stopsIn(project, ids), near: nearsOf(project, ruleFor) } : null
+    const feeds = things.some(({ around }) => !around) ? { feeds: chosenRoutes(project, routes).feeds, stops: stopsIn(project, ids), near: nearsOf(project, ruleFor), ...(whole && { whole }) } : null
     return things.length ? { things, feeds, ways: waysFor(project, things.flatMap(({ around }) => around ?? []), feeds?.near), census: project.study.census } : null
   },
 }

@@ -1,4 +1,4 @@
-import { DAY_END, DAY_START } from '../../engines/schedule.ts'
+import { DAY_END, DAY_START, tripsIn } from '../../engines/schedule.ts'
 import type { Band } from '../../engines/schedule.ts'
 
 const DAY = 1440
@@ -23,7 +23,7 @@ export const hourLabel = (minutes: number) => {
 export const frequencyLabel = (everyMin: number) => `${everyMin} min`
 
 /** A period's accessible name. */
-export const periodLabel = ({ from, to, everyMin }: Band) => `${timeLabel(from)} to ${timeLabel(to)}, every ${frequencyLabel(everyMin)}`
+export const periodLabel = ({ from, to, everyMin }: Band) => tripsIn({ from, to, everyMin }) === 1 ? timeLabel(from) : `${timeLabel(from)} to ${timeLabel(to)}, every ${frequencyLabel(everyMin)}`
 
 const TIME = /^(\d{1,2})(?::?(\d{2}))?\s*(?:([ap])\.?(?:m\.?)?)?$/i
 
