@@ -56,6 +56,13 @@ export function drawTool(tools: MapTools): () => void {
     if (next) items.push(draw('next', '', { type: 'LineString', coordinates: next }, { kind: 'next' }))
     const corners = draft.legs ? draft.legs.waypoints.map((position) => path[position]!) : points
     corners.forEach((at, i) => items.push(draw(`corner${i}`, '', { type: 'Point', coordinates: at }, { kind: 'corner' })))
+    // The length of the only one is the total.
+    if (draft.tool === 'measure' && points.length + (next ? 1 : 0) > 2) {
+      path.slice(1).forEach((to, i) => {
+        const segment = [path[i]!, to]
+        items.push(draw(`length${i}`, '', { type: 'LineString', coordinates: segment }, { kind: 'length', text: miles(lengthMi(segment)) }))
+      })
+    }
     if (draft.tool === 'measure') items.push(draw('label', '', { type: 'Point', coordinates: closed ? last : cursor ?? last }, { kind: 'label', text: miles(lengthMi(total)) }))
     send('draft', items)
     view.set({

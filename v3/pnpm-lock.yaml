@@ -20,16 +20,10 @@ importers:
       '@turf/helpers':
         specifier: ^7.5.1
         version: 7.5.1
-      '@turf/intersect':
-        specifier: ^7.5.1
-        version: 7.5.1
       '@turf/polygon-smooth':
         specifier: ^7.5.1
         version: 7.5.1
       '@turf/simplify':
-        specifier: ^7.5.1
-        version: 7.5.1
-      '@turf/union':
         specifier: ^7.5.1
         version: 7.5.1
       fflate:
@@ -50,6 +44,12 @@ importers:
       pmtiles:
         specifier: 4.5.0
         version: 4.5.0
+      polyclip-ts:
+        specifier: ^0.16.8
+        version: 0.16.8
+      polygon-clipping:
+        specifier: ^0.15.7
+        version: 0.15.7
       proj4:
         specifier: 2.23.0
         version: 2.23.0
@@ -313,9 +313,6 @@ packages:
   '@turf/helpers@7.5.1':
     resolution: {integrity: sha512-tPEbYTnpOqiu+jjjawSX5h36E4GDtXh+Ip2e/OeAf9PDnBt058nB2f2jl5hjEqNSQPU/GmL4asFXWZOx2FD9AA==}
 
-  '@turf/intersect@7.5.1':
-    resolution: {integrity: sha512-3xow2rGdlIHpx/JdtpIe7iruVpxd5MqVZ6uBbiaPEA9Ok3TtjqUKVj8X9ST6v7D0L0IYP7etQafnllOImT8c9A==}
-
   '@turf/invariant@7.5.1':
     resolution: {integrity: sha512-hN4biSEKqBKLWBY8SvhfXRlP6SK5U8mqpP6L5OxyOaPKcVQPVBduguZTOCW+3w4XHtE3XZDNJJ6rNEEsz7ox+Q==}
 
@@ -333,9 +330,6 @@ packages:
 
   '@turf/simplify@7.5.1':
     resolution: {integrity: sha512-+7KKTcbo+yuUJmBJN0p6a1RvtroSHPOAxIze/GbOjsVc3DmX7YN5zje4kRLGRXBd8shtJ6mGL/PSrb1YpGlp8Q==}
-
-  '@turf/union@7.5.1':
-    resolution: {integrity: sha512-hiM9nP7wWtl8z1qQGtVUQzxi/ZJsA5auhdo6Ddx2IQUwm4Okbx00ILNH9KQjCtMD6T96wdylPnxpuRMcVpjcgA==}
 
   '@types/geojson@7946.0.16':
     resolution: {integrity: sha512-6C8nqWur3j98U6+lXDfTUWIfgvZU+EumvpHKcYjujKH7woYyLj2sUmff0tRhrqM7BohUw7Pz3ZB1jj2gW9Fvmg==}
@@ -450,6 +444,9 @@ packages:
   polyclip-ts@0.16.8:
     resolution: {integrity: sha512-JPtKbDRuPEuAjuTdhR62Gph7Is2BS1Szx69CFOO3g71lpJDFo78k4tFyi+qFOMVPePEzdSKkpGU3NBXPHHjvKQ==}
 
+  polygon-clipping@0.15.7:
+    resolution: {integrity: sha512-nhfdr83ECBg6xtqOAJab1tbksbBAOMUltN60bU+llHVOL0e5Onm1WpAXXWXVB39L8AJFssoIhEVuy/S90MmotA==}
+
   potpack@2.1.0:
     resolution: {integrity: sha512-pcaShQc1Shq0y+E7GqJqvZj8DTthWV1KeHGdi0Z6IAin2Oi3JnLCOfwnCo84qc+HAp52wT9nK9H7FAJp5a44GQ==}
 
@@ -480,11 +477,18 @@ packages:
     resolution: {integrity: sha512-Xf0nWe6RseziFMu+Ap9biiUbmplq6S9/p+7w7YXP/JBHhrUDDUhwa+vANyubuqfZWTveU//DYVGsDG7RKL/vEw==}
     engines: {node: '>=0.10.0'}
 
+  robust-predicates@3.0.3:
+    resolution: {integrity: sha512-NS3levdsRIUOmiJ8FZWCP7LG3QpJyrs/TE0Zpf1yvZu8cAJJ6QMW92H1c7kWpdIHo8RvmLxN/o2JXTKHp74lUA==}
+
   scheduler@0.28.0:
     resolution: {integrity: sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw==}
 
   splaytree-ts@1.0.2:
     resolution: {integrity: sha512-0kGecIZNIReCSiznK3uheYB8sbstLjCZLiwcQwbmLhgHJj2gz6OnSPkVzJQCMnmEz1BQ4gPK59ylhBoEWOhGNA==}
+
+  splaytree@3.2.4:
+    resolution: {integrity: sha512-8Fy9uIWy1HeLj+z3P9miHqxFjKGP5UFWgoaS9SsXv3Eto6MQWU7iReJX4asWCITAUMe0RQMh9irmksob+nTskw==}
+    engines: {node: '>=18.20 || >=20'}
 
   tinyqueue@3.0.0:
     resolution: {integrity: sha512-gRa9gwYU3ECmQYv3lslts5hxuIa90veaEcxDYuu3QGOIAEM2mOZkVHp48ANJuu1CURtRdHKUBY5Lm1tHV+sD4g==}
@@ -702,14 +706,6 @@ snapshots:
       '@types/geojson': 7946.0.16
       tslib: 2.9.1
 
-  '@turf/intersect@7.5.1':
-    dependencies:
-      '@turf/helpers': 7.5.1
-      '@turf/meta': 7.5.1
-      '@types/geojson': 7946.0.16
-      polyclip-ts: 0.16.8
-      tslib: 2.9.1
-
   '@turf/invariant@7.5.1':
     dependencies:
       '@turf/helpers': 7.5.1
@@ -748,14 +744,6 @@ snapshots:
       '@turf/helpers': 7.5.1
       '@turf/meta': 7.5.1
       '@types/geojson': 7946.0.16
-      tslib: 2.9.1
-
-  '@turf/union@7.5.1':
-    dependencies:
-      '@turf/helpers': 7.5.1
-      '@turf/meta': 7.5.1
-      '@types/geojson': 7946.0.16
-      polyclip-ts: 0.16.8
       tslib: 2.9.1
 
   '@types/geojson@7946.0.16': {}
@@ -900,6 +888,11 @@ snapshots:
       bignumber.js: 9.3.1
       splaytree-ts: 1.0.2
 
+  polygon-clipping@0.15.7:
+    dependencies:
+      robust-predicates: 3.0.3
+      splaytree: 3.2.4
+
   potpack@2.1.0: {}
 
   proj4@2.23.0:
@@ -920,9 +913,13 @@ snapshots:
 
   require-from-string@2.0.2: {}
 
+  robust-predicates@3.0.3: {}
+
   scheduler@0.28.0: {}
 
   splaytree-ts@1.0.2: {}
+
+  splaytree@3.2.4: {}
 
   tinyqueue@3.0.0: {}
 

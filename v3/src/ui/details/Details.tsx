@@ -1,13 +1,15 @@
-import { Ellipsis, StickyNote, X } from 'lucide-react'
+import { CircleStop, Ellipsis, StickyNote, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { PointKind } from '../../drawSettings.ts'
 import { areaSqMi } from '../../engines/areas.ts'
 import { lengthMi } from '../../engines/paths.ts'
 import { itemOf, kindOf, nameOf, usedBy } from '../../project/items.ts'
 import { usesStreets } from '../../project/near.ts'
+import { MOST_TOGETHER } from '../../nearby.ts'
 import { isPath } from '../../project/shape.ts'
 import { setRole } from '../../project/transit.ts'
 import type { Id, Layer, LineFeature, PointFeature, Project } from '../../project/types.ts'
+import { stopResult } from '../../results.ts'
 import { store } from '../../session.ts'
 import { select } from '../../view.ts'
 import { itemMenu, makeTransit } from '../actions.ts'
@@ -15,19 +17,21 @@ import { IconButton } from '../controls/IconButton.tsx'
 import { MenuButton, type MenuItem } from '../controls/Menu.tsx'
 import { Notice } from '../controls/Notice.tsx'
 import { showNumber } from '../controls/number.ts'
+import { Progress } from '../controls/Progress.tsx'
 import { Section } from '../controls/Section.tsx'
 import { Segmented } from '../controls/Segmented.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
 import { Switch } from '../controls/Switch.tsx'
 import { TextField } from '../controls/TextField.tsx'
 import { miles, squareMiles } from '../../format.ts'
-import { useProject, useView } from '../hooks.ts'
+import { useProject, useResults, useView } from '../hooks.ts'
 import { Badge, Mark } from '../list/Mark.tsx'
 import { POINT_KINDS } from '../pointKinds.ts'
+import { ResultDetails } from '../results/ResultDetails.tsx'
 import { cellOf, layerColumns, useLayerData } from '../table/LayerTable.tsx'
 import { warnings } from '../warnings.ts'
 import { LookSection } from './LookSection.tsx'
-import { NearSection } from './NearSection.tsx'
+import { NearSection, SourcesLink } from './NearSection.tsx'
 import { TransitRouteDetails, TransitRoutesDetails } from './TransitRouteDetails.tsx'
 import { Value } from './Value.tsx'
 import { useField } from './useField.ts'
@@ -203,6 +207,7 @@ function Single({ id }: { id: Id }) {
   const [added, setAdded] = useState(false)
   // The menu offers to delete the chosen point.
   useView((current) => current.handle)
+  const isWorking = useResults().working === id
   const kind = kindOf(project, id)
   const item = itemOf(project, id)
   const drawn = project.features[id] ?? project.transitRoutes[id]
@@ -221,9 +226,12 @@ function Single({ id }: { id: Id }) {
         <div className="details-name">
           <NameField id={id} />
         </div>
+        {isWorking && <IconButton icon={CircleStop} label="Stop" onClick={() => stopResult(id)} />}
         <Actions items={items} />
+        {isWorking && <Progress label="Loading" share={null} />}
       </div>
       <div className="details-body">
+        {kind === 'result' && <ResultDetails id={id} />}
         {kind === 'transitRoute' && <TransitRouteDetails id={id} />}
         {feature && (
           <div className="c-section">
@@ -245,6 +253,7 @@ function Single({ id }: { id: Id }) {
         {(drawn || kind === 'layer') && <LookSection ids={ids} />}
         {feature?.type === 'point' && feature.role === 'stop' && <StopRoutes id={id} />}
         {(added || hasNotes) && drawn && <Notes ids={ids} focus={added && !hasNotes} />}
+        {feature?.type === 'point' && <SourcesLink />}
       </div>
     </>
   )
@@ -273,6 +282,7 @@ function Several({ ids }: Ids) {
         )}
         {points && <NearSection ids={ids} />}
         <LookSection ids={ids} />
+        {points && ids.length <= MOST_TOGETHER && <SourcesLink />}
       </div>
     </>
   )

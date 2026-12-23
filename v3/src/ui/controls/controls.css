@@ -120,10 +120,40 @@ textarea.c-input{resize:vertical}
 .c-swatches{display:flex;flex-wrap:wrap;gap:var(--sp-4)}
 /* The choices and the custom swatch wrap as one row. */
 .c-swatches>.c-swatches{display:contents}
+.c-swatches-apart{gap:var(--sp-8)}
 .c-swatch{forced-color-adjust:none;width:18px;height:18px;padding:0;border:1px solid var(--control-edge);border-radius:50%;cursor:pointer}
 .c-swatch[aria-checked="true"]{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--navy)}
-.c-swatch-custom{position:relative;display:flex;align-items:center;justify-content:center;color:var(--ink-2)}
-.c-swatch-custom input{position:absolute;inset:0;width:100%;height:100%;padding:0;opacity:0;cursor:pointer}
-.c-swatch-custom[data-chosen]{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--navy)}
-.c-swatch-custom:focus-within{outline:2px solid var(--focus);outline-offset:1px}
+.c-swatch-more{display:flex;align-items:center;justify-content:center;background:none;color:var(--ink-2)}
+.c-swatch-more[data-chosen]{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--navy)}
+/* Color panel */
+.c-colors{display:grid;gap:var(--sp-12)}
+.c-color-grid{display:grid;grid-template-columns:repeat(10,1fr);justify-items:center;gap:var(--sp-8) 0}
+.c-colors .c-menu-heading{padding-inline:0}
+.c-color-exact{display:grid;grid-template-columns:var(--control) 84px repeat(3,1fr);gap:var(--sp-4)}
+.c-color-exact>.c-field.c-field{margin-block-start:0}
+.c-color-exact input{padding-inline:var(--sp-4);min-width:0}
+.c-color-well{position:relative;border:1px solid var(--control-edge);border-radius:var(--r-control);overflow:hidden;forced-color-adjust:none}
+.c-color-well input{position:absolute;inset:0;width:100%;height:100%;padding:0;opacity:0;cursor:pointer}
+.c-color-well:focus-within{outline:2px solid var(--focus);outline-offset:1px}
 .c-swatches-mixed{display:block;color:var(--muted);font-size:var(--fs-12)}
+/* Picker */
+.c-picker{display:flex;align-items:center;gap:var(--sp-8);text-align:start;cursor:pointer}
+.c-picker span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c-picker svg{flex:none;color:var(--ink-2)}
+.c-popover:has(>.c-picks,>.c-ramps){padding:var(--sp-4)}
+.c-picks{max-height:min(360px,60vh);overflow-y:auto}
+.c-pick{display:flex;align-items:center;gap:var(--sp-8);width:100%;min-height:var(--control);padding:0 var(--sp-8);border:0;border-radius:var(--r-control);background:none;text-align:start;cursor:pointer}
+.c-pick[data-member]{padding-left:var(--sp-24)}
+.c-pick:hover{background:var(--panel)}
+.c-pick:focus-visible{outline-offset:-2px}
+.c-pick-box{flex:none;display:flex;align-items:center;justify-content:center;width:14px;height:14px;border:1px solid var(--control-edge);border-radius:3px;background:var(--surface);color:var(--on-navy)}
+.c-pick:not([aria-checked="false"]) .c-pick-box{border-color:var(--navy-fill);background:var(--navy-fill)}
+.c-pick-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Palettes */
+.c-ramp{display:flex;height:14px;border-radius:3px;overflow:hidden;forced-color-adjust:none}
+.c-ramp span{flex:1}
+.c-ramp-button{cursor:pointer}
+.c-ramps button{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:var(--sp-8);width:100%;min-height:26px;padding:0 var(--sp-8);border:0;border-radius:var(--r-control);background:none;text-align:start;cursor:pointer}
+.c-ramps button:hover{background:var(--panel)}
+.c-ramps button[aria-checked="true"]{background:var(--soft);font-weight:var(--fw-600)}
+.c-ramps button:focus-visible{outline-offset:-2px}

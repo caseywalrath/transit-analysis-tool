@@ -12,3 +12,5 @@
 :root[data-theme=dark] .map .maplibregl-ctrl-attrib-button{filter:invert(1)}
 .map .maplibregl-ctrl-scale{border-color:var(--ink-2);background:color-mix(in srgb,var(--surface) 85%,transparent);color:var(--ink-2);font-size:var(--fs-11)}
 .map-box{position:absolute;border:1px solid var(--navy);background:color-mix(in srgb,var(--navy) 12%,transparent);pointer-events:none}
+.text-frame{position:absolute;top:0;left:0;border:1px solid;pointer-events:none}
+.text-frame i{position:absolute;width:10px;height:10px;margin:-5px;border:2px solid;border-radius:50%;background:white}

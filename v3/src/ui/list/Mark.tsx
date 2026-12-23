@@ -1,11 +1,12 @@
 import { BusFront, ChevronDown, ChevronRight } from 'lucide-react'
 import { useEffect, useRef } from 'react'
+import { colorsOf } from '../../analyses/looks.ts'
 import { iconCanvas } from '../../iconArt.ts'
 import { inkOn } from '../../project/colors.ts'
 import type { Item, Kind } from '../../project/items.ts'
 import { featureLook, layerLook, routeLook } from '../../project/looks.ts'
 import { isPath } from '../../project/shape.ts'
-import type { Feature, Layer, TransitRoute } from '../../project/types.ts'
+import type { Feature, Layer, Result, TransitRoute } from '../../project/types.ts'
 
 /** A transit route's number on its color. */
 export function Badge({ route }: { route: TransitRoute }) {
@@ -53,12 +54,19 @@ function LayerMark({ layer }: { layer: Layer }) {
   )
 }
 
-/** The small picture in front of a listed thing's name. Results have none. */
+/** The palette of a result. */
+const ResultMark = ({ result }: { result: Result }) => (
+  <svg className="mark" width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+    {colorsOf(result, 3).map((color, i) => <rect key={i} x={2 + i * 4} y="3" width="4" height="10" fill={color} />)}
+  </svg>
+)
+
+/** The small picture in front of a listed thing's name. */
 export function Mark({ kind, item, folded }: { kind: Kind; item: Item; folded?: boolean }) {
   if (kind === 'transitRoute') return <Badge route={item as TransitRoute} />
   if (kind === 'feature') return <Drawing feature={item as Feature} />
   if (kind === 'layer') return <LayerMark layer={item as Layer} />
-  if (kind !== 'group') return null
+  if (kind === 'result') return <ResultMark result={item as Result} />
   const Chevron = folded ? ChevronRight : ChevronDown
   return (
     <span className="mark fold" data-fold>

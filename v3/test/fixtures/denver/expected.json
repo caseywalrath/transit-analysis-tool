@@ -1,0 +1,127 @@
+{
+ "area": {
+  "residents": 675546.7519430523,
+  "households": 322643.36734464247,
+  "jobs": 516728
+ },
+ "coverage": {
+  "0.5 mi, 32 sides": {
+   "all": {
+    "residents": 296832.67202719307,
+    "households": 152665.58631393843,
+    "jobs": 363043
+   },
+   "frequent": {
+    "residents": 224720.55285415737,
+    "households": 120602.04420867561,
+    "jobs": 314047
+   },
+   "routes": {}
+  },
+  "0.5 mi, 64 sides": {
+   "all": {
+    "residents": 296949.1526139058,
+    "households": 152717.6354942663,
+    "jobs": 363049
+   },
+   "frequent": {
+    "residents": 224774.60892892373,
+    "households": 120634.04420867561,
+    "jobs": 314052
+   },
+   "routes": {
+    "0": {
+     "residents": 79451.71253843214,
+     "households": 49842.07553840288,
+     "jobs": 186842
+    },
+    "15": {
+     "residents": 114134.22974900494,
+     "households": 58159.39923973106,
+     "jobs": 133145
+    },
+    "21": {
+     "residents": 55423.31706122144,
+     "households": 24886.92710531715,
+     "jobs": 46554
+    },
+    "24": {
+     "residents": 47244.92170969881,
+     "households": 23699.911674723426,
+     "jobs": 31994
+    },
+    "40": {
+     "residents": 55970.67138863695,
+     "households": 28441.222095497196,
+     "jobs": 59699
+    }
+   }
+  },
+  "0.25 mi, 32 sides": {
+   "all": {
+    "residents": 138155.64670108006,
+    "households": 71846.92886254667,
+    "jobs": 223607
+   },
+   "frequent": {
+    "residents": 103560.25267072824,
+    "households": 55551.7106244495,
+    "jobs": 193269
+   },
+   "routes": {}
+  },
+  "0.25 mi, 64 sides": {
+   "all": {
+    "residents": 139074.4289760188,
+    "households": 72408.21376299812,
+    "jobs": 223873
+   },
+   "frequent": {
+    "residents": 104346.42867085831,
+    "households": 56059.832529763655,
+    "jobs": 193515
+   },
+   "routes": {
+    "0": {
+     "residents": 34671.15759628553,
+     "households": 21594.34006940301,
+     "jobs": 137160
+    },
+    "15": {
+     "residents": 50606.591037316786,
+     "households": 24965.24045582888,
+     "jobs": 48379
+    },
+    "21": {
+     "residents": 22394.581506047907,
+     "households": 10294.623542356161,
+     "jobs": 29178
+    },
+    "24": {
+     "residents": 20535.68045735595,
+     "households": 10315.676789155215,
+     "jobs": 17722
+    },
+    "40": {
+     "residents": 21612.662407501703,
+     "households": 10830.344167719712,
+     "jobs": 34779
+    }
+   }
+  }
+ },
+ "buffers": {
+  "Speer–Leetsdale concept": {
+   "residents": 73472.82199223313,
+   "households": 41239.21790966861,
+   "jobs": 66751,
+   "squareMeters": 20731355.810958873
+  },
+  "24 University": {
+   "residents": 49135.17272373073,
+   "households": 24503.69284189465,
+   "jobs": 32352,
+   "squareMeters": 17673772.084875762
+  }
+ }
+}

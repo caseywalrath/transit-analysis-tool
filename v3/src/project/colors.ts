@@ -28,3 +28,15 @@ export function inkOn(color: string): string {
   const on = luminance(color)
   return contrast(on, luminance(WHITE)) >= contrast(on, luminance(DARK)) ? WHITE : DARK
 }
+
+/** A color as people write it: #1f6fb2, 1f6fb2, #17b or 31, 111, 178. */
+export function readColor(text: string): string | null {
+  const plain = text.trim().toLowerCase()
+  const [, hex] = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/.exec(plain) ?? []
+  if (hex) return `#${hex.length === 3 ? [...hex].map((digit) => digit + digit).join('') : hex}`
+  const [, ...parts] = /^(?:rgb\()?\s*(\d{1,3})[\s,]+(\d{1,3})[\s,]+(\d{1,3})\s*\)?$/.exec(plain) ?? []
+  return parts.length === 3 && parts.every((part) => Number(part) <= 255) ? hexOf(parts.map(Number)) : null
+}
+export const hexOf = (parts: readonly number[]) => `#${parts.map((part) => part.toString(16).padStart(2, '0')).join('')}`
+/** Red, green and blue. */
+export const partsOf = (color: string) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16))

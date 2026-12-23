@@ -43,6 +43,9 @@ export const baseMaps = (): readonly BaseMap[] => maps
 /** The chosen one, or the one that suits the theme. */
 export const baseMapFor = (id: string, theme: Theme): BaseMap => maps.find((map) => map.id === id) ?? maps.find((map) => map.id === theme)!
 
+/** About the color of the land on one, for showing what lies half transparent over it. */
+export const paperOf = ({ id }: BaseMap): string => (id === 'dark' ? '#23262a' : '#f3f3f0')
+
 /** Uses Esri's grays from now on if this address, which was refused, was CARTO's. True if that changed anything. */
 export function refuseCarto(address: string): boolean {
   if (!address.includes('cartocdn.com') || !maps.includes(CARTO[0]!)) return false
