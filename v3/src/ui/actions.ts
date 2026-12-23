@@ -1,5 +1,5 @@
 // What can be done to the selected things. The right-click menu, the ⋯ menu and the keyboard all come here.
-import { Ban, CircleDollarSign, CircleDot, CircleMinus, Combine, Copy, Eye, EyeOff, Footprints, Group, ListPlus, ListX, Maximize, Pencil, PencilLine, Percent, RotateCcw, Scissors, Slash, Trash2, Ungroup, UsersRound, Waypoints, type LucideIcon } from 'lucide-react'
+import { Ban, CircleDollarSign, CircleDot, Combine, Copy, Eye, EyeOff, Footprints, Group, ListPlus, ListX, Maximize, Pencil, PencilLine, Percent, RotateCcw, Scissors, Slash, Spline, Trash2, Ungroup, UsersRound, Waypoints, type LucideIcon } from 'lucide-react'
 import { ANALYSES, HEADINGS, isPlace, isPoint, isRoute, isStop } from '../analyses/index.ts'
 import { isDrawn } from '../analyses/looks.ts'
 import { streetsAlong } from '../data/crossStreets.ts'
@@ -11,12 +11,13 @@ import { newId } from '../project/create.ts'
 import { duplicateItems } from '../project/duplicate.ts'
 import { usedBy } from '../project/items.ts'
 import { isFeed } from '../project/routes.ts'
-import { editable, handlesOf, isPath, legNear, mergePaths, mergePolygons, nearestOn, removeHandle, setFollows, splitPath, type PathFeature } from '../project/shape.ts'
-import { addPath, addPattern, drawingAt, drawingsOf, makeTransitRoute, patternsIn, removePattern, scopeIn, setStops, unmakeTransitRoute, WHOLE, type Scope } from '../project/transit.ts'
-import type { AnalysisKind, Id, LngLat, PolygonFeature, Project } from '../project/types.ts'
+import { editable, handlesOf, isPath, isShape, legNear, mergePaths, mergePolygons, nearestOn, removeHandle, setBend, setFollows, sideNear, splitPath, USUAL_BEND, type PathFeature } from '../project/shape.ts'
+import { addPath, addPattern, drawingAt, drawingsOf, makeTransitRoute, patternsIn, removePattern, scopeIn, setStops, splitTransitRoute, unmakeTransitRoute, WHOLE, type Scope } from '../project/transit.ts'
+import type { AnalysisKind, Feature, Id, LngLat, PolygonFeature, Project } from '../project/types.ts'
 import { addResult } from '../results.ts'
 import { store } from '../session.ts'
 import { mapCommands, select, view, type Street, type Tool } from '../view.ts'
+import { ABOUT } from './about.ts'
 import { stopAdding } from './add/adding.ts'
 import type { MenuItem } from './controls/Menu.tsx'
 import { copyFeedRoute, toggleFeedRoutes } from './feedActions.ts'
@@ -97,13 +98,27 @@ function numberedName(project: Project, name: string): string {
   return next === `${word} 1` ? `${word} 2` : next
 }
 
-/** Cuts the selected line in two at the chosen point, else nearest to where the menu was opened. */
+/** The one drawing that a click there is about: the selected one, or of a transit route the one nearest to it. */
+function drawnAt(project: Project, ids: readonly Id[], spot: LngLat): Feature | undefined {
+  const route = project.transitRoutes[ids[0]!]
+  return ids.length === 1 ? project.features[route ? drawingAt(project, route, spot) : ids[0]!] : undefined
+}
+/** Cuts the selected line or transit route in two at the chosen point, else nearest to where the menu was opened. */
 function splitting(project: Project, ids: readonly Id[], spot: LngLat): (() => void) | null {
-  const feature = ids.length === 1 ? project.features[ids[0]!] : undefined
-  if (!isPath(feature) || usedBy(project).has(feature.id)) return null
+  const feature = drawnAt(project, ids, spot)
+  const route = project.transitRoutes[ids[0]!]
+  if (!isPath(feature) || (route ? drawingsOf(route).length > 1 || usedBy(project).get(feature.id)!.length > 1 : usedBy(project).has(feature.id))) return null
   const { handle } = view.get()
   const cut = handle ? { segIndex: feature.type === 'route' ? feature.waypoints[handle.index]! : handle.index, t: 0 } : nearestOn(feature.path, spot)
   const pieces = splitPath(feature, cut, newId())
+  if (pieces && route) return () => {
+    let made: Id | null = null
+    store.edit('Split', (draft) => {
+      made = splitTransitRoute(draft, route.id, pieces)
+      if (made) draft.transitRoutes[made]!.name = numberedName(draft, route.name)
+    })
+    select(made ? [route.id, made] : [route.id])
+  }
   return pieces && (() => {
     const [first, second] = pieces
     store.edit('Split', (draft) => {
@@ -117,14 +132,27 @@ function splitting(project: Project, ids: readonly Id[], spot: LngLat): (() => v
 
 /** Sends the stretch of a line where the menu was opened along streets, or straight. A transit route has the lines it follows. */
 function following(project: Project, ids: readonly Id[], spot: LngLat): MenuItem | null {
-  const route = project.transitRoutes[ids[0]!]
-  const feature = project.features[route ? drawingAt(project, route, spot) : ids[0]!]
-  // At a point there is a stretch on either side.
-  if (ids.length !== 1 || !isPath(feature) || view.get().handle || ('walkLink' in feature && feature.walkLink)) return null
+  const feature = drawnAt(project, ids, spot)
+  if (!isPath(feature) || ('walkLink' in feature && feature.walkLink)) return null
   const { leg, follows } = legNear(feature, spot)
   return {
     label: 'Follow streets', icon: Waypoints, checked: follows,
     onSelect: () => store.edit(follows ? 'Straighten' : 'Follow streets', (draft) => { draft.features[feature.id] = setFollows(feature, leg, !follows) }),
+  }
+}
+
+/** Right-clicks this close to a side of a polygon, in pixels, are about that side. */
+const AT_SIDE = 8
+const FEET_PER_DEGREE = 364_800
+/** Curves the stretch of a line or side of a polygon where the menu was opened, or straightens it. */
+function bending(project: Project, ids: readonly Id[], spot: LngLat): MenuItem | null {
+  const feature = drawnAt(project, ids, spot)
+  if (!isShape(feature) || ('walkLink' in feature && feature.walkLink)) return null
+  const side = sideNear(feature, spot)
+  if (feature.type === 'polygon' && side.away > AT_SIDE * view.get().pixel[1] * FEET_PER_DEGREE) return null
+  return {
+    label: 'Bend', icon: Spline, checked: side.bend !== 0,
+    onSelect: () => store.edit(side.bend ? 'Straighten' : 'Bend', (draft) => { draft.features[feature.id] = setBend(feature, side, side.bend ? 0 : USUAL_BEND) }),
   }
 }
 
@@ -192,9 +220,9 @@ const transitMenu = (project: Project, ids: readonly Id[]): (MenuItem | false)[]
       store.edit('Delete pattern', (draft) => removePattern(draft, route.id, { direction, pattern }))
       setScope(WHOLE)
     } },
-    { label: 'Change to drawing', icon: Slash, onSelect: () => {
+    { label: drawingsOf(route).length > 1 ? 'Change to lines' : 'Change to line', icon: Slash, onSelect: () => {
       let made: Id[] = []
-      store.edit('Change to drawing', (draft) => { made = unmakeTransitRoute(draft, route.id) })
+      store.edit('Change to line', (draft) => { made = unmakeTransitRoute(draft, route.id) })
       select(made)
     } },
   ]
@@ -209,7 +237,7 @@ function analyze(kind: AnalysisKind): void {
   select([id])
 }
 const ICONS: Record<AnalysisKind, LucideIcon> = { areaProfile: UsersRound, coverage: Percent, reach: Footprints, cost: CircleDollarSign, stops: CircleDot }
-const analysisItem = (kind: AnalysisKind): Extract<MenuItem, { label: string }> => ({ label: ANALYSES[kind].name, icon: ICONS[kind], onSelect: () => analyze(kind) })
+const analysisItem = (kind: AnalysisKind): Extract<MenuItem, { label: string }> => ({ label: ANALYSES[kind].name, about: ABOUT[kind], icon: ICONS[kind], onSelect: () => analyze(kind) })
 /** Those that make sense for all of these things. */
 function analysesOf(project: Project, ids: readonly Id[]): MenuItem[] {
   const keys = keysChosen(project, ids, view.get().shapes)
@@ -235,17 +263,19 @@ function feedMenu(project: Project, ids: readonly Id[]): (MenuItem | false)[] {
   ]
 }
 
-/** The menu for some selected things. `spot` is where on the map it was opened, if it was. */
+/** The menu for some selected things. `spot` is where on the map it was opened, if it was. On a point of a drawing it is only about that point. */
 export function itemMenu(ids: readonly Id[], spot: LngLat | null = null): MenuItem[] {
   const project = store.get()
+  const split = spot && splitting(project, ids, spot)
+  const removePoint = spot && pointRemoval(project)
+  const splitItem = !!split && { label: 'Split here', icon: Scissors, onSelect: split }
+  if (removePoint) return [splitItem, { label: 'Delete point', icon: Trash2, shortcut: 'Del', danger: true, onSelect: removePoint }].filter((item) => !!item)
   const whole = groupOf(project, ids)
   const named = ids.length === 1 ? ids[0]! : whole
   const { hidden } = visibility(project, onMap(project, ids))
   const copyable = ids.every((id) => project.features[id] || project.transitRoutes[id] || project.results[id])
   const analyses = analysesOf(project, ids)
   const merge = merging(project, ids)
-  const split = spot && splitting(project, ids, spot)
-  const removePoint = pointRemoval(project)
   // With one of its shapes chosen, it has to be clear that these are about the layer.
   const what = ids.length === 1 && project.layers[ids[0]!] && view.get().shapes.length ? ' layer' : ''
   const items: (MenuItem | false | null)[] = [
@@ -254,8 +284,8 @@ export function itemMenu(ids: readonly Id[], spot: LngLat | null = null): MenuIt
     copyable && { label: 'Duplicate', icon: Copy, shortcut: 'Ctrl+D', onSelect: () => duplicate(ids) },
     !!merge && { label: 'Merge', icon: Combine, onSelect: merge },
     spot && following(project, ids, spot),
-    !!split && { label: 'Split here', icon: Scissors, onSelect: split },
-    !!removePoint && { label: 'Delete point', icon: CircleMinus, shortcut: 'Del', onSelect: removePoint },
+    spot && bending(project, ids, spot),
+    splitItem,
     ...transitMenu(project, ids),
     ...feedMenu(project, ids),
     !whole && groupable(project, ids) && { label: 'Group', icon: Group, onSelect: () => makeGroup(ids) },
@@ -263,7 +293,7 @@ export function itemMenu(ids: readonly Id[], spot: LngLat | null = null): MenuIt
     onMap(project, ids).length > 0 && { label: `${hidden ? 'Show' : 'Hide'}${what}`, icon: hidden ? Eye : EyeOff, shortcut: 'H', onSelect: () => toggleHidden(ids) },
     ...(analyses.length ? [{ heading: 'Analyze' }, ...analyses] : []),
     'line',
-    { label: `Delete${what}`, icon: Trash2, shortcut: removePoint ? undefined : 'Del', danger: true, onSelect: () => deleteItems(ids) },
+    { label: `Delete${what}`, icon: Trash2, shortcut: view.get().handle ? undefined : 'Del', danger: true, onSelect: () => deleteItems(ids) },
   ]
   return items.filter((item) => !!item)
 }

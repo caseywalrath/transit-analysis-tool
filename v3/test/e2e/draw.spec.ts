@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import type { Map as LibreMap } from 'maplibre-gl'
 import type * as Session from '../../src/session.ts'
 import type { Feature, LngLat, Project } from '../../src/project/types.ts'
@@ -100,11 +100,19 @@ test('tools are chosen by button and key; points and text are placed', async ({ 
 
   await page.keyboard.press('s')
   await expect(tool(page, 'Point')).toHaveAttribute('aria-pressed', 'true')
-  await clicks(page, p(-6, 2), p(-4, 2))
+  // Right under its button.
+  const middle = async (one: Locator) => { const { x, width } = (await one.boundingBox())!; return x + width / 2 }
+  expect(Math.abs(await middle(tool(page, 'Point')) - await middle(bar(page).getByRole('radiogroup')))).toBeLessThan(1)
+  // Shift keeps the tool for another.
+  await click(page, p(-6, 2), { modifier: 'Shift' })
+  await expect(tool(page, 'Point')).toHaveAttribute('aria-pressed', 'true')
+  await click(page, p(-4, 2))
   await expect.poll(() => count(page)).toBe(2)
   await expect(details(page)).toBeVisible()
+  await expect(tool(page, 'Select')).toHaveAttribute('aria-pressed', 'true')
   await undo(page)
   await expect.poll(() => count(page)).toBe(1)
+  await page.keyboard.press('s')
   await tool(page, 'Point').click()
   await expect(tool(page, 'Select')).toHaveAttribute('aria-pressed', 'true')
 
@@ -289,6 +297,7 @@ test('new points snap to a stop, but not with Alt', async ({ page }) => {
   await page.mouse.click(x + 6, y + 4)
   await expect.poll(async () => (await made(page))[0]).toMatchObject({ at: york })
   await page.waitForTimeout(600)
+  await page.keyboard.press('s')
   await page.keyboard.down('Alt')
   await page.mouse.click(x - 7, y + 5)
   await page.keyboard.up('Alt')
@@ -380,7 +389,7 @@ test('a stretch of a finished line follows streets, and goes straight again', as
   // Now by way of the corner.
   await stretch(p(-5, 1), true)
   await expect.poll(trail).toMatchObject({ type: 'line', path: [p(-8, 2), p(-5, 2), p(-2, 0)] })
-  // Not at a point, where two stretches meet.
+  // At a point the menu is about the point.
   await page.waitForTimeout(400)
   await click(page, p(-5, 2), { button: 'right' })
   await expect(menuItem(page, 'Delete point')).toBeVisible()
@@ -429,6 +438,89 @@ test('streets that did not answer can be asked again', async ({ page }) => {
   expect((await made(page))[1]).not.toHaveProperty('pending')
 })
 
+test('the middle of a stretch becomes a point, and bends', async ({ page }) => {
+  await openSample(page)
+  await add(page, line('a', 'Trail', p(-8, 2), p(-2, 2)))
+  const trail = async () => (await project(page)).features.a as { type: string; path: LngLat[]; bends?: { bend: number }[]; waypoints?: number[] }
+  await click(page, p(-6.5, 2))
+  await page.waitForTimeout(400)
+  await click(page, p(-5, 2))
+  await expect.poll(async () => (await trail()).path.length).toBe(3)
+  expect((await trail()).path[1]![0]).toBeCloseTo(p(-5, 2)[0], 6)
+  await page.keyboard.press('Delete')
+  await expect.poll(async () => (await trail()).path.length).toBe(2)
+
+  // Ctrl bends it, and once bent its middle is pulled without Ctrl.
+  await page.waitForTimeout(400)
+  await click(page, p(-5, 2), { modifier: 'Control' })
+  await expect.poll(async () => (await trail()).bends?.length).toBe(1)
+  await undo(page)
+  await page.keyboard.down('Control')
+  await drag(page, p(-5, 2), p(-5, 3))
+  await page.keyboard.up('Control')
+  const top = async () => Math.max(...(await trail()).path.map(([, north]) => north))
+  await expect.poll(top).toBeCloseTo(p(0, 3)[1], 4)
+  await drag(page, p(-5, 3), p(-5, 4))
+  await expect.poll(top).toBeCloseTo(p(0, 4)[1], 4)
+  expect((await trail()).waypoints).toHaveLength(2)
+  // Close to straight is straight.
+  await drag(page, p(-5, 4), p(-5, 2.05))
+  await expect.poll(trail).toMatchObject({ type: 'line', path: [p(-8, 2), p(-2, 2)] })
+  await page.waitForTimeout(400)
+  await click(page, p(-6.5, 2), { button: 'right' })
+  await page.getByRole('menuitemcheckbox', { name: 'Bend', checked: false }).click()
+  await expect.poll(async () => (await trail()).bends?.length).toBe(1)
+})
+
+test('Shift draws right angles', async ({ page }) => {
+  await openSample(page)
+  await page.keyboard.press('p')
+  await page.keyboard.down('Shift')
+  await clicks(page, p(-8, 3), p(-4, 3.2), p(-3.9, 1), p(-7.95, 0.8))
+  await page.keyboard.up('Shift')
+  await page.keyboard.press('Enter')
+  const ring = async () => ((await made(page))[0] as { parts: LngLat[][][] } | undefined)?.parts[0]![0]!
+  await expect.poll(async () => (await ring())?.length).toBe(5)
+  const [a, b, c, d] = await ring() as [LngLat, LngLat, LngLat, LngLat]
+  for (const [one, other, axis] of [[a, b, 1], [b, c, 0], [c, d, 1], [d, a, 0]] as const) expect(one[axis]).toBeCloseTo(other[axis], 5)
+})
+
+test('polygons as regular shapes, clicked or pulled', async ({ page }) => {
+  await openSample(page)
+  const shape = (name: string) => bar(page).getByRole('radio', { name, exact: true })
+  const last = async () => (await made(page)).at(-1) as { parts: LngLat[][][]; bends?: unknown[] } | undefined
+  await page.keyboard.press('p')
+  await shape('Rectangle').click()
+  await clicks(page, p(-8, 3), p(-6, 1))
+  await expect.poll(async () => (await last())?.parts[0]![0]!.length).toBe(5)
+  await expect(tool(page, 'Select')).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('p')
+  await expect(shape('Rectangle')).toBeChecked()
+  await shape('Circle').click()
+  await press(page, p(-4, 0), p(-3, 0))
+  await expect(bar(page)).toContainText('Radius')
+  await page.mouse.up()
+  await expect.poll(async () => (await last())?.bends?.length).toBe(4)
+  expect(await count(page)).toBe(2)
+  // Escape takes back the first corner.
+  await page.keyboard.press('p')
+  await click(page, p(-8, -3))
+  await page.keyboard.press('Escape')
+  await expect(bar(page)).not.toContainText('Radius')
+  expect(await count(page)).toBe(2)
+})
+
+test('each analysis says what it is on hover, also one that cannot be chosen', async ({ page }) => {
+  await openSample(page)
+  await page.evaluate(() => window.session.openNew())
+  await page.getByRole('button', { name: 'Analyze' }).click()
+  const items = page.getByRole('menuitem')
+  for (const [name, words] of [['Coverage', 'share of residents'], ['Service and cost', 'revenue hours']] as const) {
+    await items.filter({ hasText: name }).hover()
+    await expect(page.locator('.c-tooltip')).toContainText(words)
+  }
+})
+
 test('points of a drawing are moved, pulled out and deleted', async ({ page }) => {
   await openSample(page)
   await add(page, line('a', 'Trail', p(-8, 2), p(-5, 2), p(-2, 2)))
@@ -452,6 +544,7 @@ test('points of a drawing are moved, pulled out and deleted', async ({ page }) =
   await click(page, p(-3.5, 0), { button: 'right' })
   await expect(menuItem(page, 'Delete point')).toBeVisible()
   await expect(menuItem(page, 'Split here')).toBeVisible()
+  await expect(page.getByRole('menuitem')).toHaveCount(2)
   await menuItem(page, 'Delete point').click()
   await expect.poll(async () => (await path()).length).toBe(3)
 

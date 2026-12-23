@@ -4,7 +4,8 @@ import { test } from 'node:test'
 import { findCopyProblems } from './copyRules.ts'
 
 const SRC = new URL('../src/', import.meta.url)
-const EXCLUDED = new Set(['ui/warnings.ts', 'ui/controls/gallery.tsx'])
+// about.ts says in a sentence what each analysis is, on hover, as the lead asked.
+const EXCLUDED = new Set(['ui/warnings.ts', 'ui/about.ts', 'ui/controls/gallery.tsx'])
 const read = (file: string) => readFileSync(new URL(file, SRC), 'utf8')
 
 const interfaceFiles = () =>
@@ -20,10 +21,10 @@ test('interface text follows the copy rules', () => {
   assert.deepEqual(problems, [])
 })
 
-test('warnings.ts uses no banned terms', () => {
-  const problems = findCopyProblems('ui/warnings.ts', read('ui/warnings.ts'))
+test('longer texts use no banned terms', () => {
+  const problems = ['ui/warnings.ts', 'ui/about.ts'].flatMap((file) => findCopyProblems(file, read(file))
     .filter((found) => found.problem === 'banned term')
-    .map((found) => `ui/warnings.ts:${found.line} "${found.text}" ${found.problem}`)
+    .map((found) => `${file}:${found.line} "${found.text}" ${found.problem}`))
   assert.deepEqual(problems, [])
 })
 

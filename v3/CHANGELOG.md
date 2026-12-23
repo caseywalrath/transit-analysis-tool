@@ -4,6 +4,14 @@ Versions are published as GitHub pre-releases until 3.0.0.
 
 ## Unreleased
 
+- Points and stops are placed one at a time. Shift+click places several.
+- Shift draws right angles in lines, polygons and measurements.
+- Bend any stretch of a line or side of a polygon: Ctrl and drag it, or **Bend** in the right-click menu.
+- A dot in the middle of each stretch of the selected line or polygon becomes a point with a click.
+- Draw rectangles, squares, hexagons and circles with the Polygon tool.
+- **Split here** works on transit routes. Each part keeps the schedule and its own stops.
+- A right-click on a point is only about that point.
+- Hover over an analysis to see what it is.
 - Add an agency's GTFS timetable by dropping it on the window. Its transit routes and stops show on the map, with their hours, trips and frequency on the dates you choose. Several can be open at once.
 - **Edit a copy** turns any transit route of a timetable into one of your own, with its paths, stops and the same trips. It takes the original's place until you clear Replaces.
 - **Service and cost**, **Stops** and Reach by transit join Analyze. Stops shows trips, frequency, spacing and stops that could be combined, and for a chosen stop or several how long transfers take. Every analysis takes drawn transit routes and those of timetables together.

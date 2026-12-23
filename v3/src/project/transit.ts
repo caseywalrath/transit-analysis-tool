@@ -9,6 +9,7 @@ import { addFeature } from './add.ts'
 import { dropEmptyGroups, keepOnly, removeItems, replaceInResults } from './arrange.ts'
 import { ROUTE_COLORS } from './colors.ts'
 import { newId } from './create.ts'
+import { duplicateItems } from './duplicate.ts'
 import { findUsage, itemOf } from './items.ts'
 import { isPath, reversedPath, type PathFeature } from './shape.ts'
 import type { Direction, Id, Mode, Pattern, PointFeature, Project, Schedule, TransitRoute } from './types.ts'
@@ -187,6 +188,34 @@ export function unmakeTransitRoute(draft: Project, routeId: Id): Id[] {
   replaceInResults(draft, [routeId], drawingsOf(route))
   dropEmptyGroups(draft)
   return freed
+}
+
+/** Two transit routes from one that follows a single drawing, cut into these pieces. A stop at the cut stays on both. */
+export function splitTransitRoute(draft: Project, routeId: Id, pieces: readonly [PathFeature, PathFeature]): Id | null {
+  const route = draft.transitRoutes[routeId]
+  if (!route || drawingsOf(route).length !== 1) return null
+  const whole = pathOf(draft, pieces[0].id)
+  const [all, first] = [lengthMi(whole), lengthMi(pieces[0].path)]
+  const cut = first * 5280
+  const [secondId] = duplicateItems(draft, [routeId], [0, 0])
+  const second = draft.transitRoutes[secondId!]!
+  const { id, name } = draft.features[drawingsOf(second)[0]!]!
+  draft.features[pieces[0].id] = pieces[0]
+  draft.features[id] = { ...pieces[1], id, name }
+  // Riders were counted on the whole, and nobody knows on which part.
+  delete route.riders
+  for (const [one, share] of [[route, first / all], [second, 1 - first / all]] as const) {
+    for (const pattern of patternsOf(one)) {
+      keepOnly(pattern.path, pattern.stopIds, (stop) => {
+        const place = placeOf(draft, whole, stop)
+        return !!place && (one === route ? place.along <= cut + ON_FT : place.along >= cut - ON_FT)
+      })
+      if (pattern.runMinutes) pattern.runMinutes = Math.max(1, Math.round(pattern.runMinutes * share))
+    }
+  }
+  draft.order = draft.order.filter((one) => one !== second.id)
+  draft.order.splice(draft.order.indexOf(routeId) + 1, 0, second.id)
+  return second.id
 }
 
 /** Both ends of the way back lie this near the ends of the way out. */

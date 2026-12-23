@@ -25,10 +25,11 @@ export function brokenLinks(project: Project): string[] {
   for (const { id, ...feature } of Object.values(features)) {
     if (feature.type === 'line' || feature.type === 'route') need(feature.path.length > 1, `${id} has no path`)
     if (feature.type === 'polygon') need(feature.parts.length > 0 && feature.parts.every((rings) => rings.length > 0 && rings.every((ring) => ring.length > 3 && String(ring[0]) === String(ring.at(-1)))), `${id} has an open or empty ring`)
+    if (feature.type === 'polygon') need((feature.bends ?? []).every(({ part, ring, from, to }) => from >= 0 && to > from && to < (feature.parts[part]?.[ring]?.length ?? 0)), `${id} has a misplaced bend`)
     if (feature.type === 'route') {
-      const { waypoints, path, straight = [], pending = [] } = feature
+      const { waypoints, path, straight = [], pending = [], bends = [] } = feature
       need(waypoints[0] === 0 && waypoints.at(-1) === path.length - 1 && waypoints.every((at, i) => i === 0 || at > waypoints[i - 1]!), `${id} has misplaced waypoints`)
-      need([...straight, ...pending].every((leg) => leg >= 0 && leg < waypoints.length - 1), `${id} has a missing leg`)
+      need([...straight, ...pending, ...bends.map(({ leg }) => leg)].every((leg) => leg >= 0 && leg < waypoints.length - 1), `${id} has a missing leg`)
     }
   }
   for (const route of Object.values(transitRoutes)) {

@@ -8,7 +8,7 @@
 1. **Gate G2:** a **Transit route** switch on the drawing bar, on for the Route tool and off for Line, remembered for each. (Changed by L15: [Line and Point tools](4a-drawing-tools.md).)
 2. **Any line or route feature** has a Transit route field in its details: None, New, or an existing one. Several can be changed at once.
 3. **Added to an existing transit route,** a drawing whose ends lie within half a mile of the main path's ends becomes the way back. Any other becomes a pattern.
-4. **Change to drawing** in ⋯ goes the other way and keeps the stops.
+4. **Change to line** in ⋯ goes the other way and keeps the stops.
 5. A drawing named "15 Colfax" gives number 15 and name Colfax. The first unused of eight colors is chosen. New schedules run weekdays, 6 a.m. to 10 p.m., every 30 minutes.
 
 ### Directions and patterns

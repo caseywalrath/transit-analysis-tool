@@ -1,7 +1,7 @@
 // Dragging on the map with a mouse or a finger. The map pans unless a tool takes the press.
 import { Point, type LngLat as MapLngLat, type Map as LibreMap, type MapMouseEvent, type MapTouchEvent } from 'maplibre-gl'
 
-export interface Press { point: Point; lngLat: MapLngLat; shift: boolean; alt: boolean }
+export interface Press { point: Point; lngLat: MapLngLat; shift: boolean; alt: boolean; /** Or Cmd on a Mac. */ ctrl: boolean }
 export interface Drag {
   /** Called once the pointer has moved a few pixels, and on every move after that. */
   move: (now: Press) => void
@@ -17,7 +17,7 @@ export function onPress(map: LibreMap, take: (press: Press) => Drag | null): () 
   const begin = (event: MapMouseEvent | MapTouchEvent) => {
     const { originalEvent } = event
     if ('touches' in originalEvent ? originalEvent.touches.length > 1 : originalEvent.button !== 0) return
-    const drag = take({ point: event.point, lngLat: event.lngLat, shift: originalEvent.shiftKey, alt: originalEvent.altKey })
+    const drag = take({ point: event.point, lngLat: event.lngLat, shift: originalEvent.shiftKey, alt: originalEvent.altKey, ctrl: originalEvent.ctrlKey || originalEvent.metaKey })
     if (!drag) return
     event.preventDefault()
     stop?.()
@@ -36,7 +36,7 @@ export function onPress(map: LibreMap, take: (press: Press) => Drag | null): () 
       if (!moving && point.dist(event.point) < SLACK) return
       moving = true
       native.preventDefault()
-      drag.move({ point, lngLat: map.unproject(point), shift: native.shiftKey, alt: native.altKey })
+      drag.move({ point, lngLat: map.unproject(point), shift: native.shiftKey, alt: native.altKey, ctrl: native.ctrlKey || native.metaKey })
     }
     addEventListener('mousemove', move, listen)
     addEventListener('touchmove', move, listen)

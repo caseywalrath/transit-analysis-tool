@@ -61,6 +61,10 @@ export interface Drawing {
   miles: number
   /** Once closed, for Polygon and Measure. */
   squareMiles: number | null
+  /** Of a circle being pulled. */
+  radius: number | null
+  /** A shape that a second click completes. */
+  isPulled: boolean
   canFinish: boolean
 }
 
