@@ -561,7 +561,7 @@ Added by [8a](plans/8a-after-studies.md).
 - **New route:** find the project's counted routes most like it in demand score, frequency and setting, and apply their range of boardings per revenue hour. The peers used are listed, and any can be excluded. Fewer than three peers gives no estimate.
 - **Shows:** a range first, then cost per rider.
 - **Sub-plan must:** cite the source for every response value; test the peer method by predicting each known route from the others and report the error; widen the range when that error is large; handle one-way loops (see the directionality note in `features.md`); and say when a change is too large for the method.
-- ◆ G6 before building.
+- ◆ G6 before building: the [proposed method](methods/ridership.md).
 - **From 2.x:** `computeFrequencyEffect` and `computeSpanEffect` only. Calibration factors, service-type premiums, the five tabs and the four scenario columns go.
 
 ### 8.9 Compare and Service equity
@@ -573,7 +573,7 @@ Added by [8a](plans/8a-after-studies.md).
 - **Shows:** for minority and low-income residents, their share of trips gained and lost beside their share of residents, and whether the difference passes the limit. **Table:** changed transit routes, with miles, hours, span, trips and which rule each one triggers.
 - **Method:** trips within reach of each census block, times residents, before and after. With one network it shows today's trips per resident for each group, which replaces 2.x's separate Service Equity tab.
 - **Sub-plan must:** support a limit as percentage points or as a ratio, since agency policies use both; reproduce the hand-calculated figures in `test/browser/title-vi-service-equity.test.mjs` for the single-network case; record new hand-calculated cases for the comparison; and recheck the federal position at that date.
-- ◆ G7 before building.
+- ◆ G7 before building: the [proposed method](methods/service-equity.md) and the [sub-plan](plans/9-compare-and-equity.md).
 
 ---
 
@@ -789,11 +789,11 @@ Raised at the time shown, as a live preview or a short method note, one at a tim
 | G4 | 6 | Are Area profile, Coverage and Reach ready for real work? What is missing? | **Tested 2026-12-23:** yes, with the changes in [7a](plans/7a-after-testing.md) |
 | G4a | 8, start | From the second test: seven more census figures, a Travel times analysis, and timetables from a public catalog | **Decided 2026-12-23:** all three, [as described](plans/7a-after-testing.md#raised-by-the-lead-with-a-recommendation) |
 | G5 | 8 | Which demand score: nine weighted factors, or adjusted residents plus twice the jobs. Hexagons or census areas. What the corridor scores are for | **Decided 2026-12-23:** adjusted residents plus twice the jobs; hexagons filled from census blocks; Route scores, which rate transit routes by the demand they connect. As they ran at first, and whatever they run since 8a |
-| G6 | 9 | Ridership method note: response values, peer rules, how the range is shown | Section 8.8 |
-| G7 | 9 | Equity method note: measure, limits and names, given federal rules at that date | Section 8.9 |
+| G6 | 9 | Ridership method note: response values, peer rules, how the range is shown | Proposed 2026-12-23: [method](methods/ridership.md) |
+| G7 | 9 | Equity method note: measure, limits and names, given federal rules at that date | Proposed 2026-12-23: [method](methods/service-equity.md) |
 | G8 | 10 | Switch 3.0 to the main address? | When a real project has been finished in it |
 
-Outside the phases: add FTA Small Starts when FTA's guidance is final (L6). On 2026-10-01 it proposed a new version, so on 2026-12-22 it was not. Check the [CIG page](https://www.transit.dot.gov/CIG) at the start of phases 6 and 9.
+Outside the phases: add FTA Small Starts when FTA's guidance is final (L6). On 2026-10-01 it proposed a new version, so on 2026-12-22 it was not, nor on 2026-12-23. Check the [CIG page](https://www.transit.dot.gov/CIG) at the start of phases 6 and 9.
 
 ---
 
@@ -897,6 +897,11 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-23, phase 9 methods** Written and tested before building: [Service equity](methods/service-equity.md) (G7), [Ridership](methods/ridership.md) (G6) and the [Compare sub-plan](plans/9-compare-and-equity.md). Nothing is built.
+  - *Who:* P.
+  - *Tested:* the response of riders to trips on 50 real changes in Pittsburgh; the peer method on 277 bus routes of three agencies; two ways of measuring equity on Pittsburgh's timetables of 2019 and 2026.
+  - *Different from this plan:* one response to all of a day's trips instead of one for frequency and one for hours by period. The single-network equity figures of 2.x would change, because residents are counted in their own group instead of by area.
+  - *Not verified:* TCRP Report 95 and the Federal Transit Administration's own pages could not be opened. Their figures and status come from the sources named in the notes.
 - **2026-12-23, phase 8a** Built ideas 1 to 5 of the studies, and took the timetable out of the route score. Reasons, research and choices are in the [sub-plan](plans/8a-after-studies.md).
   - *Who:* P.
   - *Different from this plan:* the switch **Same frequency and hours** and the **Frequent** slider are gone. Transfers in the route score were dropped.
