@@ -4,7 +4,7 @@ import { library, store } from './session.ts'
 import { openedFeed, readFeed } from './feeds.ts'
 import { feedsWanted, namesOf, projectForPair, takenOf, takePublished, type Brought } from './project/costing.ts'
 import { changesIn, isAnyChanged, isAnyIn, takeApplied, type Changes, type StopRecords } from './project/costingChanges.ts'
-import { linkRows, LINK_VERSION, SIDES, waits, withChanges, type AppliedRoute, type CostingLink, type LinkSideRows, type PublishedLink } from './project/costingRecord.ts'
+import { linkRows, LINK_VERSION, SIDES, stillApplied, waits, withChanges, type AppliedRoute, type CostingLink, type LinkSideRows, type PublishedLink } from './project/costingRecord.ts'
 import { newId } from './project/create.ts'
 import { changeLink, clearUnlinked, copyPublished, findLink, onLinkChange, readLink, readPublished } from './project/linkStore.ts'
 import type { CostingPair, FileRef, Id, NetworkName, Project } from './project/types.ts'
@@ -71,7 +71,7 @@ function stateOf(project: Project, known: Known): LinkState | null {
   const pair = project.costing ?? (known.link?.analysis?.id === project.id ? pairOf(known) : null)
   if (!pair) return null
   const isKnown = known.linkId === pair.linkId
-  const applied = (isKnown && known.link?.applied) || []
+  const applied = isKnown ? stillApplied(known.link?.applied ?? [], known.published) : []
   const changes = changesIn(project, isKnown ? recordsIn(known.published) : {}, applied)
   const rows = rowsFor(pair, known)
   const canUpdate = somethingWaits(rows) || (!!rows && applied.some(({ from }) => from in project.transitRoutes))
@@ -142,7 +142,7 @@ export async function updateFromCosting(): Promise<void> {
   const [link, published] = [await readLink(linkId), await readPublished(linkId)]
   if (!link || !published) return look()
   const brought = await bring(link, published, feedsWanted(pair, link, published))
-  const applied = link.applied ?? []
+  const applied = stillApplied(link.applied ?? [], published)
   for (const { source } of applied.length ? SIDES.flatMap((name) => project.layers[pair?.[name]?.layerId ?? ''] ?? []) : []) await readFeed(source.fileId)
   const now = store.get()
   // Another project, or none of this link any more.

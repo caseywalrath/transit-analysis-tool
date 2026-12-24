@@ -42,6 +42,8 @@ In the costing tool, **Open in analysis tool** on the Compare tab opens the chos
 
 - Trips, hours and cost stay the costing tool's. To try another line or other stops, choose **Edit a copy**.
 - The link icon beside the project's name shows what is missing or has changed there. A dot means something waits. **Update** brings it in, and can be undone.
+- **Send** takes your changed lines and stops there, with any transit routes that are only drawn here. You go through them in the costing tool, then **Update** here shows the original again with the changes in it. A timepoint stays in the costing tool, since trips have times at it.
+- **Export**, **Costing tool** takes a project that began here there. The two are linked once it is imported.
 - Another proposal is another project. It starts with the study area, places and layers of the last one.
 - Both have to be open in the same browser. On another computer, a project file still opens and every analysis works, but nothing can be updated there.
 

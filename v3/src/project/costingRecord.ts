@@ -39,6 +39,13 @@ export interface AppliedRoute {
   mark: string
   /** The record there that each stop which was new has become, by its id here. */
   stops: Record<string, string>
+  /** Of a copy: the fingerprint of the original's line and stops with the changes in it. */
+  line?: string
+}
+/** Which of `applied` the costing tool still has. Undoing it there takes it away again, and then the copy here is all there is of it. */
+export const stillApplied = (applied: readonly AppliedRoute[], published: PublishedLink | null): AppliedRoute[] => {
+  const routes = SIDES.flatMap((name) => published?.[name]?.routes ?? [])
+  return applied.filter(({ route, line }) => routes.some(({ id, marks }) => id === route && (line === undefined || line === marks.line)))
 }
 /** What this app has, by the id of the transit route in the costing tool. */
 export interface TakenLink {

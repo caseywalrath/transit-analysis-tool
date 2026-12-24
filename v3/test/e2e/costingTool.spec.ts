@@ -16,7 +16,7 @@ const send = async (page: Page) => {
   await page.getByRole('menuitem', { name: 'Costing tool' }).click()
 }
 /** Everything waiting for the costing tool, by id. */
-const waiting = (page: Page) => page.evaluate(() => new Promise<Record<string, { version: number; name: string; annualDays: object; feed: number[] }>>((resolve, reject) => {
+const waiting = (page: Page) => page.evaluate(() => new Promise<Record<string, { version: number; name: string; annualDays: object; feed: number[]; routes: { from: string }[] }>>((resolve, reject) => {
   const request = indexedDB.open('mat3:costing')
   request.onerror = () => reject(request.error)
   request.onsuccess = () => {
@@ -36,8 +36,11 @@ test('transit routes go to the costing tool, in the tab of the last time', async
   const first = await waiting(page)
   const id = decodeURIComponent(new URL(tab.url()).hash.split('=')[1]!)
   expect(Object.keys(first)).toEqual([id])
-  const { feed, ...said } = first[id]!
-  expect(said).toEqual({ version: 1, name: 'Colfax study', annualDays: { weekday: 255, saturday: 52, sunday: 58 } })
+  const { feed, routes, ...said } = first[id]!
+  // For the link that the costing tool makes of it.
+  const { id: project, transitRoutes } = await page.evaluate(() => window.session.store.get())
+  expect(said).toEqual({ version: 1, name: 'Colfax study', annualDays: { weekday: 255, saturday: 52, sunday: 58 }, analysis: { id: project, name: 'Colfax study' } })
+  expect(routes.map(({ from }) => from).sort()).toEqual(Object.keys(transitRoutes).sort())
   const files = unzipSync(new Uint8Array(feed))
   expect(strFromU8(files['routes.txt']!).trim().split('\n').length).toBeGreaterThan(1)
 

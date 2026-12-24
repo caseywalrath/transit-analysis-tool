@@ -2,7 +2,7 @@
 
 **Afterward you can:** open a baseline and a proposal from the costing tool as one version 3 project, see in both apps what is missing or waiting, bring changes across with one button, and send new lines and stops back.
 
-**Status:** accepted 2026-12-24, with gates G9 to G12 as recommended. 11a and 11b are built. 11c is next.
+**Status:** accepted 2026-12-24, with gates G9 to G12 as recommended. All three parts are built. None is merged yet.
 
 **Covers two repositories:** this one (`v3/`) and `caseywalrath/transit-costing-tool`. This is the only plan. The costing tool gets a decision record for each part when that part is built.
 
@@ -103,7 +103,7 @@ Cost from   [ Estimate            ▾ ]
 |---|---|---|
 | ✓ | The same in both | – |
 | `15 → 12 min`, **Changed** | The costing tool has something newer | The transit route |
-| **Line changed**, **Stops moved**, **Stops added**, **Stops removed** | A copy here is not in the costing tool yet | The copy |
+| **Line changed**, **Stops moved**, **Stops renamed**, **Stops added**, **Stops removed** | A copy here is not in the costing tool yet | The copy |
 | **No stop locations** | It cannot be drawn | Costing tool: Route tab, Stops |
 | **No rate**, **No layover share** | There is no estimate | Costing tool: Costing tab |
 | **Not fully blocked** | Cost from blocks would leave out trips | Costing tool: Blocking tab |
@@ -139,8 +139,8 @@ Cost from   [ Estimate            ▾ ]
 | Either flag looks again | The app starts; its window gets focus; the other app announces a change | The open project |
 | **Update** in version 3 | It is pressed | The published pair |
 | **Send** in version 3 | It is pressed | The copies, and the pair as last taken |
-| Review in the costing tool | Its **Update** is pressed | The changes sent, and the scenario they are for |
-| Applying them | The review is confirmed | A restore point |
+| Review in the costing tool | Its **Update** is pressed, or its address has `#changes=<link id>`, which Send opens | The changes sent, and the scenario they are for |
+| Applying them | The review is confirmed. The pair is published again before the link says what was taken | A restore point |
 
 The new tab is opened right at the click and gets its address once the pair is published, since browsers block tabs that open later.
 
@@ -162,7 +162,7 @@ One undo step, **Update from costing tool**:
 
 1. The feed of each linked side is replaced. The layer keeps its id, so choices, counts and classes of its transit routes stay.
 2. The figures and cost settings are replaced.
-3. A copy that has reached the costing tool is removed, and its original shows again.
+3. A copy that has reached the costing tool is removed, and its original shows again with its counts, class and network. One whose schedule was changed here stays, and goes by how it is now.
 4. Results become out of date and are worked out again as usual.
 
 ### 5.5 Send, and the review in the costing tool
@@ -173,9 +173,9 @@ Version 3 sends each changed copy whole: its line, its stops in order, and the m
 |---|---|
 | A stop moved or was renamed | Changes that Route stop, or that timepoint's stop, on every pattern that has it |
 | A stop was added | Places it between the same two timepoints |
-| A stop was removed | Removes it from the pattern. Never a timepoint |
+| A stop was removed | Removes it from the pattern. Never a timepoint, which the review lists as staying |
 | The line changed | Keeps the new line for the pattern |
-| The miles changed | Changes the miles between timepoints (G12) |
+| The miles changed | Fills in missing miles between timepoints. Others are listed only where the line or a timepoint was changed, and off to begin with (G12) |
 | A new transit route | Adds it to the scenario, as **Add routes from GTFS feed** does |
 
 Trips, runtimes and blocks are never changed by this. Times at stops between timepoints follow by themselves, since the costing tool derives them.
@@ -190,24 +190,22 @@ An IndexedDB database, `mat3:link`, version 1, with three stores. Both are publi
 
 The shapes are in `src/project/costingRecord.ts` here and in `src/application/link/linkRecord.ts` there. `test/fixtures/costing-link/pair.json` is the same file in both.
 
-**`changes`**, by link id. Written by version 3 on **Send**, deleted by the costing tool once applied.
+**`changes`**, by link id. Written by version 3 on **Send**, deleted side by side by the costing tool once someone there has gone through it. For each side:
 
-```ts
-interface Changes {
-  version: 1
-  routes: {
-    /** Null for a new one, which is in `feed` instead. */
-    id: string | null
-    patterns: { id: string; line: [number, number][]; stops: { stopId: string | null; name: string; code: string; at: [number, number]; mi: number }[] }[]
-  }[]
-  feed: ArrayBuffer | null
-}
-```
+| Field | Content |
+|---|---|
+| `routes` | Each changed copy whole: for each pattern its line (null when it is the same), its stops in order with their miles, which of them are new, moved or renamed, and which were removed. Each stop names the records in the costing tool that it stands for |
+| `drawn` | Each transit route that the costing tool does not have, by its id in `feed` |
+| `feed` | Those as a zipped GTFS file |
+
+**What was taken** goes into the link as `applied`: each transit route that was taken whole, a mark of how it was when it was sent, what its new stops became there, and the fingerprint of its line and stops with the changes in it. Version 3 counts it as taken only while the costing tool still publishes that fingerprint, so undoing it there never loses a copy here. Its next Update clears the entry.
+
+The shapes are `LinkChanges` and `AppliedRoute` in the same two files. `test/fixtures/costing-link/changes.json` is the same file in both repositories.
 
 - **Announcing:** a `BroadcastChannel` named `mat3:link` says which link id changed. Nothing depends on it: focus looks again too.
 - **Creating it:** the costing tool must use plain IndexedDB here, not Dexie. Dexie multiplies its version numbers by ten, so version 3 could not open what it made.
 - **Changing it:** a new `version`, and a change in both repositories. The app that reads is published before the app that writes.
-- **The one-way handoff** (`mat3:costing`, Decision 0098) stays as it is until 11c.
+- **The handoff** (`mat3:costing`, Decision 0098) also names the project here and which of its transit routes is which in the feed. The costing tool makes a link of the imported project. A project that has a link sends neither, so it stays a plain handoff.
 
 ### What each app saves
 
@@ -215,7 +213,8 @@ interface Changes {
 |---|---|
 | Version 3, 11b | Project version 10: `costing?`, the pair as last taken. Each side names its layer and holds its figures and fingerprints (`CostingPair` in `src/project/types.ts`) |
 | Costing tool, 11b | Nothing in its own data. Its flag reads `links` |
-| Costing tool, 11c | An optional line for each pattern: a new database version and backup schema 20 |
+| Version 3, 11c | `copied?` on a copy: how its lines and stops were when it was made. Still version 10, which was not published yet |
+| Costing tool, 11c | An optional line for each segment of a pattern, in backup schema 20. No new database version, since no table changed |
 
 ## 7. Parts and task cards
 
@@ -304,7 +303,8 @@ Order: B1 and B2, then B3 to B5 beside B6 to B8, then B9 to B11. The costing too
 | A project file opened in a clean browser | **Not on this computer**, and every analysis still runs |
 | A second pair of the same costing project | Study area, places and layers are there. Results and copies are not |
 | Send: a moved timepoint, an added stop, a removed timepoint | The first two are applied, the third is listed and kept. Trips, runtimes and blocks are unchanged. Undo restores everything |
-| The one-way handoff | Its tests still pass until C7 replaces it |
+| Something taken in the costing tool and then undone there | The copy stays in version 3 and can be sent again |
+| A handoff that is imported | Both apps show the flag. The first Update puts the linked transit routes in place of the drawn ones |
 
 **Both apps together.** Both builds are served at one address by a script and clicked through in a real browser: open a pair, change it, update, send, apply, update. It needs both repositories, so it is run by hand before each merge, not in either repository's checks.
 
@@ -343,6 +343,8 @@ Order: B1 and B2, then B3 to B5 beside B6 to B8, then B9 to B11. The costing too
 ## 12. Progress log
 
 Newest first.
+
+- **2026-12-24, 11c** Built in both. *Who:* P. *Costing tool:* its Decisions 0101 (lines) and 0102 (changes). *Differences from the plan:* no new database version there; a frequency is kept exact where trips run evenly to the minute. *Tested:* both builds at one address, clicked through. A stop was moved and renamed and another removed in a copy, sent, reviewed and taken, and the original came back with the changes in it; then undone in the costing tool, which version 3 noticed. A project drawn here was handed over, imported, and linked in both. Never more than two tabs. A review found three faults in the costing tool's half, all fixed: undoing there could lose a copy here, a new transit route could be added twice after a failure, and changes for a deleted scenario waited for ever. *Size:* a whole agency's public feed, 142 transit routes and 108,334 trips on 11 service days, opened as a linked project in about 90 seconds, most of it reading the trips several times. The longest pause while typing in the costing tool was 0.9 seconds. It never finished before two slow searches in the costing tool were fixed (its Decision 0102). *Not verified:* Safari and Firefox.
 
 - **2026-12-24, 11b** Built in both. *Who:* P. *Tested:* both builds at one address, clicked through: a pair opened 1.4 seconds after the click, a rate saved in the costing tool showed as **Changed** in version 3 two seconds later, Update brought it in, and there were never more than two tabs. The lead's project: 3.3 seconds, with the costing tool's own hours and cost. A review found five faults in version 3's half, all fixed: two projects from a double click, a wrong **Only in the total**, one unreadable project blocking new pairs, an old timetable shown as up to date, and a cost that stayed **Changed**. *Not verified:* Safari and Firefox.
 - **2026-12-24, 11a** Built in the costing tool: **Copy stops from another scenario** (its Decision 0099).
