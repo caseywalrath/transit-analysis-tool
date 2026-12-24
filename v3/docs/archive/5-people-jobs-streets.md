@@ -1,5 +1,7 @@
 # Phase 5: people, jobs, streets
 
+> Record of a finished phase, not a current rule. The [archive](README.md) says what changed afterward and where each part is now.
+
 **Afterward you can:** select a site and see who lives and works near it, measured in a straight line, along streets or in minutes of walking; close a stretch of street; draw a walk link the street map is missing; and add the outline of a city or county.
 
 **Status:** built 2026-12-22.

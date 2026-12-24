@@ -42,7 +42,7 @@ export interface Project {
   /** What the costing tool said about its two trip profiles that this is about, when it was last asked. */
   costing?: CostingPair
 }
-/** A project here is about one pair: a baseline and a proposal. See docs/plans/11-costing-link.md. */
+/** A project here is about one pair: a baseline and a proposal. See docs/costing-link.md. */
 export interface CostingPair {
   /** Of the record that both apps share. */
   linkId: Id

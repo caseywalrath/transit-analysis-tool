@@ -1,8 +1,10 @@
 # Phase 6: Area profile, Coverage, Reach on foot
 
+> Record of a finished phase, not a current rule. The [archive](README.md) says what changed afterward and where each part is now.
+
 **Afterward you can:** ask who lives and works around anything on the map, what share of a city is near transit, and how far people can walk from a point, and keep the answers in the project.
 
-**Status:** built 2026-12-23. Waits at gate G4.
+**Status:** built 2026-12-23. Gate G4 is passed.
 
 ## Choices
 
@@ -47,7 +49,7 @@
 
 ## How it was checked
 - `test/fixtures/denver/` holds a project with transit routes around central Denver, its census data and jobs, and what the current app answers for it. `record.mjs` runs the current app's own files to make them. Coverage, by transit route and in total, gives the same residents and jobs with circles of the same sides.
-- Live census data: see the progress log in the [plan](../plan.md#16-progress-log).
+- Live census data: see the progress log in the [plan](progress-log.md).
 - Coverage of 100 stops takes under two seconds once everything is downloaded.
 - Each analysis was run with the keyboard only, and results were checked for accessibility in both themes.
 

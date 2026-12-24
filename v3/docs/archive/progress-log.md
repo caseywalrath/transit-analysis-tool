@@ -1,0 +1,167 @@
+# Progress log
+
+> A record. Numbers such as 8.6 are sections of the old plan: see [where the plan went](README.md#where-the-plan-went).
+
+Newest first. For each phase: what shipped, who did it (by class, as in the root `AGENTS.md`), what differs from the plan, and what was not verified.
+
+- **2026-12-24, phase 11, part c** Lines, stops and new transit routes go back to the costing tool, and a handoff becomes a link (8.10). Tests are in the [sub-plan](11-costing-link.md#12-progress-log).
+- **2026-12-24, phase 11, parts a and b** A pair of trip profiles from the costing tool as one project (8.10). Differences and tests are in the [sub-plan](11-costing-link.md#12-progress-log). Project files are version 10.
+- **2026-12-24, plan for a lasting link with the costing tool** [Phase 11](11-costing-link.md), written after a trial with a real project. Nothing built.
+- **2026-12-24, link with the costing tool** Asked for by the lead, in two parts.
+  - *Who:* P.
+  - *Layover and deadhead* are shares of the hours that they are part of, with 13% and 12% as usual values (8.6). Project files are version 9.
+  - *Costing tool* in Export (8.10). Its other half is in the costing tool's repository. It works once both are published.
+  - *Tested:* both apps as published, side by side at one address. Five transit routes with 1,330 trips arrived whole, with 255, 52 and 58 days a year, a second after the click. A second send used the same tab.
+  - *Not verified:* Safari and Firefox.
+- **2026-12-23, vehicles of a transit route in a feed** Approved by the lead: a shared bus counts only while it works there. Method and test are in 8.6. A fault of the current app as well, which has no recorded case with a shared bus. Vehicles are back on the route sheets, and saved results are worked out again.
+- **2026-12-23, phase 10** Built all of 9.10 but the switch. Choices, measured speeds and a trial of the switch are in the [sub-plan](10-finish.md).
+  - *Who:* P.
+  - *Different from this plan:* the pages go through the browser's own print window, so there is no PDF library. Route sheets have the cost as well.
+  - *Fixed after review:* at tablet width, credits over the rows of the table; on a phone, drawing tools over the details; colors beside printed figures were those of the dark theme; printing could not be asked for again when a browser never said that its window had closed; after one route sheet failed, the window that shows how far it is came back and stayed.
+  - *Not verified:* real printers, Safari and Firefox. The test browser made PDFs of every kind of result and of route sheets of a real feed.
+  - *Words removed under 2.5:* one, the second "Method" in the window of that name.
+  - *For the next phase:* `printing.ts` makes pages and `said.ts` puts inputs and settings in words (`askedOf`, `adjustedFor`, `sourcesOf`). A new input or setting needs a line there. `test/adjusting.test.ts` fails for a setting without words, but nothing does for an input.
+- **2026-12-23, phase 9c, the first use of each analysis** Built all four parts of [9c](9c-first-use.md), as the lead approved them.
+  - *Who:* P.
+  - *Built:* **Route reach** in place of the route score. What a result is about above its figures in every panel, and an area **Within 1 mi of** what is chosen. **Run** for what takes long. Natural breaks at round numbers, with method, number and ends of classes in Look, for results and layers. A way on from each warning.
+  - *Files:* `src/engines/classBreaks.ts` (natural breaks, rounding), `src/data/routeReach.ts`, `src/ui/results/fields.tsx` (shared fields), `src/ui/results/fixes.ts`, `src/project/asAnswered.ts`. Project files are version 8.
+  - *Found while looking at it:* an answer that waits for Run took on the label of the inputs that were just changed, so 45 minutes' jobs read as 30's. A result now keeps what its answer was asked.
+  - *Differs from 2.x:* maps with free classes have other ends than its quantiles. No figure does.
+  - *Checked:* 1,342 unit tests and 163 in the browser. By eye with the whole timetable of Salt Lake City: with route 2 chosen first, Travel times took 2.9 seconds, against 16 to 19 for the region.
+  - *For the next analysis:* it has a `…Subject` and an `…Inputs` in `src/ui/results/inputs.tsx`. One with free classes uses `classesOf` in `src/analyses/looks.ts`. One whose panel names an input adds it to `saidOf`.
+- **2026-12-23, ridership validation written down** Every test run again with the published method, with its data, tables and limits in one place: [Ridership: validation](../methods/ridership-validation.md). The method note keeps only the method.
+  - *Who:* P.
+  - *Corrected:* the note gave how often the range of a change held with the ups and downs of any transit route allowed for (66%). The app shows it without, which is 60%, and both are now given. New to the note: eight deep cuts in Pittsburgh lost fewer riders than estimated.
+- **2026-12-23, first use of each analysis** The lead's notes from a first visit, measured: [9c](9c-first-use.md). Four questions for the lead, all answered with the recommendation.
+- **2026-12-23, "Calculation failed" in Ridership** Found by the lead on the published site, right after phase 9. The page and its worker are two files, and the browser had kept the worker of the version before, which did not know the new analysis. Others would have gone by old rules without a word.
+  - *Who:* P.
+  - *Built:* both carry the build they are from (`BUILD`, made of the source by `build.mjs`). The page asks for the worker of its own build, and a worker does nothing for another one. The app then says **App was updated**, with Reload, which also asks for each file again.
+- **2026-12-23, the time a transfer takes** Decided by the lead: 2 minutes at least, or the walk when that is longer, in Reach and Travel times as in Stops. It is **Transfer time** under Trips by transit in Settings, for all three.
+  - *Who:* P.
+  - *Differs from 2.x:* Reach by transit and Travel times find a little less, since a ride that leaves within 2 minutes of getting off is no longer caught. With 0 they are as before, which the recorded values still hold.
+  - *In the router:* the walk between two stops counts toward the least time, as in Stops. 2.x's unused option added it to the walk.
+- **2026-12-23, adjusting the analyses** The lead asked of every analysis: can the user get under the hood, is the control where they would look, and is the next one easy to add? The answer for each is in [Adjusting the analyses](../adjusting.md), which is also the recipe.
+  - *Who:* P.
+  - *Found:* the parts that refresh, save and undo were ready for any new setting. But 19 numbers of the methods could not be changed at all, some of which 2.x offered. Method showed them as text typed by hand, and left out a few that a result goes by.
+  - *Built:* **Trips by transit**, **Supported frequency** and **Ridership elasticity** in Settings; spare vehicles, saved since phase 3 and never shown; links from Method straight to the right section; sections that fold, so that Settings is an overview; Reset for each, there only where something was changed.
+  - *No figure changes* until someone changes a setting. The one new figure is the fleet with spares, as in 2.x.
+  - *One home for each number:* `src/project/assumptions.ts` has what methods take as given, and `src/project/settings.ts` the sections and what Reset puts back. `test/adjusting.test.ts` fails when a number does nothing, or when the guide does not say which analyses go by it.
+  - *Not made adjustable, on purpose:* the weight of a job (G5), what Route scores take every transit route to run (8a), and the range of a new transit route. The guide has the reasons.
+- **2026-12-23, ridership tested again** The method unchanged, on 420 bus routes of five agencies, two of them new to it, on 16 launched transit routes, and on changes in a second agency. [Results](../methods/ridership-validation.md).
+  - *Holds:* the right size for 94%, and the response to a change in frequency.
+  - *Does not hold:* the range of a new transit route was too narrow for a launch (8 of 16), and its riders follow frequency too strongly.
+  - *No lean:* 51% of estimates were too high and 49% too low. The typical estimate is not raised or lowered.
+  - *Decided by the lead:* a range of at least half to twice the middle for a new transit route, shown as three scenarios. Built: Conservative, Typical and Optimistic, in the panel and the table, with two digits for new transit routes. "Conservative" instead of "pessimistic", as consultants write it.
+  - *Open:* how riders of a new transit route follow its frequency.
+- **2026-12-23, phase 9** Compare, Service equity and Ridership. Built to their sub-plans, [9](9-compare-and-equity.md) and [9b](9b-ridership.md).
+  - *Who:* P.
+  - *Different from this plan:* no separate networks to set up and nothing in Settings: a field on each transit route, and Network in each analysis. The menu keeps three headings, because "What changes" would hide that Service equity and Ridership also answer for one network. Ridership takes a day's trips, not periods, and minutes per mile, not minutes: a longer route is not a slower one.
+  - *Checked against real networks:* Pittsburgh's timetables of 2019 and 2026 in every analysis, equity against a separate calculation, and the peer method in the app against the test of the method note.
+  - *Faster:* anything along streets, by looking only at the streets that a walk can get to. Service equity for all of Pittsburgh along streets went from many minutes to about half of one.
+  - *For the next phase:* a result has one `output` with `before` when it compares. `src/ridership.ts` works out riders on the page from the counts, so nothing is asked again when a count changes. The agency's equity policy is `policyOf(study)`.
+  - *Left for later:* a look by eye at Reach with two networks, and one more run of the whole browser suite. Its last run had 155 of 157 pass; the other two expected the table without its Network column and with modes in lowercase, were corrected, and pass by themselves.
+- **2026-12-23, phase 9 methods** Written and tested before building: [Service equity](../methods/service-equity.md) (G7), [Ridership](../methods/ridership.md) (G6) and the [Compare sub-plan](9-compare-and-equity.md). The lead decided both gates, and one proposal in a project.
+  - *Who:* P.
+  - *Tested:* the response of riders to trips on 50 real changes in Pittsburgh; the peer method on 277 bus routes of three agencies; two ways of measuring equity on Pittsburgh's timetables of 2019 and 2026.
+  - *Different from this plan:* one response to all of a day's trips instead of one for frequency and one for hours by period. The single-network equity figures of 2.x would change, because residents are counted in their own group instead of by area.
+  - *Not verified:* TCRP Report 95 and the Federal Transit Administration's own pages could not be opened. Their figures and status come from the sources named in the notes.
+- **2026-12-23, phase 8a** Built ideas 1 to 5 of the studies, and took the timetable out of the route score. Reasons, research and choices are in the [sub-plan](8a-after-studies.md).
+  - *Who:* P.
+  - *Different from this plan:* the switch **Same frequency and hours** and the **Frequent** slider are gone. Transfers in the route score were dropped.
+  - *Changed on purpose:* Coverage counts at midday, and transit routes that share a stop together. Projects are saved as version 6.
+  - *Review:* one problem, fixed: near stops that almost coincide, the map drew a stripe across Coverage. Reach had the same weakness.
+  - *Not verified:* the papers on ridership were read as abstracts and summaries.
+  - *For the next phase:* `routeArounds` in `data/transit.ts` gives what is near transit by any set of frequencies, and `sharedStreets` the streets of any network. Compare can run both twice.
+- **2026-12-23, consultant studies** Agents (S, I) read 20 projects by six firms; P checked the figures and wrote the [review](../research/consultant-studies.md). A second test of the route score, on Washington's bus lines, corrects what phase 8 claimed for it: trips a day alone follows riders as well or better ([evidence](8-demand-and-routes.md#a-second-agency)).
+- **2026-12-23, phase 8** Built all of 9.8. Choices, and the test of the route score against real riders, are in the [sub-plan](8-demand-and-routes.md).
+  - *Who:* P.
+  - *Different from this plan:* the lead asked what the corridor scores are for, and they became Route scores. With the nine factors gone, 2.x's recorded scores no longer apply. GeoPackages are read by our own reader instead of sql.js. Add is a menu instead of a file chooser.
+  - *Changed on purpose:* projects are saved as version 5. Only one result fills the map at a time.
+  - *Checked:* the finished app gives the route scores of the test, 0.86. The live list of timetables, and three agencies' files from it.
+  - *Review:* five findings, all fixed: Timetables asked for the last day of every timetable at once, thousands with a whole country on the map; a project with the new results would have broken a preview page still open from before; a column with both 1 and "1" could not color a layer; transit routes from OpenStreetMap came without their lines; the Places panel stayed closed over what was not found.
+  - *Not verified:* places from the two OpenStreetMap servers the app uses. Neither answered from the building environment that night, so queries and answers were checked with the Swiss one. No regional agency's own forecast file was at hand; the tests use made-up zones. The route score was tested on one agency.
+  - *Words removed under 2.5:* weights, presets, factors, corridor.
+  - *For the next phase:* `livingNear` in `src/data/living.ts` gives residents, likely riders, households and jobs for every census block, in any forecast year. `scoreOf` in `src/engines/connections.ts` scores any set of trips between places. `growthNear` in `src/data/forecast.ts` is the only place that knows about the future. `censusFor` in `src/project/forecast.ts` must give every question its census. `legsOf` in `src/engines/trips.ts` takes a trip apart into walks, waits and rides. `openPanel` in `src/ui/add/adding.ts` opens a panel for choosing from what others publish. The jobs workflow has to run once after this is merged, which it does by itself, before the low-wage and all-day jobs show.
+- **2026-12-23, phase 7b** Drawing controls from the lead's notes: one point at a time, right angles, bends, dots in the middle of stretches, regular shapes, splitting transit routes, and what each analysis is on hover. Built by P. Choices are in [phase 7b](7b-drawing-controls.md).
+- **2026-12-23, phase 7a** The lead's second test, on the preview with two agencies' timetables. Changes and recommendations are in [phase 7a](7a-after-testing.md).
+  - *Who:* P.
+  - *Changed on purpose:* the map can be turned and tilted, which phase 1 had ruled out. Saved answers are worked out again once.
+  - *Checked:* trips on all 276 combinations of transit route and type of day of the feed with the missing mornings equal an independent count, and copies of its 92 transit routes keep every trip.
+  - *Not verified:* turning the map with two fingers.
+  - *Words removed under 2.5:* the list of transit routes in a feed's details, All transit routes.
+  - *For the next phase:* `newName` in `src/resultNames.ts` names a result. `KEPT` in `src/results.ts` lists the inputs that carry over to the next one. `withFeedRoutes` in `src/ui/list/feedRows.ts` puts a feed's transit routes in the list, and `filterRows` in `src/ui/table/tableModel.ts` filters any table (`isList` for a column of several values). `AmountField` is a slider with its number.
+- **2026-12-23, phase 7** Built all of 9.7. Choices are in the [sub-plan](7-feeds-stops-cost.md).
+  - *Who:* P.
+  - *Different from this plan:* two commits instead of one, engines first. Each feed has its own dates instead of one date for the project, because two feeds rarely cover the same days. A feed is a network by itself: "all transit routes" is what is drawn and what is in every feed, without those a copy replaces, so nothing has to be named yet. An export writes every trip out instead of a frequency table, which some programs ignore.
+  - *Changed on purpose:* projects are saved as version 4. Earlier ones still open. A frequency is measured at the stops from the timetable, for feeds and drawings alike. In 2.x a feed's came from fixed hours, and a copy could give another answer than the original.
+  - *Checked:* see the sub-plan. Copied trips equal the timetable's on all 441 transit routes of three large public feeds; two feeds add up; an export loads back with the same trips, cost and coverage. The hours of a copy with several patterns can be cut a little differently from the original's, with the same trips.
+  - *Review:* thirteen findings, all fixed. Among them: a project with an Area profile around a feed's stop could not be opened again; figures could stay those of another date; a feed that failed to load said Loading forever; dates were hard to type; a CSV of headways was taken for riders; short turns were copied at full length when the feed gives them the long path; a feed exported as shapes was an empty file.
+  - *Not verified:* feeds larger than 25 MB, and touch on a real tablet.
+  - *Words removed under 2.5:* none.
+  - *For the next phase:* `chosenRoutes` in `src/project/routes.ts` says which transit routes are meant, drawn or in feeds, and `routesMeant` in `src/feeds.ts` the same for the page. A transit route is named by `routeKey`, a stop by `stopKey`. `openParts` and `linesOfFeeds` in `src/data/transit.ts` read them in the worker. `riddenFrom` in `src/data/answers.ts` is reach by transit from any places. `ridersOf` in `src/project/riders.ts` has counts by key, and `oftenOf` in `src/engines/often.ts` is the only rule for a frequency.
+- **2026-12-23, phase 6** Built all of 9.6, and the lead's notes on the preview. Choices are in the [sub-plan](6-first-analyses.md).
+  - *Who:* P.
+  - *Different from this plan:* results refresh by themselves even when that needs a download, since most of it is kept after the first time; **Update** shows only after **Stop**. **Method** and **Sources** are links at the bottom of the panel instead of entries in ⋯, where the lead did not look for them. Counts color the map by density, or large census areas would always look fullest. An area's transit routes that do not run on the chosen day cover nothing, and one without a timetable counts as less often. Reach is on foot until phase 7. Joining areas uses a faster library, with the exact one where that gives up.
+  - *The lead's notes:* reached streets gray again; walking times start at 15 minutes; margins of error on hover; Sources at the bottom of the panel; a color panel with 50 colors, those in use and exact values; Fill and Border apart; labels resized by their frame; the length of every segment while measuring. Several walking areas at once are Reach.
+  - *Changed on purpose:* projects are saved as version 3, for Fill and the width of labels. Versions 1 and 2 still open. A preview page that is still open from before cannot open a version 3 project.
+  - *Checked:* coverage of the Denver test project is what 2.x gives for the same settings and the same circles. With live data, a straight half mile gives 43.3% of residents and 70.3% of jobs in the study area, and along streets 36.3% and 59.7%. The audit's 43.9% is the next survey year, which v3 gives as 44.0%. Its 32.6% along streets came from a road layer without footpaths. The first answer took 4 s straight and 17 s along streets, later ones 0.5 s and 4 s.
+  - *Review:* seven findings, all fixed: a project could not be opened again after a transit route in a result became a drawing; merging could delete a result; a time typed in the last field could add two; a profile of a transit route's stop said None; an older project could open with its study area filled in; a short label could not be moved by touch; a failed jobs download hid the residents too.
+  - *Not verified:* touch on a real tablet.
+  - *Words removed under 2.5:* none. The margin of error left the panel for a tooltip.
+  - *For the next phase:* an analysis is one entry in `src/analyses/index.ts` (`start`, `ask`), one job in `src/data/answers.ts`, its classes in `src/analyses/looks.ts`, and its panel, inputs and table in `src/ui/results/`. `src/results.ts` does the rest. `aroundOf` in `src/project/around.ts` is the only place that decides what is near a thing. `replaceInResults` in `src/project/arrange.ts` must be called wherever one thing becomes another. `routesIn` needs the network once there are several.
+- **2026-12-22, phase 5a** Built everything in [phase 5a](5a-after-testing.md): streets from Overture, points without a Site type, the seven fixes, margins of error, Sources, the project menu and Settings.
+  - *Who:* P.
+  - *Different from the sub-plan:* Settings lists every section all the time instead of only what changes something. It opens over the selection instead of clearing it. The data layer's lookup is one job, `findArea`, for circles and walks together.
+  - *Changed on purpose:* projects are saved as version 2. Version 1 still opens, and a preview page that is still open from before cannot open a version 2 project.
+  - *Checked:* the nine walks recorded from 2.x give areas within 0.5% from either source, except one that the old sample does not cover fully. Of 4,410 ways in central Denver 22 are missing from Overture, mostly pedestrian plazas.
+  - *Review:* four findings, all fixed: the map jumped in while points were placed or chosen in other ways than a click, the Settings button closed a panel that was not showing, and every update waited for Overture again while it could not be reached. It is now left alone for five minutes.
+  - *Not verified:* reading Overture from the published site. Its server does allow any website to read it, in parts too.
+  - *Words removed under 2.5:* Site.
+  - *For the next phase:* `run('findArea', { straight, walks, closed, links })` takes any number of places with different distances, and `run('countIn', …)` returns `margin`, `years` and `areas` with each figure. `SOURCES` and `creditOf` in `src/sources.ts` name the datasets for Method and exports. `marginOf` in `src/engines/people.ts` works for any count. Walking distances around every stop of a region would download a lot: about 1 MB for each street tile of a dense city.
+- **2026-12-22, a planning study** The lead supplied a study as a guide to what the tool should do. An agent (I) compared it with this plan; P checked its findings, rebuilt the study's ratios from census tables and wrote the changes: 6.7, 7.3, 8.4, 8.6 to 8.8, 9.7, 9.8, 9.10, G5 and section 13. The study is not public: keep it, its agency's name and its figures out of this repository.
+- **2026-12-22, the lead's first test** Phases 4 and 5 work on the preview, live streets and jobs included, which settles what phase 5 could not verify. Seven fixes, two additions and a sturdier source for streets are in [phase 5a](5a-after-testing.md).
+- **2026-12-22, phase 5** Built all of 9.5. Choices are in the [sub-plan](5-people-jobs-streets.md).
+  - *Who:* P.
+  - *Different from this plan:* distances for bus and rail stops are saved but have no rows until Coverage uses them. The study setup sits in the project panel and shows only what changes something. Where a line follows streets it still asks OSRM.
+  - *Fixed after review:* a failed street download could be reported as a failed count; a survey with no figures for a place counted as nobody living there; closing "a street" closed only one stretch of it, and now says so. Found by GitHub's faster machine after the first push: an area that came quickly was cleared as if it were old when its figures took longer. Older than this phase: a thing chosen in the list could not be dragged on the first try, and the page loaded 140 KB of file-reading code meant for the worker, which the import check missed.
+  - *Not verified:* downloading streets. The building environment cannot reach OpenStreetMap's query servers, so check a site with "min walking" on the published preview. The jobs workflow runs only once merged; its script was run by hand for every state.
+  - *Words removed under 2.5:* none.
+  - *For the next phase:* `run('findWalkArea', …)` and `run('countIn', …)` take any number of places, `walkArea` in `src/engines/near.ts` names the places no street reaches (`missed`), `sharesInside` in `src/engines/people.ts` gives each census area's share for other figures, `nearProblems` in `src/ui/warnings.ts` words the warnings, and `openApp` in the browser tests answers for a mile of central Denver.
+- **2026-12-22, phase 4** Finished 9.4. Choices are in the [sub-plan](4-files.md).
+  - *Who:* reading and writing CSV, GeoJSON, KML and Shapefile: I, no send-backs. Everything else: P.
+  - *Different from this plan:* sessions of all four 2.x formats open, not only the last. No Add screen: the button opens the computer's file chooser. A project file whose layer file is missing still opens, and the layer says so.
+  - *Fixed after review:* one bad point made a whole map file "in another projection"; two files of the same name shared their settings; a project file the browser had no room for did nothing; exporting the table of a layer without its file gave the table before it.
+  - *Not verified:* real 2.x sessions from the lead's own work. The test sessions were made by driving 2.x.
+  - *Words removed under 2.5:* none.
+  - *For the next phase:* `openFiles` in `src/data/openFile.ts` recognizes files, `gather` in `src/engines/files/fields.ts` skips bad rows, `library.addFile` and `readFile` hold large files, `layerData` in `src/layerData.ts` shares a layer's shapes, and `Notice` with `warnings` says what is wrong. `test/fixtures/projects/version-1.transitproject` must open forever.
+- **2026-12-22, Line and Point tools** Built L15 and L16 as in the [sub-plan](4a-drawing-tools.md), after a mock-up.
+  - *Who:* P.
+  - *Added while building:* a closed line along streets stays closed when its first point is moved or deleted, since closing one is now ordinary. Merging a plain line with one along streets keeps the streets, whichever was selected first.
+  - *For the next phase:* `src/drawSettings.ts` holds what the tools make next. `savedAs` in `src/project/shape.ts` is the only place that decides between `line` and `route`, and `typeOf` in `src/project/items.ts` the only one that names a drawing's kind.
+- **2026-12-22, phase 3** Built all of 9.3. Choices are in the [sub-plan](3-transit-routes.md).
+  - *Who:* rules, cost, stop placing, cross streets, panels, table columns: P. Schedule control: I. One send-back, to make several transit routes differ day by day.
+  - *Different from this plan:* a transit route's direction names and its loop are worked out from its path instead of saved. A short turn runs between two stops of the same drawing. Stops are placed from the details, not from the drawing bar.
+  - *Fixed after review:* eleven mistakes, among them stops not joining a transit route whose streets arrived late, settings of the way back lost on Separate paths, and an answer from a busy street server taken as "no cross streets".
+  - *Not verified:* cross streets were tested with prepared answers only. The building environment cannot reach OpenStreetMap's query servers, so check Place, Cross streets on the published preview.
+  - *Words removed under 2.5:* spare vehicles, until something shows them.
+  - *For the next phase:* `src/project/transit.ts` is the only place that changes transit routes (`makeTransitRoute`, `addPath`, `setWays`, `setSchedule`, `setStops`, `joinStops`, `costOf`, `tripPath`, `stopsOf`). `brokenLinks` requires directions numbered in order.
+- **2026-12-22, phase 2** Built all of 9.2: drawing, street following, reshaping, box select, merge, split, duplicate, looks, measuring.
+  - *Who:* shapes, street legs, snapping, map tools, saving fixes: P. Toolbar, drawing bar, Look section, icon picker, menus: I. No send-backs.
+  - *Different from this plan:* a leg waiting for streets is saved as part of the drawing (`pending`), so undo, a drag or closing the page cannot leave it straight for good. The list's eye shows what a click will do.
+  - *Fixed after review:* switching projects could lose unsaved work; undo after a save conflict led back to the other tab's copy; the last edit before closing could be lost; a project open in another tab could be deleted. The project panel now says why a project cannot be opened.
+  - *Measured:* a drag step with 500 route features of 300 points each takes under 5 ms before drawing.
+  - *Words removed under 2.5:* none.
+  - *For the next phase:* `streets` in `src/streets.ts` (retry, dismiss), `shape.ts` functions return the drawing itself, `store.inGesture()`, `miles` and `squareMiles` in `src/format.ts`, `LookSection`, `itemMenu`, `ScheduleField` in `src/ui/schedule/`.
+- **2026-12-22, phase 1** Built all of 9.1: map, project list, details, project panel, table, search, shortcuts.
+  - *Who:* view store, list order and edits, map: P. Frame, list, details, table: I. Place search: S. No send-backs.
+  - *Different from this plan:* panels lie over the map, which glides when they would cover what was clicked. The map stays north up. A route feature keeps its clicked points as positions in its path, and a polygon can have several areas (cities do). Deleting a project asks first, since it is the one deletion that cannot be undone. A folded list is not remembered per project.
+  - *Found by tests:* a list row lost its highlight when the pointer came from the map; the map's credits covered the Table button.
+  - *Words removed under 2.5:* none; every visible word is a name, value, label or warning. "4 selected" stays as a warning about what an edit will touch.
+  - *For the next phase:* `useField` in `src/ui/details/`, `itemMenu` in `src/ui/actions.ts`, `SHORTCUTS` in `src/ui/shortcuts.ts`, `DataTable` (its parent needs a set height), `searchPlaces` and `fetchJson` in `src/data/`, `buildScene` and `LAYERS` in `src/map/`, `sampleProject()` in `test/fixtures/`. Browser tests: `window.map`, a coarse map through `window.mapPixelRatio`.
+- **2026-12-22, phase 0** Built all of 9.0.
+  - *Who:* tokens, project store, saving, worker, recorded-value options: P. Controls, browser tests, timetable engine, line geometry: I. Wording and import checks, the other nine ports: S. No send-backs.
+  - *Ports finished early* (9.11): coord-parse, point-icons, layer-palettes, merge and split (geometry), box-select, gpkg-reader, gpkg-filter, prefetch-grid, connector-graph, apportion, choropleth, gtfs-schedule. `attr-bulk` is not ported: shared fields follow the new types in phase 2. Not yet: walk-shape (phase 5, needs recorded results first), analysis-network, route-costing.
+  - *Different from this plan:* the Turf rule is unused so far. Text on the map can use page fonts, so no font files are needed.
+  - *Found by tests:* a failed database write kept its first half; a change in the last half second before closing was lost. Both fixed.
+  - *For the next phase:* `store` (`get`, `edit`, `derive`, `beginGesture`, `endGesture`, `cancelGesture`, `undo`, `redo`), `library`, `autosave`, `openSaved`, `openNew` in `src/session.ts`; `run(job, input, { signal, onProgress, slot })` in `src/worker/run.ts`; `checkGolden(name, functions, { skip, changed, tolerance })`; `openApp`, `stub`, `checkAccess`, `useTheme` in `test/e2e/helpers.ts`; `window.session` exists only in the browser-test build.
+- **2026-12-22** Starter page, publishing, storage prefix, recorded-value checks and the crossing-delay port are live. Plan written.

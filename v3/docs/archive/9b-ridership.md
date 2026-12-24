@@ -1,8 +1,10 @@
 # Phase 9b: Ridership
 
+> Record of a finished phase, not a current rule. The [archive](README.md) says what changed afterward and where each part is now.
+
 **Afterward you can:** see how many weekday riders a proposal would have, as a range, and what each would cost.
 
-**Status:** built 2026-12-23, on the branch. The [method](../methods/ridership.md) was decided before (G6).
+**Status:** built 2026-12-23. The [method](../methods/ridership.md) was decided before (G6).
 
 ## Without setting anything up
 

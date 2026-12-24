@@ -1,5 +1,7 @@
 # Phase 7: Feeds, stops, cost
 
+> Record of a finished phase, not a current rule. The [archive](README.md) says what changed afterward and where each part is now.
+
 **Afterward you can:** open an agency's timetable, see its transit routes and stops with their hours and frequency, edit a copy of any of them, and ask what a network costs, how its stops are spaced, how long transfers take and how far people get by transit, for today's network and for a proposal.
 
 **Status:** built 2026-12-23.
@@ -22,7 +24,7 @@
 
 ### Service and cost
 9. **One rate and one set of rules** for feeds and drawn transit routes: Settings, Cost. Feeds with vehicle assignments use the layovers in them.
-10. **Vehicles of a drawn transit route** come from its cycle time and frequency, those of a feed from the trips under way at once. The method line says so. Since phase 10, a bus that a feed shares between transit routes counts for each only while it works there: [plan 8.6](../plan.md).
+10. **Vehicles of a drawn transit route** come from its cycle time and frequency, those of a feed from the trips under way at once. The method line says so. Since phase 10, a bus that a feed shares between transit routes counts for each only while it works there: [plan 8.6](README.md#where-the-plan-went).
 11. It draws nothing on the map.
 
 ### Stops

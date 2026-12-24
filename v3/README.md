@@ -7,7 +7,11 @@ The rebuild, developed in this folder while the current app stays at the reposit
 | Current app | https://caseywalrath.github.io/transit-analysis-tool/ |
 | 3.0 preview | https://caseywalrath.github.io/transit-analysis-tool/v3/ |
 
-Every merge to `main` publishes both (`.github/workflows/pages.yml`). The plan is in [docs/plan.md](docs/plan.md), and the audit of the current app behind it in [docs/audit.md](docs/audit.md). What can be changed about each analysis, and how to add more, is in [docs/adjusting.md](docs/adjusting.md). For people who use the app there is [a short guide](docs/guide.md).
+Every merge to `main` publishes both.
+
+- **To use it:** [a short guide](docs/guide.md).
+- **To work on it:** [the documents](docs/README.md), one for each subject. Agents start with [CLAUDE.md](CLAUDE.md).
+- **What is unfinished or untested:** [status](docs/status.md).
 
 ## Folders
 
@@ -38,24 +42,34 @@ Every merge to `main` publishes both (`.github/workflows/pages.yml`). The plan i
 | `tools/` | Scripts run by hand or by a workflow. `jobs.mjs` copies jobs data from the Census Bureau to `data/`, which is not committed |
 | `test/` | Tests, including checks against the current app's recorded values. `test/e2e/` runs in a browser |
 
-`test/imports.test.ts` enforces which folder may use which. `test/copy.test.ts` enforces the plan's wording rules.
+Which folder may use which, and where each thing is decided: [Architecture](docs/architecture.md).
 
 ## Commands
 
 Run from `v3/`. Needs Node 22.18 or later and pnpm.
 
+| Command | Does | Takes about |
+|---|---|---|
+| `pnpm install` | Gets the packages, once | |
+| `pnpm typecheck` | Checks types, in the app and the tests | 20 s |
+| `pnpm test` | Runs the unit tests | 25 s |
+| `pnpm test:e2e` | Builds, then runs the browser tests | 4 min |
+| `pnpm build` | Builds `dist/`, which is not committed | 10 s |
+| `pnpm start` | Serves the build at http://127.0.0.1:4300/v3/ | |
+
+One file at a time:
+
 ```bash
-pnpm install
-pnpm typecheck
-pnpm test
-pnpm test:e2e
-pnpm build
-pnpm start
+node --experimental-strip-types --test test/cost.test.ts
 ```
 
-`pnpm start` serves the preview at http://127.0.0.1:4300/v3/ after a build.
+```bash
+pnpm exec playwright test --trace off test/e2e/results.spec.ts
+```
 
-`pnpm test:e2e` needs Chromium: `pnpm exec playwright install chromium` once, or set `PW_CHROMIUM_PATH` to one you have.
+- Browser tests need Chromium: `pnpm exec playwright install chromium` once, or set `PW_CHROMIUM_PATH` to one you have.
+- They serve the app on port 4174. To run two groups side by side, give each its own with `E2E_PORT`.
+- For jobs in a local preview, copy a state's file first: `node tools/jobs.mjs data/jobs co`.
 
 ## Releases
 

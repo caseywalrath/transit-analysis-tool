@@ -1,5 +1,7 @@
 # Phase 9c: the first use of each analysis
 
+> Record of a finished phase, not a current rule. The [archive](README.md) says what changed afterward and where each part is now.
+
 **Afterward you can:** say what every figure means, choose what an analysis is about before a slow one starts, set the classes of a map, and get past anything that is missing.
 
 **Status:** built 2026-12-23. The lead approved all four recommendations ("Build all four"). [What was decided while building](#decided-while-building) is at the end.

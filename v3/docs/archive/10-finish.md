@@ -1,8 +1,10 @@
 # Phase 10: finish
 
+> Record of a finished phase, not a current rule. The [archive](README.md) says what changed afterward and where each part is now.
+
 **Afterward you can:** show a project on a screen without the app around it, save a map with its figures as a one-page PDF, and save a page for each transit route.
 
-**Status:** built 2026-12-23, except the switch, which waits for gate G8.
+**Status:** built 2026-12-23, except the switch, which waits for gate G8 and is now [a plan of its own](../plans/switch-to-main-address.md). Do not follow sections 5 and 6 here: their page at `v3/` would break the costing link.
 
 ## 1. Present
 
@@ -48,7 +50,7 @@ The maps are drawn by a second map out of sight, so the one on screen stays wher
 
 ## 4. The rest of the phase
 
-**Every screen** against [section 2 of the plan](../plan.md), light and dark, and at the width of a tablet and a phone. 20 screens, every word a name, a value, a label or a warning. Removed: the heading "Method" inside the window named Method. Fixed:
+**Every screen** against [section 2 of the plan](README.md#where-the-plan-went), light and dark, and at the width of a tablet and a phone. 20 screens, every word a name, a value, a label or a warning. Removed: the heading "Method" inside the window named Method. Fixed:
 
 - At tablet width, the scale and the credits lay over the rows of the open table.
 - On a phone, the details have the whole width. Before, the drawing tools lay over them.
@@ -120,7 +122,7 @@ touch _site/.nojekyll
 
 | Subject | Decision |
 |---|---|
-| Vehicles on a route sheet | Left out at first, since a bus shared with other transit routes counted all day. Added once that was corrected: [plan 8.6](../plan.md) |
+| Vehicles on a route sheet | Left out at first, since a bus shared with other transit routes counted all day. Added once that was corrected: [plan 8.6](README.md#where-the-plan-went) |
 | Selected several results | The page is then about the map, with every legend and without figures |
 | Many route sheets | No limit. The window shows how far it is and can stop it |
 | Stops with one name on both sides of a street | Named once |

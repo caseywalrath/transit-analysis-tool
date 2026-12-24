@@ -1,5 +1,7 @@
 # Phase 7b: drawing controls
 
+> Record of a finished phase, not a current rule. The [archive](README.md) says what changed afterward and where each part is now.
+
 **Status:** built, 2026-12-23, from the lead's notes on drawing.
 
 ## Changed

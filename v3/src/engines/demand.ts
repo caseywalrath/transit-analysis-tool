@@ -52,7 +52,7 @@ export const demandOf = (riders: number, jobs: number): number => riders + PER_J
 
 /** Minutes between trips, with the least homes and the least jobs per acre. */
 export interface Support { every: number; homes: number; jobs: number }
-/** The usual ones. See docs/plans/8-demand-and-routes.md for whose limits these are. */
+/** The usual ones. See docs/analyses.md for whose limits these are. */
 export const SUPPORTED: readonly Support[] = [
   { every: 15, homes: 12, jobs: 13 },
   { every: 30, homes: 6, jobs: 8 },

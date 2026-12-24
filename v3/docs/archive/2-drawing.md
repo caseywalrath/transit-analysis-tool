@@ -1,5 +1,7 @@
 # Phase 2: drawing
 
+> Record of a finished phase, not a current rule. The [archive](README.md) says what changed afterward and where each part is now.
+
 **Afterward you can:** draw points, lines, routes that follow streets, polygons and text; reshape them; measure; select by box; duplicate, merge and split; and set how things look, one at a time or many together.
 
 ## Choices

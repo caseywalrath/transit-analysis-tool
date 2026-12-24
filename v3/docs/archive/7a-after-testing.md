@@ -1,6 +1,8 @@
 # Phase 7a: after the lead's second test
 
-**Status:** the changes are built, 2026-12-23. The four ideas at the end wait for the lead.
+> Record of a finished phase, not a current rule. The [archive](README.md) says what changed afterward and where each part is now.
+
+**Status:** the changes are built, 2026-12-23. The four ideas at the end were approved the same day (G4a) and built in phase 8.
 
 The lead tested phases 6 and 7 on the preview with the timetables of two large agencies. Area profile is well liked, and costs from timetables are in the right range.
 

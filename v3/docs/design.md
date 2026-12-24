@@ -1,0 +1,166 @@
+# Design
+
+How a screen looks, reads and behaves. For what each analysis shows, see [Analyses](analyses.md).
+
+## What may appear on screen
+
+Every visible word or number is one of these, or it is removed:
+
+1. A **name** the user or the data gave something.
+2. A **value** that answers a question the user asked.
+3. A **label** for a control or a value, three words or fewer where possible.
+4. A **warning** that a number is wrong, incomplete or out of date.
+
+So these do not appear:
+
+- Subtitles, descriptions, instructions ("Select a route to…"), tours, tips and info buttons. The one exception is a sentence on hover for each analysis in a menu, which the lead asked for (`src/ui/about.ts`).
+- Counts of things the user can see: features in a group, stops on a route, rows in a file.
+- Notes on how the app works ("Nothing is replaced"), and success messages. The result appearing is the message.
+- Empty-state text. An empty section is not drawn at all, heading included.
+- In a result, settings that repeat the project's or that few people change. They are in Settings.
+
+Where necessary information goes instead:
+
+| Information | Place |
+|---|---|
+| Method, sources, dates, settings used | Exports, and **Method** at the bottom of a result. What is a link there can be changed; what is plain text is fixed |
+| A problem with a number | Beside that number, in a few words, with the action that fixes it |
+| Something the user cannot do yet | The control is not shown. If its absence would puzzle, show it disabled with a tooltip |
+| A long-running step | A thin progress bar on the thing being worked on, with Stop |
+| An action that failed | One line where it was taken, with a way on: Retry only where trying again can help |
+
+And behavior does the explaining:
+
+- Show the effect while the user is choosing: areas, stops, lengths and costs update live.
+- Good defaults, so a first result needs no setup.
+- Everything can be undone, so nothing asks "are you sure", except when leaving unsaved files behind.
+
+**To review a screen,** mark each visible word and number as a name, value, label or warning. Whatever is unmarked is removed, or the control is redesigned. `test/copy.test.ts` checks the mechanical part: no text over six words in `src/ui/` outside `warnings.ts` and `about.ts`, and none of the banned words below.
+
+## Words
+
+| Term | Means |
+|---|---|
+| **Point, Line, Polygon, Text** | The drawing tools and what they make |
+| **Follow streets** | Whether a stretch of a line runs along streets or straight |
+| **Transit route** | What riders use: number, name, mode, schedule, cost. The same word for bus and rail, as in GTFS |
+| **Direction** | Eastbound, Inbound and so on, within a transit route |
+| **Pattern** | One path that trips follow. Shown only when a direction has more than one |
+| **Stop** | A point where a transit route stops |
+| **Near** | How far around a point or stop counts, and who is there |
+| **Study area** | The polygon that results are limited to |
+| **Frequency, Hours** | How often, and from when to when. "Headway" only in tables and exports |
+| **Network** | **Existing** or **Proposed**. Each transit route is in one or both |
+| **Reach** | Where people can get to. Never "isochrone", "travelshed" or "walkshed" |
+
+- **"Service"** only in the general sense: "Service and cost", "Service equity". Never for a thing that can be made, chosen or listed, and never "service area" for the area around a stop.
+- **"CDI", "TPI", "MSC", "LODES", "ACS", "GEOID"** only in Method, Sources and exports.
+- **A drawing is never called a route.** "Route" alone is fine where it can only mean a transit route, as in "Route 1".
+- **Among people and agents:** "line feature" for a drawing, "transit route" for transit. In code a line feature is a `LineFeature`, or a `RouteFeature` when some of it follows streets.
+
+## Look
+
+White surfaces, cool grays, one restrained navy, Inter. Navy marks what is active or selected and the one main action on a surface. It never decorates.
+
+- **Colors, sizes and spacing are tokens** at the top of `src/styles.css`, light and dark. No raw color or font size in a rule. `test/contrast.test.ts` holds text to 4.5 to 1, and control edges and focus to 3 to 1.
+- **Numbers** in tables and values use tabular figures.
+- **Icons** are one outline set (Lucide). Drawing tools have a word under the icon. Other icon buttons have a tooltip.
+- **Map data have colors of their own** (`src/analyses/looks.ts`, `src/project/colors.ts`) and never use the navy. Frequency has one scale everywhere: maps, bars and charts.
+- **A class has a name and a fixed meaning** where it can: frequency, minutes, demand per acre. Where it cannot, classes start as natural breaks at round numbers, and Look can change the method, the number of classes and where each ends.
+
+## The frame
+
+```
+[mark] Project name   undo redo            Add   Analyze   Export   Present   Settings
++--------------+-------------------------------------+------------------+
+| Search       |  Select Point Line Polygon Text     |  Details         |
+| Results      |             Measure                 |  (only when      |
+| Transit      |                                     |   something is   |
+|  routes      |              Map                    |   selected)      |
+| Features     |                                     |                  |
+| Layers       |  legend                    zoom     |                  |
+|              +-------------------------------------+                  |
+|              |  Table (its tabs always show)       |                  |
++--------------+-------------------------------------+------------------+
+```
+
+- **The map fills the space right of the list.** Details and the table lie over it, so opening them never moves it. If what was clicked would end up covered, the map glides just enough to show it.
+- **Nothing selected means no right panel.**
+- **The project's name** opens a menu under itself: its name to edit, New, Open and the other projects. **Settings** opens the right panel over whatever is selected, which comes back when it closes. It lists every section, folded. A link from a result opens the section it is about.
+- **Search** finds things in the project while typing, and places or coordinates on Enter.
+- **Kept for each project in this browser,** not in its file and not in undo: camera, base map, folded panels.
+- **Smaller windows:** made for laptops and desktops. Below 1,100 px the list folds at first. At tablet width panels lie over the map, and on a phone the details have the whole width. Editing on a phone is not supported, but a project must open and be readable.
+- **Keyboard:** every panel works by keyboard and focus always shows. Shortcuts are in `src/ui/shortcuts.ts`, and the [guide](guide.md#keys) lists them.
+
+### List
+
+- Results, Transit routes, Features, Layers, in that order.
+- Click selects, double-click renames, drag reorders or moves into a group, right-click or ⋯ gives the same menu as on the map.
+- **Groups** are one level deep and can mix transit routes and features. One with any transit route is under Transit routes. Selecting a group selects its members.
+- **Left out:** drawings and stops that belong to a transit route. The transit route stands for them. Search, the map and the table still reach them.
+- **Deleting a transit route** deletes its drawings and stops too, unless another one uses them.
+- **A feed** opens like a group to its transit routes, which can be selected, hidden and searched.
+- **A dot** marks a result that is out of date. Nothing else is added to a row.
+
+### Details
+
+Several selected things show the fields they share, with "Mixed" where they differ. Notes are behind ⋯ until there is one.
+
+| Selected | Shows |
+|---|---|
+| **Transit route** | Number, name, color, mode, network, schedule, directions, stops, length, vehicles, cost per year, look |
+| **Point or stop** | Name. Near: distance, residents, jobs, area. A stop has its code and the transit routes that use it |
+| **Several points or stops** | One area around all of them, nobody counted twice |
+| **Line** | Name, length, **Transit route** (None, New, or an existing one), look |
+| **Polygon** | Name, area, **Study area**, look with Fill and Border apart |
+| **Layer** | Forecast if it has one, filter, look with **Color by** any column |
+| **Result** | Name, what it is about, answer, breakdown, other inputs, look, Method. Inputs stay visible and live |
+
+**Schedule** is one control for a transit route, one direction or several at once: tabs for weekday, Saturday and Sunday over a bar of time periods. Drag an edge to change hours, click a period to set its frequency, click a gap to add one.
+
+**Sources**, a link under a point's figures, is the one place that names the datasets, their years and what they leave out.
+
+### Table
+
+A bar at the bottom edge always shows its tabs. It follows what is selected: transit routes, stops, features, a layer's rows or a result's detail. Sort, filter under each column, edit in place, copy and paste cells, export. The transit routes can be shown as bars of hours on one clock.
+
+## Drawing
+
+**Tools**
+- A tool draws; Select edits. After drawing, the tool goes back to Select with the new thing selected. Shift+click places several points.
+- Click adds a point. Double-click, Enter or Finish ends. Esc cancels. Backspace or undo takes back the last point. Clicking the first point closes a line or a polygon.
+- Choosing another tool keeps the drawing if it has enough points. Work is lost only on Esc.
+- **The bar** under the toolbar has the tool's choices, which are remembered: Line has **Follow streets** and **Transit route** (L15), Point has **Point** and **Stop** (L16), Polygon has its shapes. While drawing it adds length, Undo point and Finish. Its switches never move.
+- **Snapping:** to points, then ends and corners, then along lines, within 10 pixels. Alt turns it off.
+- **Shift** holds right angles in lines, polygons and measurements.
+- **Follow streets** applies to what is drawn next, and each stretch remembers it. Without an answer from the street servers a stretch is straight, and the bar offers Retry.
+- **Measure** is never saved.
+
+**Editing**
+- Only what was already selected moves. A drag that starts anywhere else pans the map.
+- Handles sit at the points, and a dot in the middle of each stretch: click it for a point, drag it to pull one out, Ctrl and drag to bend. Dots hide where there is no room.
+- Click a handle, then Delete, removes that point. A right-click on a point is only about that point; one on a stretch has Follow streets, Bend and Split here.
+- Clicking the same spot again picks the next thing underneath. Shift and drag selects with a box.
+- **A bend** is an arc, half a circle at most, saved as one number beside its points. So every analysis and export works without knowing of bends.
+- **Merge** keeps the name and look of the first one selected. **Split here** also works on a transit route that follows one line: both parts keep the schedule, and counts of the whole are dropped.
+- Every gesture is one step to undo. Street legs that arrive later join it.
+
+**Transit routes and stops**
+- Any line can be given a transit route in its details. A drawing named "15 Colfax" becomes number 15, Colfax. Added to an existing transit route, one whose ends lie within half a mile of the main path's becomes the way back, and any other a pattern. **Change to line** goes the other way.
+- **Directions** are One way, Both ways or Separate paths. A path that ends within 300 ft of its start is a loop and starts out one way. Directions are named after the path until renamed.
+- A new schedule runs weekdays, 6 a.m. to 10 p.m., every 30 minutes. The transit route's schedule is its main pattern's; others keep one only where it differs.
+- **Speed and run time** are one thing seen two ways. Typing one changes the other.
+- **Stops** are placed at cross streets or at a spacing, and named after the cross street. At a spacing, one moves to a cross street within 40% of it. A stop within 100 ft is used again.
+- **Only a stop joins** a transit route it is put on. Dragged more than 150 ft away, it leaves.
+
+## Adding and taking out
+
+- **Add** has **File** (the computer's file chooser), **Timetables** (agencies around what the map shows) and **Places**. Dropping a file anywhere does the same as File.
+- **A file is recognized by what is in it,** not by its extension. The app asks only what it cannot work out, and shows the shapes on the map before adding them. A file with several layers has a switch for each.
+- **Drawings or a layer:** up to 100 shapes become drawings and more become a layer. This can be changed up to 1,000. A layer keeps every column, a drawing its name and color.
+- **Adding never replaces anything** and is one step to undo. Opening a project or a 2.x session always opens another project.
+- **Export** lists only what the project can export. Map files hold what is selected, or everything visible when nothing is. A transit route is one line for each direction and pattern.
+- **Maps** that leave the app have a title, the legend with its unit, a scale, a north arrow and their sources with years.
+- **Print or PDF** (Ctrl+P) goes through the browser's own print window: one page with title, map, legend, figures and method, on light paper in either theme. Method names what the result is about, then **Adjusted** with every setting that counts for it and is not as usual, then **Sources**. Several selected results make a page about the map.
+- **Route sheets** are a page for each selected transit route: map, hours by day, figures by type of day, stops, transfers, riders where there are counts, notes.
+- **Present** leaves the map with its title, legend, north arrow and scale. Nothing can be selected, and every key but Esc does nothing, or Delete would delete what is selected behind it.
