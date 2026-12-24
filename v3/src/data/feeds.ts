@@ -146,13 +146,13 @@ export async function drawingOf(feed: Feed, { pause }: Pick<FeedTools, 'pause'>)
 
 export interface OnDates { fileId: Id; dates: Dates; /** When each part of the day starts, in minutes. */ parts: number[] }
 /** Its transit routes and stops on the dates that stand for each type of day. */
-export async function feedFigures({ fileId, dates, parts, layoverPercent }: OnDates & { layoverPercent: number }, tools: FeedTools): Promise<FeedFigures | null> {
-  const [key, asked] = [`feedFigures:${fileId}`, JSON.stringify([KEPT, dates, parts, layoverPercent])]
+export async function feedFigures({ fileId, dates, parts, layoverShare }: OnDates & { layoverShare: number }, tools: FeedTools): Promise<FeedFigures | null> {
+  const [key, asked] = [`feedFigures:${fileId}`, JSON.stringify([KEPT, dates, parts, { layoverShare }])]
   const kept = await readKept<{ asked: string; figures: FeedFigures }>(key)
   if (kept?.value.asked === asked) return kept.value.figures
   const feed = await feedOf(fileId, tools)
   if (!feed) return null
-  const figures = await figuresOf(feed, dates, parts, layoverPercent, tools.pause)
+  const figures = await figuresOf(feed, dates, parts, layoverShare, tools.pause)
   void keep(key, { asked, figures })
   return figures
 }

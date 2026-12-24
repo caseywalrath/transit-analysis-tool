@@ -1,7 +1,7 @@
 // What each analysis is about, which comes first, and how it is worked out. Everything else comes from the project's settings.
 import { useRef, useState, type ReactNode } from 'react'
 import { isPlace, isStop, middayOf } from '../../analyses/index.ts'
-import { dollars } from '../../format.ts'
+import { dollars, layoverText } from '../../format.ts'
 import { routeShown, routesMeant, withPairs } from '../../feeds.ts'
 import { usualRule } from '../../project/around.ts'
 import { limitText, LOW_INCOME, policyOf } from '../../project/equity.ts'
@@ -296,11 +296,11 @@ export function RidershipInputs({ result }: { result: RidershipResult }) {
   )
 }
 export function CostInputs({ result }: { result: CostResult }) {
-  const { perHour, hours, layover } = useProject((project) => project.study.cost)
+  const cost = useProject((project) => project.study.cost)
   return (
     <Inputs>
-      <SettingsRow label="Rate" section="cost">{`${dollars(perHour)} per ${hours} hour`}</SettingsRow>
-      <SettingsRow label="Layover" section="cost">{`${layover.percent}%`}</SettingsRow>
+      <SettingsRow label="Rate" section="cost">{`${dollars(cost.perHour)} per ${cost.hours} hour`}</SettingsRow>
+      <SettingsRow label="Layover" section="cost">{layoverText(cost)}</SettingsRow>
     </Inputs>
   )
 }
