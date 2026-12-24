@@ -6,6 +6,7 @@ Each document covers one subject. You only need to read the one that answers you
 
 | Question | Document |
 |---|---|
+| What does each setting control? | [Settings guide](settings.html) |
 | How do I use the app? | [User guide](guide.md) |
 | What has changed? | [Changelog](../CHANGELOG.md) |
 | How are service equity and ridership calculated? | [Service equity](methods/service-equity.md) and [Ridership](methods/ridership.md) |
@@ -28,6 +29,11 @@ Each document covers one subject. You only need to read the one that answers you
 | Why was it built this way, and what was tested? | [Archive](archive/README.md). It has the finished phases, the progress log and the audit of version 2 |
 
 The archive is a record of past work. If it differs from a document above, trust the document above. If a document differs from the code, trust the code and correct the document.
+
+## Study areas and analysis controls
+
+- [Map interaction](map-interaction.md)
+- [Reporting geography](geography.md)
 
 ## Keeping the documents useful
 

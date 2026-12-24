@@ -36,7 +36,7 @@ export const NearSettings = () => (
   <SettingsSection id="near">
     <StudyNearRow kind="point" label="Points" />
     <StudyNearRow kind="bus" label="Bus stops" />
-    <StudyNearRow kind="rail" label="Rail stops" />
+    <StudyNearRow kind="rail" label="Rail stations" />
   </SettingsSection>
 )
 

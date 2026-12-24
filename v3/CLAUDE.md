@@ -52,3 +52,7 @@ Read the row that fits, not every document. Each document stands on its own, and
 Run from `v3/` before committing: `pnpm typecheck`, `pnpm test`, `pnpm build`. For anything on screen, `pnpm test:e2e` as well, and look at the screen in light and dark. While working, run one file ([commands](README.md#commands)).
 
 When something changes what a document says, correct the document in the same commit. `CHANGELOG.md` gets what a user would notice.
+
+## Study area rules
+
+Use explicit result boundaries. The active area is only a starting choice. Keep map visibility separate from network membership. Review [geography](docs/geography.md) and [map interactions](docs/map-interaction.md) before changing either.

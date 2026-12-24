@@ -34,3 +34,6 @@
 @media (forced-colors:active){
   .c-table-row[aria-selected="true"]{forced-color-adjust:none;background:Highlight;color:HighlightText}
 }
+
+.c-dialog:has(>.area-comparison){width:1100px}
+.area-comparison{height:min(45vh,360px)}

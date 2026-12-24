@@ -64,7 +64,7 @@ export const GROUPS: Readonly<Record<AssumptionGroupId, AssumptionGroup>> = {
 export const rowsIn = (id: AssumptionGroupId, kind: AnalysisKind): readonly AssumptionRow[] =>
   GROUPS[id].rows.filter(({ also }) => GROUPS[id].in.includes(kind) || also?.includes(kind))
 
-type Assuming = Pick<Study, 'assumptions'>
+type Assuming = Pick<Study, 'assumptions' | 'tenMinute'>
 export const assumed = ({ assumptions }: Assuming, id: AssumptionId): number => assumptions?.[id] ?? ASSUMPTIONS[id].usual
 /** Only what is not usual is saved, so that a better default reaches every project that never chose its own. */
 export function assume({ study }: { study: Study }, id: AssumptionId, value: number): void {
@@ -77,6 +77,7 @@ export function assume({ study }: { study: Study }, id: AssumptionId, value: num
 export function limitsNow(study: Assuming, { rows, order }: AssumptionGroup, row: number, column: number): { min: number; max: number } {
   const id = rows[row]!.ids[column]!
   let { min, max } = ASSUMPTIONS[id]
+  if (id === 'homes15' || id === 'jobs15') max = Math.min(max, study.tenMinute?.[id === 'homes15' ? 'homes' : 'jobs'] ?? max)
   const beside = order === 'across' ? [rows[row]!.ids[column - 1], rows[row]!.ids[column + 1]] : order === 'down' ? [rows[row - 1]?.ids[column], rows[row + 1]?.ids[column]] : []
   for (const other of beside) {
     if (!other) continue
@@ -90,8 +91,14 @@ export function limitsNow(study: Assuming, { rows, order }: AssumptionGroup, row
 
 export const ridingOf = (study: Assuming): Riding =>
   ({ toStop: assumed(study, 'walkToStop'), fromStop: assumed(study, 'walkFromStop'), between: assumed(study, 'walkBetweenStops'), transfers: assumed(study, 'transfers'), transferMin: assumed(study, 'transferTime') })
-export const limitsOf = (study: Assuming): Support[] =>
-  GROUPS.supported.rows.map(({ ids: [homes, jobs] }, i) => ({ every: SUPPORTED[i]!.every, homes: assumed(study, homes!), jobs: assumed(study, jobs!) }))
+export function limitsOf(study: Assuming): Support[] {
+  const limits = GROUPS.supported.rows.map(({ ids: [homes, jobs] }, i) => ({ every: SUPPORTED[i]!.every, homes: assumed(study, homes!), jobs: assumed(study, jobs!) }))
+  const { homes, jobs } = study.tenMinute ?? {}
+  if (homes !== undefined && jobs !== undefined && homes > limits[0]!.homes && jobs > limits[0]!.jobs && homes <= ASSUMPTIONS.homes15.max && jobs <= ASSUMPTIONS.jobs15.max) {
+    limits.unshift({ every: 10, homes, jobs })
+  }
+  return limits
+}
 export function elasticitiesOf(study: Assuming): Elasticities {
   const [ofTrips, ofNearby, ofPace] = GROUPS.elasticity.rows.map(({ ids: [low, middle, high] }): Range => ({ low: assumed(study, low!), middle: assumed(study, middle!), high: assumed(study, high!) }))
   return { trips: ofTrips!, nearby: ofNearby!, pace: ofPace! }

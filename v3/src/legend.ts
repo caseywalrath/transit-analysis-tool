@@ -1,3 +1,4 @@
+import { resultHidden } from './project/studyAreas.ts'
 // What the colors on the map mean. The legend on the map and the one in a picture are the same.
 import { blend, isDrawn, resultLook, shownResult } from './analyses/looks.ts'
 import type { Counts, Figure } from './engines/people.ts'
@@ -20,7 +21,7 @@ export interface LegendPart {
   rows: { label: string; color: string; /** Of the colors in a feed, those used most, instead of one. */ colors?: string[] }[]
 }
 
-const shownIn = (project: Project): Result[] => project.order.flatMap((id) => (project.results[id]?.output && !project.results[id].hidden ? [project.results[id]] : []))
+const shownIn = (project: Project): Result[] => project.order.flatMap((id) => (project.results[id]?.output && !resultHidden(project, project.results[id]) ? [project.results[id]] : []))
 
 /** The classes of a result as they look over a base map. `paper` is about its color. */
 export function classesOn(result: Result, paper: string): { label: string; color: string }[] {

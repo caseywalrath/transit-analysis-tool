@@ -1,3 +1,4 @@
+import { isStudyArea, resultHidden } from '../project/studyAreas.ts'
 // Turns the project into what the map draws. Pure: no map here. layers.ts says how each property is painted.
 import type { Feature as GeoFeature, Geometry } from 'geojson'
 import { NO_DATA, resultLook, shownResult } from '../analyses/looks.ts'
@@ -5,6 +6,7 @@ import type { FileShape } from '../engines/files/shapes.ts'
 import { get, imageId, SHAPES } from '../engines/pointIcons.ts'
 import type { Walked } from '../engines/streets.ts'
 import { membersOf, usedBy, visibleIds } from '../project/items.ts'
+import { NETWORK_COLORS, type NetworkView } from '../project/mapInteraction.ts'
 import { listedOrder } from '../project/list.ts'
 import { featureLook, routeLook, type FullLook } from '../project/looks.ts'
 import { ridersOf } from '../project/riders.ts'
@@ -52,8 +54,8 @@ const drawFeature = remember((feature: Feature, sort: number, isStudyArea: boole
 })
 
 /** One line per drawing, however many directions and patterns follow it. */
-const drawRoute = remember((route: TransitRoute, sort: number, ...paths: (Feature | undefined)[]): Drawn[] =>
-  paths.flatMap((path) => (path?.type === 'line' || path?.type === 'route' ? [draw(`${route.id}|${path.id}`, route.id, lineOf(path.path), { sort, kind: 'transitRoute', ...strokeOf(routeLook(route)) })] : [])))
+const drawRoute = remember((route: TransitRoute, sort: number, changes: boolean, ...paths: (Feature | undefined)[]): Drawn[] =>
+  paths.flatMap((path) => (path?.type === 'line' || path?.type === 'route' ? [draw(`${route.id}|${path.id}`, route.id, lineOf(path.path), { sort, kind: 'transitRoute', ...strokeOf(routeLook(route)), ...(changes && { color: NETWORK_COLORS[route.network ?? 'proposed'] }) })] : [])))
 
 /** Its classes in their colors. Areas of a profile have thin edges between them, and the others an edge around them. */
 const drawResult = remember((result: Result, sort: number): Drawn[] => {
@@ -95,25 +97,25 @@ function ridersAt(project: Project, { inputs: { day = project.study.day }, outpu
 const pathsOf = (project: Project, route: TransitRoute): (Feature | undefined)[] =>
   drawingsOf(route).map((id) => project.features[id])
 
-export function buildScene(project: Project): Scene {
+export function buildScene(project: Project, network: NetworkView = 'all'): Scene {
   const drawnBy = new Map<Id, Drawn[]>()
   const scene = { results: [] as Drawn[], polygons: [] as Drawn[], lines: [] as Drawn[], points: [] as Drawn[], texts: [] as Drawn[], of: drawnBy }
   const used = usedBy(project)
-  const visible = visibleIds(project)
+  const visible = visibleIds(project, network)
   // Counted from the bottom, so a new thing on top leaves every other number alone.
   const order = listedOrder(project)
   const place = new Map(order.map((id, i) => [id, order.length - i]))
-  for (const result of Object.values(project.results)) if (!result.hidden) scene.results.push(...result.kind === 'stops' ? drawDots(result, place.get(result.id) ?? 0, ridersAt(project, result)) : drawResult(result, place.get(result.id) ?? 0))
+  for (const result of Object.values(project.results)) if (!resultHidden(project, result)) scene.results.push(...result.kind === 'stops' ? drawDots(result, place.get(result.id) ?? 0, ridersAt(project, result)) : drawResult(result, place.get(result.id) ?? 0))
   for (const feature of Object.values(project.features)) {
     const isPath = used.has(feature.id) && feature.type !== 'point'
-    if (!visible.has(feature.id) || isPath) continue
-    const drawn = drawFeature(feature, place.get(feature.id) ?? 0, project.study.areaId === feature.id)
+    if (!visible.has(feature.id) || isPath || (feature.type === 'polygon' && feature.boundaryHidden)) continue
+    const drawn = drawFeature(feature, place.get(feature.id) ?? 0, isStudyArea(project, feature.id))
     scene[LISTS[feature.type]].push(drawn)
     drawnBy.set(feature.id, [drawn])
   }
   for (const route of Object.values(project.transitRoutes)) {
     if (!visible.has(route.id)) continue
-    const drawn = drawRoute(route, place.get(route.id) ?? 0, ...pathsOf(project, route))
+    const drawn = drawRoute(route, place.get(route.id) ?? 0, network === 'changes', ...pathsOf(project, route))
     scene.lines.push(...drawn)
     drawnBy.set(route.id, drawn)
   }

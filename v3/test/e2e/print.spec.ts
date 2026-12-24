@@ -1,11 +1,8 @@
+import { analyze } from './helpers.ts'
 import type { Page } from '@playwright/test'
 import { checkAccess, expect, openApp, openDenver, test, useTheme } from './helpers.ts'
 
 const row = (page: Page, name: string | RegExp) => page.getByRole('treeitem', { name })
-const analyze = async (page: Page, name: string) => {
-  await page.getByRole('button', { name: 'Analyze' }).click()
-  await page.getByRole('menuitem', { name }).click()
-}
 const exportAs = async (page: Page, name: string) => {
   await page.getByRole('button', { name: 'Export' }).click()
   await page.getByRole('menuitem', { name }).click()
@@ -24,7 +21,7 @@ const closePrint = (page: Page) => page.evaluate(() => dispatchEvent(new Event('
 
 test('presenting leaves the map with its title and legend, and gives everything back', async ({ page }) => {
   await openDenver(page)
-  await analyze(page, 'Coverage')
+  await analyze(page, 'Transit Coverage')
   const legend = page.getByRole('region', { name: 'Legend' })
   await expect(legend).toBeVisible(ANSWERED)
   const selected = await page.evaluate(() => window.session.store.get().order.find((id) => window.session.store.get().results[id]))
@@ -55,7 +52,7 @@ for (const theme of ['light', 'dark'] as const) test(`a result prints on one pag
   await useTheme(page, theme)
   await openDenver(page)
   await page.evaluate(() => window.session.store.edit('x', ({ study }) => { study.near.bus = { along: 'straight', miles: 0.5 } }))
-  await analyze(page, 'Frequency')
+  await analyze(page, 'Service Levels')
   await expect(page.locator('.answer .figures')).toBeVisible(ANSWERED)
   await page.keyboard.press('Control+p')
   await expect.poll(() => prints(page), ANSWERED).toBe(1)
@@ -64,14 +61,14 @@ for (const theme of ['light', 'dark'] as const) test(`a result prints on one pag
   await expect(sheet.locator('footer')).toContainText('Day Weekday')
   // Frequency has nothing to do with how far is near a stop.
   await expect(sheet.locator('footer')).not.toContainText('Adjusted')
-  await expect(sheet.locator('h1')).toHaveText('Frequency')
+  await expect(sheet.locator('h1')).toHaveText('Service Levels')
   // Paper is light in either theme.
   expect(await sheet.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(255, 255, 255)')
-  expect(await page.title()).toMatch(/, Frequency$/)
+  expect(await page.title()).toMatch(/, Service Levels$/)
   expect(await pagesOf(page)).toBe(1)
   await closePrint(page)
   await expect(sheet).toHaveCount(0)
-  await analyze(page, 'Coverage')
+  await analyze(page, 'Transit Coverage')
   await expect(page.locator('.answer .headline').first()).toBeVisible(ANSWERED)
   await exportAs(page, 'Print or PDF')
   await expect.poll(() => prints(page), ANSWERED).toBe(2)

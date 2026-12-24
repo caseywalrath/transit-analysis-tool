@@ -2,6 +2,9 @@
 import { everyIn, type Hours } from './frequency.ts'
 import { bearing, bearingGap, distFt, FT_PER_MI, lengthMi, MI_PER_DEG, type LngLat } from './paths.ts'
 import { stretch } from './stopPlacing.ts'
+import { DAY_TYPES, type DayType } from './schedule.ts'
+
+export type AllDay = 'first' | 'last' | 'span' | 'active' | 'days' | 'trips'
 
 /** The trips one way along one path. */
 export interface StreetRun {
@@ -13,6 +16,8 @@ export interface StreetRun {
   path: readonly LngLat[]
   /** When its trips leave, in minutes. */
   starts: readonly number[]
+  /** The representative days with trips, for a days-of-service map. */
+  days?: DayType[]
   /** What each takes. */
   minutes: number
   /** Of the existing network, when two are compared. */
@@ -25,6 +30,8 @@ export interface Street {
   every: number | null
   /** In the existing network, when two are compared. Null where it does not run. */
   before?: number | null
+  level?: number | null
+  oldLevel?: number | null
   miles: number
   paths: LngLat[][]
 }
@@ -39,16 +46,46 @@ const TURNED = 30
 const SHORT = 3
 
 interface Piece { run: number; at: LngLat; heading: number; /** From 0 to 1 along its path. */ share: number; isCovered: boolean }
-interface Drawn { run: number; from: number; to: number; key: string; routes: string[]; every: number | null; before?: number | null }
+interface Drawn extends Omit<Street, 'paths' | 'miles'> { run: number; from: number; to: number; key: string }
+
+/** Each run contributes once, even on a loop. A passing time is estimated along the path from its average trip duration. */
+function levelAt(metric: AllDay, pieces: Map<number, Piece>, runs: readonly StreetRun[], existing: boolean): number | null {
+  let first = Infinity, last = -Infinity, trips = 0, days = 0
+  const hours = new Set<number>()
+  for (const { run, share } of pieces.values()) {
+    const one = runs[run]!
+    if (!!one.isBefore !== existing) continue
+    trips += one.starts.length
+    if (metric === 'days') {
+      for (const day of one.days ?? []) days |= 1 << DAY_TYPES.indexOf(day)
+    } else if (metric !== 'trips') {
+      for (const start of one.starts) {
+        const minute = Math.round(start + one.minutes * share)
+        if (metric === 'active') hours.add(Math.floor(minute / 60))
+        first = Math.min(first, minute)
+        last = Math.max(last, minute)
+      }
+    }
+  }
+  if (!trips) return null
+  switch (metric) {
+    case 'first': return first
+    case 'last': return last
+    case 'span': return last - first
+    case 'active': return hours.size
+    case 'trips': return trips
+    case 'days': return days || null
+  }
+}
 
 /** In the best of the hours given. The trips of the existing network are never taken together with those of the proposed one. */
-export async function sharedStreets(all: readonly StreetRun[], hours: readonly Hours[], pause: () => Promise<void> | void = () => {}): Promise<Street[]> {
-  const inHours = ({ starts, minutes }: StreetRun) => starts.filter((start) => hours.some(({ from, to }) => start + minutes >= from && start < to)).length
+export async function sharedStreets(all: readonly StreetRun[], hours: readonly Hours[], pause: () => Promise<void> | void = () => {}, { metric, compare }: { metric?: AllDay; compare?: boolean } = {}): Promise<Street[]> {
+  const inHours = ({ starts, minutes }: StreetRun) => metric ? starts.length : starts.filter((start) => hours.some(({ from, to }) => start + minutes >= from && start < to)).length
   const runs = all.filter((run) => run.path.length > 1 && inHours(run)).map((run) => ({ ...run, feet: lengthMi(run.path) * FT_PER_MI })).sort((a, b) => inHours(b) - inHours(a) || b.feet - a.feet)
   const order = new Map([...new Set(all.map(({ route }) => route))].map((route, i) => [route, i]))
   const pieces = runs.map(({ path, feet }, run) => piecesOf(path, feet, run))
   await pause()
-  const isCompared = all.some(({ isBefore }) => isBefore)
+  const isCompared = compare ?? all.some(({ isBefore }) => isBefore)
   const near = finder(pieces.flat())
   const known = new Map<string, number | null>()
   const drawn: Drawn[] = []
@@ -71,10 +108,16 @@ export async function sharedStreets(all: readonly StreetRun[], hours: readonly H
         const found = [same, other].flatMap((side) => together(runs, isCompared ? new Map([...side].filter(([one]) => !!runs[one]!.isBefore === isBefore)) : side, hours, known) ?? [])
         return found.length ? Math.min(...found) : null
       }
-      const [every, before] = [everyOf(false), isCompared ? everyOf(true) : null]
-      if (every === null && before === null) continue
+      const both = metric && new Map([...other, ...same])
+      const value = (existing: boolean) => metric && both ? levelAt(metric, both, runs, existing) : everyOf(existing)
+      const [now, was] = [value(false), isCompared ? value(true) : null]
+      if (now === null && was === null) continue
       const routes = [...new Set([...same.keys(), ...other.keys()].map((one) => runs[one]!.route))].sort((a, b) => order.get(a)! - order.get(b)!)
-      found.push({ run, from: i, to: i + 1, key: [every, before, ...routes].join(), routes, every, ...(isCompared && { before }) })
+      found.push({
+        run, from: i, to: i + 1, key: [now, was, ...routes].join(), routes,
+        every: metric ? null : now, ...(isCompared && { before: metric ? null : was }),
+        ...(metric && { level: now, ...(isCompared && { oldLevel: was }) }),
+      })
     }
     // Where it leaves a street that is drawn already, its line starts on that street.
     const some = joined(found)
@@ -83,13 +126,13 @@ export async function sharedStreets(all: readonly StreetRun[], hours: readonly H
     })))
   }
   const streets = new Map<string, Street>()
-  for (const { run, from, to, key, routes, every, before } of drawn) {
+  for (const { run, from, to, key, ...values } of drawn) {
     const { path, feet } = runs[run]!
     const count = pieces[run]!.length
     const own = stretch(path, (from / count) * feet, (to / count) * feet)
     const street = streets.get(key)
     if (street) { street.paths.push(own); street.miles += lengthMi(own) }
-    else streets.set(key, { routes, every, ...(isCompared && { before: before ?? null }), miles: lengthMi(own), paths: [own] })
+    else streets.set(key, { ...values, miles: lengthMi(own), paths: [own] })
   }
   return [...streets.values()].sort((a, b) => (a.every ?? Infinity) - (b.every ?? Infinity) || b.miles - a.miles)
 }
@@ -160,7 +203,7 @@ function joined(pieces: readonly Drawn[]): Drawn[] {
   pieces.forEach(add)
   for (const [i, one] of out.entries()) {
     const [before, after] = [out[i - 1], out[i + 1]]
-    if (one.to - one.from < SHORT && before && after && before.to === one.from && one.to === after.from && before.key === after.key) Object.assign(one, { key: before.key, routes: before.routes, every: before.every, before: before.before })
+    if (one.to - one.from < SHORT && before && after && before.to === one.from && one.to === after.from && before.key === after.key) Object.assign(one, { ...before, from: one.from, to: one.to })
   }
   const again = out.splice(0)
   again.forEach(add)

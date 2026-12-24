@@ -33,7 +33,7 @@ export function PaletteRows({ classes, ramp, reverse, onRamp, onReverse, onColor
   return (
     <>
       {ramp !== undefined && <RampField label="Palette" ramps={ramps} value={ramp} onChange={onRamp} />}
-      {ramp !== undefined && <Switch label="Reverse" checked={reverse} onChange={onReverse} />}
+      {ramp !== undefined && <Switch label="Invert" checked={reverse} onChange={onReverse} />}
       {classes.length > 0 && (
         <Row label="Colors">
           <div className="c-swatches c-swatches-apart">
@@ -93,7 +93,7 @@ export function ResultLookSection({ result }: { result: Result }) {
   })
   return (
     <Section
-      title="Look"
+      title="Appearance" collapsed
       actions={result.look && <Button kind="quiet" onClick={() => store.edit('Reset look', (draft) => { delete draft.results[id]!.look })}>Reset</Button>}
     >
       {breaks && (
@@ -106,7 +106,7 @@ export function ResultLookSection({ result }: { result: Result }) {
       )}
       <PaletteRows
         classes={classes} ramp={ramp} reverse={reverse}
-        onRamp={(value) => set('Palette', { ramp: value, colors: undefined })} onReverse={(value) => set('Reverse', { reverse: value, colors: undefined })} onColor={setColor}
+        onRamp={(value) => set('Palette', { ramp: value, colors: undefined })} onReverse={(value) => set('Invert', { reverse: value, colors: undefined })} onColor={setColor}
       />
       <Slider label="Opacity" min={10} max={100} step={5} format={(value) => `${value}%`} {...opacity} />
     </Section>

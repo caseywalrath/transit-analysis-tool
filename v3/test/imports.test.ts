@@ -103,7 +103,7 @@ export function findImportProblems(files: Record<string, string>): ImportProblem
 
 const readSrc = () => {
   const names = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((name) => /\.tsx?$/.test(name))
-  return Object.fromEntries(names.map((name) => [name, readFileSync(new URL(name, SRC), 'utf8')]))
+  return Object.fromEntries(names.map((name) => [name.replaceAll('\\', '/'), readFileSync(new URL(name, SRC), 'utf8')]))
 }
 
 const describe = (problems: ImportProblem[]) => problems.map(({ file, spec, problem }) => `${file} "${spec}" ${problem}`)

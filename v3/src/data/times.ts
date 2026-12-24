@@ -8,10 +8,11 @@ import { prepare, profile, type Access, type Prepared, type Transfers } from '..
 import { legsOf, reversed, type Legs } from '../engines/trips.ts'
 import type { CensusAsked } from '../project/forecast.ts'
 import type { FeedPart } from '../project/routes.ts'
-import type { DayType, LngLat, Minutes, StopKey, Times, TimesMeasure, TravelTime } from '../project/types.ts'
+import type { DayType, LngLat, Parts, Minutes, StopKey, Times, TimesMeasure, TravelTime } from '../project/types.ts'
 import { CannotAnswer, comparing, tidyNumber } from './answering.ts'
 import { blocksNear } from './census.ts'
 import { boxesAround, fieldPieces, hexagonsOf, type FieldAsked } from './demand.ts'
+import { groupedByArea, reporting } from './geography.ts'
 import { growthNear } from './forecast.ts'
 import { jobsByBlock } from './jobs.ts'
 import { livingNear, MOST_SQUARES, type LivingBlock } from './living.ts'
@@ -54,11 +55,16 @@ export const times = comparing(async ({ measure, places: asked, stops, field, mi
     }
     return { pairs, grid: [0, 0], hexagons: [], counts: null }
   }
-  const pieces = await fieldPieces(field!, pause)
+  const boundary = await fieldPieces(field!, pause)
+  const mapped = await reporting(field!, boundary, boxesAround(boundary), pause)
+  const { areas, cellAcres } = mapped
+  const pieces: Parts = areas && field!.allocation === 'whole' ? Object.values(areas).flatMap(({ parts }) => parts) : boundary
   const living = await livingNear(boxesAround(pieces), census, pause)
   const inside = blocksInside(pieces, living.blocks).filter(({ residents }) => residents > 0)
-  if (!inside.length) return { pairs: [], grid: [0, 0], hexagons: [], counts: { residents: living.residentsOf([]), jobs: await living.jobsOf([]) } }
-  const { grid, blocksIn } = hexagonsOf(living.blocks, inside)
+  if (!inside.length) return { ...mapped, pairs: [], grid: [0, 0], hexagons: [], counts: { residents: living.residentsOf([]), jobs: await living.jobsOf([]) } }
+  const { grid, blocksIn } = areas
+    ? { grid: [0, 0] as LngLat, blocksIn: groupedByArea(areas, living.blocks) }
+    : hexagonsOf(living.blocks, inside, undefined, cellAcres)
   const everyone = [...blocksIn.values()].flat()
   const value = measure === 'to'
     ? await minutesTo(places.map(({ at }) => at), kept, near, transfers, first, last, mph, riding, pause)
@@ -77,7 +83,7 @@ export const times = comparing(async ({ measure, places: asked, stops, field, mi
     }
   }
   return {
-    pairs: [], grid, hexagons: hexagons.sort((a, b) => a.id - b.id), counts: { residents: living.residentsOf(everyone), jobs: await living.jobsOf(everyone) },
+    ...mapped, pairs: [], grid, hexagons: hexagons.sort((a, b) => a.id - b.id), counts: { residents: living.residentsOf(everyone), jobs: await living.jobsOf(everyone) },
     ...(measure === 'jobs' && { averages: sums.filter(({ people }) => people > 0).map(({ id, people, all }) => ({ id, value: tidyNumber(all / people) })) }),
   }
 })
@@ -147,7 +153,7 @@ async function worksites(stops: readonly { at: LngLat | null }[], pieces: FieldA
   if (squaresForBoxes(boxes, 0.05).length > MOST_SQUARES) throw new CannotAnswer('tooLarge')
   const blocks = await blocksNear(boxes, pause)
   const [jobs, growth] = await Promise.all([jobsByBlock(blocks.map(({ geoid }) => geoid)), growthNear(boxes, census, pause)])
-  if (!jobs) return []
+  if (!jobs) throw new CannotAnswer('failed')
   return blocks.flatMap(({ geoid, at }) => { const own = (jobs.get(geoid) ?? 0) + (growth?.get(geoid)?.jobs ?? 0); return own > 0 ? [{ at, jobs: own }] : [] })
 }
 

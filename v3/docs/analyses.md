@@ -2,12 +2,11 @@
 
 What each analysis counts, by which rules, and where that is in the code. Read the [shared rules](#shared-rules) and the one section you need. Inputs and settings of each are in [Adjusting the analyses](adjusting.md#what-can-be-changed-now), and are not repeated here.
 
-| Who is nearby | Where to run | What runs |
-|---|---|---|
-| [Area profile](#area-profile) | [Demand map](#demand-map) | [Frequency](#frequency) |
-| [Coverage](#coverage) | [Route reach](#route-reach) | [Service and cost](#service-and-cost) |
-| [Reach](#reach) | [Travel times](#travel-times) | [Ridership](#ridership) |
-| [Service equity](#service-equity) | | [Stops](#stops) |
+| Population and Equity | Access | Demand | Operations |
+|---|---|---|---|
+| [Area Profile](#area-profile) | [Travelshed](#travelshed) | [Transit Demand](#transit-demand) | [Service Levels](#service-levels) |
+| [Transit Coverage](#transit-coverage) | [Route Access](#route-access) | [Ridership Forecast](#ridership-forecast) | [Operating Cost](#operating-cost) |
+| [Service Equity](#service-equity) | [Travel Times](#travel-times) | | [Stop Analysis](#stop-analysis) |
 
 For every analysis, the question it asks is in `src/analyses/index.ts`, the colors and classes in `src/analyses/looks.ts`, its panel and table in `src/ui/results/`. The files below are what is special to it.
 
@@ -110,11 +109,11 @@ For every analysis, the question it asks is in `src/analyses/index.ts`, the colo
 
 Other differences from 2.x are in [CHANGELOG.md](../CHANGELOG.md).
 
-## Area profile
+## Area Profile
 
 **Answers:** who lives and works around this?
 
-**Shows** residents, jobs and households, then themes: income, vehicles, age, housing, commuting. Choosing a figure colors the map by it: counts by how many per square mile, over whole census areas. The table has a row for each thing and a total that counts nobody twice.
+**Shows** residents, jobs and households, then themes: income, vehicles, age, housing, commuting. Choosing a figure colors the map by it: residents, households and jobs by density, and demographic shares by percent or estimated number. Both demographic units use the whole census area. Shape exports include the numerator in a separate field ending in `_count`. The table has a row for each thing and a total that counts nobody twice.
 
 - Polygons count as they are, points and stops by their distance, lines along their length, transit routes around their stops or along the whole line.
 - It starts from what is selected, otherwise from the study area, all drawn transit routes, or all drawings.
@@ -122,7 +121,7 @@ Other differences from 2.x are in [CHANGELOG.md](../CHANGELOG.md).
 
 **Code:** `src/engines/profile.ts`, `areaProfile` in `src/data/answers.ts`. **Tests:** `test/analyses.test.ts`, `test/e2e/results.spec.ts`.
 
-## Coverage
+## Transit Coverage
 
 **Answers:** what share of people and jobs is near transit?
 
@@ -135,7 +134,7 @@ Other differences from 2.x are in [CHANGELOG.md](../CHANGELOG.md).
 
 **Code:** `coverage` in `src/data/answers.ts`, `src/engines/byTransit.ts`. **Tests:** `test/analyses.test.ts`, `test/compare.test.ts`, `test/e2e/results.spec.ts`.
 
-## Reach
+## Travelshed
 
 **Answers:** how far can people get from here?
 
@@ -146,7 +145,7 @@ Other differences from 2.x are in [CHANGELOG.md](../CHANGELOG.md).
 
 **Code:** `reach` in `src/data/answers.ts`, `src/engines/walkShape.ts`, `src/engines/walkCost.ts`. **Tests:** `test/analyses.test.ts`, `test/near.test.ts`, `test/timetables.test.ts` (by transit), `test/e2e/results.spec.ts`, `test/e2e/feeds.spec.ts`.
 
-## Service equity
+## Service Equity
 
 **Answers:** who gains and who loses service?
 
@@ -156,7 +155,7 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **Code:** `src/engines/serviceEquity.ts`, `src/data/equity.ts`, `src/project/equity.ts`, `src/ui/results/EquityAnswer.tsx`. **Tests:** `test/serviceEquity.test.ts`, `test/e2e/compare.spec.ts`.
 
-## Demand map
+## Transit Demand
 
 **Answers:** where is transit demand likely highest?
 
@@ -169,7 +168,7 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **Code:** `src/engines/demand.ts`, `src/engines/hexagons.ts`, `src/data/demand.ts`, `src/analyses/shades.ts` (what it can be colored by). **Tests:** `test/demand.test.ts`, `test/analyses.test.ts`, `test/e2e/demand.spec.ts`.
 
-## Route reach
+## Route Access
 
 **Answers:** how many residents and jobs can someone get to on this transit route or line alone?
 
@@ -181,7 +180,7 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **Code:** `src/engines/connections.ts`, `src/data/routeReach.ts`. **Tests:** `test/demand.test.ts` (places and what is reached), `test/analyses.test.ts`, `test/e2e/demand.spec.ts`.
 
-## Travel times
+## Travel Times
 
 **Answers:** how long does it take between these places, to this place from everywhere, or how many jobs are within reach?
 
@@ -194,17 +193,20 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **Code:** `src/data/times.ts`. **Tests:** `test/timetables.test.ts`, `test/demand.test.ts` (transfers, the router), `test/analyses.test.ts`, `test/e2e/demand.spec.ts`. (`test/times.test.ts` is about clock times in schedules.)
 
-## Frequency
+## Service Levels
+
+The first and last estimated passes define span across both directions. Active hours counts clock hours with at least one trip, so breaks in service matter. Days distinguish representative weekdays, Saturdays and Sundays. A service target compares frequency with the selected limit.
 
 **Answers:** how often does something come along each street?
 
 **Shows** each street once, colored by all trips that go the same way on it, with the miles in each class. The table has the streets with their transit routes.
 
-- Paths within 90 feet of each other that point the same way or the opposite are one street. Buses do not join trains. A street counts its better direction.
+- The app treats parallel paths within 90 feet as one street and keeps buses and trains separate. Frequency adds trips going the same way, then uses the direction with more frequent service. A target includes trips exactly at the selected headway.
+- Daily measures combine directions. A pass time uses the departure plus the share of the average trip duration corresponding to the distance traveled. Times after midnight stay with the original service day. A new weekend day replacing another day appears as Days shifted.
 
-**Code:** `src/engines/sharedStreets.ts`, `src/data/frequency.ts`. **Tests:** `test/frequency.test.ts`, `test/analyses.test.ts`, `test/e2e/demand.spec.ts`.
+**Code:** `src/engines/sharedStreets.ts`, `src/data/frequency.ts`. **Tests:** `test/serviceLevels.test.ts`, `test/e2e/resultPanel.spec.ts`, `test/frequency.test.ts`, `test/analyses.test.ts`, `test/e2e/demand.spec.ts`.
 
-## Service and cost
+## Operating Cost
 
 **Answers:** what does this network take to run?
 
@@ -221,7 +223,7 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **Code:** `src/engines/cost.ts`, `src/engines/gtfs/`, `src/data/costs.ts`, `costOf` in `src/project/transit.ts`, `src/engines/standards.ts`, `src/ui/results/RidersChart.tsx`. **Tests:** `test/cost.test.ts` (drawn), `test/gtfsSchedule.test.ts` (vehicles in a feed), `test/timetables.test.ts`, `test/standards.test.ts`, `test/costingLink.test.ts`.
 
-## Ridership
+## Ridership Forecast
 
 **Answers:** how many riders would this change, or this new transit route, bring?
 
@@ -241,7 +243,7 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **Code:** `src/engines/ridership.ts`, `src/engines/riderCounts.ts`, `src/data/ridership.ts`, `src/project/riders.ts`, and `src/ridership.ts`, which works the riders out on the page. **Tests:** `test/ridership.test.ts`, `test/riderCounts.test.ts`, `test/ridersInApp.test.ts`, `test/e2e/compare.spec.ts`.
 
-## Stops
+## Stop Analysis
 
 **Answers:** are stops well spaced, which ones matter, and how long do transfers take?
 

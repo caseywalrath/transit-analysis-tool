@@ -24,7 +24,7 @@ export function withRiders<R extends { id: string }>(project: Project, rows: rea
 const ridersColumns = <R extends { id: string }>(project: Project, keyOf: (id: string) => string = (id) => id): Writable<R>[] => DAYS.map(({ value: day, label }) => {
   const write: Write = (draft, id, value) => setRiders(draft, keyOf(id), day, value === null || value === '' ? null : Number(value))
   return {
-    id: `${day}Riders`, label: `${label} riders`, decimals: 0, value: ({ id }) => ridersOf(project, keyOf(id))?.[day] ?? null,
+    id: `${day}Riders`, label: `${label} boardings/day`, decimals: 0, value: ({ id }) => ridersOf(project, keyOf(id))?.[day] ?? null,
     edit: { kind: 'number', min: 0, optional: true }, write,
     onEdit: (rows, value) => store.edit('Set riders', (draft) => { for (const { id } of rows) write(draft, id, value) }),
   }

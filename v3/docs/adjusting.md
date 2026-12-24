@@ -6,6 +6,8 @@ You do not need to change anything to get a first result. Every number starts wi
 
 The first three sections are for planners. The last two are for developers.
 
+See the [settings guide](settings.html) for the starting values and examples for each category.
+
 ## Where to change a number
 
 **Look in Method, at the bottom of any result.** If a value is a link, you can change it. The link opens the right section of Settings. If a value is plain text, it is fixed. Links under Source are different. They open the original data.
@@ -14,7 +16,11 @@ The first three sections are for planners. The last two are for developers.
 
 When you change a setting, every result that uses it updates. You can undo the change. Slow results wait until you click **Run**.
 
-**Look** is separate. It changes the colors, the opacity and how values are grouped into classes. It never changes the numbers in a result.
+**Appearance** is separate. It changes the colors, the opacity and how values are grouped into classes. It never changes the numbers in a result.
+
+## Ten-minute service
+
+In Supported frequency, enter both local density thresholds above their 15-minute counterparts. Either density then qualifies a location for service every ten minutes or better. Clear either value to disable this optional tier. No new threshold is assumed for existing projects.
 
 ## What can be changed now
 
@@ -22,17 +28,17 @@ This table shows what you can change for each analysis. Inputs are in the result
 
 | Analysis | Inputs, in the result | Sections of Settings that it uses |
 |---|---|---|
-| Area profile | Places, transit routes, distance, stops or the whole line, future year | Near, Walking, Census |
-| Coverage | Area, transit routes, network, distances, day, time, future year | Near, Walking, Parts of the day, Census |
-| Reach | Places, times, on foot or by transit, transit routes, network, day, time of leaving, future year | Walking, Trips by transit, Census |
-| Travel times | Kind of times, places, area, time limit, transit routes, network, day, time of leaving, future year | Walking, Trips by transit, Census |
-| Demand map | Area, what to leave out, frequency that counts, day, time, future year, figure and colors | Near, Walking, Parts of the day, Census, Supported frequency |
-| Route reach | Transit routes, lines, time limit, day, future year | Near, Walking, Parts of the day, Census, Supported frequency |
-| Frequency | Transit routes, network, day, time | Parts of the day |
-| Service and cost | Transit routes, network; a rate of its own on any transit route | Parts of the day, Cost |
-| Stops | Transit routes, stops, day, distance that makes two stops one | Walking, Trips by transit, Parts of the day |
-| Ridership | Transit routes, similar transit routes to leave out, future year | Near, Walking, Parts of the day, Census, Ridership elasticity, Cost |
-| Service equity | Transit routes, network, future year | Near, Walking, Parts of the day, Census, Cost, Service equity, Major changes |
+| Area Profile | Places, transit routes, distance, stops or the whole line, future year | Near, Walking, Census |
+| Transit Coverage | Area, transit routes, network, distances, day, time, future year | Near, Walking, Parts of the day, Census |
+| Travelshed | Places, times, on foot or by transit, transit routes, network, day, time of leaving, future year | Walking, Trips by transit, Census |
+| Travel Times | Kind of times, places, area, time limit, transit routes, network, day, time of leaving, future year | Walking, Trips by transit, Census |
+| Transit Demand | Area, what to leave out, frequency that counts, day, time, future year, figure and colors | Near, Walking, Parts of the day, Census, Supported frequency |
+| Route Access | Transit routes, lines, time limit, day, future year | Near, Walking, Parts of the day, Census, Supported frequency |
+| Service Levels | Transit routes, network, day, time | Parts of the day |
+| Operating Cost | Transit routes, network; a rate of its own on any transit route | Parts of the day, Cost |
+| Stop Analysis | Transit routes, stops, day, distance that makes two stops one | Walking, Trips by transit, Parts of the day |
+| Ridership Forecast | Transit routes, similar transit routes to leave out, future year | Near, Walking, Parts of the day, Census, Ridership elasticity, Cost |
+| Service Equity | Transit routes, network, future year | Near, Walking, Parts of the day, Census, Cost, Service equity, Major changes |
 
 The Walking settings apply whenever a distance is measured along streets.
 
@@ -48,9 +54,9 @@ These are the assumptions behind the methods, with their usual values:
 | | Transfer time | 2 min, or the walking time if that is longer. This applies to Reach, Travel times and Stops | Version 2 uses it in Stops. The project lead chose it for all three |
 | | Transfers | 2 | Version 2 |
 | Supported frequency | Every 15 min, Every 30 min, Every 60 min | 12, 6 and 3 households or 13, 8 and 4 jobs per acre | [Demand per acre](analyses.md#demand-per-acre) |
-| Ridership elasticity | Trips | 0.65 (0.3 to 1) | [Ridership](methods/ridership.md) |
-| | Demand nearby | 0.65 (0.3 to 1) | [Ridership](methods/ridership.md) |
-| | Minutes per mile | −0.4 (−0.2 to −0.6) | [Ridership](methods/ridership.md) |
+| Ridership elasticity | Trips | 0.65 (0.3 to 1) | [Ridership Forecast](methods/ridership.md) |
+| | Demand nearby | 0.65 (0.3 to 1) | [Ridership Forecast](methods/ridership.md) |
+| | Minutes per mile | −0.4 (−0.2 to −0.6) | [Ridership Forecast](methods/ridership.md) |
 
 When Ridership adds up several routes, it uses a narrower range for the elasticities. Each end of the range moves closer to the middle, to three sevenths of its usual distance. With the usual values, 0.3 to 1.0 becomes 0.5 to 0.8, which is the published range. If you change the elasticities, the narrower range changes with them.
 

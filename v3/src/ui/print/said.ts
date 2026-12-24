@@ -18,6 +18,7 @@ import { costFrom } from '../costWords.ts'
 import { DAY_NAMES } from '../days.ts'
 import { AROUND, assumedText, LEVELS, PARTIAL, ruleText } from '../details/words.ts'
 import { timeLabel } from '../schedule/times.ts'
+import { METRICS, TARGET } from '../../project/serviceLevels.ts'
 import { dateText } from '../warnings.ts'
 
 export type Said = readonly [label: string, value: string]
@@ -49,12 +50,12 @@ export function askedOf(project: Project, of: Result): Said[] {
     add('Transit routes', chosen.routes === 'all' ? 'All' : names(project, chosen.routes))
   }
   const transit = (own: ReachByTransit, label: string) => { routes(own); day(own.day); add(label, period(own.from, own.to)) }
-  const area = ({ areaId, around }: { areaId?: Id; around?: Id[] }, none?: string) => add('Area', around ? `1 mi around ${names(project, around)}` : project.features[areaId ?? study.areaId ?? '']?.name ?? none)
+  const area = ({ areaId, around }: { areaId?: Id; around?: Id[] }, none?: string) => add('Area', around ? `1 mi around ${names(project, around)}` : project.features[areaId ?? '']?.name ?? none)
   const near = (label: string, rule: NearRule) => add(label, ruleText(rule))
   const kinds = (chosen: RoutesChosen, own: Partial<Record<'bus' | 'rail', NearRule>> = {}) => {
     const used = new Set(routesMeant(project, chosen).map(({ mode }) => kindOfMode(mode)))
     if (used.has('bus')) near('Near bus stops', own.bus ?? study.near.bus)
-    if (used.has('rail')) near('Near rail stops', own.rail ?? study.near.rail)
+    if (used.has('rail')) near('Near rail stations', own.rail ?? study.near.rail)
   }
   switch (result.kind) {
     case 'areaProfile': {
@@ -81,7 +82,7 @@ export function askedOf(project: Project, of: Result): Said[] {
       const { without, ...inputs } = result.inputs
       area(inputs, AROUND)
       if (!without) break
-      add('Shown', without.under ? 'Underserved' : 'Not near transit')
+      add('Service filter', without.under ? 'Underserved' : 'Not near transit')
       routes(without)
       add('Frequency', !!without.frequentMin && `Every ${without.frequentMin} min or better`)
       day(without.day)
@@ -95,11 +96,19 @@ export function askedOf(project: Project, of: Result): Said[] {
       if (measure === 'between') add('Between', names(project, ids))
       else area(inputs, AROUND)
       if (measure === 'to') add('To', names(project, ids))
-      if (measure === 'jobs') add('Within', `${minutes} min`)
+      if (measure === 'jobs') add('Travel time limit', `${minutes} min`)
       transit(own, measure === 'to' ? 'Arriving' : 'Leaving')
       break
     }
-    case 'frequency': routes(result.inputs); day(result.inputs.day); time(result.inputs.time); break
+    case 'frequency': {
+      const { metric = 'frequency', target = TARGET } = result.inputs
+      routes(result.inputs)
+      if (metric !== 'frequency') add('Measure', METRICS[metric])
+      if (metric !== 'days') day(result.inputs.day)
+      if (metric === 'frequency' || metric === 'standard') time(result.inputs.time)
+      if (metric === 'standard') add('Target', `Every ${target} min or better`)
+      break
+    }
     case 'cost': {
       const { perHour, hours, days } = study.cost
       routes(result.inputs)
@@ -128,7 +137,7 @@ function rowsOf(study: Study): Row[] {
   const policy = (change: Parameters<typeof setPolicy>[1]) => (draft: Study) => setPolicy({ study: draft }, change)
   const usualPolicy = policyOf({})
   return [
-    ...([['point', 'Near points'], ['bus', 'Near bus stops'], ['rail', 'Near rail stops']] as const).map(([kind, label]): Row => ({ label, value: ruleText(near[kind]), reset: (draft, usual) => { draft.near[kind] = usual.near[kind] } })),
+    ...([['point', 'Near points'], ['bus', 'Near bus stops'], ['rail', 'Near rail stations']] as const).map(([kind, label]): Row => ({ label, value: ruleText(near[kind]), reset: (draft, usual) => { draft.near[kind] = usual.near[kind] } })),
     ...([['speedMph', 'Walking', 'mph'], ['majorCrossingSec', 'Major crossing', 'sec'], ['minorCrossingSec', 'Minor crossing', 'sec']] as const).map(([id, label, unit]): Row => ({ label, value: `${walking[id]} ${unit}`, reset: (draft, usual) => { draft.walking[id] = usual.walking[id] } })),
     { label: 'Closed streets', value: String(walking.closedStreets.length), reset: (draft) => { draft.walking.closedStreets = [] } },
     ...dayParts.map(({ name, from }, i): Row => ({ label: name, value: `From ${short(from)}`, reset: (draft, usual) => { draft.dayParts[i]!.from = usual.dayParts[i]!.from } })),

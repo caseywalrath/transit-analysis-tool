@@ -1,8 +1,9 @@
 import { ChevronRight } from 'lucide-react'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import type { ReactNode, Ref } from 'react'
 
 interface SectionProps {
+  collapsed?: boolean
   title: string
   children: ReactNode
   actions?: ReactNode
@@ -11,8 +12,10 @@ interface SectionProps {
 }
 
 /** A titled block of a panel. */
-export function Section({ title, children, actions, fold }: SectionProps) {
+export function Section({ title, children, actions, fold, collapsed }: SectionProps) {
   const id = useId()
+  const [closed, setClosed] = useState(!!collapsed)
+  if (collapsed !== undefined) fold = { isFolded: closed, onToggle: () => setClosed(!closed) }
   return (
     <section className="c-section" aria-labelledby={id}>
       <div className="c-section-head">
@@ -24,7 +27,7 @@ export function Section({ title, children, actions, fold }: SectionProps) {
             </button>
           ) : title}
         </h3>
-        {actions && <div className="c-section-actions">{actions}</div>}
+        {actions && !(collapsed !== undefined && closed) && <div className="c-section-actions">{actions}</div>}
       </div>
       {!fold?.isFolded && children}
     </section>

@@ -13,6 +13,7 @@ import type { LngLat } from '../engines/paths.ts'
 import type { Profile } from '../engines/profile.ts'
 import type { MajorChange } from '../engines/routePairs.ts'
 import type { Band, DayType, Schedule } from '../engines/schedule.ts'
+import type { AllDay } from '../engines/sharedStreets.ts'
 import type { EquityLimit, EquitySums } from '../engines/serviceEquity.ts'
 import type { Standard } from '../engines/standards.ts'
 
@@ -24,7 +25,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 10
+  version: 11
   id: Id
   name: string
   study: Study
@@ -81,6 +82,8 @@ export interface Look {
 }
 
 interface Listed {
+  locked?: boolean
+  unselectable?: boolean
   id: Id
   name: string
   hidden?: boolean
@@ -120,6 +123,8 @@ export interface RouteFeature extends Drawn {
   bends?: { leg: number; bend: number }[]
 }
 export interface PolygonFeature extends Drawn {
+  studyArea?: true
+  boundaryHidden?: true
   type: 'polygon'
   /** One or more areas. Each is its outer ring, then any holes. Rings end where they start. */
   parts: LngLat[][][]
@@ -349,7 +354,7 @@ export interface RoutesChosen { routes: RouteChoice; network?: NetworkChoice }
 export interface RoutesOfOne { routes: RouteChoice; network?: 'existing' }
 
 export interface CoverageResult extends Answered<InYear & AtTime & RoutesChosen & {
-  /** Otherwise the study area. */
+  /** Omitted for unbounded coverage. */
   areaId?: Id
   near?: Partial<Record<'bus' | 'rail', NearRule>>
 }, Coverage> { kind: 'coverage' }
@@ -418,8 +423,8 @@ export interface RouteRuns {
   span: number | null
 }
 
-/** Where a map of hexagons is of: a polygon, or what is within a mile of some features and transit routes, by their keys. Otherwise the study area, or without one everything within a mile of what is drawn. */
-interface Mapped { areaId?: Id; around?: Id[] }
+/** What a map covers: a polygon, or what is within a mile of some features and transit routes, by their keys. Otherwise everything within a mile of what is drawn. */
+interface Mapped { areaId?: Id; around?: Id[]; geography?: import('./geography.ts').Geography; allocation?: 'land' | 'whole' }
 export interface DemandResult extends Answered<InYear & Mapped & {
   /** Only what these do not reach. */
   without?: AtTime & RoutesChosen & {
@@ -434,8 +439,10 @@ export interface DemandResult extends Answered<InYear & Mapped & {
   shade: string
 }
 /** Who and what is in one hexagon. `riders` are the residents, adjusted for how much they ride. */
-export interface HexagonFigures { residents: number; riders: number; homes: number; jobs: number; noVehicle: number; poverty: number; over64: number; young: number }
-export interface Demand extends Walked, Compared<Demand> {
+export interface HexagonFigures { acres?: number; residents: number; riders: number; homes: number; jobs: number; noVehicle: number; poverty: number; over64: number; young: number }
+export interface Demand extends Walked, Compared<Demand>, ReportingAreas {
+  /** The saved support indices include a 10-minute tier before the 15-minute tier. */
+  tenMinute?: true
   counts: Counts
   /** Where the grid is anchored; see hexagons.ts. */
   grid: LngLat
@@ -453,6 +460,7 @@ export interface RouteReachResult extends Answered<InYear & RoutesOfOne & {
   day?: DayType
 }, RouteReach> { kind: 'routeReach' }
 export interface RouteReach extends Walked {
+  tenMinute?: true
   counts: Counts
   /** Those that reach the most first. */
   routes: RouteReached[]
@@ -488,7 +496,12 @@ export interface TimesResult extends Answered<InYear & Mapped & {
   minutes: number
   transit: ReachByTransit
 }, Times> { kind: 'times' }
-export interface Times extends Compared<Times> {
+/** Omitted for the original 192-acre grid. The output keeps its geometry even while a different question is pending. */
+interface ReportingAreas {
+  cellAcres?: number
+  areas?: Record<number, { name: string; parts: Parts; acres: number }>
+}
+export interface Times extends Compared<Times>, ReportingAreas {
   pairs: TravelTime[]
   grid: LngLat
   /** `value` is minutes, or jobs. Null where it takes longer than anyone would. */
@@ -500,13 +513,18 @@ export interface Times extends Compared<Times> {
 /** In minutes. Null when nobody gets there. */
 export interface TravelTime { from: StopKey; to: StopKey; minutes: number | null; walk: number; wait: number; ride: number; transfers: number }
 
-export interface FrequencyResult extends Answered<AtTime & RoutesChosen, Frequencies> { kind: 'frequency' }
-export interface Frequencies {
+export type ServiceMetric = 'frequency' | AllDay | 'standard'
+export interface ServiceMeasure { metric?: ServiceMetric; target?: number }
+export interface FrequencyResult extends Answered<AtTime & RoutesChosen & ServiceMeasure, Frequencies> { kind: 'frequency' }
+export interface Frequencies extends ServiceMeasure {
   /** Each street once, the most frequent first. */
   streets: Street[]
 }
 export interface Street {
   routes: RouteKey[]
+  /** The selected all-day measure, when shown instead of minutes between trips. */
+  level?: number | null
+  oldLevel?: number | null
   /** Minutes between trips of all of them together, one way. Null where only the existing network runs. */
   every: number | null
   /** The same in the existing network, when two were compared. Null where it does not run. */
@@ -627,6 +645,8 @@ export interface Study {
   equity?: EquityPolicy
   /** What a method takes as given, where someone chose another number than the usual one. */
   assumptions?: Partial<Record<AssumptionId, number>>
+  /** Optional local thresholds. Both must be supplied before the tier applies. */
+  tenMinute?: { homes?: number; jobs?: number }
 }
 export interface EquityPolicy { limit: EquityLimit; major: MajorChange }
 export interface CostSettings extends CostRates {

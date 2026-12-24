@@ -3,9 +3,11 @@ import type { Geometry } from 'geojson'
 import type { ExpressionSpecification, LayerSpecification, Map as LibreMap, Point } from 'maplibre-gl'
 import { matches, toExpression } from '../engines/gpkgFilter.ts'
 import { boundsOf, type LngLat } from '../engines/paths.ts'
-import { leftOut } from '../feeds.ts'
+import { leftOut, openedFeed } from '../feeds.ts'
 import { knownData, layerData } from '../layerData.ts'
 import { classCount, classesBy, NO_DATA } from '../project/colorBy.ts'
+import { feedView, NETWORK_COLORS, type NetworkView } from '../project/mapInteraction.ts'
+import { view } from '../view.ts'
 import { layerLook } from '../project/looks.ts'
 import { isFeed, type FeedLayer } from '../project/routes.ts'
 import type { ProjectStore } from '../project/store.ts'
@@ -19,7 +21,21 @@ const nameOf = (id: Id) => START + id
 const ABOVE = LAYERS[0]!.id
 const typeIs = (...types: string[]): ExpressionSpecification => ['in', ['geometry-type'], ['literal', types]]
 
-const nothing = { routes: [] as string[], stops: [] as string[] }
+interface FeedPaint { routes: string[]; stops: string[]; color?: string | ExpressionSpecification }
+const nothing: FeedPaint = { routes: [], stops: [] }
+
+/** The membership filter also suppresses stops served only by routes outside the view. */
+function feedPaint(project: Project, layer: FeedLayer, network: NetworkView): FeedPaint {
+  const { hidden, colors, usual } = feedView(project, layer, openedFeed(layer)?.routes ?? [], network)
+  // Replacements have already been accounted for by network.
+  const out = leftOut({ transitRoutes: {} }, { ...layer, source: { ...layer.source, hiddenRouteIds: hidden } })
+  if (network !== 'changes') return out
+  let color: string | ExpressionSpecification = NETWORK_COLORS[usual]
+  for (const name of ['both', 'existing', 'proposed'] as const) {
+    if (colors[name].length) color = ['case', ['in', ['get', 'id'], ['literal', colors[name]]], NETWORK_COLORS[name], color]
+  }
+  return { ...out, color }
+}
 /** Transit routes in their own colors, with stops once there is room for them. */
 function paintingOfFeed(layer: FeedLayer, out: typeof nothing): LayerSpecification[] {
   const { color, opacity, width, size, dash } = layerLook(layer)
@@ -29,7 +45,7 @@ function paintingOfFeed(layer: FeedLayer, out: typeof nothing): LayerSpecificati
   return [
     {
       id: `${source}:line`, type: 'line', source, filter: only('route', out.routes), layout: { visibility, 'line-join': 'round', 'line-cap': 'round' },
-      paint: { 'line-color': ['coalesce', ['get', 'color'], color], 'line-width': ['interpolate', ['linear'], ['zoom'], 9, width * 0.5, 13, width], 'line-opacity': opacity, 'line-dasharray': dash === 'dashed' ? [2.5, 1.8] : dash === 'dotted' ? [0.1, 2.2] : [1, 0] },
+      paint: { 'line-color': out.color ?? ['coalesce', ['get', 'color'], color], 'line-width': ['interpolate', ['linear'], ['zoom'], 9, width * 0.5, 13, width], 'line-opacity': opacity, 'line-dasharray': dash === 'dashed' ? [2.5, 1.8] : dash === 'dotted' ? [0.1, 2.2] : [1, 0] },
     },
     {
       id: `${source}:dot`, type: 'circle', source, minzoom: 12, filter: only('stop', out.stops), layout: { visibility },
@@ -74,14 +90,8 @@ export function paintingOf(layer: Layer, out = nothing): LayerSpecification[] {
 export function showLayers(map: LibreMap, store: ProjectStore): () => void {
   let last: Pick<Project, 'layers' | 'order' | 'transitRoutes'> | null = null
   let shown = new Map<Id, Layer>()
-  /** What was last left out of each feed. */
-  const without = new Map<Id, string>()
-  const paint = (layer: Layer) => {
-    if (!isFeed(layer)) return paintingOf(layer)
-    const out = leftOut(store.get(), layer)
-    without.set(layer.id, out.routes.join())
-    return paintingOf(layer, out)
-  }
+  let network = view.get().network
+  const paint = (layer: Layer) => paintingOf(layer, isFeed(layer) ? feedPaint(store.get(), layer, network) : nothing)
   const paintedIds = (id: Id) => map.getLayersOrder().filter((name) => name.startsWith(`${nameOf(id)}:`))
   /** Changes only the paint: taking a layer out and in again would make it blink. */
   const repaint = (layer: Layer) => {
@@ -107,7 +117,9 @@ export function showLayers(map: LibreMap, store: ProjectStore): () => void {
   const update = () => {
     const project = store.get()
     const { layers, order, transitRoutes } = project
-    if (last?.layers === layers && last.order === order && last.transitRoutes === transitRoutes) return
+    const feedChanged = network !== view.get().network || last?.transitRoutes !== transitRoutes
+    if (last?.layers === layers && last.order === order && !feedChanged) return
+    network = view.get().network
     const isMoved = last?.order !== order
     last = { layers, order, transitRoutes }
     const before = shown
@@ -120,24 +132,32 @@ export function showLayers(map: LibreMap, store: ProjectStore): () => void {
     }
     for (const layer of shown.values()) {
       // Another transit route may have taken the place of one of its own.
-      const isSame = !isFeed(layer) || !without.has(layer.id) || without.get(layer.id) === leftOut(project, layer).routes.join()
-      if (before.get(layer.id) === layer && isSame) continue
+      if (before.get(layer.id) === layer && !(feedChanged && isFeed(layer))) continue
       if (map.getSource(nameOf(layer.id))) repaint(layer)
       else void add(layer)
     }
     if (isMoved) arrange()
   }
   update()
-  return store.subscribe(update)
+  const stop = store.subscribe(update)
+  const stopView = view.subscribe(() => { if (network !== view.get().network) update() })
+  return () => { stop(); stopView() }
 }
 
-/** The highest layer's shape at a point, as its place in the file. */
-export function pickShape(map: LibreMap, at: Point, reach: number): { id: Id; shape: number } | null {
+/** All shapes at a point, highest first. A tiled shape can appear more than once. */
+export function pickShapes(map: LibreMap, at: Point, reach: number): { id: Id; shape: number }[] {
   const layers = map.getLayersOrder().filter((name) => name.startsWith(START))
-  if (!layers.length) return null
+  if (!layers.length) return []
   const box: [[number, number], [number, number]] = [[at.x - reach, at.y - reach], [at.x + reach, at.y + reach]]
-  const found = map.queryRenderedFeatures(at, { layers })[0] ?? map.queryRenderedFeatures(box, { layers: layers.filter((name) => !name.endsWith(':fill')) })[0]
-  return found && typeof found.id === 'number' ? { id: found.source.slice(START.length), shape: found.id } : null
+  const exact = map.queryRenderedFeatures(at, { layers })
+  const near = map.queryRenderedFeatures(box, { layers: layers.filter((name) => !name.endsWith(':fill')) })
+  const seen = new Set<string>()
+  return [...exact, ...near].flatMap(({ id, source }) => {
+    const key = source + ':' + id
+    if (typeof id !== 'number' || seen.has(key)) return []
+    seen.add(key)
+    return [{ id: source.slice(START.length), shape: id }]
+  })
 }
 
 const placesIn = (geometry: Geometry | null): LngLat[] =>
@@ -150,7 +170,15 @@ export async function layerBounds(layer: Layer, shapes: readonly number[]): Prom
 }
 
 /** The halo around chosen shapes of a layer. */
-export function shapeGlow(layer: Layer, shapes: readonly number[]): Drawn[] {
+export function shapeGlow(layer: Layer, shapes: readonly number[], project: Project, network: NetworkView): Drawn[] {
+  if (layer.hidden) return []
+  if (isFeed(layer)) {
+    const feed = openedFeed(layer)
+    const out = feedPaint(project, layer, network)
+    if (!feed) return []
+    const skipped = new Set([...out.routes.map((id) => feed.routeAt.get(id)), ...out.stops.map((id) => feed.stopAt.get(id))])
+    shapes = shapes.filter((shape) => !skipped.has(shape))
+  }
   const { width, size } = layerLook(layer)
   const features = knownData(layer)?.features ?? []
   return shapes.flatMap((shape) => (features[shape] && matches(features[shape].properties, layer.filter) ? [draw(`${layer.id}:${shape}`, layer.id, features[shape].geometry, { strong: true, width, size })] : []))

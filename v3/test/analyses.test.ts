@@ -257,7 +257,7 @@ test('changing anything a result uses changes its question, and nothing else doe
     routes: (_, { inputs }) => { inputs.routes = [idOf('15')] },
     day: (_, { inputs }) => { inputs.day = 'sunday' },
     'study day': ({ study }) => { study.day = 'sunday' },
-    area: ({ study }) => { study.areaId = null },
+    area: (_, { inputs }) => { delete inputs.areaId },
     distance: ({ study }) => { study.near.bus = straight(0.3) },
     'own distance': (_, { inputs }) => { inputs.near = { bus: straight(0.3) } },
     'census year': ({ study }) => { study.census.year = 2023 },
@@ -268,6 +268,7 @@ test('changing anything a result uses changes its question, and nothing else doe
   // Without any times on a Sunday, a transit route covers nothing.
   for (const [name, change] of Object.entries(changes)) assert.notEqual(with_(change), before, name)
   assert.equal(with_(({ features, study }) => {
+    study.areaId = null // The result keeps the original area even if another area becomes active.
     features[stop]!.name = 'Other'
     features[stop]!.look = { color: '#000000' }
     study.near.point = straight(2)

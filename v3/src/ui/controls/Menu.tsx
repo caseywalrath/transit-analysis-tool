@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
@@ -10,7 +10,7 @@ import { nextIndex } from './roving.ts'
 import { useTooltip } from './Tooltip.tsx'
 
 export type MenuItem =
-  | { label: string; icon?: LucideIcon; shortcut?: string; danger?: boolean; checked?: boolean; disabled?: boolean; /** Shown on hover. */ about?: string; onSelect: () => void }
+  | ({ label: string; icon?: LucideIcon; shortcut?: string; danger?: boolean; checked?: boolean; disabled?: boolean; /** Shown on hover. */ about?: string; preview?: (active: boolean) => void } & ({ choices: MenuItem[]; onSelect?: never } | { choices?: never; onSelect: () => void }))
   | { heading: string }
   | 'line'
 
@@ -24,17 +24,27 @@ interface MenuProps {
 /** A menu in the top layer, at a point or beside a button. */
 export function Menu({ items, at, onClose, label }: MenuProps) {
   const { ref, restoreFocus } = useTopLayer(at, onClose)
-  const marked = items.some((item) => item !== 'line' && 'label' in item && (item.icon !== undefined || item.checked !== undefined))
+  const [page, setPage] = useState<number | null>(null)
+  const parent = page === null ? null : items[page]
+  const child = parent && parent !== 'line' && 'label' in parent && parent.choices ? parent : null
+  const shown: MenuItem[] = child ? [{ label: child.label, icon: ChevronLeft, onSelect: () => setPage(null) }, 'line', ...child.choices!] : items
+  const marked = shown.some((item) => item !== 'line' && 'label' in item && (item.icon !== undefined || item.checked !== undefined))
   const choices = () => [...ref.current!.querySelectorAll<HTMLButtonElement>('button')]
 
   useLayoutEffect(() => {
     const all = choices()
     const first = all.find((button) => button.ariaChecked === 'true') ?? all.find((button) => button.ariaDisabled !== 'true')
     ;(first ?? ref.current!).focus()
-  }, [])
+  }, [page])
 
   const onKeyDown = (event: KeyboardEvent) => {
     const { key } = event
+    if (key === 'ArrowLeft' && child) {
+      event.preventDefault()
+      event.stopPropagation()
+      setPage(null)
+      return
+    }
     if (key === 'Escape' || key === 'Tab') {
       event.preventDefault()
       event.stopPropagation()
@@ -57,7 +67,7 @@ export function Menu({ items, at, onClose, label }: MenuProps) {
 
   return (
     <div ref={ref} popover="manual" role="menu" aria-label={label} tabIndex={-1} className="c-float c-menu" onKeyDown={onKeyDown}>
-      {items.map((item, index) => {
+      {shown.map((item, index) => {
         if (item === 'line') return <div key={index} role="separator" className="c-menu-line" />
         if ('heading' in item) {
           return (
@@ -66,7 +76,9 @@ export function Menu({ items, at, onClose, label }: MenuProps) {
             </div>
           )
         }
-        return <Item key={index} item={item} marked={marked} onChoose={() => {
+        return <Item key={String(page) + ':' + index} item={item} marked={marked} onChoose={() => {
+          if (child && index === 0) return setPage(null)
+          if (item.choices) return setPage(index)
           // Focus goes back first, so whatever the choice opens returns it to the right place.
           restoreFocus()
           item.onSelect()
@@ -81,10 +93,16 @@ export function Menu({ items, at, onClose, label }: MenuProps) {
 function Item({ item, marked, onChoose }: { item: Extract<MenuItem, { label: string }>; marked: boolean; onChoose: () => void }) {
   const { label, icon, shortcut, danger, checked, disabled, about } = item
   const tooltip = useTooltip(about, true)
+  useLayoutEffect(() => () => item.preview?.(false), [])
   const Icon = checked ? Check : icon
   return (
     <button
       {...tooltip}
+      onFocus={(event) => { tooltip.onFocus(event); item.preview?.(true) }}
+      onBlur={() => { tooltip.onBlur(); item.preview?.(false) }}
+      onPointerEnter={(event) => { tooltip.onPointerEnter(event); item.preview?.(true) }}
+      onPointerLeave={() => { tooltip.onPointerLeave(); item.preview?.(false) }}
+      aria-haspopup={item.choices ? 'menu' : undefined}
       type="button"
       role={checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
       aria-checked={checked}
@@ -98,6 +116,7 @@ function Item({ item, marked, onChoose }: { item: Extract<MenuItem, { label: str
     >
       {marked && <span className="c-menu-mark">{Icon && <Icon size={16} strokeWidth={1.75} aria-hidden />}</span>}
       <span className="c-menu-label">{label}</span>
+      {item.choices && <ChevronRight size={14} aria-hidden />}
       {shortcut && (
         <span className="c-menu-shortcut" aria-hidden>
           {shortcut}

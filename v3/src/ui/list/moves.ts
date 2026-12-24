@@ -65,7 +65,7 @@ const nextSibling = (siblings: readonly Row[], id: Id, moving: ReadonlySet<Id>):
 export function dropAt(project: Project, sections: readonly Section[], rows: readonly VisibleRow[], ids: readonly Id[], overId: Id, share: number): Drop | null {
   const moving = describe(rows, ids)
   let over = rows.find(({ row }) => row.id === overId)
-  if (!over) return null
+  if (!over || moving.section === 'studyAreas' || over.section === 'studyAreas') return null
   // A group goes only between top-level rows.
   if (moving.hasGroup && over.parent) over = rows.find(({ row }) => row.id === over!.parent!.id)!
   // A feed's transit routes stay under it, so over them is below it.
@@ -101,6 +101,7 @@ export function dropAt(project: Project, sections: readonly Section[], rows: rea
 export function stepMove(project: Project, sections: readonly Section[], rows: readonly VisibleRow[], ids: readonly Id[], step: -1 | 1): Omit<Drop, 'line'> | null {
   const moving = describe(rows, ids)
   const chosen = rows.filter(({ row }) => moving.ids.has(row.id))
+  if (moving.section === 'studyAreas') return null
   const lead = chosen.at(step < 0 ? 0 : -1)!
   const top = topRows(sections, moving.section)
   const siblings = lead.parent ? lead.parent.members! : top

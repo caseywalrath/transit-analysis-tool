@@ -1,3 +1,4 @@
+import { resultHidden } from './project/studyAreas.ts'
 // Keeps every result that can be seen up to date: whenever anything one depends on changes, it is worked out again and stored
 // in the project. What waits, runs or failed is kept here, and is not saved.
 import { ANALYSES, questionOf } from './analyses/index.ts'
@@ -29,7 +30,7 @@ const NONE: Results = { stale: new Set(), waiting: new Set(), working: null, pro
 export const results = createStore<Results>(NONE)
 
 /** Raised when the calculations change, so that saved answers are worked out again. */
-const METHOD = 8
+const METHOD = 10
 /** Work quicker than this shows nothing while it lasts, so that nothing blinks. */
 const QUICK_MS = 400
 /** A question still being worked on after this long gives way to a newer one. Before, it finishes, so a drag shows figures along the way. */
@@ -100,7 +101,7 @@ function update(): void {
   publish(stale, waiting)
 
   const { selected } = view.get()
-  const wanted = stale.filter((id) => !given.has(id) && !waiting.includes(id) && (selected.includes(id) || !project.results[id]!.hidden))
+  const wanted = stale.filter((id) => !given.has(id) && !waiting.includes(id) && (selected.includes(id) || !resultHidden(project, project.results[id]!)))
   const first = wanted.find((id) => selected.includes(id)) ?? project.order.find((id) => wanted.includes(id))
   clearTimeout(next)
   if (running) {
@@ -204,10 +205,12 @@ function lastUsed(project: Project, kind: AnalysisKind, begun: object): object {
 }
 
 /** Adds a result about what is selected. Null when there is nothing for it. */
-export function addResult(kind: AnalysisKind): Id | null {
+export function addResult(kind: AnalysisKind, selection?: readonly string[], area?: Id | null): Id | null {
   const { name, start } = ANALYSES[kind]
   const { selected, shapes } = view.get()
-  const begun = start(store.get(), keysChosen(store.get(), selected, shapes))
+  const project = store.get()
+  const source = area === undefined ? project : { ...project, study: { ...project.study, areaId: area } }
+  const begun = start(source, selection ?? keysChosen(project, selected, shapes))
   if (!begun) return null
   const id = newId()
   store.edit(`Add ${name.toLowerCase()}`, (draft) => {

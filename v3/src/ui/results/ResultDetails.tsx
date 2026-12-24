@@ -13,7 +13,7 @@ import { useProject } from '../hooks.ts'
 import { CostAnswer, CoverageAnswer, DemandAnswer, FrequencyAnswer, ProfileAnswer, ReachAnswer, RouteReachAnswer, StopsAnswer, TimesAnswer } from './answers.tsx'
 import { EquityAnswer } from './EquityAnswer.tsx'
 import { fixResult } from './fixes.ts'
-import { CostInputs, CoverageInputs, CoverageSubject, DemandInputs, DemandSubject, EquityInputs, FrequencyInputs, ProfileInputs, ProfileSubject, ReachInputs, ReachSubject, RidershipInputs, RidershipSubject, RouteReachInputs, RouteReachSubject, RoutesSubject, StopsInputs, StopsSubject, TimesInputs, TimesSubject } from './inputs.tsx'
+import { CostInputs, CoverageInputs, CoverageSubject, DemandInputs, DemandSubject, EquityInputs, FrequencyInputs, FrequencySubject, ProfileInputs, ProfileSubject, ReachInputs, ReachSubject, RidershipInputs, RidershipSubject, RouteReachInputs, RouteReachSubject, RoutesSubject, StopsInputs, StopsSubject, TimesInputs, TimesSubject } from './inputs.tsx'
 import { RidershipAnswer } from './RidershipAnswer.tsx'
 import { ResultLookSection } from './ResultLook.tsx'
 
@@ -38,7 +38,8 @@ function subjectOf(result: Result): ReactNode {
     case 'areaProfile': return <ProfileSubject result={result} />
     case 'coverage': return <CoverageSubject result={result} />
     case 'reach': return <ReachSubject result={result} />
-    case 'equity': case 'frequency': case 'cost': return <RoutesSubject result={result} />
+    case 'frequency': return <FrequencySubject result={result} />
+    case 'equity': case 'cost': return <RoutesSubject result={result} />
     case 'demand': return <DemandSubject result={result} />
     case 'routeReach': return <RouteReachSubject result={result} />
     case 'times': return <TimesSubject result={result} />
@@ -90,14 +91,12 @@ export function ResultDetails({ id }: { id: Id }) {
           {copying === 'failed' && <Notice kind="error" text={warnings.copyFailed} />}
         </div>
       )}
-      {/* The figures of a profile are many, so everything about them comes first. */}
-      {result.kind === 'areaProfile' && inputsOf(result)}
       {answer && <div className="answer" data-stale={stale.has(id) || undefined}>{answer}</div>}
-      {result.kind !== 'areaProfile' && inputsOf(result)}
+      <div key={id}>{inputsOf(result)}</div>
       {result.output && isDrawn(result) && <ResultLookSection result={result} />}
       {result.output && (
         <div className="c-section">
-          <button type="button" className="link" onClick={() => view.set({ sourcesOpen: true })}>Method</button>
+          <button type="button" className="link" onClick={() => view.set({ sourcesOpen: true })}>Method and Sources</button>
         </div>
       )}
       {waiting.has(id) && <RunBar id={id} isOld={!!answer} />}

@@ -1,3 +1,4 @@
+import { save, saveCsv } from './save.ts'
 import { Download } from 'lucide-react'
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import { Blocked, openInCosting } from '../costingTool.ts'
@@ -27,12 +28,6 @@ const FORMATS: { format: ShapeFormat; label: string; ending: string }[] = [
   { format: 'shapefile', label: 'Shapefile', ending: 'zip' },
 ]
 
-function save(data: Blob, name: string): void {
-  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(data), download: name.replace(/[\\/:*?"<>|]+/g, '-') })
-  link.click()
-  // The browser may still be reading it.
-  setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
-}
 const write = async (wanted: Wanted, name: string) => save(await run('writeFile', wanted), name)
 
 async function saveProject(): Promise<void> {
@@ -49,7 +44,7 @@ async function savePicture(): Promise<void> {
 function saveTable(): void {
   const { name, csv } = shownTable.current!()
   if (!csv) throw new Error('Nothing in the table')
-  save(new Blob(['\uFEFF', csv], { type: 'text/csv' }), `${name}.csv`)
+  saveCsv(name, csv)
 }
 
 /** What is selected, or every feature and transit route that shows. */

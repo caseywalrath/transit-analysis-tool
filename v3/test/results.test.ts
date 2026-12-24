@@ -55,15 +55,15 @@ test('a new result is worked out by itself, which is not a step to undo', async 
   await answer(found(10))
   assert.equal(residents(id), 10)
   assert.equal(results.get().stale.size, 0)
-  assert.equal(store.undoLabel(), 'Add coverage')
+  assert.equal(store.undoLabel(), 'Add transit coverage')
   assert.equal(asked.length, 1)
   store.undo()
   assert.deepEqual(Object.keys(store.get().results), [])
 })
 
 test('names are told apart', () => {
-  assert.equal(get(id).name, 'Coverage')
-  assert.equal(get(addResult('coverage')!).name, 'Coverage 2')
+  assert.equal(get(id).name, 'Transit Coverage')
+  assert.equal(get(addResult('coverage')!).name, 'Transit Coverage 2')
 })
 
 test('it shows that it is working only when that takes a moment', async () => {
@@ -209,7 +209,7 @@ test('nothing is worked out again when a project is opened or a result copied', 
   let copies: Id[] = []
   store.edit('Duplicate', (draft) => { copies = duplicateItems(draft, [id], [0, 0]) })
   await settle()
-  assert.deepEqual([get(copies[0]!).name, residents(copies[0]!), asked.length], ['Coverage copy', 10, 1])
+  assert.deepEqual([get(copies[0]!).name, residents(copies[0]!), asked.length], ['Transit Coverage copy', 10, 1])
 })
 
 test('a result forgets what is deleted, and goes with the last thing it was about', async () => {

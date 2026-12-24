@@ -1,3 +1,5 @@
+import { areaState } from '../../areaState.ts'
+import { setStudyArea } from '../../project/studyAreas.ts'
 // The drawing tools. Nothing enters the project until a drawing is finished, so finishing is one undo step.
 import type { Map as LibreMap, MapMouseEvent } from 'maplibre-gl'
 import { wayBetween } from '../../data/streetRouting.ts'
@@ -170,6 +172,7 @@ export function drawTool(tools: MapTools): () => void {
       store.edit(transit ? 'Draw transit route' : `Draw ${mine.tool}`, (project) => {
         if (mine.legs) id = addFeature(project, { ...savedAs(legsOf(mine.legs)), ...(transit && { name: nextName(project, 'Route') }) })
         else id = addFeature(project, { type: 'polygon', parts: [[[...mine.points, mine.points[0]!]]] })
+        if (mine.tool === 'polygon' && areaState.get().drawing === project.id) setStudyArea(project, id, true)
         if (transit) id = makeTransitRoute(project, id)!
       })
       select([id])
@@ -184,7 +187,10 @@ export function drawTool(tools: MapTools): () => void {
     const made = draft && pulled(draft, to)
     if (!made || !(areaSqMi(made.parts) > 0)) return
     let id: Id = ''
-    store.edit('Draw polygon', (project) => { id = addFeature(project, { type: 'polygon', ...made }) })
+    store.edit('Draw polygon', (project) => {
+      id = addFeature(project, { type: 'polygon', ...made })
+      if (areaState.get().drawing === project.id) setStudyArea(project, id, true)
+    })
     select([id])
     drop()
     view.set({ tool: 'select' })
@@ -294,6 +300,7 @@ export function drawTool(tools: MapTools): () => void {
         view.set({ hover: null })
       }
       if (isDrawn(was) && draft) was === 'measure' ? drop() : finish(null)
+      if (was === 'polygon') areaState.set({ drawing: null })
     }),
     mapCommands.receive((command) => {
       if (command.do === 'finish') finish()

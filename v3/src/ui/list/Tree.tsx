@@ -16,7 +16,7 @@ import { placeOf, withFeedRoutes } from './feedRows.ts'
 import { ListRow } from './ListRow.tsx'
 import { dropAt, idsOf, movingWith, stepMove, visibleRows, type Drop, type VisibleRow } from './moves.ts'
 
-const TITLES: Record<SectionId, string> = { results: 'Results', transitRoutes: 'Transit routes', features: 'Features', layers: 'Layers' }
+const TITLES: Record<SectionId, string> = { studyAreas: 'Study areas', results: 'Results', transitRoutes: 'Transit routes', features: 'Features', layers: 'Layers' }
 /** How close to the list's top or bottom a drag starts scrolling it. */
 const EDGE = 28
 
@@ -40,7 +40,7 @@ export function Tree() {
   const { opened } = useFeeds()
   const sections = useMemo(() => withFeedRoutes(project, sectionsOf(project)), [project, opened])
   const [changed, setChanged] = useState(() => readFolded(project.id))
-  const folded = useMemo(() => new Set(sections.flatMap((section) => section.rows).filter(({ id, kind, members }) => members && changed.has(id) === (kind === 'group')).map(({ id }) => id)), [sections, changed])
+  const folded = useMemo(() => new Set(sections.flatMap((section) => section.rows).filter(({ id, kind, members }) => members && changed.has(id) === (kind !== 'layer')).map(({ id }) => id)), [sections, changed])
   const rows = useMemo(() => visibleRows(sections, folded), [sections, folded])
   /** Of a feed, its chosen transit routes too, by key. */
   const chosen = useMemo(() => {
@@ -101,6 +101,8 @@ export function Tree() {
   useEffect(() => {
     if (selected === own.current.selected && shapes === own.current.shapes) return
     own.current = { selected, shapes }
+    const area = sections.find(s => s.id === 'studyAreas')?.rows.find(row => folded.has(row.id) && row.members?.some(member => chosen.has(member.id)))
+    if (area) fold(area.id)
     const first = [...chosen].reverse().find((id) => find(id))
     if (!first) return
     setCursor(first)
@@ -326,8 +328,8 @@ export function Tree() {
     >
       {sections.map(({ id, rows: top }) => (
         <div key={id} role="group" aria-label={TITLES[id]} className="tree-section">
-          <div className="heading" aria-hidden>
-            {TITLES[id]}
+          <div className="heading">
+            <span aria-hidden>{TITLES[id]}</span>
           </div>
           {top.map((row) => render(row))}
         </div>

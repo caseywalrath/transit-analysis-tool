@@ -67,3 +67,7 @@ These are ideas, not commitments. Ask the project lead before building one.
 | Count intersections per square mile | This needs every street in a county |
 | Draw a line that follows a path from a GTFS feed | |
 | Show every option of a linked project in one table | Both tools compare two options at a time |
+
+## Study area checks
+
+`test/e2e/studyAreas.spec.ts` covers promotion, result duplication, locking, conversion, deletion and undo. It also checks network membership and keyboard filters in both themes. Run it alongside `geographicSummary.spec.ts` and `resultPanel.spec.ts` when changing analysis setup or result controls.

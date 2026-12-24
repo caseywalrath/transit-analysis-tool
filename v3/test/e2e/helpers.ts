@@ -115,3 +115,13 @@ export const checkAccess = async (page: Page) => {
 
 /** Call before the app loads: it starts with this theme saved. */
 export const useTheme = (page: Page, theme: 'light' | 'dark') => page.addInitScript((value) => localStorage.setItem('mat3:theme', value), theme)
+
+/** Toolbar analyses require a deliberate choice of scope, even for the whole network. */
+export async function analyze(page: Page, name: string) {
+  await page.getByRole('button', { name: 'Analyze', exact: true }).click()
+  await page.getByRole('menuitem', { name, exact: true }).click()
+  const panel = page.getByRole('complementary', { name: 'Details' })
+  const run = panel.getByRole('button', { name: 'Run', exact: true })
+  if (await run.isDisabled()) await panel.getByRole('button', { name: 'Entire network' }).click()
+  await run.click()
+}

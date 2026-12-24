@@ -12,7 +12,7 @@ Your projects are saved in your browser, on your computer. The app goes online t
 
 1. **Add some transit routes.** Click **Add**, then **Timetables**. You will see a list of the transit agencies in the area on your map. Click an agency to add its current timetable.
 2. **Choose a route.** Click it on the map or in the list.
-3. **Run an analysis.** Click **Analyze** and pick one. It will use the route you selected. If nothing is selected, it will use every route.
+3. **Run an analysis.** Choose **Analyze**. Review the selected features, change them or choose **Entire network**, then choose **Run**. The panel keeps compatible selections. To use a selection directly, right-click it and choose the analysis.
 4. **Read the results.** They open on the right side of the screen. You can change the settings there, and the results will update. A few analyses take longer, and these wait until you click **Run**.
 
 You can also add your own files. Click **Add**, then **File**. The app opens GTFS timetables, saved projects, GeoJSON, KML, Shapefile, GeoPackage and CSV files.
@@ -28,19 +28,57 @@ There are two ways to propose a route.
 
 | Your question | Analysis | What you need |
 |---|---|---|
-| Who lives and works here? | Area profile | A point, line, polygon or transit route |
-| How many people live or work near transit, and how frequent is it? | Coverage | Transit routes with stops |
-| How far can people travel from here? | Reach | A point or stop. Add transit routes to include trips by transit |
-| Who gains or loses transit service? | Service equity | Transit routes. To study a change, you need both existing and proposed routes |
-| Where is there demand for transit? | Demand map | A study area, or something on the map |
-| How many people and jobs does each route connect? | Route reach | Transit routes, or lines without a schedule |
-| How long do trips take? | Travel times | Transit routes and places |
-| How often does transit run on each street? | Frequency | Transit routes with schedules |
-| What does it take to run these routes? | Service and cost | Transit routes with schedules |
-| How would ridership change? | Ridership | Weekday ridership for some of your routes |
-| What happens at each stop? | Stops | Transit routes with stops |
+| Who lives and works here? | Area Profile | A point, line, polygon or transit route |
+| How many people live or work near transit, and how frequent is it? | Transit Coverage | Transit routes with stops |
+| How far can people travel from here? | Travelshed | A point or stop. Add transit routes to include trips by transit |
+| Who gains or loses transit service? | Service Equity | Transit routes. To study a change, you need both existing and proposed routes |
+| Where is there demand for transit? | Transit Demand | A study area, or something on the map |
+| How many people and jobs does each route connect? | Route Access | Transit routes, or lines without a schedule |
+| How long do trips take? | Travel Times | Transit routes and places |
+| How often does transit run on each street? | Service Levels | Transit routes with schedules |
+| What does it take to run these routes? | Operating Cost | Transit routes with schedules |
+| How would ridership change? | Ridership Forecast | Weekday ridership for some of your routes |
+| What happens at each stop? | Stop Analysis | Transit routes with stops |
 
 To see a short description of an analysis, point to its name in the **Analyze** menu.
+
+### Reading a result
+
+The top of the panel shows what you selected. You can change the area, routes, places or measure there. In Transit Demand, **Service filter** changes which places count. **Map measure** chooses the figure to display.
+
+The answer and its breakdown come next. Below them, open **Analysis Settings** for calculation choices such as day, time, cell size or allocation. Open **Appearance** for map colors, breaks and opacity. Each section opens separately. **Reset** appears inside an open section when a reset is available. **Method and Sources** explains the figures.
+
+### Geographic summaries
+
+Select map cells or table rows in **Transit Demand** or **Travel Times** to see their combined mapped area. Travel Times also shows the travel time or jobs within reach for at least 10%, 50% and 90% of residents. Clear the selection to see all origins. The map legend and headline figures continue to describe the whole result. See [Reporting geography](geography.md) for how the thresholds work.
+
+### Service Levels
+
+Choose **Measure** to map frequency, first or last trip, service span, hours with trips, daily trips, days of service or a frequency target. **Analysis Settings** offers a day for daily measures and a time period for frequency and its target. Days of service checks all three representative days.
+
+A trip at **1:00 +1** runs at 1 AM the following calendar day. Trips at 11 PM and 1 AM span two hours. The **Hours with trips** measure counts each clock hour with at least one pass, including partial hours.
+
+A **Frequency target** tests scheduled service. The optional 10-minute **Supported frequency** tier in Transit Demand estimates service from density. Set both local thresholds under **Settings** to enable it. See [Adjustable settings](adjusting.md).
+
+## Study areas
+
+Choose **Add → Study area** to draw a boundary, search for a city or county, use a project polygon or copy polygon records from a layer. Select an area to see its size, residents and jobs. The eye hides its maps together. Boundary hides just the outline. The last area used is the starting choice for a new analysis.
+
+With two or more study areas, select one and choose **Compare study areas**. The table includes hidden areas. Sort by a column and choose **Export CSV** to keep that order. The file keeps unrounded values. Blank numbers indicate missing data or an undefined density. Check **Data notes** for incomplete estimates. Each boundary is counted independently, so adding overlapping areas would count some residents and jobs twice.
+
+Each result keeps its own boundary. Change Area to move it, or choose **Duplicate to study area** to keep both. Turning the study area switch off returns the polygon to Features. If results depend on it, review the list and choose **Keep results and convert**. When deleting an area, you can delete its results or move them to another study area if one exists. Unlock protected results first.
+
+Transit Coverage counts each location once under its best nearby headway. The cumulative view includes everyone in faster bands. A trip contributes to combined service at a shared stop when it leaves in a similar direction. Area Profile shows estimated counts beside survey percentages when available. Select a demographic row, then choose **Percent** or **Number** under **Map units**. A map value describes the entire census area even when only part of it appears on the map. Use the panel for the study area total.
+
+See [Geography](geography.md), [Map controls](map-interaction.md) and [Adjustable settings](adjusting.md).
+
+### Service Equity screening
+
+1. Assign routes to the existing and proposed networks. Include unchanged routes in both.
+2. In **Settings**, check the low-income definition, major change rules and comparison limit against your agency’s policy.
+3. Run **Service Equity** on the routes being studied. Set **Network** to **Compare**.
+4. Review the change in weekly trips nearby per resident for each group and for other residents. A dash means the baseline did not support a percentage change. Review losses and gains separately and check which routes meet the major change rules.
+5. Export the Groups and route tables and record your assumptions. The screening alone cannot establish Title VI compliance. See the [Service Equity method](methods/service-equity.md).
 
 ## Compare a proposal with today's network
 
@@ -54,11 +92,11 @@ Once your two networks differ, you can choose what each result shows. Pick **Exi
 
 - **Census figures** are survey estimates. Point to a number to see its margin of error.
 - **Costs** are estimates based on revenue hours, layover and your hourly rate. Enter your agency's own rate in **Settings** before you use them. If your project came from the costing tool, the costs come from there instead.
-- **Ridership** needs real ridership counts. The app always gives three scenarios: Conservative, Typical and Optimistic. Use them to compare options. They are not precise enough for a grant forecast. The method was [tested](methods/ridership-validation.md) against real service changes and new routes.
+- **Ridership Forecast** needs real ridership counts. The app always gives three scenarios: Conservative, Typical and Optimistic. Use them to compare options. They are not precise enough for a grant forecast. The method was [tested](methods/ridership-validation.md) against real service changes and new routes.
 
 Every result has a **Method** section at the bottom. It lists the numbers and assumptions behind the result. If an assumption is a link, you can click it and change it. If it is plain text, it is fixed. [Adjusting the analyses](adjusting.md) explains why.
 
-**Settings** is the gear icon at the top right. Its settings apply to the whole project. If you see **Reset** next to a section, something in that section has been changed from its usual value.
+**Settings** is the gear icon at the top right. Expand a category and select **Guide** to open its [settings guide](settings.html) entry in a new tab. It explains the starting values and when to change them. Its settings apply to the whole project. If you see **Reset** next to a section, something in that section has been changed from its usual value.
 
 ## Export your work
 

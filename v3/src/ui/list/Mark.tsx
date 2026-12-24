@@ -72,7 +72,7 @@ const ResultMark = ({ result, Plain = result.kind === 'times' ? Timer : result.k
 /** The small picture in front of a listed thing's name. What has rows under it has the arrow that opens it instead. */
 export function Mark({ kind, item, folded }: { kind: RowKind; item: Item | FeedRouteItem; folded?: boolean }) {
   if (kind === 'transitRoute' || kind === 'feedRoute') return <Badge route={item as TransitRoute | FeedRouteItem} />
-  if (kind === 'feature') return <Drawing feature={item as Feature} />
+  if (kind === 'feature' && folded === undefined) return <Drawing feature={item as Feature} />
   if (kind === 'layer' && folded === undefined) return <LayerMark layer={item as Layer} />
   if (kind === 'result') return <ResultMark result={item as Result} />
   const Chevron = folded ? ChevronRight : ChevronDown

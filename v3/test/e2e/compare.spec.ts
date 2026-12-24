@@ -1,3 +1,4 @@
+import { analyze } from './helpers.ts'
 import type { Page } from '@playwright/test'
 import type { Project, RidershipResult } from '../../src/project/types.ts'
 import { denver } from '../fixtures/denver/servers.ts'
@@ -6,10 +7,6 @@ import { checkAccess, expect, openDenver, test, useTheme } from './helpers.ts'
 const project = (page: Page): Promise<Project> => page.evaluate(() => window.session.store.get())
 const details = (page: Page) => page.getByRole('complementary', { name: 'Details' })
 const row = (page: Page, name: string) => page.getByRole('treeitem', { name, exact: true })
-const analyze = async (page: Page, name: string) => {
-  await page.getByRole('button', { name: 'Analyze' }).click()
-  await page.getByRole('menuitem', { name }).click()
-}
 const section = (page: Page, title: string) => details(page).locator('section').filter({ has: page.getByRole('heading', { name: title, exact: true }) })
 const cells = (page: Page, name: string) => page.getByRole('region', { name: 'Table' }).getByRole('row', { name: new RegExp(name) }).getByRole('gridcell')
 const ANSWERED = { timeout: 20000 }
@@ -25,7 +22,7 @@ const twoNetworks = (riders: Record<string, number> = {}) => {
 
 test('a transit route is put in a network, and coverage of both says who gains and who loses', async ({ page }) => {
   await openDenver(page)
-  await analyze(page, 'Coverage')
+  await analyze(page, 'Transit Coverage')
   await expect(page.locator('.headline strong')).toHaveCount(2, ANSWERED)
   await expect(details(page).getByLabel('Network')).toHaveCount(0)
   await row(page, '15 Colfax').click()
@@ -37,9 +34,9 @@ test('a transit route is put in a network, and coverage of both says who gains a
     await details(page).getByLabel('Network').selectOption('Existing and proposed')
   }
 
-  await row(page, 'Coverage').click()
+  await row(page, 'East Denver study area Transit Coverage').click()
   await details(page).getByLabel('Network').selectOption('Compare')
-  await expect(row(page, 'Coverage Change')).toBeVisible()
+  await expect(row(page, 'East Denver study area Transit Coverage Change')).toBeVisible()
   await expect(details(page).locator('.figures').first().locator('tbody tr')).toHaveText([/^Newly near[\d,]{5,}/, /^More often/, /^Same[\d,]{5,}/, /^Less often/, /^No longer near[\d,]{5,}/], ANSWERED)
   await expect(section(page, 'Residents').getByRole('columnheader')).toHaveText(['Existing', 'Proposed', 'Change'])
   await expect(page.getByRole('region', { name: 'Legend' })).toContainText('No longer near')
@@ -63,7 +60,7 @@ for (const theme of ['light', 'dark'] as const) {
   test(`service equity holds a change to the limit of the agency (${theme})`, async ({ page }) => {
     await useTheme(page, theme)
     await openDenver(page, twoNetworks())
-    await analyze(page, 'Service equity')
+    await analyze(page, 'Service Equity')
     const verdict = (group: string) => section(page, group).locator('.verdict')
     await expect(verdict('Minority residents')).toHaveText(/limit$/, ANSWERED)
     const [minority] = await section(page, 'Minority residents').locator('tr', { hasText: 'Trips lost' }).locator('td').allTextContents().then((all) => all.slice(-1))
@@ -72,6 +69,7 @@ for (const theme of ['light', 'dark'] as const) {
     await checkAccess(page)
 
     // The limit is the agency's own, and what is said follows it at once.
+    await details(page).getByRole('button', { name: 'Analysis Settings' }).click()
     await details(page).getByRole('button', { name: '5 points' }).click()
     const limit = page.getByRole('textbox', { name: 'Limit', exact: true }).or(page.getByRole('spinbutton', { name: 'Limit', exact: true }))
     await limit.fill('0')
@@ -79,24 +77,25 @@ for (const theme of ['light', 'dark'] as const) {
     await expect.poll(async () => (await project(page)).study.equity?.limit.value).toBe(0)
     await row(page, 'Service Equity').click()
     await expect(verdict('Minority residents')).toHaveText(over > 0 ? 'Over limit' : /limit$/)
+    await details(page).getByRole('button', { name: 'Analysis Settings' }).click()
     await expect(details(page).getByRole('button', { name: '0 points' })).toBeVisible()
   })
 }
 
 test('riders need a count, are three scenarios, and follow the counts and what they are compared with', async ({ page }) => {
   await openDenver(page, twoNetworks())
-  await analyze(page, 'Ridership')
+  await analyze(page, 'Ridership Forecast')
   const none = details(page).getByText('Weekday riders needed')
   await expect(none).toBeVisible(ANSWERED)
   await expect(details(page).locator('.scenarios')).toHaveCount(0)
   // Where counts are typed is one click away.
   await details(page).getByRole('button', { name: 'Table', exact: true }).click()
-  await expect(page.getByRole('region', { name: 'Table' }).getByRole('columnheader', { name: 'Weekday riders' })).toBeInViewport()
+  await expect(page.getByRole('region', { name: 'Table' }).getByRole('columnheader', { name: 'Weekday boardings/day' })).toBeInViewport()
   await page.evaluate(() => window.session.store.edit('Set riders', (draft) => {
     const riders: Record<string, number> = { 15: 20000, 0: 9000, 40: 3000, 21: 2500 }
     for (const route of Object.values(draft.transitRoutes)) if (riders[route.number]) route.riders = { weekday: riders[route.number]! }
   }))
-  await row(page, 'Ridership').click()
+  await row(page, 'Ridership Forecast').click()
   const scenarios = details(page).locator('.scenarios')
   await expect(scenarios.getByRole('row')).toHaveText([/Weekday riders/, /^Existing34,500/, /^Conservative[\d,]+−\d+%\$/, /^Typical/, /^Optimistic/], ANSWERED)
   await expect(none).toHaveCount(0)
@@ -116,6 +115,7 @@ test('riders need a count, are three scenarios, and follow the counts and what t
   await expect(scenarios).not.toHaveText(before!)
   expect((Object.values((await project(page)).results)[0] as RidershipResult).inputs.without).toHaveLength(1)
   await checkAccess(page)
+  await details(page).getByRole('button', { name: 'Analysis Settings' }).click()
   await details(page).getByRole('button', { name: 'Reset' }).click()
   await expect(scenarios).toHaveText(before!)
 })

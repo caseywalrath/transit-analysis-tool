@@ -61,12 +61,15 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
     for (const layer of LAYERS) map.addLayer(layer)
     let project: Project | null = null
     let scene: Scene | null = null
+    let network = view.get().network
     const drawGlow = () => {
-      const { selected, hover, scope, shapes, presenting } = view.get()
+      const { selected, hover, scope, shapes, presenting, hoverHit } = view.get()
       if (presenting) return send('glow', [])
-      const layer = selected.length === 1 ? project!.layers[selected[0]!] : undefined
-      const chosen = !shapes.length ? [] : layer ? shapeGlow(layer, shapes) : selected.length === 1 ? buildShapeGlow(scene!, selected[0]!, shapes) : []
-      send('glow', [...buildGlow(project!, scene!, selected, hover, scope), ...chosen])
+      const choice = hoverHit ? [hoverHit.id] : selected
+      const rows = hoverHit ? (hoverHit.shape === undefined ? [] : [hoverHit.shape]) : shapes
+      const layer = choice.length === 1 ? project!.layers[choice[0]!] : undefined
+      const chosen = !rows.length ? [] : layer ? shapeGlow(layer, rows, project!, network) : choice.length === 1 ? buildShapeGlow(scene!, choice[0]!, rows) : []
+      send('glow', [...buildGlow(project!, scene!, choice, hoverHit ? null : hover, hoverHit ? undefined : scope), ...chosen])
     }
     let shownBand: ReturnType<typeof view.get>['band'] = null
     /** Leaves out all but one class of a result. */
@@ -93,16 +96,17 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
       send('near', first?.type === 'point' ? buildNear(around, first) : [])
     }
     const drawProject = () => {
-      if (store.get() === project) return
+      if (store.get() === project && network === view.get().network) return
+      network = view.get().network
       project = store.get()
-      scene = buildScene(project)
+      scene = buildScene(project, network)
       for (const name of ['results', 'polygons', 'lines', 'points', 'texts'] as const) send(name, scene[name])
       drawGlow()
       drawNear()
       credit()
     }
     drawProject()
-    stops.push(store.subscribe(drawProject), nearby.subscribe(drawNear), view.subscribe(drawGlow), view.subscribe(drawBand), view.subscribe(drawPreview), showLayers(map, store))
+    stops.push(store.subscribe(drawProject), nearby.subscribe(drawNear), view.subscribe(() => network === view.get().network ? drawGlow() : drawProject()), view.subscribe(drawBand), view.subscribe(drawPreview), showLayers(map, store))
     const tools = { map, store, send, scene: () => scene!, clicked: '' }
     stops.push(editTool(tools), drawTool(tools), showSmallAreas(tools))
   })

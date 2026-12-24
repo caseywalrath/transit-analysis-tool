@@ -72,8 +72,14 @@ export const FIGURES: readonly FigureKind[] = [
   { id: 'lowWage', label: 'Low-wage jobs', theme: 'Jobs', unit: 'percent' },
   { id: 'daily', label: 'Jobs in retail, health, education', theme: 'Jobs', unit: 'percent' },
 ]
-export const figureOf = (id: string): FigureKind => FIGURES.find((one) => one.id === id) ?? FIGURES[0]!
-/** A map colored by a count would mostly show which census areas are large, so counts are shown by how many there are per square mile. */
+export function canMapCount(output: { total: Profile; areas: readonly { values: Record<string, number | null> }[] }, id: string) {
+  return output.total[id + 'Count']?.value != null && output.areas.some(area => area.values[id + 'Count'] != null)
+}
+export const PROFILE_COUNTS = FIGURES.filter(figure => figure.unit === 'percent').map(figure => ({
+  ...figure, id: figure.id + 'Count', label: figure.label + ' (number)', unit: 'count' as const,
+}))
+export const figureOf = (id: string): FigureKind => PROFILE_COUNTS.find(one => one.id === id) ?? FIGURES.find((one) => one.id === id) ?? FIGURES[0]!
+/** The three headline totals use density so that large census areas do not dominate the map. */
 export const SHADED_BY: Readonly<Record<string, string>> = { residents: 'residentDensity', jobs: 'jobDensity', households: 'householdDensity' }
 
 /** What the survey has to be asked for, by census area and always by tract. */
@@ -186,6 +192,8 @@ export function profileOf(inside: ReadonlyMap<string, number>, { areas, tracts }
     jobDensity: perSqMi({ value: jobs }),
     income: { value: middleIncome(inside, read) },
     ...Object.fromEntries(shares.map((share) => [share.id, share.tracts ? percentOf(byRate(inside, read, readTract, share), residents && { ...residents, margin: null }) : percentOf(sumOf(inside, read, share.part), sumOf(inside, read, share.whole))])),
+    ...Object.fromEntries(shares.map(share => [share.id + 'Count', amountOf(share.tracts ? byRate(inside, read, readTract, share) : sumOf(inside, read, share.part))])),
+    lowWageCount: { value: lowWage }, dailyCount: { value: daily },
     lowWage: ofJobs(lowWage),
     daily: ofJobs(daily),
   }
@@ -202,6 +210,7 @@ export function shadesOf(geoid: string, { areas, tracts }: Surveys, jobs: Work |
     jobDensity: profile.jobDensity!.value,
     householdDensity: households === null || !(sqMi > 0) ? null : households / sqMi,
     income: read(geoid, INCOME)?.value ?? null,
+    ...Object.fromEntries(PROFILE_COUNTS.map(({ id }) => [id, profile[id]!.value])),
     ...Object.fromEntries([...shares.map(({ id }) => id), 'lowWage', 'daily'].map((id) => [id, profile[id]!.value])),
   }
 }

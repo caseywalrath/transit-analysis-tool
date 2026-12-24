@@ -5,6 +5,7 @@ import { PER_JOB } from '../engines/demand.ts'
 import { PEERS } from '../engines/ridership.ts'
 import { CLOSE_FT } from '../engines/transfers.ts'
 import { hasPeople, hoursOf, middayOf } from '../analyses/index.ts'
+import { METRICS, TARGET } from '../project/serviceLevels.ts'
 import { HEXAGON_ACRES } from '../engines/hexagons.ts'
 import type { Counts, Figure } from '../engines/people.ts'
 import { deadheadText, dollars, layoverText, whole } from '../format.ts'
@@ -63,8 +64,14 @@ function MethodSection({ result }: { result: Result }) {
       )}
       {result.kind === 'frequency' && (
         <>
-          <Together time={result.inputs.time} />
-          <Value label="Same street">Within 90 ft, buses with buses</Value>
+          {(!result.inputs.metric || result.inputs.metric === 'frequency' || result.inputs.metric === 'standard') ?
+            <Together time={result.inputs.time} /> : <>
+              <Value label="Measure">{METRICS[result.inputs.metric]}</Value>
+              <Value label="Directions">Both directions combined</Value>
+            </>}
+          {result.inputs.metric === 'standard' && <Value label="Target">{'Every ' + (result.inputs.target ?? TARGET) + ' min or better'}</Value>}
+          <Value label="Same street">Parallel paths within 90 ft</Value>
+          <Value label="Modes">Buses and BRT together, rail separately</Value>
         </>
       )}
       {result.kind === 'areaProfile' && (
@@ -99,9 +106,9 @@ function MethodSection({ result }: { result: Result }) {
         <>
           <Value label="Demand">{DEMAND}</Value>
           <Riders ratios={result.output!.ratios} />
-          <Value label="Hexagon">{`${HEXAGON_ACRES} acres, water and parks included`}</Value>
+          {result.output?.areas ? <Value label="Area">Measured acres, water and parks included</Value> : <Value label="Hexagon">{String(result.output?.cellAcres ?? HEXAGON_ACRES) + ' acres, water and parks included'}</Value>}
           {result.inputs.without && <Together stop time={result.inputs.without.time} />}
-          {result.inputs.without?.under && <Value label="Underserved">Comes less often than supported</Value>}
+          {result.inputs.without?.under && <Value label="Underserved">Half the supported trips or fewer</Value>}
         </>
       )}
       {result.kind === 'routeReach' && (
@@ -146,7 +153,7 @@ function MethodSection({ result }: { result: Result }) {
       )}
       {result.kind === 'stops' && (
         <>
-          <Value label="Frequency">Best of the day, one direction</Value>
+          <Value label="Frequency">Best of the day, best direction</Value>
           <Value label="Combined">The one with fewer trips</Value>
           {result.output?.waits && (
             <>
@@ -158,7 +165,7 @@ function MethodSection({ result }: { result: Result }) {
         </>
       )}
       {isNear && <SettingsRow label="Near bus stops" section="near">{ruleText(near.bus)}</SettingsRow>}
-      {isNear && <SettingsRow label="Near rail stops" section="near">{ruleText(near.rail)}</SettingsRow>}
+      {isNear && <SettingsRow label="Near rail stations" section="near">{ruleText(near.rail)}</SettingsRow>}
       {isWalked && <SettingsRow label="Walking" section="walking">{`${showNumber(walking.speedMph)} mph`}</SettingsRow>}
     </div>
   )
@@ -194,7 +201,8 @@ const Together = ({ time, stop }: { time: string | undefined; stop?: boolean }) 
   <>
     <Value label="Frequency">{`${time ?? 'Best of the day'}, one direction`}</Value>
     {time && <PartRow name={time} />}
-    <Value label={stop ? 'Shared stops' : 'Shared streets'}>Trips the same way added up</Value>
+    <Value label={stop ? 'Shared stops' : 'Shared streets'}>Combine trips heading the same way</Value>
+    <Value label="Map">More frequent direction</Value>
   </>
 )
 const VEHICLES_AT_HOME = ['No vehicle', 'One vehicle', 'More vehicles']
@@ -243,7 +251,7 @@ export function SourcesDialog() {
   const isAhead = !!futureOf(project, own)
   const margin = residents && residents.value !== null ? residents.margin : undefined
   return (
-    <Dialog title={result ? 'Method' : 'Sources'} onClose={close}>
+    <Dialog title={result ? 'Method and Sources' : 'Sources'} onClose={close}>
       <div className="sources">
         {result?.output && <><MethodSection result={asAnswered(result)} /><GivenSections result={result} /></>}
         {(!result || hasPeople(result)) && <><Section title="Residents">

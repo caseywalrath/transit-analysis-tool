@@ -1,3 +1,4 @@
+import { resultHidden } from '../../project/studyAreas.ts'
 // Pages for the browser's own print window, where a PDF is one of the printers.
 import { sheetsOf, type Sheet } from './sheets.ts'
 import { store } from '../../session.ts'
@@ -48,9 +49,10 @@ export function donePrinting(): void {
 }
 
 /** The selected result, otherwise all that show on the map. */
-export function resultsMeant({ results, order }: Project, selected: readonly Id[]): Result[] {
+export function resultsMeant(project: Project, selected: readonly Id[]): Result[] {
+  const { results, order } = project
   const chosen = selected.flatMap((id) => (results[id]?.output ? [results[id]] : []))
-  return chosen.length === 1 ? chosen : order.flatMap((id) => (results[id]?.output && !results[id].hidden ? [results[id]] : []))
+  return chosen.length === 1 ? chosen : order.flatMap((id) => (results[id]?.output && !resultHidden(project, results[id]) ? [results[id]] : []))
 }
 export const printMap = (): Promise<void> => make('Print or PDF', async () => {
   const picture = await new Promise<Blob | null>((give) => mapCommands.send({ do: 'picture', place: MAP_PLACE, give }))

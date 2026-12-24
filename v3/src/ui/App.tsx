@@ -1,3 +1,6 @@
+import { areaState } from '../areaState.ts'
+import { AnalysisSetup } from './results/AnalysisSetup.tsx'
+import { StudyAreas } from './StudyAreas.tsx'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { costingLink, linkState } from '../costingLink.ts'
@@ -43,6 +46,7 @@ function dropMissing(): void {
 /** The app frame. `mountMap` draws the map into the element it is given and returns how to take it out. */
 export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => void }) {
   const selected = useView((current) => current.selected)
+  const projectId = useProject(p => p.id)
   const settingsOpen = useView((current) => current.settingsOpen && current.tool === 'select')
   const linkOpen = useView((current) => current.linkOpen && current.tool === 'select')
   // While a pair is being opened, the project before it may have none.
@@ -64,7 +68,12 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
   const [stageHeight, setStageHeight] = useState(0)
   const [wanted, setWanted] = useState(savedHeight)
 
-  const panel = isAdding ? 'add' : settingsOpen ? 'settings' : linkOpen && (isLinked || isLinking) ? 'link' : selected.length ? 'selection' : null
+  const { setup } = useStore(areaState)
+  const drawing = useView(current => current.tool !== 'select')
+  useEffect(() => {
+    if (setup && (drawing || settingsOpen || isAdding || linkOpen || presenting)) areaState.set({ setup: null })
+  }, [setup, drawing, settingsOpen, isAdding, linkOpen, presenting])
+  const panel = setup ? 'setup' : isAdding ? 'add' : settingsOpen ? 'settings' : linkOpen && (isLinked || isLinking) ? 'link' : selected.length ? 'selection' : null
   const table = tableOpen && hasRows
   const height = clampHeight(wanted, stageHeight)
   // Its tabs stay in sight.
@@ -92,6 +101,7 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
     // While presenting, the rest is there but hidden, so that everything is as it was afterward.
     <div className="app" data-presenting={presenting || undefined}>
       <Header />
+      <StudyAreas key={projectId} />
       <main className="workspace">
         <aside id="list" className="side" aria-label="List" hidden={!listOpen}>
           <ProjectList />
@@ -107,7 +117,7 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
           </div>
           {panel && (
             <aside ref={details} className="details" aria-label="Details">
-              {panel === 'add' ? <AddPanel /> : panel === 'settings' ? <SettingsPanel /> : panel === 'link' ? <LinkDrawer /> : <Details ids={selected} />}
+              {setup ? <AnalysisSetup key={setup} kind={setup} /> : panel === 'add' ? <AddPanel /> : panel === 'settings' ? <SettingsPanel /> : panel === 'link' ? <LinkDrawer /> : <Details ids={selected} />}
             </aside>
           )}
           {hasRows && <TableArea isOpen={table} height={height} max={clampHeight(Infinity, stageHeight)} onResize={(next) => setWanted(clampHeight(next, stageHeight))} />}

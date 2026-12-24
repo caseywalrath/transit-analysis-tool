@@ -297,3 +297,9 @@ button.legend-row:hover,.legend-row[aria-pressed="true"]{background:var(--soft)}
   .present-sources{left:var(--sp-12);bottom:44px;max-width:none;margin:0;text-align:start}
   .app[data-presenting] .legend{bottom:84px}
 }
+
+.tree-section .heading,.area-search{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-8)}
+.area-options{display:grid;gap:var(--sp-8);max-height:40vh;overflow:auto;margin-top:var(--sp-12)}
+.area-options label{display:flex;align-items:center;gap:var(--sp-8);overflow-wrap:anywhere}
+.area-search{margin-top:var(--sp-12)}
+.area-search input{flex:1;min-width:0}

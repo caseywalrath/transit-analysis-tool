@@ -19,13 +19,14 @@ import { Badge, Mark } from '../list/Mark.tsx'
 import { TimeField } from '../schedule/TimeField.tsx'
 import { timeLabel } from '../schedule/times.ts'
 
-const TITLES = { results: 'Results', transitRoutes: 'Transit routes', features: 'Features', layers: 'Layers' }
+import { isStudyArea } from '../../project/studyAreas.ts'
+const TITLES = { studyAreas: 'Study areas', results: 'Results', transitRoutes: 'Transit routes', features: 'Features', layers: 'Layers' }
 /** The things of the list that pass, in its sections and groups. */
 export function optionsOf(project: Project, test: (id: Id) => boolean): { title: string; options: PickerOption[] }[] {
   const option = ({ id, kind, item }: ListRow, isMember: boolean): PickerOption => ({ id, label: nameOf(item), mark: <Mark kind={kind} item={item} />, isMember })
   return listSections(project).flatMap(({ id, rows }) => {
     const options = rows.flatMap((row): PickerOption[] => {
-      if (!row.members) return test(row.id) ? [option(row, false)] : []
+      if (!row.members || id === 'studyAreas') return test(row.id) ? [option(row, false)] : []
       const members = row.members.filter((one) => test(one.id))
       return members.length ? [{ id: row.id, label: row.item.name, members: members.map((one) => one.id) }, ...members.map((one) => option(one, true))] : []
     })
@@ -135,7 +136,7 @@ export function PartField({ time, onChange }: { time: string | undefined; onChan
   return (
     <SelectField
       label="Time" value={parts.some(({ name }) => name === time) ? time! : ANY}
-      options={[{ value: ANY, label: 'Any time' }, ...parts.map(({ name, from }, i) => ({ value: name, label: `${name}, ${short(from)}–${short(parts[i + 1]?.from ?? 1440)}` }))]}
+      options={[{ value: ANY, label: 'Best frequency of day' }, ...parts.map(({ name, from }, i) => ({ value: name, label: `${name}, ${short(from)}–${short(parts[i + 1]?.from ?? 1440)}` }))]}
       onChange={(value) => onChange(value === ANY ? null : value)}
     />
   )
@@ -146,17 +147,16 @@ export const setTime = (inputs: { time?: string }, time: string | null) => { if 
 const [USUAL_AREA, NEARBY] = ['', 'near']
 type Area = { areaId?: Id; around?: Id[] }
 /** The study area, unless another polygon was chosen, or what is near some places. `none` is what there is without either. */
-export function AreaField({ inputs: { areaId, around }, none, canBeNear, onChange }: { inputs: Area; none: string; canBeNear?: boolean; onChange: (area: Area) => void }) {
+export function AreaField({ inputs: { areaId, around }, none, canBeNear, onChange, label = 'Area' }: { label?: string; inputs: Area; none: string; canBeNear?: boolean; onChange: (area: Area) => void }) {
   const project = useProject((current) => current)
-  const { areaId: usual } = project.study
-  const areas = project.order.flatMap((id) => { const feature = project.features[id]; return feature?.type === 'polygon' && id !== usual ? [feature] : [] })
+  const areas = project.order.flatMap((id) => { const feature = project.features[id]; return feature?.type === 'polygon' ? [feature] : [] })
   const id = useId()
   return (
-    <Row label="Area" htmlFor={id}>
+    <Row label={label} htmlFor={id}>
       <div className="stacked">
         <SelectField
-          id={id} hideLabel label="Area" value={around ? NEARBY : areaId ?? USUAL_AREA}
-          options={[{ value: USUAL_AREA, label: usual ? project.features[usual]!.name : none }, ...areas.map(({ id, name }) => ({ value: id, label: name })), ...(canBeNear ? [{ value: NEARBY, label: 'Within 1 mi of' }] : [])]}
+          id={id} hideLabel label={label} value={around ? NEARBY : areaId ?? USUAL_AREA}
+          options={[{ value: USUAL_AREA, label: none }, ...areas.slice().sort((a, b) => Number(isStudyArea(project, b.id)) - Number(isStudyArea(project, a.id))).map(({ id, name }) => ({ value: id, label: name })), ...(canBeNear ? [{ value: NEARBY, label: 'Within 1 mi of' }] : [])]}
           onChange={(value) => onChange(value === NEARBY ? { around: around ?? [] } : value === USUAL_AREA ? {} : { areaId: value })}
         />
         {around && <PlacesPicker hideLabel label="Within 1 mi of" withRoutes sections={withUsed(project, (id) => isPlace(project, id))} chosen={around} onChange={(chosen) => onChange({ around: chosen })} />}

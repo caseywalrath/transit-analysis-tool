@@ -2,6 +2,25 @@
 
 This page lists what has changed in version 3.
 
+## Unreleased
+
+- Each project Settings category links to its own local guide entry.
+
+- Transit Demand and Travel Times show mapped area for the selection. Travel Times adds resident-weighted thresholds and identifies named reporting areas in tables and CSV exports.
+
+- Area Profile maps demographic percentages or estimated numbers and exports both. Service Equity summarizes changes for each group and other residents alongside the project limit.
+
+- Analysis panels keep primary selections above the answer. Open Analysis Settings for calculation choices and Appearance for map styling.
+
+- Compare study areas by size, residents, jobs and density. Export the sorted table as CSV with data quality notes.
+
+- Analyze groups the eleven analyses by Population and Equity, Access, Demand and Operations. The inverted V returns to the tab and header. Ridership inputs are average boardings per day.
+
+- Study areas group results and retain their boundaries. Project format 11 opens older files. Save a backup before using this preview with a version 10 project.
+- The Analyze menu waits for a choice. Results have folded settings, separate appearance controls and updated palettes.
+- Area Profile adds counts. Transit Coverage distinguishes bands and cumulative totals. Service Levels adds schedule measures. Ten-minute support is optional.
+- Network filters, selection underneath, locks and geography choices are available. A result can be copied to another study area.
+
 ## 3.0.0
 
 ### New address
