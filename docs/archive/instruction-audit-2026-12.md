@@ -16,7 +16,7 @@ Line numbers are those before the change.
 
 | Where | Found | Why it was a problem | Sure | Now |
 |---|---|---|---|---|
-| `v3/CLAUDE.md:5` | "Read `docs/plan.md` first" | 16,900 words before any task, most of it about finished phases | High | A table from each kind of task or problem to one section, its files and tests |
+| `v3/CLAUDE.md:5` | "Read `docs/plan.md` first" | 16,900 words before any task, nearly half of it about finished phases | High | A table from each kind of task or problem to one section, its files and tests |
 | `CLAUDE.md:38–281` | About 240 lines on 2.x | Loaded in every version 3 session too. The file had 285 lines | High | `.claude/rules/current-app.md`, which loads with a file of 2.x. File map, load order and how to add a module are in `docs/reference/` |
 | `CLAUDE.md:12–32` | "Beginner/non-coder"; "Show git commands explicitly"; "Use specific line numbers" | Out of date, and the last two do not fit someone who works through chat and does not read code | High | "The project lead" |
 | `CLAUDE.md:30` | "Confirm which branch should be used as base before starting work" | A question whose answer has always been the latest `main` | Medium | The agent checks that itself, and says which branch it is on |
