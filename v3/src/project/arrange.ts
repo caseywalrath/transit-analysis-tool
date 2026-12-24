@@ -1,8 +1,9 @@
 // Edits that touch several places at once. Each takes a draft inside edit().
+import { SIDES } from './costingRecord.ts'
 import { tidyFutures } from './forecast.ts'
 import { findUsage, kindOf, membersOf, tableOf } from './items.ts'
 import { feedKey, hasRoutes } from './routes.ts'
-import type { Id, Pattern, Project, Result } from './types.ts'
+import type { Id, Pattern, Project, Result, RouteKey } from './types.ts'
 
 const unlist = (draft: Project, gone: ReadonlySet<Id>) => { draft.order = draft.order.filter((id) => !gone.has(id)) }
 
@@ -74,6 +75,14 @@ export function dropPairs({ study }: Project, gone: ReadonlySet<Id>): void {
   if (left.length) study.pairs = Object.fromEntries(left)
   else delete study.pairs
 }
+/** A side of the link with the costing tool goes with its layer, and the link with the last of them. */
+function unlink(draft: Project, gone: ReadonlySet<Id>): void {
+  const { costing } = draft
+  const lost = costing ? SIDES.filter((name) => gone.has(costing[name]?.layerId ?? '')) : []
+  if (!costing || !lost.length) return
+  for (const name of lost) costing[name] = null
+  if (!SIDES.some((name) => costing[name]?.layerId)) delete draft.costing
+}
 /** Takes things out of every result, and deletes those that are about nothing any more. Adds them to `gone`. */
 function clearResults(draft: Project, gone: Set<Id>): void {
   for (const result of Object.values(draft.results)) {
@@ -96,6 +105,14 @@ export function replaceInResults(draft: Project, old: readonly Id[], instead: re
   }
   clearResults(draft, gone)
   unlist(draft, new Set([...gone].filter((id) => !old.includes(id))))
+}
+/** A transit route takes the place of another one wherever that is named. */
+export function renameRoute(draft: Project, old: Id, key: RouteKey): void {
+  const renamed = (value: unknown): unknown => value === old ? key
+    : Array.isArray(value) ? [...new Set(value.map(renamed))]
+      : typeof value === 'object' && value ? Object.fromEntries(Object.entries(value).map(([name, one]) => [name === old ? key : name, renamed(one)])) : value
+  for (const result of Object.values(draft.results)) if (JSON.stringify(result.inputs).includes(old)) result.inputs = renamed(result.inputs) as never
+  if (draft.study.pairs) draft.study.pairs = renamed(draft.study.pairs) as typeof draft.study.pairs
 }
 
 /**
@@ -124,7 +141,11 @@ export function removeItems(draft: Project, ids: readonly Id[]): void {
   }
   clearResults(draft, gone)
   dropPairs(draft, gone)
-  for (const route of Object.values(draft.transitRoutes)) if (route.replaces && gone.has(feedKey(route.replaces)!.layerId)) delete route.replaces
+  unlink(draft, gone)
+  for (const route of Object.values(draft.transitRoutes)) if (route.replaces && gone.has(feedKey(route.replaces)!.layerId)) {
+    delete route.replaces
+    delete route.copied
+  }
   if (draft.study.areaId && gone.has(draft.study.areaId)) draft.study.areaId = null
   tidyFutures(draft)
   unlist(draft, gone)

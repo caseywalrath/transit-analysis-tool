@@ -20,6 +20,7 @@ import { Section } from '../controls/Section.tsx'
 import { Segmented } from '../controls/Segmented.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
 import { TextField } from '../controls/TextField.tsx'
+import { costPerYear } from '../costWords.ts'
 import { useAllFeeds, useProject, useView } from '../hooks.ts'
 import { mixSchedules } from '../schedule/mix.ts'
 import { ScheduleField } from '../schedule/ScheduleField.tsx'
@@ -180,7 +181,7 @@ function Totals({ project, route, scope }: Routed) {
     <div className="c-section">
       <Value label="Length">{each(patternsIn(route, scope).map((pattern) => miles(milesOf(project, pattern))))}</Value>
       <Value label="Vehicles">{String(cost.vehicles)}</Value>
-      <Value label="Cost per year">{dollars(cost.perYear.cost)}</Value>
+      <Value label={costPerYear(project)}>{dollars(cost.perYear.cost)}</Value>
     </div>
   )
 }

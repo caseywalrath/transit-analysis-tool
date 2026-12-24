@@ -2,6 +2,7 @@
 // Change it only through edit() in store.ts.
 
 import type { AssumptionId } from './assumptions.ts'
+import type { LinkBasis, LinkCost, LinkFigures, LinkSide, Named, PublishedRoute } from './costingRecord.ts'
 import type { PlaceKind } from './places.ts'
 import type { ClassMethod } from '../engines/classBreaks.ts'
 import type { CostSettings as CostRates } from '../engines/cost.ts'
@@ -23,7 +24,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 9
+  version: 10
   id: Id
   name: string
   study: Study
@@ -38,7 +39,29 @@ export interface Project {
   files: Record<Id, FileRef>
   /** Of the last GTFS export. */
   feedDetails?: FeedDetails
+  /** What the costing tool said about its two trip profiles that this is about, when it was last asked. */
+  costing?: CostingPair
 }
+/** A project here is about one pair: a baseline and a proposal. See docs/plans/11-costing-link.md. */
+export interface CostingPair {
+  /** Of the record that both apps share. */
+  linkId: Id
+  /** The project there. */
+  project: Named
+  /** Chosen though both sides have blocks. */
+  costFrom?: 'estimate'
+  cost: LinkCost | null
+  /** Null where there is none, or where its layer was deleted. */
+  existing: LinkedSide | null
+  proposed: LinkedSide | null
+}
+export interface LinkedSide extends LinkSide {
+  /** Its feed. Null until one of its transit routes can be drawn. */
+  layerId: Id | null
+  figures: Record<LinkBasis, LinkFigures | null>
+  routes: LinkedRoute[]
+}
+export type LinkedRoute = Omit<PublishedRoute, 'patterns'>
 /** Whose a feed is, and its first and last day, as YYYY-MM-DD. */
 export interface FeedDetails { name: string; url: string; timezone: string; start: string; end: string }
 
@@ -141,8 +164,18 @@ export interface TransitRoute extends Listed {
   standard?: Id
   /** The feed's transit route that this one stands in for, in the networks it is in. */
   replaces?: RouteKey
+  /** Of a copy from the costing tool: how it was, so that what was changed here can be sent there. */
+  copied?: Copied
   /** Otherwise the proposed one. */
   network?: 'existing' | 'both'
+}
+export interface Copied {
+  /** A fingerprint of all that the costing tool does not take from here, such as the schedule. */
+  rest: string
+  /** Its patterns: their ids there, a fingerprint of the drawing, and the stops in order. */
+  patterns: Record<Id, { ids: string[]; line: string; stops: Id[] }>
+  /** Those stops, by their points. `records` are what each stands for there. */
+  stops: Record<Id, { id: string; name: string; at: LngLat; records?: string[] }>
 }
 export interface Direction {
   id: 0 | 1

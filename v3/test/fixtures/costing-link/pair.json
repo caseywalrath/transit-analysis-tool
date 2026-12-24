@@ -1,0 +1,468 @@
+{
+ "id": "link-1",
+ "link": {
+  "version": 1,
+  "analysis": null,
+  "taken": null,
+  "costing": {
+   "id": "project",
+   "name": "Test Transit"
+  },
+  "existing": {
+   "scenario": {
+    "id": "existing",
+    "name": "Today"
+   },
+   "tripProfile": {
+    "id": "existing-profile",
+    "name": "Default"
+   },
+   "blockingScenario": {
+    "id": "existing-blocks",
+    "name": "Blocks"
+   }
+  },
+  "proposed": {
+   "scenario": {
+    "id": "proposed",
+    "name": "Frequent"
+   },
+   "tripProfile": {
+    "id": "proposed-profile",
+    "name": "Default"
+   },
+   "blockingScenario": {
+    "id": "proposed-blocks",
+    "name": "Blocks"
+   }
+  }
+ },
+ "published": {
+  "version": 1,
+  "cost": {
+   "year": 2027,
+   "perHour": 127.308,
+   "layoverPercent": 18,
+   "deadheadPercent": 5,
+   "days": {
+    "weekday": 255,
+    "saturday": 58,
+    "sunday": 52
+   }
+  },
+  "existing": {
+   "removed": false,
+   "feed": {
+    "agency.txt": "agency_id,agency_name,agency_url,agency_timezone\nagency,Test Transit,https://example.org/,Etc/UTC\n",
+    "stops.txt": "stop_id,stop_name,stop_lat,stop_lon\nexisting-10-node-0-0,North Station,39.750000,-105.000000\nexisting-10-node-0-1,North Station,39.750000,-105.000000\nexisting-10-node-1-0,Center,39.715000,-105.000000\nexisting-10-node-1-1,Center,39.715000,-105.000000\nexisting-10-node-2-0,South Station,39.680000,-105.000000\nexisting-10-node-2-1,South Station,39.680000,-105.000000\nexisting-10-stop-0,Main & 40th,39.735000,-105.000000\nexisting-5-node-0-0,Center,39.715000,-105.000000\nexisting-5-node-0-1,Center,39.715000,-105.000000\nexisting-5-node-1-0,Hill Street,39.715000,-105.030000\nexisting-5-node-1-1,Hill Street,39.715000,-105.030000\nexisting-5-node-2-0,College,39.715000,-105.060000\nexisting-5-node-2-1,College,39.715000,-105.060000\n",
+    "routes.txt": "route_id,agency_id,route_short_name,route_long_name,route_type\nexisting-10,agency,10,Main Street,3\nexisting-5,agency,5,Hill,3\n",
+    "trips.txt": "route_id,service_id,trip_id,trip_headsign,direction_id,block_id,shape_id\nexisting-10,saturday,existing-10-saturday-0-0800-1,South,0,102,existing-10-southbound\nexisting-10,saturday,existing-10-saturday-0-0900-1,South,0,102,existing-10-southbound\nexisting-10,saturday,existing-10-saturday-0-1000-1,South,0,102,existing-10-southbound\nexisting-10,saturday,existing-10-saturday-0-1100-1,South,0,102,existing-10-southbound\nexisting-10,saturday,existing-10-saturday-0-1200-1,South,0,102,existing-10-southbound\nexisting-10,saturday,existing-10-saturday-0-1300-1,South,0,102,existing-10-southbound\nexisting-10,saturday,existing-10-saturday-0-1400-1,South,0,102,existing-10-southbound\nexisting-10,saturday,existing-10-saturday-0-1500-1,South,0,102,existing-10-southbound\nexisting-10,saturday,existing-10-saturday-0-1600-1,South,0,102,existing-10-southbound\nexisting-10,saturday,existing-10-saturday-0-1700-1,South,0,102,existing-10-southbound\nexisting-10,saturday,existing-10-saturday-0-1800-1,South,0,102,existing-10-southbound\nexisting-10,saturday,existing-10-saturday-1-0830-1,North,1,102,existing-10-northbound\nexisting-10,saturday,existing-10-saturday-1-0930-1,North,1,102,existing-10-northbound\nexisting-10,saturday,existing-10-saturday-1-1030-1,North,1,102,existing-10-northbound\nexisting-10,saturday,existing-10-saturday-1-1130-1,North,1,102,existing-10-northbound\nexisting-10,saturday,existing-10-saturday-1-1230-1,North,1,102,existing-10-northbound\nexisting-10,saturday,existing-10-saturday-1-1330-1,North,1,102,existing-10-northbound\nexisting-10,saturday,existing-10-saturday-1-1430-1,North,1,102,existing-10-northbound\nexisting-10,saturday,existing-10-saturday-1-1530-1,North,1,102,existing-10-northbound\nexisting-10,saturday,existing-10-saturday-1-1630-1,North,1,102,existing-10-northbound\nexisting-10,saturday,existing-10-saturday-1-1730-1,North,1,102,existing-10-northbound\nexisting-10,saturday,existing-10-saturday-1-1830-1,North,1,102,existing-10-northbound\nexisting-10,weekday,existing-10-weekday-0-0600-1,South,0,101,existing-10-southbound\nexisting-10,weekday,existing-10-weekday-0-0700-1,South,0,101,existing-10-southbound\nexisting-10,weekday,existing-10-weekday-0-0800-1,South,0,101,existing-10-southbound\nexisting-10,weekday,existing-10-weekday-0-0900-1,South,0,101,existing-10-southbound\nexisting-10,weekday,existing-10-weekday-0-1000-1,South,0,101,existing-10-southbound\nexisting-10,weekday,existing-10-weekday-0-1100-1,South,0,101,existing-10-southbound\nexisting-10,weekday,existing-10-weekday-0-1200-1,South,0,101,existing-10-southbound\nexisting-10,weekday,existing-10-weekday-0-1300-1,South,0,101,existing-10-southbound\nexisting-10,weekday,existing-10-weekday-0-1400-1,South,0,101,existing-10-southbound\nexisting-10,weekday,existing-10-weekday-0-1500-1,South,0,101,existing-10-southbound\nexisting-10,weekday,existing-10-weekday-0-1600-1,South,0,101,existing-10-southbound\nexisting-10,weekday,existing-10-weekday-0-1700-1,South,0,101,existing-10-southbound\nexisting-10,weekday,existing-10-weekday-0-1800-1,South,0,101,existing-10-southbound\nexisting-10,weekday,existing-10-weekday-1-0630-1,North,1,101,existing-10-northbound\nexisting-10,weekday,existing-10-weekday-1-0730-1,North,1,101,existing-10-northbound\nexisting-10,weekday,existing-10-weekday-1-0830-1,North,1,101,existing-10-northbound\nexisting-10,weekday,existing-10-weekday-1-0930-1,North,1,101,existing-10-northbound\nexisting-10,weekday,existing-10-weekday-1-1030-1,North,1,101,existing-10-northbound\nexisting-10,weekday,existing-10-weekday-1-1130-1,North,1,101,existing-10-northbound\nexisting-10,weekday,existing-10-weekday-1-1230-1,North,1,101,existing-10-northbound\nexisting-10,weekday,existing-10-weekday-1-1330-1,North,1,101,existing-10-northbound\nexisting-10,weekday,existing-10-weekday-1-1430-1,North,1,101,existing-10-northbound\nexisting-10,weekday,existing-10-weekday-1-1530-1,North,1,101,existing-10-northbound\nexisting-10,weekday,existing-10-weekday-1-1630-1,North,1,101,existing-10-northbound\nexisting-10,weekday,existing-10-weekday-1-1730-1,North,1,101,existing-10-northbound\nexisting-10,weekday,existing-10-weekday-1-1830-1,North,1,101,existing-10-northbound\nexisting-5,weekday,existing-5-weekday-0-0700-1,South,0,201,existing-5-southbound\nexisting-5,weekday,existing-5-weekday-0-0800-1,South,0,201,existing-5-southbound\nexisting-5,weekday,existing-5-weekday-0-0900-1,South,0,201,existing-5-southbound\nexisting-5,weekday,existing-5-weekday-0-1000-1,South,0,201,existing-5-southbound\nexisting-5,weekday,existing-5-weekday-0-1100-1,South,0,201,existing-5-southbound\nexisting-5,weekday,existing-5-weekday-0-1200-1,South,0,201,existing-5-southbound\nexisting-5,weekday,existing-5-weekday-0-1300-1,South,0,201,existing-5-southbound\nexisting-5,weekday,existing-5-weekday-0-1400-1,South,0,201,existing-5-southbound\nexisting-5,weekday,existing-5-weekday-0-1500-1,South,0,201,existing-5-southbound\nexisting-5,weekday,existing-5-weekday-0-1600-1,South,0,201,existing-5-southbound\nexisting-5,weekday,existing-5-weekday-0-1700-1,South,0,201,existing-5-southbound\nexisting-5,weekday,existing-5-weekday-1-0730-1,North,1,201,existing-5-northbound\nexisting-5,weekday,existing-5-weekday-1-0830-1,North,1,201,existing-5-northbound\nexisting-5,weekday,existing-5-weekday-1-0930-1,North,1,201,existing-5-northbound\nexisting-5,weekday,existing-5-weekday-1-1030-1,North,1,201,existing-5-northbound\nexisting-5,weekday,existing-5-weekday-1-1130-1,North,1,201,existing-5-northbound\nexisting-5,weekday,existing-5-weekday-1-1230-1,North,1,201,existing-5-northbound\nexisting-5,weekday,existing-5-weekday-1-1330-1,North,1,201,existing-5-northbound\nexisting-5,weekday,existing-5-weekday-1-1430-1,North,1,201,existing-5-northbound\nexisting-5,weekday,existing-5-weekday-1-1530-1,North,1,201,existing-5-northbound\nexisting-5,weekday,existing-5-weekday-1-1630-1,North,1,201,existing-5-northbound\nexisting-5,weekday,existing-5-weekday-1-1730-1,North,1,201,existing-5-northbound\n",
+    "stop_times.txt": "trip_id,arrival_time,departure_time,stop_id,stop_sequence,timepoint,shape_dist_traveled\nexisting-10-saturday-0-0800-1,08:00:00,08:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-saturday-0-0800-1,08:05:00,08:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-saturday-0-0800-1,08:10:00,08:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-saturday-0-0800-1,08:25:00,08:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-saturday-0-0900-1,09:00:00,09:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-saturday-0-0900-1,09:05:00,09:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-saturday-0-0900-1,09:10:00,09:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-saturday-0-0900-1,09:25:00,09:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-saturday-0-1000-1,10:00:00,10:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-saturday-0-1000-1,10:05:00,10:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-saturday-0-1000-1,10:10:00,10:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-saturday-0-1000-1,10:25:00,10:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-saturday-0-1100-1,11:00:00,11:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-saturday-0-1100-1,11:05:00,11:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-saturday-0-1100-1,11:10:00,11:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-saturday-0-1100-1,11:25:00,11:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-saturday-0-1200-1,12:00:00,12:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-saturday-0-1200-1,12:05:00,12:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-saturday-0-1200-1,12:10:00,12:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-saturday-0-1200-1,12:25:00,12:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-saturday-0-1300-1,13:00:00,13:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-saturday-0-1300-1,13:05:00,13:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-saturday-0-1300-1,13:10:00,13:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-saturday-0-1300-1,13:25:00,13:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-saturday-0-1400-1,14:00:00,14:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-saturday-0-1400-1,14:05:00,14:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-saturday-0-1400-1,14:10:00,14:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-saturday-0-1400-1,14:25:00,14:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-saturday-0-1500-1,15:00:00,15:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-saturday-0-1500-1,15:05:00,15:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-saturday-0-1500-1,15:10:00,15:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-saturday-0-1500-1,15:25:00,15:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-saturday-0-1600-1,16:00:00,16:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-saturday-0-1600-1,16:05:00,16:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-saturday-0-1600-1,16:10:00,16:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-saturday-0-1600-1,16:25:00,16:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-saturday-0-1700-1,17:00:00,17:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-saturday-0-1700-1,17:05:00,17:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-saturday-0-1700-1,17:10:00,17:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-saturday-0-1700-1,17:25:00,17:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-saturday-0-1800-1,18:00:00,18:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-saturday-0-1800-1,18:05:00,18:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-saturday-0-1800-1,18:10:00,18:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-saturday-0-1800-1,18:25:00,18:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-saturday-1-0830-1,08:30:00,08:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-saturday-1-0830-1,08:40:00,08:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-saturday-1-0830-1,08:55:00,08:55:00,existing-10-node-0-1,3,1,5.000\nexisting-10-saturday-1-0930-1,09:30:00,09:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-saturday-1-0930-1,09:40:00,09:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-saturday-1-0930-1,09:55:00,09:55:00,existing-10-node-0-1,3,1,5.000\nexisting-10-saturday-1-1030-1,10:30:00,10:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-saturday-1-1030-1,10:40:00,10:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-saturday-1-1030-1,10:55:00,10:55:00,existing-10-node-0-1,3,1,5.000\nexisting-10-saturday-1-1130-1,11:30:00,11:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-saturday-1-1130-1,11:40:00,11:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-saturday-1-1130-1,11:55:00,11:55:00,existing-10-node-0-1,3,1,5.000\nexisting-10-saturday-1-1230-1,12:30:00,12:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-saturday-1-1230-1,12:40:00,12:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-saturday-1-1230-1,12:55:00,12:55:00,existing-10-node-0-1,3,1,5.000\nexisting-10-saturday-1-1330-1,13:30:00,13:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-saturday-1-1330-1,13:40:00,13:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-saturday-1-1330-1,13:55:00,13:55:00,existing-10-node-0-1,3,1,5.000\nexisting-10-saturday-1-1430-1,14:30:00,14:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-saturday-1-1430-1,14:40:00,14:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-saturday-1-1430-1,14:55:00,14:55:00,existing-10-node-0-1,3,1,5.000\nexisting-10-saturday-1-1530-1,15:30:00,15:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-saturday-1-1530-1,15:40:00,15:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-saturday-1-1530-1,15:55:00,15:55:00,existing-10-node-0-1,3,1,5.000\nexisting-10-saturday-1-1630-1,16:30:00,16:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-saturday-1-1630-1,16:40:00,16:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-saturday-1-1630-1,16:55:00,16:55:00,existing-10-node-0-1,3,1,5.000\nexisting-10-saturday-1-1730-1,17:30:00,17:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-saturday-1-1730-1,17:40:00,17:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-saturday-1-1730-1,17:55:00,17:55:00,existing-10-node-0-1,3,1,5.000\nexisting-10-saturday-1-1830-1,18:30:00,18:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-saturday-1-1830-1,18:40:00,18:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-saturday-1-1830-1,18:55:00,18:55:00,existing-10-node-0-1,3,1,5.000\nexisting-10-weekday-0-0600-1,06:00:00,06:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-weekday-0-0600-1,06:05:00,06:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-weekday-0-0600-1,06:10:00,06:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-weekday-0-0600-1,06:25:00,06:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-weekday-0-0700-1,07:00:00,07:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-weekday-0-0700-1,07:05:00,07:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-weekday-0-0700-1,07:10:00,07:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-weekday-0-0700-1,07:25:00,07:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-weekday-0-0800-1,08:00:00,08:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-weekday-0-0800-1,08:05:00,08:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-weekday-0-0800-1,08:10:00,08:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-weekday-0-0800-1,08:25:00,08:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-weekday-0-0900-1,09:00:00,09:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-weekday-0-0900-1,09:05:00,09:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-weekday-0-0900-1,09:10:00,09:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-weekday-0-0900-1,09:25:00,09:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-weekday-0-1000-1,10:00:00,10:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-weekday-0-1000-1,10:05:00,10:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-weekday-0-1000-1,10:10:00,10:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-weekday-0-1000-1,10:25:00,10:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-weekday-0-1100-1,11:00:00,11:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-weekday-0-1100-1,11:05:00,11:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-weekday-0-1100-1,11:10:00,11:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-weekday-0-1100-1,11:25:00,11:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-weekday-0-1200-1,12:00:00,12:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-weekday-0-1200-1,12:05:00,12:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-weekday-0-1200-1,12:10:00,12:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-weekday-0-1200-1,12:25:00,12:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-weekday-0-1300-1,13:00:00,13:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-weekday-0-1300-1,13:05:00,13:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-weekday-0-1300-1,13:10:00,13:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-weekday-0-1300-1,13:25:00,13:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-weekday-0-1400-1,14:00:00,14:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-weekday-0-1400-1,14:05:00,14:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-weekday-0-1400-1,14:10:00,14:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-weekday-0-1400-1,14:25:00,14:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-weekday-0-1500-1,15:00:00,15:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-weekday-0-1500-1,15:05:00,15:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-weekday-0-1500-1,15:10:00,15:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-weekday-0-1500-1,15:25:00,15:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-weekday-0-1600-1,16:00:00,16:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-weekday-0-1600-1,16:05:00,16:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-weekday-0-1600-1,16:10:00,16:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-weekday-0-1600-1,16:25:00,16:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-weekday-0-1700-1,17:00:00,17:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-weekday-0-1700-1,17:05:00,17:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-weekday-0-1700-1,17:10:00,17:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-weekday-0-1700-1,17:25:00,17:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-weekday-0-1800-1,18:00:00,18:00:00,existing-10-node-0-0,1,1,0.000\nexisting-10-weekday-0-1800-1,18:05:00,18:05:00,existing-10-stop-0,2,0,1.250\nexisting-10-weekday-0-1800-1,18:10:00,18:10:00,existing-10-node-1-0,3,1,2.500\nexisting-10-weekday-0-1800-1,18:25:00,18:25:00,existing-10-node-2-0,4,1,5.000\nexisting-10-weekday-1-0630-1,06:30:00,06:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-weekday-1-0630-1,06:40:00,06:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-weekday-1-0630-1,06:55:00,06:55:00,existing-10-node-0-1,3,1,5.000\nexisting-10-weekday-1-0730-1,07:30:00,07:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-weekday-1-0730-1,07:40:00,07:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-weekday-1-0730-1,07:55:00,07:55:00,existing-10-node-0-1,3,1,5.000\nexisting-10-weekday-1-0830-1,08:30:00,08:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-weekday-1-0830-1,08:40:00,08:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-weekday-1-0830-1,08:55:00,08:55:00,existing-10-node-0-1,3,1,5.000\nexisting-10-weekday-1-0930-1,09:30:00,09:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-weekday-1-0930-1,09:40:00,09:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-weekday-1-0930-1,09:55:00,09:55:00,existing-10-node-0-1,3,1,5.000\nexisting-10-weekday-1-1030-1,10:30:00,10:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-weekday-1-1030-1,10:40:00,10:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-weekday-1-1030-1,10:55:00,10:55:00,existing-10-node-0-1,3,1,5.000\nexisting-10-weekday-1-1130-1,11:30:00,11:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-weekday-1-1130-1,11:40:00,11:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-weekday-1-1130-1,11:55:00,11:55:00,existing-10-node-0-1,3,1,5.000\nexisting-10-weekday-1-1230-1,12:30:00,12:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-weekday-1-1230-1,12:40:00,12:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-weekday-1-1230-1,12:55:00,12:55:00,existing-10-node-0-1,3,1,5.000\nexisting-10-weekday-1-1330-1,13:30:00,13:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-weekday-1-1330-1,13:40:00,13:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-weekday-1-1330-1,13:55:00,13:55:00,existing-10-node-0-1,3,1,5.000\nexisting-10-weekday-1-1430-1,14:30:00,14:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-weekday-1-1430-1,14:40:00,14:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-weekday-1-1430-1,14:55:00,14:55:00,existing-10-node-0-1,3,1,5.000\nexisting-10-weekday-1-1530-1,15:30:00,15:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-weekday-1-1530-1,15:40:00,15:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-weekday-1-1530-1,15:55:00,15:55:00,existing-10-node-0-1,3,1,5.000\nexisting-10-weekday-1-1630-1,16:30:00,16:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-weekday-1-1630-1,16:40:00,16:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-weekday-1-1630-1,16:55:00,16:55:00,existing-10-node-0-1,3,1,5.000\nexisting-10-weekday-1-1730-1,17:30:00,17:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-weekday-1-1730-1,17:40:00,17:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-weekday-1-1730-1,17:55:00,17:55:00,existing-10-node-0-1,3,1,5.000\nexisting-10-weekday-1-1830-1,18:30:00,18:30:00,existing-10-node-2-1,1,1,0.000\nexisting-10-weekday-1-1830-1,18:40:00,18:40:00,existing-10-node-1-1,2,1,2.500\nexisting-10-weekday-1-1830-1,18:55:00,18:55:00,existing-10-node-0-1,3,1,5.000\nexisting-5-weekday-0-0700-1,07:00:00,07:00:00,existing-5-node-0-0,1,1,0.000\nexisting-5-weekday-0-0700-1,07:10:00,07:10:00,existing-5-node-1-0,2,1,2.500\nexisting-5-weekday-0-0700-1,07:25:00,07:25:00,existing-5-node-2-0,3,1,5.000\nexisting-5-weekday-0-0800-1,08:00:00,08:00:00,existing-5-node-0-0,1,1,0.000\nexisting-5-weekday-0-0800-1,08:10:00,08:10:00,existing-5-node-1-0,2,1,2.500\nexisting-5-weekday-0-0800-1,08:25:00,08:25:00,existing-5-node-2-0,3,1,5.000\nexisting-5-weekday-0-0900-1,09:00:00,09:00:00,existing-5-node-0-0,1,1,0.000\nexisting-5-weekday-0-0900-1,09:10:00,09:10:00,existing-5-node-1-0,2,1,2.500\nexisting-5-weekday-0-0900-1,09:25:00,09:25:00,existing-5-node-2-0,3,1,5.000\nexisting-5-weekday-0-1000-1,10:00:00,10:00:00,existing-5-node-0-0,1,1,0.000\nexisting-5-weekday-0-1000-1,10:10:00,10:10:00,existing-5-node-1-0,2,1,2.500\nexisting-5-weekday-0-1000-1,10:25:00,10:25:00,existing-5-node-2-0,3,1,5.000\nexisting-5-weekday-0-1100-1,11:00:00,11:00:00,existing-5-node-0-0,1,1,0.000\nexisting-5-weekday-0-1100-1,11:10:00,11:10:00,existing-5-node-1-0,2,1,2.500\nexisting-5-weekday-0-1100-1,11:25:00,11:25:00,existing-5-node-2-0,3,1,5.000\nexisting-5-weekday-0-1200-1,12:00:00,12:00:00,existing-5-node-0-0,1,1,0.000\nexisting-5-weekday-0-1200-1,12:10:00,12:10:00,existing-5-node-1-0,2,1,2.500\nexisting-5-weekday-0-1200-1,12:25:00,12:25:00,existing-5-node-2-0,3,1,5.000\nexisting-5-weekday-0-1300-1,13:00:00,13:00:00,existing-5-node-0-0,1,1,0.000\nexisting-5-weekday-0-1300-1,13:10:00,13:10:00,existing-5-node-1-0,2,1,2.500\nexisting-5-weekday-0-1300-1,13:25:00,13:25:00,existing-5-node-2-0,3,1,5.000\nexisting-5-weekday-0-1400-1,14:00:00,14:00:00,existing-5-node-0-0,1,1,0.000\nexisting-5-weekday-0-1400-1,14:10:00,14:10:00,existing-5-node-1-0,2,1,2.500\nexisting-5-weekday-0-1400-1,14:25:00,14:25:00,existing-5-node-2-0,3,1,5.000\nexisting-5-weekday-0-1500-1,15:00:00,15:00:00,existing-5-node-0-0,1,1,0.000\nexisting-5-weekday-0-1500-1,15:10:00,15:10:00,existing-5-node-1-0,2,1,2.500\nexisting-5-weekday-0-1500-1,15:25:00,15:25:00,existing-5-node-2-0,3,1,5.000\nexisting-5-weekday-0-1600-1,16:00:00,16:00:00,existing-5-node-0-0,1,1,0.000\nexisting-5-weekday-0-1600-1,16:10:00,16:10:00,existing-5-node-1-0,2,1,2.500\nexisting-5-weekday-0-1600-1,16:25:00,16:25:00,existing-5-node-2-0,3,1,5.000\nexisting-5-weekday-0-1700-1,17:00:00,17:00:00,existing-5-node-0-0,1,1,0.000\nexisting-5-weekday-0-1700-1,17:10:00,17:10:00,existing-5-node-1-0,2,1,2.500\nexisting-5-weekday-0-1700-1,17:25:00,17:25:00,existing-5-node-2-0,3,1,5.000\nexisting-5-weekday-1-0730-1,07:30:00,07:30:00,existing-5-node-2-1,1,1,0.000\nexisting-5-weekday-1-0730-1,07:40:00,07:40:00,existing-5-node-1-1,2,1,2.500\nexisting-5-weekday-1-0730-1,07:55:00,07:55:00,existing-5-node-0-1,3,1,5.000\nexisting-5-weekday-1-0830-1,08:30:00,08:30:00,existing-5-node-2-1,1,1,0.000\nexisting-5-weekday-1-0830-1,08:40:00,08:40:00,existing-5-node-1-1,2,1,2.500\nexisting-5-weekday-1-0830-1,08:55:00,08:55:00,existing-5-node-0-1,3,1,5.000\nexisting-5-weekday-1-0930-1,09:30:00,09:30:00,existing-5-node-2-1,1,1,0.000\nexisting-5-weekday-1-0930-1,09:40:00,09:40:00,existing-5-node-1-1,2,1,2.500\nexisting-5-weekday-1-0930-1,09:55:00,09:55:00,existing-5-node-0-1,3,1,5.000\nexisting-5-weekday-1-1030-1,10:30:00,10:30:00,existing-5-node-2-1,1,1,0.000\nexisting-5-weekday-1-1030-1,10:40:00,10:40:00,existing-5-node-1-1,2,1,2.500\nexisting-5-weekday-1-1030-1,10:55:00,10:55:00,existing-5-node-0-1,3,1,5.000\nexisting-5-weekday-1-1130-1,11:30:00,11:30:00,existing-5-node-2-1,1,1,0.000\nexisting-5-weekday-1-1130-1,11:40:00,11:40:00,existing-5-node-1-1,2,1,2.500\nexisting-5-weekday-1-1130-1,11:55:00,11:55:00,existing-5-node-0-1,3,1,5.000\nexisting-5-weekday-1-1230-1,12:30:00,12:30:00,existing-5-node-2-1,1,1,0.000\nexisting-5-weekday-1-1230-1,12:40:00,12:40:00,existing-5-node-1-1,2,1,2.500\nexisting-5-weekday-1-1230-1,12:55:00,12:55:00,existing-5-node-0-1,3,1,5.000\nexisting-5-weekday-1-1330-1,13:30:00,13:30:00,existing-5-node-2-1,1,1,0.000\nexisting-5-weekday-1-1330-1,13:40:00,13:40:00,existing-5-node-1-1,2,1,2.500\nexisting-5-weekday-1-1330-1,13:55:00,13:55:00,existing-5-node-0-1,3,1,5.000\nexisting-5-weekday-1-1430-1,14:30:00,14:30:00,existing-5-node-2-1,1,1,0.000\nexisting-5-weekday-1-1430-1,14:40:00,14:40:00,existing-5-node-1-1,2,1,2.500\nexisting-5-weekday-1-1430-1,14:55:00,14:55:00,existing-5-node-0-1,3,1,5.000\nexisting-5-weekday-1-1530-1,15:30:00,15:30:00,existing-5-node-2-1,1,1,0.000\nexisting-5-weekday-1-1530-1,15:40:00,15:40:00,existing-5-node-1-1,2,1,2.500\nexisting-5-weekday-1-1530-1,15:55:00,15:55:00,existing-5-node-0-1,3,1,5.000\nexisting-5-weekday-1-1630-1,16:30:00,16:30:00,existing-5-node-2-1,1,1,0.000\nexisting-5-weekday-1-1630-1,16:40:00,16:40:00,existing-5-node-1-1,2,1,2.500\nexisting-5-weekday-1-1630-1,16:55:00,16:55:00,existing-5-node-0-1,3,1,5.000\nexisting-5-weekday-1-1730-1,17:30:00,17:30:00,existing-5-node-2-1,1,1,0.000\nexisting-5-weekday-1-1730-1,17:40:00,17:40:00,existing-5-node-1-1,2,1,2.500\nexisting-5-weekday-1-1730-1,17:55:00,17:55:00,existing-5-node-0-1,3,1,5.000\n",
+    "calendar.txt": "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nsaturday,0,0,0,0,0,1,0,20270101,20271231\nweekday,1,1,1,1,1,0,0,20270101,20271231\n",
+    "shapes.txt": "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shape_dist_traveled\nexisting-10-northbound,39.680000,-105.000000,1,0.000\nexisting-10-northbound,39.715000,-105.000000,2,2.500\nexisting-10-northbound,39.750000,-105.000000,3,5.000\nexisting-10-southbound,39.750000,-105.000000,1,0.000\nexisting-10-southbound,39.735000,-105.000000,2,1.250\nexisting-10-southbound,39.715000,-105.000000,3,2.500\nexisting-10-southbound,39.680000,-105.000000,4,5.000\nexisting-5-northbound,39.715000,-105.060000,1,0.000\nexisting-5-northbound,39.715000,-105.030000,2,2.500\nexisting-5-northbound,39.715000,-105.000000,3,5.000\nexisting-5-southbound,39.715000,-105.000000,1,0.000\nexisting-5-southbound,39.715000,-105.030000,2,2.500\nexisting-5-southbound,39.715000,-105.060000,3,5.000\n",
+    "feed_info.txt": "feed_publisher_name,feed_publisher_url,feed_lang,feed_start_date,feed_end_date,feed_version\nTest Transit,https://example.org/,en,20270101,20271231,2027-01-01\n"
+   },
+   "routes": [
+    {
+     "id": "existing-10",
+     "number": "10",
+     "name": "Main Street",
+     "patterns": [
+      {
+       "id": "existing-10-southbound",
+       "name": "Southbound"
+      },
+      {
+       "id": "existing-10-northbound",
+       "name": "Northbound"
+      }
+     ],
+     "gaps": [],
+     "marks": {
+      "line": "eu-5p6fvzwv0u",
+      "trips": "60h-1yci6aeysk1",
+      "cost": {
+       "blocks": "6t-15f2penyedv",
+       "estimate": "7e-szxyppdwz2"
+      }
+     },
+     "every": 60,
+     "figures": {
+      "blocks": {
+       "days": {
+        "weekday": {
+         "trips": 26,
+         "hours": 12.91666667,
+         "cost": 1644.395,
+         "vehicles": 1
+        },
+        "saturday": {
+         "trips": 22,
+         "hours": 10.91666667,
+         "cost": 1389.779,
+         "vehicles": 1
+        },
+        "sunday": null
+       },
+       "year": {
+        "trips": 7906,
+        "hours": 3926.91666667,
+        "miles": 39530,
+        "cost": 499927.907
+       }
+      },
+      "estimate": {
+       "days": {
+        "weekday": {
+         "trips": 26,
+         "hours": 13.21138211,
+         "cost": 1681.91463415,
+         "vehicles": null
+        },
+        "saturday": {
+         "trips": 22,
+         "hours": 11.17886179,
+         "cost": 1423.15853659,
+         "vehicles": null
+        },
+        "sunday": null
+       },
+       "year": {
+        "trips": 7906,
+        "hours": 4017.27642276,
+        "miles": 39530,
+        "cost": 511431.42682927
+       }
+      }
+     }
+    },
+    {
+     "id": "existing-5",
+     "number": "5",
+     "name": "Hill",
+     "patterns": [
+      {
+       "id": "existing-5-southbound",
+       "name": "Southbound"
+      },
+      {
+       "id": "existing-5-northbound",
+       "name": "Northbound"
+      }
+     ],
+     "gaps": [],
+     "marks": {
+      "line": "cb-3qs7zka8z0",
+      "trips": "1tf-50ls3e9298",
+      "cost": {
+       "blocks": "52-109qwoywgfc",
+       "estimate": "5k-i5jdvlqaa6"
+      }
+     },
+     "every": 60,
+     "figures": {
+      "blocks": {
+       "days": {
+        "weekday": {
+         "trips": 22,
+         "hours": 10.91666667,
+         "cost": 1389.779,
+         "vehicles": 1
+        },
+        "saturday": null,
+        "sunday": null
+       },
+       "year": {
+        "trips": 5610,
+        "hours": 2783.75,
+        "miles": 28050,
+        "cost": 354393.645
+       }
+      },
+      "estimate": {
+       "days": {
+        "weekday": {
+         "trips": 22,
+         "hours": 11.17886179,
+         "cost": 1423.15853659,
+         "vehicles": null
+        },
+        "saturday": null,
+        "sunday": null
+       },
+       "year": {
+        "trips": 5610,
+        "hours": 2850.6097561,
+        "miles": 28050,
+        "cost": 362905.42682927
+       }
+      }
+     }
+    }
+   ],
+   "stops": {
+    "existing-10-stop-0": [
+     "s:existing-10:existing-10-stop-0"
+    ],
+    "existing-10-node-0-0": [
+     "p:existing-10-southbound:existing-10-south-0"
+    ],
+    "existing-10-node-1-0": [
+     "p:existing-10-southbound:existing-10-south-1"
+    ],
+    "existing-10-node-2-0": [
+     "p:existing-10-southbound:existing-10-south-2"
+    ],
+    "existing-10-node-2-1": [
+     "p:existing-10-northbound:existing-10-north-0"
+    ],
+    "existing-10-node-1-1": [
+     "p:existing-10-northbound:existing-10-north-1"
+    ],
+    "existing-10-node-0-1": [
+     "p:existing-10-northbound:existing-10-north-2"
+    ],
+    "existing-5-node-0-0": [
+     "p:existing-5-southbound:existing-5-south-0"
+    ],
+    "existing-5-node-1-0": [
+     "p:existing-5-southbound:existing-5-south-1"
+    ],
+    "existing-5-node-2-0": [
+     "p:existing-5-southbound:existing-5-south-2"
+    ],
+    "existing-5-node-2-1": [
+     "p:existing-5-northbound:existing-5-north-0"
+    ],
+    "existing-5-node-1-1": [
+     "p:existing-5-northbound:existing-5-north-1"
+    ],
+    "existing-5-node-0-1": [
+     "p:existing-5-northbound:existing-5-north-2"
+    ]
+   },
+   "figures": {
+    "blocks": {
+     "days": {
+      "weekday": {
+       "trips": 48,
+       "hours": 23.83333333,
+       "cost": 3034.174,
+       "vehicles": 2
+      },
+      "saturday": {
+       "trips": 22,
+       "hours": 10.91666667,
+       "cost": 1389.779,
+       "vehicles": 1
+      },
+      "sunday": null
+     },
+     "year": {
+      "trips": 13516,
+      "hours": 6710.66666667,
+      "miles": 67580,
+      "cost": 854321.552
+     }
+    },
+    "estimate": {
+     "days": {
+      "weekday": {
+       "trips": 48,
+       "hours": 24.3902439,
+       "cost": 3105.07317073,
+       "vehicles": null
+      },
+      "saturday": {
+       "trips": 22,
+       "hours": 11.17886179,
+       "cost": 1423.15853659,
+       "vehicles": null
+      },
+      "sunday": null
+     },
+     "year": {
+      "trips": 13516,
+      "hours": 6867.88617886,
+      "miles": 67580,
+      "cost": 874336.85365854
+     }
+    }
+   },
+   "gaps": {
+    "blocks": null,
+    "estimate": null
+   }
+  },
+  "proposed": {
+   "removed": false,
+   "feed": {
+    "agency.txt": "agency_id,agency_name,agency_url,agency_timezone\nagency,Test Transit,https://example.org/,Etc/UTC\n",
+    "stops.txt": "stop_id,stop_name,stop_lat,stop_lon\nproposed-10-node-0-0,North Station,39.750000,-105.000000\nproposed-10-node-0-1,North Station,39.750000,-105.000000\nproposed-10-node-1-0,Center,39.715000,-105.000000\nproposed-10-node-1-1,Center,39.715000,-105.000000\nproposed-10-node-2-0,South Station,39.680000,-105.000000\nproposed-10-node-2-1,South Station,39.680000,-105.000000\nproposed-10-stop-0,Main & 40th,39.735000,-105.000000\nproposed-10-stop-1,Main & 25th,39.725000,-105.000000\n",
+    "routes.txt": "route_id,agency_id,route_short_name,route_long_name,route_type\nproposed-10,agency,10,Main Street,3\n",
+    "trips.txt": "route_id,service_id,trip_id,trip_headsign,direction_id,block_id,shape_id\nproposed-10,saturday,proposed-10-saturday-0-0800-1,South,0,,proposed-10-southbound\nproposed-10,saturday,proposed-10-saturday-0-0900-1,South,0,,proposed-10-southbound\nproposed-10,saturday,proposed-10-saturday-0-1000-1,South,0,,proposed-10-southbound\nproposed-10,saturday,proposed-10-saturday-0-1100-1,South,0,,proposed-10-southbound\nproposed-10,saturday,proposed-10-saturday-0-1200-1,South,0,,proposed-10-southbound\nproposed-10,saturday,proposed-10-saturday-0-1300-1,South,0,,proposed-10-southbound\nproposed-10,saturday,proposed-10-saturday-0-1400-1,South,0,,proposed-10-southbound\nproposed-10,saturday,proposed-10-saturday-0-1500-1,South,0,,proposed-10-southbound\nproposed-10,saturday,proposed-10-saturday-0-1600-1,South,0,,proposed-10-southbound\nproposed-10,saturday,proposed-10-saturday-0-1700-1,South,0,,proposed-10-southbound\nproposed-10,saturday,proposed-10-saturday-0-1800-1,South,0,,proposed-10-southbound\nproposed-10,saturday,proposed-10-saturday-1-0830-1,North,1,,proposed-10-northbound\nproposed-10,saturday,proposed-10-saturday-1-0930-1,North,1,,proposed-10-northbound\nproposed-10,saturday,proposed-10-saturday-1-1030-1,North,1,,proposed-10-northbound\nproposed-10,saturday,proposed-10-saturday-1-1130-1,North,1,,proposed-10-northbound\nproposed-10,saturday,proposed-10-saturday-1-1230-1,North,1,,proposed-10-northbound\nproposed-10,saturday,proposed-10-saturday-1-1330-1,North,1,,proposed-10-northbound\nproposed-10,saturday,proposed-10-saturday-1-1430-1,North,1,,proposed-10-northbound\nproposed-10,saturday,proposed-10-saturday-1-1530-1,North,1,,proposed-10-northbound\nproposed-10,saturday,proposed-10-saturday-1-1630-1,North,1,,proposed-10-northbound\nproposed-10,saturday,proposed-10-saturday-1-1730-1,North,1,,proposed-10-northbound\nproposed-10,saturday,proposed-10-saturday-1-1830-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-0-0600-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-0630-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-0700-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-0730-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-0800-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-0830-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-0900-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-0930-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-1000-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-1030-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-1100-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-1130-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-1200-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-1230-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-1300-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-1330-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-1400-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-1430-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-1500-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-1530-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-1600-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-1630-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-1700-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-1730-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-0-1800-1,South,0,,proposed-10-southbound\nproposed-10,weekday,proposed-10-weekday-1-0630-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-0700-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-0730-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-0800-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-0830-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-0900-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-0930-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-1000-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-1030-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-1100-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-1130-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-1200-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-1230-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-1300-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-1330-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-1400-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-1430-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-1500-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-1530-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-1600-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-1630-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-1700-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-1730-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-1800-1,North,1,,proposed-10-northbound\nproposed-10,weekday,proposed-10-weekday-1-1830-1,North,1,,proposed-10-northbound\n",
+    "stop_times.txt": "trip_id,arrival_time,departure_time,stop_id,stop_sequence,timepoint,shape_dist_traveled\nproposed-10-saturday-0-0800-1,08:00:00,08:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-saturday-0-0800-1,08:03:00,08:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-saturday-0-0800-1,08:06:00,08:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-saturday-0-0800-1,08:10:00,08:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-saturday-0-0800-1,08:25:00,08:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-saturday-0-0900-1,09:00:00,09:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-saturday-0-0900-1,09:03:00,09:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-saturday-0-0900-1,09:06:00,09:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-saturday-0-0900-1,09:10:00,09:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-saturday-0-0900-1,09:25:00,09:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-saturday-0-1000-1,10:00:00,10:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-saturday-0-1000-1,10:03:00,10:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-saturday-0-1000-1,10:06:00,10:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-saturday-0-1000-1,10:10:00,10:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-saturday-0-1000-1,10:25:00,10:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-saturday-0-1100-1,11:00:00,11:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-saturday-0-1100-1,11:03:00,11:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-saturday-0-1100-1,11:06:00,11:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-saturday-0-1100-1,11:10:00,11:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-saturday-0-1100-1,11:25:00,11:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-saturday-0-1200-1,12:00:00,12:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-saturday-0-1200-1,12:03:00,12:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-saturday-0-1200-1,12:06:00,12:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-saturday-0-1200-1,12:10:00,12:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-saturday-0-1200-1,12:25:00,12:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-saturday-0-1300-1,13:00:00,13:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-saturday-0-1300-1,13:03:00,13:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-saturday-0-1300-1,13:06:00,13:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-saturday-0-1300-1,13:10:00,13:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-saturday-0-1300-1,13:25:00,13:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-saturday-0-1400-1,14:00:00,14:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-saturday-0-1400-1,14:03:00,14:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-saturday-0-1400-1,14:06:00,14:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-saturday-0-1400-1,14:10:00,14:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-saturday-0-1400-1,14:25:00,14:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-saturday-0-1500-1,15:00:00,15:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-saturday-0-1500-1,15:03:00,15:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-saturday-0-1500-1,15:06:00,15:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-saturday-0-1500-1,15:10:00,15:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-saturday-0-1500-1,15:25:00,15:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-saturday-0-1600-1,16:00:00,16:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-saturday-0-1600-1,16:03:00,16:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-saturday-0-1600-1,16:06:00,16:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-saturday-0-1600-1,16:10:00,16:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-saturday-0-1600-1,16:25:00,16:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-saturday-0-1700-1,17:00:00,17:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-saturday-0-1700-1,17:03:00,17:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-saturday-0-1700-1,17:06:00,17:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-saturday-0-1700-1,17:10:00,17:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-saturday-0-1700-1,17:25:00,17:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-saturday-0-1800-1,18:00:00,18:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-saturday-0-1800-1,18:03:00,18:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-saturday-0-1800-1,18:06:00,18:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-saturday-0-1800-1,18:10:00,18:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-saturday-0-1800-1,18:25:00,18:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-saturday-1-0830-1,08:30:00,08:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-saturday-1-0830-1,08:40:00,08:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-saturday-1-0830-1,08:55:00,08:55:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-saturday-1-0930-1,09:30:00,09:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-saturday-1-0930-1,09:40:00,09:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-saturday-1-0930-1,09:55:00,09:55:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-saturday-1-1030-1,10:30:00,10:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-saturday-1-1030-1,10:40:00,10:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-saturday-1-1030-1,10:55:00,10:55:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-saturday-1-1130-1,11:30:00,11:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-saturday-1-1130-1,11:40:00,11:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-saturday-1-1130-1,11:55:00,11:55:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-saturday-1-1230-1,12:30:00,12:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-saturday-1-1230-1,12:40:00,12:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-saturday-1-1230-1,12:55:00,12:55:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-saturday-1-1330-1,13:30:00,13:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-saturday-1-1330-1,13:40:00,13:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-saturday-1-1330-1,13:55:00,13:55:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-saturday-1-1430-1,14:30:00,14:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-saturday-1-1430-1,14:40:00,14:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-saturday-1-1430-1,14:55:00,14:55:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-saturday-1-1530-1,15:30:00,15:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-saturday-1-1530-1,15:40:00,15:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-saturday-1-1530-1,15:55:00,15:55:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-saturday-1-1630-1,16:30:00,16:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-saturday-1-1630-1,16:40:00,16:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-saturday-1-1630-1,16:55:00,16:55:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-saturday-1-1730-1,17:30:00,17:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-saturday-1-1730-1,17:40:00,17:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-saturday-1-1730-1,17:55:00,17:55:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-saturday-1-1830-1,18:30:00,18:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-saturday-1-1830-1,18:40:00,18:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-saturday-1-1830-1,18:55:00,18:55:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-0-0600-1,06:00:00,06:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-0600-1,06:03:00,06:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-0600-1,06:06:00,06:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-0600-1,06:10:00,06:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-0600-1,06:25:00,06:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-0630-1,06:30:00,06:30:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-0630-1,06:33:00,06:33:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-0630-1,06:36:00,06:36:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-0630-1,06:40:00,06:40:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-0630-1,06:55:00,06:55:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-0700-1,07:00:00,07:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-0700-1,07:03:00,07:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-0700-1,07:06:00,07:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-0700-1,07:10:00,07:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-0700-1,07:25:00,07:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-0730-1,07:30:00,07:30:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-0730-1,07:33:00,07:33:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-0730-1,07:36:00,07:36:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-0730-1,07:40:00,07:40:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-0730-1,07:55:00,07:55:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-0800-1,08:00:00,08:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-0800-1,08:03:00,08:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-0800-1,08:06:00,08:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-0800-1,08:10:00,08:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-0800-1,08:25:00,08:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-0830-1,08:30:00,08:30:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-0830-1,08:33:00,08:33:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-0830-1,08:36:00,08:36:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-0830-1,08:40:00,08:40:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-0830-1,08:55:00,08:55:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-0900-1,09:00:00,09:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-0900-1,09:03:00,09:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-0900-1,09:06:00,09:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-0900-1,09:10:00,09:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-0900-1,09:25:00,09:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-0930-1,09:30:00,09:30:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-0930-1,09:33:00,09:33:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-0930-1,09:36:00,09:36:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-0930-1,09:40:00,09:40:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-0930-1,09:55:00,09:55:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-1000-1,10:00:00,10:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-1000-1,10:03:00,10:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-1000-1,10:06:00,10:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-1000-1,10:10:00,10:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-1000-1,10:25:00,10:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-1030-1,10:30:00,10:30:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-1030-1,10:33:00,10:33:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-1030-1,10:36:00,10:36:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-1030-1,10:40:00,10:40:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-1030-1,10:55:00,10:55:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-1100-1,11:00:00,11:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-1100-1,11:03:00,11:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-1100-1,11:06:00,11:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-1100-1,11:10:00,11:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-1100-1,11:25:00,11:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-1130-1,11:30:00,11:30:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-1130-1,11:33:00,11:33:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-1130-1,11:36:00,11:36:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-1130-1,11:40:00,11:40:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-1130-1,11:55:00,11:55:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-1200-1,12:00:00,12:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-1200-1,12:03:00,12:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-1200-1,12:06:00,12:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-1200-1,12:10:00,12:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-1200-1,12:25:00,12:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-1230-1,12:30:00,12:30:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-1230-1,12:33:00,12:33:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-1230-1,12:36:00,12:36:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-1230-1,12:40:00,12:40:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-1230-1,12:55:00,12:55:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-1300-1,13:00:00,13:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-1300-1,13:03:00,13:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-1300-1,13:06:00,13:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-1300-1,13:10:00,13:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-1300-1,13:25:00,13:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-1330-1,13:30:00,13:30:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-1330-1,13:33:00,13:33:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-1330-1,13:36:00,13:36:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-1330-1,13:40:00,13:40:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-1330-1,13:55:00,13:55:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-1400-1,14:00:00,14:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-1400-1,14:03:00,14:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-1400-1,14:06:00,14:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-1400-1,14:10:00,14:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-1400-1,14:25:00,14:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-1430-1,14:30:00,14:30:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-1430-1,14:33:00,14:33:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-1430-1,14:36:00,14:36:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-1430-1,14:40:00,14:40:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-1430-1,14:55:00,14:55:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-1500-1,15:00:00,15:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-1500-1,15:03:00,15:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-1500-1,15:06:00,15:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-1500-1,15:10:00,15:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-1500-1,15:25:00,15:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-1530-1,15:30:00,15:30:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-1530-1,15:33:00,15:33:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-1530-1,15:36:00,15:36:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-1530-1,15:40:00,15:40:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-1530-1,15:55:00,15:55:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-1600-1,16:00:00,16:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-1600-1,16:03:00,16:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-1600-1,16:06:00,16:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-1600-1,16:10:00,16:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-1600-1,16:25:00,16:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-1630-1,16:30:00,16:30:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-1630-1,16:33:00,16:33:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-1630-1,16:36:00,16:36:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-1630-1,16:40:00,16:40:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-1630-1,16:55:00,16:55:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-1700-1,17:00:00,17:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-1700-1,17:03:00,17:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-1700-1,17:06:00,17:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-1700-1,17:10:00,17:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-1700-1,17:25:00,17:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-1730-1,17:30:00,17:30:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-1730-1,17:33:00,17:33:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-1730-1,17:36:00,17:36:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-1730-1,17:40:00,17:40:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-1730-1,17:55:00,17:55:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-0-1800-1,18:00:00,18:00:00,proposed-10-node-0-0,1,1,0.000\nproposed-10-weekday-0-1800-1,18:03:00,18:03:00,proposed-10-stop-0,2,0,0.833\nproposed-10-weekday-0-1800-1,18:06:00,18:06:00,proposed-10-stop-1,3,0,1.667\nproposed-10-weekday-0-1800-1,18:10:00,18:10:00,proposed-10-node-1-0,4,1,2.500\nproposed-10-weekday-0-1800-1,18:25:00,18:25:00,proposed-10-node-2-0,5,1,5.000\nproposed-10-weekday-1-0630-1,06:30:00,06:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-0630-1,06:40:00,06:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-0630-1,06:55:00,06:55:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-0700-1,07:00:00,07:00:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-0700-1,07:10:00,07:10:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-0700-1,07:25:00,07:25:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-0730-1,07:30:00,07:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-0730-1,07:40:00,07:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-0730-1,07:55:00,07:55:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-0800-1,08:00:00,08:00:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-0800-1,08:10:00,08:10:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-0800-1,08:25:00,08:25:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-0830-1,08:30:00,08:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-0830-1,08:40:00,08:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-0830-1,08:55:00,08:55:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-0900-1,09:00:00,09:00:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-0900-1,09:10:00,09:10:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-0900-1,09:25:00,09:25:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-0930-1,09:30:00,09:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-0930-1,09:40:00,09:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-0930-1,09:55:00,09:55:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-1000-1,10:00:00,10:00:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-1000-1,10:10:00,10:10:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-1000-1,10:25:00,10:25:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-1030-1,10:30:00,10:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-1030-1,10:40:00,10:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-1030-1,10:55:00,10:55:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-1100-1,11:00:00,11:00:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-1100-1,11:10:00,11:10:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-1100-1,11:25:00,11:25:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-1130-1,11:30:00,11:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-1130-1,11:40:00,11:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-1130-1,11:55:00,11:55:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-1200-1,12:00:00,12:00:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-1200-1,12:10:00,12:10:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-1200-1,12:25:00,12:25:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-1230-1,12:30:00,12:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-1230-1,12:40:00,12:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-1230-1,12:55:00,12:55:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-1300-1,13:00:00,13:00:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-1300-1,13:10:00,13:10:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-1300-1,13:25:00,13:25:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-1330-1,13:30:00,13:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-1330-1,13:40:00,13:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-1330-1,13:55:00,13:55:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-1400-1,14:00:00,14:00:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-1400-1,14:10:00,14:10:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-1400-1,14:25:00,14:25:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-1430-1,14:30:00,14:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-1430-1,14:40:00,14:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-1430-1,14:55:00,14:55:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-1500-1,15:00:00,15:00:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-1500-1,15:10:00,15:10:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-1500-1,15:25:00,15:25:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-1530-1,15:30:00,15:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-1530-1,15:40:00,15:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-1530-1,15:55:00,15:55:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-1600-1,16:00:00,16:00:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-1600-1,16:10:00,16:10:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-1600-1,16:25:00,16:25:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-1630-1,16:30:00,16:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-1630-1,16:40:00,16:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-1630-1,16:55:00,16:55:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-1700-1,17:00:00,17:00:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-1700-1,17:10:00,17:10:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-1700-1,17:25:00,17:25:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-1730-1,17:30:00,17:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-1730-1,17:40:00,17:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-1730-1,17:55:00,17:55:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-1800-1,18:00:00,18:00:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-1800-1,18:10:00,18:10:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-1800-1,18:25:00,18:25:00,proposed-10-node-0-1,3,1,5.000\nproposed-10-weekday-1-1830-1,18:30:00,18:30:00,proposed-10-node-2-1,1,1,0.000\nproposed-10-weekday-1-1830-1,18:40:00,18:40:00,proposed-10-node-1-1,2,1,2.500\nproposed-10-weekday-1-1830-1,18:55:00,18:55:00,proposed-10-node-0-1,3,1,5.000\n",
+    "calendar.txt": "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nsaturday,0,0,0,0,0,1,0,20270101,20271231\nweekday,1,1,1,1,1,0,0,20270101,20271231\n",
+    "shapes.txt": "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence,shape_dist_traveled\nproposed-10-northbound,39.680000,-105.000000,1,0.000\nproposed-10-northbound,39.715000,-105.000000,2,2.500\nproposed-10-northbound,39.750000,-105.000000,3,5.000\nproposed-10-southbound,39.750000,-105.000000,1,0.000\nproposed-10-southbound,39.735000,-105.000000,2,0.833\nproposed-10-southbound,39.725000,-105.000000,3,1.667\nproposed-10-southbound,39.715000,-105.000000,4,2.500\nproposed-10-southbound,39.680000,-105.000000,5,5.000\n",
+    "feed_info.txt": "feed_publisher_name,feed_publisher_url,feed_lang,feed_start_date,feed_end_date,feed_version\nTest Transit,https://example.org/,en,20270101,20271231,2027-01-01\n"
+   },
+   "routes": [
+    {
+     "id": "proposed-10",
+     "number": "10",
+     "name": "Main Street",
+     "patterns": [
+      {
+       "id": "proposed-10-southbound",
+       "name": "Southbound"
+      },
+      {
+       "id": "proposed-10-northbound",
+       "name": "Northbound"
+      }
+     ],
+     "gaps": [],
+     "marks": {
+      "line": "gy-16ye3tidrj1",
+      "trips": "82h-1lafsr4ywp5",
+      "cost": {
+       "blocks": null,
+       "estimate": "7f-1glnq3ja9z1"
+      }
+     },
+     "every": 30,
+     "figures": {
+      "blocks": null,
+      "estimate": {
+       "days": {
+        "weekday": {
+         "trips": 50,
+         "hours": 25.40650407,
+         "cost": 3234.45121951,
+         "vehicles": null
+        },
+        "saturday": {
+         "trips": 22,
+         "hours": 11.17886179,
+         "cost": 1423.15853659,
+         "vehicles": null
+        },
+        "sunday": null
+       },
+       "year": {
+        "trips": 14026,
+        "hours": 7127.03252033,
+        "miles": 70130,
+        "cost": 907328.25609756
+       }
+      }
+     }
+    },
+    {
+     "id": "proposed-20",
+     "number": "20",
+     "name": "Crosstown",
+     "patterns": [
+      {
+       "id": "proposed-20-southbound",
+       "name": "Southbound"
+      },
+      {
+       "id": "proposed-20-northbound",
+       "name": "Northbound"
+      }
+     ],
+     "gaps": [
+      "locations"
+     ],
+     "marks": {
+      "line": "cx-istwju1k3m",
+      "trips": "221-1y1tg1mcq1l",
+      "cost": {
+       "blocks": null,
+       "estimate": "5l-u9puwgw9kz"
+      }
+     },
+     "every": 60,
+     "figures": {
+      "blocks": null,
+      "estimate": {
+       "days": {
+        "weekday": {
+         "trips": 24,
+         "hours": 12.19512195,
+         "cost": 1552.53658537,
+         "vehicles": null
+        },
+        "saturday": null,
+        "sunday": null
+       },
+       "year": {
+        "trips": 6120,
+        "hours": 3109.75609756,
+        "miles": 30600,
+        "cost": 395896.82926829
+       }
+      }
+     }
+    }
+   ],
+   "stops": {
+    "proposed-10-stop-0": [
+     "s:proposed-10:proposed-10-stop-0"
+    ],
+    "proposed-10-stop-1": [
+     "s:proposed-10:proposed-10-stop-1"
+    ],
+    "proposed-10-node-0-0": [
+     "p:proposed-10-southbound:proposed-10-south-0"
+    ],
+    "proposed-10-node-1-0": [
+     "p:proposed-10-southbound:proposed-10-south-1"
+    ],
+    "proposed-10-node-2-0": [
+     "p:proposed-10-southbound:proposed-10-south-2"
+    ],
+    "proposed-10-node-2-1": [
+     "p:proposed-10-northbound:proposed-10-north-0"
+    ],
+    "proposed-10-node-1-1": [
+     "p:proposed-10-northbound:proposed-10-north-1"
+    ],
+    "proposed-10-node-0-1": [
+     "p:proposed-10-northbound:proposed-10-north-2"
+    ]
+   },
+   "figures": {
+    "blocks": null,
+    "estimate": {
+     "days": {
+      "weekday": {
+       "trips": 74,
+       "hours": 37.60162602,
+       "cost": 4786.98780488,
+       "vehicles": null
+      },
+      "saturday": {
+       "trips": 22,
+       "hours": 11.17886179,
+       "cost": 1423.15853659,
+       "vehicles": null
+      },
+      "sunday": null
+     },
+     "year": {
+      "trips": 20146,
+      "hours": 10236.78861789,
+      "miles": 100730,
+      "cost": 1303225.08536585
+     }
+    }
+   },
+   "gaps": {
+    "blocks": "blocks",
+    "estimate": null
+   }
+  }
+ }
+}

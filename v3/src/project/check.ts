@@ -4,7 +4,7 @@ import type { Id, Project } from './types.ts'
 
 /** Lists every broken link inside a project. Empty means it is sound. Run on opened files and in tests. */
 export function brokenLinks(project: Project): string[] {
-  const { features, transitRoutes, groups, layers, results, files, order, study } = project
+  const { features, transitRoutes, groups, layers, results, files, order, study, costing } = project
   const found: string[] = []
   const need = (ok: unknown, message: string) => { if (!ok) found.push(message) }
 
@@ -69,5 +69,7 @@ export function brokenLinks(project: Project): string[] {
   for (const { id, source } of Object.values(layers)) if (source.kind === 'feed') need(Object.values(source.standards ?? {}).every((one) => classes.has(one)), `${id} has a missing class`)
   for (const [proposed, existing] of Object.entries(study.pairs ?? {})) for (const key of [proposed, existing]) need(!key || isThere(project, key, 'route'), 'a pair has a missing transit route')
   need(!study.future || isOffered(project, study.future), 'the population forecast is missing')
+  const linked = [costing?.existing, costing?.proposed].flatMap((side) => side?.layerId ?? [])
+  need(linked.every((id) => isFeed(layers[id])) && new Set(linked).size === linked.length, 'the costing link has a missing layer')
   return found
 }

@@ -6,6 +6,8 @@ import type { FeedProblem } from '../engines/gtfs/health.ts'
 import type { Counts } from '../engines/people.ts'
 import { DAY_TYPES } from '../engines/schedule.ts'
 import { routeShown, stopShown } from '../feeds.ts'
+import { notDrawn } from '../project/costing.ts'
+import type { RouteGap } from '../project/costingRecord.ts'
 import { itemOf, nameOf } from '../project/items.ts'
 import { countedIn } from '../project/riders.ts'
 import type { FeedSource, Project, Result, TransitRoute } from '../project/types.ts'
@@ -45,6 +47,9 @@ export const warnings = {
   timetablesFailed: 'Timetables could not be loaded',
   noTimetables: 'No timetables here',
   downloadFailed: 'Download failed',
+  notHere: 'Not on this computer',
+  linkFailed: 'Costing link could not be loaded',
+  notSent: 'Changes could not be sent',
 } as const
 
 /** Why a file could not be read. */
@@ -139,6 +144,17 @@ const doubtsAbout = (project: Project, found: readonly RiderEstimate[]): Fixable
   if (!names.length) return []
   return [{ text: names.length < found.length ? `${text}: ${fewOf(names)}` : text, ...((id === 'none' || id === 'few') && { fixes: ['countsTable', 'countsFile'] as const }) }]
 })
+/** Why a transit route from the costing tool is not on the map. */
+export const GAPS: Record<RouteGap, string> = { locations: 'No stop locations', direction: 'No direction', times: 'Trips without times' }
+/** The transit routes that are missing from a result, those with the same reason together. */
+function missingFrom(project: Project, result: Result): Fixable[] {
+  const found = new Map<string, string[]>()
+  for (const { route: { number, name }, gap, isCosted } of notDrawn(project, result)) {
+    const reason = result.kind === 'cost' && isCosted ? 'Only in the total' : GAPS[gap]
+    found.set(reason, [...found.get(reason) ?? [], number || name])
+  }
+  return [...found].map(([reason, names]) => ({ text: `${reason}: ${fewOf(names)}` }))
+}
 /** What is wrong with a result. */
 export function resultProblems(project: Project, result: Result, problem: ResultProblem | null): Fixable[] {
   const far = (result.output && 'far' in result.output ? result.output.far : []).flatMap((id) => { const item = itemOf(project, id); return item ? [nameOf(item)] : stopShown(project, id)?.name ?? [] })
@@ -147,6 +163,7 @@ export function resultProblems(project: Project, result: Result, problem: Result
     ...(far.length ? [{ text: `No street near ${far.length > 3 ? `${far.slice(0, 3).join(', ')} and ${far.length - 3} more` : far.join(', ')}, straight line used` }] : []),
     // One that failed is asked for again, since it is not kept.
     ...nearProblems(null, countsOf(result)).map(({ text, canRetry }) => ({ text, ...(canRetry && { fixes: ['retry'] as const }) })),
+    ...missingFrom(project, result),
     ...(result.kind === 'ridership' && result.output ? doubtsAbout(project, ridersFor(project, result)) : []),
   ]
 }

@@ -1,4 +1,5 @@
 // What can be done to the transit routes in a feed.
+import { stopRecordsOf } from '../costingLink.ts'
 import { openedFeed } from '../feeds.ts'
 import { addCopy } from '../project/copyRoute.ts'
 import { partsOf } from '../project/network.ts'
@@ -46,6 +47,6 @@ async function copyIt(layerId: Id, routeId: string): Promise<void> {
   if (!isFeed(now)) return
   if (!plan?.directions.length) throw new Error('It has no trips on those dates')
   let made: Id = ''
-  store.edit('Copy transit route', (draft) => { made = addCopy(draft, now, route, plan) })
+  store.edit('Copy transit route', (draft) => { made = addCopy(draft, now, route, plan, stopRecordsOf(store.get(), layerId)) })
   select([made])
 }

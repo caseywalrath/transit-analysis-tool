@@ -33,6 +33,7 @@ export function duplicateItems(draft: Project, ids: readonly Id[], offset: LngLa
     // The counts, and the feed's transit route it stands in for, are the original's.
     delete route.riders
     delete route.replaces
+    delete route.copied
     draft.transitRoutes[route.id] = route
     place(source.id, route.id)
     // Both directions of a two-way path go on sharing one drawing.

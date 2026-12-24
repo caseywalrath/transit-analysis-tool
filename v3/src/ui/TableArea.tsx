@@ -19,6 +19,7 @@ import { Progress } from './controls/Progress.tsx'
 import { Segmented } from './controls/Segmented.tsx'
 import { SelectField } from './controls/SelectField.tsx'
 import { Tabs } from './controls/Tabs.tsx'
+import { costColumn } from './costWords.ts'
 import { DAYS } from './days.ts'
 import { MODES } from './details/modes.ts'
 import { NETWORK_OPTIONS } from './details/networks.ts'
@@ -114,7 +115,7 @@ function columnsFor(project: Project, kind: TableKind): TableColumn[] {
           else found.costPerHour = Number(value)
         },
       }),
-      number('cost', 'Cost per year ($)', (one) => Math.round(costs.get(one)!.perYear.cost)),
+      number('cost', costColumn(project), (one) => Math.round(costs.get(one)!.perYear.cost)),
       ...classColumns<Thing>(project, (id) => { const one = project.transitRoutes[id]!; return { bands: hoursOf(project, one, 'weekday'), hours: costs.get(one)!.perDay.weekday.revenueHours } }),
     ])
   }

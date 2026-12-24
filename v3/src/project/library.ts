@@ -4,7 +4,15 @@ import { readProject } from './open.ts'
 import type { Id, Project } from './types.ts'
 
 /** What the project list shows, kept apart so listing does not load every project. */
-export interface Card { id: Id; name: string; savedAt: number; fileIds: Id[] }
+export interface Card {
+  id: Id
+  name: string
+  savedAt: number
+  fileIds: Id[]
+  /** Of its link with the costing tool, and of the project there. */
+  linkId?: Id
+  costingId?: string
+}
 /** `writer` is the page that saved it, to tell its own later copy from another tab's work. */
 interface Saved { revision: number; project: Project; writer?: string }
 /** Beside each file no project uses: when that was first noticed. */
@@ -45,7 +53,7 @@ export function openLibrary(): Library {
       await projects.change<Saved>('projects', project.id, (current): Write[] => {
         conflict = (current?.revision ?? 0) !== revision
         if (conflict) return []
-        const card: Card = { id: project.id, name: project.name, savedAt: Date.now(), fileIds: Object.keys(project.files) }
+        const card: Card = { id: project.id, name: project.name, savedAt: Date.now(), fileIds: Object.keys(project.files), ...(project.costing && { linkId: project.costing.linkId, costingId: project.costing.project.id }) }
         return [
           { store: 'projects', key: project.id, value: { revision: revision + 1, project, ...(writer && { writer }) } satisfies Saved },
           { store: 'cards', key: project.id, value: card },
