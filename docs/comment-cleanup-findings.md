@@ -145,7 +145,7 @@ The additive projection method is deliberate (commit cecba9f "Switch PPACG proje
 - **Info** — Ridership_Forecast_Readme.md:507 — LODES glossary says "warning icon next to the ACS Year selector in the analysis popups": the icon is only in the RF Calibrate and Demand tabs (popup html:42,276) and hidden unless LODES not loaded.
 - **Info** — Ridership_Forecast_Readme.md:212 — "doubling frequency increases ridership by about 52%" at 0.6; 2^0.6 = 1.516: matches code power-curve (ridership-scoring.js:577-586). Frequency/span default elasticity ranges and examples match (0.1-1.0; 0.6/0.7).
 
-# Drift findings: features.md and Walkshed_Web_App_Advisory.md
+# Drift findings: features.md
 
 ## features.md
 - **Info** — features.md:18 — "Segment split in edit mode — Not started" (split a line at a clicked point); code has a shipped Split feature: "Split here" and "Split out section" (js/core/split.js:3,218,457; test/cases/split.mjs).
@@ -160,9 +160,6 @@ The additive projection method is deliberate (commit cecba9f "Switch PPACG proje
 - **Info** — features.md:459-460 — "External Data Import — Implemented: Superseded by..." is a stale stub entry that duplicates features.md:144. Info only.
 - **Info** — features.md:590-591 (Golden-value test harness) — lists coverage as RF, TPI, Route Costing, Trip Builder, Corridor Scoring, Transit Coverage, Module Buffers; test/cases/ also covers box-select, choropleth, connector-graph, feature-ids/refs, gtfs-browse, layer-palettes, merge, split, travelshed, walk-audit, walk-cost. Title VI is still uncovered, as the doc states.
 - **Info** — features.md:43-56 — file list for Transit Travelshed (`js/core/travelshed.js`, `computeWalkCostMap` and related in road-network.js) is consistent with the code. The doc does not mention that the origin and per-stop flood radii are capped by default (`shedMode: "transit"`, caps 0.5/0.25/0.25 mi); it covers this only in the later brainstorm section at lines 114.
-
-## Walkshed_Web_App_Advisory.md
-- **Info** — Walkshed_Web_App_Advisory.md:A5 (about line 112) — cites "the `VAR_META` 'one entry drives metadata + UI + math' pattern from this repo"; accurate (js/core/utils.js:466, CLAUDE.md). The rest of the advisory describes the external prototype `scheibws/walkshed-index` and the DOT SOW, which cannot be checked against this repo. No drift found.
 
 ## Phase 3 (code comments)
 
