@@ -35,6 +35,7 @@ export const warnings = {
   missingFile: 'File is missing',
   feedFailed: 'Transit feed could not be loaded',
   exportFailed: 'Export failed',
+  tabBlocked: 'New tab blocked by the browser',
   noBoundary: 'Boundary not found',
   copyFailed: 'Copy failed',
   refreshFailed: 'Refresh failed',

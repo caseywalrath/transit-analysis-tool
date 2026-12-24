@@ -1,4 +1,5 @@
 // Hours, vehicles and cost: for a date, a week and a year.
+import { onTop } from '../cost.ts'
 import { DAYS_A_WEEK } from '../schedule.ts'
 import { DAY_TYPES } from './calendar.ts'
 import type { DayType } from './calendar.ts'
@@ -14,9 +15,9 @@ const DEFAULT_DEADHEAD_PCT = 15
 /** What the figures need of a trip, so drawn proposals' synthetic trips cost the same way as a feed's. */
 export type CostTrip = Pick<Trip, 'tripId' | 'routeId' | 'start' | 'end' | 'blockId' | 'generated'>
 
-/** Minutes are per round trip, so each one-way trip takes half. */
+/** Minutes are per round trip, so each one-way trip takes half. A share is of revenue hours. The current app has a percent of running time. */
 export interface Layover {
-  mode?: 'minutes' | 'percent'
+  mode?: 'minutes' | 'percent' | 'share'
   value?: number
   /** A longer gap means the vehicle went out of use, not that it laid over. */
   maxBlockGapMin?: number
@@ -24,6 +25,9 @@ export interface Layover {
 
 export interface DayOptions extends RouteOptions {
   layover?: Layover
+  /** Of platform hours. */
+  deadheadShare?: number
+  /** Of running time, as the current app has it, for when there is no share. */
   deadheadPct?: number
 }
 
@@ -111,7 +115,7 @@ export const peakVehicles = (feed: Feed, date: string, { layoverSec = DEFAULT_LA
 type NormalLayover = Required<Layover>
 
 const normalizeLayover = ({ mode, value, maxBlockGapMin }: Layover = {}): NormalLayover => ({
-  mode: mode === 'percent' ? 'percent' : 'minutes',
+  mode: mode ?? 'minutes',
   value: Number.isFinite(value) && value! >= 0 ? value! : 10,
   maxBlockGapMin: Number.isFinite(maxBlockGapMin) && maxBlockGapMin! >= 0 ? maxBlockGapMin! : 60,
 })
@@ -130,6 +134,9 @@ const runsOf = (trips: readonly CostTrip[], lay: NormalLayover): Run[] => {
       const block = blocks.get(t.blockId)
       if (block) block.push(i)
       else blocks.set(t.blockId, [i])
+    } else if (lay.mode === 'share') {
+      // Not to the second, which over a year adds up, but near enough that one that just fits is not a hair too long.
+      out[i]!.layoverSec = Number(onTop(t.end - t.start, lay.value).toFixed(6))
     } else if (lay.mode === 'percent') {
       out[i]!.layoverSec = Math.round(((t.end - t.start) * lay.value) / 100)
     } else {
@@ -194,7 +201,7 @@ const vehiclePeak = (items: Run[]) => {
 }
 
 // Empty input gives zero sums and nulls for times and methods.
-const serviceRow = (items: Run[], deadheadPct: number) => {
+const serviceRow = (items: Run[], deadheadOf: (running: number, revenue: number) => number) => {
   let running = 0
   let layover = 0
   let blocked = 0
@@ -209,7 +216,7 @@ const serviceRow = (items: Run[], deadheadPct: number) => {
   }
   const n = items.length
   const revenue = running + layover
-  const deadhead = Math.round((running * deadheadPct) / 100)
+  const deadhead = deadheadOf(running, revenue)
   const peak = vehiclePeak(items)
   return {
     trips: n, runningSec: running, layoverSec: layover, revenueSec: revenue, deadheadSec: deadhead, platformSec: revenue + deadhead,
@@ -232,7 +239,9 @@ export interface ServiceDay {
 
 /** `all` is every trip on the date: what a vehicle does next is taken across all of them, then limited to opts.routeIds. */
 export const serviceDayFromTrips = (all: readonly CostTrip[], date: string, opts: DayOptions = {}, invalidTrips = 0): ServiceDay => {
-  const deadhead = Number.isFinite(opts.deadheadPct) && opts.deadheadPct! >= 0 ? opts.deadheadPct! : DEFAULT_DEADHEAD_PCT
+  const { deadheadShare, deadheadPct } = opts
+  const percent = Number.isFinite(deadheadPct) && deadheadPct! >= 0 ? deadheadPct! : DEFAULT_DEADHEAD_PCT
+  const deadhead = (running: number, revenue: number) => (deadheadShare === undefined ? Math.round((running * percent) / 100) : onTop(revenue, deadheadShare))
   const f = routeFilter(opts)
   const items: Run[] = []
   const byRoute = new Map<string, Run[]>()

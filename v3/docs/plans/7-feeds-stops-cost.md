@@ -49,7 +49,7 @@
 
 | | Current app | Version 3 | Why |
 |---|---|---|---|
-| Rate per hour, layover | $150, 10 minutes | $200, 15% | Decided at gate G3 |
+| Rate per hour, layover | $150, 10 minutes | $200, 15% of running time. Since 2026-12-23: 13% of revenue hours | Decided at gate G3 |
 | Vehicles of a transit route with several patterns | Added together | The most needed at any one time | Patterns that run at different hours share vehicles |
 | Reach by transit | Leaves out who could simply walk | Includes them | People walk when that is quicker |
 | Waits | Not shown | New | |
