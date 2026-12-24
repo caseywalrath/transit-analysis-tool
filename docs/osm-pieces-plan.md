@@ -1,8 +1,8 @@
 # Plan: OpenStreetMap streets downloaded per point, not for the rectangle between points
 
-Status: implemented; awaiting the lead's live check. Branch `claude/jolly-hamilton-64dask`, base commit `6663b69`.
+Status: implemented; awaiting the lead's live check. Branch `claude/jolly-hamilton-64dask`, base commit `d6e248b`.
 Follow `CLAUDE.md` and `AGENTS.md`. Two Haiku cards (effort `high`), then an Opus review gate and docs.
-Every anchor below was checked against the code at `6663b69`.
+Every anchor below was checked against the code at `d6e248b`.
 
 ## Context (as the code stands)
 
@@ -194,7 +194,7 @@ selection of points cannot be driven.
 
 ## Review gate (Opus)
 
-- `code-review` at `high` on the diff since `6663b69`; re-run every "Done when" command.
+- `code-review` at `high` on the diff since `d6e248b`; re-run every "Done when" command.
 - Confirm: `network-store.js` and `walkshed.js` have no diff; `fetchRoadNetwork()` unchanged; every write of
   `_loadedBoxes` sits after `rebuildNetwork()` or in `unloadRoadNetwork`/file import.
 - Full browser suite one file at a time, and `test/ui-screens/capture.mjs`.
@@ -211,9 +211,9 @@ selection of points cannot be driven.
 
 ## Progress log
 
-- 2026-11-16: plan written from the code at `6663b69`.
+- 2026-11-16: plan written from the code at `d6e248b`.
 - 2026-11-16, Card A (Haiku, high): all steps as written; `usePieces` placed above the comment of
-  `App.fetchRoadNetworkForExtent` rather than between comment and function. Commit `3a2bf4c`.
+  `App.fetchRoadNetworkForExtent` rather than between comment and function. Commit `3cfb0eb`.
 - 2026-11-16, Card B (Haiku, high): `test/browser/osm-pieces.test.mjs`, 12 checks, three clean runs; clears the
   request list just before the download click.
 - Review gate (code-review, high). Fixed by the orchestrator: a removed piecewise network could not come back on

@@ -1,6 +1,6 @@
 # A7 — Build vs No-Build comparison and feed health (sub-plan)
 
-**Status:** Done (A7a, A7b). Archived. Parent plan: `docs/gtfs-expansion-plan.md` § A7. Base commit `4e4b446`.
+**Status:** Done (A7a, A7b). Archived. Parent plan: `docs/gtfs-expansion-plan.md` § A7. Base commit `ca30bea`.
 
 A7 ships as two steps, each reviewed and committed on its own: **A7a** feed health, **A7b** Build vs
 No-Build comparison (with the Title VI changed-routes workflow moved here from A6). Cards live in
@@ -12,7 +12,7 @@ No-Build comparison (with the Title VI changed-routes workflow moved here from A
   its routes (drawn Services standing in for the GTFS routes they replace).
 - **G7b — Option A:** the seven listed health checks.
 
-## Code facts verified (base `4e4b446`)
+## Code facts verified (base `ca30bea`)
 
 - Feed object (`GtfsSchedule.buildFeed`): `tables[name].rows` (raw rows of every non-stop_times table),
   `st` (columnar stop_times: `tripStart`, `stop`, `seq`, `arr`, `dep`, −1 = blank, rows sorted by trip then
@@ -74,7 +74,7 @@ Thresholds are from the MobilityData GTFS validator source (master, read 2026-11
   non-numeric shape points dropped. Open for the review: zero agencies gets the "One agency" warning note; the
   calendar fallback end date is not `isRealDate`-checked; `a7-health-mini` values recorded, not hand-checked.
   Paused here at the usage limit (Opus). **Resume:** launch card `docs/archive/a7-cards/card-a7a.2.md` [Sonnet] with
-  `docs/archive/a7-cards/rules.md`, then review A7a (code-review high on `4e4b446..HEAD`, screenshots), then write A7b's cards.
+  `docs/archive/a7-cards/rules.md`, then review A7a (code-review high on `ca30bea..HEAD`, screenshots), then write A7b's cards.
 - 2026-11-21 (resumed): A7a.2 Feed health tab [Sonnet]: clean, 9/9 browser checks; tabs now table-driven (`TABS`).
   Opus: the test's dark screenshot waits for the theme transition; engine follow-ups (calendar end date must be a
   real date; zero agencies get "No agency.txt rows" wording). A7a review done by reading the diff (no defects found).
@@ -93,4 +93,4 @@ Thresholds are from the MobilityData GTFS validator source (master, read 2026-11
   Known gaps: route miles and altered miles for Title VI still need the user to pick before / after Lines (GTFS
   routes are not drawn features); people counts use straight-line stop buffers; not timed on RTD (no RTD Build feed
   offline). Review was done by reading the diffs and the screenshots; the high-effort code-review pass was skipped
-  to save usage — run it over `4e4b446..HEAD` at the start of A8.
+  to save usage — run it over `ca30bea..HEAD` at the start of A8.

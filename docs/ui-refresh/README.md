@@ -20,7 +20,7 @@ order and expanded/collapsed panel states.
 **2026-08-13 session checkpoint.** Phase 5 removed static inline styles from the 14
 active popup fragments in four commits on
 `codex/ui-refresh-phase-5-inline-style-purge`. Phase 6 was then completed in commit
-`579b2c3` on `codex/ui-refresh-phase-6-demodalize`: analysis panels are non-modal,
+`133ec9d` on `codex/ui-refresh-phase-6-demodalize`: analysis panels are non-modal,
 dock right over a live map, collapse to their title bar, and Transit Travelshed can pick
 an origin without closing its panel. Golden tests passed 129/129 and the visual harness
 passed 58/60 captures with the two documented hidden-sidebar skips.

@@ -166,7 +166,7 @@ widening the API.
   Recent Projects store uses the older `_idbTx`/`await` shape, which survives only
   because it is called from user gestures on an idle page. Do not copy the older
   one. (The dead `_dedupeByHandle()` helper that had this bug was removed in
-  commit `470c2c2`.)
+  commit `8b19ea4`.)
 - **The epoch assertion is a real invariant, not a formality.** If someone
   "optimizes" `restoreCachedNetwork()` to skip `rebuildNetwork()`, the epoch stops
   advancing and restored walkshed/travelshed geometry silently starts being

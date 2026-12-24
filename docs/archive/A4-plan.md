@@ -2,7 +2,7 @@
 
 **Status:** done (2026-11-21); archived. Parent plan: `docs/gtfs-expansion-plan.md` § A4.
 
-## Code facts verified (base commit `71eb438`)
+## Code facts verified (base commit `8d0b1a3`)
 
 - Map clicks: `js/core/editing.js` `map.on("click"` is the only handler that selects features and
   opens the dock (`featuresAt`, `emptyMapClick`). Before A4, `js/projects/gtfs.js` `wireHoverEvents` also
