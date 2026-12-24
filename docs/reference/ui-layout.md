@@ -1,5 +1,21 @@
 # UI layout
 
+## The screen
+
+```
++--------------------------------------------------------------------------------+
+| Toolbar: workflow | draw tools/actions | view controls | location search       |
++------------+------------------------------------------------+------------------+
+| Attributes |              Live map (flex)                   | Feature/Layers   |
+| dock       |                                                | panel (250px)    |
+| (320px)    |    Floating analysis panel docks right over the map               |
++------------+------------------------------------------------+------------------+
+```
+
+The attributes dock (`#attr-dock`, `--ad-width`) overlays the map's left edge only while open; it never resizes the map.
+
+The right panel's width is the `--fp-width` custom property in `:root` (`css/style.css`, currently 250px). `#feature-panel` uses it directly and `.module-popup`'s right gutter is `calc(var(--fp-width) + 25px)`, so change the variable, never the individual rules. The map controls (zoom, basemap switcher), floating legends and the panel's collapse tab are all positioned relative to `#map` or the panel itself, so they follow the width automatically; the collapsed (24px) and present-mode rules deliberately stay explicit.
+
 ## Dormant legacy sidebar
 
 `#sidebar-wrap` ships `display:none`; nothing calls `App.sidebar.render()`. It is retained code, not navigation. Data actions live in the toolbar Add Data menu; analyses in the toolbar Analysis menu (General / Access / Demand & Land Use / Service & Cost, set by each module's `menuGroup`). Selecting an analysis opens a non-modal floating panel over the live map; active choropleths show a floating legend at bottom-left.

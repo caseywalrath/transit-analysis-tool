@@ -10,7 +10,7 @@
 //   node test/ui-screens/capture.mjs
 //
 // Requires the "playwright" npm package to be resolvable. This repo has no
-// npm install of its own (see CLAUDE.md — "No build tools"), so install it
+// npm install of its own (see .claude/rules/current-app.md), so install it
 // once in a scratch directory OUTSIDE the repo and point NODE_PATH at it:
 //
 //   mkdir -p /tmp/pw-install && cd /tmp/pw-install && npm init -y >/dev/null
@@ -84,8 +84,8 @@ const MODULE_IDS = [
 // workspace. Values are deliberately asserted against the actual dialog,
 // rather than inferred from registration metadata.
 // Mirrors each module's own panelWidths declaration. Two invariants hold for
-// every entry (asserted below, and in CLAUDE.md's "Adaptive single-step panel
-// widths"): setup === results, and both <= 620 (the @container stacking
+// every entry (asserted below, and in docs/reference/analysis-modules.md, "Adaptive
+// single-step panel widths"): setup === results, and both <= 620 (the @container stacking
 // breakpoint). Together those keep each panel a narrow, vertically stacked task
 // panel that never resizes on run. `workspace` is exempt — FTA's Data Inputs is
 // a deliberately wide file-upload surface, not a results view.
