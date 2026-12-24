@@ -8,9 +8,9 @@ paths:
   - "docs/reference/**"
 ---
 
-# Current app (2.x)
+# Version 2 (2.x)
 
-For work on the app at the main address: everything outside `v3/`. It is a browser-only app without a build step, a backend or npm. Open `index.html` and it runs. All data stay in the browser.
+For work on version 2, which is published at `/v2/`: everything outside `v3/`. Older documents call it the current app. It is a browser-only app without a build step, a backend or npm. Open `index.html` and it runs. All data stay in the browser.
 
 ## Find what you need
 

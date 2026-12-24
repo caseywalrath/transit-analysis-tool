@@ -2,7 +2,7 @@
 
 **Status:** done (2026-11-21); archived. Parent plan: `docs/gtfs-expansion-plan.md` § A5.
 
-## Code facts verified (base commit `9677892`)
+## Code facts verified (base commit `c1680b1`)
 
 - Engine `js/core/gtfs-schedule.js`: `dayEntries(feed, date)` (cached day expansion, frequency runs
   expanded, each trip `{tripId, routeId, directionId, blockId, serviceId, shapeId, start, end, generated}`),

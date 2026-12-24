@@ -141,7 +141,7 @@ Every source goes through `src/data/` and `fetchJson.ts`: a time limit, one more
 |---|---|---|
 | Census areas, block populations, city and county outlines | TIGERweb | |
 | Census figures | Census API | The key is public (`src/config.ts`) |
-| Jobs | Our own site, `/v3/data/jobs/` | The Census jobs server refuses browsers. A [workflow](#workflows) copies them. States have different newest years, and a study across two warns |
+| Jobs | Our own site, `/data/jobs/` | The Census jobs server refuses browsers. A [workflow](#workflows) copies them. States have different newest years, and a study across two warns |
 | Streets | Overture's copy of OpenStreetMap, in parts of one large file | Fetched in map squares, 500 at most, and kept for 30 days. Overpass answers when Overture cannot. The two are never mixed: their streets would not meet |
 | Cross streets, places, transit in OpenStreetMap | Overpass, two servers | Free, shared and often busy, so one question at a time |
 | The way along streets for a drawing | OSRM, two servers | |

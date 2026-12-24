@@ -1,63 +1,68 @@
-# Transit Analysis Tool 3.0
+# Transit Analysis Tool, version 3
 
-The rebuild, developed in this folder while the current app stays at the repository root.
+The Transit Analysis Tool is a transit planning app that runs in your web browser. You can draw or load a transit network. You can then see who it reaches, what it costs, and how a proposal compares with today's service.
 
-| | Address |
+This folder holds version 3, which is a rebuild of the app. Version 2 is in the main folder of the repository.
+
+| Version | Address |
 |---|---|
-| Current app | https://caseywalrath.github.io/transit-analysis-tool/ |
-| 3.0 preview | https://caseywalrath.github.io/transit-analysis-tool/v3/ |
+| Version 3 | https://caseywalrath.github.io/transit-analysis-tool/ |
+| Version 2 | https://caseywalrath.github.io/transit-analysis-tool/v2/ |
 
-Every merge to `main` publishes both.
+Both are published each time a change is merged to `main`.
 
-- **To use it:** [a short guide](docs/guide.md).
-- **To work on it:** [the documents](docs/README.md), one for each subject. Agents start with [CLAUDE.md](CLAUDE.md).
-- **What is unfinished or untested:** [status](docs/status.md).
+- **Do you want to use the app?** Read the [user guide](docs/guide.md).
+- **Do you want to know what has changed?** Read the [changelog](CHANGELOG.md).
+- **Do you want to know what is unfinished or untested?** Read the [status page](docs/status.md).
+- **Do you want to work on the code?** Start with the [list of documents](docs/README.md). Coding agents should start with [CLAUDE.md](CLAUDE.md).
+
+The rest of this page is for developers.
 
 ## Folders
 
-| Path | Holds |
+| Path | What it contains |
 |---|---|
 | `src/project/` | The saved project: its types, edits and undo, saving, opening |
 | `src/engines/` | Calculations: plain functions with no page, map or network access |
-| `src/analyses/` | The analyses: what each starts with, what its answer depends on, and how it is drawn |
+| `src/analyses/` | The analyses. For each one: its starting inputs, what its answer depends on, and how it is drawn |
 | `src/worker/` | Runs heavy calculations off the page's main thread |
 | `src/map/` | The map, what is drawn on it, and the drawing and editing tools. No React |
 | `src/data/` | Requests to outside services (places, streets, census, jobs, timetables), and reading and writing files |
 | `src/ui/` | React panels and dialogs. `src/ui/controls/` has the shared controls, `src/ui/print/` the printed pages |
-| `src/view.ts` | What this tab is looking at: selection, open panels, active tool |
+| `src/view.ts` | The state of the current tab: selection, open panels and active tool |
 | `src/nearby.ts` | What is around the selected points |
-| `src/feeds.ts` | Open timetables, as the page knows them |
-| `src/ridership.ts` | Riders of each transit route, from the counts and what an answer found |
+| `src/feeds.ts` | The timetables that are open |
+| `src/ridership.ts` | Ridership for each transit route, from the counts and from results |
 | `src/layerData.ts` | The shapes of layers |
 | `src/results.ts` | Keeps results up to date |
-| `src/resultNames.ts` | What a new result is called |
-| `src/legend.ts` | What the legend and the credits of a picture say |
-| `src/textBox.ts` | How a label is broken into lines |
-| `src/sources.ts` | The datasets behind the figures, by name and link |
-| `src/session.ts` | Which project is open and where it is saved |
-| `src/storage.ts` | All browser storage |
-| `src/costingTool.ts` | Passes transit routes to the costing tool, once |
-| `src/costingLink.ts` | The lasting link with the costing tool: what waits there, and bringing it in |
+| `src/resultNames.ts` | Names for new results |
+| `src/legend.ts` | The text in the legend and the image credits |
+| `src/textBox.ts` | Line breaks in map labels |
+| `src/sources.ts` | Names and links for the datasets behind the figures |
+| `src/session.ts` | The open project, and where it is saved |
+| `src/storage.ts` | Everything saved in the browser |
+| `src/costingTool.ts` | A one-time export of transit routes to the costing tool |
+| `src/costingLink.ts` | The ongoing link with the costing tool: finding changes there and bringing them in |
 | `src/styles.css` | Design tokens and page basics |
 | `tools/` | Scripts run by hand or by a workflow. `jobs.mjs` copies jobs data from the Census Bureau to `data/`, which is not committed |
-| `test/` | Tests, including checks against the current app's recorded values. `test/e2e/` runs in a browser |
+| `test/` | Tests, including checks against version 2's recorded values. `test/e2e/` runs in a browser |
 
-Which folder may use which, and where each thing is decided: [Architecture](docs/architecture.md).
+The [architecture document](docs/architecture.md) explains which folders may use each other.
 
 ## Commands
 
-Run from `v3/`. Needs Node 22.18 or later and pnpm.
+Run these commands from the `v3/` folder. You need Node 22.18 or later, and pnpm.
 
-| Command | Does | Takes about |
+| Command | What it does | Time |
 |---|---|---|
-| `pnpm install` | Gets the packages, once | |
-| `pnpm typecheck` | Checks types, in the app and the tests | 20 s |
+| `pnpm install` | Installs the packages. You only need to do this once | |
+| `pnpm typecheck` | Checks the types in the app and the tests | 20 s |
 | `pnpm test` | Runs the unit tests | 25 s |
-| `pnpm test:e2e` | Builds, then runs the browser tests | 4 min |
-| `pnpm build` | Builds `dist/`, which is not committed | 10 s |
-| `pnpm start` | Serves the build at http://127.0.0.1:4300/v3/ | |
+| `pnpm test:e2e` | Builds the app, then runs the browser tests | 4 min |
+| `pnpm build` | Builds the app into `dist/`. This folder is not committed | 10 s |
+| `pnpm start` | Serves the built app at http://127.0.0.1:4300/v3/ | |
 
-One file at a time:
+To run one test file at a time:
 
 ```bash
 node --experimental-strip-types --test test/cost.test.ts
@@ -67,12 +72,12 @@ node --experimental-strip-types --test test/cost.test.ts
 pnpm exec playwright test --trace off test/e2e/results.spec.ts
 ```
 
-- Browser tests need Chromium: `pnpm exec playwright install chromium` once, or set `PW_CHROMIUM_PATH` to one you have.
-- They serve the app on port 4174. To run two groups side by side, give each its own with `E2E_PORT`.
-- For jobs in a local preview, copy a state's file first: `node tools/jobs.mjs data/jobs co`.
+- The browser tests need Chromium. Install it once with `pnpm exec playwright install chromium`. If you already have a copy, set `PW_CHROMIUM_PATH` to its location.
+- The browser tests use port 4174. To run two groups at the same time, set a different `E2E_PORT` for each.
+- To see jobs data in a local preview, download the file for your state first. For example, run `node tools/jobs.mjs data/jobs co` for Colorado.
 
 ## Releases
 
-1. Set `version` in `package.json` (`3.0.0-alpha.1`, then `beta`, then `3.0.0`) and move the Unreleased notes in `CHANGELOG.md` under it.
-2. Merge to `main`.
-3. Create a GitHub release tagged `v` plus that version, marked as a pre-release until 3.0.0.
+1. Set `version` in `package.json`. In `CHANGELOG.md`, put the notes under the new version.
+2. Merge the change to `main`.
+3. Create a release on GitHub. The tag is `v` followed by the version.

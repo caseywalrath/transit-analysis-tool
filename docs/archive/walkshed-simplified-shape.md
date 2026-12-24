@@ -5,9 +5,9 @@ now the travel-time contour shape (formerly "Standard", before that "Contour").
 This note records what the hull method was, why it was dropped, and how to
 bring it back if a future need appears.
 
-**Last commit containing it:** `04ad143` ("Walkshed/Travelshed styling: remove
+**Last commit containing it:** `b74eb82` ("Walkshed/Travelshed styling: remove
 the Soft edge option"). Everything below can be recovered from that commit with
-`git show 04ad143:<path>`.
+`git show b74eb82:<path>`.
 
 ## What it did
 
@@ -79,7 +79,7 @@ two scale, not measured.
 
 ## How to restore it
 
-1. `git show 04ad143:js/core/road-network.js` — copy back `buildWalkshedPolygon`
+1. `git show b74eb82:js/core/road-network.js` — copy back `buildWalkshedPolygon`
    and `refineHull`, the hull branch in `computeWalkshed` (`bandPolygon`), and
    the `App.polygonizeNodeSet` export.
 2. `js/core/network-connectors.js` at that commit — `SHAPE_METHODS`, the

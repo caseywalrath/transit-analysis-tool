@@ -1,6 +1,6 @@
 # A6 — Coverage, Title VI equity and travel times on real schedules (sub-plan)
 
-**Status:** Done (A6a, A6b, A6c). Archived. Parent plan: `docs/gtfs-expansion-plan.md` § A6. Base commit `c6ed9ef`.
+**Status:** Done (A6a, A6b, A6c). Archived. Parent plan: `docs/gtfs-expansion-plan.md` § A6. Base commit `00858c0`.
 
 A6 ships as three steps, each reviewed and committed on its own: **A6a** analysis network and coverage,
 **A6b** Title VI service equity, **A6c** travel times. Each step's cards are written when it starts, from
@@ -12,7 +12,7 @@ G6a low-income is a policy setting, default below poverty · G6b travel times ov
 window · G6c drawn proposals mix into the real network · G6d optional ½-mile rule for frequent stops,
 off by default. All Option A.
 
-## Code facts verified (base `c6ed9ef`)
+## Code facts verified (base `00858c0`)
 
 - Trip Builder's generator is private: `generateTripsForPattern(pattern, day, runtimeMin)` in
   `js/projects/trip-builder.js` reads `App.getEffectiveServiceBands`, steps `from, from+h, …` while
@@ -110,7 +110,7 @@ network is loaded).
   minutes on RTD); a route's stops are those it departs from, so arrival-only termini are not counted. Opus
   fixes: Feature Area Analysis collapsed summary read "0 features + GTFS stops" (now "N GTFS stops"); the
   coverage table label with both buffers wrapped five lines (now "stop buffers", distances in the footnote).
-  The high-effort code-review pass was skipped to save usage; run it over A6a's diff (`c6ed9ef..HEAD`) at the
+  The high-effort code-review pass was skipped to save usage; run it over A6a's diff (`00858c0..HEAD`) at the
   start of A6b. RTD: whole straight-line run about 3.1 s; along-streets not timed (no RTD street network offline).
 
 - 2026-11-21: A6a review (high) run at the start of A6b: 10 findings, all fixed. Opus: drawn Mode read from

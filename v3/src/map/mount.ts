@@ -300,7 +300,12 @@ function followCommands(map: LibreMap, { get }: ProjectStore): () => void {
 }
 
 /** Lifts the scale and credits above the table. */
-const followPanels = (map: LibreMap) => view.subscribe(() => { map.getContainer().style.setProperty('--covered-bottom', `${view.get().covered.bottom}px`) })
+function followPanels(map: LibreMap): () => void {
+  const lift = () => map.getContainer().style.setProperty('--covered-bottom', `${view.get().covered.bottom}px`)
+  // The table of a project that was already open is there before the map.
+  lift()
+  return view.subscribe(lift)
+}
 
 /** What is in the middle of the part that shows stays there when the panels go, and when they come back. */
 function followPresenting(map: LibreMap): () => void {

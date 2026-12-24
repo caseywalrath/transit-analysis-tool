@@ -1,6 +1,6 @@
 # A8 — Export drawn Services as GTFS; retire Trip Builder (sub-plan)
 
-**Status:** Done. Archived. Parent plan: `docs/gtfs-expansion-plan.md` § A8. Base commit `808c797`.
+**Status:** Done. Archived. Parent plan: `docs/gtfs-expansion-plan.md` § A8. Base commit `92f1e88`.
 
 ## Gate answers (2026-11-21)
 
@@ -8,7 +8,7 @@
   (`AnalysisNetwork.bandTrips` / `proposalTrips`) stays and feeds the export and the travel-time analyses.
 - **G8b — Option A:** headway bands travel with the file as `frequencies.txt`.
 
-## Code facts verified (base `808c797`)
+## Code facts verified (base `92f1e88`)
 
 - `AnalysisNetwork.proposalTrips(proposal, dayType)` is already exported. Proposal shape (built by the private
   `collectProposals` in `js/core/analysis-network-source.js`): `{key, name, color, mode, stops: [{id, name, lat, lon}],

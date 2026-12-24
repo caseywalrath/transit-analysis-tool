@@ -1,6 +1,6 @@
 # Costing link
 
-How a project here is linked with one in the costing tool (`caseywalrath/transit-costing-tool`), the lead's own tool for runtimes, vehicle blocks and costs. For how to use it, see the [guide](guide.md#with-the-costing-tool).
+How a project here is linked with one in the costing tool (`caseywalrath/transit-costing-tool`), the lead's own tool for runtimes, vehicle blocks and costs. For how to use it, see the [guide](guide.md#work-with-the-costing-tool).
 
 **The rule that shapes the rest:** each thing has one owner, nothing crosses by itself, and neither app reads or writes the other's own data. They meet in a small shared database in the browser, which works because both are published at one address.
 
@@ -130,7 +130,7 @@ The shapes are written down twice, once in each repository, and have to stay the
 
 Neither repository's checks cover this, so it is done by hand before merging a change to the link:
 
-1. Build both, and serve them under one address at `/transit-analysis-tool/v3/` and `/transit-costing-tool/`.
+1. Build both, and serve them under one address at `/transit-analysis-tool/` and `/transit-costing-tool/`.
 2. In a real browser: open a pair, change it in the costing tool, **Update**, edit a copy, **Send**, take it there, **Update** again. Then undo in the costing tool: the copy has to stay here.
 3. There are never more than two tabs, and publishing does not hold up typing.
 

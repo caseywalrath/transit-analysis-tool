@@ -1,6 +1,6 @@
 # Plan B Stage 2 design brief: FLM walk tiles as a street source in the transit analysis tool
 
-Status: **implemented November 13, 2026 (phases 1 to 5); the manual check with real Denver tiles (section 9) is still open.** Sections 13 and 14 record where the build differs from this brief. Originally: approved for hand-off by the project lead, November 13, 2026; folder-location decision recorded in section 6. Written against `transit-analysis-tool` at commit `58abc0f` (merge of PR 38) and the FLM tile contract `contracts/walk-tiles/v0/` in `flm_walkshed_index`. Line numbers below are from those versions and will drift; the search strings will not.
+Status: **implemented November 13, 2026 (phases 1 to 5); the manual check with real Denver tiles (section 9) is still open.** Sections 13 and 14 record where the build differs from this brief. Originally: approved for hand-off by the project lead, November 13, 2026; folder-location decision recorded in section 6. Written against `transit-analysis-tool` at commit `8d219cc` (merge of PR 38) and the FLM tile contract `contracts/walk-tiles/v0/` in `flm_walkshed_index`. Line numbers below are from those versions and will drift; the search strings will not.
 
 Audience: the Opus-class planner in the `transit-analysis-tool` repository, who turns the phases below into task cards per that repository's `AGENTS.md`, launches Haiku or Sonnet agents, and reviews. Follow `CLAUDE.md` and `AGENTS.md` there; this brief adds the FLM-specific decisions and does not override them.
 
@@ -387,7 +387,7 @@ Where the brief and the code disagreed, the code won. These override the section
 
 - **Sonnet:** `road-network.js` tile branch (card 4A), Walkshed and Transit Travelshed text, `app.js` menu entry, dialog opening and startup restore. No send-back; the `road-network.js` diff was read line by line and matched the card.
 - **Planner (Opus-class work):** `test/browser/walk-tiles.test.mjs`, 33 checks.
-- **Review gate:** `code-review` at high on everything since `58abc0f`. Fixed directly by the planner:
+- **Review gate:** `code-review` at high on everything since `8d219cc`. Fixed directly by the planner:
   1. A load that reaches past the prepared area still records the full rectangle of requested cells (by design, section 5.3), so nothing said results might be clipped. New `App.walkTilesExtentBeyondPrepared(extentPolygon)`; both panels show a soft warning and repeat it in the result status.
   2. Transit Travelshed showed nothing in its panel when a tile load failed; it now shows `App.walkTilesLastError()` like Walkshed.
   3. A remembered address that cannot be read at startup is now said in the status line, and the dialog offers the address back.

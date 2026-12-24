@@ -4,7 +4,7 @@
 >
 > **Scope: the Analysis app only** (`caseywalrath/transit-analysis-tool`). Work on the Transit Costing Tool (`caseywalrath/transit-costing-tool`, the **Costing tool**) is in a separate plan, `docs/gtfs-costing-tool-plan.md`. It starts only after this plan is complete. **Nothing under this plan changes the Costing tool repository** (D14).
 >
-> **Based on:** a review of GTFS·X (the documentation at <https://www.gtfsx.com/docs/> and the repository <https://github.com/GTFS-X/gtfsx>, read 2026-11-20) against the Analysis app at `7ce6056` and the Costing tool at `aea64aa`. Part 1 summarizes the findings, so the original conversation is not needed.
+> **Based on:** a review of GTFS·X (the documentation at <https://www.gtfsx.com/docs/> and the repository <https://github.com/GTFS-X/gtfsx>, read 2026-11-20) against the Analysis app at `91b3a6f` and the Costing tool at `aea64aa`. Part 1 summarizes the findings, so the original conversation is not needed.
 
 **Read this whole document before starting any phase.** The phase sections assume Parts 1–3. Each phase must leave the app fully working, and each package is committed separately with `Verified:` lines (`CLAUDE.md` § Testing).
 
@@ -1105,12 +1105,12 @@ Each gate is answered in its phase section. Record answers here and in the progr
 
 | Package | Model | Commit | What it delivered |
 |---|---|---|---|
-| A1.2 | Haiku, high | `dab9868` | `window.Apportion` engine, 20 golden cases |
-| A1.3 | Sonnet | `f2a6df1` | Census block fetch and shared method helper, browser test `apportion-fetch` (7 checks) |
-| A1.6 | Sonnet | `f92113c` | Coverage measured from stops |
-| A1.4c | Sonnet | `cff9dc8` | Coverage apportionment |
-| A1.4a | Sonnet, plus an Opus fix | `8c1cc6a` | Feature Area Analysis and Title VI |
-| A1.4b | Sonnet | `68d1852` | TPI, Ridership Forecasting and Corridor Scoring |
+| A1.2 | Haiku, high | `1bb3b26` | `window.Apportion` engine, 20 golden cases |
+| A1.3 | Sonnet | `d11dca7` | Census block fetch and shared method helper, browser test `apportion-fetch` (7 checks) |
+| A1.6 | Sonnet | `d91f071` | Coverage measured from stops |
+| A1.4c | Sonnet | `cb3482a` | Coverage apportionment |
+| A1.4a | Sonnet, plus an Opus fix | `e8ce4b4` | Feature Area Analysis and Title VI |
+| A1.4b | Sonnet | `7a85e24` | TPI, Ridership Forecasting and Corridor Scoring |
 | A1.5 | Sonnet | this commit's parent | Route Costing |
 
 **Deviations:**
@@ -1245,7 +1245,7 @@ Gates: G5a annual day counts; G5b one tabbed analysis; G5c vehicle blocks when p
 - A8.1 `window.GtfsExport` [Haiku xhigh]: clean first time, 19 golden cases. A8.2 `App.gtfsExportInput` [Opus]. A8.3 export dialog [Sonnet]: clean, 9/9; Opus fixed field alignment and dark-mode inputs. A8.4 [Opus]: Trip Builder script tag commented out (file kept for its golden cases; old sessions' Trip Builder state ignored), screenshot baselines removed, docs.
 - Deviation (G8b): each eligible band is one template trip plus one `exact_times=1` row, not every trip *and* a window, which would double the service in any GTFS reader. The file still describes every departure exactly.
 - Verification: the ZIP loads back through the app's GTFS reader with the same trips on a test date (browser test). The MobilityData validator run is the user's step; instructions are in `docs/reference/modules/gtfs.md`.
-- Not done: the high-effort code review over `4e4b446..HEAD` (A7 and A8) was skipped to save usage. `hidden-features.test.mjs` "toggle survives a reload" failed intermittently (2 of 9 runs, different modules each time, also once with Trip Builder restored); it passed 6/6 on the pre-A8 commit and 3/3 afterwards. Not resolved.
+- Not done: the high-effort code review over `ca30bea..HEAD` (A7 and A8) was skipped to save usage. `hidden-features.test.mjs` "toggle survives a reload" failed intermittently (2 of 9 runs, different modules each time, also once with Trip Builder restored); it passed 6/6 on the pre-A8 commit and 3/3 afterwards. Not resolved.
 
 **Hand-off (contract for `docs/gtfs-costing-tool-plan.md`):** the exact files and columns are in `docs/reference/modules/gtfs.md` § "Export drawn Services as GTFS". Service ids WK/SA/SU; trip ids `<route>-<WK|SA|SU>-<pattern>-<direction>-<first departure seconds>`; first and last stop of each trip are timepoints; bands become `frequencies.txt` rows `trip_id, start, end (exclusive, = last departure + headway), headway_secs (whole, ≥ 60), exact_times=1`, matching the Costing tool's planned periods (Decision 0058).
 

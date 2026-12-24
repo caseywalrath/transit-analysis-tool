@@ -1,27 +1,27 @@
 # Consultant studies
 
-The lead asked for a review of recent planning studies by six consulting firms, to find methods the tool could adapt. Smaller models (S and I) read 20 projects; P checked every figure below against the documents. Pages are PDF pages.
+The project lead asked for a review of recent planning studies by six consulting firms. The goal was to find methods that this tool could adapt. We read 20 projects on December 23, 2026. We then checked every figure below against the original documents. Page numbers are the page numbers of the PDF files.
 
-**Status:** a review of 2026-12-23. Ideas 1 to 7 are built, in phases 8a, 9 and 10. Idea 8 [waits](../status.md#ideas-for-later). "Route scores" below became Route reach later that day.
+**Status:** Ideas 1 to 7 have been built. Idea 8 is [waiting](../status.md#ideas-for-later). This page mentions "Route scores," which later became Route reach.
 
 ## Ideas to adapt
 
-| # | Idea | How the studies do it | v3 has | To build | Phase |
+| # | Idea | How the studies do it | What version 3 had at the time | What we planned to build | Phase |
 |---|---|---|---|---|---|
-| 1 | Underserved places | A target headway for each mix of residents and jobs per acre, against the headway that runs in the peak and at midday. Flagged when at least 50% below target ([WMATA][mkt] p. 14–16, [Northern Virginia][nvtc] p. 75) | Supported frequency; Not near transit | Demand map: Everywhere, Not near transit, Underserved. Route scores: the frequency a transit route's demand supports, beside the one it runs | 8a |
-| 2 | One color scale for frequency | Transit routes colored by weekday midday frequency, shared streets by the combined frequency, the same colors in every map and chart ([Louisville][tarc1] p. 34, 38) | Hours chart shaded by frequency | Color transit routes by route or frequency. Same colors in Coverage and the hours chart | 8a |
-| 3 | People near transit, by frequency | Share within half a mile by the best midday frequency, as one bar for each group and network ([Louisville][tarc2] p. 20) | Residents and jobs: frequent, less often, not near | More classes, and rows for low-income residents, households without a vehicle and others | 8a |
-| 4 | Service standards | Minimum hours and frequency by class ([WMATA][app] p. 8–13). Riders per hour: 25 frequent, 15 local, 8 community ([Raleigh draft][wake] p. 22), or review below two thirds of the class average ([Columbus][cota] p. 232) | The figures, without anything to hold them against | A table of standards by class, misses marked in the transit routes table | 8a |
-| 5 | Riders against frequency | Boardings per service hour against midday frequency, a dot for each route ([Louisville][tarc1] p. 42) | Riders per hour in a table | The chart, where there are counts | 8a |
-| 6 | What a new network changes | Change in jobs the average resident can reach, by group ([Des Moines][dart] p. 36); a dot map for every 50 residents ([Atlanta][marta] p. 149); change in daily trips by street ([Melbourne][melb] p. 51) | Jobs in reach for one network | The main results of Compare | 9 |
-| 7 | Route profile | One page: hours, frequency, rank among all routes, riders by trip and stop ([Columbus][cota] p. 55) | The figures, in several panels | One-page PDF of a transit route | 10 |
-| 8 | Transit against driving | Door-to-door transit time over driving time ([WMATA][mkt] p. 17) | Transit times | Waits for driving times that know congestion | Later |
+| 1 | Underserved places | They set a target headway for each combination of residents and jobs per acre. They compare it with the actual headway at peak and midday. An area is flagged if it falls short of the target by at least 50% ([WMATA][mkt] p. 14–16, [Northern Virginia][nvtc] p. 75) | Supported frequency, and Not near transit | Three choices in the Demand map: Everywhere, Not near transit and Underserved. In Route scores, show the frequency that demand would support next to the actual frequency | 8a |
+| 2 | One color scale for frequency | Routes are colored by weekday midday frequency. Streets with several routes use the combined frequency. Every map and chart uses the same colors ([Louisville][tarc1] p. 34, 38) | An hours chart shaded by frequency | Color routes by route or by frequency. Use the same colors in Coverage and the hours chart | 8a |
+| 3 | People near transit, by frequency | One bar for each group and network shows the share of people within half a mile, by the best midday frequency ([Louisville][tarc2] p. 20) | Residents and jobs in three classes: frequent, less often and not near | More classes. Rows for low-income residents, households without a vehicle and others | 8a |
+| 4 | Service standards | Each class of route has minimum hours and frequency ([WMATA][app] p. 8–13). Some set riders per hour: 25 for frequent routes, 15 for local and 8 for community ([Raleigh draft][wake] p. 22). Another reviews routes that are below two thirds of their class average ([Columbus][cota] p. 232) | The figures, but no standards to compare them with | A table of standards by class. The table of routes marks the ones that fall short | 8a |
+| 5 | Riders against frequency | A chart shows boardings per service hour against midday frequency, with a dot for each route ([Louisville][tarc1] p. 42) | Riders per hour in a table | The same chart, for routes that have counts | 8a |
+| 6 | What a new network changes | The change in jobs that the average resident can reach, by group ([Des Moines][dart] p. 36). A map with a dot for every 50 residents ([Atlanta][marta] p. 149). The change in daily trips on each street ([Melbourne][melb] p. 51) | Jobs within reach, for one network | The main results of Compare | 9 |
+| 7 | Route profile | One page has the hours, frequency, rank among all routes, and riders by trip and stop ([Columbus][cota] p. 55) | The figures, in several panels | A one-page PDF for each route | 10 |
+| 8 | Transit compared with driving | Door-to-door transit time is divided by driving time ([WMATA][mkt] p. 17) | Transit times | Nothing yet. This needs driving times that include congestion | Later |
 
-Counting transfers in Route scores was also proposed for 8a, and dropped. The score no longer depends on timetables ([why](../archive/8a-after-studies.md#the-route-score-without-the-timetable)).
+We also considered counting transfers in Route scores for phase 8a. We dropped the idea because the score no longer depends on timetables ([reasons](../archive/8a-after-studies.md#the-route-score-without-the-timetable)).
 
-**Our density limits stay.** WMATA's targets ask for less density than ours. At about 16 residents per acre (6 or 7 homes) it aims for every 15 minutes, and ours gives every 30.
+**We kept our own density limits.** WMATA's targets call for more service at lower densities than ours do. For example, take an area with about 16 residents per acre, which is 6 or 7 homes. WMATA aims for service every 15 minutes there. Our limits support service every 30 minutes.
 
-WMATA's targets, in minutes:
+These are WMATA's targets, in minutes between trips:
 
 | Residents per acre | 0–2 jobs | 2–4 | 4–8 | 8–16 | 16–24 | Over 24 |
 |---|---|---|---|---|---|---|
@@ -32,32 +32,32 @@ WMATA's targets, in minutes:
 | 25–35 | 12 | 12 | 12 | 12 | 12 | 10 |
 | Over 35 | 10 | 10 | 10 | 10 | 10 | 10 |
 
-## Not to copy
+## Practices to avoid
 
-- **Points added up across criteria.** In one study the text describes weights and the totals are plain sums; in another the chapter and its appendix give different totals.
-- **Letter grades averaged into one.** Four As and an E make a B ([WMATA][app] p. 39).
-- **Phone location data.** Bought. Census commutes are the free stand-in, for work trips only.
-- **Peer agency tables.** Not from a map or a timetable.
+- **Adding up points from different criteria.** In one study, the text describes weights but the totals are simple sums. In another, the chapter and its appendix give different totals.
+- **Averaging letter grades into one grade.** In one study, four As and an E become a B ([WMATA][app] p. 39).
+- **Phone location data.** These have to be bought. Census commute data are free, but they only cover trips to work.
+- **Tables that compare peer agencies.** The data for these do not come from a map or a timetable.
 
-## What our methods already match
+## Where our methods already match
 
-- **Demand score.** Nelson\Nygaard's market analysis for the Raleigh area multiplies residents by how much more each group rides (12.1 without a vehicle, 0.8 with one, 0.2 with two or more) and counts a job as 1.7 to 2.5 residents. Ours adjusts by vehicles, by region, and counts a job as 2.
-- **Jobs in reach.** Jarrett Walker + Associates assume a wait of half the headway at noon. Ours reads the timetable at every departure.
+- **Demand.** Nelson\Nygaard's market analysis for the Raleigh area adjusts residents by how much each group rides transit. The factor is 12.1 for people without a vehicle, 0.8 with one vehicle, and 0.2 with two or more. It counts each job as 1.7 to 2.5 residents. Our method also adjusts for vehicles, with different values by region. It counts a job as 2 residents.
+- **Jobs within reach.** Jarrett Walker + Associates assume that the wait is half of the midday headway. Our method reads the timetable for every departure.
 
-## House styles
+## How each firm works
 
-| Firm | Judges by | Signature display | Evidence |
+| Firm | How it judges service | Typical display | What we read |
 |---|---|---|---|
-| Jarrett Walker + Associates | Words and trade-offs, never scores | Maps, hourly charts and bars in one frequency color scale | 3 agencies |
-| Nelson\Nygaard | Rank among routes, minimums by class | Density and demand maps, sorted bars, route profiles | 4 projects |
-| Kimley-Horn | Five classes, points, letter grades | Propensity maps under routes drawn by frequency | 4 projects |
-| HDR | Standards, then a stated recommendation | Standards tables, filled and empty circles | 3 unlike projects |
-| WSP | −3 to +3 with a written reason each | Change maps, option tables | 3 unlike projects |
-| AECOM | Points and rank | Metric, value and score beside short text | 3 projects, no network study |
+| Jarrett Walker + Associates | Describes trade-offs in words. Never uses scores | Maps, hourly charts and bars that all use one color scale for frequency | 3 agencies |
+| Nelson\Nygaard | Ranks routes, and sets minimums by class | Density and demand maps, sorted bars, route profiles | 4 projects |
+| Kimley-Horn | Uses five classes, points and letter grades | Propensity maps with routes drawn by frequency | 4 projects |
+| HDR | Compares with standards, then makes a recommendation | Tables of standards, with filled and empty circles | 3 projects of different types |
+| WSP | Scores each item from −3 to +3 and gives a written reason | Maps of change, and tables of options | 3 projects of different types |
+| AECOM | Uses points and ranks | A metric, value and score next to a short text | 3 projects. None was a network study |
 
-## Not read
+## What we could not read
 
-Rhode Island's 2025 efficiency study (WSP), Lee County, Florida's 2026 transit plan (Kimley-Horn) and Westchester County's 2023 plan refused automated downloads. HDR's analysis for Okaloosa County, Florida was not found.
+Three studies blocked automatic downloads. They are Rhode Island's 2025 efficiency study (WSP), the 2026 transit plan for Lee County, Florida (Kimley-Horn), and Westchester County's 2023 plan. We could not find HDR's analysis for Okaloosa County, Florida.
 
 [mkt]: https://www.wmata.com/content/dam/wmata-com/migrated-assets/initiatives/plans/better-bus/upload/bbnr_marketassessment_final_012423.pdf
 [app]: https://www.wmata.com/content/dam/wmata-com/migrated-assets/initiatives/plans/better-bus/upload/bbnr_existingconditions_appendix_073123.pdf

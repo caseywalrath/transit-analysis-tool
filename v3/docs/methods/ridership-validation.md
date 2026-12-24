@@ -1,36 +1,40 @@
 # Ridership: validation
 
-**Answers:** how well the [ridership method](ridership.md) would have done on riders that were really counted, and what may be said about its estimates.
+We compared the [ridership method](ridership.md) with real ridership counts. This page shows how close the estimates were. It also explains what you can and cannot say about them in a report.
 
-**Status:** run on 2026-12-23, and every table worked out again that day with the published method. Public data only.
+We ran the tests on December 23, 2026, using public data only. We calculated every table again that day with the final version of the method.
 
-## In short
+## Summary
 
-| Question | Tested on | Result |
+| Question | What we tested | Result |
 |---|---|---|
-| How far off is a new transit route? | 420 existing bus routes, each estimated as if it were new | Off by 19%, median. 94% within a factor of 2 |
-| Does it lean high or low? | The same | No. 51% too high, 49% too low. All together 0.99 of the count |
-| Does the range hold? | The same | 95% |
-| And for transit routes that were really launched? | 16 launches | 12 of 16 within a factor of 2, and inside the range |
-| How do riders follow a change of trips? | 50 changes in Pittsburgh | A response of 0.65 (0.42 to 0.88) |
-| The same at another agency? | 25 changes in Portland | 0.44 (0.38 to 0.65) |
-| Does that range hold? | Both | 60% and 68% |
+| How accurate is an estimate for a new route? | 420 existing bus routes, each estimated as if it were new | The median error was 19%. 94% were within a factor of 2 |
+| Are the estimates usually too high or too low? | The same 420 routes | Neither. 51% were too high and 49% were too low. The total estimate was 0.99 of the total count |
+| How often is the real count inside the range? | The same 420 routes | 95% of the time |
+| How accurate is it for routes that agencies really launched? | 16 new routes | 12 of the 16 were within a factor of 2. The same 12 were inside the range |
+| How much does ridership change when trips change? | 50 changes in Pittsburgh | The elasticity was 0.65 (0.42 to 0.88) |
+| Is it the same at another agency? | 25 changes in Portland | The elasticity was 0.44 (0.38 to 0.65) |
+| How often is the real count inside that range? | Both sets of changes | 60% in Pittsburgh and 68% in Portland |
 
-**Off by, median:** half of the estimates are closer than this. **Range held:** the count was between Conservative and Optimistic. **Within a factor of 2:** between half and twice the count.
+These terms are used in the tables:
 
-## What may be said
+- **Median error.** Half of the estimates were closer to the count than this.
+- **Inside the range.** The real count was between the Conservative and Optimistic scenarios.
+- **Within a factor of 2.** The estimate was between half and twice the real count.
 
-| Say | Do not say |
+## What you can say in a report
+
+| You can say | You should not say |
 |---|---|
-| The right order of magnitude, from transit routes of the same agency that already run | A forecast to the nearest hundred |
-| Conservative, Typical and Optimistic, together | Typical alone |
-| Typical is passed about as often as not | Typical is the most likely number |
-| Several together are surer than each one | The scenarios of each, added up |
-| What the change of the network would do by itself | What riders will be in a certain year |
+| The estimate is the right order of magnitude. It is based on similar routes at the same agency | The estimate is accurate to the nearest hundred riders |
+| All three scenarios together: Conservative, Typical and Optimistic | The Typical scenario by itself |
+| Ridership is about equally likely to be above or below Typical | Typical is the most likely number |
+| The total for several routes is more reliable than the estimate for one route | The total is the sum of each route's scenarios |
+| This is the effect of the service change by itself | This is what ridership will be in a certain year |
 
-How many were counted for each 1,000 estimated, for 8 in 10 existing bus routes:
+The next table shows how far real counts were from the estimates. It covers the middle 80% of the existing bus routes. For example, where the app estimated 200 to 1,000 riders, each 1,000 riders estimated turned out to be between 570 and 1,520.
 
-| Estimate | Bus routes | Counted, for each 1,000 estimated |
+| Estimated weekday riders | Bus routes | Real riders for each 1,000 estimated |
 |---|---:|---:|
 | Under 200 | 53 | 570 to 2,330 |
 | 200 to 1,000 | 123 | 570 to 1,520 |
@@ -39,7 +43,7 @@ How many were counted for each 1,000 estimated, for 8 in 10 existing bus routes:
 
 ## Data
 
-| | Riders | Timetable | Bus routes tested | Weekday riders, median | Riders per revenue hour, median |
+| | Ridership | Timetable | Bus routes tested | Median weekday riders | Median riders per revenue hour |
 |---|---|---|---:|---:|---:|
 | Salt Lake City | [UTA](https://maps.rideuta.com/server/rest/services/Hosted), average of September to November 2026 | Winter 2026–27 | 59 | 681 | 12.2 |
 | Pittsburgh | [PRT](https://data.wprdc.org/dataset/e6c089da-43d1-439b-92fc-e500d6fb5e73), April 2026 | February 2026 | 94 | 791 | 17.8 |
@@ -47,18 +51,18 @@ How many were counted for each 1,000 estimated, for 8 in 10 existing bus routes:
 | Portland | [TriMet](https://trimet.org/about/performance.htm), fall 2026 | December 2026 | 71 | 867 | 17.8 |
 | Miami | [Miami-Dade](https://www.miamidade.gov/resources/transportation_publicworks/documents/rtr/2026-07-monthly-ridership-report.pdf), July 2026 | November 2026 | 72 | 1,329 | 17.7 |
 
-- **Tested** are bus routes with a count, trips on the weekday and hours. Rail was left out: no agency has enough of it to compare with.
-- Residents and jobs are those the app uses. The estimates come from the app's own code.
-- Salt Lake City, Pittsburgh and Chicago were used while the method was chosen. **Portland and Miami were not**, and came after it was settled.
-- The files are not in this repository. They are the agencies', and large.
+- We tested every bus route that had a ridership count, weekday trips and revenue hours. We left out rail because no agency had enough rail lines to compare.
+- The residents and jobs are the same data that the app uses. The estimates come from the app's own code.
+- We used Salt Lake City, Pittsburgh and Chicago while we were choosing the method. **We did not use Portland or Miami.** We tested those two after the method was final.
+- The data files are not in this repository. They are large, and they belong to the agencies.
 
 ## New transit routes
 
-### Existing bus routes, each as if it were new
+### Existing bus routes, estimated as if they were new
 
-Each is taken out, and estimated from the others of its agency.
+We removed one route at a time. Then we estimated its ridership from the other routes at the same agency.
 
-| | Bus routes | Off by, median | Within a factor of 1.25 | Within a factor of 1.5 | Within a factor of 2 | Range held |
+| | Bus routes | Median error | Within a factor of 1.25 | Within a factor of 1.5 | Within a factor of 2 | Inside the range |
 |---|---:|---:|---:|---:|---:|---:|
 | Salt Lake City | 59 | 29% | 41% | 68% | 90% | 92% |
 | Pittsburgh | 94 | 20% | 56% | 82% | 95% | 96% |
@@ -67,13 +71,13 @@ Each is taken out, and estimated from the others of its agency.
 | Miami | 72 | 24% | 47% | 75% | 89% | 93% |
 | **All** | **420** | **19%** | **56%** | **80%** | **94%** | **95%** |
 
-The two agencies that had no part in choosing the method did about as well as the others: 25% off, 91% within a factor of 2, 94% held.
+Portland and Miami had no part in choosing the method. Their results were about as good as the others. Together they had a median error of 25%. 91% were within a factor of 2, and 94% were inside the range.
 
-### Against a simpler way
+### Compared with a simpler method
 
-**One rate for all** is the agency's middle riders per revenue hour, times the hours of the transit route.
+A simpler method would use one rate for the whole agency. We took the agency's median riders per revenue hour and multiplied it by each route's revenue hours.
 
-| | Off by, method | Off by, one rate | Within a factor of 2, method | Within a factor of 2, one rate |
+| | Median error, our method | Median error, one rate | Within a factor of 2, our method | Within a factor of 2, one rate |
 |---|---:|---:|---:|---:|
 | Salt Lake City | 29% | 35% | 90% | 80% |
 | Pittsburgh | 20% | 31% | 95% | 89% |
@@ -82,20 +86,20 @@ The two agencies that had no part in choosing the method did about as well as th
 | Miami | 24% | 28% | 89% | 88% |
 | All | 19% | 27% | 94% | 88% |
 
-Most of the right size comes from the hours alone. The similar transit routes add which ones do better or worse for their hours.
+Revenue hours alone explain most of a route's ridership. Comparing similar routes adds more detail. It shows which routes carry more or fewer riders than their hours suggest.
 
 ### By size
 
-| Weekday riders | Bus routes | Off by, median | Within a factor of 2 | Range held | Estimate for each rider counted, median |
+| Weekday riders | Bus routes | Median error | Within a factor of 2 | Inside the range | Median estimate ÷ count |
 |---|---:|---:|---:|---:|---:|
 | Under 200 | 54 | 41% | 76% | 81% | 1.23 |
 | 200 to 1,000 | 124 | 25% | 94% | 95% | 1.09 |
 | 1,000 to 3,000 | 125 | 18% | 97% | 98% | 1.00 |
 | 3,000 and over | 117 | 11% | 100% | 100% | 0.96 |
 
-### High or low
+### Too high or too low
 
-| | Bus routes | Too high | Too low | Total, of the real one | 8 in 10 estimates, of the count |
+| | Bus routes | Too high | Too low | Total estimate ÷ total count | Estimate ÷ count, middle 80% of routes |
 |---|---:|---:|---:|---:|---:|
 | Salt Lake City | 59 | 49% | 51% | 0.88 | 0.63 to 1.75 |
 | Pittsburgh | 94 | 49% | 51% | 0.96 | 0.70 to 1.52 |
@@ -104,14 +108,14 @@ Most of the right size comes from the hours alone. The similar transit routes ad
 | Miami | 72 | 49% | 51% | 0.99 | 0.67 to 1.65 |
 | All | 420 | 51% | 49% | 0.99 | 0.69 to 1.55 |
 
-- **No correction would help.** What is off is scatter, not a lean.
-- **Few riders come out too high and many too low**, because an estimate goes toward the middle of its peers. Sorted by the estimate, which is all that is known beforehand, 49% to 53% are too high at any size.
+- **A correction factor would not help.** The errors go in both directions.
+- **Very quiet routes tend to be overestimated, and very busy routes tend to be underestimated.** Each estimate is pulled toward the middle of the similar routes. You cannot correct for this, because you do not know the real ridership in advance. When we grouped routes by their estimate, 49% to 53% were too high in every group.
 
-### Several at once
+### Several routes at once
 
-Some of an agency's bus routes are drawn at random, 400 times, taken out together and estimated from the rest. The figures are of their total.
+We picked groups of bus routes at random from each agency. We removed each group together and estimated it from the routes that were left. We did this 400 times. The results are for the total of each group.
 
-| | 3 at once: total, of the real one | Range held | A quarter at once: total, of the real one | Range held |
+| | Groups of 3: total estimate ÷ total count | Inside the range | A quarter of the routes: total estimate ÷ total count | Inside the range |
 |---|---:|---:|---:|---:|
 | Salt Lake City | 0.65 to 1.26 | 96% | 0.72 to 1.03 | 92% |
 | Pittsburgh | 0.77 to 1.27 | 99% | 0.87 to 1.07 | 99% |
@@ -119,13 +123,13 @@ Some of an agency's bus routes are drawn at random, 400 times, taken out togethe
 | Portland | 0.75 to 1.35 | 99% | 0.82 to 1.10 | 99% |
 | Miami | 0.79 to 1.31 | 96% | 0.88 to 1.09 | 99% |
 
-Totals are for 8 in 10 draws. The range is wider than existing transit routes need. It is that wide for launches.
+The totals cover the middle 80% of the groups. The app's range is wider than existing routes need. We made it that wide because new routes are harder to predict.
 
 ### Transit routes that were launched
 
-Existing transit routes have proved themselves, so they flatter any such test. These 16 first appear in the counts of Salt Lake City since 2018, Portland since 2022 and Chicago in 2016. Some replaced an earlier one. Only those that already ran were peers.
+The tests above use routes that have been running for years. Those routes are easier to estimate than new ones. For a harder test, we found 16 routes that agencies had launched. They first appear in the counts of Salt Lake City since 2018, Portland since 2022 and Chicago in 2016. Some of them replaced an earlier route. We compared each one only with routes that were already running.
 
-| | | Weekday riders | Conservative | Typical | Optimistic | Typical, of the count | Range held |
+| | | Weekday riders | Conservative | Typical | Optimistic | Typical ÷ count | Inside the range |
 |---|---|---:|---:|---:|---:|---:|---|
 | Salt Lake City | 830X Utah Valley Express, bus rapid transit | 8,557 | 2,512 | 5,024 | 10,048 | 0.59 | Yes |
 | Portland | FX2 Division, bus rapid transit | 8,501 | 3,333 | 6,666 | 13,332 | 0.78 | Yes |
@@ -144,13 +148,15 @@ Existing transit routes have proved themselves, so they flatter any such test. T
 | Salt Lake City | 219 South Redwood Rd | 99 | 137 | 273 | 546 | 2.77 | **No, below** |
 | Salt Lake City | 601 Ogden Trolley | 83 | 139 | 278 | 556 | 3.35 | **No, below** |
 
-- 9 of 16 within a factor of 1.5, and 12 within 2. One rate for all has 8 within 2.
-- **Why the range is at least half to twice the middle:** the peers alone held 8 of these 16, against 80% of existing ones. That rule was made after seeing these launches, so the 12 of 16 are not a test of it.
-- **Several launched as one proposal:** the 12 of Salt Lake City carried 21,984, and the estimate is 16,300 (12,900 to 23,200). The 3 of Portland carried 10,479, and the estimate is 9,500 (6,000 to 16,500).
+- 9 of the 16 were within a factor of 1.5, and 12 were within a factor of 2. With one rate for the whole agency, only 8 would be within a factor of 2.
+- **Why the range is at least half to twice the middle.** The similar routes alone held 8 of these 16 routes. They held 80% of the existing routes. We added the "half to twice" rule after we saw these results. For that reason, the 12 out of 16 is not an independent test of the rule.
+- **Several launches as one proposal.** The 12 routes in Salt Lake City carried 21,984 riders. The estimate for all 12 together is 16,300 (12,900 to 23,200). The 3 routes in Portland carried 10,479 riders. The estimate is 9,500 (6,000 to 16,500).
 
-### How much the range of the peers gives
+### How the range is set
 
-| | Bus routes | Peers alone held | As shown, at least half to twice the middle |
+The first range runs from the lowest similar route to the highest. The app then widens it to at least half to twice the middle. This table shows how often each range held the real count.
+
+| | Bus routes | Similar routes only | With the "half to twice" rule |
 |---|---:|---:|---:|
 | Salt Lake City | 59 | 83% | 92% |
 | Pittsburgh | 94 | 76% | 96% |
@@ -160,15 +166,15 @@ Existing transit routes have proved themselves, so they flatter any such test. T
 | All | 420 | 80% | 95% |
 | Launched | 16 | 50% | 75% |
 
-The lowest and highest of 8 should hold a ninth 78% of the time at any agency. That is about what happened, so nothing here is fitted to these five.
+In theory, the lowest and highest of 8 similar routes should hold a ninth route 78% of the time. This is true at any agency. Our result of 80% is close to that, so this part of the method is not tuned to these five agencies.
 
 ## Transit routes that change
 
 ### Pittsburgh
 
-Eight [old timetables](https://data.wprdc.org/dataset/d0175115-c16b-48a0-b2cc-ca967b23bd40) between 2017 and 2026 against the riders of April and May. A case is a bus route with 100 riders or more whose weekday trips changed by 15% or more. Each is measured against the bus routes that did not change in that time.
+We used eight [old timetables](https://data.wprdc.org/dataset/d0175115-c16b-48a0-b2cc-ca967b23bd40) from 2017 to 2026 and the ridership counts for April and May. We looked for bus routes with at least 100 riders whose weekday trips changed by 15% or more. We compared each one with the bus routes that did not change over the same period.
 
-| | Cases | Response | 95 of 100 resamples | Typical off by, median | Assuming no change, off by |
+| | Cases | Elasticity | 95% range from resampling | Median error, Typical | Median error if you assume no change |
 |---|---:|---:|---:|---:|---:|
 | Within a year | 50 | 0.65 | 0.42 to 0.88 | 7% | 16% |
 | More trips | 13 | 0.63 | | | |
@@ -176,38 +182,40 @@ Eight [old timetables](https://data.wprdc.org/dataset/d0175115-c16b-48a0-b2cc-ca
 | Changed by 30% or more | 20 | 0.66 | 0.38 to 0.97 | 11% | 28% |
 | Over two or more years | 88 | 0.58 | 0.42 to 0.73 | 12% | 19% |
 
-**How often a range held.** The app shows the first. The second allows for the ups and downs of any transit route, since riders of one that changes nothing still move by −8% to +10% in a year, for 8 in 10 of them.
+The next table shows how often the real count was inside the range. The bold row is the range that the app uses.
 
-| Range of the response | Within a year | Allowing for ups and downs | Two or more years | Allowing for ups and downs |
+Ridership also changes on routes where the service stays the same. For 80% of those routes, the change in a year was between −8% and +10%. The columns marked "with normal variation" allow for this. The app's range does not.
+
+| Range of the elasticity | Within a year | Within a year, with normal variation | Two or more years | Two or more years, with normal variation |
 |---|---:|---:|---:|---:|
 | 0.5 to 0.8, as published | 32% | 58% | 20% | 41% |
 | **0.3 to 1.0** | **60%** | **66%** | **41%** | **53%** |
 | 0.1 to 1.2 | 74% | 82% | 66% | 73% |
 
-**By size of the change**, within a year:
+This table shows the changes within a year by size. A value of 0.80 means 80% of what it was before.
 
-| Trips | Cases | Trips after, of before | Riders after, of before | Typical | Range held |
+| Change in trips | Cases | Trips after ÷ before | Riders after ÷ before | Typical estimate ÷ riders before | Inside the range |
 |---|---:|---:|---:|---:|---:|
 | 15% to 30% fewer | 29 | 0.80 | 0.87 | 0.86 | 59% |
 | Over 30% fewer | 8 | 0.61 | 0.84 | 0.73 | 25% |
 | 15% to 50% more | 12 | 1.24 | 1.18 | 1.15 | 83% |
 | Over 50% more | 1 | 2.00 | 1.51 | 1.57 | 1 of 1 |
 
-**Deep cuts lost fewer riders than estimated.** Eight cases are too few to set a figure by. They say that losses from a deep cut may be overstated.
+**Routes with deep cuts lost fewer riders than we estimated.** Eight cases are not enough to set a separate elasticity. They do suggest that the app may overstate the losses from a deep cut.
 
 ### Portland
 
-[Route reports](https://trimet.org/about/performance.htm), 2022 to 2024. Changes are of revenue hours, as trips are not in them.
+We used TriMet's [route reports](https://trimet.org/about/performance.htm) from 2022 to 2024. These reports do not list trips, so we used the change in revenue hours.
 
-| Changed by | Cases | Response | 95 of 100 resamples | Range held | Typical off by, median | Assuming no change, off by |
+| Changed by | Cases | Elasticity | 95% range from resampling | Inside the range | Median error, Typical | Median error if you assume no change |
 |---|---:|---:|---:|---:|---:|---:|
 | 5% or more | 55 | 0.43 | 0.38 to 0.62 | 45% | 6% | 8% |
 | 10% or more | 25 | 0.44 | 0.38 to 0.65 | 68% | 9% | 19% |
 | 15% or more | 19 | 0.43 | 0.38 to 0.63 | 68% | 11% | 22% |
 
-For small changes, the range is narrower than what riders do anyway.
+For small service changes, the app's range is too narrow. Ridership normally varies by more than that from year to year.
 
-### High or low
+### Too high or too low
 
 | | Cases | Typical too high | Typical too low |
 |---|---:|---:|---:|
@@ -215,38 +223,44 @@ For small changes, the range is narrower than what riders do anyway.
 | Pittsburgh, two or more years | 88 | 37 | 51 |
 | Portland, 10% or more | 25 | 17 | 8 |
 
-## Tried and not used
+## Other methods we tried
 
-| Instead | What happened |
+We tried these methods and did not use them.
+
+| Method | Result |
 |---|---|
-| Demand per acre alone, or trips alone, to find similar transit routes | Worse than both together |
-| Residents and jobs nearby, or the route score | Worse than demand per acre |
-| All other transit routes in place of 8 | Off by 34%, 26% and 17% in Salt Lake City, Pittsburgh and Chicago, against 27%, 19% and 13% |
-| 3 or 5 similar ones, with nothing widened | The range held 48% and 66% |
-| Peers by demand alone, times the hours | 2 to 17 points further off, and in Salt Lake City the same |
-| Those peers, with a response of 0.65 to the trips | 32% to 71% off, against 12% to 36% |
-| The peers as they are, with a response of 0.65 to the difference in trips | The same for existing ones. 11 of 16 launches within a factor of 2, against 12 |
-| Peers by demand and a quarter as much by trips, with 0.65 | No better overall: closer in one agency, further off or the same in four. 10 of 16 launches within a factor of 2, against 12 |
-| A factor to correct high or low | Nothing to correct |
-| A response between transit routes, 1.2 to 1.5 | Agencies put trips where riders are. Doubling the trips of a new transit route still does this: see [the method](ridership.md#frequency-of-a-new-transit-route) |
+| Find similar routes by demand per acre only, or by trips only | Worse than using both |
+| Find similar routes by residents and jobs nearby, or by the route score | Worse than demand per acre |
+| Compare with all other routes instead of 8 | The errors were 34%, 26% and 17% in Salt Lake City, Pittsburgh and Chicago. With 8 routes they were 27%, 19% and 13% |
+| Compare with 3 or 5 similar routes, without a wider range | The range held 48% and 66% |
+| Find similar routes by demand only, and multiply by revenue hours | Errors were 2 to 17 points larger, except in Salt Lake City, where they were the same |
+| The same, with an elasticity of 0.65 for the trips | Errors were 32% to 71%, compared with 12% to 36% |
+| Use the app's similar routes, with an elasticity of 0.65 for the difference in trips | The same for existing routes. 11 of the 16 launches were within a factor of 2, compared with 12 |
+| Give trips a quarter of the weight of demand, with an elasticity of 0.65 | No better overall. One agency improved, and four were worse or the same. 10 of the 16 launches were within a factor of 2, compared with 12 |
+| Apply a correction factor | There was no consistent error to correct |
+| Use the elasticities from studies that compare different routes, 1.2 to 1.5 | These are too high, because agencies run more trips where more people ride. The estimate for a new route still has this problem when you double its trips. See [the method](ridership.md#frequency-of-a-new-transit-route) |
 
-The first four were tried on three agencies with a stand-in for the app: who is near the path, not near stops. The next three were tried on all five, and there "off" counts too low and too high alike: half of the count is 100% off.
+We tested the first four methods on three agencies. For those tests we used a simpler version of the app's method, which counted people near the route's path instead of near its stops.
+
+We tested the next four on all five agencies. For those four, errors are measured so that high and low estimates count equally. An estimate of half the real count is a 100% error, the same as an estimate of twice the count.
 
 ## What was not tested
 
-- **Rail**, weekends, and agencies with only a few bus routes.
-- **A whole new network**, with the timetable and the counts from before and after.
-- **Another path:** that riders follow the likely riders near the stops with the same 0.3 to 1.0 is an assumption.
-- **A faster or slower ride:** the values are published ones. Pittsburgh's data were too weak to test them.
-- **Small cities:** the smallest of the five has 59 counted bus routes.
-- **Counts and timetables are months apart** in Miami and Chicago. A transit route that changed in between looks further off than it was.
+- **Rail, weekends, and agencies with only a few bus routes.**
+- **A full network redesign.** This would need the timetable and ridership counts from before and after.
+- **Changes of path.** The app assumes that ridership follows the number of likely riders near the stops, with the same elasticities of 0.3 to 1.0. We did not test this.
+- **Faster or slower trips.** The app uses published values. The Pittsburgh data were not strong enough to test them.
+- **Small cities.** The smallest of the five agencies has 59 bus routes with counts.
+- **Counts and timetables from the same month.** In Miami and Chicago they are a few months apart. If a route changed in between, its error looks larger than it really was.
 
-## How to repeat it
+## How to repeat the test
 
-1. Take an agency's timetable and its weekday riders by transit route, of the same season.
-2. Add both to a project, and open Ridership. Its worker gives every transit route's trips, hours, demand per acre and kind.
-3. For each bus route, call `peersOf` with all the others and `fromPeers` with its hours (`src/engines/ridership.ts`), and compare with its count.
-4. For launches, leave everything launched out of the peers.
-5. For changes, compare the same month of two years. Take off the middle change of the transit routes whose trips stayed within 5%, then fit the logarithm of riders to that of trips through zero.
+These steps are for a developer.
 
-`test/ridership.test.ts` keeps the method itself from changing unnoticed.
+1. Get an agency's timetable and its weekday ridership by route. Both should be from the same season.
+2. Add both to a project and open Ridership. The app's worker calculates the trips, hours, demand per acre and type of each route.
+3. For each bus route, call `peersOf` with all the other routes. Then call `fromPeers` with the route's hours. Both functions are in `src/engines/ridership.ts`. Compare the result with the count.
+4. For launched routes, remove every launched route from the similar routes.
+5. For service changes, compare the same month in two different years. First remove the median change of the routes whose trips changed by less than 5%. Then fit the logarithm of riders to the logarithm of trips, with the line passing through zero.
+
+The test in `test/ridership.test.ts` will fail if someone changes the method by accident.

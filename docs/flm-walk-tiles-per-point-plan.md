@@ -2,7 +2,7 @@
 
 Status: **implemented November 13, 2026; the manual check with real Denver tiles (Review gate) is still open.** See the progress log at the end.
 
-Repository `transit-analysis-tool`, branch `claude/jolly-hamilton-64dask` (clean, pushed, at `15efc3d`).
+Repository `transit-analysis-tool`, branch `claude/jolly-hamilton-64dask` (clean, pushed, at `0cfbc3f`).
 Follow `CLAUDE.md` and `AGENTS.md`. Three Haiku task cards (run at `high` effort), then an Opus review gate.
 
 ## Context
@@ -288,7 +288,7 @@ checks until Card C; report its output, do not edit it.) Paste `git diff js/core
 
 ## Review gate (Opus)
 
-- Run `code-review` at `high` on the diff since `15efc3d`; re-run every "Done when" command.
+- Run `code-review` at `high` on the diff since `0cfbc3f`; re-run every "Done when" command.
 - Read the `road-network.js` diff line by line against B1. Specific things to confirm:
   - `_tileCells` is reset at every place the live network is replaced or removed (4 writes + restore);
   - no remaining `turf.booleanContains` on the downloaded extent in either module;
