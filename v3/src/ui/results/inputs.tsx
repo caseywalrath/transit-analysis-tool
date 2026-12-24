@@ -20,7 +20,9 @@ import { Section } from '../controls/Section.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
 import { RuleRow } from '../details/NearSection.tsx'
 import { SettingsRow } from '../details/SettingsSection.tsx'
+import { Value } from '../details/Value.tsx'
 import { useField } from '../details/useField.ts'
+import { costFrom } from '../costWords.ts'
 import { useProject } from '../hooks.ts'
 import { AROUND } from '../details/words.ts'
 import { AreaField, DayField, edit, optionsOf, ownRoutes, PartField, PeriodField, PlacesPicker, RoutesFields, RoutesPicker, setArea, setDay, setTime, transitOf, useFeedOptions, withUnlisted, withUsed, YearField } from './fields.tsx'
@@ -296,9 +298,12 @@ export function RidershipInputs({ result }: { result: RidershipResult }) {
   )
 }
 export function CostInputs({ result }: { result: CostResult }) {
-  const cost = useProject((project) => project.study.cost)
+  const project = useProject((current) => current)
+  const { cost } = project.study
+  const from = costFrom(project, result)
   return (
     <Inputs>
+      {from && <Value label="Cost from">{from}</Value>}
       <SettingsRow label="Rate" section="cost">{`${dollars(cost.perHour)} per ${cost.hours} hour`}</SettingsRow>
       <SettingsRow label="Layover" section="cost">{layoverText(cost)}</SettingsRow>
     </Inputs>

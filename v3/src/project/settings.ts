@@ -1,11 +1,13 @@
 // The sections of Settings, in their order, and what Reset makes usual again in each. docs/adjusting.md says how to add one.
 import { ASSUMPTIONS, assume, GROUPS, type AssumptionGroupId } from './assumptions.ts'
+import { withCostOf } from './costing.ts'
 import { defaultStudy } from './create.ts'
 import { setPolicy, USUAL_POLICY } from './equity.ts'
-import type { Study } from './types.ts'
+import type { CostingPair, Study } from './types.ts'
 
 export type SettingsId = 'near' | 'walking' | 'dayParts' | 'census' | 'cost' | 'standards' | 'equity' | 'major' | AssumptionGroupId
-type Reset = (draft: { study: Study }, usual: Study) => void
+type Adjusted = { study: Study; costing?: CostingPair }
+type Reset = (draft: Adjusted, usual: Study) => void
 const resetGroup = (id: AssumptionGroupId): Reset => (draft) => { for (const one of GROUPS[id].rows.flatMap(({ ids }) => ids)) assume(draft, one, ASSUMPTIONS[one].usual) }
 const group = (id: AssumptionGroupId) => ({ title: GROUPS[id].title, reset: resetGroup(id) })
 
@@ -20,7 +22,8 @@ export const SETTINGS: Readonly<Record<SettingsId, { title: string; reset?: Rese
   census: { title: 'Census', reset: ({ study }, { census }) => { study.census = census } },
   supported: group('supported'),
   elasticity: group('elasticity'),
-  cost: { title: 'Cost', reset: ({ study }, { cost }) => { study.cost = cost } },
+  // What the costing tool decides stays.
+  cost: { title: 'Cost', reset: ({ study, costing }, { cost }) => { study.cost = costing?.cost ? withCostOf(cost, costing.cost) : cost } },
   standards: { title: 'Standards' },
   equity: {
     title: 'Service equity',
@@ -31,14 +34,14 @@ export const SETTINGS: Readonly<Record<SettingsId, { title: string; reset?: Rese
   },
   major: { title: 'Major changes', reset: (draft) => setPolicy(draft, (policy) => { policy.major = { ...USUAL_POLICY.major } }) },
 }
-export function resetSettings(draft: { study: Study }, id: SettingsId): void {
+export function resetSettings(draft: Adjusted, id: SettingsId): void {
   SETTINGS[id].reset?.(draft, defaultStudy())
 }
 /** The same whatever order it was written in. */
 const written = (value: unknown) => JSON.stringify(value, (_, one: unknown) => (one && typeof one === 'object' && !Array.isArray(one) ? Object.fromEntries(Object.entries(one).sort(([a], [b]) => (a < b ? -1 : 1))) : one))
 /** Whether a section has something that Reset would change. */
-export function isAdjusted(study: Study, id: SettingsId): boolean {
-  const draft = { study: structuredClone(study) }
+export function isAdjusted({ study, costing }: Adjusted, id: SettingsId): boolean {
+  const draft = { study: structuredClone(study), ...(costing && { costing }) }
   resetSettings(draft, id)
   return written(draft.study) !== written(study)
 }

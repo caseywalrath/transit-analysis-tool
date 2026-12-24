@@ -7,6 +7,8 @@ interface IconButtonProps {
   label: string
   shortcut?: string
   pressed?: boolean
+  /** Something waits behind it, which its label says too. */
+  dot?: boolean
   disabled?: boolean
   onClick: () => void
   /** Set only on a button that opens a menu: whether it is open. */
@@ -15,7 +17,7 @@ interface IconButtonProps {
 }
 
 /** A button that is only an icon; its label names it and is its tooltip. */
-export function IconButton({ icon: Icon, label, shortcut, pressed, disabled, onClick, expanded, ref }: IconButtonProps) {
+export function IconButton({ icon: Icon, label, shortcut, pressed, dot, disabled, onClick, expanded, ref }: IconButtonProps) {
   const tooltip = useTooltip(withShortcut(label, shortcut))
   return (
     <button
@@ -26,6 +28,7 @@ export function IconButton({ icon: Icon, label, shortcut, pressed, disabled, onC
       aria-label={label}
       aria-keyshortcuts={shortcut}
       aria-pressed={pressed}
+      data-dot={dot || undefined}
       aria-haspopup={expanded === undefined ? undefined : 'menu'}
       aria-expanded={expanded}
       disabled={disabled}

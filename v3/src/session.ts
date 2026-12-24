@@ -2,6 +2,7 @@
 import { createAutosave } from './project/autosave.ts'
 import { newId, newProject } from './project/create.ts'
 import { openLibrary, SavedElsewhere } from './project/library.ts'
+import { deleteLink } from './project/linkStore.ts'
 import { OpenError, readProject, type OpenProblem } from './project/open.ts'
 import type { PackedFile } from './project/projectFile.ts'
 import { createProjectStore } from './project/store.ts'
@@ -57,7 +58,7 @@ export async function openSaved(id: Id, { waitMs = 0, discard = false } = {}): P
 /** Opens a project that is not saved yet: a new one, or one read from a file. An empty one is saved once something is in it. */
 export async function openNew(project: Project = newProject(), { discard = false } = {}): Promise<Opened> {
   if (!(await autosave.flush()) && !discard) return 'notSaved'
-  const revision = project.order.length ? await library.save(project, 0, WRITER).catch(() => 0) : 0
+  const revision = project.order.length || project.costing ? await library.save(project, 0, WRITER).catch(() => 0) : 0
   show(project, revision, (await claim(claimName(project.id))) ?? (() => {}))
   return 'opened'
 }
@@ -76,7 +77,9 @@ export async function deleteSaved(id: Id): Promise<boolean> {
   const giveBack = await claim(claimName(id), isOpen ? 1000 : 0)
   if (!giveBack) return false
   try {
+    const link = (await library.cards()).find((card) => card.id === id)?.linkId
     await library.remove(id)
+    if (link) await deleteLink(link, id).catch(() => {})
     removeValue(LEFT + id)
   } finally {
     giveBack()

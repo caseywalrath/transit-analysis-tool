@@ -29,7 +29,7 @@ const groupable = (project: Project, ids: readonly Id[]) => ids.length > 1 && id
 /** Starts renaming in the list. A drawing or stop of a transit route has no row, so its name field in the details is used. */
 export function startRename(id: Id): void {
   if (!usedBy(store.get()).has(id)) return view.set({ renaming: id, listOpen: true, menu: null })
-  view.set({ settingsOpen: false })
+  view.set({ settingsOpen: false, linkOpen: false })
   // Its details may only now be coming back.
   requestAnimationFrame(() => document.querySelector<HTMLInputElement>('.details-name input')?.focus())
 }

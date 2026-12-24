@@ -151,17 +151,17 @@ test('every section can be put back, and only what it holds', () => {
   usual.walking.closedStreets = [7]
   const all = structuredClone(usual)
   for (const id of settings) {
-    assert.equal(isAdjusted(usual, id), false, id)
+    assert.equal(isAdjusted({ study: usual }, id), false, id)
     const change = CHANGES[id]
     if (!change) { assert.equal(SETTINGS[id].reset, undefined); continue }
     const study = structuredClone(usual)
     change(study)
     change(all)
-    assert.deepEqual(settings.filter((one) => isAdjusted(study, one)), [id])
+    assert.deepEqual(settings.filter((one) => isAdjusted({ study }, one)), [id])
     resetSettings({ study }, id)
     assert.deepEqual(study, usual, id)
   }
-  assert.deepEqual(settings.filter((one) => isAdjusted(all, one)), settings.filter((id) => CHANGES[id]))
+  assert.deepEqual(settings.filter((one) => isAdjusted({ study: all }, one)), settings.filter((id) => CHANGES[id]))
   for (const id of settings) resetSettings({ study: all }, id)
   assert.deepEqual(all, usual)
 })

@@ -17,6 +17,7 @@ import type { AreaProfileResult, CostResult, CoverageResult, DayType, DemandResu
 import { hasTwoNetworks } from '../../project/routes.ts'
 import { countOf, ridersFor, ridersInAll, roughly, SCENARIOS, type RiderEstimate } from '../../ridership.ts'
 import { store } from '../../session.ts'
+import { costColumn } from '../costWords.ts'
 import { DAYS } from '../days.ts'
 import { timeLabel } from '../schedule/times.ts'
 import type { Cell, Column } from '../table/tableModel.ts'
@@ -250,7 +251,7 @@ function costChange(project: Project, { inputs, output }: CostResult): ResultTab
   const percents = (id: string, get: Of): Column<Line> => ({ id: `${id}percent`, label: `${id === 'cost' ? 'Cost' : 'Revenue hours'}, change (%)`, width: 180, decimals: 1, value: (row) => { const [was, is] = [of(row, 'before'), of(row, 'after')]; return round(percentChange(was && get(was), is && get(is)), 1) } })
   const [cost, hours]: Of[] = [({ year }) => year.cost, ({ year }) => year.hours]
   const figures: { id: string; label: string; of: Of; digits: number; width: number }[] = [
-    { id: 'cost', label: 'Cost per year ($)', of: cost!, digits: 0, width: 190 }, { id: 'hours', label: 'Revenue hours per year', of: hours!, digits: 0, width: 230 },
+    { id: 'cost', label: costColumn(project), of: cost!, digits: 0, width: 190 }, { id: 'hours', label: 'Revenue hours per year', of: hours!, digits: 0, width: 230 },
     { id: 'trips', label: 'Trips per year', of: ({ year }) => year.trips, digits: 0, width: 180 }, { id: 'vehicles', label: 'Vehicles', of: ({ vehicles }) => vehicles, digits: 0, width: 150 },
   ]
   const days = DAYS.filter(({ value }) => all.days[value] ?? before!.days[value])
@@ -276,7 +277,7 @@ function costTable(project: Project, result: CostResult): ResultTable {
   type Of = (one: RouteCostFigures) => number | null
   const days = DAYS.filter(({ value }) => all.days[value])
   const figures: { id: string; label: string; of: Of; digits: number }[] = [
-    { id: 'cost', label: 'Cost per year ($)', of: ({ year }) => year.cost, digits: 0 },
+    { id: 'cost', label: costColumn(project), of: ({ year }) => year.cost, digits: 0 },
     { id: 'hours', label: 'Revenue hours per year', of: ({ year }) => year.hours, digits: 0 },
     { id: 'trips', label: 'Trips per year', of: ({ year }) => year.trips, digits: 0 },
     { id: 'vehicles', label: 'Vehicles', of: ({ vehicles }) => vehicles, digits: 0 },

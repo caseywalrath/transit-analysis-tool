@@ -7,12 +7,14 @@ import { ASSUMPTIONS, assumed, assume, GROUPS, type AssumptionGroupId } from '..
 import { asAnswered } from '../../project/asAnswered.ts'
 import { defaultStudy } from '../../project/create.ts'
 import { limitText, LOW_INCOME, policyOf, RULE_NAMES, setPolicy } from '../../project/equity.ts'
+import { linkedSide } from '../../project/costing.ts'
 import { futureOf } from '../../project/forecast.ts'
 import { kindOfMode, nearOf } from '../../project/near.ts'
 import { feedsIn, hasTwoNetworks, networkMeant, routesOf } from '../../project/routes.ts'
 import type { AnalysisKind, DayType, FutureYear, Id, NearRule, Project, ReachByTransit, Result, RoutesChosen, Study } from '../../project/types.ts'
 import { yearOf } from '../../resultNames.ts'
 import { SOURCES } from '../../sources.ts'
+import { costFrom } from '../costWords.ts'
 import { DAY_NAMES } from '../days.ts'
 import { AROUND, assumedText, LEVELS, PARTIAL, ruleText } from '../details/words.ts'
 import { timeLabel } from '../schedule/times.ts'
@@ -101,6 +103,7 @@ export function askedOf(project: Project, of: Result): Said[] {
     case 'cost': {
       const { perHour, hours, days } = study.cost
       routes(result.inputs)
+      add('Cost from', costFrom(project, of) ?? '')
       add('Rate', `${dollars(perHour)} per ${hours} hour`)
       // Only where it differs from the others.
       for (const { key, number, name } of routesMeant(project, result.inputs)) { const own = project.transitRoutes[key]?.costPerHour; add(`Rate, ${number || name}`, own !== undefined && own !== perHour && dollars(own)) }
@@ -164,7 +167,7 @@ export function adjustedFor(project: Project, result?: Result): Said[] {
 
 /** The dates of the feeds that some transit routes are from. */
 export const timetables = (project: Project, layerIds: ReadonlySet<Id>, day: DayType): string[] =>
-  feedsIn(project).filter((layer) => layerIds.has(layer.id) && openedFeed(layer)).map(({ name, source: { dates } }) => [name, dates[day] && dateText(dates[day])].filter(Boolean).join(', '))
+  feedsIn(project).filter((layer) => layerIds.has(layer.id) && openedFeed(layer)).map(({ id, name, source: { dates } }) => [name, linkedSide(project, id) ? 'costing tool' : dates[day] && dateText(dates[day])].filter(Boolean).join(', '))
 /** Where the figures of some results come from, with their years. */
 export function sourcesOf(project: Project, results: readonly Result[]): string[] {
   const { residents, jobs, streetsFrom } = creditsOf(project, results)

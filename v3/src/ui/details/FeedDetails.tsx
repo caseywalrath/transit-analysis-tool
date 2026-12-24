@@ -22,6 +22,7 @@ import { SOURCES } from '../../sources.ts'
 import { SourceLink } from '../add/SourceLink.tsx'
 import { DAYS } from '../days.ts'
 import { useFeed, useFeeds, useFigures, useProject, useView } from '../hooks.ts'
+import { openCostingAt } from '../link/linking.ts'
 import { Badge } from '../list/Mark.tsx'
 import { Bar, Hours } from '../schedule/bars.tsx'
 import { FEED_PROBLEMS, feedWarnings, warnings } from '../warnings.ts'
@@ -69,18 +70,22 @@ function RouteRow({ layer, feed, route }: Omit<Shown, 'figures'> & { route: Feed
 
 /** The feed as a whole. */
 function Whole({ layer, feed, figures }: Shown) {
-  const found = feedWarnings(layer.source, feed.range, figures)
+  const pair = useProject(({ costing }) => costing)
+  const from = pair && (['existing', 'proposed'] as const).find((name) => pair[name]?.layerId === layer.id)
+  // The dates of one from the costing tool only stand for its kinds of days.
+  const found = feedWarnings(layer.source, from ? null : feed.range, figures)
   return (
     <>
       {found.length > 0 && <div className="c-section">{found.map((text) => <Notice key={text} kind="warn" text={text} />)}</div>}
       <div className="c-section"><SelectField label="Network" options={NETWORK_OPTIONS} value={layer.source.network ?? 'both'} onChange={(value) => store.edit('Set network', (draft) => setFeedNetwork(draft, layer.id, value))} /></div>
-      <Dates layer={layer} feed={feed} figures={figures} />
+      {!from && <Dates layer={layer} feed={feed} figures={figures} />}
       <LookSection ids={[layer.id]} />
       {feed.problems.length > 0 && (
         <Section title="Problems">
           {feed.problems.map(({ problem, count }) => <Value key={problem} label={FEED_PROBLEMS[problem]}>{whole(count)}</Value>)}
         </Section>
       )}
+      {from && <div className="c-section links"><button type="button" className="link" onClick={() => openCostingAt('route', pair, from)}>Costing tool</button></div>}
       {layer.source.from && (
         <div className="c-section links">
           <SourceLink {...SOURCES.mobilityDatabase} />

@@ -2,7 +2,7 @@
 
 **Afterward you can:** open a baseline and a proposal from the costing tool as one version 3 project, see in both apps what is missing or waiting, bring changes across with one button, and send new lines and stops back.
 
-**Status:** proposed 2026-12-24. Nothing is built. Gates G9 to G12 (section 9) come first.
+**Status:** accepted 2026-12-24, with gates G9 to G12 as recommended. 11a and 11b are built. 11c is next.
 
 **Covers two repositories:** this one (`v3/`) and `caseywalrath/transit-costing-tool`. This is the only plan. The costing tool gets a decision record for each part when that part is built.
 
@@ -184,60 +184,11 @@ Trips, runtimes and blocks are never changed by this. Times at stops between tim
 
 An IndexedDB database, `mat3:link`, version 1, with three stores. Both are published at one address, so both can open it. Whichever comes first creates it. Keys are separate from values, and every record has `version: 1`. Another version reads as absent.
 
-**`links`**, one for each pair, by link id. Written by the costing tool when a pair is opened and by version 3 whenever a linked project is saved, so that a project file from another computer brings its link along.
+**`links`**, one for each pair, by link id. The costing tool writes the names of the project and both sides. Version 3 writes which of its projects the pair is, and what that has taken: the fingerprints of each transit route, and the cost basis. A project file from another computer brings its link along.
 
-```ts
-interface Link {
-  version: 1
-  /** Null until version 3 has made it. */
-  analysis: { id: string; name: string } | null
-  costing: { id: string; name: string }
-  existing: Side | null
-  proposed: Side
-  costFrom: 'blocks' | 'estimate'
-}
-interface Side {
-  scenario: { id: string; name: string }
-  tripProfile: { id: string; name: string }
-  blockingScenario: { id: string; name: string } | null
-}
-```
+**`published`**, by link id. Written by the costing tool: each side's GTFS file, its transit routes with their fingerprints and figures, the figures of the whole side, and what they were costed with.
 
-**`published`**, by link id. Written by the costing tool.
-
-```ts
-interface Published {
-  version: 1
-  existing: PublishedSide | null
-  proposed: PublishedSide
-  /** In the first service year's money. */
-  cost: { year: number; perHour: number; layoverPercent: number; deadheadPercent: number; days: { weekday: number; saturday: number; sunday: number } } | null
-}
-interface PublishedSide {
-  /** Zipped GTFS. `route_id` is the Route's own id, so renaming one does not lose it. */
-  feed: ArrayBuffer | null
-  routes: PublishedRoute[]
-  /** Which of its own records each `stop_id` stands for. Version 3 hands these back as they are. */
-  stops: Record<string, string[]>
-  /** Of all of it, since transit routes can share blocks. */
-  figures: Figures | null
-}
-interface PublishedRoute {
-  id: string
-  number: string
-  name: string
-  /** By `shape_id`. */
-  patterns: Record<string, { id: string; name: string }>
-  missing: ('locations' | 'rate' | 'layover' | 'blocks')[]
-  marks: { line: string; trips: string; cost: string }
-  figures: Figures | null
-}
-interface Figures {
-  basis: 'blocks' | 'estimate'
-  days: Record<'weekday' | 'saturday' | 'sunday', { trips: number; hours: number; cost: number; vehicles: number | null } | null>
-  year: { trips: number; hours: number; miles: number | null; cost: number }
-}
-```
+The shapes are in `src/project/costingRecord.ts` here and in `src/application/link/linkRecord.ts` there. `test/fixtures/costing-link/pair.json` is the same file in both.
 
 **`changes`**, by link id. Written by version 3 on **Send**, deleted by the costing tool once applied.
 
@@ -262,7 +213,7 @@ interface Changes {
 
 | App | Change |
 |---|---|
-| Version 3, 11b | Project version 10: `costing?: { linkId, costing, existing?, proposed?, costFrom, cost, figures, marks }`, where each side names its layer. A migration, a line in `CHANGELOG.md`, and a check in `brokenLinks` |
+| Version 3, 11b | Project version 10: `costing?`, the pair as last taken. Each side names its layer and holds its figures and fingerprints (`CostingPair` in `src/project/types.ts`) |
 | Costing tool, 11b | Nothing in its own data. Its flag reads `links` |
 | Costing tool, 11c | An optional line for each pattern: a new database version and backup schema 20 |
 
@@ -311,6 +262,18 @@ Rules for A1:
 | B10 | I | v3 | Flag and drawer | `src/ui/link/`, `Header.tsx` |
 | B11 | I | Costing | Flag and drawer | `src/ui/link/`, `src/ui/shell/AppHeader.tsx` |
 | B12 | S | Both | Guide, plan 8.10, architecture and decision lists | – |
+
+**As built,** where it differs from the cards or from sections 4 to 6:
+- *Files here:* `src/project/costingRecord.ts` (the record), `costing.ts` (taking a publication, and what an analysis gets), `linkStore.ts` (the shared database); `src/costingLink.ts` (what waits, Update, telling the costing tool); `src/ui/link/` (opening, the drawer).
+- *Both bases are always published,* so the choice under **Cost from** works at once and needs no answer from the costing tool.
+- *The drawer opens by itself* only when something is missing in a pair that was just opened.
+- *A copy of a linked project* gets a link of its own, so that two projects never answer for one pair.
+- *Deleting a linked layer* unlinks that side, and undo links it again. Deleting the project deletes its link.
+- *Vehicles* come from blocks where cost does. With Estimate, version 3 counts them from the timetable, which can differ by one or two from the Compare tab when that shows a blocking scenario.
+- *A transit route that cannot be drawn* is still in the totals. The result says **Only in the total**, with its number. If its whole side has no layer, it is in no total and the result says what it lacks.
+- *A side that could be drawn before and cannot now* keeps its last timetable, and the drawer goes on saying that its trips differ.
+- *Cost from* follows only the sides that the project still has.
+- *In the costing tool,* version 3's address opens a scenario, a trip profile and a tab. **No stop locations** opens the Route tab at that Route, not yet its Stops.
 
 Order: B1 and B2, then B3 to B5 beside B6 to B8, then B9 to B11. The costing tool is published first. Until version 3 follows, **Open in analysis tool** would open a version that ignores the address, so B5's two menu items are the last thing switched on.
 
@@ -379,4 +342,9 @@ Order: B1 and B2, then B3 to B5 beside B6 to B8, then B9 to B11. The costing too
 
 ## 12. Progress log
 
-- **2026-12-24** Plan written after a trial with a real project (section 2). Nothing built.
+Newest first.
+
+- **2026-12-24, 11b** Built in both. *Who:* P. *Tested:* both builds at one address, clicked through: a pair opened 1.4 seconds after the click, a rate saved in the costing tool showed as **Changed** in version 3 two seconds later, Update brought it in, and there were never more than two tabs. The lead's project: 3.3 seconds, with the costing tool's own hours and cost. A review found five faults in version 3's half, all fixed: two projects from a double click, a wrong **Only in the total**, one unreadable project blocking new pairs, an old timetable shown as up to date, and a cost that stayed **Changed**. *Not verified:* Safari and Firefox.
+- **2026-12-24, 11a** Built in the costing tool: **Copy stops from another scenario** (its Decision 0099).
+- **2026-12-24** Accepted by the lead as proposed.
+- **2026-12-24** Plan written after a trial with a real project (section 2).

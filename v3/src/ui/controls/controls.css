@@ -12,6 +12,8 @@
 .c-tool-button{flex-direction:column;gap:var(--sp-4);width:52px;height:44px;padding:0;font-size:var(--fs-11);line-height:1;color:var(--ink-2)}
 .c-icon-button:hover,.c-tool-button:hover{background:var(--soft)}
 .c-icon-button[aria-pressed="true"],.c-tool-button[aria-pressed="true"]{background:var(--soft);color:var(--navy)}
+.c-icon-button[data-dot]{position:relative}
+.c-icon-button[data-dot]::after{content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;border:2px solid var(--surface);border-radius:50%;background:var(--navy-fill);box-sizing:content-box;forced-color-adjust:none}
 .c-button:disabled,.c-icon-button:disabled{opacity:.45;cursor:default;pointer-events:none}
 
 /* Rows and sections */
