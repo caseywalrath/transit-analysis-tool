@@ -12,7 +12,7 @@ import { useProject, useView } from '../hooks.ts'
 export function SettingsSection({ id, children }: { id: SettingsId; children: ReactNode }) {
   const isFolded = useView(({ settings }) => !settings.includes(id))
   const isAt = useView(({ settingsAt }) => settingsAt === id)
-  const canReset = useProject(({ study }) => isAdjusted(study, id))
+  const canReset = useProject((project) => isAdjusted(project, id))
   const ref = useRef<HTMLButtonElement>(null)
   const { title } = SETTINGS[id]
   useEffect(() => {

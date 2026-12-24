@@ -9,10 +9,10 @@ import { featureLook, layerLook } from '../../project/looks.ts'
 import { isPath } from '../../project/shape.ts'
 import type { Feature, Layer, Result, TransitRoute } from '../../project/types.ts'
 
-/** A transit route's number on its color. */
-export function Badge({ route: { number, color } }: { route: Pick<TransitRoute, 'number' | 'color'> }) {
+/** A transit route's number on its color, which one that is not here has not. */
+export function Badge({ route: { number, color } }: { route: Pick<TransitRoute, 'number'> & { color: string | null } }) {
   return (
-    <span className="badge" style={{ background: color, color: inkOn(color) }}>
+    <span className={color ? 'badge' : 'badge badge-plain'} style={color ? { background: color, color: inkOn(color) } : undefined}>
       {number || <BusFront size={12} strokeWidth={2} aria-hidden />}
     </span>
   )

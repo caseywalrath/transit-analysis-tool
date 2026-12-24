@@ -24,6 +24,8 @@ export interface View {
   presenting: boolean
   /** The project's settings, in the details panel over whatever is selected. */
   settingsOpen: boolean
+  /** The link with the costing tool, in the same place. */
+  linkOpen: boolean
   /** The sections of Settings that are unfolded. */
   settings: readonly SettingsId[]
   /** The one that a link leads to, until it is shown. */
@@ -105,7 +107,7 @@ export function createStore<T extends object>(initial: T): Store<T> {
 }
 
 export const view = createStore<View>({
-  selected: [], hover: null, shapes: [], band: null, preview: null, tool: 'select', presenting: false, settingsOpen: false, settings: [], settingsAt: null, sourcesOpen: false, listOpen: true, tableOpen: false, feedPart: 'routes', tableColumn: null, resultPart: 0, menu: null, renaming: null, baseMap: '',
+  selected: [], hover: null, shapes: [], band: null, preview: null, tool: 'select', presenting: false, settingsOpen: false, linkOpen: false, settings: [], settingsAt: null, sourcesOpen: false, listOpen: true, tableOpen: false, feedPart: 'routes', tableColumn: null, resultPart: 0, menu: null, renaming: null, baseMap: '',
   covered: { right: 0, bottom: 0 }, center: [-104.9903, 39.7392], box: [-105.24, 39.6, -104.74, 39.88], pixel: [0.0005, 0.0004], bearing: 0, pitch: 0,
   spot: null, street: null, drawing: null, handle: null, scope: WHOLE, drawingId: null, streets: null,
 })
@@ -114,10 +116,10 @@ const NONE: readonly number[] = []
 /** Replaces the selection and shows its details. `shapes` are for one layer. */
 export function select(ids: readonly Id[], shapes = NONE): void {
   const same = ids.length === view.get().selected.length && ids.every((id, i) => id === view.get().selected[i])
-  view.set({ selected: same ? view.get().selected : ids, settingsOpen: false, menu: null, street: null, handle: null, shapes, ...(!same && { scope: WHOLE, drawingId: null }) })
+  view.set({ selected: same ? view.get().selected : ids, settingsOpen: false, linkOpen: false, menu: null, street: null, handle: null, shapes, ...(!same && { scope: WHOLE, drawingId: null }) })
 }
 /** Opens Settings at one of its sections. */
-export const openSettings = (section: SettingsId): void => view.set({ sourcesOpen: false, settingsOpen: true, settings: [section], settingsAt: section, menu: null })
+export const openSettings = (section: SettingsId): void => view.set({ sourcesOpen: false, settingsOpen: true, linkOpen: false, settings: [section], settingsAt: section, menu: null })
 /** Adds what is not selected; if all of it already is, takes it out. */
 export const toggleSelected = (ids: readonly Id[]): void => select(toggled(ids))
 export function toggled(ids: readonly Id[]): Id[] {

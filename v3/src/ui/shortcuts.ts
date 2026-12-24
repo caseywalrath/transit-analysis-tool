@@ -24,11 +24,11 @@ const everything = () =>
 
 /** One step back at a time: a file not added yet, the chosen point, the tool, the settings, the selection. */
 function escape(): void {
-  const { handle, tool, settingsOpen } = view.get()
+  const { handle, tool, settingsOpen, linkOpen } = view.get()
   if (adding.get().step !== 'closed') stopAdding()
   else if (handle) view.set({ handle: null })
   else if (tool !== 'select') view.set({ tool: 'select' })
-  else if (settingsOpen) view.set({ settingsOpen: false })
+  else if (settingsOpen || linkOpen) view.set({ settingsOpen: false, linkOpen: false })
   else select([])
 }
 function rename(): void {

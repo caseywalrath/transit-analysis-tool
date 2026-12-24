@@ -3,6 +3,10 @@ import type { PackedFile } from '../project/projectFile.ts'
 import type { Id, Project } from '../project/types.ts'
 import { openCopy, openNew, openSaved, store, type Opened } from '../session.ts'
 import { createStore, mapCommands, view } from '../view.ts'
+import { warnings } from './warnings.ts'
+
+/** Why a project did not open. */
+export const reasons: Partial<Record<Opened, string>> = { elsewhere: warnings.inOtherTab, newer: warnings.newer, damaged: warnings.damaged, notProject: warnings.damaged }
 
 /** A yes-or-no question, over everything else. */
 export interface Question { title: string; action: string; onConfirm: () => void }
@@ -21,6 +25,7 @@ async function change(open: (options: { discard?: boolean }) => Promise<Opened>,
 }
 export const createProject = (): Promise<Opened> => change((options) => openNew(undefined, options))
 export const openProject = (id: Id): Promise<Opened> => change((options) => openSaved(id, options)).catch((): Opened => 'damaged')
+export const openMade = (project: Project): Promise<Opened> => change((options) => openNew(project, options))
 export async function openFromFile(project: Project, files: readonly PackedFile[]): Promise<void> {
   await change((options) => openCopy(project, files, options))
   const { features, order } = store.get()

@@ -19,6 +19,16 @@ test('each part of the day has its own frequency', () => {
   const bands = bandsOf([...every(360, 540, 10), ...every(540, 900, 30), ...every(900, 1080, 10)], PARTS)
   assert.deepEqual(bands, [{ from: 360, to: 540, everyMin: 10 }, { from: 540, to: 900, everyMin: 30 }, { from: 900, to: 1075, everyMin: 10 }])
 })
+test('trips that run evenly keep their frequency, whatever the parts of the day are', () => {
+  // From 4:52 to 9:00 there are five trips an hour apart, which would be one every 50 minutes to fill the time.
+  const times = [...every(292, 540, 60), ...every(550, 900, 20)]
+  assert.deepEqual(bandsOf(times, PARTS).map(({ everyMin }) => everyMin), [60, 20])
+  assert.equal(tripsOn(bandsOf(times, PARTS)), times.length)
+  // Every seven and a half minutes, in whole minutes.
+  assert.deepEqual(bandsOf([360, 368, 375, 383, 390, 398].map((minutes) => minutes * 60), PARTS), [{ from: 360, to: 400, everyMin: 7.5 }])
+  // One trip is well off.
+  assert.notEqual(bandsOf([540, 555, 570, 592, 600].map((minutes) => minutes * 60), PARTS)[0]!.everyMin, 15.5)
+})
 test('a single trip in a part of the day belongs to the period it keeps time with', () => {
   assert.deepEqual(bandsOf(every(480, 1200, 60), PARTS), [{ from: 480, to: 1145, everyMin: 60 }])
   assert.deepEqual(bandsOf([...every(540, 900, 30), 1000 * 60], PARTS).map(({ from, to }) => [from, to]), [[540, 875], [1000, 1005]])

@@ -17,6 +17,7 @@ import { bandsOn, DAY_TYPES, DAYS_A_WEEK, tripsOn } from '../engines/schedule.ts
 import { pointAlong } from '../engines/stopPlacing.ts'
 import { limitsOf, ridingOf } from '../project/assumptions.ts'
 import { aroundOf, aroundRoute, delaysOf, stopIdsOf, usualRule, walkedWays, waysOf, type Around, type RuleFor, type Ways } from '../project/around.ts'
+import { linkedCosts } from '../project/costing.ts'
 import { censusFor } from '../project/forecast.ts'
 import { usedBy, visibleIds } from '../project/items.ts'
 import { kindOfMode, milesOf } from '../project/near.ts'
@@ -340,6 +341,7 @@ export function costAsked(project: Project, { drawn, feeds }: Chosen, each?: num
   return {
     drawn: drawn.map((route) => ({ id: route.id, runs: costRouteOf(project, route), perHour: each ?? route.costPerHour ?? perHour, lines: linesOf(project, route, 'weekday') })), feeds,
     midday: hoursOf(project.study, middayOf(project.study))!, settings: { perHour: each ?? perHour, hours, layover, deadheadPercent, days },
+    ...linkedCosts(project, feeds.map(({ layerId }) => layerId)),
   }
 }
 const cost: Analysis<'cost'> = {
@@ -372,7 +374,8 @@ const ridership: Analysis<'ridership'> = {
     if (!drawn.length && !existing.feeds.length && !proposed.feeds.length) return null
     const ruleFor = usualRule(project)
     const [near, own] = [nearsOf(project, ruleFor), drawn.map((route) => drawnRidden(project, route, ruleFor))]
-    const { feeds: _, ...cost } = costAsked(project, { drawn, feeds: [] })
+    const { feeds: _, ...asked } = costAsked(project, { drawn, feeds: [] })
+    const cost = { ...asked, ...linkedCosts(project, [...existing.feeds, ...proposed.feeds].map(({ layerId }) => layerId)) }
     const [census, ahead] = [censusFor(project, null), censusFor(project, future)]
     const idsOf = ({ drawn: some, feeds }: Chosen) => ({ drawn: some.map(({ id }) => id), feeds })
     return {

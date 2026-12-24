@@ -8,7 +8,7 @@ import type { Project } from '../project/types.ts'
 import { results } from '../results.ts'
 import { autosave, store } from '../session.ts'
 import { theme } from '../theme.ts'
-import { view, type View } from '../view.ts'
+import { view, type Store, type View } from '../view.ts'
 import { updated } from '../worker/run.ts'
 
 /** Follows part of the project. `pick` must return a value already in the project, not a new object. */
@@ -16,6 +16,8 @@ export const useProject = <T>(pick: (project: Project) => T): T => useSyncExtern
 export const useSaveStatus = () => useSyncExternalStore(autosave.subscribe, autosave.status)
 /** Follows part of the view, with the same rule for `pick`. */
 export const useView = <T>(pick: (current: View) => T): T => useSyncExternalStore(view.subscribe, () => pick(view.get()))
+/** Follows one of the small stores. */
+export const useStore = <T>(of: Store<T>): T => useSyncExternalStore(of.subscribe, of.get)
 export const useNearby = () => useSyncExternalStore(nearby.subscribe, nearby.get)
 export const useResults = () => useSyncExternalStore(results.subscribe, results.get)
 /** Whether the page has to be loaded again to work out anything. */

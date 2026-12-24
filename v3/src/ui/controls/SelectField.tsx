@@ -6,7 +6,7 @@ import { Field } from './Row.tsx'
 
 interface SelectFieldProps<T extends string> {
   label: string
-  options: { value: T; label: string }[]
+  options: { value: T; label: string; disabled?: boolean }[]
   value: T | Mixed
   onChange: (value: T) => void
   hideLabel?: boolean
@@ -28,7 +28,7 @@ export function SelectField<T extends string>({ label, options, value, onChange,
             </option>
           )}
           {options.map((option) => (
-            <option key={option.value} value={option.value}>
+            <option key={option.value} value={option.value} disabled={option.disabled}>
               {option.label}
             </option>
           ))}

@@ -36,10 +36,21 @@ Each transit route is **Existing**, **Proposed**, or **Existing and proposed**. 
 
 Once the two differ, results have a choice of network: Proposed, Existing or **Compare**, which shows what is gained and lost.
 
+## With the costing tool
+
+In the costing tool, **Open in analysis tool** on the Compare tab opens the chosen baseline and proposal here as one project. The menu of a trip profile opens that one alone.
+
+- Trips, hours and cost stay the costing tool's. To try another line or other stops, choose **Edit a copy**.
+- The link icon beside the project's name shows what is missing or has changed there. A dot means something waits. **Update** brings it in, and can be undone.
+- **Send** takes your changed lines and stops there, with any transit routes that are only drawn here. You go through them in the costing tool, then **Update** here shows the original again with the changes in it. A timepoint stays in the costing tool, since trips have times at it.
+- **Export**, **Costing tool** takes a project that began here there. The two are linked once it is imported.
+- Another proposal is another project. It starts with the study area, places and layers of the last one.
+- Both have to be open in the same browser. On another computer, a project file still opens and every analysis works, but nothing can be updated there.
+
 ## How sure a number is
 
 - **Census figures** carry a margin of error. Hold the pointer over a number to see it.
-- **Service and cost** is an estimate from hours, the rate per hour and layover. Set the rate to your agency's own in Settings first.
+- **Service and cost** is an estimate from hours, the rate per hour and layover. Set the rate to your agency's own in Settings first. In a project from the costing tool, the figures are the ones from there.
 - **Ridership** is always three scenarios, and only from real counts. [How it was tested](methods/ridership-validation.md) says how far off it was on real changes. Use it to rank options, not as a forecast for a grant.
 - **Method**, at the bottom of every result, says what the answer goes by. A link there can be changed. Plain text is fixed, and [Adjusting the analyses](adjusting.md) says why.
 
