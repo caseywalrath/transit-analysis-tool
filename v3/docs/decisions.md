@@ -37,7 +37,7 @@ A gate is a point where work stopped until the lead made a choice.
 | G5 | How is demand measured? | Demand is the number of residents, adjusted for the vehicles they have at home, plus two for each job. It is shown in hexagons. Users do not set any weights |
 | G6 | How is ridership estimated? | For a changed route, the app uses an elasticity of 0.3 to 1.0 for the day's trips. For a new route, it uses the most similar routes that have counts. The range for a new route is at least half to twice the middle estimate. Results are shown as Conservative, Typical and Optimistic |
 | G7 | How is service equity measured? | The app always shows both measures. The type of limit decides which one counts. The usual limit is 5 points. The names are neutral |
-| **G8** | **Should version 3 move to the main address?** | **Not decided yet.** We recommend it after a real project has been finished in version 3 ([plan](plans/switch-to-main-address.md)) |
+| G8 | Should version 3 move to the main address? | Yes. The lead decided this on December 24, 2026 ([plan](plans/switch-to-main-address.md)) |
 | G9–G12 | How does the link with the costing tool work? | The drawer was approved as designed. Projects open from the costing tool's Compare tab and from the trip profile menu. The cost basis is Estimate until both sides are fully blocked. The analysis tool supplies miles only where the costing tool has none |
 
 The lead also made these decisions:

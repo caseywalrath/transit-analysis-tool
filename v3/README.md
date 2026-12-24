@@ -6,8 +6,8 @@ This folder holds version 3, which is a rebuild of the app. Version 2 is in the 
 
 | Version | Address |
 |---|---|
-| Version 2 (current) | https://caseywalrath.github.io/transit-analysis-tool/ |
-| Version 3 (preview) | https://caseywalrath.github.io/transit-analysis-tool/v3/ |
+| Version 3 | https://caseywalrath.github.io/transit-analysis-tool/ |
+| Version 2 | https://caseywalrath.github.io/transit-analysis-tool/v2/ |
 
 Both are published each time a change is merged to `main`.
 
@@ -78,6 +78,6 @@ pnpm exec playwright test --trace off test/e2e/results.spec.ts
 
 ## Releases
 
-1. Set `version` in `package.json`. The order is `3.0.0-alpha.1`, then `beta`, then `3.0.0`. In `CHANGELOG.md`, move the Unreleased notes under the new version.
+1. Set `version` in `package.json`. In `CHANGELOG.md`, put the notes under the new version.
 2. Merge the change to `main`.
-3. Create a release on GitHub. The tag is `v` followed by the version. Mark it as a pre-release until 3.0.0.
+3. Create a release on GitHub. The tag is `v` followed by the version.

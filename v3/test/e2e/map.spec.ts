@@ -87,6 +87,20 @@ test('the map glides when the details would cover what was clicked', async ({ pa
   expect((await at(page, place)).x).toBeLessThan(box.x)
 })
 
+test('the scale is above the table when a project opens again', async ({ page }) => {
+  await openSample(page)
+  await page.reload()
+  await drawn(page)
+  const [scale, table] = await Promise.all(['.maplibregl-ctrl-scale', '.table-area'].map((part) => page.locator(part).boundingBox()))
+  expect(scale!.y + scale!.height).toBeLessThanOrEqual(table!.y)
+})
+
+test('a link that version 2 made with a project in it goes to version 2', async ({ page }) => {
+  await page.route('**/v2/', (route) => route.fulfill({ contentType: 'text/html', body: '<title>Version 2</title>' }))
+  await page.goto('/v3/#share=eNptVE1v')
+  await expect(page).toHaveURL(/\/v2\/#share=eNptVE1v$/)
+})
+
 test('each project keeps its own place, and base maps change with the theme or by choice', async ({ page }) => {
   await openSample(page)
   await page.evaluate(() => window.map.jumpTo({ center: [-105.2, 39.9], zoom: 12 }))

@@ -2,14 +2,14 @@
 
 This page lists what is unfinished, waiting or untested in version 3. It was last checked on December 24, 2026.
 
-Everything that was planned has been built, from phase 0 to phase 11. It is published at `/v3/`. The [archive](archive/README.md) describes each phase. The version number is still `3.0.0-alpha.1`. There is no release on GitHub yet.
+Everything that was planned has been built, from phase 0 to phase 11. The [archive](archive/README.md) describes each phase. The version number is `3.0.0`. Version 3 is at the main address, and version 2 is at `/v2/`.
 
-## Waiting for the project lead
+## Left to do for the move
 
-| What | When |
-|---|---|
-| Decide whether to move version 3 to the main address and release it as `3.0.0`. This is gate G8. There is a [plan](plans/switch-to-main-address.md) | After a real project has been finished in version 3 |
-| Decide whether the lead's work counts as non-commercial. CARTO's free base maps require this. If it does not, the app should start with a base map that needs no key (`src/baseMaps.ts`) | Before 3.0.0 |
+The [plan](plans/switch-to-main-address.md) has the details.
+
+- Make the `v3.0.0` release on GitHub.
+- Change the address that the costing tool opens. Until then, its links go through the old address and still work.
 
 ## FTA Small Starts
 
@@ -36,7 +36,7 @@ Nothing checks the outside data sources on a schedule. If a source changes, the 
 ## Known limits of the methods
 
 - **Ridership.** The estimate for a new route depends too much on its frequency. Do not use it to choose between frequencies. The ridership method [explains why](methods/ridership.md#frequency-of-a-new-transit-route).
-- **Service equity.** The federal rules were last checked on December 23, 2026. Check [where they stand](methods/service-equity.md#where-the-federal-rules-stand) before each release.
+- **Service equity.** The federal rules were last checked on December 24, 2026. Check [where they stand](methods/service-equity.md#where-the-federal-rules-stand) before each release.
 - **Route reach.** This analysis does not count transfers. A route that feeds a rail line will look weaker than it is.
 - **Residents.** The app places residents using the 2020 census. Homes built since then are missing from their census block.
 
@@ -45,6 +45,7 @@ Nothing checks the outside data sources on a schedule. If a source changes, the 
 | Risk | What limits it |
 |---|---|
 | Overture may change its street data or stop publishing it | The app can use Overpass instead. Distances to stops are measured in a straight line unless you change this |
+| CARTO may limit its free base maps. The [terms](https://www.carto.com/legal/basemap-terms/) allow 1 million map tiles a month for commercial use and 5 million for other use. They were checked on December 24, 2026 | The app uses Esri's gray maps if CARTO refuses the key |
 | The jobs data will get old | Method shows the year of the data. A workflow copies new data every January |
 | Version 2 counts only half the cost of a two-way line, and it will not be fixed (decision L13) | Use version 3 for costs. In version 2, draw both directions |
 | Someone may clear the browser's storage and lose projects | The app shows a "Not saved" warning, and projects can be saved as files |

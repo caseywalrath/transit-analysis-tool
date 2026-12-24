@@ -1,8 +1,14 @@
 # Changelog
 
-This page lists what has changed in version 3. Until version 3.0.0 is finished, versions are published on GitHub as pre-releases.
+This page lists what has changed in version 3.
 
-## Unreleased
+## 3.0.0
+
+### New address
+
+- Version 3 is now at the main address, https://caseywalrath.github.io/transit-analysis-tool/. The address of the preview takes you there.
+- Version 2 is now at https://caseywalrath.github.io/transit-analysis-tool/v2/. Your last session is still there. Share links made with version 2 open in version 2.
+- Projects you made in the preview are still there, as long as you use the same browser.
 
 ### Analyses
 
@@ -150,6 +156,7 @@ This page lists what has changed in version 3. Until version 3.0.0 is finished, 
 - If you click inside the area around a point, the point stays selected.
 - Streets within reach of a point are now gray.
 - The outline of a city or county is no longer hidden by the details panel or by its own corner points.
+- When you reopen a project, the scale and credits no longer cover the Table button.
 
 ### Saved projects
 

@@ -6,10 +6,11 @@ The method was approved on December 23, 2026 (decision G7). The app always shows
 
 ## Where the federal rules stand
 
-This section was last checked on December 23, 2026. Check it again before each release.
+This section was last checked on December 24, 2026. Check it again before each release.
 
 - The U.S. Department of Transportation has a [new rule](https://www.govinfo.gov/content/pkg/FR-2026-06-11/pdf/2026-11790.pdf). It took effect on June 11, 2026. It covers intentional discrimination only. The Department expects that agencies will no longer need policies on disparate impact and disproportionate burden.
 - The Federal Transit Administration issued a circular in 2012 that asks for this analysis. We found [no sign that it has been replaced](https://www.nationalrtap.org/Toolkits/Transit-Managers-Toolkit/Compliance/Federal-Regulations-and-Circulars). We could not open the agency's own website to confirm this.
+- FTA announced on December 21, 2026 that it will ask to [extend its Title VI data collection without changes](https://www.govinfo.gov/content/pkg/FR-2026-12-21/pdf/2026-25889.pdf). We read only the official summary of this notice. It suggests that agencies still have to submit Title VI programs.
 - Boards, states and grant programs can still ask for this analysis. Some agencies [still do it](https://trimet.org/meetings/board/pdfs/2026-02-25/ordinance-381-title-vi-memo-2026-tmc19-changes.pdf).
 
 For this reason, the tool only measures the effects. Your agency's policy decides what they mean.

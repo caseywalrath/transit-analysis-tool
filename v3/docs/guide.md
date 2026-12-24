@@ -2,7 +2,7 @@
 
 This guide is for planners. It covers version 3 of the Transit Analysis Tool, which you can open here:
 
-https://caseywalrath.github.io/transit-analysis-tool/v3/
+https://caseywalrath.github.io/transit-analysis-tool/
 
 You need an up-to-date web browser. There is nothing to install and no account to create.
 
@@ -105,7 +105,7 @@ A few things to know:
 
 ## Move from version 2
 
-Version 2 is still available, and your work there is safe. Version 3 does not change it.
+Version 2 is still available at https://caseywalrath.github.io/transit-analysis-tool/v2/. Your work there is safe, and version 3 does not change it. Share links made with version 2 still open in version 2.
 
 To bring a project over, save a session file in version 2. Then open the file in version 3 with **Add**, **File**. Your drawings and schedules will come across. You will need to run the analyses again.
 

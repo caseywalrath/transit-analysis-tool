@@ -130,7 +130,7 @@ The shapes are written down twice, once in each repository, and have to stay the
 
 Neither repository's checks cover this, so it is done by hand before merging a change to the link:
 
-1. Build both, and serve them under one address at `/transit-analysis-tool/v3/` and `/transit-costing-tool/`.
+1. Build both, and serve them under one address at `/transit-analysis-tool/` and `/transit-costing-tool/`.
 2. In a real browser: open a pair, change it in the costing tool, **Update**, edit a copy, **Send**, take it there, **Update** again. Then undo in the costing tool: the copy has to stay here.
 3. There are never more than two tabs, and publishing does not hold up typing.
 
