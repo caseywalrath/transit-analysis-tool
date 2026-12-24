@@ -5,6 +5,9 @@ Versions are published as GitHub pre-releases until 3.0.0.
 ## Unreleased
 
 - **Costing link**: **Open in analysis tool** in the costing tool opens a baseline and a proposal here as one project, with their trips, hours and cost. A link icon beside the project's name shows what is missing or has changed there, and **Update** brings it in as one step to undo. Project files are version 10. Older ones open as before, but the version of the app before this one cannot open new ones.
+- **Send** in the costing link: what differs between a copy and its original in the costing tool, and the transit routes it does not have, go there to be looked through and taken over. The next **Update** shows the original again, with the changes in it, in place of the copy.
+- **Costing tool** in Export links the two projects. Its first **Update** brings the transit routes back as timetables, with their riders, class and network.
+- **Edit a copy** keeps the exact minutes between trips where they run evenly.
 - **Layover** is a share of revenue hours, and **deadhead** one of platform hours, as vehicle blocks give them. Before, both were shares of running time. The usual 13% and 12% come to about the same hours as the 15% of before. Saved projects keep their hours: 15% of running time is shown as 13% of revenue hours. Where a timetable has blocks and the rate covers platform hours, cost can move a little, since deadhead now goes by the real layovers.
 - **Costing tool** in Export opens the costing tool with the transit routes, their trips and the days per year, ready to import. No file is needed. It takes the selected transit routes, or all that show.
 - **Present** shows the map alone, with its title, legend, scale, north and credits. Esc leaves.

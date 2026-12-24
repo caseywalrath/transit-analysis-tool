@@ -49,6 +49,7 @@ export const warnings = {
   downloadFailed: 'Download failed',
   notHere: 'Not on this computer',
   linkFailed: 'Costing link could not be loaded',
+  notSent: 'Changes could not be sent',
 } as const
 
 /** Why a file could not be read. */

@@ -2,10 +2,9 @@
 import './fixtures/fakeDb.ts'
 import './fixtures/fakeWorker.ts'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { after, test } from 'node:test'
-import { strToU8, zipSync } from 'fflate'
 import { analyze } from './fixtures/analyze.ts'
+import { database, LINK, linkAt, LINKED, made, PAIR, published, put, settled, withoutBlocks, zipped } from './fixtures/costingPair.ts'
 import { projectOf, rowsFor, somethingWaits, updateFromCosting, followCosting, costingLink } from '../src/costingLink.ts'
 import { brokenLinks } from '../src/project/check.ts'
 import { removeItems } from '../src/project/arrange.ts'
@@ -16,27 +15,8 @@ import { chosenRoutes, isFeed, routeKey } from '../src/project/routes.ts'
 import { isAdjusted, resetSettings } from '../src/project/settings.ts'
 import type { Project } from '../src/project/types.ts'
 import { deleteSaved, library, openNew, store } from '../src/session.ts'
-import { openDatabase } from '../src/storage.ts'
 import { resultProblems } from '../src/ui/warnings.ts'
 
-Object.assign(globalThis, { window: globalThis, addEventListener: () => {}, removeEventListener: () => {}, sessionStorage: { getItem: () => null, setItem: () => {} }, localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {}, length: 0 } })
-
-const { id: LINK, link: LINKED, published: PAIR } = JSON.parse(readFileSync(new URL('fixtures/costing-link/pair.json', import.meta.url), 'utf8')) as { id: string; link: CostingLink; published: PublishedLink }
-/** The file has each feed as its texts, so that it can be read. */
-const zipped = (feed: unknown) => { const data = zipSync(Object.fromEntries(Object.entries(feed as Record<string, string>).map(([name, text]) => [name, strToU8(text)]))); return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer }
-const withoutBlocks = (feed: unknown): Record<string, string> => {
-  const { 'trips.txt': trips, ...rest } = feed as Record<string, string>
-  const rows = trips!.trim().split('\n').map((row) => row.split(','))
-  const at = rows[0]!.indexOf('block_id')
-  return { ...rest, 'trips.txt': rows.map((row) => row.toSpliced(at, 1).join(',')).join('\n') }
-}
-const published = (): PublishedLink => structuredClone({ ...PAIR, existing: { ...PAIR.existing!, feed: zipped(PAIR.existing!.feed) }, proposed: { ...PAIR.proposed!, feed: zipped(PAIR.proposed!.feed) } })
-const database = openDatabase('link', ['links', 'published', 'changes'])
-const put = (id: string, link: CostingLink, what: PublishedLink) => database.write([{ store: 'links', key: id, value: link }, { store: 'published', key: id, value: what }])
-const linkAt = (id: string) => database.get<CostingLink>('links', id)
-/** Everything that follows a change has run. */
-const settled = () => new Promise((resolve) => { setTimeout(resolve, 30) })
-const made = async (id = LINK): Promise<Project> => { const found = await projectOf(id); assert.ok(found && 'made' in found); return found.made }
 const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) <= Math.abs(b) * 1e-4 + 1e-6, `${what}: ${a} is not ${b}`)
 
 test('the record that the costing tool writes can be read, and no other', () => {

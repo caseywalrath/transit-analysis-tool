@@ -40,6 +40,18 @@ function everyFor(length: number, trips: number, wanted: number): number {
   return low
 }
 
+/** Minutes that a trip may be off and still run evenly, as with one every 7 or 8 minutes. */
+const EVEN = 1
+/** Trips that run evenly keep their frequency, in the longest period that has as many of them. */
+function evenBand({ times, from, to }: Run): Band | null {
+  const [first, trips] = [times[0]!, times.length]
+  const everyMin = Math.round((times.at(-1)! - first) / (trips - 1) * 2) / 2
+  if (!(everyMin > 0 && everyMin <= MOST) || times.some((time, i) => Math.abs(time - first - i * everyMin) > EVEN)) return null
+  const start = Math.floor(first)
+  const periods = [{ from, to }, { from: floor(first), to }, { from: start, to }, { from: start, to: Math.floor(start + trips * everyMin) }]
+  return periods.map((period) => ({ ...period, everyMin })).find((band) => band.from >= from && band.to <= to && tripsIn(band) === trips) ?? null
+}
+
 /** A stretch of trips too far apart to describe is cut at its longest gap. */
 function cut(run: Run): Run[] {
   const { times, from, to } = run
@@ -114,7 +126,7 @@ export function runsOf(departures: readonly number[], parts: readonly number[]):
 }
 /** The same as a schedule, with exactly as many trips as there are departures. */
 export const bandsOf = (departures: readonly number[], parts: readonly number[]): Band[] =>
-  runsOf(departures, parts).map((run) => ({ from: run.from, to: run.to, everyMin: everyFor(run.to - run.from, run.times.length, apart(run)) }))
+  runsOf(departures, parts).map((run) => evenBand(run) ?? ({ from: run.from, to: run.to, everyMin: everyFor(run.to - run.from, run.times.length, apart(run)) }))
 
 /** The same to look at rather than to run: the usual time between trips, to the minute. */
 export const hoursOf = (departures: readonly number[], parts: readonly number[]): Band[] =>
@@ -140,6 +152,8 @@ export interface CopiedPattern {
   stopIds: string[]
   schedule: Schedule
   runMinutes: number
+  /** Every shape of the feed that these trips have. */
+  shapeIds: string[]
 }
 export interface CopyPlan {
   /** One way, or there and back. The pattern with the most trips first. */
@@ -226,7 +240,7 @@ export function copyPlan(feed: Feed, routeId: string, dates: Dates, parts: reado
         : known.has(key) ? undefined : made.map((longer) => ({ longer, part: partOf(longer.path, longer.stopIds, stopIds, placeOf, lengthMi(path)) })).find(({ part }) => part)
       if (!ends && !known.has(key)) known.set(key, drawings.push(simplify(path, DETAIL_FT)) - 1)
       const drawing = ends ? ends.longer.drawing : known.get(key)!
-      made.push({ drawing, ...ends?.part, stopIds, schedule: scheduleFrom(one, parts), runMinutes: minutesOf(one), path: ends?.longer.path ?? path })
+      made.push({ drawing, ...ends?.part, stopIds, schedule: scheduleFrom(one, parts), runMinutes: minutesOf(one), shapeIds: [...one.shapes.keys()].filter(Boolean), path: ends?.longer.path ?? path })
       for (const id of stopIds) stops.set(id, { id, name: labels.get(id)?.name ?? '', code: labels.get(id)?.code ?? '', at: placeOf(id)! })
     }
     const order = new Map(way.map(({ stopIds }, i) => [[...new Set(stopIds)].filter(placeOf).join('\u0001'), i]))

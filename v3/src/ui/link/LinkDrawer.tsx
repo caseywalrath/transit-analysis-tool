@@ -1,10 +1,10 @@
 // What this project has of its two trip profiles in the costing tool, and what waits there. The costing tool has the same rows and words.
 import { X } from 'lucide-react'
 import { useState } from 'react'
-import { costingLink, rowsFor, somethingWaits } from '../../costingLink.ts'
+import { costingLink, linkState, type LinkState } from '../../costingLink.ts'
 import { openedFeed, routeShown } from '../../feeds.ts'
 import { basisIn, hasBlocks, sideName } from '../../project/costing.ts'
-import { isSettled, notFullyBlocked, type LinkBasis, type LinkCell, type LinkRow, type LinkSideRows, type SideProblem } from '../../project/costingRecord.ts'
+import { isSettled, notFullyBlocked, type ChangeKind, type LinkBasis, type LinkCell, type LinkRow, type LinkSideRows, type SideProblem } from '../../project/costingRecord.ts'
 import { isFeed, routeKey } from '../../project/routes.ts'
 import type { CostingPair, Id, NetworkName } from '../../project/types.ts'
 import { store } from '../../session.ts'
@@ -17,10 +17,11 @@ import { SelectField } from '../controls/SelectField.tsx'
 import { useFeeds, useProject, useStore } from '../hooks.ts'
 import { Badge } from '../list/Mark.tsx'
 import { GAPS, warnings } from '../warnings.ts'
-import { linking, openCostingAt, setLinkOpen, updatePair } from './linking.ts'
+import { linking, openCostingAt, sendPair, setLinkOpen, updatePair } from './linking.ts'
 
 const SIDES: Record<NetworkName, string> = { existing: 'Existing', proposed: 'Proposed' }
-const CELLS: Record<Exclude<LinkCell, object>, string> = { same: '✓', none: '–', new: 'New', changed: 'Changed', removed: 'Removed', ...GAPS }
+const CELLS: Record<Exclude<LinkCell, object>, string> = { same: '✓', none: '–', new: 'New', changed: 'Changed', removed: 'Removed', notThere: 'Not in costing tool', ...GAPS }
+const CHANGES: Record<ChangeKind, string> = { line: 'Line changed', moved: 'Stops moved', renamed: 'Stops renamed', added: 'Stops added', gone: 'Stops removed' }
 const PROBLEMS: Record<SideProblem, { text: string; tab?: 'route' | 'costing' }> = {
   removed: { text: 'Removed' }, locations: { text: CELLS.locations, tab: 'route' }, rate: { text: 'No rate', tab: 'costing' }, layover: { text: 'No layover share', tab: 'costing' }, invalid: { text: 'Costing not valid', tab: 'costing' },
 }
@@ -38,9 +39,11 @@ function Cell({ cell }: { cell: LinkCell }) {
 function RouteName({ row, layerId }: { row: LinkRow; layerId: Id | null }) {
   const project = useProject((current) => current)
   useFeeds()
+  const drawn = project.transitRoutes[row.from ?? '']
   const layer = project.layers[layerId ?? '']
   const at = isFeed(layer) ? openedFeed(layer)?.routeAt.get(row.routeId) : undefined
   const name = row.name || row.number
+  if (drawn) return <button type="button" className="link-name" onClick={() => select([drawn.id])}><Badge route={drawn} /><span>{drawn.name || drawn.number}</span></button>
   const shown = at === undefined ? null : routeShown(project, routeKey(layerId!, row.routeId))
   if (!shown) return <span className="link-name">{row.number && <Badge route={{ number: row.number, color: null }} />}<span>{name}</span></span>
   return <button type="button" className="link-name" onClick={() => select([layerId!], [at!])}><Badge route={shown} /><span>{name}</span></button>
@@ -56,7 +59,8 @@ function Side({ pair, side: { name, rows }, isHeaded, isAll }: { pair: CostingPa
       {shown.map((row) => (
         <tr key={row.routeId}>
           <th scope="row"><RouteName row={row} layerId={pair[name]?.layerId ?? null} /></th>
-          <td>{row.line === 'locations' ? <button type="button" className="warned" onClick={() => openCostingAt('route', pair, name, row.routeId)}>{CELLS.locations}</button> : <Cell cell={row.line} />}</td>
+          <td className="link-line">{row.changes.map((kind) => <button key={kind} type="button" className="waits" onClick={() => select([row.from!])}>{CHANGES[kind]}</button>)}
+            {row.changes.length > 0 && row.line === 'same' ? null : row.line === 'notThere' ? <button type="button" className="warned" onClick={() => select([row.from!])}>{CELLS.notThere}</button> : row.line === 'locations' ? <button type="button" className="warned" onClick={() => openCostingAt('route', pair, name, row.routeId)}>{CELLS.locations}</button> : <Cell cell={row.line} />}</td>
           <td><Cell cell={row.trips} /></td>
           <td><Cell cell={row.cost} /></td>
         </tr>
@@ -65,10 +69,9 @@ function Side({ pair, side: { name, rows }, isHeaded, isAll }: { pair: CostingPa
   )
 }
 
-function Pair({ pair }: { pair: CostingPair }) {
+function Pair({ link: { pair, isFirst, sides } }: { link: LinkState }) {
   const known = useStore(costingLink)
   const [isAll, setAll] = useState(false)
-  const sides = rowsFor(pair, known)
   const isMissing = known.linkId === pair.linkId && !sides
   const rows = sides?.flatMap((side) => side.rows) ?? []
   const isLong = rows.length > FEW && !isAll && rows.some(isSettled)
@@ -100,7 +103,7 @@ function Pair({ pair }: { pair: CostingPair }) {
             )
           })}
         </dl>
-        <SelectField label="Cost from" options={BASES.map((basis) => ({ ...basis, disabled: basis.value === 'blocks' && !hasBlocks(pair) }))} value={basisIn(pair)} onChange={setBasis} />
+        {!isFirst && <SelectField label="Cost from" options={BASES.map((basis) => ({ ...basis, disabled: basis.value === 'blocks' && !hasBlocks(pair) }))} value={basisIn(pair)} onChange={setBasis} />}
         {unblocked && <button type="button" className="warned" onClick={() => openCostingAt('blocking', pair, unblocked)}>Not fully blocked</button>}
       </div>
       {rows.length > 0 && (
@@ -122,9 +125,8 @@ function Pair({ pair }: { pair: CostingPair }) {
 }
 
 export function LinkDrawer() {
-  const pair = useProject(({ costing }) => costing)
+  const link = linkState(useProject((project) => project), useStore(costingLink))
   const { step, problem } = useStore(linking)
-  const known = useStore(costingLink)
   const isOther = step === 'opening' || step === 'notOpened'
   return (
     <>
@@ -135,9 +137,14 @@ export function LinkDrawer() {
       </div>
       <div className="details-body">
         {problem && <div className="c-section"><Notice kind="error" text={problem} /></div>}
-        {pair && !isOther && <Pair key={pair.linkId} pair={pair} />}
+        {link && !isOther && <Pair key={link.pair.linkId} link={link} />}
       </div>
-      {pair && !isOther && <div className="run-bar"><Button kind="main" disabled={step === 'updating' || !somethingWaits(rowsFor(pair, known))} onClick={() => void updatePair()}>Update</Button></div>}
+      {link && !isOther && (
+        <div className="run-bar">
+          <Button kind="main" disabled={step === 'updating' || !link.canUpdate} onClick={() => void updatePair()}>Update</Button>
+          {link.canSend && <Button disabled={step === 'updating' || !link.sides} onClick={() => void sendPair()}>Send</Button>}
+        </div>
+      )}
     </>
   )
 }
