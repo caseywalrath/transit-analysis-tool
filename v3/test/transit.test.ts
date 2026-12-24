@@ -157,9 +157,9 @@ test('cost counts both directions, and is the same with a path for each', () => 
   const project = sampleProject()
   const cost = transit.costOf(project, project.transitRoutes.r15!)
   const miles = lengthMi((project.features['colfax-path'] as RouteFeature).path)
-  // 6 a.m. to 10 p.m. every 15 minutes: 64 trips each way at 12 miles per hour, and 15% layover.
+  // 6 a.m. to 10 p.m. every 15 minutes: 64 trips each way at 12 miles per hour, and 13% of the hours layover.
   near(cost.perDay.weekday.trips, 128)
-  near(cost.perDay.weekday.cost, 128 * (miles / 12) * 1.15 * 200)
+  near(cost.perDay.weekday.cost, 128 * (miles / 12) / 0.87 * 200)
   const own = after((draft) => transit.setWays(draft, 'r15', 'separate'))
   near(transit.costOf(own, own.transitRoutes.r15!).perYear.cost, cost.perYear.cost, 1e-3)
   const dearer = after((draft) => { draft.transitRoutes.r15!.costPerHour = 400 })
@@ -256,9 +256,9 @@ test('only patterns that loop save the way back', () => {
   const loop = after((draft) => { id = transit.makeTransitRoute(draft, addFeature(draft, { type: 'line', path: [[-105, 39.7], [-104.98, 39.7], [-104.98, 39.72], [-105, 39.72], [-105, 39.7]] }))! })
   const mixed = after((draft) => transit.addPath(draft, addFeature(draft, { type: 'line', path: [[-105, 39.7], [-105.1, 39.7]] }), id), loop)
   const hours = (project: Project) => transit.costOf(project, project.transitRoutes[id]!).perDay.weekday
-  near(hours(loop).deadheadHours, 0.15 * hours(loop).runningHours)
+  near(hours(loop).deadheadHours, 0.12 * hours(loop).platformHours)
   const branch = transit.runMinutesOf(mixed, mixed.transitRoutes[id]!, transit.patternsOf(mixed.transitRoutes[id]!)[1]!)
-  near(hours(mixed).deadheadHours, 0.15 * hours(mixed).runningHours + 32 * branch / 60)
+  near(hours(mixed).deadheadHours, hours(mixed).revenueHours * 0.12 / 0.88 + 32 * branch / 60)
 })
 test('a pattern can belong to one direction only', () => {
   const project = after((draft) => {

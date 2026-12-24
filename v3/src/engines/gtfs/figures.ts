@@ -65,14 +65,14 @@ export function routeFigures(feed: Feed, routeId: string, dates: Dates, parts: r
   }
 }
 
-export async function feedFigures(feed: Feed, dates: Dates, parts: readonly number[], layoverPercent: number, pause: () => Promise<void> | void = () => {}): Promise<FeedFigures> {
+export async function feedFigures(feed: Feed, dates: Dates, parts: readonly number[], layoverShare: number, pause: () => Promise<void> | void = () => {}): Promise<FeedFigures> {
   const routes: FeedFigures['routes'] = {}
   for (const id of feed.routes.keys()) {
     const figures = routeFigures(feed, id, dates, parts)
     if (figures) routes[id] = figures
     await pause()
   }
-  const weekday = dates.weekday ? routeServiceDay(feed, dates.weekday, { layover: { mode: 'percent', value: layoverPercent } }).routes : {}
+  const weekday = dates.weekday ? routeServiceDay(feed, dates.weekday, { layover: { mode: 'share', value: layoverShare } }).routes : {}
   const hours = Object.fromEntries(Object.entries(weekday).map(([id, { revenueSec }]) => [id, revenueSec / 3600]))
   await pause()
   const { st } = feed

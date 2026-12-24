@@ -1,10 +1,11 @@
 import { Download } from 'lucide-react'
 import { useMemo, useState, useSyncExternalStore } from 'react'
+import { Blocked, openInCosting } from '../costingTool.ts'
 import type { ShapeFormat, Wanted } from '../data/writeFile.ts'
 import type { FileShape } from '../engines/files/shapes.ts'
 import { keysChosen, openedFeed, routeShown, stopShown } from '../feeds.ts'
 import { layerData } from '../layerData.ts'
-import { feedOut } from '../project/gtfsOut.ts'
+import { canRun, feedOut } from '../project/gtfsOut.ts'
 import { itemOf, nameOf, visibleIds } from '../project/items.ts'
 import { isFeed, isShapes } from '../project/routes.ts'
 import { feedShapesOut, hasShapes, layerShapesOut, shapesOut } from '../project/shapesOut.ts'
@@ -17,7 +18,7 @@ import { GtfsDialog } from './GtfsDialog.tsx'
 import { useFeeds, useProject, useView } from './hooks.ts'
 import { printing, printMap, printSheets } from './print/printing.ts'
 import { shownTable } from './table/shownTable.ts'
-import { warnings } from './warnings.ts'
+import { routeNames, warnings } from './warnings.ts'
 
 const FORMATS: { format: ShapeFormat; label: string; ending: string }[] = [
   { format: 'geojson', label: 'GeoJSON', ending: 'geojson' },
@@ -96,17 +97,25 @@ export function ExportMenu() {
   const isWritable = useProject((project) => (selected ? hasShapes(project, chosen) : hasFeatures))
   const hasLayers = useProject((project) => Object.keys(project.layers).length > 0)
   const hasRoutes = useProject((project) => routesOut(project, chosen).length > 0)
-  const [failed, setFailed] = useState(false)
+  const canCost = useProject((project) => routesOut(project, chosen).some((route) => canRun(project, route)))
+  const [failed, setFailed] = useState('')
   const notPrinted = useSyncExternalStore(printing.subscribe, () => printing.get().failed)
   const [feedOpen, setFeedOpen] = useState(false)
   const attempt = (work: () => void | Promise<void>) => async () => {
-    setFailed(false)
+    setFailed('')
     printing.set({ failed: false })
     try {
       await work()
-    } catch {
-      setFailed(true)
+    } catch (error) {
+      setFailed(error instanceof Blocked ? warnings.tabBlocked : warnings.exportFailed)
     }
+  }
+  const sendToCosting = async () => {
+    const project = store.get()
+    const routes = routesOut(project, chosen)
+    const running = routes.filter((route) => canRun(project, route))
+    await openInCosting(project, running)
+    if (running.length < routes.length) setFailed(warnings.cannotRun(routeNames(routes.filter((route) => !running.includes(route)))))
   }
   const items: MenuItem[] = [
     { label: 'Project file', onSelect: attempt(saveProject) },
@@ -117,10 +126,11 @@ export function ExportMenu() {
     { heading: selected ? 'Selected' : 'Features and transit routes' },
     ...FORMATS.map(({ format, label, ending }) => ({ label, disabled: !isWritable, onSelect: attempt(() => saveShapes(format, ending)) })),
     ...(hasRoutes ? [{ label: 'GTFS', onSelect: () => setFeedOpen(true) }] : []),
+    ...(canCost ? [{ label: 'Costing tool', onSelect: attempt(sendToCosting) }] : []),
   ]
   return (
     <>
-      {(failed || notPrinted) && <span className="unsaved" role="status">{warnings.exportFailed}</span>}
+      {(failed || notPrinted) && <span className="unsaved" role="status">{failed || warnings.exportFailed}</span>}
       <MenuButton label="Export" kind="quiet" icon={Download} items={items} />
       {feedOpen && <GtfsDialog routes={routesOut(store.get(), chosen)} onSave={(details, routes) => void attempt(() => saveFeed(details, routes))()} onClose={() => setFeedOpen(false)} />}
     </>

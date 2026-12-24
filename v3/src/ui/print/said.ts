@@ -1,7 +1,7 @@
 // What a page says about how its figures came about: what the result is about, each setting that is not as usual, and the sources.
 import { hasPeople, ON_THE_PAGE, questionOf } from '../../analyses/index.ts'
 import { openedFeed, routeShown, routesMeant, stopShown } from '../../feeds.ts'
-import { dollars, exactly } from '../../format.ts'
+import { deadheadText, dollars, exactly, layoverText } from '../../format.ts'
 import { creditsOf } from '../../legend.ts'
 import { ASSUMPTIONS, assumed, assume, GROUPS, type AssumptionGroupId } from '../../project/assumptions.ts'
 import { asAnswered } from '../../project/asAnswered.ts'
@@ -99,12 +99,12 @@ export function askedOf(project: Project, of: Result): Said[] {
     }
     case 'frequency': routes(result.inputs); day(result.inputs.day); time(result.inputs.time); break
     case 'cost': {
-      const { perHour, hours, layover, days } = study.cost
+      const { perHour, hours, days } = study.cost
       routes(result.inputs)
       add('Rate', `${dollars(perHour)} per ${hours} hour`)
       // Only where it differs from the others.
       for (const { key, number, name } of routesMeant(project, result.inputs)) { const own = project.transitRoutes[key]?.costPerHour; add(`Rate, ${number || name}`, own !== undefined && own !== perHour && dollars(own)) }
-      add('Layover', `${layover.percent}%`)
+      add('Layover', layoverText(study.cost))
       add('Days per year', `${days.weekday}, ${days.saturday}, ${days.sunday}`)
       break
     }
@@ -134,8 +134,8 @@ function rowsOf(study: Study): Row[] {
     { label: 'Partly inside', value: PARTIAL.find(({ value }) => value === census.partial)!.label, reset: (draft, usual) => { draft.census.partial = usual.census.partial } },
     { label: 'Rate', value: `${dollars(cost.perHour)} per hour`, reset: (draft, usual) => { draft.cost.perHour = usual.cost.perHour } },
     { label: 'Rate covers', value: cost.hours === 'platform' ? 'Platform hours' : 'Revenue hours', reset: (draft, usual) => { draft.cost.hours = usual.cost.hours } },
-    ...(cost.hours === 'platform' ? [{ label: 'Deadhead', value: percent(cost.deadheadPercent), reset: (draft: Study, usual: Study) => { draft.cost.deadheadPercent = usual.cost.deadheadPercent } }] : []),
-    { label: 'Layover', value: percent(cost.layover.percent), reset: (draft, usual) => { draft.cost.layover = usual.cost.layover } },
+    ...(cost.hours === 'platform' ? [{ label: 'Deadhead', value: deadheadText(cost), reset: (draft: Study, usual: Study) => { draft.cost.deadheadPercent = usual.cost.deadheadPercent } }] : []),
+    { label: 'Layover', value: layoverText(cost), reset: (draft, usual) => { draft.cost.layover = usual.cost.layover } },
     { label: 'Spare vehicles', value: percent(cost.sparePercent), onPage: ['cost'], reset: (draft, usual) => { draft.cost.sparePercent = usual.cost.sparePercent } },
     ...([['weekday', 'Weekdays'], ['saturday', 'Saturdays'], ['sunday', 'Sundays']] as const).map(([day, label]): Row => ({ label, value: `${cost.days[day]} per year`, reset: (draft, usual) => { draft.cost.days[day] = usual.cost.days[day] } })),
     { label: 'Low-income', value: LOW_INCOME[study.lowIncome], onPage: pageOf('equity'), reset: (draft, usual) => { draft.lowIncome = usual.lowIncome } },
@@ -155,7 +155,8 @@ export function adjustedFor(project: Project, result?: Result): Said[] {
   return rowsOf(project.study).flatMap(({ label, value, reset, onPage }): Said[] => {
     const study = structuredClone(project.study)
     reset(study, structuredClone(usual))
-    if (JSON.stringify(study) === JSON.stringify(project.study)) return []
+    // A share that an older project gave can be a hair from the usual one.
+    if (JSON.stringify(study) === JSON.stringify(project.study) || rowsOf(study).some((row) => row.label === label && row.value === value)) return []
     const isUsed = !result || onPage?.includes(result.kind) || JSON.stringify(questionOf({ ...project, study }, result)) !== asked
     return isUsed ? [[label, value]] : []
   })

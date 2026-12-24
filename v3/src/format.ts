@@ -15,6 +15,10 @@ export const shortDollars = (value: number): string => `$${short(value)}`
 export const short = (value: number): string => (value < 100_000 ? fixed(value, 0) : value < 1e6 ? `${fixed(value / 1000, 0)}K` : value < 1e9 ? `${fixed(value / 1e6, 1)}M` : `${fixed(value / 1e9, 1)}B`)
 export const whole = (value: number): string => fixed(value, 0)
 export const percent = (value: number): string => `${fixed(value, 1)}%`
+/** A share that someone set. Those of older projects were worked out from others, so they have more digits than anyone typed. */
+export const oneDecimal = (value: number): number => Number(value.toFixed(1))
+export const layoverText = ({ layover }: { layover: { percent: number } }): string => `${oneDecimal(layover.percent)}% of revenue hours`
+export const deadheadText = ({ deadheadPercent }: { deadheadPercent: number }): string => `${oneDecimal(deadheadPercent)}% of platform hours`
 /** A feed's date as a date field has it: YYYY-MM-DD. */
 export const dashed = (date: string): string => date.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3')
 /** "NB" for Northbound. Other directions stay as they are. */

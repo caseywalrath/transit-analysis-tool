@@ -5,14 +5,16 @@ import { strToU8, unzipSync, zipSync } from 'fflate'
 import { textsIn } from '../src/data/feeds.ts'
 import { openFiles, type GivenFile } from '../src/data/openFile.ts'
 import { writeFile, type ShapeFormat } from '../src/data/writeFile.ts'
+import { deadheadText, layoverText } from '../src/format.ts'
 import { ridingOf } from '../src/project/assumptions.ts'
 import { brokenLinks } from '../src/project/check.ts'
 import { newProject } from '../src/project/create.ts'
 import { readProject } from '../src/project/open.ts'
 import { shapesOut } from '../src/project/shapesOut.ts'
-import { stopsOf } from '../src/project/transit.ts'
+import { costOf, stopsOf } from '../src/project/transit.ts'
 import { isFeed, routeKey } from '../src/project/routes.ts'
 import type { CostResult, CoverageResult, DemandResult, EquityResult, FrequencyResult, PointFeature, Project, RouteReachResult, RidershipResult, ShapesSource, StopsResult, TimesResult } from '../src/project/types.ts'
+import { adjustedFor } from '../src/ui/print/said.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
 const fixture = (name: string) => readFileSync(new URL(`fixtures/${name}`, import.meta.url))
@@ -215,6 +217,20 @@ test('up to version 2, the inside of a polygon was as strong as its outline allo
   old.study.areaId = 'edge'
   const { features, layers, version } = readProject(old)
   assert.deepEqual([version, features.downtown!.look, features.trail!.look, layers.parks!.look, features.edge!.look], [newProject().version, { opacity: 0.6, color: '#111111', fill: 0.15 }, { opacity: 0.6 }, { opacity: 0.5, fill: 0.1 }, { opacity: 0.6, color: '#111111' }])
+})
+
+test('up to version 8, layover and deadhead were shares of running time, and the same hours stay', () => {
+  for (const [layover, deadhead, says] of [[15, 15, ['13% of revenue hours', '11.5% of platform hours']], [20, 0, ['16.7% of revenue hours', '0% of platform hours']], [0, 200, ['0% of revenue hours', '66.7% of platform hours']]] as const) {
+    const project = sampleProject()
+    const old = structuredClone({ ...project, version: 8, study: { ...project.study, cost: { ...project.study.cost, hours: 'platform', layover: { percent: layover }, deadheadPercent: deadhead } } }) as unknown as Project
+    const now = readProject(old)
+    const { runningHours, layoverHours, deadheadHours } = costOf(now, now.transitRoutes.r15!).perDay.weekday
+    assert.ok(Math.abs(layoverHours - runningHours * layover / 100) < 1e-9 && Math.abs(deadheadHours - runningHours * deadhead / 100) < 1e-9)
+    assert.deepEqual([layoverText(now.study.cost), deadheadText(now.study.cost)], says)
+    assert.deepEqual(readProject(structuredClone(now)), now)
+    // What was usual then is not something that was adjusted.
+    assert.equal(adjustedFor(now).some(([label]) => label === 'Layover'), layover !== 15)
+  }
 })
 
 test('an export holds transit routes by direction, and what is drawn', () => {

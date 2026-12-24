@@ -23,7 +23,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 8
+  version: 9
   id: Id
   name: string
   study: Study
@@ -597,7 +597,7 @@ export interface Study {
 }
 export interface EquityPolicy { limit: EquityLimit; major: MajorChange }
 export interface CostSettings extends CostRates {
-  /** A share of each round trip's run time. */
+  /** A share of revenue hours. */
   layover: { percent: number }
   /** Vehicles beyond those that run, for repairs. A share of those that do. */
   sparePercent: number

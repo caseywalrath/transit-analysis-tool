@@ -404,7 +404,7 @@ Compare is not here. It is a choice of **Network** in each analysis once there a
 - **Names:** a result is named for what it is about ("Route 200 Coverage") and follows its inputs until renamed. A new one starts with the distances and times of the last of its kind.
 - **Table:** a bar at the bottom edge always shows its tabs and opens it. Filter puts a field under each column. Follows what is selected: transit routes, stops, features, a layer's rows, or a result's detail. Sort, edit in place, copy and paste cells, export. Replaces Attribute Summary and the GeoPackage table.
 - **Legend:** one, showing visible layers and results only. It is the same one that is presented and exported.
-- **Export:** map image, PDF, table, features (GeoJSON, CSV, KML, Shapefile), GTFS, project file. The menu lists only what the project can export.
+- **Export:** map image, PDF, table, features (GeoJSON, CSV, KML, Shapefile), GTFS, project file, and transit routes straight to the costing tool (8.10). The menu lists only what the project can export.
 - **PDF:** one page: title, map, legend, main figures, method line. Made with the browser's own print to PDF, from **Print or PDF** in Export or Ctrl+P.
 - **Maps for reports:** exported and presented maps carry a scale bar, a north arrow, the unit under the legend's title, and the sources with their years.
 - **Transit route sheets:** PDF of the selected transit routes, one page each: map, frequency and hours by day type, revenue hours, trips, stops, transfers, riders where there are counts, and the route's own notes. Nothing extra to fill in.
@@ -545,6 +545,7 @@ Added by [8a](plans/8a-after-studies.md).
 - **Standards** (8a): classes in Settings with the least frequency, hours and riders per hour. The table of transit routes names what each falls short of.
 - **From 2.x:** `route-costing.js` for drawn routes, `routeServiceDay` and `serviceYear` in `gtfs-schedule.js` for feeds. Same columns and rate basis for both.
 - **Decide:** peak vehicles for drawn routes from the cycle formula or from overlapping trips. Recommended: the formula, since it matches planning practice and needs no blocks. State the method in exports.
+- **Layover and deadhead** are shares of the hours that they are part of: revenue hours = running ÷ (1 − layover), platform hours = revenue ÷ (1 − deadhead). The costing tool defines them the same way, so a share that its blocks gave can be typed here and gives the hours of those blocks. A one-way line adds its empty trips back to that.
 - **Vehicles of transit routes in a feed** (after phase 10): the most at once. A bus is with the chosen transit routes from the start of a trip until its next one, when that is on them too, and otherwise until its wait is over, an hour at most. The same rule gives the figure of one transit route, of a few and of the network, and matches how hours are counted.
   - *Tested* on a weekday of 762 bus routes of six agencies. All 194 whose buses never change count as before, and so does every network. A route of 83 hours a day went from 27 vehicles to 7.
   - *Without blocks,* the layover setting comes close: within one vehicle on 96% of them.
@@ -580,6 +581,13 @@ Added by [8a](plans/8a-after-studies.md).
 - ◆ G7 before building: the [method](methods/service-equity.md) and the [sub-plan](plans/9-compare-and-equity.md).
 
 ---
+
+### 8.10 Costing tool
+- **What it is:** the lead's own tool for runtimes, vehicle blocks and costs (`caseywalrath/transit-costing-tool`). Both are published at one address, so they share the browser's storage.
+- **Export, Costing tool** leaves the transit routes there as a GTFS file, with the project's name and the days per year, and opens the costing tool. That shows them ready to import, as a new project. `src/costingTool.ts` sends. What it leaves is agreed in the costing tool's Decision 0098, so a change needs both.
+- **Takes** the selected transit routes, or all that show, that have trips. A timetable's own do not go along: the costing tool reads the agency's file itself, and **Edit a copy** makes one of them a drawn one.
+- **Stays behind:** map lines between stops, layover, deadhead and rate. The first the costing tool has no use for, and it works the others out from its blocks or asks for them.
+- **Later, when asked for:** transit routes sent again update the ones there. What the costing tool found (layover, deadhead, vehicles) comes back.
 
 ## 9. Phases
 
@@ -791,7 +799,7 @@ Raised at the time shown, as a live preview or a short method note, one at a tim
 |---|---|---|---|
 | G1 | 0 | Does the navy look right, light and dark? | **Decided 2026-12-22:** yes |
 | G2 | 3, start | How does a drawing become a transit route? | **Decided 2026-12-22:** a **Transit route** switch on the drawing bar: on for the Route tool, off for Line, remembered. Any drawing can be changed later in its details. **Changed the same day by L15:** one Line tool, with the switch showing before drawing |
-| G3 | 3, end | Cost defaults: hourly rate, layover, spare vehicles, days per year | **Decided 2026-12-22:** $200 per revenue hour; layover a share of the round trip, 15%, adjustable; 255 weekdays, 52 Saturdays, 58 Sundays; deadhead 15% when the rate covers platform hours |
+| G3 | 3, end | Cost defaults: hourly rate, layover, spare vehicles, days per year | **Decided 2026-12-22:** $200 per revenue hour; layover a share of the round trip, 15%, adjustable; 255 weekdays, 52 Saturdays, 58 Sundays; deadhead 15% when the rate covers platform hours. **Since 2026-12-23** layover is 13% of revenue hours and deadhead 12% of platform hours, which come to about the same, so that shares measured from blocks fit |
 | G4 | 6 | Are Area profile, Coverage and Reach ready for real work? What is missing? | **Tested 2026-12-23:** yes, with the changes in [7a](plans/7a-after-testing.md) |
 | G4a | 8, start | From the second test: seven more census figures, a Travel times analysis, and timetables from a public catalog | **Decided 2026-12-23:** all three, [as described](plans/7a-after-testing.md#raised-by-the-lead-with-a-recommendation) |
 | G5 | 8 | Which demand score: nine weighted factors, or adjusted residents plus twice the jobs. Hexagons or census areas. What the corridor scores are for | **Decided 2026-12-23:** adjusted residents plus twice the jobs; hexagons filled from census blocks; Route scores, which rate transit routes by the demand they connect. As they ran at first, and whatever they run since 8a |
@@ -903,6 +911,12 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-24, link with the costing tool** Asked for by the lead, in two parts.
+  - *Who:* P.
+  - *Layover and deadhead* are shares of the hours that they are part of, with 13% and 12% as usual values (8.6). Project files are version 9.
+  - *Costing tool* in Export (8.10). Its other half is in the costing tool's repository. It works once both are published.
+  - *Tested:* both apps as published, side by side at one address. Five transit routes with 1,330 trips arrived whole, with 255, 52 and 58 days a year, a second after the click. A second send used the same tab.
+  - *Not verified:* Safari and Firefox.
 - **2026-12-23, vehicles of a transit route in a feed** Approved by the lead: a shared bus counts only while it works there. Method and test are in 8.6. A fault of the current app as well, which has no recorded case with a shared bus. Vehicles are back on the route sheets, and saved results are worked out again.
 - **2026-12-23, phase 10** Built all of 9.10 but the switch. Choices, measured speeds and a trial of the switch are in the [sub-plan](plans/10-finish.md).
   - *Who:* P.
