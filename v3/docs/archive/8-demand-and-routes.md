@@ -1,8 +1,10 @@
 # Phase 8: demand, route scores, travel times, forecasts, layers
 
+> Record of a finished phase, not a current rule. The [archive](README.md) says what changed afterward and where each part is now.
+
 **Afterward you can:** see where transit demand is and where no transit reaches it, score each transit route by how well it connects that demand, get travel times between places or across a region, use a population forecast, color and filter shapes from a GeoPackage, add places from a map, and add an agency's timetable without looking for the file.
 
-**Status:** building since 2026-12-23. The lead decided G4a and G5 that day and asked for the phase to be merged once every check passes.
+**Status:** built 2026-12-23. The lead decided G4a and G5 that day.
 
 ## What the lead decided
 

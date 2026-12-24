@@ -1,6 +1,6 @@
 # GTFS expansion and cross-app handoff — implementation plan
 
-> **Status:** Approved at Gate G0 (2026-11-21). A0–A5 complete; A6 in progress (see `docs/archive/A6-plan.md`).
+> **Status:** Approved at Gate G0 (2026-11-21). A0–A8 are done; the last sub-plans are `docs/archive/A6-plan.md` to `A8-plan.md`. 2.x takes no new work since version 3. "`CLAUDE.md` § Testing" and the other sections named below are now in `.claude/rules/current-app.md`.
 >
 > **Scope: the Analysis app only** (`caseywalrath/transit-analysis-tool`). Work on the Transit Costing Tool (`caseywalrath/transit-costing-tool`, the **Costing tool**) is in a separate plan, `docs/gtfs-costing-tool-plan.md`. It starts only after this plan is complete. **Nothing under this plan changes the Costing tool repository** (D14).
 >

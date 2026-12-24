@@ -1,5 +1,7 @@
 # Phase 3: transit routes
 
+> Record of a finished phase, not a current rule. The [archive](README.md) says what changed afterward and where each part is now.
+
 **Afterward you can:** turn what you draw into transit routes with a schedule, stops, directions and short turns, and see length, vehicles and cost per year as you change them.
 
 ## Choices

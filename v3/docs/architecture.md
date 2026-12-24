@@ -1,0 +1,187 @@
+# Architecture
+
+How version 3 is put together, and the rules the code does not show by itself. The shape of a project is in `src/project/types.ts`. Each source file starts with a line on what it is for.
+
+- [Folders and imports](#folders-and-imports)
+- [Where each thing is decided](#where-each-thing-is-decided)
+- [The project](#the-project) · [Undo](#undo) · [Saving](#saving) · [Changing the saved shape](#changing-the-saved-shape)
+- [How a result is worked out](#how-a-result-is-worked-out) · [Adding an analysis](#adding-an-analysis)
+- [The worker, and two builds](#the-worker-and-two-builds)
+- [The map](#the-map) · [Outside data](#outside-data) · [Speed](#speed) · [Testing](#testing) · [Workflows](#workflows)
+
+## Folders and imports
+
+| Folder in `src/` | What | May import |
+|---|---|---|
+| `engines/` | Calculations. Pure: no page, map, network or React | Only itself |
+| `project/` | The saved project: types, edits, undo, files, opening older ones | `engines/`, `storage.ts` |
+| `data/` | Fetching, keeping, and answering an analysis from it | `engines/`, `project/`, `storage.ts`, `config.ts` |
+| `worker/` | Runs jobs off the page's main thread | `engines/`, `project/`, `data/` |
+| `analyses/` | What each analysis asks, and the classes and colors of its map | Those above, `ui/controls/`, `ui/warnings.ts`, `view.ts`, `format.ts` |
+| `map/` | MapLibre: layers, drawing, editing, hit testing. No React | Anything but `ui/` |
+| `ui/` | React: frame, panels, table, controls | Anything but `map/` |
+
+`map/` and `ui/` meet in the project store and in `src/view.ts` (selection, tool, open panels), which is neither saved nor undone. Files directly in `src/` belong to the page and tie the folders together. `test/imports.test.ts` holds all of this, and which folder may use which package.
+
+**Libraries** are bundled; nothing loads from elsewhere. A new one needs a reason, since GeoPackages, ZIPs and polygons already have small ones. The first load is held to 600 KB compressed without the map library.
+
+## Where each thing is decided
+
+Change the rule there and nowhere else.
+
+| Question | Place |
+|---|---|
+| Which transit routes are meant, drawn or in a feed | `chosenRoutes`, `networkMeant` in `src/project/routes.ts`. A transit route is a `routeKey`, a stop a `stopKey`; in a feed that is `layer/id` |
+| What is near a thing | `aroundOf` in `src/project/around.ts` |
+| Changes to a transit route | `src/project/transit.ts` |
+| Whether a line is a `LineFeature` or `RouteFeature` | `savedAs` in `src/project/shape.ts` |
+| One thing standing in for another, results included | `replaceInResults` in `src/project/arrange.ts`. Call it wherever one thing becomes another |
+| How often something runs | `src/engines/often.ts`, the same for drawn transit routes and feeds |
+| Residents, likely riders, households and jobs of a block, in any year | `livingNear` in `src/data/living.ts`. Only `src/data/forecast.ts` knows about the future |
+| Classes, colors and shapes of a result: map, legend, panel, exports | `src/analyses/looks.ts` |
+| The numbers a method takes as given, and settings | `src/project/assumptions.ts`, `src/project/settings.ts` ([guide](adjusting.md)) |
+| What an old answer was asked, for its labels | `saidOf` in `src/project/asAnswered.ts` |
+| What a printed page says about inputs and settings | `src/ui/print/said.ts` |
+| The words of a problem | `src/ui/warnings.ts`, and what can be done about it in `src/ui/results/fixes.ts` |
+| What stands above what on the map | `src/map/layers.ts` |
+| Names of datasets, their credit and years | `src/sources.ts` |
+
+## The project
+
+One plain, unchanging object. Results, exports, undo and saving all read it. What its types cannot say:
+
+- **IDs are random strings,** never positions in a list, and never used again.
+- **A two-way path is one drawing used by two directions,** the second with `reversed: true`. 2.x's "Both" value halved the cost of such a line.
+- **A drawing that a transit route uses is not listed by itself.** The transit route stands for it.
+- **Stops are shared.** One can belong to many patterns. Deleting it takes it out of each.
+- **A network** is a feed, drawn transit routes, or a feed with some of its transit routes replaced (`replaces`). That is how a proposal is compared with today.
+- **No analysis invents data.** A transit route without stops goes by its path, and the result says so.
+- **Shared settings are in `study` once.** A result's inputs hold a value of their own only where the user changed it there.
+- `brokenLinks` in `src/project/check.ts` lists every rule a sound project keeps. It runs on opened files and in tests.
+
+## Undo
+
+`store.edit(label, change)` in `src/project/store.ts` is the only way to change a project. It keeps the object from before, so undo cannot miss a change.
+
+- A drag, a slider or typing in one field is one step: `beginGesture`, `endGesture`, `cancelGesture`.
+- `store.derive` is for what follows from the project, such as an answer. It is never a step of its own.
+- Adding a file, deleting a result and removing a layer are ordinary edits. Undo keeps 100 steps.
+
+## Saving
+
+- **In the browser,** half a second after a change. All storage goes through `src/storage.ts`, which puts `mat3:` before every name, because 2.x and the costing tool share the address.
+
+| Database | Holds | Can be lost |
+|---|---|---|
+| `mat3:projects` | Projects | No |
+| `mat3:files` | Feeds, GeoPackages, shapes of layers. One that no project uses is deleted a day later | No |
+| `mat3:cache` | Downloads. Emptied by itself when there is no room | Yes |
+| `mat3:link`, `mat3:costing` | What is shared with the costing tool ([Costing link](costing-link.md)) | Until the costing tool publishes again |
+
+- **Two tabs** never save the same project. The second one says **Open in another tab** (`claim` in `src/storage.ts`).
+- **A failed save** shows **Not saved** in the header with a way to save a file.
+- **A project file** (`.transitproject`) is a ZIP of `project.json` and the files it uses. A missing file does not stop the rest.
+
+## Changing the saved shape
+
+Project files are **version 10**. For any change to what is saved:
+
+1. Raise `version` in `src/project/types.ts`, and add a `fromVersionN` to the chain in `src/project/open.ts`.
+2. Save a sample of the version before in `test/fixtures/projects/`. `test/openFile.test.ts` opens every one of them. (There is none for version 8; the test makes that one itself.)
+3. Extend `brokenLinks` if there is something new to point at.
+4. Name it in `CHANGELOG.md`.
+
+A new optional field that older code would ignore safely, and that a missing value explains, needs no new version. The app refuses a file from a newer version (**Made by a newer version**), and calls one that breaks a rule **Damaged**.
+
+## How a result is worked out
+
+1. `src/analyses/index.ts` turns a result into a question (`ask`): plain data with everything the answer depends on.
+2. `src/results.ts` compares the question's fingerprint with the one the answer was worked out for (`inputsHash`). Where they differ, the result is out of date and is asked again. So nothing has to say that something changed.
+3. The question goes to the worker as a job named after the analysis (`src/worker/jobs.ts`), which is a function in `src/data/`. That gets what it needs and calls the engines.
+4. The answer, or a problem from `src/data/answering.ts`, comes back and is stored with `derive`.
+
+- **`METHOD` in `src/results.ts`** is part of the fingerprint. Raise it when a calculation changes, or saved answers stay as they were.
+- The selected result goes first, then those that show. A hidden one waits until it shows.
+- An answer that takes over 5 seconds waits for **Run**, and says **Out of date** until then. Jobs within reach waits from the start.
+- An answer that compares has `before` in its output.
+- **Ridership** is worked out on the page from its answer and the counts (`src/ridership.ts`), so a new count asks nothing again.
+
+## Adding an analysis
+
+1. **Question:** its inputs and output in `src/project/types.ts`, an entry with `start` and `ask` in `src/analyses/index.ts`, and its place under a heading there.
+2. **Answer:** a job in `src/data/`, listed in `src/worker/jobs.ts`, with the calculation in `src/engines/`.
+3. **Map:** its classes and shapes in `src/analyses/looks.ts`.
+4. **Panel:** a `…Subject` (what it is about) and `…Inputs` in `src/ui/results/inputs.tsx`, its figures in `answers.tsx`, its table in `resultTable.ts`.
+5. **Words:** a sentence for the menu in `src/ui/about.ts`, its Method in `src/ui/SourcesDialog.tsx`, its inputs in `src/ui/print/said.ts`. If the panel names an input, `saidOf` too.
+6. **Numbers:** as in [Adjusting the analyses](adjusting.md#how-to-add-one).
+7. **Checks:** a saved project with it opens; `brokenLinks` knows what its inputs point at; a section in [Analyses](analyses.md); a line in the [guide](guide.md) and in `CHANGELOG.md`.
+
+A new analysis needs the lead's approval first ([what to ask](decisions.md#what-to-ask-the-lead)).
+
+## The worker, and two builds
+
+`run(job, input, { signal, onProgress, slot })` in `src/worker/run.ts` runs a job. A newer one in the same slot cancels the older. Engines take and return plain data, so tests call them directly.
+
+- **The page and its worker are two files,** and a browser may keep an old copy of one. Both carry the build they are from, and a worker does nothing for another build. The app then says **App was updated**, with Reload.
+- **A crash,** usually for lack of memory, starts a new worker and fails what was running. The result says **Calculation failed** with **Copy details**: the analysis, the build, the error and the browser, and nothing of the project.
+
+## The map
+
+- The map is outside React. `src/map/scene.ts` turns the project into map data, a pure function. `src/map/sources.ts` sends only what changed. No other file adds a source or a layer.
+- **Order,** from the bottom: base map, layers, results, polygons, glow, lines, points, icons, text, what is being drawn, handles. Within one kind, higher in the list is on top.
+- `HIT_LAYERS` in `src/map/layers.ts` are those that a click can find. `src/map/pick.ts` chooses among them.
+- Drawing is in `src/map/tools/draw.ts`, and editing in `src/map/tools/edit.ts`.
+- `src/map/routeMaps.ts` draws the maps of route sheets on a second map out of sight.
+
+## Outside data
+
+Every source goes through `src/data/` and `fetchJson.ts`: a time limit, one more try, and a named reason when it fails. No analysis calls `fetch`.
+
+| Data | Source | Worth knowing |
+|---|---|---|
+| Census areas, block populations, city and county outlines | TIGERweb | |
+| Census figures | Census API | The key is public (`src/config.ts`) |
+| Jobs | Our own site, `/v3/data/jobs/` | The Census jobs server refuses browsers. A [workflow](#workflows) copies them. States have different newest years, and a study across two warns |
+| Streets | Overture's copy of OpenStreetMap, in parts of one large file | Fetched in map squares, 500 at most, and kept for 30 days. Overpass answers when Overture cannot. The two are never mixed: their streets would not meet |
+| Cross streets, places, transit in OpenStreetMap | Overpass, two servers | Free, shared and often busy, so one question at a time |
+| The way along streets for a drawing | OSRM, two servers | |
+| Timetables | [Mobility Database](https://mobilitydatabase.org) | A list of what agencies publish, with a copy of each. The list is kept for a day |
+| Search | Nominatim | On Enter only, never while typing |
+| Base maps | CARTO, Esri, OpenStreetMap | Esri's grays stand in when CARTO refuses the key |
+
+## Speed
+
+On an ordinary laptop:
+
+| Action | Target | Measured 2026-12-23 |
+|---|---|---|
+| A drag or slider | No freeze over 100 ms | 91 ms for Coverage's slider; 142 to 152 ms dragging a point, of which 126 ms is the browser drawing the map without a graphics card |
+| Loading a large agency's feed (1.7 million stop times) | 15 s, freezes under 250 ms | 10.9 s, 194 ms |
+| Coverage for 100 stops, data downloaded | 2 s | 0.4 s |
+| First load | 600 KB compressed without the map library | 350 KB |
+
+## Testing
+
+Commands are in the [README](../README.md#commands).
+
+| Tests | Where | What to know |
+|---|---|---|
+| Unit | `test/*.test.ts` | One file for each subject. The current analyses are in `analyses.test.ts` and in files of their own |
+| Recorded values of 2.x | `checkGolden` in `test/golden.ts`, with the values in the root `test/golden/` | A corrected 2.x error is listed under `changed` with its reason, and has a test of its own. Never edit the recorded files for version 3 |
+| Reference project | `test/fixtures/denver/` | Real data of one neighborhood, prepared answers of the outside servers, and what 2.x says. `record.mjs` makes them again |
+| Browser | `test/e2e/`, with `helpers.ts` | `openApp` opens the app with prepared answers. A request that has none, or an error in the console, fails the test. `checkAccess` runs the accessibility check |
+| Rules of the project | `imports`, `copy`, `contrast`, `adjusting`, `docs` in `test/` | They fail with the reason |
+
+- Browser tests build the app with `--gallery`, which adds `controls.html` and puts `window.map` and `window.session` within reach. The published build has neither.
+- Tests use made-up data or public files. No agency's feed, counts or unpublished document goes into the repository.
+- The costing link needs both apps. Neither repository's checks cover them together: see [Costing link](costing-link.md#checking-both-apps-together).
+
+## Workflows
+
+In `.github/workflows/` at the root:
+
+| File | Runs | Does |
+|---|---|---|
+| `ci.yml` | Every pull request, or by hand | 2.x's recorded values, then version 3's types, tests, browser tests and build |
+| `pages.yml` | Every merge to `main` | Publishes both versions with `tools/build-site.sh` |
+| `jobs-data.yml` | Every January 15, by hand, or when its script changes | Copies jobs by census block to the branch `data`, and publishes |

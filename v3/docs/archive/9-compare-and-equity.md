@@ -1,8 +1,10 @@
 # Phase 9: Compare and Service equity
 
+> Record of a finished phase, not a current rule. The [archive](README.md) says what changed afterward and where each part is now.
+
 **Afterward you can:** set a proposal beside today's network in any analysis, see what changed for each transit route, and see who gains and who loses.
 
-**Status:** built 2026-12-23, on the branch. The lead decided G6 and G7 that day, and that a project holds one proposal beside today's network. For another, duplicate the project. [Ridership](9b-ridership.md) has its own sub-plan.
+**Status:** built 2026-12-23. The lead decided G6 and G7 that day, and that a project holds one proposal beside today's network. For another, duplicate the project. [Ridership](9b-ridership.md) has its own sub-plan.
 
 ## Two networks without setting any up
 

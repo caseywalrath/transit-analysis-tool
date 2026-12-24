@@ -9,7 +9,7 @@
 // exactly one place instead of two copies drifting apart. See
 // docs/archive/browser-test-harness-plan.md.
 //
-// This repo has no npm install of its own (CLAUDE.md — "No build tools"), so
+// This repo has no npm install of its own (.claude/rules/current-app.md), so
 // Playwright is installed once in a scratch directory OUTSIDE the repo and
 // resolved at runtime via NODE_PATH:
 //

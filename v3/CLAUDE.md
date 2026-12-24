@@ -1,16 +1,54 @@
 # Version 3
 
-Applies to work inside `v3/`. The communication rules in the root `CLAUDE.md` still apply; its file map, load order, CSS and module rules describe the current app only.
+For work inside `v3/`. The root `CLAUDE.md` has what holds for the whole repository: the project lead, how to talk with them, branches and publishing.
 
-- Read `docs/plan.md` first: decisions, design rules, words, data model, phases. It wins over `docs/audit.md` and the prototypes. `README.md` has folders and commands.
-- Follow the plan's design rules: every visible word is a name, a value, a label or a warning. No instructions, subtitles, counts or success messages.
-- Use the plan's words. A "line feature" is a drawing, along streets or not; a "transit route" is what riders use. Do not call a drawing a route (`RouteFeature` in code is a line that follows streets). Never "Service" for a thing.
-- Leave 2.x alone. Do not edit files outside `v3/` unless a task names them.
+## Find what you need
+
+Read the row that fits, not every document. Each document stands on its own, and [docs/README.md](docs/README.md) lists them all.
+
+| Working on, or a problem with | Read | Look in |
+|---|---|---|
+| A figure that looks wrong | The analysis's section in [analyses.md](docs/analyses.md), then its shared rules | The files and tests named there |
+| A result that does not refresh, waits, or says Calculation failed | [How a result is worked out](docs/architecture.md#how-a-result-is-worked-out), [two builds](docs/architecture.md#the-worker-and-two-builds) | `src/results.ts`, `src/worker/` |
+| A number or setting to add or change | [adjusting.md](docs/adjusting.md) | `src/project/assumptions.ts`, `src/project/settings.ts` |
+| Drawing, editing, snapping, street legs | [Drawing](docs/design.md#drawing) | `src/map/tools/`, `src/project/shape.ts`, `src/streets.ts` |
+| Something hidden, covered or not clickable on the map | [The map](docs/architecture.md#the-map) | `src/map/layers.ts`, `src/map/pick.ts` |
+| Transit routes, stops, schedules, directions | [Shared rules](docs/analyses.md#transit-routes-drawn-or-in-a-feed) | `src/project/transit.ts`, `src/project/routes.ts` |
+| Reading a feed or a timetable | [Shared rules](docs/analyses.md#transit-routes-drawn-or-in-a-feed) | `src/engines/gtfs/`, `src/data/feeds.ts` |
+| Opening, saving, undo, lost work, an old file | [Saving](docs/architecture.md#saving), [the saved shape](docs/architecture.md#changing-the-saved-shape) | `src/project/open.ts`, `src/project/store.ts`, `src/storage.ts` |
+| Streets, census, jobs or places that do not load | [Outside data](docs/architecture.md#outside-data) | `src/data/` |
+| The costing link, or Export to the costing tool | [costing-link.md](docs/costing-link.md) | `src/costingLink.ts`, `src/project/costing*.ts` |
+| A panel, word, color or layout | [design.md](docs/design.md) | `src/ui/`, `src/styles.css` |
+| Print, route sheets, exports | [Adding and taking out](docs/design.md#adding-and-taking-out) | `src/ui/print/`, `src/data/writeFile.ts` |
+| A new analysis | [Adding an analysis](docs/architecture.md#adding-an-analysis) | |
+| Whether something was decided or left out | [decisions.md](docs/decisions.md) | |
+| What is open or untested | [status.md](docs/status.md) | |
+
+`docs/archive/` has the finished plans. Read them for reasons and history, not for rules.
+
+## Rules
+
+**On screen**
+- Every visible word is a name, a value, a label or a warning. No instructions, subtitles, counts or success messages. If the user would have to be told what to do, change the design.
+- A "line feature" is a drawing, along streets or not; a "transit route" is what riders use. Do not call a drawing a route (`RouteFeature` in code is a line that follows streets). Never "Service" for a thing.
+- Design tokens from `src/styles.css`; no raw colors or font sizes in rules.
+
+**In code**
+- `src/engines/` is pure: no DOM, map, network or React. The map stays outside React.
+- All browser storage goes through `src/storage.ts`, because 2.x and the costing tool share the web address.
 - Never load or import app code from outside `v3/`. Tests may read the root `test/` folder.
-- `src/engines/` is pure: no DOM, map, network or React. Port each engine with `checkGolden` (`test/golden.ts`) against the current app's recorded values.
-- When a recorded value holds a known error, fix it on purpose: test the corrected value separately and name the difference in `CHANGELOG.md`. Never edit `test/golden/*.json` for version 3.
-- All browser storage goes through `src/storage.ts`. The current app shares the same web address.
-- The map stays outside React. React is for panels, tables and dialogs.
-- Use design tokens from `src/styles.css`; no raw colors or font sizes in rules.
-- Every number that a method goes by has one home: an input, a setting, an assumption, or a named constant with its reason. Read `docs/adjusting.md` before adding one or changing where one is.
-- Run `pnpm typecheck`, `pnpm test` and `pnpm build` before committing. `dist/` is not committed.
+- Every number that a method goes by has one home: an input, a setting, an assumption, or a named constant with its reason.
+- Raise `METHOD` in `src/results.ts` when a calculation changes, or saved answers stay as they were.
+- A change to the saved shape needs a migration, a saved sample and a note in `CHANGELOG.md` ([steps](docs/architecture.md#changing-the-saved-shape)).
+
+**What not to touch**
+- 2.x, and files outside `v3/`, unless the task names them.
+- `test/golden/*.json` at the root. Where a recorded value holds a known error, test the corrected value separately and name the difference in `CHANGELOG.md`.
+
+**Ask the lead first** before a published number changes, a default differs from 2.x, something is dropped, or a screen, panel or menu entry is added. The [full list](docs/decisions.md#what-to-ask-the-lead) says what to decide yourself.
+
+## Checks
+
+Run from `v3/` before committing: `pnpm typecheck`, `pnpm test`, `pnpm build`. For anything on screen, `pnpm test:e2e` as well, and look at the screen in light and dark. While working, run one file ([commands](README.md#commands)).
+
+When something changes what a document says, correct the document in the same commit. `CHANGELOG.md` gets what a user would notice.

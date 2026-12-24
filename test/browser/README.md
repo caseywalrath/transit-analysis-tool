@@ -28,7 +28,7 @@ an earlier one fails, and exits non-zero if any file did.
 ## One-time setup (Playwright)
 
 Same as `test/ui-screens/` — this repo has no `package.json` and stays that
-way (`CLAUDE.md` → "No build tools"). Install `playwright` once in a scratch
+way (`.claude/rules/current-app.md`). Install `playwright` once in a scratch
 directory **outside** the repo and point `NODE_PATH` at it:
 
 ```bash

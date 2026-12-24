@@ -1,0 +1,254 @@
+# Analyses
+
+What each analysis counts, by which rules, and where that is in the code. Read the [shared rules](#shared-rules) and the one section you need. Inputs and settings of each are in [Adjusting the analyses](adjusting.md#what-can-be-changed-now), and are not repeated here.
+
+| Who is nearby | Where to run | What runs |
+|---|---|---|
+| [Area profile](#area-profile) | [Demand map](#demand-map) | [Frequency](#frequency) |
+| [Coverage](#coverage) | [Route reach](#route-reach) | [Service and cost](#service-and-cost) |
+| [Reach](#reach) | [Travel times](#travel-times) | [Ridership](#ridership) |
+| [Service equity](#service-equity) | | [Stops](#stops) |
+
+For every analysis, the question it asks is in `src/analyses/index.ts`, the colors and classes in `src/analyses/looks.ts`, its panel and table in `src/ui/results/`. The files below are what is special to it.
+
+## Shared rules
+
+### Near
+
+`src/project/around.ts`, `src/engines/near.ts`, `src/data/near.ts`
+
+- **To start with:** bus stops ¼ mile, rail stops and other points ½ mile, in a straight line (L12). A stop that both serve counts as rail.
+- **Along streets** takes a distance or a time. The area is a contour of walking distance, with walk links and closed streets. Waiting at crossings counts only when walking is timed.
+- **No street nearby:** the straight line is used, and the result says so. Streets that could not be downloaded leave the area out.
+- **More than 500 map squares** of 0.05 degrees is too large.
+
+### People and jobs
+
+`src/engines/people.ts`, `src/engines/apportion.ts`, `src/data/living.ts`, `src/data/census.ts`, `src/data/jobs.ts`
+
+- **Residents** come from the five-year survey by block group, shared out by where people lived in 2020, block by block. By land area and counted whole are choices in Settings, Census.
+- **Only counts are scaled.** Percentages and densities are those of the whole census area.
+- **Jobs** are counted by whole block, where the block's inside point is.
+- **Margins of error** are at 90% confidence: the root of the summed squares, each by the area's share, with only the largest of those for areas where nobody lives.
+- **A middle value,** such as income, comes from all households inside and is never averaged.
+- **What the survey gives by tract only,** such as disability, goes to block groups by the tract's rate.
+- **A figure that could not be downloaded is left out,** with a warning. It is never zero, and never part of a total.
+
+### Demand per acre
+
+`src/engines/demand.ts`. Decided at G5. Used by Demand map and Ridership.
+
+- Residents, adjusted for vehicles at home, plus two for each job. The adjustment for homes with none, one or more vehicles is their share of commutes by transit over everyone's, in the same metropolitan region.
+- A ratio with a wide margin of error is pulled toward 1. Where nobody rides, there is no adjustment.
+- No weights to set, and classes that mean the same everywhere (5, 10, 20 and 40 per acre).
+- **Supported frequency** takes homes or jobs per acre, whichever supports more ([limits](adjusting.md#what-can-be-changed-now)). They are those of Rhode Island's transit agency, as compared with others in [another agency's standards](https://www.cdta.org/sites/default/files/CDTA%20TDP%202025%20Standards.pdf) (Table 1).
+
+### Future years
+
+`src/engines/forecast.ts`, `src/data/forecast.ts`, `src/project/forecast.ts`
+
+- A layer with residents or jobs in a year to come is a forecast. Its columns are recognized by name and can be corrected. Values may be totals or changes.
+- Each zone's **change** is shared among its census blocks by who is there today, evenly where nobody is. Never by land area. No block goes below zero, and the zone's total change is kept. A loss larger than everyone there is named in Sources.
+- Household size and shares stay as they are today. Margins of error are not shown.
+- The year is part of the result's name.
+
+### Transit routes, drawn or in a feed
+
+`src/project/routes.ts`, `src/data/transit.ts`, `src/engines/gtfs/`, `src/engines/schedule.ts`
+
+- Both become trips and are treated the same from there on, so a copy gives the same answers as its original.
+- **A day** stands for each type of day: the busiest weekday, Saturday and Sunday of a feed, which can be changed for each feed.
+- **Edit a copy** has exactly as many trips as the original and takes its place in the proposed network.
+- **Times in a feed** may be missing, unreadable, backward or impossibly fast. The feed's details say so.
+
+### Frequency of a transit route
+
+`src/engines/often.ts`, `src/engines/frequency.ts`
+
+- Measured at the stops: patterns that share a stop count together, and trips at the same minute once. A transit route has the frequency of its best served stops.
+- **Any time** is the best part of the day that lasts an hour or more with at least three trips.
+- **At a time of day** it is the usual time between trips, or twice the average wait where they come in bunches or stop early.
+- Five classes everywhere: every 10 minutes or better, 15, 30, 60, less often.
+- **Several transit routes** at a stop count together when they leave it within 45 degrees of each other.
+
+### Existing, Proposed and Compare
+
+`src/project/network.ts`, `src/engines/routePairs.ts`, `src/project/changes.ts`
+
+| Transit route | Starts as |
+|---|---|
+| In a feed | Both |
+| In a feed, once a copy replaces it | Existing |
+| A copy, or a new one | Proposed |
+
+- **Network** joins the inputs once the two differ. It starts as Proposed. Hidden transit routes stay in.
+- **Compare** shows existing, proposed and change side by side. The map has what is gained and lost, with what stays in gray.
+- Transit routes are paired by what they replace, then by number, then by name. A pair can be changed in the table.
+
+### Trips by transit
+
+`src/engines/raptor.ts`, `src/engines/trips.ts`. Used by Reach and Travel times.
+
+- A walk to a stop, the wait, up to three vehicles, and a walk. Walks to and between stops are in a straight line with 30% added.
+- Leaving at any time in a period, 7 to 8 AM to start with. The time is the median over departures every two minutes, or every five for a map in which every hexagon is a start.
+- A transfer takes two minutes at least, or the walk when that is longer.
+- Drawn transit routes work too: their schedules become trips.
+
+### Errors of 2.x that must not come back
+
+| 2.x | Here | Held by |
+|---|---|---|
+| A two-way line costs half | One two-way path and two separate directions cost the same | `test/cost.test.ts` |
+| Percentages and densities shrink with the area counted | An area half inside keeps its poverty rate and density | `test/analyses.test.ts` |
+| Growth is copied to every block group of a tract | Added residents equal the file's total | `test/forecast.test.ts` |
+| Compare ignores hidden transit routes on one side | Equal networks give no change, whatever is hidden | `test/compare.test.ts`, `test/serviceEquity.test.ts` |
+| Title VI counts proposed transit routes as existing | A new one leaves the existing network's figures alone | `test/serviceEquity.test.ts` |
+| A forecast without counts shows 1 to 5 riders | No count, no number | `test/ridersInApp.test.ts` |
+| Results look current when they are not | Whatever a question depends on is in its fingerprint | `test/results.test.ts`, `test/analyses.test.ts` |
+| Undo misses edits of attributes | There is one way to change a project | `test/projectStore.test.ts` |
+| A shared bus counts all day for each of its transit routes | It counts where it works | `test/gtfsSchedule.test.ts` |
+
+Other differences from 2.x are in [CHANGELOG.md](../CHANGELOG.md).
+
+## Area profile
+
+**Answers:** who lives and works around this?
+
+**Shows** residents, jobs and households, then themes: income, vehicles, age, housing, commuting. Choosing a figure colors the map by it: counts by how many per square mile, over whole census areas. The table has a row for each thing and a total that counts nobody twice.
+
+- Polygons count as they are, points and stops by their distance, lines along their length, transit routes around their stops or along the whole line.
+- It starts from what is selected, otherwise from the study area, all drawn transit routes, or all drawings.
+- It includes the station-area figures that FTA's land use scoring uses.
+
+**Code:** `src/engines/profile.ts`, `areaProfile` in `src/data/answers.ts`. **Tests:** `test/analyses.test.ts`, `test/e2e/results.spec.ts`.
+
+## Coverage
+
+**Answers:** what share of people and jobs is near transit?
+
+**Shows** the percent of residents and of jobs, each as a bar by how often transit comes, then the same for five groups: minority residents, those in poverty, 65 and over, under 18, and households without a vehicle. The table has the residents near each transit route and near no other.
+
+- Percentages are of the study area, or of another polygon chosen in the result. Without one there are only counts.
+- A transit route that does not run that day covers nothing. One without a timetable counts as less often.
+- **Time** starts as midday. With **Any time**, the reference project gives 2.x's figures.
+- Pieces between classes that are thinner than 30 feet are counted but not drawn.
+
+**Code:** `coverage` in `src/data/answers.ts`, `src/engines/byTransit.ts`. **Tests:** `test/analyses.test.ts`, `test/compare.test.ts`, `test/e2e/results.spec.ts`.
+
+## Reach
+
+**Answers:** how far can people get from here?
+
+**Shows** residents, jobs and square miles within up to three times, on foot or also [by transit](#trips-by-transit), and the areas on the map. The table has the figures from each place.
+
+- Several places make one area, each spot once.
+- By transit it includes those who could simply walk, which 2.x leaves out.
+
+**Code:** `reach` in `src/data/answers.ts`, `src/engines/walkShape.ts`, `src/engines/walkCost.ts`. **Tests:** `test/analyses.test.ts`, `test/near.test.ts`, `test/timetables.test.ts` (by transit), `test/e2e/results.spec.ts`, `test/e2e/feeds.spec.ts`.
+
+## Service equity
+
+**Answers:** who gains and who loses service?
+
+**Shows** for minority and low-income residents their share of the change in trips beside their share of residents, the change in trips for them and for others, and whether the difference passes the agency's limit. With one network, today's trips for each group. The table has the transit routes that change, and whether each is a major change.
+
+The method, what agencies do, and the federal position: [Service equity: method](methods/service-equity.md). The limit and what counts as a major change are in Settings.
+
+**Code:** `src/engines/serviceEquity.ts`, `src/data/equity.ts`, `src/project/equity.ts`, `src/ui/results/EquityAnswer.tsx`. **Tests:** `test/serviceEquity.test.ts`, `test/e2e/compare.spec.ts`.
+
+## Demand map
+
+**Answers:** where is transit demand likely highest?
+
+**Shows** hexagons of 0.3 square miles on a fixed grid, and the residents and jobs in each class. It opens on supported frequency. Demand, residents, jobs or one group can be shown instead.
+
+- Each block's people and jobs go to the hexagon that holds its inside point. Hexagons without anybody are not drawn.
+- **Not near transit** counts only the blocks that a network does not reach, by Coverage's distances.
+- **Underserved** counts those with half of the trips that their place supports, or fewer.
+- **Area** can be within a mile of what is chosen on the map.
+
+**Code:** `src/engines/demand.ts`, `src/engines/hexagons.ts`, `src/data/demand.ts`, `src/analyses/shades.ts` (what it can be colored by). **Tests:** `test/demand.test.ts`, `test/analyses.test.ts`, `test/e2e/demand.spec.ts`.
+
+## Route reach
+
+**Answers:** how many residents and jobs can someone get to on this transit route or line alone?
+
+**Shows** transit routes and lines ranked by residents and jobs within a time limit, with the frequency each runs and the one its homes and jobs support. The table adds demand, trips, directness, how much runs both ways, and speed.
+
+- **Every transit route is taken to run the same,** every 15 minutes at 12 mph. So it says where a transit route goes, not how it runs. Agencies run more where more people ride, and more people ride where they run more. With the timetable in it, this would partly measure itself ([the test](archive/8a-after-studies.md#the-route-score-without-the-timetable)).
+- The time is the walk, half of the 15 minutes, the ride and the walk. Stops within 0.13 miles of each other are one place.
+- A loop reaches little, because the way back is long. Transfers are left out, so one that feeds rail looks weak.
+
+**Code:** `src/engines/connections.ts`, `src/data/routeReach.ts`. **Tests:** `test/demand.test.ts` (places and what is reached), `test/analyses.test.ts`, `test/e2e/demand.spec.ts`.
+
+## Travel times
+
+**Answers:** how long does it take between these places, to this place from everywhere, or how many jobs are within reach?
+
+**Shows** a grid of times between places, or hexagons with the median resident as the headline. [Trips by transit](#trips-by-transit) has the rules.
+
+- **To a place** counts back from arriving in the period, because people care when they get there.
+- **Jobs within reach** counts jobs up to a quarter mile from a stop, also beyond the edge of the map. It waits for **Run**.
+- Two hours is the longest shown.
+- **Compared,** the change for the average resident and for each group is the headline.
+
+**Code:** `src/data/times.ts`. **Tests:** `test/timetables.test.ts`, `test/demand.test.ts` (transfers, the router), `test/analyses.test.ts`, `test/e2e/demand.spec.ts`. (`test/times.test.ts` is about clock times in schedules.)
+
+## Frequency
+
+**Answers:** how often does something come along each street?
+
+**Shows** each street once, colored by all trips that go the same way on it, with the miles in each class. The table has the streets with their transit routes.
+
+- Paths within 90 feet of each other that point the same way or the opposite are one street. Buses do not join trains. A street counts its better direction.
+
+**Code:** `src/engines/sharedStreets.ts`, `src/data/frequency.ts`. **Tests:** `test/frequency.test.ts`, `test/analyses.test.ts`, `test/e2e/demand.spec.ts`.
+
+## Service and cost
+
+**Answers:** what does this network take to run?
+
+**Shows** cost per year, vehicles, the fleet with spares and revenue hours, and riders per hour and per trip where there are counts. It draws nothing on the map. The table has transit routes by type of day and year.
+
+- **Hours:** revenue hours are running ÷ (1 − layover), platform hours are revenue ÷ (1 − deadhead). Both shares are of the hours that they are part of, as in the costing tool. Both directions always count. A one-way line that is not a loop adds its empty trips back.
+- **Cost** is the rate times revenue hours, or platform hours if chosen in Settings. Feeds with vehicle assignments use the layovers in them.
+- **Vehicles of a drawn transit route** come from its cycle time and frequency.
+- **Vehicles in a feed** are the most at once. A bus is with the chosen transit routes from the start of a trip until its next one, when that is on them too, and otherwise until its wait is over, an hour at most. So the figures of single transit routes do not add up to the network's, and do not say how many buses a cut saves.
+- **Riders of a network** per hour are all boardings over all hours, never an average of the transit routes' own.
+- **Riders per hour by midday frequency** shows once four transit routes have riders.
+- **Standards** in Settings are classes with a least frequency, hours and riders per hour. A transit route is in the class of its midday frequency until someone chooses another. **Below standard** names what is missed. A frequency has a tenth to spare, and a period that is within the hours for under 30 minutes is not judged.
+- **A linked side** shows the costing tool's figures instead ([Costing link](costing-link.md#costs)).
+
+**Code:** `src/engines/cost.ts`, `src/engines/gtfs/`, `src/data/costs.ts`, `costOf` in `src/project/transit.ts`, `src/engines/standards.ts`, `src/ui/results/RidersChart.tsx`. **Tests:** `test/cost.test.ts` (drawn), `test/gtfsSchedule.test.ts` (vehicles in a feed), `test/timetables.test.ts`, `test/standards.test.ts`, `test/costingLink.test.ts`.
+
+## Ridership
+
+**Answers:** how many riders would this change, or this new transit route, bring?
+
+**Shows** existing riders and three scenarios of equal weight, **Conservative**, **Typical** and **Optimistic**, with the change and the cost per rider. For a new transit route, the counted ones it is compared with, each of which can be left out.
+
+- It always compares the two networks, and needs average weekday boardings: typed on a transit route, or from a file that names them by number, id or name.
+- The method and its limits: [Ridership: method](methods/ridership.md). How well it does: [validation](methods/ridership-validation.md).
+
+| When | It says |
+|---|---|
+| No count | Weekday riders needed |
+| A count, and no trips on the day | Riders without weekday trips |
+| Fewer than 3 to compare with | Too few transit routes with riders |
+| More than twice or less than half the trips | Over twice or under half the trips |
+| Too few loops, or too few that are not | Loops and other transit routes compared |
+| The third closest has under half or over twice its demand or trips | Few similar transit routes |
+
+**Code:** `src/engines/ridership.ts`, `src/engines/riderCounts.ts`, `src/data/ridership.ts`, `src/project/riders.ts`, and `src/ridership.ts`, which works the riders out on the page. **Tests:** `test/ridership.test.ts`, `test/riderCounts.test.ts`, `test/ridersInApp.test.ts`, `test/e2e/compare.spec.ts`.
+
+## Stops
+
+**Answers:** are stops well spaced, which ones matter, and how long do transfers take?
+
+**Shows** a dot for each stop, colored by trips and sized by boardings where there are counts. The table has trips, frequency, the distance to the next stop, and the neighbor it could be combined with.
+
+- **Transfers** show for chosen stops, with those up to 660 feet away: the middle wait from each arriving transit route to each departing one, by direction, with the shortest and longest. A wait over two hours is no connection.
+- **Drawn transit routes show no waits,** because their clock times are made up.
+- Compare is not offered: it has one network at a time.
+
+**Code:** `src/engines/transfers.ts`, `src/data/stops.ts`, `src/engines/stopPlacing.ts` (placing them on a drawing). **Tests:** `test/timetables.test.ts`, `test/gtfsNetwork.test.ts` (waits), `test/stopPlacing.test.ts`, `test/e2e/feeds.spec.ts`.

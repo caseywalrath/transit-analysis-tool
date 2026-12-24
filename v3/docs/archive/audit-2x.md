@@ -1,6 +1,6 @@
 # Transit Analysis Tool: design and function audit
 
-> [plan.md](plan.md) replaces this where they differ: old projects, street sources, share link, FTA Small Starts, fixes to the current app, and the word "Services".
+> A record of 2026-12-22, about 2.x and a first design. The [current documents](../README.md) replace it where they differ: old projects, street sources, share link, FTA Small Starts, fixes to the current app, and the word "Services".
 
 Written as if we were rebuilding the app on the Transit Map Builder's design principles. Neither app was changed.
 
