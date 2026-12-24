@@ -58,6 +58,7 @@ Everything is under **Export**:
 | Table | What the table shows, while it is open |
 | GeoJSON, CSV, KML, Shapefile | GIS software |
 | GTFS | Trip planners and scheduling software |
+| Costing tool | Runtimes, vehicle blocks and detailed costs. It opens with the selected transit routes, or all that show, as a new project |
 
 **Present** shows the map alone, for a meeting. Esc leaves.
 
