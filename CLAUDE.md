@@ -37,4 +37,5 @@ Read `AGENTS.md` before planning or running it. It has the roles, the form of a 
 
 - Version 3: `v3/docs/README.md`. Current app: `docs/reference/file-map.md`, and `features.md` for ideas and their state.
 - Plans live in `docs/` or `v3/docs/plans/`, with a status line. When one is finished, move it to `archive/` beside it, and bring what still holds into the current documents.
+- Write documents that people read in plain, natural English: the user guide, changelog, README, status, decisions and method notes. Use complete sentences with one main idea each, everyday words and normal word order. Avoid clipped fragments, slogans and invented terms. Write replies to the lead the same way.
 - Write what is true now. How it came to be belongs in the archive, the changelog and the commit message.

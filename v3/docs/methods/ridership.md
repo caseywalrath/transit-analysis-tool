@@ -1,88 +1,108 @@
 # Ridership: method
 
-**Answers:** how many riders a change to a transit route, or a new one, would bring on an average weekday.
+This analysis estimates how many people would ride a changed or new transit route on an average weekday.
 
-**Status:** decided by the lead on 2026-12-23 (G6): the range of the response is 0.3 to 1.0. These are the usual numbers. A project can have its own, under Ridership elasticity in Settings. Later that day: a new transit route's range is at least half to twice its middle, and ranges are shown as three scenarios.
+- **For a route that changes,** the app starts with the route's current ridership. It then adjusts that number for the change in service.
+- **For a new route,** the app looks at similar routes that already have ridership counts. It uses their boardings per revenue hour.
 
-**In short:** a changed transit route starts from its own count and follows its trips, less than one for one. A new one gets what the most similar counted transit routes carry per revenue hour. Both are a range. Without counts there is no estimate.
+Both methods give a range, not a single number. Both need real ridership counts. Without counts, the app gives no estimate.
 
-**How well it does:** [Ridership: validation](ridership-validation.md), on 420 bus routes of five agencies, 16 launches and 75 changes.
+The method was approved on December 23, 2026 (decision G6). You can change the elasticities for your own project. They are in **Settings**, under **Ridership elasticity**.
+
+We tested the method on 420 bus routes at five agencies, 16 new routes and 75 service changes. The results are in [Ridership: validation](ridership-validation.md).
 
 ## A transit route that changes
 
-Riders after = riders today × (trips after ÷ trips before) ^ **response**
+The app uses this formula:
 
-| | Response | 1,000 riders, 40 trips to 60 | 1,000 riders, 40 trips to 30 |
+Riders after = riders today × (trips after ÷ trips before) ^ **elasticity**
+
+Here are two examples for a route with 1,000 weekday riders and 40 weekday trips.
+
+| | Elasticity | Increase to 60 trips | Cut to 30 trips |
 |---|---:|---:|---:|
-| Low | 0.3 | 1,130 | 920 |
+| Weakest effect | 0.3 | 1,130 | 920 |
 | Middle | 0.65 | 1,300 | 830 |
-| High | 1.0 | 1,500 | 750 |
+| Strongest effect | 1.0 | 1,500 | 750 |
 
-Trips are those of a whole weekday, so more frequency and longer hours are one thing.
+The app counts trips over the whole weekday. This means that it treats added frequency and longer hours in the same way.
 
 ### Where the numbers come from
 
-| Source | Response | How it was read |
+| Source | Elasticity | What we read |
 |---|---|---|
-| [Berrebi, Joshi and Watkins, 2021](https://arxiv.org/pdf/2002.02493): bus routes of Portland, Miami, Minneapolis and Atlanta over 2012–2018 | 0.66 to 0.78 | In full |
-| Evans, 2004, in [Litman's review](https://www.vtpi.org/tranelas.pdf): frequency | 0.5 on average | The review only |
-| The same: service expanded to new areas | 0.6 to 1.0 typical, from under 0.3 to over 1.0 | The review only |
-| [Our own test](ridership-validation.md#transit-routes-that-change) | 0.65, between 0.42 and 0.88 | |
+| [Berrebi, Joshi and Watkins, 2021](https://arxiv.org/pdf/2002.02493), on bus routes in Portland, Miami, Minneapolis and Atlanta from 2012 to 2018 | 0.66 to 0.78 | The full paper |
+| Evans, 2004, on frequency, as cited in [Litman's review](https://www.vtpi.org/tranelas.pdf) | 0.5 on average | The review only |
+| Evans, 2004, on service expanded to new areas, as cited in the same review | Usually 0.6 to 1.0. Some results were under 0.3 or over 1.0 | The review only |
+| [Our own test](ridership-validation.md#transit-routes-that-change) | 0.65, with a likely range of 0.42 to 0.88 | |
 
-Studies that compare transit routes with each other find far more, 1.2 to 1.5, because agencies put trips where riders already are. Berrebi and others show both on the same data. Those values are not used, and neither are [Montréal's](https://tram.mcgill.ca/Research/Publications/STM_Elasticity_COVID.pdf), which are of that kind.
+Some studies compare different routes at one point in time. They find much higher elasticities, from 1.2 to 1.5. The reason is that agencies run more trips where more people already ride. Berrebi and the other authors show both kinds of result from the same data. We do not use the higher values. We also do not use the [Montréal study](https://tram.mcgill.ca/Research/Publications/STM_Elasticity_COVID.pdf), because it is the same kind of comparison.
 
-### Tested on real changes
+### How it did on real changes
 
-[Fifty changes in Pittsburgh](ridership-validation.md#transit-routes-that-change) gave a middle response of 0.65, the same for cuts and increases, and 25 in Portland gave 0.44. The scatter grows with the size of the change, which a flat percentage would not show. That is why the range is in the response. The published 0.5 to 0.8 is what transit routes do on average, and held only 32% of single ones. 0.3 to 1.0 held 60%.
+We tested the formula on [50 service changes in Pittsburgh](ridership-validation.md#transit-routes-that-change). The middle elasticity was 0.65. Cuts and increases gave almost the same result. In Portland, 25 changes gave 0.44.
+
+Larger changes had less predictable results. This is why the app applies a range to the elasticity. A flat percentage would not get wider as the change gets larger.
+
+The published range of 0.5 to 0.8 describes the average route. Only 32% of the individual routes in Pittsburgh fell inside it. The app uses 0.3 to 1.0, which held 60% of them.
 
 ### Rules
 
-1. **Too large:** beyond half or twice the trips there is a warning. The test had almost nothing beyond that.
-2. **A faster or slower ride:** riders × (minutes per mile after ÷ before) ^ −0.2 to −0.6 ([Litman's elasticities](https://www.vtpi.org/elasticities.pdf)). Pittsburgh's data were too weak to test it. By the mile, so that a longer transit route is not a slower one.
-3. **Another path:** riders also follow the likely riders near its stops, with the same 0.3 to 1.0. This is an assumption: no published value was found. When more than half of them are new, it is estimated as a new transit route. Likely riders are those of the Demand map: residents, adjusted for vehicles at home, and two for each job.
-4. **Another kind:** a loop that becomes a line in both directions, or the other way around, is estimated as a new transit route. So is a bus that becomes rail. A loop's trip is one time around.
-5. **Several together:** the sum of the middles. Surprises of single transit routes partly cancel out, so the range is the square root of the sum of the squares of each one's own, but never narrower than a response of 0.5 to 0.8 for those that change.
+1. **Very large changes.** The app shows a warning if trips more than double or fall by more than half. We had almost no test cases beyond that point.
+2. **Faster or slower trips.** The app multiplies riders by (minutes per mile after ÷ before) ^ −0.2 to −0.6. These values come from [Litman's elasticities](https://www.vtpi.org/elasticities.pdf). The Pittsburgh data were not strong enough to test them. The app uses minutes per mile so that a longer route does not count as a slower one.
+3. **A new path.** If the path changes, the app also adjusts for the number of likely riders near the stops. It uses the same elasticities, 0.3 to 1.0. This is our assumption, because we found no published value. If more than half of the likely riders are new, the app treats the route as a new route. Likely riders are counted the same way as in the Demand map. Residents are adjusted for the vehicles they have at home, and each job counts as two.
+4. **A different kind of route.** The app treats the route as new if a loop becomes a two-way line, or if a two-way line becomes a loop. It does the same if a bus route becomes rail. For a loop, one trip is one full circuit.
+5. **Several routes together.** The app adds up the middle estimates. The range for the total is narrower than the individual ranges added together, because high and low results partly cancel out. The app squares the distance from the middle for each route, adds them, and takes the square root. For routes that change, the range is never narrower than an elasticity of 0.5 to 0.8 would give.
 
 ## A new transit route
 
-1. **The peers** are the 8 counted transit routes most like it in **demand per acre** and **trips a day** taken together, both as ratios, of the same kind: buses with buses. A one-way loop is compared with other loops, and with fewer than 3 of them with all, under a warning.
-2. **The estimate** is their middle boardings per revenue hour times its revenue hours. **The range** is from the lowest to the highest of them, and at least from half to twice the middle.
-3. The table lists them, and any can be left out. The next most similar takes its place.
-4. **Fewer than 8:** the range widens, by a tenth for 6 or 7, 15% for 5, 20% for 4 and 40% for 3, to hold as often. The highest is multiplied by that, and the lowest divided. This matters where it reaches beyond half and twice. Fewer than 3 give no estimate.
-5. **Unlike anything counted:** when the third closest peer has less than half or more than twice its demand or trips, there is a warning.
+1. **The app finds similar routes.** It picks the 8 routes with counts that are closest to the new one in demand per acre and trips per day. Both are compared as ratios. Bus routes are only compared with bus routes. One-way loops are compared with other loops. If there are fewer than 3 loops, the app uses all routes and shows a warning.
+2. **It estimates ridership.** It takes the median boardings per revenue hour of the similar routes. It multiplies that by the revenue hours of the new route.
+3. **It sets the range.** The range runs from the lowest similar route to the highest. It always covers at least half to twice the middle estimate.
+4. **You can review the similar routes.** The table lists them. If you leave one out, the next most similar route takes its place.
+5. **The range is wider if there are fewer than 8.** The app multiplies the highest value and divides the lowest value by a factor. The factor is 1.1 for 6 or 7 routes, 1.15 for 5, 1.2 for 4 and 1.4 for 3. This only matters when the result goes beyond half to twice the middle. With fewer than 3 routes, there is no estimate.
+6. **The app warns you if few routes are similar.** It looks at the third most similar route. The warning appears if that route has less than half, or more than twice, the demand or trips of the new one.
 
-### Tested on counted and on launched ones
+### How it did on existing and new routes
 
-[Taking 420 bus routes out one at a time](ridership-validation.md#new-transit-routes), the middle was off by 19%, median, with no lean to high or low. The range held 95%, and 12 of 16 that were really launched. The peers alone held 80% and 8 of 16, which is why the range is at least half to twice the middle.
+First, we [tested the method on 420 existing bus routes](ridership-validation.md#new-transit-routes). We removed one route at a time and estimated it as if it were new. The median error was 19%. The estimates were not consistently high or low. The range held 95% of the real counts.
+
+We then tested 16 routes that agencies really launched. The range held 12 of them. Without the "half to twice" rule, it would have held only 8 of the 16, and 80% of the existing routes. That is why we added the rule.
 
 ### Frequency of a new transit route
 
-Doubling only the trips of a new transit route multiplies its estimate by 2.2 to 2.5, a response of 1.1 to 1.3. The same change to one that already runs gives 1.6. The peers change to more frequent ones, which are frequent because riders were there. That is the kind of value rejected above for changes. **Do not use the estimate to choose between frequencies of a new transit route.** Four other ways of using the frequency were tried. Those with a lower response were no better overall, and the one with 0.65 was far worse (32% to 71% off).
+**Do not use this estimate to choose a frequency for a new route.** It overstates the effect of frequency.
 
-## What is shown
+If you double the trips on a new route, the estimate goes up by a factor of 2.2 to 2.5. That is an elasticity of 1.1 to 1.3. If you double the trips on an existing route, the estimate goes up by a factor of 1.6.
 
-- **Three scenarios** of riders on a weekday, all of the same weight, so that none reads as the answer: **Conservative** is the low end of the range, **Typical** the middle, and **Optimistic** the high end. Beside each is the change from today and the cost per rider.
-- **Typical** is not the most likely number. It is the one that is passed as often as not.
-- **Digits:** two for new transit routes, three where a count is behind it.
-- Several together have scenarios of their own, which are closer than the sums of each, because not all go well or badly at once.
-- **Table:** each transit route, or the peers of a new one.
+The estimates differ because the app picks new similar routes when the frequency changes. The more frequent routes have high ridership partly because agencies put frequent service where people already ride. This is the same problem that led us to reject the higher elasticities above.
+
+We tried four other ways to handle frequency. The ones with a lower elasticity were no more accurate overall. One of them, with an elasticity of 0.65, was much worse, with errors of 32% to 71%.
+
+## What the app shows
+
+- **Three scenarios.** They are called **Conservative**, **Typical** and **Optimistic**. They match the low end, middle and high end of the range. The app gives them equal weight so that no one scenario looks like the answer. Each one also shows the change from today and the cost per rider.
+- **What Typical means.** Real ridership is above Typical about half the time and below it about half the time. Typical is not the most likely number.
+- **Rounding.** Estimates for new routes have two significant digits. Estimates that start from a count have three.
+- **Several routes.** The total has its own three scenarios. They are closer together than the sum of the individual scenarios, because the routes will not all do well or badly at once.
+- **The table.** It lists each route, and the similar routes used for each new route.
 
 ## Known limits
 
-- **Agencies decide where frequent service goes.** The peers are frequent where riders were, so a frequent new transit route in a quiet place can be overestimated. Matching on demand reduces this and does not remove it: see [Frequency of a new transit route](#frequency-of-a-new-transit-route).
-- **Bus rapid transit can be underestimated** where the agency has little of it to compare with.
-- **Boardings are not new riders.** Some come from other transit routes nearby. The share of its likely riders who already have transit near them stands beside the estimate.
-- **It takes time.** New transit routes need one to three years to get there, by the same review.
-- **Deep cuts:** eight in Pittsburgh lost fewer riders than estimated.
-- **Not tested:** weekends, rail, small agencies and a whole new network. See [the list](ridership-validation.md#what-was-not-tested).
-- A copy of a transit route in a feed has the count of that one until it gets its own.
-- Fares, traffic, gas prices, working from home and new buildings are not in it. A forecast of residents and jobs can be. The method says what a change of the network would do by itself, and riders of Pittsburgh fell by far more between 2019 and 2026 than its cuts explain.
+- **New frequent routes can be overestimated.** Agencies usually put frequent service where people already ride. A frequent new route in a quiet area may not do as well. Matching on demand reduces this problem but does not remove it. See [Frequency of a new transit route](#frequency-of-a-new-transit-route).
+- **Bus rapid transit can be underestimated.** This happens when an agency has few similar routes to compare with.
+- **Boardings are not the same as new riders.** Some people will switch from other routes nearby. The app shows how many of a new route's likely riders already have transit near them.
+- **Ridership takes time to grow.** According to Litman's review, new routes need one to three years to reach their full ridership.
+- **Losses from deep cuts can be overestimated.** Eight routes in Pittsburgh had deep cuts. They lost fewer riders than we estimated.
+- **Some cases were not tested.** These include weekends, rail, small agencies and full network redesigns. See [the full list](ridership-validation.md#what-was-not-tested).
+- **Copied routes start with the original's count.** A route copied from a timetable uses the ridership of the original until you give it its own.
+- **The estimate only covers the change in service.** It does not include fares, traffic, gas prices, remote work or new buildings. You can include a forecast of residents and jobs. These other factors can be large. In Pittsburgh, ridership fell much more between 2019 and 2026 than the service cuts can explain.
 
-## Different from the current app
+## What is different from version 2
 
-| Current app | Version 3 |
+| Version 2 | Version 3 |
 |---|---|
-| 0.6 for frequency and 0.7 for hours, multiplied | One response to all trips, 0.3 to 1.0. In Pittsburgh the ten cases whose hours changed by more than one had a stronger response (1.09) than the other 40 (0.52), too few to set a figure by |
-| An estimate without counts, from demand and set factors | None |
-| Premiums for each type of service, calibration factors | None. Peers of the same agency carry them |
-| Four scenarios in five tabs | The networks of Compare |
+| Used an elasticity of 0.6 for frequency and 0.7 for hours, and multiplied the two | Uses one elasticity for all trips, from 0.3 to 1.0. In Pittsburgh, ten routes changed their hours by more than one hour. Their elasticity was higher (1.09) than for the other 40 (0.52). Ten routes are too few to set a separate value |
+| Could give an estimate without counts, from demand and fixed factors | Gives no estimate without counts |
+| Added premiums for each type of service, and calibration factors | Uses neither. Similar routes from the same agency already reflect these effects |
+| Had four scenarios in five tabs | Uses the existing and proposed networks from Compare |

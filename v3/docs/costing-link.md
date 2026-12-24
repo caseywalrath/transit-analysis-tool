@@ -1,6 +1,6 @@
 # Costing link
 
-How a project here is linked with one in the costing tool (`caseywalrath/transit-costing-tool`), the lead's own tool for runtimes, vehicle blocks and costs. For how to use it, see the [guide](guide.md#with-the-costing-tool).
+How a project here is linked with one in the costing tool (`caseywalrath/transit-costing-tool`), the lead's own tool for runtimes, vehicle blocks and costs. For how to use it, see the [guide](guide.md#work-with-the-costing-tool).
 
 **The rule that shapes the rest:** each thing has one owner, nothing crosses by itself, and neither app reads or writes the other's own data. They meet in a small shared database in the browser, which works because both are published at one address.
 
