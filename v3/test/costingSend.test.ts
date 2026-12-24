@@ -144,6 +144,21 @@ test('one that was changed again after it was sent stays with all that differs',
   assert.deepEqual([rowOf(ROUTE).changes, (await linkAt('again'))!.applied], [['moved'], undefined])
 })
 
+test('what was undone in the costing tool after it was taken stays here, to be sent again', async () => {
+  const copy = await withCopy('undone')
+  const center = stopNamed(copy, 'Center')
+  store.edit('Move', (draft) => { (draft.features[center] as PointFeature).at = [-105.0004, 39.7148] })
+  const { mark } = linkState(store.get())!.changes.proposed!.routes[0]!
+  await take('undone', [{ route: ROUTE, from: copy.id, mark, stops: {}, line: 'another' }])
+  assert.deepEqual([rowOf(ROUTE).changes, linkState(store.get())!.canSend], [[], false])
+  await put('undone', (await linkAt('undone'))!, published())
+  await look()
+  const state = linkState(store.get())!
+  assert.deepEqual([rowOf(ROUTE).changes, state.canSend, state.canUpdate], [['moved'], true, false])
+  await updateFromCosting()
+  assert.ok(store.get().transitRoutes[copy.id])
+})
+
 const drawIn = (name: string, north: number) => {
   let id: Id = ''
   store.edit('Draw', (draft) => {

@@ -141,8 +141,8 @@ export function LinkDrawer() {
       </div>
       {link && !isOther && (
         <div className="run-bar">
-          <Button kind="main" disabled={step === 'updating' || !link.canUpdate} onClick={() => void updatePair()}>Update</Button>
-          {link.canSend && <Button disabled={step === 'updating' || !link.sides} onClick={() => void sendPair()}>Send</Button>}
+          <Button {...(link.canUpdate || !link.canSend ? { kind: 'main' as const } : {})} disabled={step === 'updating' || !link.canUpdate} onClick={() => void updatePair()}>Update</Button>
+          {link.canSend && <Button {...(link.canUpdate ? {} : { kind: 'main' as const })} disabled={step === 'updating' || !link.sides} onClick={() => void sendPair()}>Send</Button>}
         </div>
       )}
     </>
