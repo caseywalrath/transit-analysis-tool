@@ -32,7 +32,8 @@ Every merge to `main` publishes both (`.github/workflows/pages.yml`). The plan i
 | `src/sources.ts` | The datasets behind the figures, by name and link |
 | `src/session.ts` | Which project is open and where it is saved |
 | `src/storage.ts` | All browser storage |
-| `src/costingTool.ts` | Passes transit routes to the costing tool |
+| `src/costingTool.ts` | Passes transit routes to the costing tool, once |
+| `src/costingLink.ts` | The lasting link with the costing tool: what waits there, and bringing it in |
 | `src/styles.css` | Design tokens and page basics |
 | `tools/` | Scripts run by hand or by a workflow. `jobs.mjs` copies jobs data from the Census Bureau to `data/`, which is not committed |
 | `test/` | Tests, including checks against the current app's recorded values. `test/e2e/` runs in a browser |

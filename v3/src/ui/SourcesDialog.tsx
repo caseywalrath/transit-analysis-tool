@@ -24,6 +24,7 @@ import { AssumptionRows } from './details/AssumptionSection.tsx'
 import { SettingsRow } from './details/SettingsSection.tsx'
 import { Value } from './details/Value.tsx'
 import { LEVELS, PARTIAL, ruleText } from './details/words.ts'
+import { costFrom } from './costWords.ts'
 import { useNearby, useProject, useView } from './hooks.ts'
 import { DAYS } from './days.ts'
 import { VEHICLES } from './results/resultTable.ts'
@@ -124,7 +125,7 @@ function MethodSection({ result }: { result: Result }) {
         <>
           {isIn(result.inputs.routes, false) && <Value label="Vehicles, drawn">{VEHICLES.drawn}</Value>}
           {isIn(result.inputs.routes, true) && <Value label="Vehicles, feeds">{VEHICLES.feed}</Value>}
-          <RateRows />
+          <RateRows result={result} />
           <SettingsRow label="Spare vehicles" section="cost">{`${showNumber(cost.sparePercent)}%`}</SettingsRow>
           <SettingsRow label="Days per year" section="cost">{DAYS.map(({ value, label }) => `${label}s ${cost.days[value]}`).join(', ')}</SettingsRow>
           {cost.hours === 'platform' && <SettingsRow label="Deadhead" section="cost">{deadheadText(cost)}</SettingsRow>}
@@ -139,7 +140,7 @@ function MethodSection({ result }: { result: Result }) {
           <Value label={`Fewer than ${PEERS}`}>Range 10% to 40% wider</Value>
           <Value label="Range, new transit routes">Half to double, at least</Value>
           <Value label="Together">Differences partly cancel out</Value>
-          <RateRows />
+          <RateRows result={result} />
           <Value label="Demand">{DEMAND}</Value>
         </>
       )}
@@ -176,10 +177,13 @@ function PartRow({ name }: { name: string }) {
   return hours && <SettingsRow label={name} section="dayParts">{`${timeLabel(hours.from)} to ${timeLabel(hours.to)}`}</SettingsRow>
 }
 /** What an hour of a transit route costs, and how much of one is layover. */
-function RateRows() {
-  const cost = useProject(({ study }) => study.cost)
+function RateRows({ result }: { result: Result }) {
+  const project = useProject((current) => current)
+  const { cost } = project.study
+  const from = costFrom(project, result)
   return (
     <>
+      {from && <Value label="Cost from">{from}</Value>}
       <SettingsRow label="Rate" section="cost">{`${dollars(cost.perHour)} per ${cost.hours} hour`}</SettingsRow>
       <SettingsRow label="Layover" section="cost">{layoverText(cost)}</SettingsRow>
     </>

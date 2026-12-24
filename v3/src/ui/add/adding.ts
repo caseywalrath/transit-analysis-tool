@@ -57,7 +57,7 @@ export const nameColumnOf = ({ key, shapes }: ShapeSet, names: Adding['names']):
 export function openPanel(step: 'places' | 'timetables'): void {
   leaveDrawing()
   adding.set({ ...CLOSED, step })
-  view.set({ preview: null, settingsOpen: false, menu: null })
+  view.set({ preview: null, settingsOpen: false, linkOpen: false, menu: null })
   select([])
   const stop = view.subscribe(() => {
     const isOpen = adding.get().step === step
@@ -95,7 +95,7 @@ export function receiveFiles(files: readonly File[]): void {
   if (!files.length) return
   leaveDrawing()
   adding.set({ ...CLOSED, step: 'reading', files: files.map((file) => ({ name: file.name, data: file })) })
-  view.set({ preview: null, settingsOpen: false, menu: null })
+  view.set({ preview: null, settingsOpen: false, linkOpen: false, menu: null })
   void read()
 }
 

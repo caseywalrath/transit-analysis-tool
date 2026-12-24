@@ -2,6 +2,7 @@
 import type { OpenedFeed } from '../../feeds.ts'
 import type { FeedFigures } from '../../engines/gtfs/figures.ts'
 import type { Weekday } from '../../engines/standards.ts'
+import { linkedCosts } from '../../project/costing.ts'
 import { membershipOf, replacedIn, routeKey, setMembership, stopKey, type FeedLayer } from '../../project/routes.ts'
 import { ridersOf, setRiders } from '../../project/riders.ts'
 import type { Membership, Project } from '../../project/types.ts'
@@ -50,6 +51,7 @@ const round = (value: number | undefined | null, digits = 0) => (value == null ?
 
 export function feedRoutesTable(project: Project, layer: FeedLayer, feed: OpenedFeed, figures: FeedFigures | null): FeedTable {
   const of = (id: string) => figures?.routes[id]
+  const linked = linkedCosts(project, [layer.id]).linked?.[layer.id]
   const replaced = new Set(replacedIn(project, layer.id))
   const setNetwork: Write = (draft, id, value) => { if (!replaced.has(id)) setMembership(draft, routeKey(layer.id, id), value as Membership) }
   const rows = feed.routes.map(({ id }, at) => ({ id, key: routeKey(layer.id, id), at }))
@@ -69,7 +71,7 @@ export function feedRoutesTable(project: Project, layer: FeedLayer, feed: Opened
       { id: 'every', label: 'Weekday every (min)', width: 150, decimals: 0, value: ({ id }) => round(of(id)?.every.weekday) },
       { id: 'run', label: 'Run time (min)', decimals: 0, value: ({ id }) => round(of(id)?.runMinutes) },
       { id: 'length', label: 'Length (mi)', decimals: 2, value: ({ id }) => round(of(id)?.miles, 2) },
-      ...classColumns<FeedRow>(project, (id) => { const one = of(id); return one ? { bands: one.bands.weekday, hours: figures!.hours[id] ?? 0 } : null }, (id) => routeKey(layer.id, id)),
+      ...classColumns<FeedRow>(project, (id) => { const one = of(id); return one ? { bands: one.bands.weekday, hours: linked?.routes[id]?.days.weekday?.hours ?? figures!.hours[id] ?? 0 } : null }, (id) => routeKey(layer.id, id)),
     ], (id) => routeKey(layer.id, id)),
   }
 }

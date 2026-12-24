@@ -1,4 +1,5 @@
 // Edits that touch several places at once. Each takes a draft inside edit().
+import { SIDES } from './costingRecord.ts'
 import { tidyFutures } from './forecast.ts'
 import { findUsage, kindOf, membersOf, tableOf } from './items.ts'
 import { feedKey, hasRoutes } from './routes.ts'
@@ -74,6 +75,14 @@ export function dropPairs({ study }: Project, gone: ReadonlySet<Id>): void {
   if (left.length) study.pairs = Object.fromEntries(left)
   else delete study.pairs
 }
+/** A side of the link with the costing tool goes with its layer, and the link with the last of them. */
+function unlink(draft: Project, gone: ReadonlySet<Id>): void {
+  const { costing } = draft
+  const lost = costing ? SIDES.filter((name) => gone.has(costing[name]?.layerId ?? '')) : []
+  if (!costing || !lost.length) return
+  for (const name of lost) costing[name] = null
+  if (!SIDES.some((name) => costing[name]?.layerId)) delete draft.costing
+}
 /** Takes things out of every result, and deletes those that are about nothing any more. Adds them to `gone`. */
 function clearResults(draft: Project, gone: Set<Id>): void {
   for (const result of Object.values(draft.results)) {
@@ -124,6 +133,7 @@ export function removeItems(draft: Project, ids: readonly Id[]): void {
   }
   clearResults(draft, gone)
   dropPairs(draft, gone)
+  unlink(draft, gone)
   for (const route of Object.values(draft.transitRoutes)) if (route.replaces && gone.has(feedKey(route.replaces)!.layerId)) delete route.replaces
   if (draft.study.areaId && gone.has(draft.study.areaId)) draft.study.areaId = null
   tidyFutures(draft)

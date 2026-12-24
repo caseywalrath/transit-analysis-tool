@@ -17,6 +17,7 @@ import { select, view } from '../../view.ts'
 import { Strip } from '../controls/RampField.tsx'
 import { nextIndex } from '../controls/roving.ts'
 import { Section } from '../controls/Section.tsx'
+import { costPerYear } from '../costWords.ts'
 import { useView } from '../hooks.ts'
 import { leaveDrawing } from '../actions.ts'
 import { useTooltip } from '../controls/Tooltip.tsx'
@@ -520,7 +521,7 @@ function CostNow({ project, result, output }: { project: Project; result: CostRe
   const rows = [...DAYS.flatMap(({ value, label }) => (output.days[value] ? [{ label, ...output.days[value], vehicles: String(output.days[value].vehicles) }] : [])), { label: 'Year', ...output.year, vehicles: '' }]
   return (
     <div className="c-section">
-      <div className="headline"><span>Cost per year</span><strong className="num">{dollars(output.year.cost)}</strong></div>
+      <div className="headline"><span>{costPerYear(project)}</span><strong className="num">{dollars(output.year.cost)}</strong></div>
       <div className="headline"><span>Vehicles</span><strong className="num">{whole(output.vehicles)}</strong></div>
       <table className="figures">
         <thead><tr><td /><th scope="col">Trips</th><th scope="col">Hours</th><th scope="col">Vehicles</th><th scope="col">Cost</th></tr></thead>

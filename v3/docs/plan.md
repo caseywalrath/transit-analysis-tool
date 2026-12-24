@@ -1,6 +1,6 @@
 # Transit Analysis Tool 3.0: implementation plan
 
-**Status:** phases 0 to 10 are built, except the switch of addresses at the end of phase 10, which waits for gate G8. Phase 11 is proposed, with gates G9 to G12. All other gates are answered. No pre-release has been made on GitHub yet.
+**Status:** phases 0 to 10 are built, except the switch of addresses at the end of phase 10, which waits for gate G8. Phase 11, the link with the costing tool, is built up to 11b. All other gates are answered. No pre-release has been made on GitHub yet.
 **Sources:** [audit.md](audit.md), the nine-screen prototype set ([private link](https://claude.ai/artifact/9EGhGyN8qbBES9BsUw22js)), and the project lead's notes and answers of 2026-12-22.
 **Order of authority:** section 1 of this plan, then the rest of this plan, then the audit, then the prototypes. The prototypes predate several decisions; section 6 lists what changed.
 
@@ -587,7 +587,11 @@ Added by [8a](plans/8a-after-studies.md).
 - **Export, Costing tool** leaves the transit routes there as a GTFS file, with the project's name and the days per year, and opens the costing tool. That shows them ready to import, as a new project. `src/costingTool.ts` sends. What it leaves is agreed in the costing tool's Decision 0098, so a change needs both.
 - **Takes** the selected transit routes, or all that show, that have trips. A timetable's own do not go along: the costing tool reads the agency's file itself, and **Edit a copy** makes one of them a drawn one.
 - **Stays behind:** map lines between stops, layover, deadhead and rate. The first the costing tool has no use for, and it works the others out from its blocks or asks for them.
-- **Proposed next:** a lasting link instead of a one-time copy. See [Phase 11](plans/11-costing-link.md).
+- **Costing link** ([Phase 11](plans/11-costing-link.md)): a project here can be one baseline and one proposal of the costing tool. **Open in analysis tool** there makes it.
+  - *What it is here:* each side is a layer with a timetable, in the Existing or the Proposed network. Trips, hours and cost are the costing tool's and are not edited here. **Edit a copy** makes a drawn transit route that can be, with version 3's own estimate at the same rate, layover and days.
+  - *The link icon* beside the project's name shows only in a linked project, with a dot when something waits. It opens the drawer, which says for each transit route what differs or is missing, and where that is dealt with.
+  - *Update* brings in what waits, as one step to undo. Nothing changes by itself.
+  - *Cost from* is Estimate until both sides are fully blocked, then Blocks. It can be chosen.
 
 ## 9. Phases
 
@@ -606,7 +610,7 @@ Each phase ends merged to `main`, visible at `/v3/`, with the lead having looked
 | 8. Demand and transit routes | Map demand, score transit routes, use forecasts | 6 | M | `alpha.4` |
 | 9. Compare, equity, ridership | Test a proposal against today | 7, 8 | L | `beta.1` |
 | 10. Finish | Present and print; switch over | 9 | M | `3.0.0` |
-| 11. Costing link (proposed) | Open a pair from the costing tool, keep it up to date, send lines and stops back | 7, 9 | L | |
+| 11. Costing link | Open a pair from the costing tool, keep it up to date, send lines and stops back | 7, 9 | L | |
 
 Sizes are relative to each other. Phases 7 and 8 can run side by side after 6. Engine ports (table in 9.11) can run beside phases 1 to 4, because they touch only `src/engines/` and `test/`.
 
@@ -749,11 +753,11 @@ Mechanical, one task card each, class S unless noted. File names are under `js/c
 Not ported: tpi-scoring, cdot-roads, featureserver-roads, walk-tiles, walk-audit, travelshed, trip-builder, module-buffers, corridor-scoring, feature-ids, feature-refs.
 
 ### 9.12 Costing link
-Sub-plan: [Phase 11](plans/11-costing-link.md), which covers both repositories. Proposed, not built.
+Sub-plan: [Phase 11](plans/11-costing-link.md), which covers both repositories. 11a and 11b are built.
 
 Stops from another scenario; linked pairs with a flag and a drawer in both apps; lines and stops sent back. It does not wait for G8, nor G8 for it.
 
-Gates G9 to G12.
+Gates G9 to G12, answered as recommended.
 
 ---
 
@@ -814,7 +818,7 @@ Raised at the time shown, as a live preview or a short method note, one at a tim
 | G6 | 9 | Ridership method note: response values, peer rules, how the range is shown | **Decided 2026-12-23:** a response of 0.3 to 1.0 to a day's trips, and the 8 most similar counted transit routes for a new one. [Method](methods/ridership.md) |
 | G7 | 9 | Equity method note: measure, limits and names, given federal rules at that date | **Decided 2026-12-23:** both measures show, the kind of limit decides, 5 points to start with, neutral names. [Method](methods/service-equity.md) |
 | G8 | 10 | Switch 3.0 to the main address? | When a real project has been finished in it |
-| G9 to G12 | 11 | The costing link: its drawer, where it opens from, which cost basis, whose miles | [As described](plans/11-costing-link.md#9-gates) |
+| G9 to G12 | 11 | The costing link: its drawer, where it opens from, which cost basis, whose miles | **Decided 2026-12-24:** [as described](plans/11-costing-link.md#9-gates) |
 
 Outside the phases: add FTA Small Starts when FTA's guidance is final (L6). On 2026-10-01 it proposed a new version, so on 2026-12-22 it was not, nor on 2026-12-23. Check the [CIG page](https://www.transit.dot.gov/CIG) at the start of phases 6 and 9.
 
@@ -920,6 +924,7 @@ Where each part of 2.x lands. A sub-plan that finds something missing from this 
 
 Newest first. For each phase: what shipped, who did which task (by class), send-backs, differences from this plan, words removed under 2.5, and the names and shapes the next phase depends on.
 
+- **2026-12-24, phase 11, parts a and b** A pair of trip profiles from the costing tool as one project (8.10). Differences and tests are in the [sub-plan](plans/11-costing-link.md#12-progress-log). Project files are version 10.
 - **2026-12-24, plan for a lasting link with the costing tool** [Phase 11](plans/11-costing-link.md), written after a trial with a real project. Nothing built.
 - **2026-12-24, link with the costing tool** Asked for by the lead, in two parts.
   - *Who:* P.

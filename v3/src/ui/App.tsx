@@ -10,8 +10,10 @@ import { Menu } from './controls/Menu.tsx'
 import { Details } from './details/Details.tsx'
 import { SettingsPanel } from './details/SettingsPanel.tsx'
 import { Header } from './Header.tsx'
-import { useMedia, useProject, useView } from './hooks.ts'
+import { useMedia, useProject, useStore, useView } from './hooks.ts'
 import { Legend } from './Legend.tsx'
+import { LinkDrawer } from './link/LinkDrawer.tsx'
+import { linking } from './link/linking.ts'
 import { ProjectList } from './list/ProjectList.tsx'
 import { MapControls } from './MapControls.tsx'
 import { Present } from './Present.tsx'
@@ -41,6 +43,10 @@ function dropMissing(): void {
 export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => void }) {
   const selected = useView((current) => current.selected)
   const settingsOpen = useView((current) => current.settingsOpen && current.tool === 'select')
+  const linkOpen = useView((current) => current.linkOpen && current.tool === 'select')
+  // While a pair is being opened, the project before it may have none.
+  const isLinking = useStore(linking).step !== 'idle'
+  const isLinked = useProject(({ costing }) => !!costing)
   const sourcesOpen = useView((current) => current.sourcesOpen)
   const listOpen = useView((current) => current.listOpen)
   const tableOpen = useView((current) => current.tableOpen)
@@ -56,7 +62,7 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
   const [stageHeight, setStageHeight] = useState(0)
   const [wanted, setWanted] = useState(savedHeight)
 
-  const panel = isAdding ? 'add' : settingsOpen ? 'settings' : selected.length ? 'selection' : null
+  const panel = isAdding ? 'add' : settingsOpen ? 'settings' : linkOpen && (isLinked || isLinking) ? 'link' : selected.length ? 'selection' : null
   const table = tableOpen && hasRows
   const height = clampHeight(wanted, stageHeight)
   // Its tabs stay in sight.
@@ -99,7 +105,7 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
           </div>
           {panel && (
             <aside ref={details} className="details" aria-label="Details">
-              {panel === 'add' ? <AddPanel /> : panel === 'settings' ? <SettingsPanel /> : <Details ids={selected} />}
+              {panel === 'add' ? <AddPanel /> : panel === 'settings' ? <SettingsPanel /> : panel === 'link' ? <LinkDrawer /> : <Details ids={selected} />}
             </aside>
           )}
           {hasRows && <TableArea isOpen={table} height={height} max={clampHeight(Infinity, stageHeight)} onResize={(next) => setWanted(clampHeight(next, stageHeight))} />}
