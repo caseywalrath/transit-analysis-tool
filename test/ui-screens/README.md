@@ -18,8 +18,8 @@ every run) and prints a summary table. Exits non-zero if any capture failed
 
 ## One-time setup (playwright)
 
-The repo has no `package.json` and stays that way (see `CLAUDE.md` —
-"No build tools"). Install `playwright` once in a scratch directory
+The repo has no `package.json` and stays that way (see
+`.claude/rules/current-app.md`). Install `playwright` once in a scratch directory
 **outside** the repo and point `NODE_PATH` at it:
 
 ```bash
@@ -113,7 +113,7 @@ and nothing in the current codebase ever shows it — `App.sidebar.render()`
 (the function that would populate and reveal it) is not called anywhere.
 The "Data Inputs" panel it used to hold now lives inside the Buffer-Area
 Summary popup, and the "Analysis" panel is now the toolbar's Analysis
-dropdown, per `CLAUDE.md`. This is a pre-existing product fact, not
+dropdown, per `.claude/rules/current-app.md`. This is a pre-existing product fact, not
 something phase 0 introduced or should paper over — the script logs it as
 a `SKIP` (not a `FAIL`) so the run still exits 0, and `<theme>_sidebar.png`
 is simply absent from `out/`. If the sidebar is ever wired back up, this

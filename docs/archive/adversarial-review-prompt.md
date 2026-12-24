@@ -1,5 +1,7 @@
 # Adversarial Code Review Prompt
 
+> **Record, not in use.** Written for the review of 2.x of 2026-05-12 (`docs/REVIEW.md`). It names parts that have changed since: Trip Builder is retired, the attributes popup is a dock, and feeds and streets are kept in IndexedDB. Reviews now use the `code-review` skill, as `AGENTS.md` says.
+
 This document is the **instruction prompt** handed to a code-review agent. It is
 not a review itself. The agent reads this, then performs the review on the
 current state of the repo.
