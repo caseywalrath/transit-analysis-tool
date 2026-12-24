@@ -7,7 +7,7 @@ import { CLOSE_FT } from '../engines/transfers.ts'
 import { hasPeople, hoursOf, middayOf } from '../analyses/index.ts'
 import { HEXAGON_ACRES } from '../engines/hexagons.ts'
 import type { Counts, Figure } from '../engines/people.ts'
-import { dollars, whole } from '../format.ts'
+import { deadheadText, dollars, layoverText, whole } from '../format.ts'
 import { SOURCES, type Source } from '../sources.ts'
 import { asAnswered } from '../project/asAnswered.ts'
 import { GROUPS, type AssumptionGroupId, type AssumptionId } from '../project/assumptions.ts'
@@ -90,7 +90,7 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Counted once">Trips with several stops nearby</Value>
           {result.output?.before && <Value label="Lost and gained">All transit routes together</Value>}
           {result.output?.before && <Value label="Ratio">Below 1, the group does worse</Value>}
-          {result.output?.before && <SettingsRow label="Layover" section="cost">{`${showNumber(cost.layover.percent)}%`}</SettingsRow>}
+          {result.output?.before && <SettingsRow label="Layover" section="cost">{layoverText(cost)}</SettingsRow>}
           {result.output?.before && <SettingsRow label="Major change" section="major">{majorOf(policyOf(project.study))}</SettingsRow>}
         </>
       )}
@@ -127,7 +127,7 @@ function MethodSection({ result }: { result: Result }) {
           <RateRows />
           <SettingsRow label="Spare vehicles" section="cost">{`${showNumber(cost.sparePercent)}%`}</SettingsRow>
           <SettingsRow label="Days per year" section="cost">{DAYS.map(({ value, label }) => `${label}s ${cost.days[value]}`).join(', ')}</SettingsRow>
-          {cost.hours === 'platform' && <SettingsRow label="Deadhead" section="cost">{`${showNumber(cost.deadheadPercent)}%`}</SettingsRow>}
+          {cost.hours === 'platform' && <SettingsRow label="Deadhead" section="cost">{deadheadText(cost)}</SettingsRow>}
           <PartRow name={middayOf(project.study)} />
         </>
       )}
@@ -177,11 +177,11 @@ function PartRow({ name }: { name: string }) {
 }
 /** What an hour of a transit route costs, and how much of one is layover. */
 function RateRows() {
-  const { perHour, hours, layover } = useProject(({ study }) => study.cost)
+  const cost = useProject(({ study }) => study.cost)
   return (
     <>
-      <SettingsRow label="Rate" section="cost">{`${dollars(perHour)} per ${hours} hour`}</SettingsRow>
-      <SettingsRow label="Layover" section="cost">{`${showNumber(layover.percent)}%`}</SettingsRow>
+      <SettingsRow label="Rate" section="cost">{`${dollars(cost.perHour)} per ${cost.hours} hour`}</SettingsRow>
+      <SettingsRow label="Layover" section="cost">{layoverText(cost)}</SettingsRow>
     </>
   )
 }

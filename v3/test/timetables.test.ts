@@ -83,7 +83,7 @@ test('a feed says whose it is, when it applies, and what runs', async () => {
   assert.deepEqual(feed.busiest, { weekday: '20260101', saturday: '20260103', sunday: '20260104' })
   assert.deepEqual(feed.routes.map(({ number, mode, color, paths }) => [number, mode, color, paths.length]), [['1', 'bus', '#c0562f', 1], ['2', 'bus', '#1f6fb2', 1], ['R', 'lightRail', '#2f855a', 1]])
   assert.deepEqual(feed.stops.find(({ id }) => id === 'b3'), { id: 'b3', name: 'Broadway & Colfax', code: '103', at: [-104.9875, 39.7402], routes: [0] })
-  const { routes, stops: served } = (await feedFigures({ fileId: 'city', dates: feed.busiest, parts: partsOf(city.study), layoverPercent: 15 }, tools))!
+  const { routes, stops: served } = (await feedFigures({ fileId: 'city', dates: feed.busiest, parts: partsOf(city.study), layoverShare: 13 }, tools))!
   for (const [id, trips] of Object.entries(TRIPS)) assert.deepEqual(routes[id]!.trips, trips)
   assert.deepEqual([routes.BR!.every, routes.BR!.runMinutes, routes.RL!.span.weekday], [{ weekday: 15, saturday: 60, sunday: null }, 20, [300, 1430]])
   assert.deepEqual([served.b3, served.b1], [{ weekday: 68, saturday: 24, sunday: 0 }, { weekday: 34, saturday: 12, sunday: 0 }])
@@ -101,7 +101,7 @@ test('the hours of a transit route are those of the direction with the most trip
 test('a copy has the timetable\'s trips, times and stops, and stands in for the original', async () => {
   const project = structuredClone(city)
   const all = await answer(project, 'cost')
-  const { routes } = (await feedFigures({ fileId: 'city', dates: feed.busiest, parts: partsOf(project.study), layoverPercent: 15 }, tools))!
+  const { routes } = (await feedFigures({ fileId: 'city', dates: feed.busiest, parts: partsOf(project.study), layoverShare: 13 }, tools))!
   for (const id of ['BR', 'CX', 'RL']) {
     const route = project.transitRoutes[await copyOf(project, id)]!
     for (const day of DAY_TYPES) assert.equal(route.directions.flatMap(({ patterns }) => patterns).reduce((sum, { schedule = route.schedule }) => sum + tripsOn(bandsOn(schedule, day)), 0), TRIPS[id as 'BR'][day], `${id} ${day}`)
@@ -119,9 +119,9 @@ test('a copy has the timetable\'s trips, times and stops, and stands in for the 
 
 test('service and cost of a feed is what its trips take', async () => {
   const { days, year, vehicles, routes } = await answer(city, 'cost')
-  // Broadway: 68 trips of 20 minutes and 15% more, at $200 an hour.
+  // Broadway: 68 trips of 20 minutes, 13% of the hours layover, at $200 an hour.
   const broadway = routes[key('BR')]!
-  assert.ok(Math.abs(broadway.days.weekday!.hours - (68 * 20 * 1.15) / 60) < 0.01)
+  assert.ok(Math.abs(broadway.days.weekday!.hours - 68 * 20 / 0.87 / 60) < 0.01)
   assert.ok(Math.abs(broadway.days.weekday!.cost - broadway.days.weekday!.hours * 200) < 0.1)
   assert.equal(broadway.days.sunday, null)
   assert.deepEqual([days.weekday!.trips, days.saturday!.trips, days.sunday!.trips], [392, 120, 96])

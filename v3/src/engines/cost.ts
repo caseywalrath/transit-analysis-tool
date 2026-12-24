@@ -1,5 +1,6 @@
 // What running a transit route takes: trips, hours, miles, vehicles and money, per day and per year.
 // The method is the current app's Route Costing (docs/reference/modules/route-costing.md), with both directions always counted.
+// Layover and deadhead are shares of the hours that they are part of, as blocks give them, so that those of a real timetable can be used.
 import { bestEvery, DAY_TYPES, roundUp, tripsIn, tripsOn, type Band, type DayType } from './schedule.ts'
 
 /** One path that trips follow, one way. For a loop, once around. */
@@ -18,7 +19,9 @@ export interface CostSettings {
   perHour: number
   /** Which hours the rate buys. Platform hours add the trips to and from the garage. */
   hours: 'revenue' | 'platform'
+  /** Of each round trip, or as a share of revenue hours. */
   layover: { minutes: number } | { percent: number }
+  /** To and from the garage, as a share of platform hours. */
   deadheadPercent: number
   days: Record<DayType, number>
 }
@@ -43,11 +46,14 @@ export interface RouteCost {
   vehicles: number
 }
 
+/** What some time takes on top of it, when that is a share of both together. */
+export const onTop = (time: number, percent: number): number => time * percent / (100 - percent)
+
 /** All that an agency needs to own to run this many. */
 export const withSpares = (vehicles: number, percent: number): number => roundUp(vehicles * (1 + percent / 100))
 
 export function costRoute(route: CostRoute, settings: CostSettings): RouteCost {
-  const layover = (minutes: number) => ('minutes' in settings.layover ? settings.layover.minutes : minutes * settings.layover.percent / 100)
+  const layover = (minutes: number) => ('minutes' in settings.layover ? settings.layover.minutes : onTop(minutes, settings.layover.percent))
   const patterns = route.directions.flat()
   const isPair = route.directions.length === 2 && patterns.length === 2
   // One direction that does not loop: vehicles come back empty, which takes hours and vehicles but carries nobody.
@@ -79,7 +85,7 @@ export function costRoute(route: CostRoute, settings: CostSettings): RouteCost {
       if (every) vehicles = (patterns[0]!.runMinutes + patterns[1]!.runMinutes + 2 * pairLayover) / every
     }
     const revenue = (running + resting) / 60
-    const deadhead = (running * settings.deadheadPercent / 100 + empty) / 60
+    const deadhead = onTop(revenue, settings.deadheadPercent) + empty / 60
     return {
       trips, miles, runningHours: running / 60, layoverHours: resting / 60, revenueHours: revenue, deadheadHours: deadhead,
       platformHours: revenue + deadhead, cost: (settings.hours === 'revenue' ? revenue : revenue + deadhead) * settings.perHour, vehicles: roundUp(vehicles),

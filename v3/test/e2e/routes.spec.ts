@@ -260,9 +260,9 @@ test('several transit routes, the table and the cost settings', async ({ page })
   await details(page).getByRole('textbox', { name: 'Rate per hour' }).fill('400')
   await page.getByRole('treeitem', { name: '15 Colfax' }).click()
   await expect.poll(async () => Number((await value(page, 'Cost per year').textContent())!.replace(/\D/g, '')) / cost).toBeCloseTo(2, 1)
-  // 15% to 38% layover is a fifth more.
+  // 13% to 28% layover is a fifth more.
   await page.getByRole('button', { name: 'Settings' }).click()
-  await details(page).getByRole('textbox', { name: 'Layover' }).fill('38')
+  await details(page).getByRole('textbox', { name: 'Layover' }).fill('28')
   await page.getByRole('treeitem', { name: '15 Colfax' }).click()
   await expect.poll(async () => Number((await value(page, 'Cost per year').textContent())!.replace(/\D/g, '')) / cost).toBeCloseTo(2.4, 1)
 })

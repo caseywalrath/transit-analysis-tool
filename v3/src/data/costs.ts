@@ -43,7 +43,7 @@ export async function networkCost({ drawn, feeds, midday, settings }: CostQuesti
   }
   for (const { layerId, feed, dates, routeIds } of await openParts(feeds, pause)) {
     const found = serviceYear(feed, {
-      dates, dayCounts: settings.days, layover: { mode: 'percent', value: settings.layover.percent }, deadheadPct: settings.deadheadPercent,
+      dates, dayCounts: settings.days, layover: { mode: 'share', value: settings.layover.percent }, deadheadShare: settings.deadheadPercent,
       rateBasis: settings.hours, rate: settings.perHour, routeIds,
     })
     await pause()

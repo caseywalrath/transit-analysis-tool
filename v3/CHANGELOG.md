@@ -4,6 +4,7 @@ Versions are published as GitHub pre-releases until 3.0.0.
 
 ## Unreleased
 
+- **Layover** is a share of revenue hours, and **deadhead** one of platform hours, as vehicle blocks give them. Before, both were shares of running time. The usual 13% and 12% come to about the same hours as the 15% of before. Saved projects keep their hours: 15% of running time is shown as 13% of revenue hours. Where a timetable has blocks and the rate covers platform hours, cost can move a little, since deadhead now goes by the real layovers.
 - **Present** shows the map alone, with its title, legend, scale, north and credits. Esc leaves.
 - **Print or PDF** in Export, or Ctrl+P: one page with the map, its legend, the figures of the selected result, and how they came about. That names every setting that is not as usual, and the sources with their years.
 - **Route sheets** in Export: a page for each transit route, drawn or from a timetable, with its map, its hours and frequency, trips, revenue hours, vehicles, cost, riders where there are counts, transfers and notes.
@@ -127,7 +128,7 @@ Versions are published as GitHub pre-releases until 3.0.0.
 ### Different from the current app on purpose
 
 - A two-way line costs what two one-way lines cost. The current app counted one direction. A one-way line that is not a loop also pays for its vehicles coming back.
-- New projects start at $200 per revenue hour with layover as 15% of the round trip. The current app starts at $150 and 10 minutes.
+- New projects start at $200 per revenue hour with layover as 13% of revenue hours. The current app starts at $150 and 10 minutes, and its percent is of running time.
 - Transit routes replace Services. Direction names come from the path until renamed.
 - Undo replaces Unmerge. Splitting out a section is two splits. Delete does not ask first, because undo brings everything back.
 - Every length uses one Earth radius. Splitting a line used to measure 0.12% longer than everything else.

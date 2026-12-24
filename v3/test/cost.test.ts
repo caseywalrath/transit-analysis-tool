@@ -24,10 +24,11 @@ const patternFrom = ({ lengthMiles, avgSpeed, runTime, service }: OldPattern, { 
   runMinutes: runtimeMode === 'runTime' ? runTime! : lengthMiles / avgSpeed! * 60,
   bands: { weekday: bandsFrom(service.weekday), saturday: bandsFrom(service.saturday), sunday: bandsFrom(service.sundayMirrorsSaturday ? service.saturday : service.sunday) },
 })
-const settingsFrom = (old: OldSettings): CostSettings => ({
+/** Its layover and deadhead are percents of running time. What they come to is a share of the hours that they are part of. */
+const settingsFrom = (old: OldSettings, { deadheadHrs, platHrs }: OldDay): CostSettings => ({
   perHour: old.costPerHour, hours: old.rateBasis === 'revenue' ? 'revenue' : 'platform',
-  layover: old.layoverMode === 'percent' ? { percent: old.layoverValue } : { minutes: old.layoverValue },
-  deadheadPercent: old.deadheadPct, days: { weekday: old.daysWeekday, saturday: old.daysSaturday, sunday: old.daysSunday },
+  layover: old.layoverMode === 'percent' ? { percent: 100 * old.layoverValue / (100 + old.layoverValue) } : { minutes: old.layoverValue },
+  deadheadPercent: 100 * deadheadHrs / platHrs || 0, days: { weekday: old.daysWeekday, saturday: old.daysSaturday, sunday: old.daysSunday },
 })
 
 const root = new URL('../../test/', import.meta.url)
@@ -39,10 +40,11 @@ const recorded = cases.filter(({ id }) => id.startsWith('service/'))
 assert.equal(recorded.length, 6)
 for (const { id, args: [{ patterns }, old] } of recorded) {
   test(`route-costing: ${id}`, () => {
-    const [first, ...rest] = patterns.map((pattern) => patternFrom(pattern, old))
-    const now = costRoute({ directions: [[first!], rest] }, settingsFrom(old))
     const { perDay, annual, peakVehiclesRounded } = golden[id]!
-    for (const [mine, theirs, what] of [...DAY_TYPES.map((day) => [now.perDay[day], perDay[day], day] as const), [now.perYear, annual, 'year'] as const]) {
+    const [first, ...rest] = patterns.map((pattern) => patternFrom(pattern, old))
+    const costAs = (theirs: OldDay) => costRoute({ directions: [[first!], rest] }, settingsFrom(old, theirs))
+    const now = costAs(annual)
+    for (const [mine, theirs, what] of [...DAY_TYPES.map((day) => [costAs(perDay[day]).perDay[day], perDay[day], day] as const), [now.perYear, annual, 'year'] as const]) {
       near(mine.trips, theirs.trips, `${what} trips`)
       near(mine.miles, theirs.miles, `${what} miles`)
       near(mine.runningHours, theirs.revHrs, `${what} running hours`)
@@ -81,7 +83,7 @@ test('one direction on its own counts the way back in vehicles and platform hour
   const path = pattern(6, 30, allDay(360, 540, 15))
   const one = cost({ directions: [[path]] })
   near(one.perDay.weekday.revenueHours, 7, 'revenue hours')
-  near(one.perDay.weekday.platformHours, 7 + 0.6 + 6, 'platform hours')
+  near(one.perDay.weekday.platformHours, 7 / 0.9 + 6, 'platform hours')
   near(one.vehicles, 5, 'vehicles')
 })
 test('a loop is one round trip', () => {
@@ -114,4 +116,16 @@ test('nothing runs without a schedule', () => {
   const idle = pattern(6, 30, { weekday: [], saturday: [], sunday: [] })
   const now = cost({ directions: [[idle], [idle]] })
   assert.deepEqual([now.vehicles, now.perYear.cost, now.perYear.trips], [0, 0, 0])
+})
+test('layover and deadhead are shares of the hours that they are part of', () => {
+  // 60 minutes around, at 25% layover: 80 minutes, every 20.
+  const path = pattern(6, 30, allDay(360, 540, 20))
+  const now = cost({ directions: [[path], [path]] }, { layover: { percent: 25 }, deadheadPercent: 20 })
+  const { runningHours, layoverHours, revenueHours, deadheadHours, platformHours, vehicles } = now.perDay.weekday
+  near(runningHours, 9, 'running hours')
+  near(layoverHours / revenueHours, 0.25, 'layover')
+  near(revenueHours, 12, 'revenue hours')
+  near(deadheadHours / platformHours, 0.2, 'deadhead')
+  near(platformHours, 15, 'platform hours')
+  near(vehicles, 4, 'vehicles')
 })
