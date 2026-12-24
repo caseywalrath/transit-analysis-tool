@@ -83,7 +83,7 @@ The app, which leaves out a trip's last stop, finds minority residents **5.2 poi
 | Low-income in the same case: 6.50 in poverty, 0.15 under twice poverty | 1.59 and 0.45 | The same |
 | Ratio limit of 0.80 | The agency's | |
 
-The direction is the same in all three cases, and the results are less extreme. This replaces the plan's aim to repeat the old figures. The new ones, worked by hand from the same test case, become the recorded ones.
+The direction is the same in all three cases, and the results are less extreme. The old figures are not repeated. The new ones, worked by hand from the same test case, become the recorded ones.
 
 ## Known limits
 

@@ -1,5 +1,7 @@
 # Phase 1: frame and map
 
+> Record of a finished phase, not a current rule. The [archive](README.md) says what changed afterward and where each part is now.
+
 **Afterward you can:** open the app on a map, search for a place, see a project's transit routes, features and layers in one list, select on the map or in the list, rename, reorder, group, hide and delete, read details on the right and a table along the bottom.
 
 ## Choices

@@ -99,7 +99,7 @@ Versions are published as GitHub pre-releases until 3.0.0.
 
 ### Saved projects
 
-- Projects are saved in a new form (version 7), with timetables, their dates and riders, networks, and the new analyses, standards, equity limits, forecasts, filters and colors. Earlier ones still open, with their sites as points that keep their distance and look, and polygons as strongly filled as before.
+- Projects are saved in a new form (version 10), with timetables, their dates and riders, networks, and the new analyses, standards, equity limits, forecasts, filters and colors. Earlier ones still open, with their sites as points that keep their distance and look, and polygons as strongly filled as before.
 
 ### Different from the current app on purpose
 
@@ -107,7 +107,7 @@ Versions are published as GitHub pre-releases until 3.0.0.
 - Ridership has no estimate without counts, and no premiums or calibration factors. Riders follow a day's trips with a response of 0.3 to 1.0, where the current app multiplies 0.6 for frequency and 0.7 for hours.
 - Comparing two networks counts a new transit route as a major change, as agencies do.
 - Demand is one figure per acre instead of nine weighted factors, so a place has the same demand whatever else is selected. Its classes mean the same in every region.
-- Corridor Scoring is now Route reach, in residents and jobs instead of a score. The current app averages nine factors within half a mile, which ranks a short loop downtown above a long, frequent transit route. How often it runs is not part of it, because agencies run more where more people ride ([why](docs/plans/8a-after-studies.md#the-route-score-without-the-timetable)).
+- Corridor Scoring is now Route reach, in residents and jobs instead of a score. The current app averages nine factors within half a mile, which ranks a short loop downtown above a long, frequent transit route. How often it runs is not part of it, because agencies run more where more people ride ([why](docs/archive/8a-after-studies.md#the-route-score-without-the-timetable)).
 - Coverage has five classes of frequency at midday instead of one limit for the best part of the day, and transit routes that leave a stop the same way count together. **Any time** gives the current app's figures.
 - A forecast's change goes to where people live and work inside each zone, not evenly over its land.
 - Areas are 0.22% smaller. The current app measured them on a slightly larger Earth than its distances.

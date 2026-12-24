@@ -1,8 +1,10 @@
 # Phase 8a: after the consultant studies
 
+> Record of a finished phase, not a current rule. The [archive](README.md) says what changed afterward and where each part is now.
+
 **Afterward you can:** see how often something comes along each street, how many people and jobs are near transit of each frequency, by group, where transit runs less than a place could support, which transit routes fall short of your standards, and whether the frequent ones carry the riders for it. Route scores no longer depend on the timetable.
 
-**Status:** built 2026-12-23, on the branch. Ideas 1 to 5 of the [review](../research/consultant-studies.md).
+**Status:** built 2026-12-23. Ideas 1 to 5 of the [review](../research/consultant-studies.md).
 
 ## What the lead decided
 

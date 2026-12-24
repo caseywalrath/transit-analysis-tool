@@ -2,11 +2,11 @@
 
 The lead asked for a review of recent planning studies by six consulting firms, to find methods the tool could adapt. Smaller models (S and I) read 20 projects; P checked every figure below against the documents. Pages are PDF pages.
 
-**Status:** the lead approved ideas 1 to 5 on 2026-12-23, and they are built as [phase 8a](../plans/8a-after-studies.md). Ideas 6 and 7 belong to phases 9 and 10, and 8 waits.
+**Status:** a review of 2026-12-23. Ideas 1 to 7 are built, in phases 8a, 9 and 10. Idea 8 [waits](../status.md#ideas-for-later). "Route scores" below became Route reach later that day.
 
 ## Ideas to adapt
 
-| # | Idea | How the studies do it | v3 has | To build | When |
+| # | Idea | How the studies do it | v3 has | To build | Phase |
 |---|---|---|---|---|---|
 | 1 | Underserved places | A target headway for each mix of residents and jobs per acre, against the headway that runs in the peak and at midday. Flagged when at least 50% below target ([WMATA][mkt] p. 14–16, [Northern Virginia][nvtc] p. 75) | Supported frequency; Not near transit | Demand map: Everywhere, Not near transit, Underserved. Route scores: the frequency a transit route's demand supports, beside the one it runs | 8a |
 | 2 | One color scale for frequency | Transit routes colored by weekday midday frequency, shared streets by the combined frequency, the same colors in every map and chart ([Louisville][tarc1] p. 34, 38) | Hours chart shaded by frequency | Color transit routes by route or frequency. Same colors in Coverage and the hours chart | 8a |
@@ -17,7 +17,7 @@ The lead asked for a review of recent planning studies by six consulting firms, 
 | 7 | Route profile | One page: hours, frequency, rank among all routes, riders by trip and stop ([Columbus][cota] p. 55) | The figures, in several panels | One-page PDF of a transit route | 10 |
 | 8 | Transit against driving | Door-to-door transit time over driving time ([WMATA][mkt] p. 17) | Transit times | Waits for driving times that know congestion | Later |
 
-Counting transfers in Route scores was also proposed for 8a, and dropped. The score no longer depends on timetables ([why](../plans/8a-after-studies.md#the-route-score-without-the-timetable)).
+Counting transfers in Route scores was also proposed for 8a, and dropped. The score no longer depends on timetables ([why](../archive/8a-after-studies.md#the-route-score-without-the-timetable)).
 
 **Our density limits stay.** WMATA's targets ask for less density than ours. At about 16 residents per acre (6 or 7 homes) it aims for every 15 minutes, and ours gives every 30.
 

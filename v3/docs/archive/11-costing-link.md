@@ -1,8 +1,10 @@
 # Phase 11: costing link
 
+> Record of a finished phase, not a current rule. The [archive](README.md) says what changed afterward and where each part is now.
+
 **Afterward you can:** open a baseline and a proposal from the costing tool as one version 3 project, see in both apps what is missing or waiting, bring changes across with one button, and send new lines and stops back.
 
-**Status:** accepted 2026-12-24, with gates G9 to G12 as recommended. All three parts are built. None is merged yet.
+**Status:** accepted 2026-12-24, with gates G9 to G12 as recommended. All three parts are built, merged and published that day.
 
 **Covers two repositories:** this one (`v3/`) and `caseywalrath/transit-costing-tool`. This is the only plan. The costing tool gets a decision record for each part when that part is built.
 

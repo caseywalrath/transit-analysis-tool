@@ -58,7 +58,7 @@ The assumptions, with their usual numbers:
 | | Walk to transfer | 0.25 mi | The current app |
 | | Transfer time | 2 min, or the walk when that is longer. For Reach, Travel times and Stops | The current app has it in Stops. Decided by the lead for all three |
 | | Transfers | 2 | The current app |
-| Supported frequency | Every 15 min, Every 30 min, Every 60 min | 12, 6 and 3 households or 13, 8 and 4 jobs per acre | [Phase 8](plans/8-demand-and-routes.md) |
+| Supported frequency | Every 15 min, Every 30 min, Every 60 min | 12, 6 and 3 households or 13, 8 and 4 jobs per acre | [Demand per acre](analyses.md#demand-per-acre) |
 | Ridership elasticity | Trips | 0.65 (0.3 to 1) | [Ridership](methods/ridership.md) |
 | | Demand nearby | 0.65 (0.3 to 1) | [Ridership](methods/ridership.md) |
 | | Minutes per mile | −0.4 (−0.2 to −0.6) | [Ridership](methods/ridership.md) |
@@ -83,7 +83,7 @@ Make one of these adjustable when a real project needs it, not before. "Ask" mea
 | Travel time | Median of the period | `engines/raptor.ts` | It also finds the best and the worst, so showing those is a small step |
 | Longest trip | 2 hours | `LONGEST` in `data/times.ts` | |
 | Streets against a straight line, where walks to stops are estimated | 1.3 times | `DETOUR` in `engines/paths.ts` | One number for every such walk |
-| Shape of a walking area | Grid, holes, distance from streets | `engines/walkShape.ts` | Plan 7.1. Made to match the current app |
+| Shape of a walking area | Grid, holes, distance from streets | `engines/walkShape.ts` | Made to match the current app |
 | Same street | 90 ft | `BESIDE_FT` in `engines/sharedStreets.ts` | About the width of one |
 | Longest wait of a bus that is still layover | 60 min | `maxBlockGapMin` in `engines/gtfs/service.ts` | As in the current app. After longer, it was out of use. Counts in hours, cost and the vehicles of a transit route |
 | Transfers in Stops and route sheets | 660 ft apart, 2 hours at most | `CLOSE_FT` in `engines/transfers.ts`, `engines/gtfs/waits.ts` | |
@@ -109,10 +109,10 @@ Settings, Method, Reset, undo, saving and the limits of the field follow from th
 
 ### An input
 
-Add an optional field to the result's inputs in `types.ts`, a field in `inputs.tsx`, and read it in `ask`. Leave it out of the saved result until someone sets it, so that it follows the project.
+Add an optional field to the result's inputs in `types.ts`, a field in `inputs.tsx`, read it in `ask`, and put it in words for printed pages in `src/ui/print/said.ts`, which no test checks. Leave it out of the saved result until someone sets it, so that it follows the project.
 
 ### Before adding any of them
 
 - Is there a better default? A number that everyone has to change is a wrong default, not a missing setting.
-- Does it need explaining? Then it needs another name or another place (plan 2.5).
+- Does it need explaining? Then it needs another name or another place ([design](design.md#what-may-appear-on-screen)).
 - What does the usual value change? Nothing: a new control must leave every result as it was.

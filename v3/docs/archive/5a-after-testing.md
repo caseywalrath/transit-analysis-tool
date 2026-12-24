@@ -1,6 +1,8 @@
 # Phase 5a: after the lead's first test
 
-**Status:** approved by the lead and built on 2026-12-22. What turned out differently is in the [progress log](../plan.md#16-progress-log).
+> Record of a finished phase, not a current rule. The [archive](README.md) says what changed afterward and where each part is now.
+
+**Status:** approved by the lead and built on 2026-12-22. What turned out differently is in the [progress log](progress-log.md).
 
 The lead tested phases 4 and 5 on the preview. Walking areas, residents, jobs, closed streets, city outlines and project files all worked. Costs are in the right range and will be compared with the lead's own schedule-based costing tool later. The navy look is approved (G1).
 

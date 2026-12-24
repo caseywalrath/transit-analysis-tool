@@ -1,5 +1,7 @@
 # Line and Point tools
 
+> Record of a finished phase, not a current rule. The [archive](README.md) says what changed afterward and where each part is now.
+
 **Status:** decided and built on 2026-12-22 (L15 and L16). Changed by [phase 5a](5a-after-testing.md): Site is gone, so Point offers only Point and Stop.
 
 **Afterward you can:** see and choose what you are about to draw before drawing it: whether a line follows streets and becomes a transit route, and whether a point is a plain point, a stop or a site. One line can run partly along streets and partly not.

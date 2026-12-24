@@ -1,5 +1,7 @@
 # Phase 4: in and out
 
+> Record of a finished phase, not a current rule. The [archive](README.md) says what changed afterward and where each part is now.
+
 **Afterward you can:** open what you saved in the current app, drop any common map file on the window, keep several projects, and take your work out as a project file, map files, a table or a picture.
 
 **Status:** built 2026-12-22.
