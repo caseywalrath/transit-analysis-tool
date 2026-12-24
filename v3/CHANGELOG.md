@@ -5,6 +5,7 @@ Versions are published as GitHub pre-releases until 3.0.0.
 ## Unreleased
 
 - **Layover** is a share of revenue hours, and **deadhead** one of platform hours, as vehicle blocks give them. Before, both were shares of running time. The usual 13% and 12% come to about the same hours as the 15% of before. Saved projects keep their hours: 15% of running time is shown as 13% of revenue hours. Where a timetable has blocks and the rate covers platform hours, cost can move a little, since deadhead now goes by the real layovers.
+- **Costing tool** in Export opens the costing tool with the transit routes, their trips and the days per year, ready to import. No file is needed. It takes the selected transit routes, or all that show.
 - **Present** shows the map alone, with its title, legend, scale, north and credits. Esc leaves.
 - **Print or PDF** in Export, or Ctrl+P: one page with the map, its legend, the figures of the selected result, and how they came about. That names every setting that is not as usual, and the sources with their years.
 - **Route sheets** in Export: a page for each transit route, drawn or from a timetable, with its map, its hours and frequency, trips, revenue hours, vehicles, cost, riders where there are counts, transfers and notes.
