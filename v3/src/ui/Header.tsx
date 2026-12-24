@@ -1,7 +1,6 @@
 import { BusFront, ChartColumn, FileUp, Link2, MapPin, Moon, Plus, Presentation, Redo2, Settings, Sun, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { costingLink, rowsFor, somethingWaits } from '../costingLink.ts'
-import type { CostingPair } from '../project/types.ts'
+import { costingLink, linkState, type LinkState } from '../costingLink.ts'
 import { store } from '../session.ts'
 import { setTheme } from '../theme.ts'
 import { view } from '../view.ts'
@@ -19,10 +18,9 @@ import { startPresenting } from './presenting.ts'
 import { ProjectMenu } from './ProjectMenu.tsx'
 import { warnings } from './warnings.ts'
 
-/** Shown only on a project from the costing tool, with a dot when something waits there. */
-function LinkFlag({ pair }: { pair: CostingPair }) {
+/** Shown only on a project that is linked with the costing tool, with a dot when something waits there or here. */
+function LinkFlag({ link: { isWaiting } }: { link: LinkState }) {
   const isOpen = useView((current) => current.linkOpen && current.tool === 'select')
-  const isWaiting = somethingWaits(rowsFor(pair, useStore(costingLink)))
   return <IconButton icon={Link2} label={isWaiting ? 'Costing link, changed' : 'Costing link'} dot={isWaiting} pressed={isOpen} onClick={() => setLinkOpen(!isOpen)} />
 }
 
@@ -43,6 +41,7 @@ const ADD: MenuItem[] = [
 export function Header() {
   const project = useProject((current) => current)
   const { name } = project
+  const link = linkState(project, useStore(costingLink))
   const status = useSaveStatus()
   const isUpdated = useUpdated()
   const undo = useUndoLabel()
@@ -60,7 +59,7 @@ export function Header() {
           {name}
         </button>
       </h1>
-      {project.costing && <LinkFlag pair={project.costing} />}
+      {link && <LinkFlag link={link} />}
       {menu && <ProjectMenu at={menu} onClose={() => setMenu(null)} />}
       {status === 'notSaved' && (
         <span className="unsaved" role="status">

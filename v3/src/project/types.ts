@@ -164,8 +164,18 @@ export interface TransitRoute extends Listed {
   standard?: Id
   /** The feed's transit route that this one stands in for, in the networks it is in. */
   replaces?: RouteKey
+  /** Of a copy from the costing tool: how it was, so that what was changed here can be sent there. */
+  copied?: Copied
   /** Otherwise the proposed one. */
   network?: 'existing' | 'both'
+}
+export interface Copied {
+  /** A fingerprint of all that the costing tool does not take from here, such as the schedule. */
+  rest: string
+  /** Its patterns: their ids there, a fingerprint of the drawing, and the stops in order. */
+  patterns: Record<Id, { ids: string[]; line: string; stops: Id[] }>
+  /** Those stops, by their points. `records` are what each stands for there. */
+  stops: Record<Id, { id: string; name: string; at: LngLat; records?: string[] }>
 }
 export interface Direction {
   id: 0 | 1

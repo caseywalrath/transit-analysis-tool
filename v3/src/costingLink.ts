@@ -1,11 +1,12 @@
 // The open project's link with the costing tool: what waits there, telling it what is here, and the project that its address asks for.
 import { produce } from 'immer'
 import { library, store } from './session.ts'
-import { readFeed } from './feeds.ts'
+import { openedFeed, readFeed } from './feeds.ts'
 import { feedsWanted, namesOf, projectForPair, takenOf, takePublished, type Brought } from './project/costing.ts'
-import { linkRows, LINK_VERSION, waits, type CostingLink, type LinkSideRows, type PublishedLink } from './project/costingRecord.ts'
+import { changesIn, isAnyChanged, isAnyIn, takeApplied, type Changes, type StopRecords } from './project/costingChanges.ts'
+import { linkRows, LINK_VERSION, SIDES, waits, withChanges, type AppliedRoute, type CostingLink, type LinkSideRows, type PublishedLink } from './project/costingRecord.ts'
 import { newId } from './project/create.ts'
-import { changeLink, clearUnlinked, copyPublished, onLinkChange, readLink, readPublished } from './project/linkStore.ts'
+import { changeLink, clearUnlinked, copyPublished, findLink, onLinkChange, readLink, readPublished } from './project/linkStore.ts'
 import type { CostingPair, FileRef, Id, NetworkName, Project } from './project/types.ts'
 import { createStore } from './view.ts'
 
@@ -17,8 +18,10 @@ export const costingLink = createStore<Known>(NOTHING)
 let looks = 0
 /** Reads what the costing tool says now. */
 export async function look(): Promise<void> {
-  const linkId = store.get().costing?.linkId
+  const { id, costing } = store.get()
   const turn = ++looks
+  const linkId = costing?.linkId ?? await findLink(id).catch(() => null)
+  if (turn !== looks) return
   if (!linkId) return costingLink.set(NOTHING)
   const [link, published] = await Promise.all([readLink(linkId), readPublished(linkId)]).catch(() => [null, null] as const)
   if (turn === looks) costingLink.set({ linkId, link, published })
@@ -31,21 +34,69 @@ export function rowsFor(pair: CostingPair, { linkId, link, published }: Known): 
   return linkRows({ existing: side('existing'), proposed: side('proposed'), taken: takenOf(pair) }, published)
 }
 export const somethingWaits = (sides: LinkSideRows[] | null): boolean => !!sides?.some(({ rows }) => rows.some(waits))
+const recordsIn = (published: PublishedLink | null): Partial<Record<NetworkName, StopRecords | undefined>> => ({ existing: published?.existing?.stops, proposed: published?.proposed?.stops })
+/** Which records in the costing tool the stops of a linked feed stand for, as far as that is known. Nothing for any other feed. */
+export function stopRecordsOf({ costing }: Pick<Project, 'costing'>, layerId: Id): StopRecords | undefined {
+  const name = SIDES.find((one) => costing?.[one]?.layerId === layerId)
+  const { linkId, published } = costingLink.get()
+  return name && ((linkId === costing!.linkId && recordsIn(published)[name]) || {})
+}
+
+/** A project that was handed to the costing tool is linked there first. Its pair is brought in by the first update. */
+const pairOf = ({ linkId, link, published }: Known): CostingPair | null => linkId && link && published ? {
+  linkId, project: link.costing, cost: published.cost,
+  ...Object.fromEntries(SIDES.map((name) => { const [side, own] = [namesOf(link[name]), published[name]]; return [name, side && own && { ...side, layerId: null, figures: own.figures, routes: [] }] })) as Pick<CostingPair, NetworkName>,
+} : null
+export interface LinkState {
+  pair: CostingPair
+  /** Nothing of it is here yet. */
+  isFirst: boolean
+  /** Null when the costing tool has nothing in this browser. */
+  sides: LinkSideRows[] | null
+  changes: Changes
+  /** An update would bring something, or take back a copy. */
+  canUpdate: boolean
+  canSend: boolean
+  /** One of the two, apart from what was only drawn here. */
+  isWaiting: boolean
+}
+let last: { project: Project; known: Known; state: LinkState | null } | undefined
+/** All there is to say about the link of a project. Null for one without. */
+export function linkState(project: Project, known: Known = costingLink.get()): LinkState | null {
+  const isSame = last?.known === known && last.project.features === project.features && last.project.transitRoutes === project.transitRoutes && last.project.costing === project.costing && last.project.layers === project.layers
+  if (!isSame) last = { project, known, state: stateOf(project, known) }
+  return last!.state
+}
+function stateOf(project: Project, known: Known): LinkState | null {
+  const pair = project.costing ?? (known.link?.analysis?.id === project.id ? pairOf(known) : null)
+  if (!pair) return null
+  const isKnown = known.linkId === pair.linkId
+  const applied = (isKnown && known.link?.applied) || []
+  const changes = changesIn(project, isKnown ? recordsIn(known.published) : {}, applied)
+  const rows = rowsFor(pair, known)
+  const canUpdate = somethingWaits(rows) || (!!rows && applied.some(({ from }) => from in project.transitRoutes))
+  return { pair, isFirst: !project.costing, sides: rows && withChanges(rows, changes), changes, canUpdate, canSend: isAnyIn(changes), isWaiting: canUpdate || isAnyChanged(changes) }
+}
 
 /** The last project that was told of, to notice when a link has gone from it. */
 let told: { id: Id; name: string; pair: CostingPair | undefined } = { id: '', name: '', pair: undefined }
 let telling = Promise.resolve()
 /** A copy of a linked project gets a link of its own. Undo can bring back the one it had, which leads to the same one. */
 const copies = new Map<string, Id>()
+/** What the first update of a project took of what it had handed over. Undoing that leaves the link as it was before. */
+const handed = new Map<Id, AppliedRoute[]>()
 function tell(): void {
-  const { id, name, costing: pair } = store.get()
+  const { id, name, costing: pair, transitRoutes } = store.get()
   const before = told
   if (id === before.id && name === before.name && pair === before.pair) return
   told = { id, name, pair }
-  if (pair?.linkId !== before.pair?.linkId) void look()
+  if (pair?.linkId !== before.pair?.linkId || (!pair && id !== before.id)) void look()
   telling = telling.then(async () => {
     const left = id === before.id && before.pair?.linkId !== pair?.linkId ? before.pair : undefined
-    if (left) await changeLink(left.linkId, (current) => (current?.analysis?.id === id ? null : current))
+    if (left) {
+      const back = handed.get(left.linkId)?.filter(({ from }) => from in transitRoutes)
+      await changeLink(left.linkId, (current) => (current?.analysis?.id !== id ? current : back?.length ? { ...current, taken: null, applied: back } : null))
+    }
     if (pair) await tellOf({ id, name, pair })
   }).catch((error: unknown) => console.warn(error))
 }
@@ -82,17 +133,34 @@ async function bring(link: CostingLink, published: PublishedLink, wanted: readon
   return brought
 }
 
-/** Takes what the costing tool has now, as one step to undo. */
+/** Takes what the costing tool has now, and what it took from here, as one step to undo. */
 export async function updateFromCosting(): Promise<void> {
-  const { id, costing: pair } = store.get()
-  if (!pair) return
-  const [link, published] = [await readLink(pair.linkId), await readPublished(pair.linkId)]
+  const project = store.get()
+  const { id, costing: pair } = project
+  const linkId = linkState(project)?.pair.linkId
+  if (!linkId) return
+  const [link, published] = [await readLink(linkId), await readPublished(linkId)]
   if (!link || !published) return look()
   const brought = await bring(link, published, feedsWanted(pair, link, published))
+  const applied = link.applied ?? []
+  for (const { source } of applied.length ? SIDES.flatMap((name) => project.layers[pair?.[name]?.layerId ?? ''] ?? []) : []) await readFeed(source.fileId)
   const now = store.get()
   // Another project, or none of this link any more.
-  if (now.id !== id || now.costing?.linkId !== pair.linkId) return
-  store.edit('Update from costing tool', (draft) => takePublished(draft, pair.linkId, link, published, brought))
+  if (now.id !== id || now.costing?.linkId !== pair?.linkId) return
+  if (!pair) handed.set(linkId, applied)
+  store.edit('Update from costing tool', (draft) => {
+    takePublished(draft, linkId, link, published, brought)
+    const layers = SIDES.flatMap((name) => draft.layers[draft.costing?.[name]?.layerId ?? ''] ?? [])
+    takeApplied(draft, applied, recordsIn(published), Object.fromEntries(layers.map((layer) => [layer.id, openedFeed(layer)?.stops ?? []])))
+  })
+  // More may have been taken there meanwhile.
+  const seen = new Set(applied.map(({ from, mark }) => `${from}/${mark}`))
+  if (seen.size) await changeLink(linkId, (current) => {
+    if (!current?.applied) return current
+    const { applied: all, ...rest } = current
+    const left = all.filter(({ from, mark }) => !seen.has(`${from}/${mark}`))
+    return left.length ? { ...rest, applied: left } : rest
+  })
 }
 
 /** The saved project of a pair, or a new one for it. Null when the costing tool has nothing for it in this browser. */
@@ -115,8 +183,9 @@ export async function projectOf(linkId: Id): Promise<{ saved: Id } | { made: Pro
 
 /** Keeps both apps in step for as long as the page is open, or until what it returns is called. */
 export function followCosting(): () => void {
-  const looks = () => { if (store.get().costing) void look() }
-  const stops = [store.subscribe(tell), onLinkChange((id) => { if (id === store.get().costing?.linkId) void look() }), () => removeEventListener('focus', looks)]
+  const looks = () => void look()
+  // Any new one can be about a project without a link.
+  const stops = [store.subscribe(tell), onLinkChange((id) => { if (id === (store.get().costing?.linkId ?? id)) void look() }), () => removeEventListener('focus', looks)]
   addEventListener('focus', looks)
   void clearUnlinked().catch(() => {})
   return () => { for (const stop of stops) stop() }

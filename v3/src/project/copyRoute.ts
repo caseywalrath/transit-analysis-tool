@@ -3,6 +3,7 @@ import type { CopyPlan } from '../engines/gtfs/copy.ts'
 import { distFt } from '../engines/paths.ts'
 import { addFeature } from './add.ts'
 import { listFirst } from './arrange.ts'
+import { copiedOf, type StopRecords } from './costingChanges.ts'
 import { ROUTE_COLORS } from './colors.ts'
 import { newId } from './create.ts'
 import { nameOf } from './items.ts'
@@ -13,7 +14,8 @@ import type { Direction, Id, Mode, Pattern, Project, TransitRoute } from './type
 /** A stop with the same code this close is the same one. */
 const SAME_FT = 50
 
-export function addCopy(draft: Project, { id: layerId, source }: FeedLayer, route: { id: string; number: string; name: string; mode: Mode; color: string | null }, plan: CopyPlan): Id {
+/** `linked` for a feed from the costing tool: which records there its stops stand for, as far as that is known. */
+export function addCopy(draft: Project, { id: layerId, source }: FeedLayer, route: { id: string; number: string; name: string; mode: Mode; color: string | null }, plan: CopyPlan, linked?: StopRecords): Id {
   const { number, name, mode } = route
   const there = Object.values(draft.features).flatMap((feature) => (feature.type === 'point' && feature.role === 'stop' && feature.stopCode ? [{ id: feature.id, at: feature.at, code: feature.stopCode }] : []))
   const stopIds = new Map(plan.stops.map(({ id, name: called, code, at }): [string, Id] => {
@@ -41,6 +43,10 @@ export function addCopy(draft: Project, { id: layerId, source }: FeedLayer, rout
   draft.transitRoutes[id] = {
     id, number, name, mode, color: route.color ?? ROUTE_COLORS[0].value, schedule, directions, speedMph: speed || SPEEDS[mode],
     replaces: routeKey(layerId, route.id), ...(riders && { riders: { ...riders } }), ...(source.standards?.[route.id] && { standard: source.standards[route.id] }),
+  }
+  if (linked) {
+    const shapes = Object.fromEntries(directions.flatMap(({ patterns }, i) => patterns.map((pattern, n) => [pattern.id, [...plan.directions[i]![n]!.shapeIds]])))
+    draft.transitRoutes[id]!.copied = copiedOf(draft, draft.transitRoutes[id]!, shapes, Object.fromEntries([...stopIds].map(([stop, point]) => [point, { id: stop, records: linked[stop] }])))
   }
   listFirst(draft, id)
   return id

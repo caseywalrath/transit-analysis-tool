@@ -1,5 +1,6 @@
 // Opening the pair that the costing tool's address asks for, updating it, and going to the costing tool.
-import { costingLink, look, projectOf, rowsFor, updateFromCosting } from '../../costingLink.ts'
+import { linkState, look, projectOf, updateFromCosting } from '../../costingLink.ts'
+import { Blocked, sendToPair } from '../../costingTool.ts'
 import { isSettled } from '../../project/costingRecord.ts'
 import type { CostingPair, Id, NetworkName, Project } from '../../project/types.ts'
 import { store, type Opened } from '../../session.ts'
@@ -35,8 +36,7 @@ export function setLinkOpen(isOpen: boolean): void {
 const layersOf = ({ costing }: Project) => [costing?.existing, costing?.proposed].flatMap((side) => side?.layerId ?? [])
 /** Whether something is missing there, or here. */
 function isIncomplete(): boolean {
-  const { costing } = store.get()
-  const sides = costing && rowsFor(costing, costingLink.get())
+  const sides = linkState(store.get())?.sides
   return !sides || sides.some(({ problems, rows }) => problems.length > 0 || !rows.every(isSettled))
 }
 async function openIt(linkId: Id): Promise<string | null> {
@@ -64,6 +64,11 @@ async function openNext(linkId: Id): Promise<void> {
 export async function updatePair(): Promise<void> {
   linking.set({ step: 'updating', problem: null })
   const problem = await updateFromCosting().then(() => null, failed)
+  linking.set(problem ? { step: 'notUpdated', problem } : IDLE)
+}
+/** Sends what differs here, and opens the costing tool on it. */
+export async function sendPair(): Promise<void> {
+  const problem = await sendToPair(store.get()).then(() => null, (error: unknown) => error instanceof Blocked ? warnings.tabBlocked : isFull(error) ? warnings.noRoom : (console.error(error), warnings.notSent))
   linking.set(problem ? { step: 'notUpdated', problem } : IDLE)
 }
 

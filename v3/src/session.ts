@@ -2,7 +2,7 @@
 import { createAutosave } from './project/autosave.ts'
 import { newId, newProject } from './project/create.ts'
 import { openLibrary, SavedElsewhere } from './project/library.ts'
-import { deleteLink } from './project/linkStore.ts'
+import { deleteLink, findLink } from './project/linkStore.ts'
 import { OpenError, readProject, type OpenProblem } from './project/open.ts'
 import type { PackedFile } from './project/projectFile.ts'
 import { createProjectStore } from './project/store.ts'
@@ -77,7 +77,7 @@ export async function deleteSaved(id: Id): Promise<boolean> {
   const giveBack = await claim(claimName(id), isOpen ? 1000 : 0)
   if (!giveBack) return false
   try {
-    const link = (await library.cards()).find((card) => card.id === id)?.linkId
+    const link = (await library.cards()).find((card) => card.id === id)?.linkId ?? await findLink(id).catch(() => null)
     await library.remove(id)
     if (link) await deleteLink(link, id).catch(() => {})
     removeValue(LEFT + id)

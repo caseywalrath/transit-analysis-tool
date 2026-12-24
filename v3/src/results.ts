@@ -2,6 +2,7 @@
 // in the project. What waits, runs or failed is kept here, and is not saved.
 import { ANALYSES, questionOf } from './analyses/index.ts'
 import { isFilled } from './analyses/looks.ts'
+import { hashOf } from './engines/hash.ts'
 import type { Unanswered } from './data/answering.ts'
 import { keysChosen, withPairs } from './feeds.ts'
 import type { AnalysisKind, Id, Project, ReachByTransit, Result, ResultOf, RoutesChosen } from './project/types.ts'
@@ -49,18 +50,6 @@ let running: { id: Id; hash: string; since: number; stop: AbortController; late:
 let next: ReturnType<typeof setTimeout> | undefined
 let projectId: Id = ''
 
-/** Short, and the same for the same question. Two questions that share one are as good as impossible. */
-function hashOf(text: string): string {
-  let [a, b] = [0xdeadbeef, 0x41c6ce57]
-  for (let i = 0; i < text.length; i++) {
-    const code = text.charCodeAt(i)
-    a = Math.imul(a ^ code, 2654435761)
-    b = Math.imul(b ^ code, 1597334677)
-  }
-  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909)
-  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909)
-  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36)
-}
 /** Whether two projects are the same in everything a question can come from. */
 const sameSources = (a: Project, b: Project) => a.features === b.features && a.transitRoutes === b.transitRoutes && a.layers === b.layers && a.study === b.study && a.order === b.order
 

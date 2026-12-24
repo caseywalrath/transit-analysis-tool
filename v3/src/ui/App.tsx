@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { costingLink, linkState } from '../costingLink.ts'
 import { itemOf } from '../project/items.ts'
 import { store } from '../session.ts'
 import { view } from '../view.ts'
@@ -46,7 +47,8 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
   const linkOpen = useView((current) => current.linkOpen && current.tool === 'select')
   // While a pair is being opened, the project before it may have none.
   const isLinking = useStore(linking).step !== 'idle'
-  const isLinked = useProject(({ costing }) => !!costing)
+  const known = useStore(costingLink)
+  const isLinked = useProject((project) => !!linkState(project, known))
   const sourcesOpen = useView((current) => current.sourcesOpen)
   const listOpen = useView((current) => current.listOpen)
   const tableOpen = useView((current) => current.tableOpen)

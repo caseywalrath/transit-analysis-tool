@@ -1,6 +1,6 @@
 // The database that this app and the costing tool share. Whichever comes first makes it. costingRecord.ts has what is in it.
 import { openDatabase, PREFIX, type Write } from '../storage.ts'
-import { costingLinkOf, publishedLinkOf, type CostingLink, type PublishedLink } from './costingRecord.ts'
+import { costingLinkOf, publishedLinkOf, type CostingLink, type LinkChanges, type PublishedLink } from './costingRecord.ts'
 import type { Id } from './types.ts'
 
 const [LINKS, PUBLISHED, CHANGES] = ['links', 'published', 'changes'] as const
@@ -22,6 +22,16 @@ export function onLinkChange(listener: (id: Id) => void): () => void {
 
 export const readLink = async (id: Id): Promise<CostingLink | null> => costingLinkOf(await database.get(LINKS, id))
 export const readPublished = async (id: Id): Promise<PublishedLink | null> => publishedLinkOf(await database.get(PUBLISHED, id))
+/** The link that names a project here, when the project does not name one. The costing tool makes such a link of what was handed to it. */
+export async function findLink(projectId: Id): Promise<Id | null> {
+  for (const id of await database.keys(LINKS)) if ((await readLink(id))?.analysis?.id === projectId) return id
+  return null
+}
+/** For the costing tool, in place of what was sent before. */
+export async function sendChanges(id: Id, changes: LinkChanges): Promise<void> {
+  await database.write([{ store: CHANGES, key: id, value: changes }])
+  announce(id)
+}
 /** Writes what `decide` makes of the link, which the other app may have changed since it was read. Null deletes it. */
 export async function changeLink(id: Id, decide: (current: CostingLink | null) => CostingLink | null): Promise<void> {
   let isNew = false

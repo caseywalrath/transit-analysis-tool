@@ -3,6 +3,7 @@
 //
 // The costing tool keeps the same shapes in `src/application/link/linkRecord.ts` and `linkRows.ts` (its Decision 0100). Change both at once,
 // with a new version. `test/fixtures/costing-link/pair.json` is the same file in both repositories, and a test on each side goes by it.
+import type { LngLat } from '../engines/paths.ts'
 import type { DayType, NetworkName } from './types.ts'
 
 export const LINK_VERSION = 1
@@ -27,6 +28,17 @@ export interface CostingLink {
   existing: LinkSide | null
   proposed: LinkSide | null
   taken: TakenLink | null
+  /** What the costing tool has taken of what was sent from here. This app clears it once it has seen to that. */
+  applied?: AppliedRoute[]
+}
+export interface AppliedRoute {
+  /** In the costing tool. */
+  route: string
+  /** Here, and what it was like when it was sent. */
+  from: string
+  mark: string
+  /** The record there that each stop which was new has become, by its id here. */
+  stops: Record<string, string>
 }
 /** What this app has, by the id of the transit route in the costing tool. */
 export interface TakenLink {
@@ -94,6 +106,55 @@ export interface LinkFigures {
 /** `vehicles` come from blocks. An estimate has none. */
 export interface LinkDayFigures { trips: number; hours: number; cost: number; vehicles: number | null }
 
+/** What was changed or drawn here and sent, by link id. The costing tool deletes a side once someone there has gone through it. */
+export interface LinkChanges {
+  version: typeof LINK_VERSION
+  /** Of this time that something was sent. */
+  id: string
+  existing: SentSide | null
+  proposed: SentSide | null
+}
+export interface SentSide {
+  /** Copies of transit routes of the costing tool. */
+  routes: SentRoute[]
+  /** Those that it does not have. Each `id` is a `route_id` in `feed`, a zipped GTFS file. */
+  drawn: SentName[]
+  feed: ArrayBuffer | null
+}
+export interface SentName {
+  id: string
+  /** Its id here, and a fingerprint of what is sent. */
+  from: string
+  mark: string
+  number: string
+  name: string
+}
+export interface SentRoute extends SentName { patterns: SentPattern[] }
+export interface SentPattern {
+  /** Those there with this line and these stops. */
+  ids: string[]
+  /** Null when it is the same as there. */
+  line: LngLat[] | null
+  /** In the order of the trips. */
+  stops: SentStop[]
+  gone: { name: string; records: string[] }[]
+}
+export interface SentStop {
+  /** Of the point here. */
+  id: string
+  /** What it stands for there: what `stops` of the published side has for its `stop_id`. Empty for a new one. */
+  records: string[]
+  name: string
+  code: string
+  at: LngLat
+  /** Miles along the line. */
+  mi: number
+  /** The pattern there does not have it. */
+  isNew: boolean
+  isMoved: boolean
+  isRenamed: boolean
+}
+
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 const isNamed = (value: unknown): value is Named => isRecord(value) && typeof value.id === 'string' && typeof value.name === 'string'
 const isSide = (value: unknown): boolean => value === null || (isRecord(value) && isNamed(value.scenario) && isNamed(value.tripProfile) && (value.blockingScenario === null || isNamed(value.blockingScenario)))
@@ -101,12 +162,18 @@ const isSide = (value: unknown): boolean => value === null || (isRecord(value) &
 export function costingLinkOf(record: unknown): CostingLink | null {
   if (!isRecord(record) || record.version !== LINK_VERSION || !isNamed(record.costing) || !isSide(record.existing) || !isSide(record.proposed)) return null
   if ((record.analysis !== null && !isNamed(record.analysis)) || (record.taken !== null && !isRecord(record.taken))) return null
+  if (record.applied !== undefined && !Array.isArray(record.applied)) return null
   return record as unknown as CostingLink
 }
 export function publishedLinkOf(record: unknown): PublishedLink | null {
   if (!isRecord(record) || record.version !== LINK_VERSION) return null
   const holds = (side: unknown) => side === null || (isRecord(side) && Array.isArray(side.routes) && isRecord(side.figures))
   return holds(record.existing) && holds(record.proposed) ? record as unknown as PublishedLink : null
+}
+export function linkChangesOf(record: unknown): LinkChanges | null {
+  if (!isRecord(record) || record.version !== LINK_VERSION || typeof record.id !== 'string') return null
+  const holds = (side: unknown) => side === null || (isRecord(side) && Array.isArray(side.routes) && Array.isArray(side.drawn))
+  return holds(record.existing) && holds(record.proposed) ? record as unknown as LinkChanges : null
 }
 
 export const SIDES = ['existing', 'proposed'] as const satisfies NetworkName[]
@@ -117,8 +184,10 @@ export function basisOf(sides: Record<NetworkName, Costed>, chosen: LinkBasis | 
   return there.length && there.every(({ figures }) => figures.blocks) ? chosen ?? 'blocks' : 'estimate'
 }
 
-/** `none`: there is nothing to have. */
-export type LinkCell = 'same' | 'new' | 'changed' | 'removed' | 'none' | RouteGap | { from: number; to: number }
+/** `none`: there is nothing to have. `notThere`: the costing tool does not have it. */
+export type LinkCell = 'same' | 'new' | 'changed' | 'removed' | 'none' | 'notThere' | RouteGap | { from: number; to: number }
+/** What differs between a copy and the transit route in the costing tool. */
+export type ChangeKind = 'line' | 'moved' | 'renamed' | 'added' | 'gone'
 export interface LinkRow {
   routeId: string
   number: string
@@ -127,6 +196,9 @@ export interface LinkRow {
   line: LinkCell
   trips: LinkCell
   cost: LinkCell
+  /** What was changed here, and the drawn transit route that has it. */
+  changes: ChangeKind[]
+  from?: string
 }
 export type SideProblem = 'removed' | 'locations' | Exclude<FigureGap, 'blocks'>
 export interface LinkSideRows {
@@ -145,12 +217,29 @@ export function linkRows(link: Pick<CostingLink, NetworkName | 'taken'>, publish
     return side && own ? [{ name, side, problems: problemsOf(own, basis), rows: own.removed ? [] : rowsOf(own, link.taken?.[name] ?? null, link.taken?.basis, basis) }] : []
   })
 }
+/** What of each kind there is in what was changed here. */
+export function kindsOf({ patterns }: Pick<SentRoute, 'patterns'>): ChangeKind[] {
+  const has = (is: (stop: SentStop) => boolean) => patterns.some(({ stops }) => stops.some(is))
+  const found: Record<ChangeKind, boolean> = {
+    line: patterns.some(({ line }) => line), moved: has(({ isMoved }) => isMoved), renamed: has(({ isRenamed }) => isRenamed), added: has(({ isNew }) => isNew), gone: patterns.some(({ gone }) => gone.length),
+  }
+  return (Object.keys(found) as ChangeKind[]).filter((kind) => found[kind])
+}
+/** The rows with what was changed here in them, and those that the costing tool does not have after them. */
+export function withChanges(sides: LinkSideRows[], changes: Record<NetworkName, Pick<SentSide, 'routes' | 'drawn'> | null>): LinkSideRows[] {
+  return sides.map((side) => {
+    const own = changes[side.name]
+    if (!own) return side
+    const rows = side.rows.map((row) => { const route = own.routes.find(({ id }) => id === row.routeId); return route ? { ...row, changes: kindsOf(route), from: route.from } : row })
+    return { ...side, rows: [...rows, ...own.drawn.map(({ id, from, number, name }): LinkRow => ({ routeId: id, from, number, name, line: 'notThere', trips: 'none', cost: 'none', changes: [] }))] }
+  })
+}
 const cellsOf = ({ line, trips, cost }: LinkRow): LinkCell[] => [line, trips, cost]
 const isWaiting = (cell: LinkCell) => typeof cell === 'object' || cell === 'new' || cell === 'changed' || cell === 'removed'
 /** Whether an update would bring something. The trips of a transit route that cannot be drawn do not come. */
 export const waits = ({ line, trips, cost }: LinkRow): boolean => isWaiting(line) || isWaiting(cost) || (line === 'same' && isWaiting(trips))
 /** Nothing waits, and nothing is missing. */
-export const isSettled = (row: LinkRow): boolean => cellsOf(row).every((cell) => cell === 'same' || cell === 'none')
+export const isSettled = (row: LinkRow): boolean => !row.changes.length && cellsOf(row).every((cell) => cell === 'same' || cell === 'none')
 /** The first side with trips outside a block, which keeps cost from coming from blocks. */
 export const notFullyBlocked = (link: Pick<CostingLink, NetworkName>, published: PublishedLink): NetworkName | null =>
   SIDES.find((name) => link[name] && published[name] && !published[name].removed && published[name].gaps.blocks === 'blocks') ?? null
@@ -172,10 +261,11 @@ function rowsOf(own: PublishedSide, taken: Record<string, TakenRoute> | null, ta
       line: gap ? (gap === 'locations' && noPlaces ? 'none' : gap) : !before ? 'new' : before.line === marks.line ? 'same' : 'changed',
       trips: tripsCell(route, before),
       cost: cost === null ? 'none' : !before ? 'new' : takenBasis === basis && before.cost === cost ? 'same' : 'changed',
+      changes: [],
     }
   })
   const there = new Set(own.routes.map(({ id }) => id))
-  return [...rows, ...Object.entries(taken ?? {}).flatMap(([routeId, { number, name }]): LinkRow[] => (there.has(routeId) ? [] : [{ routeId, number, name, line: 'removed', trips: 'none', cost: 'none' }]))]
+  return [...rows, ...Object.entries(taken ?? {}).flatMap(([routeId, { number, name }]): LinkRow[] => (there.has(routeId) ? [] : [{ routeId, number, name, line: 'removed', trips: 'none', cost: 'none', changes: [] }]))]
 }
 function tripsCell({ every, marks }: PublishedRoute, before: TakenRoute | undefined): LinkCell {
   if (!before) return 'new'

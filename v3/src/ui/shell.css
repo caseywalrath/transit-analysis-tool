@@ -217,6 +217,8 @@ button.link-name:hover span:last-child{text-decoration:underline}
 .warned{padding:0;border:0;background:none;color:var(--warn);text-align:start}
 button.warned{text-decoration:underline;cursor:pointer}
 .waits{color:var(--navy);font-weight:var(--fw-600)}
+button.waits{padding:0;border:0;background:none;text-align:start;text-decoration:underline;cursor:pointer}
+.link-line>button{display:block}
 .shade{display:flex;align-items:center;gap:var(--sp-12);width:calc(100% + 2 * var(--sp-8));min-height:28px;margin-inline:calc(-1 * var(--sp-8));padding:var(--sp-4) var(--sp-8);border:0;border-radius:var(--r-control);background:none;text-align:start}
 .shade>:first-child{flex:1;min-width:0}
 .shade .c-ramp{width:48px;height:10px}

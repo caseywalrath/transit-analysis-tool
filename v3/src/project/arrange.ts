@@ -3,7 +3,7 @@ import { SIDES } from './costingRecord.ts'
 import { tidyFutures } from './forecast.ts'
 import { findUsage, kindOf, membersOf, tableOf } from './items.ts'
 import { feedKey, hasRoutes } from './routes.ts'
-import type { Id, Pattern, Project, Result } from './types.ts'
+import type { Id, Pattern, Project, Result, RouteKey } from './types.ts'
 
 const unlist = (draft: Project, gone: ReadonlySet<Id>) => { draft.order = draft.order.filter((id) => !gone.has(id)) }
 
@@ -106,6 +106,14 @@ export function replaceInResults(draft: Project, old: readonly Id[], instead: re
   clearResults(draft, gone)
   unlist(draft, new Set([...gone].filter((id) => !old.includes(id))))
 }
+/** A transit route takes the place of another one wherever that is named. */
+export function renameRoute(draft: Project, old: Id, key: RouteKey): void {
+  const renamed = (value: unknown): unknown => value === old ? key
+    : Array.isArray(value) ? [...new Set(value.map(renamed))]
+      : typeof value === 'object' && value ? Object.fromEntries(Object.entries(value).map(([name, one]) => [name === old ? key : name, renamed(one)])) : value
+  for (const result of Object.values(draft.results)) if (JSON.stringify(result.inputs).includes(old)) result.inputs = renamed(result.inputs) as never
+  if (draft.study.pairs) draft.study.pairs = renamed(draft.study.pairs) as typeof draft.study.pairs
+}
 
 /**
  * Deletes things and every mention of them. A group takes its members with it. Drawings and stops go with the transit route
@@ -134,7 +142,10 @@ export function removeItems(draft: Project, ids: readonly Id[]): void {
   clearResults(draft, gone)
   dropPairs(draft, gone)
   unlink(draft, gone)
-  for (const route of Object.values(draft.transitRoutes)) if (route.replaces && gone.has(feedKey(route.replaces)!.layerId)) delete route.replaces
+  for (const route of Object.values(draft.transitRoutes)) if (route.replaces && gone.has(feedKey(route.replaces)!.layerId)) {
+    delete route.replaces
+    delete route.copied
+  }
   if (draft.study.areaId && gone.has(draft.study.areaId)) draft.study.areaId = null
   tidyFutures(draft)
   unlist(draft, gone)

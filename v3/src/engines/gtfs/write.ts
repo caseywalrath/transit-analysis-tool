@@ -46,9 +46,15 @@ const textOn = (hex: string) => {
   return 0.299 * r + 0.587 * g + 0.114 * b < 140 ? 'FFFFFF' : '000000'
 }
 
+/** The `route_id` that each transit route gets, in their order. */
+export function routeIdsOf(routes: readonly Pick<RouteOut, 'number' | 'name'>[]): string[] {
+  const taken = new Set<string>()
+  return routes.map(({ number, name }) => idFor(number || name, taken))
+}
+
 /** Null when no trip has two stops to run between. Stops that no trip uses are left out, as are transit routes without trips. */
 export function gtfsFiles({ agency, start, end, routes, stops }: FeedOut): Record<string, string> | null {
-  const [routeIds, stopIds] = [new Set<string>(), new Map<string, string>()]
+  const [routeIds, stopIds] = [routeIdsOf(routes), new Map<string, string>()]
   const places = new Map(stops.map((stop) => [stop.id, stop]))
   const takenStops = new Set<string>()
   const idOf = (id: string) => {
@@ -59,11 +65,11 @@ export function gtfsFiles({ agency, start, end, routes, stops }: FeedOut): Recor
   const out = { routes: [] as (string | number)[][], trips: [] as string[][], times: [] as (string | number)[][], shapes: [] as (string | number)[][] }
   const used = new Set<DayType>()
 
-  for (const { number, name, type, color, patterns } of routes) {
+  for (const [at, { number, name, type, color, patterns }] of routes.entries()) {
     const placed = patterns.map((pattern) => ({ ...pattern, stops: pattern.stops.filter(({ id }) => places.has(id)) }))
     const days = DAY_TYPES.map((day) => ({ day, trips: placed.map((pattern) => drawnTrips('', [pattern], day)) }))
     if (!days.some(({ trips }) => trips.flat().length)) continue
-    const routeId = idFor(number || name, routeIds)
+    const routeId = routeIds[at]!
     const [, hex = ''] = /^#?([0-9A-F]{6})$/.exec(color.toUpperCase()) ?? []
     out.routes.push([routeId, 'A1', number, name || (number ? '' : routeId), type, hex, hex && textOn(hex)])
     const shapeIds = placed.map(({ path }, i) => {
