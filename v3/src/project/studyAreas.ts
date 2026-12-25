@@ -1,5 +1,5 @@
 // Study areas are ordinary project polygons. A result owns its boundary, independently of the last area viewed.
-import type { AnalysisKind, Id, Project, Result, PolygonFeature } from './types.ts'
+import type { Id, Project, Result, PolygonFeature } from './types.ts'
 
 export function isStudyArea(project: Project, id: Id): boolean {
   const feature = project.features[id]
@@ -8,8 +8,6 @@ export function isStudyArea(project: Project, id: Id): boolean {
 export const studyAreas = (project: Project): PolygonFeature[] =>
   project.order.flatMap(id => isStudyArea(project, id) ? [project.features[id] as PolygonFeature] : [])
 
-/** The analyses that a boundary can limit, and so that a study area has. */
-export const AREA_KINDS: readonly AnalysisKind[] = ['areaProfile', 'coverage', 'demand', 'times']
 export function boundaryOf(result: Result): Id | undefined {
   switch (result.kind) {
     case 'areaProfile': return result.inputs.ids.length === 1 ? result.inputs.ids[0] : undefined

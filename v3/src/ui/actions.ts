@@ -28,6 +28,7 @@ import { ABOUT } from './about.ts'
 import { stopAdding } from './add/adding.ts'
 import { refreshPlaces } from './add/places.ts'
 import type { MenuItem } from './controls/Menu.tsx'
+import { needsSetup } from './setup.ts'
 import { copyFeedRoute, toggleFeedRoutes } from './feedActions.ts'
 import { groupOf, visibility } from './visibility.ts'
 
@@ -269,14 +270,19 @@ function analysesOf(project: Project, ids: readonly Id[]): MenuItem[] {
     return [within && kind === 'times' && keys.length === 1 && isPoint(project, keys[0]!) ? within(kind) : analysisItem(kind)]
   }))
 }
+/** Runs at once about what is selected, or about the last study area and the whole network. One that would have to guess asks first. */
+function analyzeFromMenu(kind: AnalysisKind): void {
+  const project = store.get()
+  const { selected, shapes } = view.get()
+  view.set({ settingsOpen: false, linkOpen: false, menu: null })
+  if (!needsSetup(project, kind, keysChosen(project, selected, shapes))) return analyze(kind, activeArea(project) ?? null)
+  stopAdding()
+  leaveDrawing()
+  areaState.set({ setup: kind })
+}
 /** Every analysis. Those that the project has nothing for cannot be chosen. */
 export const analyzeMenu = (project: Project): MenuItem[] =>
-  HEADINGS.flatMap(({ heading, kinds }): MenuItem[] => [{ heading }, ...kinds.map((kind) => ({ ...analysisItem(kind), onSelect: () => {
-    stopAdding()
-    leaveDrawing()
-    view.set({ settingsOpen: false, linkOpen: false, menu: null })
-    areaState.set({ setup: kind })
-  }, disabled: !ANALYSES[kind].start(project, []) }))])
+  HEADINGS.flatMap(({ heading, kinds }): MenuItem[] => [{ heading }, ...kinds.map((kind) => ({ ...analysisItem(kind), onSelect: () => analyzeFromMenu(kind), disabled: !ANALYSES[kind].start(project, []) }))])
 
 /** For the transit routes chosen in a feed. */
 function feedMenu(project: Project, ids: readonly Id[]): (MenuItem | false)[] {

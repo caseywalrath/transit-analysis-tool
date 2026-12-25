@@ -53,7 +53,7 @@ Nothing checks the outside data sources on a schedule. If a source changes, the 
 
 ## To add next
 
-**Service Levels and Stop Analysis for one study area.** Both still cover the whole network. Their setup panel says **Area: Unbounded**.
+**Service Levels and Stop Analysis for one study area.** Both still cover the whole network.
 
 ## Ideas for later
 

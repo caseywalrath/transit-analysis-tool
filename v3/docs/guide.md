@@ -12,7 +12,7 @@ Your projects are saved in your browser, on your computer. The app goes online t
 
 1. **Add some transit routes.** Click **Add**, then **Timetables**. You will see a list of the transit agencies in the area on your map. Click an agency to add its current timetable.
 2. **Choose a route.** Click it on the map or in the list.
-3. **Run an analysis.** Choose **Analyze** and pick one. The panel starts with what you selected, or with the entire network. Change it if you need to, then choose **Run**. While the panel is open, click things on the map to choose them. To skip the panel, right-click something and choose the analysis there.
+3. **Run an analysis.** Choose **Analyze** and pick one. Most run right away. They use what you selected, or the entire network if you selected nothing that fits. Travel Times first asks what you want to know, and Travelshed and Area Profile ask when they have nothing to start from. In that panel, click things on the map to choose them, then choose **Run**.
 4. **Read the results.** They open on the right side of the screen. You can change the settings there, and the results will update. A few analyses take longer, and these wait until you click **Run**.
 
 You can also add your own files. Click **Add**, then **File**. The app opens GTFS timetables, saved projects, GeoJSON, KML, Shapefile, GeoPackage and CSV files.

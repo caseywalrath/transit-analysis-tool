@@ -100,23 +100,65 @@ for (const theme of ['light', 'dark'] as const) {
 const ANSWERED = { timeout: 20000 }
 const panel = (page: Page) => page.getByRole('complementary', { name: 'Details' })
 
-test('An analysis can run at once, and the first click replaces what it starts with', async ({ page }) => {
+test('An analysis runs at once from what is selected, or from the whole network in the last study area', async ({ page }) => {
+  await openDenver(page)
+  const run = async (name: string) => { await button(page, 'Analyze').click(); await item(page, name).click() }
+  const latest = async () => { const { results, order } = await current(page); return results[order.find((id) => results[id])!]! }
+  await run('Service Levels')
+  await expect(page.locator('.answer .figures')).toBeVisible(ANSWERED)
+  await expect(button(page, 'Run')).toHaveCount(0)
+  expect((await latest()).inputs).toMatchObject({ routes: 'all' })
+  await row(page, '15 Colfax').click()
+  await row(page, '24 University').click({ modifiers: ['ControlOrMeta'] })
+  await run('Transit Coverage')
+  const both = await latest()
+  expect(both.kind === 'coverage' && [both.inputs.routes.length, !!both.inputs.areaId]).toEqual([2, true])
+  await page.keyboard.press('Escape')
+  await run('Area Profile')
+  const profile = await latest()
+  expect(profile.kind === 'areaProfile' && profile.inputs.ids).toEqual([(await current(page)).study.areaId])
+})
+
+test('An analysis asks first when nothing says what it is about, and the first click replaces what it starts with', async ({ page }) => {
   await openDenver(page)
   await button(page, 'Analyze').click()
-  await item(page, 'Service Levels').click()
-  const routes = panel(page).getByRole('button', { name: 'Transit routes' })
+  await item(page, 'Travelshed').click()
+  const from = panel(page).getByRole('button', { name: 'From' })
   await expect(button(page, 'Run')).toBeEnabled()
-  await expect(routes).toContainText('All')
-  await expect(panel(page)).toContainText('Unbounded')
-  await row(page, '15 Colfax').click()
-  await expect(routes).toContainText('Colfax')
-  // What is no transit route changes nothing.
+  await expect(from).toHaveText('Hub sites')
+  await row(page, 'Evans Station').click()
+  await expect(from).toHaveText('Evans Station')
+  // What is no point changes nothing.
   await row(page, city).click()
-  await expect(routes).toContainText('Colfax')
-  await row(page, '24 University').click()
+  await expect(from).toHaveText('Evans Station')
+  await row(page, 'Cherry Creek hub').click()
+  await expect(from).toContainText('Cherry Creek hub')
   await button(page, 'Run').click()
-  const [result] = Object.values((await current(page)).results)
-  expect(result!.kind === 'frequency' && result.inputs.routes.length).toBe(2)
+  const [first] = Object.values((await current(page)).results)
+  expect(first!.kind === 'reach' && first!.inputs.ids.length).toBe(2)
+  // With a point selected there is nothing to ask.
+  await row(page, 'Evans Station').click()
+  await button(page, 'Analyze').click()
+  await item(page, 'Travelshed').click()
+  await expect(button(page, 'Cancel analysis')).toHaveCount(0)
+  expect(Object.values((await current(page)).results).some((one) => one.kind === 'reach' && one.inputs.ids.length === 1)).toBe(true)
+})
+
+test('Area Profile asks first without a selection or a study area', async ({ page }) => {
+  const project = denver()
+  const area = project.features[project.study.areaId!]!
+  project.study.areaId = null
+  if (area.type === 'polygon') delete area.studyArea
+  await openDenver(page, project)
+  await button(page, 'Analyze').click()
+  await item(page, 'Area Profile').click()
+  await expect(button(page, 'Cancel analysis')).toBeVisible()
+  await button(page, 'Cancel').click()
+  await row(page, '15 Colfax').click()
+  await button(page, 'Analyze').click()
+  await item(page, 'Area Profile').click()
+  await expect(button(page, 'Cancel analysis')).toHaveCount(0)
+  expect(Object.keys((await current(page)).results)).toHaveLength(1)
 })
 
 test('Travel Times asks what it is about before it runs', async ({ page }) => {

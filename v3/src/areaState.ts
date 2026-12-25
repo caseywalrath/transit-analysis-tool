@@ -5,7 +5,9 @@ import { isStudyArea, studyAreas } from './project/studyAreas.ts'
 import type { Project, Id, AnalysisKind } from './project/types.ts'
 
 type Request = { type: 'add' } | { type: 'remove'; ids: readonly Id[] } | { type: 'demote'; id: Id }
-export const areaState = createStore<{ request: Request | null; drawing: Id | null; setup: AnalysisKind | null }>({ request: null, drawing: null, setup: null })
+/** The analyses that can ask what they are about before they run. */
+export type SetUp = Extract<AnalysisKind, 'areaProfile' | 'reach' | 'times'>
+export const areaState = createStore<{ request: Request | null; drawing: Id | null; setup: SetUp | null }>({ request: null, drawing: null, setup: null })
 export const closeArea = () => areaState.set({ request: null })
 export const addArea = () => areaState.set({ request: { type: 'add' } })
 export function activeArea(project: Project) {

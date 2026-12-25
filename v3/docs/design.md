@@ -121,7 +121,7 @@ Several selected things show the fields they share, with "Mixed" where they diff
 
 Keep the primary selection visible above the answer. For mapped analyses keep geography and required feature pickers together. Put cell size, census level, allocation and walking distance in **Analysis settings**. The output measure stays visible. Hide sections with no applicable controls. Start both settings sections closed for each newly selected result. A section's reset action appears only while it is open.
 
-**A new analysis** opens a panel before it runs. It starts from what is selected or from the entire network, so **Run** works at once. The first click on the map or in the list replaces what the panel chose by itself, and later clicks add to it. A click on something that does not fit changes nothing. An analysis that cannot be limited to an area says so.
+**A new analysis** runs at once, from what is selected or from the entire network, in the last study area used. What it is about is at the top of its result, where it can be changed. A setup panel comes first only where the app would have to guess: always for Travel Times, for Travelshed without a point or stop, and for Area Profile without a selection or a study area. In that panel the first click on the map or in the list replaces what it chose by itself, and later clicks add to it. A click on something that does not fit changes nothing.
 
 **Schedule** is one control for a transit route, one direction or several at once: tabs for weekday, Saturday and Sunday over a bar of time periods. Drag an edge to change hours, click a period to set its frequency, click a gap to add one.
 
