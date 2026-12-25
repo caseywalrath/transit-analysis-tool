@@ -32,7 +32,7 @@ const NONE: Results = { stale: new Set(), waiting: new Set(), working: null, kep
 export const results = createStore<Results>(NONE)
 
 /** Raised when the calculations change, so that saved answers are worked out again. */
-const METHOD = 11
+const METHOD = 12
 /** Work quicker than this shows nothing while it lasts, so that nothing blinks. */
 const QUICK_MS = 400
 /** A question still being worked on after this long gives way to a newer one. Before, it finishes, so a drag shows figures along the way. */

@@ -62,6 +62,7 @@ On December 25, 2026, the lead approved the study areas of format 11, after a re
 | Locked results | A locked result keeps its figures until it is unlocked |
 | Deleting a study area | Its results stay by default, and the area becomes a plain polygon |
 | Colors | Each analysis has its own color ramp |
+| Poverty and households | Every analysis counts people in poverty out of all residents, and places households by where homes are. Household counts therefore differ slightly from version 2 |
 
 ## What to ask the lead
 

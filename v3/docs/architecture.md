@@ -100,7 +100,7 @@ A new optional field that older code would ignore safely, and that a missing val
 3. The question goes to the worker as a job named after the analysis (`src/worker/jobs.ts`), which is a function in `src/data/`. That gets what it needs and calls the engines.
 4. The answer, or a problem from `src/data/answering.ts`, comes back and is stored with `derive`.
 
-- **`METHOD` in `src/results.ts`** is part of the fingerprint. Raise it when a calculation changes, or saved answers stay as they were. Method 10 adds demographic numerators to whole census areas for map shading and export. The selected map unit uses the existing shade field.
+- **`METHOD` in `src/results.ts`** is part of the fingerprint. Raise it when a calculation changes, or saved answers stay as they were. Method 12 counts poverty out of all residents and places households by homes. Method 10 adds demographic numerators to whole census areas for map shading and export. The selected map unit uses the existing shade field.
 - The selected result goes first, then those that show. A hidden one waits until it shows.
 - An answer that takes over 5 seconds waits for **Run**, and says **Out of date** until then. Jobs within reach waits from the start.
 - An answer that compares has `before` in its output.

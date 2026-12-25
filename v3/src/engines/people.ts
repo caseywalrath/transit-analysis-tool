@@ -109,6 +109,20 @@ export function sharesInside(parts: Parts, areas: readonly CensusArea[], inside:
   return new Map(Object.entries(fractions).filter(([, share]) => share > 0))
 }
 
+/**
+ * The same for homes: the share of each census area's 2020 housing units that is inside. Households are not spread as residents
+ * are, since dormitories have residents without homes. An area without any keeps its share of residents, from `shares`.
+ */
+export function homesInside(areas: readonly CensusArea[], inside: readonly Block[], shares: ReadonlyMap<string, number>): Map<string, number> {
+  const counted = new Map<string, number>()
+  const lengths = new Set(areas.map(({ geoid }) => geoid.length))
+  for (const { geoid, homes } of inside) for (const length of lengths) counted.set(geoid.slice(0, length), (counted.get(geoid.slice(0, length)) ?? 0) + homes)
+  return new Map(areas.flatMap(({ geoid, homes }): [string, number][] => {
+    const share = homes > 0 ? Math.min(1, (counted.get(geoid) ?? 0) / homes) : shares.get(geoid) ?? 0
+    return share > 0 ? [[geoid, share]] : []
+  }))
+}
+
 /** The part of each census area that is inside, for those that are at least partly. The parts may overlap. */
 export function cutAreas(parts: Parts, areas: readonly CensusArea[]): { area: CensusArea; parts: Parts }[] {
   const pieces = parts.map((rings) => ({ rings, bounds: boundsOf(rings[0]!)! }))

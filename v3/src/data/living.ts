@@ -3,7 +3,7 @@
 import { adjustment, EVEN, RIDE_CELLS, rideRatios, VEHICLE_CELLS, type RideRatios } from '../engines/demand.ts'
 import { marginOf, sharesInside, sumOf, type Block, type Estimate, type Figure } from '../engines/people.ts'
 import { squaresForBoxes, type Box } from '../engines/prefetchGrid.ts'
-import { shareReader, shareCells } from '../engines/profile.ts'
+import { shareCells, shareParts, shareReader } from '../engines/profile.ts'
 import type { CensusAsked } from '../project/forecast.ts'
 import type { LngLat, Parts } from '../project/types.ts'
 import { CannotAnswer, tidyNumber } from './answering.ts'
@@ -49,6 +49,11 @@ export async function livingNear(boxes: readonly Box[], census: CensusAsked, pau
   const read = shareReader(survey)
   const cellOf = new Map(CELLS.map((cell, i) => [cell, i * 2]))
   const sum = (geoid: string, cells: readonly string[]) => cells.reduce((all, cell) => all + (survey.rows.get(geoid)?.[cellOf.get(cell)!] ?? 0), 0)
+  /** Poverty as a part of all residents, as an area profile counts it. The survey rates it for fewer: not for those in dormitories, for instance. */
+  const ofEveryone = (geoid: string, id: 'poverty' | 'twicePoverty') => {
+    const everyone = counted.get(geoid)?.value ?? 0
+    return everyone > 0 ? Math.min(1, sum(geoid, shareParts(id)) / everyone) : 0
+  }
   const known = new Map(areas.map(({ geoid, pop, homes }) => [geoid, {
     pop, homes, residents: counted.get(geoid)?.value ?? 0, households: sum(geoid, [HOMES]), rides: adjustment(VEHICLE_CELLS.map((cells) => sum(geoid, cells)), ratios.get(regionAround(geoid).join())!),
   }]))
@@ -79,7 +84,7 @@ export async function livingNear(boxes: readonly Box[], census: CensusAsked, pau
       return [...residents, ...inside.filter(({ jobs }) => jobs > 0).map((one) => ({ ...one, pop: 0, homes: 0, residents: 0, riders: 0, households: 0 }))]
     },
     blocks: living, ratios: [...ratios.values()],
-    groups: (area) => Object.fromEntries(GROUPS.map(({ id }) => [id, read(area, id) ?? 0])) as ReturnType<Living['groups']>,
+    groups: (area) => Object.fromEntries(GROUPS.map(({ id }) => [id, id === 'poverty' || id === 'twicePoverty' ? ofEveryone(area, id) : read(area, id) ?? 0])) as ReturnType<Living['groups']>,
     residentsOf: (some) => {
       const shares = new Map<string, number>()
       for (const { area, pop, landShare } of some) if (landShare || known.get(area)!.pop) shares.set(area, (shares.get(area) ?? 0) + (landShare ?? pop / known.get(area)!.pop))

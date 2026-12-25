@@ -5,6 +5,10 @@ import type { Estimate } from './people.ts'
 
 /** The value and margin of error of each cell in turn. Null where there is none. */
 export type SurveyRow = readonly (number | null)[]
+/** How much of each census area counts: for its residents, and for its households. */
+export interface Inside { residents: ReadonlyMap<string, number>; homes: ReadonlyMap<string, number> }
+/** Tables that count households or homes: families, income, tenure and vehicles, internet, and languages at home. */
+const OF_HOMES = /^(B11|B19|B25|B28|C16)/
 export interface Survey { cells: readonly string[]; rows: ReadonlyMap<string, SurveyRow> }
 
 export type Unit = 'count' | 'density' | 'percent' | 'dollars' | 'sqMi'
@@ -103,6 +107,8 @@ const reader = ({ cells: known, rows }: Survey) => {
 type Read = ReturnType<typeof reader>
 /** What the survey has to be asked for to read some of the shares, and how to: from 0 to 1, or null. */
 export const shareCells = (ids: readonly string[]): string[] => [...new Set(shares.filter(({ id }) => ids.includes(id)).flatMap(({ part, whole }) => [...whole, ...part]))]
+/** The cells of those a share is about. */
+export const shareParts = (id: string): readonly string[] => shares.find((share) => share.id === id)!.part
 export function shareReader(survey: Survey): (geoid: string, id: string) => number | null {
   const read = reader(survey)
   const byId = new Map(shares.map((share) => [share.id, share]))
@@ -114,14 +120,16 @@ export function shareReader(survey: Survey): (geoid: string, id: string) => numb
   }
 }
 /** How many are in some groups, from the share of each census area inside. Null where the survey has no figure. */
-export function groupsInside(inside: ReadonlyMap<string, number>, survey: Survey, ids: readonly string[]): (number | null)[] {
+export function groupsInside(inside: Inside, survey: Survey, ids: readonly string[]): (number | null)[] {
   const read = reader(survey)
   return ids.map((id) => sumOf(inside, read, shares.find((share) => share.id === id)!.part)?.value ?? null)
 }
 const tractOf = (geoid: string) => geoid.slice(0, 11)
 
 /** The sum of some cells over census areas by the share of each that counts, with its margin of error as in people.ts. Null when there is nothing to add. */
-function sumOf(inside: ReadonlyMap<string, number>, read: Read, wanted: readonly string[]): Estimate | null {
+function sumOf(shares: Inside, read: Read, wanted: readonly string[]): Estimate | null {
+  // Cells added up are of one table.
+  const inside = OF_HOMES.test(wanted[0]!) ? shares.homes : shares.residents
   let [sum, squares, ofNobody, found, exact] = [0, 0, 0, false, true]
   for (const [geoid, share] of inside) {
     for (const cell of wanted) {
@@ -147,7 +155,7 @@ function percentOf(part: Estimate | null, whole: Estimate | null): Amount {
   return { value: share * 100, margin: Math.sqrt(rest >= 0 ? rest : part.margin ** 2 + (share * whole.margin) ** 2) / whole.value * 100 }
 }
 /** The middle of households spread evenly within each band of income. */
-function middleIncome(inside: ReadonlyMap<string, number>, read: Read): number | null {
+function middleIncome(inside: Inside, read: Read): number | null {
   const bands = INCOMES.map((cell) => sumOf(inside, read, [cell])?.value ?? 0)
   const half = bands.reduce((sum, one) => sum + one, 0) / 2
   if (!half) return null
@@ -161,10 +169,11 @@ function middleIncome(inside: ReadonlyMap<string, number>, read: Read): number |
   return TOP_INCOME
 }
 /** A rate known only for tracts, given to a census area's own residents. */
-const byRate = (inside: ReadonlyMap<string, number>, residents: Read, tracts: Read, { part, whole }: Share): Estimate | null => {
+const byRate = ({ residents: inside }: Inside, residents: Read, tracts: Read, { part, whole }: Share): Estimate | null => {
   let [sum, found] = [0, false]
   for (const [geoid, share] of inside) {
-    const tract = new Map([[tractOf(geoid), 1]])
+    const all = new Map([[tractOf(geoid), 1]])
+    const tract = { residents: all, homes: all }
     const rate = percentOf(sumOf(tract, tracts, part), sumOf(tract, tracts, whole)).value
     const lived = residents(geoid, RESIDENTS)
     if (rate === null || !lived) continue
@@ -177,7 +186,7 @@ const byRate = (inside: ReadonlyMap<string, number>, residents: Read, tracts: Re
 /** Jobs in an area, and how many of them pay little or are in retail, health care or education. */
 export interface Work { jobs: number | null; lowWage?: number | null; daily?: number | null }
 /** What an area holds, from the share of each census area inside it. */
-export function profileOf(inside: ReadonlyMap<string, number>, { areas, tracts }: Surveys, { jobs, lowWage = null, daily = null }: Work, sqMi: number): Profile {
+export function profileOf(inside: Inside, { areas, tracts }: Surveys, { jobs, lowWage = null, daily = null }: Work, sqMi: number): Profile {
   const [read, readTract] = [reader(areas), reader(tracts)]
   const amountOf = (sum: Estimate | null): Amount => (sum ? { value: sum.value, ...(sum.margin !== null && { margin: sum.margin }) } : { value: null })
   const perSqMi = ({ value, margin }: Amount): Amount => (value === null || !(sqMi > 0) ? { value: null } : { value: value / sqMi, ...(margin !== undefined && { margin: margin / sqMi }) })
@@ -202,7 +211,7 @@ export function profileOf(inside: ReadonlyMap<string, number>, { areas, tracts }
 /** What colors a census area on the map: always figures of all of it, however little of it is inside. */
 export function shadesOf(geoid: string, { areas, tracts }: Surveys, jobs: Work | undefined, sqMi: number): Record<string, number | null> {
   const whole = new Map([[geoid, 1]])
-  const profile = profileOf(whole, { areas, tracts }, jobs ?? { jobs: null }, sqMi)
+  const profile = profileOf({ residents: whole, homes: whole }, { areas, tracts }, jobs ?? { jobs: null }, sqMi)
   const { value: households } = profile.households!
   const read = reader(areas)
   return {
