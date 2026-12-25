@@ -285,7 +285,7 @@ function followCommands(map: LibreMap, { get }: ProjectStore): () => void {
       case 'picture': {
         const { place, give } = command
         const holder = map.getContainer()
-        const legend = place ? [] : legendOf(get(), paperOf(baseMapFor(view.get().baseMap, theme.get().theme)))
+        const legend = place ? [] : legendOf(get(), paperOf(baseMapFor(view.get().baseMap, theme.get().theme)), view.get().network)
         if (place) {
           forPaper.set({ is: true })
           holder.style.colorScheme = 'light'

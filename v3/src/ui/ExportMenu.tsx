@@ -30,11 +30,10 @@ const FORMATS: { format: ShapeFormat; label: string; ending: string }[] = [
 
 const write = async (wanted: Wanted, name: string) => save(await run('writeFile', wanted), name)
 
-async function saveProject(): Promise<void> {
-  const project = store.get()
+export async function saveProject(project: Project = store.get(), name = project.name): Promise<void> {
   const files = await Promise.all(Object.keys(project.files).map(async (id) => ({ id, data: await library.readFile(id) })))
   // One that is missing keeps nobody from saving the rest.
-  await write({ format: 'project', project, files: files.flatMap(({ id, data }) => (data ? [{ id, data }] : [])) }, `${project.name}.transitproject`)
+  await write({ format: 'project', project, files: files.flatMap(({ id, data }) => (data ? [{ id, data }] : [])) }, `${name}.transitproject`)
 }
 async function savePicture(): Promise<void> {
   const picture = await new Promise<Blob | null>((give) => mapCommands.send({ do: 'picture', give }))
@@ -113,7 +112,7 @@ export function ExportMenu() {
     if (running.length < routes.length) setFailed(warnings.cannotRun(routeNames(routes.filter((route) => !running.includes(route)))))
   }
   const items: MenuItem[] = [
-    { label: 'Project file', onSelect: attempt(saveProject) },
+    { label: 'Project file', onSelect: attempt(() => saveProject()) },
     { label: 'Map image', onSelect: attempt(savePicture) },
     { label: 'Print or PDF', shortcut: 'Ctrl+P', onSelect: () => void printMap() },
     ...(sheets.length ? [{ label: 'Route sheets', onSelect: () => void printSheets(sheets) }] : []),

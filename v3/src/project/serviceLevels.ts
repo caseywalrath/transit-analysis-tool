@@ -1,12 +1,14 @@
 import { EDGES, classOf } from '../engines/frequency.ts'
 import { CHANGED, classOfStreet } from './changes.ts'
-import type { ServiceMeasure, ServiceMetric, Street } from './types.ts'
+import type { FrequencyResult, ServiceMeasure, ServiceMetric, Street, Study } from './types.ts'
 export const HOW_OFTEN = [...EDGES.map((edge, i) => `Every ${edge} min${i ? '' : ' or better'}`), 'Less often']
 
 export const METRICS: Record<ServiceMetric, string> = {
-  frequency: 'Frequency', first: 'First trip', last: 'Last trip', span: 'Service span', active: 'Hours with trips', trips: 'Trips per day', days: 'Days of service', standard: 'Frequency target',
+  frequency: 'Frequency', first: 'First trip', last: 'Last trip', span: 'Service span', active: 'Hours with trips', trips: 'Trips per day, both directions', days: 'Days of service', standard: 'Frequency target',
 }
 export const TARGET = 15
+/** What a new target starts at: what the project asks of its most frequent transit routes, or 15 minutes. */
+export const targetFor = ({ standards }: Pick<Study, 'standards'>): number => (standards?.length ? Math.min(...standards.map(({ every }) => every)) : TARGET)
 const days = ['', 'Weekday', 'Saturday', 'Weekday + Sat', 'Sunday', 'Weekday + Sun', 'Sat + Sun', 'All three days']
 const clock = (value: number) => `${Math.floor(value / 60) % 24}:${String(value % 60).padStart(2, '0')}${value >= 1440 ? ' +' + Math.floor(value / 1440) : ''}`
 const bins = (edges: number[], labels: string[]) => ({ labels, at: (value: number) => edges.filter((edge) => value >= edge).length })
@@ -22,7 +24,9 @@ function scale(metric: ServiceMetric, target: number) {
     case 'span': return bins([6, 12, 16, 20].map((n) => metric === 'span' ? n * 60 : n), ['Under 6 h', '6–12 h', '12–16 h', '16–20 h', '20 h or more'])
   }
 }
-export function serviceLevels({ metric = 'frequency', target = TARGET }: ServiceMeasure = {}) {
+/** Of a result, with the time that a frequency is judged at. */
+export const levelsOf = ({ output, inputs }: FrequencyResult) => serviceLevels({ ...(output ?? inputs), ...(inputs.time && { time: inputs.time }) })
+export function serviceLevels({ metric = 'frequency', target = TARGET, time }: ServiceMeasure & { time?: string } = {}) {
   const { labels, at } = scale(metric, target)
   const isEvery = metric === 'frequency' || metric === 'standard'
   const value = (street: Street, before = false) => isEvery ? (before ? street.before : street.every) : (before ? street.oldLevel : street.level)
@@ -45,6 +49,6 @@ export function serviceLevels({ metric = 'frequency', target = TARGET }: Service
     const difference = metric === 'standard' ? at(was) - at(now) : metric === 'first' ? was - now : now - was
     return 2 - Math.sign(difference)
   }
-  const heading = metric === 'frequency' ? 'Every (min)' : METRICS[metric] + (metric === 'span' ? ' (min)' : '')
+  const heading = metric === 'frequency' ? 'Every (min)' : METRICS[metric] + (metric === 'span' ? ' (min)' : metric === 'standard' ? `, ${time ?? 'best of day'}` : '')
   return { labels, changes, change, text, heading, at: (street: Street) => at(value(street) ?? Infinity) }
 }

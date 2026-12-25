@@ -48,8 +48,8 @@ const SHORT = 3
 interface Piece { run: number; at: LngLat; heading: number; /** From 0 to 1 along its path. */ share: number; isCovered: boolean }
 interface Drawn extends Omit<Street, 'paths' | 'miles'> { run: number; from: number; to: number; key: string }
 
-/** Each run contributes once, even on a loop. A passing time is estimated along the path from its average trip duration. */
-function levelAt(metric: AllDay, pieces: Map<number, Piece>, runs: readonly StreetRun[], existing: boolean): number | null {
+/** One way along a street. Each run contributes once, even on a loop. A passing time is estimated along the path from its average trip duration. */
+function levelOneWay(metric: AllDay, pieces: ReadonlyMap<number, Piece>, runs: readonly StreetRun[], existing: boolean): number | null {
   let first = Infinity, last = -Infinity, trips = 0, days = 0
   const hours = new Set<number>()
   for (const { run, share } of pieces.values()) {
@@ -76,6 +76,13 @@ function levelAt(metric: AllDay, pieces: Map<number, Piece>, runs: readonly Stre
     case 'trips': return trips
     case 'days': return days || null
   }
+}
+
+/** A street with trips both ways is as good as its worse direction: people need the way back as well. Trips and days are those of both. */
+function levelAt(metric: AllDay, ways: readonly [ReadonlyMap<number, Piece>, ReadonlyMap<number, Piece>], runs: readonly StreetRun[], existing: boolean): number | null {
+  if (metric === 'trips' || metric === 'days') return levelOneWay(metric, new Map([...ways[1], ...ways[0]]), runs, existing)
+  const found = ways.flatMap((way) => levelOneWay(metric, way, runs, existing) ?? [])
+  return found.length ? (metric === 'first' ? Math.max(...found) : Math.min(...found)) : null
 }
 
 /** In the best of the hours given. The trips of the existing network are never taken together with those of the proposed one. */
@@ -108,8 +115,7 @@ export async function sharedStreets(all: readonly StreetRun[], hours: readonly H
         const found = [same, other].flatMap((side) => together(runs, isCompared ? new Map([...side].filter(([one]) => !!runs[one]!.isBefore === isBefore)) : side, hours, known) ?? [])
         return found.length ? Math.min(...found) : null
       }
-      const both = metric && new Map([...other, ...same])
-      const value = (existing: boolean) => metric && both ? levelAt(metric, both, runs, existing) : everyOf(existing)
+      const value = (existing: boolean) => metric ? levelAt(metric, [same, other], runs, existing) : everyOf(existing)
       const [now, was] = [value(false), isCompared ? value(true) : null]
       if (now === null && was === null) continue
       const routes = [...new Set([...same.keys(), ...other.keys()].map((one) => runs[one]!.route))].sort((a, b) => order.get(a)! - order.get(b)!)

@@ -127,7 +127,7 @@ test('costs are the costing tool’s, and what decides them is changed there', a
 
   await page.bringToFront()
   await analyze(page, 'Operating Cost')
-  await page.getByRole('button', { name: 'Analysis Settings' }).click()
+  await page.getByRole('button', { name: 'Analysis settings' }).click()
   const result = page.getByRole('complementary', { name: 'Details' })
   await expect(result).toContainText('$1,300,000')
   await expect(result).toContainText('Costing tool, estimate')

@@ -187,7 +187,7 @@ test('reach by transit goes farther than on foot', async ({ page }) => {
   const foot = (await area())!
   await details(page).getByRole('combobox', { name: 'Travel' }).selectOption('transit')
   await expect.poll(async () => { const now = await area(); return !!now && (now.minutes > foot.minutes || now.sqMi > foot.sqMi * 1.5) }, READ).toBe(true)
-  await details(page).getByRole('button', { name: 'Analysis Settings' }).click()
+  await details(page).getByRole('button', { name: 'Analysis settings' }).click()
   await expect(details(page).getByLabel('Leaving from')).toHaveValue('7:00 AM')
 })
 
@@ -244,7 +244,7 @@ test('coverage counts what a feed runs, and another date answers again', async (
   await analyze(page, 'Transit Coverage')
   const found = () => project(page).then(({ results }) => (Object.values(results)[0] as CoverageResult | undefined)?.output)
   await expect.poll(async () => Object.keys((await found())?.routes ?? {}).length, READ).toBe(3)
-  await details(page).getByRole('button', { name: 'Analysis Settings' }).click()
+  await details(page).getByRole('button', { name: 'Analysis settings' }).click()
   await details(page).getByRole('combobox', { name: 'Day' }).selectOption('sunday')
   await expect.poll(async () => Object.values((await found())?.routes ?? {}).map(({ every }) => every), READ).toEqual([20])
 })

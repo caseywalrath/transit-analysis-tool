@@ -6,6 +6,7 @@ import { creditsOf } from '../../legend.ts'
 import { ASSUMPTIONS, assumed, assume, GROUPS, type AssumptionGroupId } from '../../project/assumptions.ts'
 import { asAnswered } from '../../project/asAnswered.ts'
 import { defaultStudy } from '../../project/create.ts'
+import { HEXAGON_ACRES } from '../../engines/hexagons.ts'
 import { limitText, LOW_INCOME, policyOf, RULE_NAMES, setPolicy } from '../../project/equity.ts'
 import { linkedSide } from '../../project/costing.ts'
 import { futureOf } from '../../project/forecast.ts'
@@ -159,6 +160,33 @@ function rowsOf(study: Study): Row[] {
       reset: (draft) => { for (const id of row.ids) if (assumed(draft, id) !== ASSUMPTIONS[id].usual) assume({ study: draft }, id, ASSUMPTIONS[id].usual) },
     }))),
   ]
+}
+/** Of what a result is asked, those in its folded settings. */
+const FOLDED: Partial<Record<AnalysisKind, readonly string[]>> = {
+  areaProfile: ['Within', 'From'], coverage: ['Day', 'Time', 'Near bus stops', 'Near rail stations'], reach: ['Day', 'Leaving'], equity: ['Low-income', 'Limit'],
+  demand: ['Frequency', 'Day', 'Time'], routeReach: ['Day'], times: ['Day', 'Leaving', 'Arriving'], frequency: ['Day', 'Time'], stops: ['Day', 'Combine within'],
+}
+/** How large the places of a map are, where that is one of its settings. */
+function cellsOf({ kind, inputs }: Result): string[] {
+  if (kind !== 'demand' && (kind !== 'times' || inputs.measure === 'between')) return []
+  const geography = inputs.geography ?? { kind: 'hex', acres: HEXAGON_ACRES }
+  switch (geography.kind) {
+    case 'hex': return [`${geography.acres} acres`]
+    case 'census': return [geography.level === 'tract' ? 'Tracts' : 'Block groups']
+    case 'walk': return [ruleText(geography.rule)]
+    case 'custom': return []
+  }
+}
+/** The settings of a result in a line, for when they are folded. */
+export function settingsText(project: Project, result: Result): string {
+  const said = new Map(askedOf(project, { ...result, said: undefined } as unknown as Result))
+  const own = (FOLDED[result.kind] ?? []).flatMap((label) => {
+    const value = said.get(label)
+    // Which hours a part of the day has is in its field.
+    return value ? [label === 'Time' ? value.split(',')[0]! : label === 'Near bus stops' ? `bus ${value}` : label === 'Near rail stations' ? `rail ${value}` : value] : []
+  })
+  const year = yearOf(project, result)
+  return [...cellsOf(result), ...own, ...(year ? [String(year)] : [])].join(', ')
 }
 /** Every setting that is not as usual, of those that a result goes by. Without a result, of all. */
 export function adjustedFor(project: Project, result?: Result): Said[] {

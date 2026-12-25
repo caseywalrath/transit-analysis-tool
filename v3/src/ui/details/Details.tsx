@@ -15,6 +15,7 @@ import { isFeed, isShapes, type ShapesLayer } from '../../project/routes.ts'
 import { isPath } from '../../project/shape.ts'
 import { setRole } from '../../project/transit.ts'
 import type { Id, LineFeature, PointFeature, Project } from '../../project/types.ts'
+import { shortName } from '../../resultNames.ts'
 import { stopResult } from '../../results.ts'
 import { store } from '../../session.ts'
 import { select } from '../../view.ts'
@@ -50,7 +51,7 @@ import { useField } from './useField.ts'
 type Ids = { ids: readonly Id[] }
 
 function NameField({ id }: { id: Id }) {
-  const name = useField('Rename', [id], (project, one) => itemOf(project, one)?.name ?? '', (draft, one, value, was) => {
+  const name = useField('Rename', [id], (project, one) => (project.results[one] ? shortName(project, project.results[one]) : itemOf(project, one)?.name ?? ''), (draft, one, value, was) => {
     const item = itemOf(draft, one)
     if (item) item.name = value.trim() || was
   })

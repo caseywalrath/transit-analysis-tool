@@ -241,12 +241,12 @@ const transitMenu = (project: Project, ids: readonly Id[]): (MenuItem | false)[]
   ]
 }
 
-/** Adds a result about what is selected and shows it. */
-function analyze(kind: AnalysisKind): void {
+/** Adds a result about what is selected and shows it. `area` limits it, where the selection does not say. */
+function analyze(kind: AnalysisKind, area: Id | null = null): void {
   const project = store.get()
   const { selected, shapes } = view.get()
   const keys = keysChosen(project, selected, shapes)
-  const id = addResult(kind, keys, activeArea(project) ?? null)
+  const id = addResult(kind, keys, area)
   if (!id) return
   areaState.set({ setup: null })
   stopAdding()
@@ -261,7 +261,13 @@ function analysesOf(project: Project, ids: readonly Id[]): MenuItem[] {
   const keys = keysChosen(project, ids, view.get().shapes)
   const every = (test: (project: Project, key: string) => boolean) => keys.length > 0 && keys.every((key) => test(project, key))
   const fits: Record<AnalysisKind, boolean> = { areaProfile: every(isPlace), coverage: every(isRoute) || (keys.length === 1 && isStudyArea(project, keys[0]!) && hasRoutes(project)), reach: every(isPoint), equity: every(isRoute), demand: every(isPlace), routeReach: every((_, key) => isRoute(project, key) || isPath(project.features[key])), times: hasRoutes(project) && every(isPlace), frequency: every(isRoute), cost: every(isRoute), ridership: every(isRoute), stops: every(isRoute) || every(isStop) }
-  return HEADINGS.flatMap(({ kinds }) => kinds.filter((kind) => fits[kind]).map(analysisItem))
+  const area = project.features[activeArea(project) ?? '']
+  // The last study area used says where only when its name is on the choice.
+  const within = area && !keys.includes(area.id) ? (kind: AnalysisKind): MenuItem => ({ ...analysisItem(kind), label: `${ANALYSES[kind].name} in ${area.name}`, onSelect: () => analyze(kind, area.id) }) : null
+  return HEADINGS.flatMap(({ kinds }) => kinds.filter((kind) => fits[kind]).flatMap((kind): MenuItem[] => {
+    if (within && kind === 'coverage') return [analysisItem(kind), within(kind)]
+    return [within && kind === 'times' && keys.length === 1 && isPoint(project, keys[0]!) ? within(kind) : analysisItem(kind)]
+  }))
 }
 /** Every analysis. Those that the project has nothing for cannot be chosen. */
 export const analyzeMenu = (project: Project): MenuItem[] =>

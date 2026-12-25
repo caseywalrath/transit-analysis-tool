@@ -36,4 +36,5 @@
 }
 
 .c-dialog:has(>.area-comparison){width:1100px}
+.area-comparison-settings{max-width:360px;margin-bottom:var(--sp-16)}
 .area-comparison{height:min(45vh,360px)}

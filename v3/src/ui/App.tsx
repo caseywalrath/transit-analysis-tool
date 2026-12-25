@@ -27,6 +27,7 @@ import { handleShortcut } from './shortcuts.ts'
 import { SourcesDialog } from './SourcesDialog.tsx'
 import { BAR, clampHeight, savedHeight, TableArea } from './TableArea.tsx'
 import { DrawingBar } from './toolbar/DrawingBar.tsx'
+import { BackupOffer } from './BackupOffer.tsx'
 import { Toolbar } from './toolbar/Toolbar.tsx'
 
 /** Undo, redo and deleting can take away what the view points at. */
@@ -130,6 +131,7 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
       {sourcesOpen && <SourcesDialog />}
       {!presenting && <DropArea />}
       <QuestionHost />
+      <BackupOffer />
       <PrintHost />
     </div>
   )

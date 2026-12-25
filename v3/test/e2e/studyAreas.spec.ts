@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { denver } from '../fixtures/denver/servers.ts'
-import { checkAccess, expect, openDenver, test, useTheme } from './helpers.ts'
+import { analyze, checkAccess, expect, openApp, openDenver, test, useTheme } from './helpers.ts'
 
 const row = (page: Page, name: string) => page.getByRole('treeitem', { name, exact: true })
 const item = (page: Page, name: string) => page.getByRole('menuitem', { name, exact: true })
@@ -29,11 +29,11 @@ test('Study areas promote a polygon, duplicate a result, protect it and confirm 
   await row(page, city).click()
   await button(page, 'More').click()
   await item(page, 'Area Profile').click()
-  await expect(row(page, city + ' Area Profile')).toBeVisible()
+  await expect(row(page, 'Area Profile')).toBeVisible()
   await button(page, 'More').click()
   await item(page, 'Duplicate to study area').press('Enter')
   await item(page, 'District').press('Enter')
-  await expect(row(page, 'District Area Profile')).toBeVisible()
+  await expect(row(page, 'Area Profile')).toHaveCount(2)
   const results = Object.values((await current(page)).results)
   expect(results.filter(r => r.kind === 'areaProfile').map(r => r.inputs.ids[0]).sort()).toEqual(['district', cityId].sort())
   await row(page, 'District').click()
@@ -53,12 +53,20 @@ test('Study areas promote a polygon, duplicate a result, protect it and confirm 
   await expect(row(page, 'District')).toHaveCount(0)
   expect(Object.keys((await current(page)).results)).toHaveLength(1)
   await page.getByRole('button', { name: /^Undo/ }).click()
-  await expect(row(page, 'District Area Profile')).toBeVisible()
+  await expect(row(page, 'Area Profile')).toHaveCount(2)
   await row(page, 'District').click()
   await row(page, 'District').press('Delete')
+  // Without a choice nothing is lost: the boundary stays, since the figures depend on it.
+  await button(page, 'Keep results and boundary').click()
+  const kept = await current(page)
+  expect([Object.keys(kept.results).length, kept.features.district!.type === 'polygon' && kept.features.district!.studyArea]).toEqual([2, undefined])
+  await page.getByRole('button', { name: /^Undo/ }).click()
+  await row(page, 'District').click()
+  await row(page, 'District').press('Delete')
+  await remove.getByLabel('Results').selectOption({ label: 'Move to ' + city })
   await button(page, 'Move results and delete area').click()
   expect(Object.values((await current(page)).results).every(r => r.kind === 'areaProfile' && r.inputs.ids[0] !== 'district')).toBe(true)
-  await expect(row(page, city + ' Area Profile 2')).toBeVisible()
+  await expect(row(page, 'Area Profile 2')).toBeVisible()
 })
 
 for (const theme of ['light', 'dark'] as const) {
@@ -81,10 +89,115 @@ for (const theme of ['light', 'dark'] as const) {
       await button(page, from).press('Enter')
       await page.getByRole('menuitemcheckbox', { name: label, exact: true }).press('Enter')
       await expect(button(page, label)).toBeVisible()
-      if (label === 'Changes') await expect(page.locator('.network-key')).toContainText('Both')
+      if (label === 'Changes') await expect(page.getByRole('region', { name: 'Legend' })).toContainText('In both networks')
       from = label
     }
     expect((await current(page)).transitRoutes).toEqual(routes)
     await checkAccess(page)
   })
 }
+
+const ANSWERED = { timeout: 20000 }
+const panel = (page: Page) => page.getByRole('complementary', { name: 'Details' })
+
+test('An analysis can run at once, and the first click replaces what it starts with', async ({ page }) => {
+  await openDenver(page)
+  await button(page, 'Analyze').click()
+  await item(page, 'Service Levels').click()
+  const routes = panel(page).getByRole('button', { name: 'Transit routes' })
+  await expect(button(page, 'Run')).toBeEnabled()
+  await expect(routes).toContainText('All')
+  await expect(panel(page)).toContainText('Unbounded')
+  await row(page, '15 Colfax').click()
+  await expect(routes).toContainText('Colfax')
+  // What is no transit route changes nothing.
+  await row(page, city).click()
+  await expect(routes).toContainText('Colfax')
+  await row(page, '24 University').click()
+  await button(page, 'Run').click()
+  const [result] = Object.values((await current(page)).results)
+  expect(result!.kind === 'frequency' && result.inputs.routes.length).toBe(2)
+})
+
+test('Travel Times asks what it is about before it runs', async ({ page }) => {
+  await openDenver(page)
+  await button(page, 'Analyze').click()
+  await item(page, 'Travel Times').click()
+  await panel(page).getByLabel('Within minutes').fill('30')
+  await page.keyboard.press('Enter')
+  await panel(page).getByLabel('Times').selectOption('To a place')
+  await expect(button(page, 'Run')).toBeDisabled()
+  await row(page, 'Evans Station').click()
+  await button(page, 'Run').click()
+  const [result] = Object.values((await current(page)).results)
+  expect(result!.kind === 'times' && [result.inputs.measure, result.inputs.ids.length, !!result.inputs.areaId]).toEqual(['to', 1, true])
+})
+
+test('A right-click says which study area an analysis is limited to', async ({ page }) => {
+  await openDenver(page)
+  await row(page, '15 Colfax').click({ button: 'right' })
+  await item(page, 'Transit Coverage').click()
+  await row(page, '15 Colfax').click({ button: 'right' })
+  await item(page, `Transit Coverage in ${city}`).click()
+  await expect.poll(async () => Object.values((await current(page)).results).map((one) => one.kind === 'coverage' && !!one.inputs.areaId).sort()).toEqual([false, true])
+})
+
+test('A locked result keeps its figures and says when they are old', async ({ page }) => {
+  await openDenver(page)
+  await analyze(page, 'Transit Coverage')
+  const headline = page.locator('.headline strong').first()
+  await expect(headline).toContainText('20.6%', ANSWERED)
+  await button(page, 'More').click()
+  await page.getByRole('menuitemcheckbox', { name: 'Locked' }).click()
+  await expect(panel(page).getByRole('combobox', { name: 'Area' })).toBeDisabled()
+  await page.evaluate(() => window.session.store.edit('Set distance', (draft) => { draft.study.near.bus = { along: 'straight', miles: 0.5 } }))
+  await expect(panel(page)).toContainText('Locked. These figures are out of date.')
+  await expect(headline).toContainText('20.6%')
+  await checkAccess(page)
+  await button(page, 'More').click()
+  await page.getByRole('menuitemcheckbox', { name: 'Locked' }).click()
+  await expect(headline).toContainText('44.0%', ANSWERED)
+})
+
+test('Study areas are compared by an analysis with the same settings', async ({ page }) => {
+  const project = withDistrict()
+  const district = project.features.district!
+  if (district.type === 'polygon') district.studyArea = true
+  await openDenver(page, project)
+  await row(page, city).click()
+  await button(page, 'Compare study areas').click()
+  const dialog = page.getByRole('dialog', { name: 'Compare study areas' })
+  await expect(dialog.getByRole('row', { name: /^District/ })).toContainText('675,547', ANSWERED)
+  await expect(dialog.getByRole('columnheader', { name: 'Data notes' })).toHaveCount(0)
+  await dialog.getByRole('combobox', { name: 'Compare' }).selectOption('Transit Coverage')
+  await expect(dialog.getByRole('row', { name: /^District/ })).toContainText('20.6', ANSWERED)
+  await expect(dialog.getByRole('row', { name: new RegExp('^' + city) })).toContainText('20.6', ANSWERED)
+  await checkAccess(page)
+  await dialog.getByRole('combobox', { name: 'Compare' }).selectOption('Area Profile')
+  await expect(dialog.getByRole('columnheader', { name: 'No vehicle, %' })).toBeVisible()
+  const [download] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Export CSV' }).click(ANSWERED)])
+  expect(download.suggestedFilename()).toContain('Study areas - Area Profile')
+})
+
+test('A project from the version before offers a backup in its own format', async ({ page }) => {
+  await openApp(page)
+  const id = await page.evaluate(async () => {
+    const { library, store } = window.session
+    const old = { ...structuredClone(store.get()), id: 'old', name: 'Old', version: 10 as never }
+    old.features.a = { type: 'point', id: 'a', name: 'A', at: [-104.9, 39.7], role: null }
+    old.order = ['a']
+    await library.save(old, 0)
+    return (await window.session.openSaved('old')) && old.id
+  })
+  expect(id).toBe('old')
+  const dialog = page.getByRole('dialog', { name: 'Save a backup of Old?' })
+  await expect(dialog).toBeVisible()
+  await checkAccess(page)
+  const [download] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Save backup' }).click()])
+  expect(download.suggestedFilename()).toBe('Old backup.transitproject')
+  const { unzipSync, strFromU8 } = await import('fflate')
+  const { readFileSync } = await import('node:fs')
+  const texts = Object.values(unzipSync(new Uint8Array(readFileSync(await download.path())))).map((bytes) => strFromU8(bytes))
+  expect(texts.some((text) => /"version":\s*10/.test(text))).toBe(true)
+  await expect(dialog).toHaveCount(0)
+})

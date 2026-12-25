@@ -1,8 +1,7 @@
 import { Layers, Minus, Navigation2, Plus, Route } from 'lucide-react'
 import { baseMapFor, baseMaps } from '../baseMaps.ts'
-import { NETWORK_COLORS, type NetworkView } from '../project/mapInteraction.ts'
+import type { NetworkView } from '../project/mapInteraction.ts'
 import { hasRoutes } from '../project/routes.ts'
-import './network.css'
 import { mapCommands, view } from '../view.ts'
 import { IconButton } from './controls/IconButton.tsx'
 import { MenuButton } from './controls/Menu.tsx'
@@ -24,13 +23,6 @@ function NetworkControl() {
       <MenuButton icon={Route} label={VIEWS.find(({ value }) => network === value)!.label} items={VIEWS.map(({ value, label }) => ({
         label, checked: network === value, onSelect: () => view.set({ network: value, handle: null }),
       }))} />
-      {network === 'changes' && (
-        <div className="network-key">
-          <span><i style={{ background: NETWORK_COLORS.existing }} />Removed</span>
-          <span><i style={{ background: NETWORK_COLORS.proposed }} />Added</span>
-          <span><i style={{ background: NETWORK_COLORS.both }} />Both</span>
-        </div>
-      )}
     </div>
   )
 }

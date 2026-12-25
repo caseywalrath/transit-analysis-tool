@@ -14,7 +14,7 @@ See the [settings guide](settings.html) for the starting values and examples for
 
 **Settings** is the gear icon at the top right. It lists every section. If you see **Reset** next to a section, something in it has been changed from its usual value.
 
-When you change a setting, every result that uses it updates. You can undo the change. Slow results wait until you click **Run**.
+When you change a setting, every result that uses it updates, unless the result is locked. You can undo the change. Slow results wait until you click **Run**.
 
 **Appearance** is separate. It changes the colors, the opacity and how values are grouped into classes. It never changes the numbers in a result.
 
@@ -34,7 +34,7 @@ This table shows what you can change for each analysis. Inputs are in the result
 | Travel Times | Kind of times, places, area, time limit, transit routes, network, day, time of leaving, future year | Walking, Trips by transit, Census |
 | Transit Demand | Area, what to leave out, frequency that counts, day, time, future year, figure and colors | Near, Walking, Parts of the day, Census, Supported frequency |
 | Route Access | Transit routes, lines, time limit, day, future year | Near, Walking, Parts of the day, Census, Supported frequency |
-| Service Levels | Transit routes, network, day, time | Parts of the day |
+| Service Levels | Transit routes, network, measure, target, day, time | Parts of the day |
 | Operating Cost | Transit routes, network; a rate of its own on any transit route | Parts of the day, Cost |
 | Stop Analysis | Transit routes, stops, day, distance that makes two stops one | Walking, Trips by transit, Parts of the day |
 | Ridership Forecast | Transit routes, similar transit routes to leave out, future year | Near, Walking, Parts of the day, Census, Ridership elasticity, Cost |
@@ -49,9 +49,9 @@ These are the assumptions behind the methods, with their usual values:
 | Section | Number | Usual value | Source |
 |---|---|---|---|
 | Trips by transit | Walk to a stop | 0.5 mi. For trips between places, this applies at both ends | Version 2 |
-| | Walk from a stop | 0.25 mi. This applies to Reach and to jobs within reach | Version 2 |
+| | Walk from a stop | 0.25 mi. This applies to Travelshed and to jobs within reach | Version 2 |
 | | Walk to transfer | 0.25 mi | Version 2 |
-| | Transfer time | 2 min, or the walking time if that is longer. This applies to Reach, Travel times and Stops | Version 2 uses it in Stops. The project lead chose it for all three |
+| | Transfer time | 2 min, or the walking time if that is longer. This applies to Travelshed, Travel Times and Stop Analysis | Version 2 uses it for stops. The project lead chose it for all three |
 | | Transfers | 2 | Version 2 |
 | Supported frequency | Every 15 min, Every 30 min, Every 60 min | 12, 6 and 3 households or 13, 8 and 4 jobs per acre | [Demand per acre](analyses.md#demand-per-acre) |
 | Ridership elasticity | Trips | 0.65 (0.3 to 1) | [Ridership Forecast](methods/ridership.md) |
@@ -67,7 +67,7 @@ These numbers cannot be changed in the app. A developer can make one adjustable 
 | What | Value | Why it is fixed | In the code |
 |---|---|---|---|
 | How much a job counts toward demand, compared with a resident | 2 | Ask first (decision G5). With one fixed value, demand means the same thing in every region | `PER_JOB` in `engines/demand.ts` |
-| The service that Route reach assumes for every route | Every 15 min, at 12 mph | Ask first (phase 8a). Route reach is about where a route goes, not how often it runs. A fixed value also lets you compare projects | `EVEN` in `engines/connections.ts` |
+| The service that Route Access assumes for every route | Every 15 min, at 12 mph | Ask first (phase 8a). Route Access is about where a route goes, not how often it runs. A fixed value also lets you compare projects | `EVEN` in `engines/connections.ts` |
 | Similar routes used for a new route | 3 to 8 | This was tested on real counts. You can leave out any route by hand | `PEERS`, `FEWEST` in `engines/ridership.ts` |
 | Ridership range for a new route | At least half to twice the middle estimate | Ask first. This was tested on routes that were really launched. A narrower range was wrong half the time | `LAUNCH` in `engines/ridership.ts` |
 | Classes of frequency | 10, 15, 30, 60 min | Every map and chart uses the same classes. About ten places in the code depend on them | `EDGES` in `engines/frequency.ts` |

@@ -1,6 +1,6 @@
 // How a result is drawn: its classes, their colors, and the shapes in each. The map, the legend, the panel and exports all come here.
 import { breaksFor, classLabels, decimalsIn } from '../engines/classBreaks.ts'
-import { serviceLevels } from '../project/serviceLevels.ts'
+import { levelsOf } from '../project/serviceLevels.ts'
 import { partsOfZone } from '../project/geography.ts'
 import { ringOf } from '../engines/hexagons.ts'
 import { classColors } from '../engines/palettes.ts'
@@ -101,7 +101,7 @@ function changedOf(result: Result): DrawnResult | null {
     case 'coverage': return { unit: '', labels: CHANGED.coverage, shapes: result.output!.parts.map((parts, at) => ({ key: String(at), at, parts })) }
     case 'reach': return { unit: '', labels: CHANGED.reach, shapes: result.output!.changed!.map(({ parts }, at) => ({ key: String(at), at, parts })) }
     case 'frequency': {
-      const { heading, changes, change } = serviceLevels(result.output!)
+      const { heading, changes, change } = levelsOf(result)
       return { unit: result.output?.metric ? heading : '', labels: changes, lines: result.output!.streets.map((street, i) => ({ key: String(i), at: change(street), paths: street.paths })) }
     }
     case 'demand': return { unit: '', labels: nearLabels(!!result.inputs.without?.under), shapes: demandPairs(result.output!).map(({ id, at }) => ({ key: String(id), at, parts: partsOfZone(result.output!, id) })) }
@@ -119,7 +119,7 @@ function drawnOf(result: Result): DrawnResult {
   switch (result.kind) {
     case 'coverage': return { unit: '', labels: HOW_OFTEN, shapes: result.output?.parts.map((parts, at) => ({ key: String(at), at, parts })) ?? [] }
     case 'frequency': {
-      const { heading, labels, at } = serviceLevels(result.output ?? result.inputs)
+      const { heading, labels, at } = levelsOf(result)
       return { unit: result.output?.metric ? heading : '', labels, lines: result.output?.streets.map((street, i) => ({ key: String(i), at: at(street), paths: street.paths })) ?? [] }
     }
     case 'reach': return {

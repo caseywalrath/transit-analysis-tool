@@ -2,7 +2,7 @@
 
 The project lead asked for a review of recent planning studies by six consulting firms. The goal was to find methods that this tool could adapt. We read 20 projects on December 23, 2026. We then checked every figure below against the original documents. Page numbers are the page numbers of the PDF files.
 
-**Status:** Ideas 1 to 7 have been built. Idea 8 is [waiting](../status.md#ideas-for-later). This page mentions "Route scores," which later became Route reach.
+**Status:** Ideas 1 to 7 have been built. Idea 8 is [waiting](../status.md#ideas-for-later). This page mentions "Route scores," which later became Route Access.
 
 ## Ideas to adapt
 

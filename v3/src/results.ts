@@ -24,13 +24,15 @@ export interface Results {
   waiting: ReadonlySet<Id>
   /** The one being worked on, once that has taken a moment. */
   working: Id | null
+  /** Those that are locked with an answer that is no longer the one to their question. */
+  kept: ReadonlySet<Id>
   problems: Readonly<Record<Id, ResultProblem>>
 }
-const NONE: Results = { stale: new Set(), waiting: new Set(), working: null, problems: {} }
+const NONE: Results = { stale: new Set(), waiting: new Set(), working: null, kept: new Set(), problems: {} }
 export const results = createStore<Results>(NONE)
 
 /** Raised when the calculations change, so that saved answers are worked out again. */
-const METHOD = 10
+const METHOD = 11
 /** Work quicker than this shows nothing while it lasts, so that nothing blinks. */
 const QUICK_MS = 400
 /** A question still being worked on after this long gives way to a newer one. Before, it finishes, so a drag shows figures along the way. */
@@ -72,6 +74,9 @@ function isSlow(result: Result): boolean {
   return result.kind === 'times' && result.inputs.measure === 'jobs' ? !known || known.last > WAIT_MS : !!known && Math.min(known.last, known.before) > WAIT_MS
 }
 
+/** Its answer is kept. One without an answer gets its first. */
+export const isFrozen = ({ locked, output }: Pick<Result, 'locked' | 'output'>): boolean => !!locked && !!output
+
 function update(): void {
   const project = store.get()
   if (project.id !== projectId) {
@@ -80,25 +85,27 @@ function update(): void {
     halt()
   }
   const all = Object.values(project.results)
-  const misnamed = all.flatMap((result) => nameWithYear(project, result) ?? [])
+  // One that is locked stays as it is, whatever changes around it.
+  const free = all.filter((result) => !isFrozen(result))
+  const misnamed = free.flatMap((result) => nameWithYear(project, result) ?? [])
   if (misnamed.length) {
     return store.derive((draft) => {
-      for (const result of Object.values(draft.results)) result.name = nameWithYear(draft, result) ?? result.name
+      for (const result of Object.values(draft.results)) if (!isFrozen(result)) result.name = nameWithYear(draft, result) ?? result.name
     })
   }
   for (const map of [asked, told, took]) for (const id of map.keys()) if (!project.results[id]) map.delete(id)
   const now = new Map(all.map((result) => [result.id, ask(project, result)]))
   for (const map of [given, told]) for (const [id, { hash }] of map) if (now.get(id)?.hash !== hash) map.delete(id)
   // With nothing chosen there is nothing to answer.
-  const emptied = all.filter(({ id, output }) => output && !now.get(id)!.question).map(({ id }) => id)
+  const emptied = free.filter(({ id, output }) => output && !now.get(id)!.question).map(({ id }) => id)
   if (emptied.length) {
     return store.derive((draft) => {
       for (const id of emptied) Object.assign(draft.results[id]!, { output: null, inputsHash: '' })
     })
   }
-  const stale = all.filter(({ id, inputsHash }) => now.get(id)!.question && now.get(id)!.hash !== inputsHash).map(({ id }) => id)
+  const stale = free.filter(({ id, inputsHash }) => now.get(id)!.question && now.get(id)!.hash !== inputsHash).map(({ id }) => id)
   const waiting = stale.filter((id) => !given.has(id) && !(told.get(id)?.go ?? !isSlow(project.results[id]!)))
-  publish(stale, waiting)
+  publish(stale, waiting, all.filter((result) => isFrozen(result) && now.get(result.id)!.hash !== result.inputsHash).map(({ id }) => id))
 
   const { selected } = view.get()
   const wanted = stale.filter((id) => !given.has(id) && !waiting.includes(id) && (selected.includes(id) || !resultHidden(project, project.results[id]!)))
@@ -115,13 +122,14 @@ function update(): void {
   }
   if (first) void begin(first, now.get(first)!)
 }
-function publish(stale: readonly Id[], waiting: readonly Id[]): void {
+function publish(stale: readonly Id[], waiting: readonly Id[], kept: readonly Id[]): void {
   const before = results.get()
   const isOther = (ids: readonly Id[], was: ReadonlySet<Id>) => ids.length !== was.size || ids.some((id) => !was.has(id))
   const problems = Object.fromEntries([...given].map(([id, { problem }]) => [id, problem]))
   results.set({
     ...(isOther(stale, before.stale) && { stale: new Set(stale) }),
     ...(isOther(waiting, before.waiting) && { waiting: new Set(waiting) }),
+    ...(isOther(kept, before.kept) && { kept: new Set(kept) }),
     ...(JSON.stringify(problems) !== JSON.stringify(before.problems) && { problems }),
     ...(before.working && !stale.includes(before.working) && { working: null }),
   })
@@ -174,6 +182,8 @@ async function begin(id: Id, { result: asking, question, hash }: Asked): Promise
 
 /** Works one out: one that waits, or again after it failed or lacks some figures. */
 export function runResult(id: Id): void {
+  const result = store.get().results[id]
+  if (result && isFrozen(result)) return
   const { hash } = asked.get(id) ?? {}
   if (hash === undefined) return
   told.set(id, { hash, go: true })
@@ -204,8 +214,8 @@ function lastUsed(project: Project, kind: AnalysisKind, begun: object): object {
   return { ...others, ...network, ...(transit && hasRoutes(project) && { transit: { ...transit, routes: 'all' } }) }
 }
 
-/** Adds a result about what is selected. Null when there is nothing for it. */
-export function addResult(kind: AnalysisKind, selection?: readonly string[], area?: Id | null): Id | null {
+/** Adds a result about what is selected. Null when there is nothing for it. `set` has the last word about its inputs. */
+export function addResult(kind: AnalysisKind, selection?: readonly string[], area?: Id | null, set?: (inputs: object) => void): Id | null {
   const { name, start } = ANALYSES[kind]
   const { selected, shapes } = view.get()
   const project = store.get()
@@ -216,6 +226,7 @@ export function addResult(kind: AnalysisKind, selection?: readonly string[], are
   store.edit(`Add ${name.toLowerCase()}`, (draft) => {
     const inputs = { ...begun.inputs, ...lastUsed(draft, kind, begun.inputs) }
     if (kind === 'ridership' || ('network' in inputs && inputs.network === 'compare')) (inputs as RoutesChosen).routes = withPairs(draft, [], (inputs as RoutesChosen).routes)
+    set?.(inputs)
     const result = { ...begun, inputs, id, name: '', kind, inputsHash: '', output: null } as ResultOf<typeof kind>
     // One map at a time: colors over colors mean nothing.
     if (isFilled(result)) for (const other of Object.values(draft.results)) if (isFilled(other)) other.hidden = true

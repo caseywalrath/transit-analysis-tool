@@ -4,22 +4,40 @@ This page lists what has changed in version 3.
 
 ## Unreleased
 
-- Each project Settings category links to its own local guide entry.
+### Study areas
 
-- Transit Demand and Travel Times show mapped area for the selection. Travel Times adds resident-weighted thresholds and identifies named reporting areas in tables and CSV exports.
+- A project can have several study areas. Results are listed under their area, and each one keeps its own boundary. You can copy a result to another area.
+- **Compare study areas** shows size, residents, jobs and density side by side. It can also run Area Profile or Transit Coverage for every area with the same settings. You can export the table as CSV.
+- Deleting a study area keeps its results by default. The area becomes a plain polygon. You can also move the results or delete them.
 
-- Area Profile maps demographic percentages or estimated numbers and exports both. Service Equity summarizes changes for each group and other residents alongside the project limit.
+### Analyses
 
-- Analysis panels keep primary selections above the answer. Open Analysis Settings for calculation choices and Appearance for map styling.
+- **Analyze** groups the eleven analyses by Population and Equity, Access, Demand and Operations. Some have new names: Travelshed, Route Access, Transit Demand, Service Levels, Ridership Forecast and Stop Analysis.
+- A new analysis opens a panel first. It starts from your selection or from the entire network, and runs when you choose **Run**.
+- Settings and appearance are folded below the answer. A line shows the main settings while they are closed.
+- Transit Demand and Travel Times can use hexagons, census areas or your own polygons. Transit Demand can also use walksheds.
+- Area Profile maps percentages or estimated numbers, and exports both.
+- Transit Coverage shows totals by frequency or cumulative.
+- Service Levels adds first and last trip, span, hours with trips, trips per day, days of service and a frequency target. Where trips run both ways, it uses the worse direction for first trip, last trip, span and hours with trips.
+- Travel Times shows how many minutes, or how many jobs, at least 10%, 50% and 90% of residents have.
+- Service Equity summarizes the change for each group and for other residents beside the project's limit.
+- Supported frequency can include a 10-minute level. You enter its limits yourself.
 
-- Compare study areas by size, residents, jobs and density. Export the sorted table as CSV with data quality notes.
+### Numbers that change
 
-- Analyze groups the eleven analyses by Population and Equity, Access, Demand and Operations. The inverted V returns to the tab and header. Ridership inputs are average boardings per day.
+- **Transit Demand and Travel Times count only people and jobs inside the study area.** Before, hexagons at the edge also counted people outside it. Totals are lower and now match the study area.
+- Results are calculated again when you open a project. A locked result keeps its figures, because it no longer updates.
 
-- Study areas group results and retain their boundaries. Project format 11 opens older files. Save a backup before using this preview with a version 10 project.
-- The Analyze menu waits for a choice. Results have folded settings, separate appearance controls and updated palettes.
-- Area Profile adds counts. Transit Coverage distinguishes bands and cumulative totals. Service Levels adds schedule measures. Ten-minute support is optional.
-- Network filters, selection underneath, locks and geography choices are available. A result can be copied to another study area.
+### Map
+
+- A button beside the zoom controls shows all routes, one network, or the routes removed and added. The legend explains the colors.
+- Maps have new color palettes. The colors of results in your existing projects may change.
+- You can select things underneath others, lock things, and make things unselectable on the map.
+
+### Projects
+
+- Projects are saved in a new format. Version 3.0.0 cannot open them. When you open an older project, the app offers to save a backup first.
+- Each category in Settings links to its entry in the settings guide.
 
 ## 3.0.0
 

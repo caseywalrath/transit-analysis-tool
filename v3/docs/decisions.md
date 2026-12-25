@@ -13,7 +13,7 @@ The project lead made these decisions. Do not change one without asking. If a de
 | L5 | Layout | The project list is on the left, details are on the right, and the table is at the bottom |
 | L6 | FTA Small Starts | This waits until FTA's guidance is final ([status](status.md#fta-small-starts)) |
 | L7 | Streets | Street data come from OpenStreetMap only |
-| L8 | Title VI | There is one equity analysis, called Service equity. It uses the networks from Compare, and its limits can be changed |
+| L8 | Title VI | There is one equity analysis, called Service Equity. It uses the networks from Compare, and its limits can be changed |
 | L9 | Ridership | The app estimates ridership for changed routes and new routes. It always gives a range. It gives no estimate without real counts |
 | L10 | Future population | Users can add a forecast from any agency, for any years. The app does the crosswalk. Any analysis can use a future year |
 | L12 | Distance to a stop | Distances are in a straight line by default. Users can choose to measure along streets |
@@ -33,7 +33,7 @@ A gate is a point where work stopped until the lead made a choice.
 | G1 | Is the navy look right? | Approved |
 | G2 | How does a drawing become a transit route? | Users turn on the switch in L15, or change it later in the line's details |
 | G3 | What are the usual cost values? | $200 per revenue hour. A year has 255 weekdays, 52 Saturdays and 58 Sundays. Layover is 13% of revenue hours. Deadhead is 12% of platform hours |
-| G4, G4a | Are the first analyses ready? What is missing? | They are ready. The lead added more census figures, Travel times, and timetables from a public catalog |
+| G4, G4a | Are the first analyses ready? What is missing? | They are ready. The lead added more census figures, Travel Times, and timetables from a public catalog |
 | G5 | How is demand measured? | Demand is the number of residents, adjusted for the vehicles they have at home, plus two for each job. It is shown in hexagons. Users do not set any weights |
 | G6 | How is ridership estimated? | For a changed route, the app uses an elasticity of 0.3 to 1.0 for the day's trips. For a new route, it uses the most similar routes that have counts. The range for a new route is at least half to twice the middle estimate. Results are shown as Conservative, Typical and Optimistic |
 | G7 | How is service equity measured? | The app always shows both measures. The type of limit decides which one counts. The usual limit is 5 points. The names are neutral |
@@ -42,11 +42,26 @@ A gate is a point where work stopped until the lead made a choice.
 
 The lead also made these decisions:
 
-- **Route reach counts residents and jobs.** It does not give a score. It also does not use the current level of service. Agencies run more service where more people ride, so a figure that used both would be circular ([reasons](archive/8a-after-studies.md#the-route-score-without-the-timetable)).
+- **Route Access counts residents and jobs.** It does not give a score. It also does not use the current level of service. Agencies run more service where more people ride, so a figure that used both would be circular ([reasons](archive/8a-after-studies.md#the-route-score-without-the-timetable)).
 - **Every figure has a unit or a named class.** Units are people, jobs, trips, minutes, miles or dollars. The app does not show a score without a unit.
 - **A transfer takes at least 2 minutes** in every analysis that includes transfers.
 - **Only slow analyses wait for Run.** The others update when an input changes.
 - **Methods are not tuned to one agency's data.** We use real agencies to check a method. We do not use them to set its numbers.
+
+On December 25, 2026, the lead approved the study areas of format 11, after a review, with these rules:
+
+| Subject | Decision |
+|---|---|
+| Names and menu | The eleven analyses keep their new names. **Analyze** groups them by Population and Equity, Access, Demand and Operations |
+| Before an analysis runs | A setup panel shows what it is about and waits for **Run**. It starts from the selection, or from the entire network |
+| Study areas | A project can have several. Each result keeps its own boundary |
+| Edge of a study area | Maps count only who is inside. Density and supported frequency are those of the whole hexagon or census area |
+| Areas that overlap | Each area is counted in full. Totals count shared land once |
+| Trips both ways on a street | First trip, last trip, span and hours with trips are those of the worse direction |
+| Frequency target | It starts at the project's own standard. The usual is 15 minutes |
+| Locked results | A locked result keeps its figures until it is unlocked |
+| Deleting a study area | Its results stay by default, and the area becomes a plain polygon |
+| Colors | Each analysis has its own color ramp |
 
 ## What to ask the lead
 
@@ -74,7 +89,7 @@ These are not in version 3 unless the lead asks for them. The planning agent cho
 | Share link (L14) | Project file, image, PDF |
 | • Transit reach by frequency alone | One method that uses schedules |
 | • Browsing a feed's raw files | The table shows its routes and stops |
-| • Fare changes in Service equity | Nothing. This would need a survey of riders |
+| • Fare changes in Service Equity | Nothing. This would need a survey of riders |
 | • An impact area drawn by hand | The app finds it from the two networks |
 | • Ridership calibration files and premiums by type of service | Real counts and similar transit routes |
 | Nine weighted demand factors (G5) | One demand figure |

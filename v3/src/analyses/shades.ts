@@ -1,7 +1,7 @@
 // What a demand map can be colored by. Every one is per acre, with the same classes on every map, so that two maps can be compared.
 import { demandOf, SUPPORTED, supportedBy } from '../engines/demand.ts'
 import { HEXAGON_ACRES } from '../engines/hexagons.ts'
-import type { HexagonFigures } from '../project/types.ts'
+import type { HexagonFigures, PeopleFigures } from '../project/types.ts'
 
 export interface Shade {
   id: string
@@ -11,14 +11,16 @@ export interface Shade {
   labels: string[]
   classOf: (hexagon: HexagonFigures) => number
   /** How many there are. None for the frequency. */
-  of?: (hexagon: HexagonFigures) => number
+  of?: (hexagon: PeopleFigures) => number
 }
 const labelsOf = (edges: readonly number[]) => [`Under ${edges[0]}`, ...edges.slice(1).map((edge, i) => `${edges[i]}–${edge}`), `${edges.at(-1)} and over`]
-const perAcre = (id: string, label: string, of: (hexagon: HexagonFigures) => number, edges: readonly number[]): Shade => ({
-  id, label, of, unit: `${label} per acre`, labels: labelsOf(edges), classOf: (hexagon) => edges.filter((edge) => of(hexagon) / (hexagon.acres ?? HEXAGON_ACRES) >= edge).length,
+/** How many there are to an acre of all of it, though the boundary may cut some off. */
+export const densityOf = (hexagon: HexagonFigures, of: (figures: PeopleFigures) => number): number => of(hexagon.whole ?? hexagon) / (hexagon.whole?.acres ?? hexagon.acres ?? HEXAGON_ACRES)
+const perAcre = (id: string, label: string, of: (hexagon: PeopleFigures) => number, edges: readonly number[]): Shade => ({
+  id, label, of, unit: `${label} per acre`, labels: labelsOf(edges), classOf: (hexagon) => edges.filter((edge) => densityOf(hexagon, of) >= edge).length,
 })
 const [MANY, FEW] = [[5, 10, 20, 40], [1, 2, 4, 8]]
-export const frequencyOf = ({ homes, jobs, supports, acres = HEXAGON_ACRES }: HexagonFigures & { supports?: number }): number => supports ?? supportedBy(homes / acres, jobs / acres)
+export const frequencyOf = ({ supports, ...one }: HexagonFigures & { supports?: number }): number => supports ?? supportedBy(densityOf(one, ({ homes }) => homes), densityOf(one, ({ jobs }) => jobs))
 /** The classes of engines/frequency.ts. */
 export { HOW_OFTEN } from '../project/serviceLevels.ts'
 /** What a place can support. */

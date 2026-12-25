@@ -191,6 +191,8 @@ button.row{cursor:pointer}
 .bar span+span{border-left:1px solid var(--surface)}
 .figures{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
 .headline+.figures{margin-top:var(--sp-16)}
+.figures-choice{margin-block:var(--sp-16) var(--sp-12)}
+.c-row+.c-button,.c-button+.c-row{margin-block-start:var(--sp-12)}
 .figures th,.figures td{height:28px;padding:0;text-align:right;font-weight:var(--fw-400)}
 .figures thead th,.figures thead td{height:20px;color:var(--muted);font-size:var(--fs-12)}
 .figures thead :first-child{padding-left:0;text-align:left}
@@ -299,6 +301,7 @@ button.legend-row:hover,.legend-row[aria-pressed="true"]{background:var(--soft)}
 }
 
 .tree-section .heading,.area-search{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-8)}
+.area-options+.c-row{margin-block-start:var(--sp-12)}
 .area-options{display:grid;gap:var(--sp-8);max-height:40vh;overflow:auto;margin-top:var(--sp-12)}
 .area-options label{display:flex;align-items:center;gap:var(--sp-8);overflow-wrap:anywhere}
 .area-search{margin-top:var(--sp-12)}

@@ -1,8 +1,9 @@
 import { saveCsv } from './save.ts'
 import { DataTable, type Column } from './table/DataTable.tsx'
-import { areaColumns, comparisonRow, type AreaRow } from './table/areaComparison.ts'
+import { areaColumns, coverageFigures, notesOn, profileFigures, questionAbout, sizeFigures, usualTime, type AreaRow, type Compared } from './table/areaComparison.ts'
 import { toCSV } from './table/tableModel.ts'
 import { useEffect, useRef, useState } from 'react'
+import { ANALYSES } from '../analyses/index.ts'
 import { areaState, closeArea, rememberArea } from '../areaState.ts'
 import { boundaryAt } from '../data/boundaries.ts'
 import { searchPlaces, type Place } from '../data/placeSearch.ts'
@@ -13,9 +14,9 @@ import { layerData } from '../layerData.ts'
 import { addFeature } from '../project/add.ts'
 import { dropEmptyGroups, removeItems } from '../project/arrange.ts'
 import { censusFor } from '../project/forecast.ts'
-import { isShapes } from '../project/routes.ts'
+import { hasRoutes, isShapes } from '../project/routes.ts'
 import { isStudyArea, moveToArea, parentArea, setStudyArea, studyAreas } from '../project/studyAreas.ts'
-import type { Id, Parts, PolygonFeature, Project } from '../project/types.ts'
+import type { AreaProfile, Coverage, DayType, Id, Parts, PolygonFeature, Project } from '../project/types.ts'
 import { hasUsualName, newName } from '../resultNames.ts'
 import { store } from '../session.ts'
 import { mapCommands, select, view } from '../view.ts'
@@ -25,41 +26,79 @@ import { Dialog } from './controls/Dialog.tsx'
 import { SelectField } from './controls/SelectField.tsx'
 import { Switch } from './controls/Switch.tsx'
 import { Value } from './details/Value.tsx'
+import { DAY_NAMES } from './days.ts'
 import { useProject, useStore, useView } from './hooks.ts'
+import { DayField, PartField } from './results/fields.tsx'
 import { stopAdding } from './add/adding.ts'
 
 const cached = new Map<string, Counts>()
+const COMPARED: { value: Compared; label: string }[] = [{ value: 'size', label: 'Size and people' }, { value: 'areaProfile', label: ANALYSES.areaProfile.name }, { value: 'coverage', label: ANALYSES.coverage.name }]
+type Found = Pick<AreaRow, 'figures' | 'status'>
+const answered = new Map<string, Found>()
+async function figuresFor(compared: Compared, area: PolygonFeature, question: unknown, signal: AbortSignal): Promise<Found> {
+  if (compared === 'size') {
+    const counts = await run('countIn', question as { parts: Parts; census: ReturnType<typeof censusFor> }, { signal })
+    return { figures: sizeFigures(areaSqMi(area.parts), counts), status: notesOn(counts) }
+  }
+  const answer = await run(compared, question as never, { signal })
+  if ('problem' in answer) throw new Error(answer.problem)
+  if (compared === 'areaProfile') {
+    const output = answer.output as AreaProfile
+    return { figures: profileFigures(output), status: notesOn(output.counts) }
+  }
+  const output = answer.output as Coverage
+  return { figures: coverageFigures(output), status: notesOn(output.whole) }
+}
+/** Every area, asked the same question with the same settings. */
 function AreaComparison({ project, onClose }: { project: Project; onClose: () => void }) {
+  const [compared, setCompared] = useState<Compared>('size')
+  const [day, setDay] = useState<DayType | undefined>()
+  const [time, setTime] = useState<string | undefined>(() => usualTime(project))
   const areas = studyAreas(project)
-  const census = censusFor(project)
-  const keys = areas.map(area => JSON.stringify([project.id, area.parts, census]))
-  const [answers, setAnswers] = useState(new Map<string, Counts | null>())
+  const questions = areas.map((area) => (compared === 'size' ? { parts: area.parts, census: censusFor(project) } : questionAbout(project, compared, area.id, { ...(day && { day }), ...(time && { time }) })))
+  const keys = questions.map((question) => JSON.stringify([project.id, compared, question]))
+  // Null where there is no answer.
+  const [answers, setAnswers] = useState<ReadonlyMap<string, Found | null>>(answered)
   const [selected, setSelected] = useState<string[]>([])
   const order = useRef<{ columns: Column<AreaRow>[]; rows: AreaRow[] } | null>(null)
   useEffect(() => {
     const controller = new AbortController()
-    const signal = controller.signal
+    const { signal } = controller
     // One boundary at a time keeps large county requests from competing for data.
     async function load() {
       for (const [i, area] of areas.entries()) {
         const key = keys[i]!
-        const counts = cached.get(key) ?? await run('countIn', { parts: area.parts, census }, { signal }).catch(() => null)
+        const found = answered.get(key) ?? (questions[i] ? await figuresFor(compared, area, questions[i], signal).catch(() => null) : null)
         if (signal.aborted) return
-        setAnswers(previous => new Map(previous).set(key, counts))
+        // One that lacks something is asked for again next time.
+        if (found && !found.status) answered.set(key, found)
+        setAnswers((previous) => new Map(previous).set(key, found))
       }
     }
     void load()
     return () => controller.abort()
   }, [JSON.stringify(keys)])
-  const rows = areas.map((area, i) => comparisonRow(area.id, area.name, areaSqMi(area.parts), answers.get(keys[i]!)))
+  const rows = areas.map((area, i): AreaRow => {
+    const found = answers.get(keys[i]!)
+    return { id: area.id, name: area.name, size: areaSqMi(area.parts), figures: found?.figures ?? {}, status: found === undefined ? 'Loading…' : found?.status ?? 'Unavailable' }
+  })
   const download = () => {
-    if (order.current) saveCsv(project.name + ' - Study areas', toCSV(order.current.columns, order.current.rows))
+    if (!order.current) return
+    const settings: Column<AreaRow>[] = compared === 'coverage' ? [{ id: 'day', label: 'Day', value: () => DAY_NAMES[day ?? project.study.day] }, { id: 'time', label: 'Time', value: () => time ?? 'Best frequency of day' }] : []
+    saveCsv([project.name, 'Study areas', ...(compared === 'size' ? [] : [ANALYSES[compared].name])].join(' - '), toCSV([...order.current.columns, ...settings], order.current.rows))
   }
   return <Dialog title="Compare study areas" onClose={onClose} actions={
-    <Button kind="main" disabled={keys.some(key => !answers.has(key))} onClick={download}>Export CSV</Button>
+    <Button kind="main" disabled={keys.some((key) => !answers.has(key))} onClick={download}>Export CSV</Button>
   }>
+    <div className="area-comparison-settings">
+      <SelectField label="Compare" value={compared} options={hasRoutes(project) ? COMPARED : COMPARED.slice(0, 2)} onChange={setCompared} />
+      {compared === 'coverage' && <>
+        <DayField day={day} onChange={(value) => setDay(value ?? undefined)} />
+        <PartField time={time} onChange={(value) => setTime(value ?? undefined)} />
+      </>}
+    </div>
     <div className="area-comparison">
-      <DataTable label="Study areas" columns={areaColumns} rows={rows} rowId={row => row.id} selected={selected} onSelect={setSelected} order={order} />
+      <DataTable key={compared} label="Study areas" columns={areaColumns(compared, rows)} rows={rows} rowId={(row) => row.id} selected={selected} onSelect={setSelected} order={order} />
     </div>
   </Dialog>
 }
@@ -196,12 +235,21 @@ function AddArea({ project }: { project: Project }) {
   </Dialog>
 }
 
+const KEEP = 'keep'
+/** Deleting an area that results are about. Their figures only stay true with its boundary, so keeping them keeps that as a polygon. */
 function RemoveArea({ project, ids }: { project: Project; ids: readonly Id[] }) {
   const options = studyAreas(project).filter(area => !ids.includes(area.id))
-  const [to, setTo] = useState(options[0]?.id ?? '')
+  const [to, setTo] = useState(KEEP)
   const dependent = Object.values(project.results).filter(r => ids.includes(parentArea(project, r) ?? '') && !ids.includes(r.id))
   const remove = () => {
     store.edit('Remove study area', draft => {
+      if (to === KEEP) {
+        const areas = ids.filter(id => isStudyArea(project, id))
+        for (const id of areas) setStudyArea(draft, id, false)
+        const others = ids.filter(id => !areas.includes(id))
+        if (others.length) removeItems(draft, others)
+        return
+      }
       for (const item of dependent) {
         if (to) {
           const result = draft.results[item.id]!
@@ -215,9 +263,9 @@ function RemoveArea({ project, ids }: { project: Project; ids: readonly Id[] }) 
     closeArea()
     select([])
   }
-  return <Dialog title="Delete study area?" onClose={closeArea} actions={<><Button onClick={closeArea}>Cancel</Button><Button kind="danger" disabled={dependent.some(r => r.locked)} onClick={remove}>{to ? 'Move results and delete area' : 'Delete area and results'}</Button></>}>
+  return <Dialog title="Delete study area?" onClose={closeArea} actions={<><Button onClick={closeArea}>Cancel</Button><Button kind={to === KEEP ? 'main' : 'danger'} disabled={to !== KEEP && dependent.some(r => r.locked)} onClick={remove}>{to === KEEP ? 'Keep results and boundary' : to ? 'Move results and delete area' : 'Delete area and results'}</Button></>}>
     <div className="area-options">{dependent.map(r => <span key={r.id}>{r.name}{r.locked ? ' (locked)' : ''}</span>)}</div>
-    <SelectField label="Results" value={to} options={[...options.map(a => ({ value: a.id, label: 'Move to ' + a.name })), { value: '', label: 'Delete with area' }]} onChange={setTo} />
+    <SelectField label="Results" value={to} options={[{ value: KEEP, label: 'Keep, area becomes a polygon' }, ...options.map(a => ({ value: a.id, label: 'Move to ' + a.name })), { value: '', label: 'Delete with area' }]} onChange={setTo} />
   </Dialog>
 }
 

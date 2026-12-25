@@ -53,6 +53,7 @@ And behavior does the explaining:
 | **Network** | **Existing** or **Proposed**. Each transit route is in one or both |
 | **Travelshed** | Places reachable within a travel time. Walksheds are walking areas used in Transit Demand. |
 
+- **Names of analyses** are proper names in title case: Transit Coverage, Travel Times. Everything else on the screen is in sentence case: Analysis settings, Job access, Compare study areas.
 - **Service Levels** and **Service Equity** are analysis names. Service filter and Service change screening describe transit availability. Use “transit route” for a route and “near” for the area around a stop.
 - **"CDI", "TPI", "MSC", "LODES", "ACS", "GEOID"** only in Method, Sources and exports.
 - **A drawing is never called a route.** "Route" alone is fine where it can only mean a transit route, as in "Route 1".
@@ -65,7 +66,7 @@ White surfaces, cool grays, one restrained navy, Inter. Navy marks what is activ
 - **Colors, sizes and spacing are tokens** at the top of `src/styles.css`, light and dark. No raw color or font size in a rule. `test/contrast.test.ts` holds text to 4.5 to 1, and control edges and focus to 3 to 1.
 - **Numbers** in tables and values use tabular figures.
 - **Icons** are one outline set (Lucide). Drawing tools have a word under the icon. Other icon buttons have a tooltip.
-- **Map data have colors of their own** (`src/analyses/looks.ts`, `src/project/colors.ts`) and never use the navy. Frequency has one scale everywhere: maps, bars and charts.
+- **Map data have colors of their own** (`src/analyses/looks.ts`, `src/project/colors.ts`) and never use the navy. Frequency has the same classes and the same words everywhere: maps, bars, tables and charts. Each analysis has its own color ramp, so that two maps are easy to tell apart. For frequency, the darkest color is always the most frequent service.
 - **A class has a name and a fixed meaning** where it can: frequency, minutes, demand per acre. Where it cannot, classes start as natural breaks at round numbers, and Look can change the method, the number of classes and where each ends.
 
 ## The frame
@@ -100,7 +101,8 @@ White surfaces, cool grays, one restrained navy, Inter. Navy marks what is activ
 - **Left out:** drawings and stops that belong to a transit route. The transit route stands for them. Search, the map and the table still reach them.
 - **Deleting a transit route** deletes its drawings and stops too, unless another one uses them.
 - **A feed** opens like a group to its transit routes, which can be selected, hidden and searched.
-- **A dot** marks a result that is out of date. Nothing else is added to a row.
+- **A result under its study area** leaves out the name of the area. Its full name is in search, legends and exports.
+- **A dot** marks a result that is out of date, also one that is locked. Nothing else is added to a row.
 
 ### Details
 
@@ -115,9 +117,11 @@ Several selected things show the fields they share, with "Mixed" where they diff
 | **Study area** | Polygon details, residents, jobs, densities, boundary visibility and Compare study areas when several exist |
 | **Polygon** | Name, area, **Study area**, look with Fill and Border apart |
 | **Layer** | Forecast if it has one, filter, look with **Color by** any column |
-| **Result** | Name, primary selection, answer, breakdown, folded Analysis Settings, folded Appearance, Method and Sources |
+| **Result** | Name, primary selection, answer, breakdown, folded Analysis settings with a line that sums them up, folded Appearance, Method and sources |
 
-Keep the primary selection visible above the answer. For mapped analyses keep geography and required feature pickers together. Put cell size, census level, allocation and walking distance in **Analysis Settings**. The output measure stays visible. Hide sections with no applicable controls. Start both settings sections closed for each newly selected result. A section's reset action appears only while it is open.
+Keep the primary selection visible above the answer. For mapped analyses keep geography and required feature pickers together. Put cell size, census level, allocation and walking distance in **Analysis settings**. The output measure stays visible. Hide sections with no applicable controls. Start both settings sections closed for each newly selected result. A section's reset action appears only while it is open.
+
+**A new analysis** opens a panel before it runs. It starts from what is selected or from the entire network, so **Run** works at once. The first click on the map or in the list replaces what the panel chose by itself, and later clicks add to it. A click on something that does not fit changes nothing. An analysis that cannot be limited to an area says so.
 
 **Schedule** is one control for a transit route, one direction or several at once: tabs for weekday, Saturday and Sunday over a bar of time periods. Drag an edge to change hours, click a period to set its frequency, click a gap to add one.
 

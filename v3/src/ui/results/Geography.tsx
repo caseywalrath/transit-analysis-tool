@@ -1,23 +1,18 @@
-import { Footprints, Grid2X2, Hexagon, Pentagon } from 'lucide-react'
-import { shadeBy } from '../../analyses/looks.ts'
-import { SHADES } from '../../analyses/shades.ts'
 import { HEXAGON_ACRES } from '../../engines/hexagons.ts'
 import { censusFor } from '../../project/forecast.ts'
 import { CELL_SIZES, type Geography } from '../../project/geography.ts'
 import type { DemandResult, TimesResult } from '../../project/types.ts'
 import { Picker } from '../controls/Picker.tsx'
-import { Row } from '../controls/Row.tsx'
-import { Segmented } from '../controls/Segmented.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
 import { RuleRow } from '../details/NearSection.tsx'
 import { useProject } from '../hooks.ts'
 import { edit, withUsed } from './fields.tsx'
 
 const modes = [
-  { value: 'hex', label: 'Hexagons', icon: Hexagon },
-  { value: 'census', label: 'Census areas', icon: Grid2X2 },
-  { value: 'custom', label: 'Polygons', icon: Pentagon },
-  { value: 'walk', label: 'Walksheds', icon: Footprints },
+  { value: 'hex', label: 'Hexagons' },
+  { value: 'census', label: 'Census areas' },
+  { value: 'custom', label: 'Polygons' },
+  { value: 'walk', label: 'Walksheds' },
 ] as const
 type Mapped = DemandResult | TimesResult
 function geographyChange(result: Mapped, geo: Geography) {
@@ -40,7 +35,7 @@ export function GeographyFields({ result }: { result: Mapped }) {
     else change({ kind, ids: [], rule: { along: 'streets', minutes: 10 } })
   }
   return <>
-    <Row label="Geography"><Segmented label="Geography" value={geo.kind} options={modes.filter(({ value }) => result.kind === 'demand' || value !== 'walk').map((one) => ({ ...one, iconOnly: true }))} onChange={select} /></Row>
+    <SelectField label="Geography" value={geo.kind} options={modes.filter(({ value }) => result.kind === 'demand' || value !== 'walk')} onChange={select} />
     {'ids' in geo && <Picker label={geo.kind === 'walk' ? 'Origins' : 'Polygons'} sections={withUsed(project, (id) => project.features[id]?.type === (geo.kind === 'walk' ? 'point' : 'polygon'))} chosen={geo.ids} onChange={(ids) => { if (ids !== 'all') change({ ...geo, ids }) }} />}
   </>
 }
@@ -66,9 +61,4 @@ export function GeographySettings({ result }: { result: Mapped }) {
       else delete inputs.allocation
     })} />}
   </>
-}
-
-export function MapMeasure({ result }: { result: DemandResult }) {
-  if (result.inputs.without?.network === 'compare') return null
-  return <SelectField label="Map measure" value={result.shade} options={SHADES.map(({ id, label }) => ({ value: id, label }))} onChange={(id) => edit('Color map', result, (own) => shadeBy(own, id))} />
 }

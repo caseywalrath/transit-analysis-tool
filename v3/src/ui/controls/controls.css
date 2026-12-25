@@ -17,6 +17,8 @@
 .c-button:disabled,.c-icon-button:disabled{opacity:.45;cursor:default;pointer-events:none}
 
 /* Rows and sections */
+fieldset.plain{min-width:0;margin:0;border:0}
+fieldset.plain:not(.c-section){padding:0}
 .c-row{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;column-gap:var(--sp-8);min-height:var(--control)}
 .c-row-label{color:var(--muted);font-size:var(--fs-12);overflow-wrap:anywhere}
 .c-row-control{min-width:0}
@@ -31,6 +33,7 @@
 .c-section-fold{display:flex;align-items:center;gap:var(--sp-8);width:100%;min-height:var(--control);padding:0;border:0;background:none;font-weight:inherit;text-align:start;cursor:pointer}
 .c-section-fold svg{flex:none;color:var(--muted)}
 .c-section-fold[aria-expanded="true"] svg{transform:rotate(90deg)}
+.c-section-summary{margin:0;padding-block-end:var(--sp-8);padding-inline-start:calc(14px + var(--sp-8));color:var(--muted);font-size:var(--fs-12);overflow-wrap:anywhere}
 .c-section:has(.c-section-fold){padding-block:var(--sp-4)}
 .c-section:has(.c-section-fold[aria-expanded="false"]) .c-section-head{margin-block-end:0}
 .c-section:has(.c-section-fold[aria-expanded="true"]){padding-block-end:var(--sp-16)}

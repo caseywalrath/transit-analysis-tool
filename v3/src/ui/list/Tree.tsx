@@ -5,6 +5,7 @@ import { moveItems } from '../../project/arrange.ts'
 import { sections as sectionsOf, type FeedRouteItem, type Row, type SectionId } from '../../project/list.ts'
 import { isFeed } from '../../project/routes.ts'
 import type { Id, Result } from '../../project/types.ts'
+import { shortName } from '../../resultNames.ts'
 import { store } from '../../session.ts'
 import { readValue, writeValue } from '../../storage.ts'
 import { select, toggleSelected, view } from '../../view.ts'
@@ -35,7 +36,7 @@ export function Tree() {
   const shapes = useView((current) => current.shapes)
   const hover = useView((current) => current.hover)
   const renaming = useView((current) => current.renaming)
-  const { stale, working } = useResults()
+  const { stale, kept, working } = useResults()
   useAllFeeds()
   const { opened } = useFeeds()
   const sections = useMemo(() => withFeedRoutes(project, sectionsOf(project)), [project, opened])
@@ -292,6 +293,7 @@ export function Tree() {
         id={row.id}
         kind={row.kind}
         item={item}
+        label={parent && row.kind === 'result' ? shortName(project, item as Result) : undefined}
         // An open feed leaves it to the ones that are chosen.
         selected={row.kind === 'group' ? members!.every(({ id }) => chosen.has(id)) : chosen.has(row.id) && (closed || !isMemberChosen)}
         hovered={hover === row.id}
@@ -299,7 +301,7 @@ export function Tree() {
         muted={!!item.hidden || !!route?.isReplaced || !!parent?.item.hidden}
         focusable={tabStop === row.id}
         editing={renaming === row.id}
-        stale={stale.has(row.id) && working !== row.id}
+        stale={(stale.has(row.id) && working !== row.id) || kept.has(row.id)}
         target={drop?.groupId === row.id}
         member={!!parent}
         folded={closed}

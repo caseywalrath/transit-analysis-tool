@@ -107,6 +107,7 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Demand">{DEMAND}</Value>
           <Riders ratios={result.output!.ratios} />
           {result.output?.areas ? <Value label="Area">Measured acres, water and parks included</Value> : <Value label="Hexagon">{String(result.output?.cellAcres ?? HEXAGON_ACRES) + ' acres, water and parks included'}</Value>}
+          <Value label="At the boundary">Counts inside, density of the whole</Value>
           {result.inputs.without && <Together stop time={result.inputs.without.time} />}
           {result.inputs.without?.under && <Value label="Underserved">Half the supported trips or fewer</Value>}
         </>
@@ -125,6 +126,7 @@ function MethodSection({ result }: { result: Result }) {
         <>
           <Value label="Trip">Walk, wait, ride, walk</Value>
           <Value label="Leaving">{`Every ${result.inputs.measure === 'jobs' ? 5 : 2} minutes of the period`}</Value>
+          {result.inputs.measure !== 'between' && <Value label="At the boundary">Only people inside counted</Value>}
           <Value label="Travel time">Median of those</Value>
         </>
       )}
@@ -251,7 +253,7 @@ export function SourcesDialog() {
   const isAhead = !!futureOf(project, own)
   const margin = residents && residents.value !== null ? residents.margin : undefined
   return (
-    <Dialog title={result ? 'Method and Sources' : 'Sources'} onClose={close}>
+    <Dialog title={result ? 'Method and sources' : 'Sources'} onClose={close}>
       <div className="sources">
         {result?.output && <><MethodSection result={asAnswered(result)} /><GivenSections result={result} /></>}
         {(!result || hasPeople(result)) && <><Section title="Residents">

@@ -34,9 +34,9 @@ test('a transit route is put in a network, and coverage of both says who gains a
     await details(page).getByLabel('Network').selectOption('Existing and proposed')
   }
 
-  await row(page, 'East Denver study area Transit Coverage').click()
+  await row(page, 'Transit Coverage').click()
   await details(page).getByLabel('Network').selectOption('Compare')
-  await expect(row(page, 'East Denver study area Transit Coverage Change')).toBeVisible()
+  await expect(row(page, 'Transit Coverage Change')).toBeVisible()
   await expect(details(page).locator('.figures').first().locator('tbody tr')).toHaveText([/^Newly near[\d,]{5,}/, /^More often/, /^Same[\d,]{5,}/, /^Less often/, /^No longer near[\d,]{5,}/], ANSWERED)
   await expect(section(page, 'Residents').getByRole('columnheader')).toHaveText(['Existing', 'Proposed', 'Change'])
   await expect(page.getByRole('region', { name: 'Legend' })).toContainText('No longer near')
@@ -69,7 +69,7 @@ for (const theme of ['light', 'dark'] as const) {
     await checkAccess(page)
 
     // The limit is the agency's own, and what is said follows it at once.
-    await details(page).getByRole('button', { name: 'Analysis Settings' }).click()
+    await details(page).getByRole('button', { name: 'Analysis settings' }).click()
     await details(page).getByRole('button', { name: '5 points' }).click()
     const limit = page.getByRole('textbox', { name: 'Limit', exact: true }).or(page.getByRole('spinbutton', { name: 'Limit', exact: true }))
     await limit.fill('0')
@@ -77,7 +77,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect.poll(async () => (await project(page)).study.equity?.limit.value).toBe(0)
     await row(page, 'Service Equity').click()
     await expect(verdict('Minority residents')).toHaveText(over > 0 ? 'Over limit' : /limit$/)
-    await details(page).getByRole('button', { name: 'Analysis Settings' }).click()
+    await details(page).getByRole('button', { name: 'Analysis settings' }).click()
     await expect(details(page).getByRole('button', { name: '0 points' })).toBeVisible()
   })
 }
@@ -115,7 +115,7 @@ test('riders need a count, are three scenarios, and follow the counts and what t
   await expect(scenarios).not.toHaveText(before!)
   expect((Object.values((await project(page)).results)[0] as RidershipResult).inputs.without).toHaveLength(1)
   await checkAccess(page)
-  await details(page).getByRole('button', { name: 'Analysis Settings' }).click()
+  await details(page).getByRole('button', { name: 'Analysis settings' }).click()
   await details(page).getByRole('button', { name: 'Reset' }).click()
   await expect(scenarios).toHaveText(before!)
 })

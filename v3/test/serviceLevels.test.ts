@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { serviceLevels } from '../src/project/serviceLevels.ts'
+import { serviceLevels, targetFor } from '../src/project/serviceLevels.ts'
 import { frequencies, minutesSupported, shadeOf } from '../src/analyses/shades.ts'
 import { supportedBy } from '../src/engines/demand.ts'
 import { sharedStreets, type AllDay, type StreetRun } from '../src/engines/sharedStreets.ts'
@@ -41,6 +41,23 @@ test('Earlier first trip and later last trip improve service, missing trips stay
     assert.equal(scale.changes[scale.change({ ...street, level: null })], 'Gone')
     assert.equal(scale.changes[scale.change({ ...street, oldLevel: null })], 'New')
   }
+})
+
+test('A street with trips both ways is as good as its worse direction', async () => {
+  const back = { ...run, way: '1', path: [...run.path].reverse(), starts: [360, 420, 1080] }
+  const there = { ...run, starts: [300, 420, 1200] }
+  for (const [metric, expected] of [['first', '6:00'], ['last', '18:00'], ['span', 720], ['active', 3], ['trips', 6]] as const) {
+    const [street, ...others] = await levels(metric, [there, back])
+    assert.ok(street && !others.length)
+    assert.equal(serviceLevels({ metric }).text(street), expected)
+  }
+})
+
+test('A frequency target starts at the standard of the project, and says when it is judged', () => {
+  const standard = (every: number) => ({ id: String(every), name: '', every, from: 360, to: 1320, perHour: null })
+  assert.deepEqual([targetFor({}), targetFor({ standards: [standard(30), standard(12)] })], [15, 12])
+  assert.equal(serviceLevels({ metric: 'standard', time: 'Midday' }).heading, 'Frequency target, Midday')
+  assert.equal(serviceLevels({ metric: 'standard' }).heading, 'Frequency target, best of day')
 })
 
 test('A 10 minute frequency target includes exactly 10 minutes and compares pass or fail', () => {

@@ -4,7 +4,7 @@ import { isDrawn } from '../../analyses/looks.ts'
 import { useAllFeeds, useResults } from '../hooks.ts'
 import { asAnswered } from '../../project/asAnswered.ts'
 import type { Id, Project, Result } from '../../project/types.ts'
-import { runResult } from '../../results.ts'
+import { isFrozen, runResult } from '../../results.ts'
 import { view } from '../../view.ts'
 import { Button } from '../controls/Button.tsx'
 import { Notice } from '../controls/Notice.tsx'
@@ -73,18 +73,18 @@ const RunBar = ({ id, isOld }: { id: Id; isOld: boolean }) => (
 
 export function ResultDetails({ id }: { id: Id }) {
   const project = useProject((current) => current)
-  const { stale, waiting, problems } = useResults()
+  const { stale, waiting, kept, problems } = useResults()
   const [copying, setCopying] = useState<'done' | 'failed' | null>(null)
   // For the names of what is in them.
   useAllFeeds()
   const result = project.results[id]
   if (!result) return null
-  const found = resultProblems(project, result, problems[id] ?? null)
+  const found = [...(kept.has(id) ? [{ text: warnings.lockedOld }] : []), ...resultProblems(project, result, problems[id] ?? null)]
   const answer = answerOf(project, asAnswered(result))
   const fix = (one: Fix) => fixResult(id, one).then(() => { if (one === 'copyDetails') setCopying('done') }, () => setCopying('failed'))
   return (
     <>
-      <div className="c-section subject">{subjectOf(result)}</div>
+      <fieldset className="c-section subject plain" disabled={isFrozen(result)}>{subjectOf(result)}</fieldset>
       {found.length > 0 && (
         <div className="c-section">
           {found.map(({ text, fixes = [] }) => <Notice key={text} kind="warn" text={text} actions={fixes.map((one) => ({ label: one === 'copyDetails' && copying === 'done' ? 'Copied' : FIXES[one], onClick: () => void fix(one) }))} />)}
@@ -96,7 +96,7 @@ export function ResultDetails({ id }: { id: Id }) {
       {result.output && isDrawn(result) && <ResultLookSection result={result} />}
       {result.output && (
         <div className="c-section">
-          <button type="button" className="link" onClick={() => view.set({ sourcesOpen: true })}>Method and Sources</button>
+          <button type="button" className="link" onClick={() => view.set({ sourcesOpen: true })}>Method and sources</button>
         </div>
       )}
       {waiting.has(id) && <RunBar id={id} isOld={!!answer} />}

@@ -35,7 +35,7 @@ For every analysis, the question it asks is in `src/analyses/index.ts`, the colo
 
 ### Demand per acre
 
-`src/engines/demand.ts`. Decided at G5. Used by Demand map and Ridership.
+`src/engines/demand.ts`. Decided at G5. Used by Transit Demand and Ridership Forecast.
 
 - Residents, adjusted for vehicles at home, plus two for each job. The adjustment for homes with none, one or more vehicles is their share of commutes by transit over everyone's, in the same metropolitan region.
 - A ratio with a wide margin of error is pulled toward 1. Where nobody rides, there is no adjustment.
@@ -86,7 +86,7 @@ For every analysis, the question it asks is in `src/analyses/index.ts`, the colo
 
 ### Trips by transit
 
-`src/engines/raptor.ts`, `src/engines/trips.ts`. Used by Reach and Travel times.
+`src/engines/raptor.ts`, `src/engines/trips.ts`. Used by Travelshed and Travel Times.
 
 - A walk to a stop, the wait, up to three vehicles, and a walk. Walks to and between stops are in a straight line with 30% added.
 - Leaving at any time in a period, 7 to 8 AM to start with. The time is the median over departures every two minutes, or every five for a map in which every hexagon is a start.
@@ -159,9 +159,9 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **Answers:** where is transit demand likely highest?
 
-**Shows** hexagons of 0.3 square miles on a fixed grid, and the residents and jobs in each class. It opens on supported frequency. Demand, residents, jobs or one group can be shown instead.
+**Shows** hexagons of 0.3 square miles on a fixed grid, cut at the boundary, and the residents and jobs in each class. It opens on supported frequency. Demand, residents, jobs or one group can be shown instead.
 
-- Each block's people and jobs go to the hexagon that holds its inside point. Hexagons without anybody are not drawn.
+- Each block's people and jobs go to the hexagon that holds its inside point. Only blocks inside the boundary count. Densities and classes are those of the whole hexagon ([geography](geography.md)). Hexagons without anybody are not drawn.
 - **Not near transit** counts only the blocks that a network does not reach, by Coverage's distances.
 - **Underserved** counts those with half of the trips that their place supports, or fewer.
 - **Area** can be within a mile of what is chosen on the map.
@@ -195,14 +195,16 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 ## Service Levels
 
-The first and last estimated passes define span across both directions. Active hours counts clock hours with at least one trip, so breaks in service matter. Days distinguish representative weekdays, Saturdays and Sundays. A service target compares frequency with the selected limit.
-
 **Answers:** how often does something come along each street?
 
 **Shows** each street once, colored by all trips that go the same way on it, with the miles in each class. The table has the streets with their transit routes.
 
 - The app treats parallel paths within 90 feet as one street and keeps buses and trains separate. Frequency adds trips going the same way, then uses the direction with more frequent service. A target includes trips exactly at the selected headway.
-- Daily measures combine directions. A pass time uses the departure plus the share of the average trip duration corresponding to the distance traveled. Times after midnight stay with the original service day. A new weekend day replacing another day appears as Days shifted.
+- **First trip, last trip, span and hours with trips** are those of the worse direction where trips run both ways, because riders also need the way back. That is the later first trip, the earlier last trip, the shorter span and the fewer hours. The two do not have to be the same direction for each measure.
+- **Trips per day and days of service** combine both directions.
+- **Hours with trips** counts clock hours with at least one trip, so breaks in service matter.
+- **Frequency target** starts at the most frequent class of the project's standards, or at 15 minutes without any. The legend says which part of the day it tests.
+- A pass time uses the departure plus the share of the average trip duration corresponding to the distance traveled. Times after midnight stay with the original service day. A new weekend day replacing another day appears as Days shifted.
 
 **Code:** `src/engines/sharedStreets.ts`, `src/data/frequency.ts`. **Tests:** `test/serviceLevels.test.ts`, `test/e2e/resultPanel.spec.ts`, `test/frequency.test.ts`, `test/analyses.test.ts`, `test/e2e/demand.spec.ts`.
 

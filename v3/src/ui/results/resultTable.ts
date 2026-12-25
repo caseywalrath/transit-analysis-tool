@@ -1,16 +1,16 @@
 // The rows and columns behind a result.
-import { frequencies, frequencyOf, minutesSupported, SHADES } from '../../analyses/shades.ts'
+import { densityOf, frequencies, frequencyOf, minutesSupported, SHADES } from '../../analyses/shades.ts'
 import { EDGES } from '../../engines/frequency.ts'
-import { HEXAGON_ACRES, middleOf } from '../../engines/hexagons.ts'
+import { middleOf } from '../../engines/hexagons.ts'
 import type { Figure } from '../../engines/people.ts'
 import { FIGURES, figureOf, type FigureKind, type Profile } from '../../engines/profile.ts'
 import { percentChange, statusOf, type RoutePair, type Status } from '../../engines/routePairs.ts'
 import { accessRatio, judged } from '../../engines/serviceEquity.ts'
 import { pairsMeant, routeShown, routesMeant, setPair, stopShown, titleOf } from '../../feeds.ts'
-import { zoneOf } from '../../project/geography.ts'
+import { togetherIn, zoneOf } from '../../project/geography.ts'
 import { asAnswered } from '../../project/asAnswered.ts'
 import { demandPairs, equityPairs, isCompared, nearLabels, timesPairs } from '../../project/changes.ts'
-import { serviceLevels } from '../../project/serviceLevels.ts'
+import { levelsOf } from '../../project/serviceLevels.ts'
 import { changeOf, GROUP_NAMES, limitText, majorText, policyOf } from '../../project/equity.ts'
 import { itemOf, nameOf } from '../../project/items.ts'
 import { riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
@@ -172,7 +172,7 @@ function groupsTable({ output }: CoverageResult): ResultTable {
 }
 
 function frequencyTable(project: Project, result: FrequencyResult): ResultTable {
-  const { heading, changes, change, text } = serviceLevels(result.output!)
+  const { heading, changes, change, text } = levelsOf(result)
   const format = ['first', 'last', 'days', 'standard'].includes(result.output?.metric ?? '') ? { width: 180 } : number
   const { rows, of } = rowsOf(result.output!.streets)
   const isChange = isCompared(result)
@@ -434,7 +434,7 @@ function demandChange({ inputs, output }: DemandResult): ResultTable {
       ...counts.flatMap((shade) => beforeAfter(shade.id, shade.label, ({ id }, side) => shade.of!(pairs[Number(id)]![side]), 0, 180)),
     ],
     rows, more: output!.areas ? [] : middles(output!.grid, pairs, output!.cellAcres), isShapes: true,
-    total: { change: 'All', ...Object.assign({}, ...counts.map((shade) => totalOf(shade.id, ...(['before', 'after'] as const).map((side) => pairs.reduce((sum, one) => sum + shade.of!(one[side]), 0)) as [number, number]))) },
+    total: { change: 'All', ...Object.assign({}, ...counts.map((shade) => totalOf(shade.id, ...(['before', 'after'] as const).map((side) => togetherIn(pairs.map((one) => ({ id: one.id, ...one[side] })), (side === 'before' ? output!.before : output)?.overlaps, shade.of!)) as [number, number]))) },
   }
 }
 function demandTable({ output }: DemandResult): ResultTable {
@@ -446,12 +446,12 @@ function demandTable({ output }: DemandResult): ResultTable {
     label: output!.areas ? 'Areas' : 'Hexagons',
     columns: [...areaColumns(output!, hexagons),
       of('rank', 'Rank', (_, at) => at + 1, { ...number, width: 80 }),
-      of('demand', 'Demand per acre', (one) => round(demand.of!(one) / (one.acres ?? HEXAGON_ACRES), 1), { decimals: 1, width: 140 }),
+      of('demand', 'Demand per acre', (one) => round(densityOf(one, demand.of!), 1), { decimals: 1, width: 140 }),
       of('supported', 'Supported frequency', (one) => frequencies(output?.tenMinute)[frequencyOf(one)]!, { width: 160 }),
       ...counts.map((shade) => of(shade.id, shade.label, (one) => round(shade.of!(one)), { ...number, width: 150 })),
     ],
     rows, more: output!.areas ? [] : middles(grid, hexagons, output!.cellAcres), isShapes: true,
-    total: { rank: 'All', ...Object.fromEntries(counts.map((shade) => [shade.id, round(hexagons.reduce((sum, one) => sum + shade.of!(one), 0))])) },
+    total: { rank: 'All', ...Object.fromEntries(counts.map((shade) => [shade.id, round(togetherIn(hexagons, output!.overlaps, shade.of!))])) },
   }
 }
 

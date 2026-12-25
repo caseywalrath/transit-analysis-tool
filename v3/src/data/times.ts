@@ -12,7 +12,7 @@ import type { DayType, LngLat, Parts, Minutes, StopKey, Times, TimesMeasure, Tra
 import { CannotAnswer, comparing, tidyNumber } from './answering.ts'
 import { blocksNear } from './census.ts'
 import { boxesAround, fieldPieces, hexagonsOf, type FieldAsked } from './demand.ts'
-import { groupedByArea, reporting } from './geography.ts'
+import { cutHexagons, groupedByArea, overlapsOf, reporting } from './geography.ts'
 import { growthNear } from './forecast.ts'
 import { jobsByBlock } from './jobs.ts'
 import { livingNear, MOST_SQUARES, type LivingBlock } from './living.ts'
@@ -56,34 +56,41 @@ export const times = comparing(async ({ measure, places: asked, stops, field, mi
     return { pairs, grid: [0, 0], hexagons: [], counts: null }
   }
   const boundary = await fieldPieces(field!, pause)
-  const mapped = await reporting(field!, boundary, boxesAround(boundary), pause)
+  const { mapped } = await reporting(field!, boundary, boxesAround(boundary), pause)
   const { areas, cellAcres } = mapped
   const pieces: Parts = areas && field!.allocation === 'whole' ? Object.values(areas).flatMap(({ parts }) => parts) : boundary
   const living = await livingNear(boxesAround(pieces), census, pause)
   const inside = blocksInside(pieces, living.blocks).filter(({ residents }) => residents > 0)
   if (!inside.length) return { ...mapped, pairs: [], grid: [0, 0], hexagons: [], counts: { residents: living.residentsOf([]), jobs: await living.jobsOf([]) } }
+  const isCensus = field!.geography?.kind === 'census'
   const { grid, blocksIn } = areas
-    ? { grid: [0, 0] as LngLat, blocksIn: groupedByArea(areas, living.blocks) }
-    : hexagonsOf(living.blocks, inside, undefined, cellAcres)
-  const everyone = [...blocksIn.values()].flat()
+    ? { grid: [0, 0] as LngLat, blocksIn: groupedByArea(areas, living.blocks, isCensus) }
+    : hexagonsOf(blocksInside(pieces, living.blocks), inside, undefined, cellAcres)
+  const cuts = areas ? {} : await cutHexagons(pieces, grid, blocksIn.keys(), cellAcres, pause)
+  const overlaps = isCensus ? [] : overlapsOf(blocksIn).map(({ ids, blocks }) => ({ ids, figures: { residents: Math.round(blocks.reduce((sum, one) => sum + one.residents, 0)) } }))
+  const everyone = [...new Set([...blocksIn.values()].flat())]
   const value = measure === 'to'
     ? await minutesTo(places.map(({ at }) => at), kept, near, transfers, first, last, mph, riding, pause)
     : await jobsWithin(await worksites(network.stops, pieces, longest, mph, riding, census, pause), prepare(kept), near, transfers, first, last, longest, mph, riding, pause)
   const hexagons: Times['hexagons'] = []
   const sums = measure === 'jobs' ? AVERAGED.map((id) => ({ id, people: 0, all: 0 })) : []
+  /** Everyone counts once in an average, with the first of the polygons they are in. */
+  const counted = new Set<LivingBlock>()
   for (const [id, blocks] of blocksIn) {
     const residents = Math.round(blocks.reduce((sum, one) => sum + one.residents, 0))
     if (!blocks.some((one) => one.residents > 0)) continue
     const own = await value(blocks)
     hexagons.push({ id, residents, value: own })
+    const fresh = blocks.filter((block) => !counted.has(block))
+    for (const block of fresh) counted.add(block)
     for (const one of sums) {
-      const people = blocks.reduce((sum, block) => sum + (one.id === 'residents' ? block.residents : (one.id === 'noVehicle' ? block.households : block.residents) * living.groups(block.area)[one.id]), 0)
+      const people = fresh.reduce((sum, block) => sum + (one.id === 'residents' ? block.residents : (one.id === 'noVehicle' ? block.households : block.residents) * living.groups(block.area)[one.id]), 0)
       one.people += people
       one.all += people * (own ?? 0)
     }
   }
   return {
-    ...mapped, pairs: [], grid, hexagons: hexagons.sort((a, b) => a.id - b.id), counts: { residents: living.residentsOf(everyone), jobs: await living.jobsOf(everyone) },
+    ...mapped, ...(Object.keys(cuts).length > 0 && { cuts }), ...(overlaps.length > 0 && { overlaps }), pairs: [], grid, hexagons: hexagons.sort((a, b) => a.id - b.id), counts: { residents: living.residentsOf(everyone), jobs: await living.jobsOf(everyone) },
     ...(measure === 'jobs' && { averages: sums.filter(({ people }) => people > 0).map(({ id, people, all }) => ({ id, value: tidyNumber(all / people) })) }),
   }
 })

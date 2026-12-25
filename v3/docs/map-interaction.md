@@ -1,6 +1,6 @@
 # Map selection and networks
 
-Use **All routes** beside the zoom buttons to switch between All routes, Existing, Proposed and Changes. The map respects hidden routes and stops. In Changes, orange means existing only, blue means proposed only and gray means both. These colors describe route membership. They do not measure changes to a timetable or geometry.
+Use **All routes** beside the zoom buttons to switch between All routes, Existing, Proposed and Changes. The map respects hidden routes and stops. In Changes, orange means existing only, blue means proposed only and gray means both. The legend shows these colors, also in **Present** and in exported pictures. They describe route membership. They do not measure changes to a timetable or geometry.
 
 The map view leaves analysis inputs alone. To change route membership, select several drawn transit routes or several routes within one timetable and choose **Set network**. When a copy replaces a timetable route, change the copy. The original retains any remaining network.
 
@@ -10,4 +10,6 @@ In the actions menu for a polygon, result or imported layer, turn on **Locked** 
 
 ## Imported layers and locks
 
-Imported shapes use their row number when no transit name is available. A lock protects deletion and polygon geometry. It does not freeze analysis settings or prevent recalculation.
+Imported shapes use their row number when no transit name is available.
+
+A locked result keeps its figures. Changes to routes, settings or data no longer update it, and its inputs cannot be edited. If the project has changed since, the panel, the list and the printed page say so. You can still change its colors. Unlock it to calculate it again.

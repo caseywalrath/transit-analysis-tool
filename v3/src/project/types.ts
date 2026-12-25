@@ -439,10 +439,13 @@ export interface DemandResult extends Answered<InYear & Mapped & {
   shade: string
 }
 /** Who and what is in one hexagon. `riders` are the residents, adjusted for how much they ride. */
-export interface HexagonFigures { acres?: number; residents: number; riders: number; homes: number; jobs: number; noVehicle: number; poverty: number; over64: number; young: number }
+export interface PeopleFigures { residents: number; riders: number; homes: number; jobs: number; noVehicle: number; poverty: number; over64: number; young: number }
+/** One that the boundary cuts counts who is inside. How dense it is goes by all of it, `whole`: a sliver with one building says nothing about a place. */
+export interface HexagonFigures extends PeopleFigures { acres?: number; whole?: PeopleFigures & { acres: number } }
 export interface Demand extends Walked, Compared<Demand>, ReportingAreas {
   /** The saved support indices include a 10-minute tier before the 15-minute tier. */
   tenMinute?: true
+  overlaps?: Overlap<PeopleFigures>[]
   counts: Counts
   /** Where the grid is anchored; see hexagons.ts. */
   grid: LngLat
@@ -500,8 +503,13 @@ export interface TimesResult extends Answered<InYear & Mapped & {
 interface ReportingAreas {
   cellAcres?: number
   areas?: Record<number, { name: string; parts: Parts; acres: number }>
+  /** What the boundary leaves of the hexagons at its edge. */
+  cuts?: Record<number, { parts: Parts; acres: number }>
 }
+/** Who is in several polygons or walksheds at once. Each of those has all of its own, and what they come to together has these once. */
+export interface Overlap<Figures> { ids: number[]; figures: Figures }
 export interface Times extends Compared<Times>, ReportingAreas {
+  overlaps?: Overlap<{ residents: number }>[]
   pairs: TravelTime[]
   grid: LngLat
   /** `value` is minutes, or jobs. Null where it takes longer than anyone would. */

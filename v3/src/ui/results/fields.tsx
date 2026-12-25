@@ -8,6 +8,7 @@ import { sections as listSections, type Row as ListRow } from '../../project/lis
 import { feedKey, feedsIn, hasTwoNetworks, isThere, networkMeant, routeKey, stopKey } from '../../project/routes.ts'
 import type { AreaProfileResult, CoverageResult, DayType, DemandResult, EquityResult, Id, NetworkChoice, Project, ReachResult, Result, RouteChoice, RidershipResult, RouteReachResult, RoutesChosen, TimesResult } from '../../project/types.ts'
 import { hasUsualName, newName } from '../../resultNames.ts'
+import { isFrozen } from '../../results.ts'
 import { store } from '../../session.ts'
 import { Picker, type PickerOption } from '../controls/Picker.tsx'
 import { Row } from '../controls/Row.tsx'
@@ -66,7 +67,7 @@ export const withUnlisted = (project: Project, sections: Sections, before: reado
   const known = new Set(sections.flatMap(({ options }) => options.map(({ id }) => id)))
   return [...chosen, ...before.filter((key) => feedKey(key) && !known.has(key) && isThere(project, key, feedKey(key)!.kind))]
 }
-const NETWORK_CHOICES: { value: NetworkChoice | 'proposed'; label: string }[] = [{ value: 'proposed', label: 'Proposed' }, { value: 'existing', label: 'Existing' }, { value: 'compare', label: 'Compare' }]
+export const NETWORK_CHOICES: { value: NetworkChoice | 'proposed'; label: string }[] = [{ value: 'proposed', label: 'Proposed' }, { value: 'existing', label: 'Existing' }, { value: 'compare', label: 'Compare' }]
 /** Which transit routes it is about, and in which network where there are two. */
 export function RoutesFields({ result, of, canCompare = true }: { result: Result; /** Where its inputs have them. */ of: (inputs: Result['inputs']) => RoutesChosen | undefined; canCompare?: boolean }) {
   const project = useProject((current) => current)
@@ -145,7 +146,7 @@ export function PartField({ time, onChange }: { time: string | undefined; onChan
 const ANY = ''
 export const setTime = (inputs: { time?: string }, time: string | null) => { if (time) inputs.time = time; else delete inputs.time }
 const [USUAL_AREA, NEARBY] = ['', 'near']
-type Area = { areaId?: Id; around?: Id[] }
+export type Area = { areaId?: Id; around?: Id[] }
 /** The study area, unless another polygon was chosen, or what is near some places. `none` is what there is without either. */
 export function AreaField({ inputs: { areaId, around }, none, canBeNear, onChange, label = 'Area' }: { label?: string; inputs: Area; none: string; canBeNear?: boolean; onChange: (area: Area) => void }) {
   const project = useProject((current) => current)
@@ -187,7 +188,7 @@ export const transitOf = (inputs: Result['inputs']) => (inputs as ReachResult['i
 export const edit = <R extends Result>(label: string, { id }: R, change: (result: R, draft: Project) => void) =>
   store.edit(label, (draft) => {
     const own = draft.results[id]
-    if (!own) return
+    if (!own || isFrozen(own)) return
     const isUsual = hasUsualName(draft, own)
     change(own as unknown as R, draft)
     if (isUsual) own.name = newName(draft, own, id)

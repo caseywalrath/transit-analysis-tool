@@ -12,7 +12,7 @@ Your projects are saved in your browser, on your computer. The app goes online t
 
 1. **Add some transit routes.** Click **Add**, then **Timetables**. You will see a list of the transit agencies in the area on your map. Click an agency to add its current timetable.
 2. **Choose a route.** Click it on the map or in the list.
-3. **Run an analysis.** Choose **Analyze**. Review the selected features, change them or choose **Entire network**, then choose **Run**. The panel keeps compatible selections. To use a selection directly, right-click it and choose the analysis.
+3. **Run an analysis.** Choose **Analyze** and pick one. The panel starts with what you selected, or with the entire network. Change it if you need to, then choose **Run**. While the panel is open, click things on the map to choose them. To skip the panel, right-click something and choose the analysis there.
 4. **Read the results.** They open on the right side of the screen. You can change the settings there, and the results will update. A few analyses take longer, and these wait until you click **Run**.
 
 You can also add your own files. Click **Add**, then **File**. The app opens GTFS timetables, saved projects, GeoJSON, KML, Shapefile, GeoPackage and CSV files.
@@ -44,9 +44,9 @@ To see a short description of an analysis, point to its name in the **Analyze** 
 
 ### Reading a result
 
-The top of the panel shows what you selected. You can change the area, routes, places or measure there. In Transit Demand, **Service filter** changes which places count. **Map measure** chooses the figure to display.
+The top of the panel shows what you selected. You can change the area, routes, places or measure there. In Transit Demand, **Service filter** changes which places count. Click a figure in the answer to color the map by it.
 
-The answer and its breakdown come next. Below them, open **Analysis Settings** for calculation choices such as day, time, cell size or allocation. Open **Appearance** for map colors, breaks and opacity. Each section opens separately. **Reset** appears inside an open section when a reset is available. **Method and Sources** explains the figures.
+The answer and its breakdown come next. Below them, open **Analysis settings** for calculation choices such as day, time, cell size or allocation. While it is closed, a line under it shows the main choices. Open **Appearance** for map colors, breaks and opacity. Each section opens separately. **Reset** appears inside an open section when a reset is available. **Method and sources** explains the figures.
 
 ### Geographic summaries
 
@@ -54,19 +54,23 @@ Select map cells or table rows in **Transit Demand** or **Travel Times** to see 
 
 ### Service Levels
 
-Choose **Measure** to map frequency, first or last trip, service span, hours with trips, daily trips, days of service or a frequency target. **Analysis Settings** offers a day for daily measures and a time period for frequency and its target. Days of service checks all three representative days.
+Choose **Measure** to map frequency, first or last trip, service span, hours with trips, daily trips, days of service or a frequency target. **Analysis settings** offers a day for daily measures and a time period for frequency and its target. Days of service checks all three representative days.
 
 A trip at **1:00 +1** runs at 1 AM the following calendar day. Trips at 11 PM and 1 AM span two hours. The **Hours with trips** measure counts each clock hour with at least one pass, including partial hours.
 
-A **Frequency target** tests scheduled service. The optional 10-minute **Supported frequency** tier in Transit Demand estimates service from density. Set both local thresholds under **Settings** to enable it. See [Adjustable settings](adjusting.md).
+Where trips run both ways on a street, the first trip, last trip, span and hours with trips are those of the worse direction. **Trips per day, both directions** adds the two.
+
+A **Frequency target** tests scheduled service in the time period named in the legend. It starts at the most frequent class of your standards, or at 15 minutes if you have none. The optional 10-minute **Supported frequency** tier in Transit Demand estimates service from density. Set both local thresholds under **Settings** to enable it. See [Adjustable settings](adjusting.md).
 
 ## Study areas
 
-Choose **Add → Study area** to draw a boundary, search for a city or county, use a project polygon or copy polygon records from a layer. Select an area to see its size, residents and jobs. The eye hides its maps together. Boundary hides just the outline. The last area used is the starting choice for a new analysis.
+Choose **Add → Study area** to draw a boundary, search for a city or county, use a project polygon or copy polygon records from a layer. Select an area to see its size, residents and jobs. The eye hides its maps together. Boundary hides just the outline. The last area used is the starting choice for a new analysis. In the list, results under an area leave out its name.
 
-With two or more study areas, select one and choose **Compare study areas**. The table includes hidden areas. Sort by a column and choose **Export CSV** to keep that order. The file keeps unrounded values. Blank numbers indicate missing data or an undefined density. Check **Data notes** for incomplete estimates. Each boundary is counted independently, so adding overlapping areas would count some residents and jobs twice.
+With two or more study areas, select one and choose **Compare study areas**. The table includes hidden areas. Under **Compare**, choose size and people, Area Profile or Transit Coverage. Every area is calculated with the same settings. Sort by a column and choose **Export CSV** to keep that order. The file keeps unrounded values. Blank numbers indicate missing data or an undefined density. A **Data notes** column appears when an estimate is incomplete. Each boundary is counted independently, so adding overlapping areas would count some residents and jobs twice.
 
-Each result keeps its own boundary. Change Area to move it, or choose **Duplicate to study area** to keep both. Turning the study area switch off returns the polygon to Features. If results depend on it, review the list and choose **Keep results and convert**. When deleting an area, you can delete its results or move them to another study area if one exists. Unlock protected results first.
+Each result keeps its own boundary. Change Area to move it, or choose **Duplicate to study area** to keep both. Turning the study area switch off returns the polygon to Features. If results depend on it, review the list and choose **Keep results and convert**. When you delete a study area that has results, the results stay by default. Their figures depend on the boundary, so it stays too, as a plain polygon. You can also move the results to another study area or delete them. Unlock locked results before you move or delete them.
+
+To keep the figures of a result as they are, right-click it and turn on **Locked**. It then no longer updates. If the project changes later, the result says so.
 
 Transit Coverage counts each location once under its best nearby headway. The cumulative view includes everyone in faster bands. A trip contributes to combined service at a shared stop when it leaves in a similar direction. Area Profile shows estimated counts beside survey percentages when available. Select a demographic row, then choose **Percent** or **Number** under **Map units**. A map value describes the entire census area even when only part of it appears on the map. Use the panel for the study area total.
 
@@ -114,6 +118,8 @@ Click **Export** and choose a format.
 | Costing tool | Work out runtimes, vehicle blocks and detailed costs. The costing tool opens with your selected routes, or with every visible route |
 
 Your browser holds the only copy of your project. Save a project file now and then as a backup.
+
+If you open a project that was saved by version 3.0.0, the app offers to save a backup first. Version 3.0.0 cannot open the project after you change it here.
 
 For a meeting, click **Present**. It shows only the map with its title, legend, scale, north arrow and sources. Press Esc to go back.
 

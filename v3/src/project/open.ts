@@ -11,6 +11,9 @@ export class OpenError extends Error {
   }
 }
 
+/** Whether saved data is from before the current format. It is brought up to date when it opens, and an older app cannot read it after that. */
+export const isOlder = (data: unknown): boolean => ((data as Partial<Project> | null)?.version as number) < 11
+
 /** Checks saved data, whatever its age, and brings it up to the current shape. */
 export function readProject(data: unknown): Project {
   const saved = data as Partial<Project> | null
