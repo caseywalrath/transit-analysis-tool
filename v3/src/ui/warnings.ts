@@ -8,9 +8,10 @@ import { DAY_TYPES } from '../engines/schedule.ts'
 import { routeShown, stopShown } from '../feeds.ts'
 import { notDrawn } from '../project/costing.ts'
 import type { RouteGap } from '../project/costingRecord.ts'
+import { hasOverlaps } from '../project/geography.ts'
 import { itemOf, nameOf } from '../project/items.ts'
 import { countedIn } from '../project/riders.ts'
-import type { FeedSource, Project, Result, TransitRoute } from '../project/types.ts'
+import type { DemandResult, FeedSource, Project, Result, TimesResult, TransitRoute } from '../project/types.ts'
 import type { ResultProblem } from '../results.ts'
 import { ridersFor, type Doubt, type RiderEstimate } from '../ridership.ts'
 
@@ -22,6 +23,8 @@ export const warnings = {
   notSaved: 'Not saved',
   updated: 'App was updated',
   outOfDate: 'Out of date',
+  lockedOld: 'Locked. These figures are out of date.',
+  noWayBack: 'Version 3.0.0 cannot open the project after it is saved here.',
   searchFailed: 'Search failed',
   noPlaces: 'No places found',
   inOtherTab: 'Open in another tab',
@@ -155,6 +158,11 @@ function missingFrom(project: Project, result: Result): Fixable[] {
   }
   return [...found].map(([reason, names]) => ({ text: `${reason}: ${fewOf(names)}` }))
 }
+/** Areas that people chose can overlap, or not be chosen yet. */
+function geographyProblems({ inputs: { geography }, output }: DemandResult | TimesResult): Fixable[] {
+  if (geography && 'ids' in geography && !geography.ids.length) return [{ text: geography.kind === 'walk' ? 'No origins chosen' : 'No polygons chosen' }]
+  return output && hasOverlaps(output) ? [{ text: 'Areas overlap, shared land counted once in totals' }] : []
+}
 /** What is wrong with a result. */
 export function resultProblems(project: Project, result: Result, problem: ResultProblem | null): Fixable[] {
   const far = (result.output && 'far' in result.output ? result.output.far : []).flatMap((id) => { const item = itemOf(project, id); return item ? [nameOf(item)] : stopShown(project, id)?.name ?? [] })
@@ -164,6 +172,7 @@ export function resultProblems(project: Project, result: Result, problem: Result
     // One that failed is asked for again, since it is not kept.
     ...nearProblems(null, countsOf(result)).map(({ text, canRetry }) => ({ text, ...(canRetry && { fixes: ['retry'] as const }) })),
     ...missingFrom(project, result),
+    ...(result.kind === 'demand' || result.kind === 'times' ? geographyProblems(result) : []),
     ...(result.kind === 'ridership' && result.output ? doubtsAbout(project, ridersFor(project, result)) : []),
   ]
 }

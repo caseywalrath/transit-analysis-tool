@@ -5,21 +5,23 @@ import { shapesFromGeoJson } from '../engines/files/geojson.ts'
 import type { FieldValue, FileShape, Geometry } from '../engines/files/shapes.ts'
 import { demandOf } from '../engines/demand.ts'
 import { EDGES } from '../engines/frequency.ts'
+import { attributesOfZone, partsOfZone } from './geography.ts'
 import { HEXAGON_ACRES, ringOf } from '../engines/hexagons.ts'
 import { lengthMi } from '../engines/paths.ts'
 import type { Counts } from '../engines/people.ts'
-import { FIGURES } from '../engines/profile.ts'
+import { FIGURES, PROFILE_COUNTS } from '../engines/profile.ts'
 import { bandsOn, tripsOn } from '../engines/schedule.ts'
 import { nameIn } from './addShapes.ts'
 import { asAnswered } from './asAnswered.ts'
-import { CHANGED, classOfStreet, demandPairs, equityPairs, isCompared, nearLabels, timesPairs } from './changes.ts'
+import { CHANGED, demandPairs, equityPairs, isCompared, nearLabels, NOBODY, timesPairs } from './changes.ts'
+import { levelsOf } from './serviceLevels.ts'
 import { typeOf, usedBy } from './items.ts'
 import { featureLook, layerLook, routeLook } from './looks.ts'
 import { MODE_NAMES } from './modes.ts'
 import { ridersOf } from './riders.ts'
 import type { FeedLayer, ShapesLayer } from './routes.ts'
 import { costOf, directionName, milesOf, runMinutesOf, scheduleOf, tripPath } from './transit.ts'
-import type { Feature, HexagonFigures, Id, LngLat, Mode, Parts, Project, Result, RouteKey, StopKey, TransitRoute } from './types.ts'
+import type { Feature, Id, LngLat, Mode, Parts, PeopleFigures, Project, Result, RouteKey, StopKey, TransitRoute } from './types.ts'
 
 const round = (value: number, digits: number) => Number(value.toFixed(digits))
 /** As the other columns of a file are written. */
@@ -84,17 +86,21 @@ function fromChange(result: Result, shape: Shape, figures: (counts: Counts) => R
   switch (result.kind) {
     case 'coverage': return result.output!.parts.flatMap((parts, at) => shape(parts, { change: CHANGED.coverage[at], ...figures(result.output!.changed![at]!) }))
     case 'reach': return result.output!.changed!.flatMap(({ parts, ...counts }, at) => shape(parts, { change: CHANGED.reach[at], ...figures(counts) }))
-    case 'frequency': return result.output!.streets.flatMap((street) => street.paths.map((path): FileShape => ({
+    case 'frequency': {
+      const { changes, change, text, heading } = levelsOf(result)
+      return result.output!.streets.flatMap((street) => street.paths.map((path): FileShape => ({
       geometry: { type: 'line', path }, name: street.routes.map(route).filter(Boolean).join(', ') || name,
-      fields: known({ type: 'Result', change: CHANGED.frequency[classOfStreet(street)], every_before: street.before ?? undefined, every_after: street.every ?? undefined, miles: round(lengthMi(path), 3) }),
-    })))
-    case 'demand': return demandPairs(result.output!).flatMap(({ id, before, after, at }) => shape([[ringOf(result.output!.grid, id)]], {
-      change: nearLabels(!!result.inputs.without?.under)[at], ...Object.fromEntries((Object.keys(after) as (keyof HexagonFigures)[]).flatMap((figure) => [[`${column(figure)}_before`, before[figure]], [`${column(figure)}_after`, after[figure]]])),
+      fields: known({ type: 'Result', change: changes[change(street)], every_before: street.before ?? undefined, every_after: street.every ?? undefined, miles: round(lengthMi(path), 3),
+        ...(result.output?.metric && result.output.metric !== 'frequency' && { measure: heading, level_before: text(street, true) ?? undefined, level_after: text(street) ?? undefined }) }),
+      })))
+    }
+    case 'demand': return demandPairs(result.output!).flatMap(({ id, before, after, at }) => shape(partsOfZone(result.output!, id), { ...attributesOfZone(result.output!, id),
+      change: nearLabels(!!result.inputs.without?.under)[at], ...Object.fromEntries((Object.keys(NOBODY) as (keyof PeopleFigures)[]).flatMap((figure) => [[`${column(figure)}_before`, before[figure]], [`${column(figure)}_after`, after[figure]]])),
     }))
     case 'times': {
       const { measure } = result.inputs
       const what = measure === 'jobs' ? 'jobs' : 'minutes'
-      return timesPairs(result.output!, measure).flatMap(({ id, before, after, at, residents }) => shape([[ringOf(result.output!.grid, id)]], { change: CHANGED[what][at], [`${what}_before`]: before ?? undefined, [`${what}_after`]: after ?? undefined, residents }))
+      return timesPairs(result.output!, measure).flatMap(({ id, before, after, at, residents }) => shape(partsOfZone(result.output!, id), { ...attributesOfZone(result.output!, id), change: CHANGED[what][at], [`${what}_before`]: before ?? undefined, [`${what}_after`]: after ?? undefined, residents }))
     }
     case 'equity': return equityPairs(result.output!).flatMap(({ id, before, after, at, residents, minority, lowIncome }) => shape([[ringOf(result.output!.grid, id)]], { change: CHANGED.jobs[at], trips_before: before, trips_after: after, residents, minority, low_income: lowIncome }))
     default: return []
@@ -112,13 +118,18 @@ function fromResult(project: Project, inProject: Result, { route, stop }: Names)
   switch (result.kind) {
     // The figures are of everywhere near transit at least as frequent, though only what a more frequent class leaves is drawn.
     case 'coverage': return result.output!.parts.flatMap((parts, at) => shape(parts, { near: at < EDGES.length ? `Every ${EDGES[at]} min or better` : 'Any', ...figures(result.output!.near[at]!) }))
-    case 'frequency': return result.output!.streets.flatMap(({ routes, every, paths }) => paths.map((path): FileShape => ({
-      geometry: { type: 'line', path }, name: routes.map(route).filter(Boolean).join(', '), fields: known({ type: 'Result', every: every ?? undefined, miles: round(lengthMi(path), 3) }),
-    })))
+    case 'frequency': {
+      const { text, heading } = levelsOf(result)
+      return result.output!.streets.flatMap((street) => street.paths.map((path): FileShape => ({
+        geometry: { type: 'line', path }, name: street.routes.map(route).filter(Boolean).join(', '),
+        fields: known({ type: 'Result', every: street.every ?? undefined, miles: round(lengthMi(path), 3),
+          ...(result.output?.metric && result.output.metric !== 'frequency' && { measure: heading, level: text(street) ?? undefined }) }),
+      })))
+    }
     // Each reaches as far as its own time, though only the part beyond the one before is drawn.
     case 'reach': return result.output!.times.flatMap(({ minutes, sqMi, ...counts }, i, times) => shape(joinAreas(times.slice(0, i + 1).flatMap(({ parts }) => parts)), { minutes, sq_miles: round(sqMi, 4), ...figures(counts) }))
     case 'areaProfile': return result.output!.areas.flatMap(({ geoid, parts, values }) =>
-      shape(parts, { geoid, ...Object.fromEntries(FIGURES.flatMap(({ id }) => (values[id] == null ? [] : [[column(id), round(values[id], 2)]]))) }))
+      shape(parts, { geoid, ...Object.fromEntries([...FIGURES, ...PROFILE_COUNTS].flatMap(({ id }) => (values[id] == null ? [] : [[column(id), round(values[id], 2)]]))) }))
     case 'stops': return result.output!.stops.map(({ key, at, routes, trips, every, next, into }): FileShape => ({
       geometry: { type: 'point', at }, name: stop(key),
       fields: known({
@@ -126,8 +137,8 @@ function fromResult(project: Project, inProject: Result, { route, stop }: Names)
         riders: ridersOf(project, key)?.[result.inputs.day ?? project.study.day],
       }),
     }))
-    case 'demand': return result.output!.hexagons.flatMap(({ id, ...one }) => shape([[ringOf(result.output!.grid, id)]], { demand_per_acre: round(demandOf(one.riders, one.jobs) / HEXAGON_ACRES, 2), ...Object.fromEntries(Object.entries(one).map(([figure, value]) => [column(figure), value])) }))
-    case 'times': return result.output!.hexagons.flatMap(({ id, value, residents }) => shape([[ringOf(result.output!.grid, id)]], { [result.inputs.measure === 'jobs' ? 'jobs' : 'minutes']: value ?? undefined, residents }))
+    case 'demand': return result.output!.hexagons.flatMap(({ id, whole, ...one }) => shape(partsOfZone(result.output!, id), { ...attributesOfZone(result.output!, id), demand_per_acre: round(demandOf((whole ?? one).riders, (whole ?? one).jobs) / (whole?.acres ?? one.acres ?? HEXAGON_ACRES), 2), ...Object.fromEntries(Object.entries(one).map(([figure, value]) => [column(figure), value])) }))
+    case 'times': return result.output!.hexagons.flatMap(({ id, value, residents }) => shape(partsOfZone(result.output!, id), { ...attributesOfZone(result.output!, id), [result.inputs.measure === 'jobs' ? 'jobs' : 'minutes']: value ?? undefined, residents }))
     case 'equity': return result.output!.hexagons.flatMap(({ id, trips, residents, minority, lowIncome }) => shape([[ringOf(result.output!.grid, id)]], { trips, residents, minority, low_income: lowIncome }))
     case 'routeReach': return result.output!.routes.flatMap(({ key, paths, reached, every, trips, both, direct, residents, jobs }) => paths.map((path): FileShape => ({
       geometry: { type: 'line', path }, name: route(key),

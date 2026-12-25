@@ -1,11 +1,11 @@
 // Who lives and works in each census block, for analyses that are finer than census areas. A block's share of the people the
 // survey counts in its census area is its share of them in 2020. Runs in the worker.
 import { adjustment, EVEN, RIDE_CELLS, rideRatios, VEHICLE_CELLS, type RideRatios } from '../engines/demand.ts'
-import { marginOf, sumOf, type Block, type Estimate, type Figure } from '../engines/people.ts'
+import { marginOf, sharesInside, sumOf, type Block, type Estimate, type Figure } from '../engines/people.ts'
 import { squaresForBoxes, type Box } from '../engines/prefetchGrid.ts'
 import { shareReader, shareCells } from '../engines/profile.ts'
 import type { CensusAsked } from '../project/forecast.ts'
-import type { LngLat } from '../project/types.ts'
+import type { LngLat, Parts } from '../project/types.ts'
 import { CannotAnswer, tidyNumber } from './answering.ts'
 import { areasNear, blocksNear, countiesOf, regionAround, residentsOf, surveyOf } from './census.ts'
 import { grown, growthNear } from './forecast.ts'
@@ -17,9 +17,11 @@ const GROUPS = [{ id: 'noVehicle', of: 'homes' }, { id: 'poverty', of: 'resident
 const HOMES = 'B25044_001'
 const CELLS = [...new Set([HOMES, ...VEHICLE_CELLS.flat(), ...shareCells(GROUPS.map(({ id }) => id))])]
 
-export interface LivingBlock extends Block { residents: number; riders: number; households: number; jobs: number; area: string }
+export interface LivingBlock extends Block { landShare?: number; residents: number; riders: number; households: number; jobs: number; area: string }
 export interface Living {
   blocks: LivingBlock[]
+  /** Area-weighted survey counts, with workplace counts still located at their blocks. */
+  byLand: (parts: Parts, inside: readonly LivingBlock[]) => LivingBlock[]
   /** One for each region. */
   ratios: RideRatios[]
   /** Shares of the people in a census area, from 0 to 1. */
@@ -65,11 +67,22 @@ export async function livingNear(boxes: readonly Box[], census: CensusAsked, pau
     }]
   })
   return {
+    byLand: (parts, inside) => {
+      const shares = sharesInside(parts, areas, [], 'land')
+      const residents = [...shares].map(([area, share]): LivingBlock => {
+        const one = known.get(area)!
+        return {
+          geoid: area, area, landShare: share, at: parts[0]![0]![0]!, pop: share * one.pop, homes: share * one.homes,
+          residents: share * one.residents, households: share * one.households, riders: share * one.residents * one.rides, jobs: 0,
+        }
+      })
+      return [...residents, ...inside.filter(({ jobs }) => jobs > 0).map((one) => ({ ...one, pop: 0, homes: 0, residents: 0, riders: 0, households: 0 }))]
+    },
     blocks: living, ratios: [...ratios.values()],
     groups: (area) => Object.fromEntries(GROUPS.map(({ id }) => [id, read(area, id) ?? 0])) as ReturnType<Living['groups']>,
     residentsOf: (some) => {
       const shares = new Map<string, number>()
-      for (const { area, pop } of some) if (known.get(area)!.pop) shares.set(area, (shares.get(area) ?? 0) + pop / known.get(area)!.pop)
+      for (const { area, pop, landShare } of some) if (landShare || known.get(area)!.pop) shares.set(area, (shares.get(area) ?? 0) + (landShare ?? pop / known.get(area)!.pop))
       const missing = [...shares.keys()].filter((geoid) => !counted.has(geoid)).length
       if (!areas.length || (missing && missing === shares.size)) return { value: null, problem: 'none' }
       const margin = marginOf(shares, (geoid) => counted.get(geoid))

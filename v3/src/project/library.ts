@@ -1,6 +1,6 @@
 // Every project saved in this browser, and the files they use.
 import { openDatabase, type Write } from '../storage.ts'
-import { readProject } from './open.ts'
+import { isOlder, readProject } from './open.ts'
 import type { Id, Project } from './types.ts'
 
 /** What the project list shows, kept apart so listing does not load every project. */
@@ -27,7 +27,8 @@ const DAY_MS = 86_400_000
 
 export interface Library {
   cards: () => Promise<Card[]>
-  load: (id: Id) => Promise<{ project: Project; revision: number; writer?: string } | null>
+  /** `older` is what was saved, when that was in an older format. */
+  load: (id: Id) => Promise<{ project: Project; revision: number; writer?: string; older?: Project } | null>
   /** Saves over `revision`, the one last loaded or saved here (0 if never), and returns the new one. */
   save: (project: Project, revision: number, writer?: string) => Promise<number>
   remove: (id: Id) => Promise<void>
@@ -46,7 +47,7 @@ export function openLibrary(): Library {
     cards,
     async load(id) {
       const saved = await projects.get<Saved>('projects', id)
-      return saved ? { ...saved, project: readProject(saved.project) } : null
+      return saved ? { ...saved, project: readProject(saved.project), ...(isOlder(saved.project) && { older: saved.project }) } : null
     },
     async save(project, revision, writer) {
       let conflict = false

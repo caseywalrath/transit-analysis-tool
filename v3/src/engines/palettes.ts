@@ -46,6 +46,10 @@ export const NEW_PALETTES: Readonly<Record<string, Palette>> = {
   teal: { label: 'Teal', family: 'sequential', colors5: ['#c8e6e0', '#93cfc4', '#4fada0', '#1f7f73', '#0b4f47'] },
   oranges: { label: 'Oranges', family: 'sequential', colors5: ['#feedde', '#fdc38d', '#f9984a', '#dd6b20', '#8f3b06'] },
   change: { label: 'Blue–Orange', family: 'diverging', colors5: ['#17376f', '#4a90d9', '#b4b4b4', '#ee8a2a', '#8f3305'] },
+  indigo: { label: 'Indigo', family: 'sequential', colors5: ['#ebedff','#b9bfe8','#818dcc','#504eab','#282871'] },
+  slate: { label: 'Slate', family: 'sequential', colors5: ['#edf2f7','#bdcddd','#849db3','#506981','#243853'] },
+  cyan: { label: 'Cyan', family: 'sequential', colors5: ['#e1faff','#9ce5f5','#44b8d4','#007f9e','#034557'] },
+  burgundy: { label: 'Burgundy', family: 'sequential', colors5: ['#ffe9ed','#edb4c2','#d87794','#ad365c','#661438'] },
 }
 const paletteOf = (id: string): Palette | undefined => PALETTES[id] ?? NEW_PALETTES[id]
 

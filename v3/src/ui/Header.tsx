@@ -1,3 +1,5 @@
+import { addArea } from '../areaState.ts'
+import { SquareDashed } from 'lucide-react'
 import { BusFront, ChartColumn, FileUp, Link2, MapPin, Moon, Plus, Presentation, Redo2, Settings, Sun, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { costingLink, linkState, type LinkState } from '../costingLink.ts'
@@ -33,6 +35,7 @@ const toggleSettings = () => {
 }
 
 const ADD: MenuItem[] = [
+  { label: 'Study area', icon: SquareDashed, onSelect: addArea },
   { label: 'File', icon: FileUp, onSelect: chooseFiles },
   { label: 'Timetables', icon: BusFront, about: 'From transit agencies here', onSelect: () => openPanel('timetables') },
   { label: 'Places', icon: MapPin, about: 'From OpenStreetMap', onSelect: () => openPanel('places') },

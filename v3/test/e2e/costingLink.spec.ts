@@ -1,3 +1,4 @@
+import { analyze } from './helpers.ts'
 // The pair of trip profiles that is linked with the costing tool. That app is not here: its address gives an empty page, and each test
 // writes what it would have written.
 import { readFileSync } from 'node:fs'
@@ -125,8 +126,8 @@ test('costs are the costing tool’s, and what decides them is changed there', a
   expect(context.pages()).toHaveLength(2)
 
   await page.bringToFront()
-  await page.getByRole('button', { name: 'Analyze' }).click()
-  await page.getByRole('menuitem', { name: 'Service and cost' }).click()
+  await analyze(page, 'Operating Cost')
+  await page.getByRole('button', { name: 'Analysis settings' }).click()
   const result = page.getByRole('complementary', { name: 'Details' })
   await expect(result).toContainText('$1,300,000')
   await expect(result).toContainText('Costing tool, estimate')

@@ -40,12 +40,12 @@ const uniqueRows = (rows: readonly Said[]): Said[] => [...new Map(rows.map((row)
 
 /** One map with what is to say about it. Figures that do not fit beside the map follow on the next page. */
 function MapPage({ project, picture, results }: { project: Project; picture: string; results: readonly Result[] }) {
-  const { stale } = useResults()
+  const { stale, kept } = useResults()
   const [only, ...others] = results
   const one = only && !others.length ? only : null
   const paper = paperOf(baseMapFor(view.get().baseMap, 'light'))
   const answer = one && <div className="answer"><Paper value={paper}>{answerOf(project, asAnswered(one))}</Paper></div>
-  const [parts, setParts] = useState(() => legendOf(project, paper))
+  const [parts, setParts] = useState(() => legendOf(project, paper, view.get().network))
   const [isLong, setIsLong] = useState(false)
   const side = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -61,7 +61,7 @@ function MapPage({ project, picture, results }: { project: Project; picture: str
         <header>
           <div>
             {one && <div className="print-over">{project.name}</div>}
-            <h1>{one?.name ?? project.name}{results.some(({ id }) => stale.has(id)) && <span className="print-old">{warnings.outOfDate}</span>}</h1>
+            <h1>{one?.name ?? project.name}{results.some(({ id }) => stale.has(id) || kept.has(id)) && <span className="print-old">{warnings.outOfDate}</span>}</h1>
           </div>
           <Today />
         </header>

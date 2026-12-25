@@ -102,5 +102,5 @@ In all three test cases, version 3 finds the same direction of effect as version
 ## Limits of this method
 
 - Census figures are estimates with a margin of error. If a result is within a point or two of the limit, it could go either way.
-- Every trip counts the same, wherever it goes. To see which places people can get to, compare the two networks with the Reach analysis.
+- Every trip counts the same, wherever it goes. To see which places people can get to, compare the two networks with the Travelshed analysis.
 - The method counts residents. If your policy is based on riders, you need the shares from your own rider survey.

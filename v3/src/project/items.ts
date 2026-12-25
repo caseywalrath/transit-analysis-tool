@@ -1,4 +1,6 @@
 // Reading any listed thing by its id, whatever its kind.
+import { inView, type NetworkView } from './mapInteraction.ts'
+import { partsOfZone } from './geography.ts'
 import { ringOf } from '../engines/hexagons.ts'
 import { boundsOf } from '../engines/paths.ts'
 import type { Feature, FeatureType, Group, Id, Layer, LngLat, Parts, PointFeature, Project, Result, TransitRoute } from './types.ts'
@@ -46,10 +48,13 @@ export const membersOf = (project: Project, groupId: Id): Id[] =>
   project.order.filter((id) => (project.features[id]?.groupId ?? project.transitRoutes[id]?.groupId) === groupId)
 
 /** Everything on the map except what is hidden, by itself, with its group, or with every transit route that uses it. */
-export function visibleIds(project: Project): Set<Id> {
+export function visibleIds(project: Project, network: NetworkView = 'all'): Set<Id> {
   const hidden = new Set<Id>()
   for (const [id, group] of Object.entries(project.groups)) if (group.hidden) for (const member of membersOf(project, id)) hidden.add(member)
   for (const item of [...Object.values(project.features), ...Object.values(project.transitRoutes)]) if (item.hidden) hidden.add(item.id)
+  if (network === 'existing' || network === 'proposed') {
+    for (const route of Object.values(project.transitRoutes)) if (!inView(network, route.network ?? 'proposed')) hidden.add(route.id)
+  }
   for (const [id, routes] of usedBy(project)) if (routes.every((route) => hidden.has(route))) hidden.add(id)
   return new Set([...Object.keys(project.features), ...Object.keys(project.transitRoutes)].filter((id) => !hidden.has(id)))
 }
@@ -71,7 +76,8 @@ function placesOf({ kind, output }: Result): LngLat[] {
     case 'reach': return output.times.flatMap(({ parts }) => edges(parts))
     case 'areaProfile': return output.areas.flatMap(({ parts }) => edges(parts))
     case 'stops': return output.stops.map(({ at }) => at)
-    case 'demand': case 'times': case 'equity': return output.hexagons.flatMap(({ id }) => ringOf(output.grid, id))
+    case 'demand': case 'times': return [...new Set([...output.hexagons.map(({ id }) => id), ...(output.before?.hexagons.map(({ id }) => id) ?? [])])].flatMap((id) => partsOfZone(output, id).flat(2))
+    case 'equity': return output.hexagons.flatMap(({ id }) => ringOf(output.grid, id))
     case 'routeReach': return output.routes.flatMap(({ paths }) => paths.flat())
     case 'frequency': return output.streets.flatMap(({ paths }) => paths.flat())
     case 'cost': case 'ridership': return []

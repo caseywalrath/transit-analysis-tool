@@ -27,6 +27,7 @@ await build({
   loader: { '.woff2': 'file' },
   define: { APP_VERSION: JSON.stringify(version), BUILD: JSON.stringify(id), TESTING: String(testing), 'process.env.NODE_ENV': '"production"' },
 })
+await copyFile('docs/settings.html', 'dist/settings.html')
 await copyFile('node_modules/@fontsource-variable/inter/LICENSE', 'dist/Inter-LICENSE.txt')
 // The map library loads this itself, as a module.
 await copyFile('node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs', 'dist/map-worker.js')

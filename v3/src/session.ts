@@ -3,10 +3,11 @@ import { createAutosave } from './project/autosave.ts'
 import { newId, newProject } from './project/create.ts'
 import { openLibrary, SavedElsewhere } from './project/library.ts'
 import { deleteLink, findLink } from './project/linkStore.ts'
-import { OpenError, readProject, type OpenProblem } from './project/open.ts'
+import { isOlder, OpenError, readProject, type OpenProblem } from './project/open.ts'
 import type { PackedFile } from './project/projectFile.ts'
 import { createProjectStore } from './project/store.ts'
 import type { Id, Project } from './project/types.ts'
+import { createStore } from './view.ts'
 import { claim, readTabValue, readValue, removeValue, valueNames, writeTabValue, writeValue } from './storage.ts'
 
 export const library = openLibrary()
@@ -20,7 +21,13 @@ const claimName = (id: Id) => `project:${id}`
 let release = () => {}
 let claimed: Id | null = null
 
-function show(project: Project, revision: number, giveBack: () => void): void {
+/** The open project as it was saved in an older format, until someone keeps a copy of that or does not want one. */
+export const converted = createStore<{ older: Project | null }>({ older: null })
+/** Those that were brought up to date before they opened, since what a closed page left had to be saved. */
+const broughtUp = new Map<Id, Project>()
+
+function show(project: Project, revision: number, giveBack: () => void, older: Project | null = null): void {
+  converted.set({ older })
   release()
   release = giveBack
   claimed = project.id
@@ -43,7 +50,8 @@ export async function openSaved(id: Id, { waitMs = 0, discard = false } = {}): P
     const saved = await library.load(id)
     if (saved) opened = (await autosave.flush()) || discard ? 'opened' : 'notSaved'
     if (saved && opened === 'opened') {
-      show(saved.project, saved.revision, giveBack)
+      show(saved.project, saved.revision, giveBack, saved.older ?? broughtUp.get(id) ?? null)
+      broughtUp.delete(id)
       return opened
     }
   } catch (error) {
@@ -106,6 +114,7 @@ async function recover(name: string): Promise<void> {
   try {
     const { project: data, revision, writer } = JSON.parse(text) as Left
     const project = readProject(data)
+    if (isOlder(data)) broughtUp.set(project.id, data as Project)
     try {
       await library.save(project, revision, writer)
     } catch (error) {

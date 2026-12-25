@@ -157,3 +157,13 @@ test('the right button turns and tilts the map without opening the menu, and one
   await click(page, [-105.0002, 39.7527], { button: 'right' })
   await expect(page.getByRole('menu')).toBeVisible()
 })
+
+test('An overlapping route can be chosen with the keyboard from the map', async ({ page }) => {
+  await openSample(page)
+  await click(page, CROSSING, { button: 'right' })
+  await page.getByRole('menuitem', { name: 'Select underneath', exact: true }).press('Enter')
+  await page.keyboard.press('0')
+  await expect(page.getByRole('menuitem', { name: '0 Broadway', exact: true })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect.poll(() => chosen(page)).toEqual(['0 Broadway'])
+})

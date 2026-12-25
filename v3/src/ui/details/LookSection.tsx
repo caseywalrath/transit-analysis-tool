@@ -1,3 +1,4 @@
+import { isStudyArea } from '../../project/studyAreas.ts'
 // How the selected things are drawn. Only what all of them have is shown.
 import { useMemo, useRef, useState } from 'react'
 import { get, GROUPS, list } from '../../engines/pointIcons.ts'
@@ -32,7 +33,7 @@ type Thing = Feature | TransitRoute | Layer
 const thingOf = (project: Project, id: Id): Thing | undefined => project.features[id] ?? project.transitRoutes[id] ?? project.layers[id]
 const lookOf = (project: Project, id: Id) => {
   const [route, layer] = [project.transitRoutes[id], project.layers[id]]
-  return route ? routeLook(route) : layer ? layerLook(layer) : featureLook(project.features[id]!, project.study.areaId === id)
+  return route ? routeLook(route) : layer ? layerLook(layer) : featureLook(project.features[id]!, isStudyArea(project, id))
 }
 /** Sets one part of the look. Nothing left means no look at all, so that Reset is not offered. */
 function setLook<K extends keyof Look>(draft: Project, id: Id, key: K, value: Look[K]): void {
@@ -252,7 +253,7 @@ export function LookSection({ ids }: Ids) {
   const layer = ids.length === 1 ? project.layers[only!] : undefined
   return (
     <Section
-      title="Look"
+      title="Appearance" collapsed={false}
       actions={changed && (
         <Button kind="quiet" onClick={() => store.edit('Reset look', (draft) => { for (const id of ids) delete thingOf(draft, id)?.look })}>
           Reset

@@ -1,15 +1,17 @@
+import { useState as useChoice } from 'react'
+import { Segmented as Choice } from '../controls/Segmented.tsx'
 // What each analysis found.
 import type { KeyboardEvent, ReactNode } from 'react'
 import { classesOn } from '../../legend.ts'
 import type { Counts, Figure } from '../../engines/people.ts'
-import { FIGURES, figureOf, type Amount, type FigureKind } from '../../engines/profile.ts'
+import { canMapCount, FIGURES, figureOf, type Amount, type FigureKind } from '../../engines/profile.ts'
 import { shadeBy, shownResult } from '../../analyses/looks.ts'
-import { FREQUENCIES, frequencyOf, HOW_OFTEN, SHADES, shadeOf } from '../../analyses/shades.ts'
+import { densityOf, frequencies, frequencyOf, HOW_OFTEN, minutesSupported, SHADES, shadeOf } from '../../analyses/shades.ts'
 import { withSpares } from '../../engines/cost.ts'
 import { EDGES, classOf as classOfEvery } from '../../engines/frequency.ts'
+import { accessDistribution, mappedAcres, togetherIn, zoneOf } from '../../project/geography.ts'
 import { demandPairs, isCompared, timesPairs } from '../../project/changes.ts'
 import { SUPPORTED } from '../../engines/demand.ts'
-import { HEXAGON_ACRES } from '../../engines/hexagons.ts'
 import { amount, dollars, feet, percent, short, shortDollars, shortWay, squareMiles, whole } from '../../format.ts'
 import type { AreaProfile, AreaProfileResult, CostResult, Coverage, CoverageResult, Demand, DemandResult, Frequencies, FrequencyResult, HexagonFigures, Id, NetworkCost, Project, Reach, ReachResult, Result, RouteCostFigures, RouteReach, RouteReachResult, StopsFound, StopsResult, Street, Times, TimesResult, TransferWait } from '../../project/types.ts'
 import { store } from '../../session.ts'
@@ -27,6 +29,7 @@ import { DAYS } from '../days.ts'
 import { Value } from '../details/Value.tsx'
 import { Badge } from '../list/Mark.tsx'
 import { timeLabel } from '../schedule/times.ts'
+import { levelsOf } from '../../project/serviceLevels.ts'
 import { ComparedTable, signed } from './ComparedTable.tsx'
 import { nameByKey, RATIOS, riddenBy } from './resultTable.ts'
 import { RidersChart, type Dot } from './RidersChart.tsx'
@@ -58,7 +61,7 @@ function CoverageChange({ result, output: { changed, before, near, groups } }: {
       <div className="c-section"><ChangedClasses result={result} counts={changed!} /></div>
       {COUNTED.filter(({ key }) => near[last]![key].value !== null).map(({ key, label }) => (
         <Section key={key} title={label}>
-          <ComparedTable rows={near.map((one, at) => ({ label: at < last ? `Every ${EDGES[at]} min${at ? '' : ' or better'}` : 'Near transit', before: before!.near[at]![key].value, after: one[key].value }))} />
+          <ComparedTable rows={near.map((one, at) => ({ label: at < last ? `Every ${EDGES[at]} min or better` : 'Near transit', before: before!.near[at]![key].value, after: one[key].value }))} />
         </Section>
       ))}
       {groups.length > 0 && (
@@ -73,6 +76,8 @@ function CoverageChange({ result, output: { changed, before, near, groups } }: {
 export const CoverageAnswer = (props: { result: CoverageResult; output: Coverage }) => (props.output.before ? <CoverageChange {...props} /> : <CoverageNow {...props} />)
 function CoverageNow({ result, output: { near, whole: all, groups } }: { result: CoverageResult; output: Coverage }) {
   const classes = classesOn(result, usePaper())
+  const [style, setStyle] = useChoice<'bands' | 'cumulative'>('bands')
+  const cumulative = style === 'cumulative'
   const last = near.at(-1)!
   const bar = (upTo: readonly number[], everyone: number) => (
     <span className="bar" aria-hidden>
@@ -80,7 +85,7 @@ function CoverageNow({ result, output: { near, whole: all, groups } }: { result:
     </span>
   )
   const rows = [
-    ...classes.map(({ label, color }, i) => ({ label, color, residents: lessOf(near[i]!.residents, near[i - 1]?.residents), jobs: lessOf(near[i]!.jobs, near[i - 1]?.jobs) })),
+    ...classes.map(({ label, color }, i) => ({ label: cumulative ? (i === EDGES.length ? 'Any frequency' : `Every ${EDGES[i]} min or better`) : label, color, residents: cumulative ? near[i]!.residents : lessOf(near[i]!.residents, near[i - 1]?.residents), jobs: cumulative ? near[i]!.jobs : lessOf(near[i]!.jobs, near[i - 1]?.jobs) })),
     ...(all ? [{ label: 'Not near', color: undefined, residents: lessOf(all.residents, last.residents), jobs: lessOf(all.jobs, last.jobs) }] : []),
   ]
   return (
@@ -90,14 +95,15 @@ function CoverageNow({ result, output: { near, whole: all, groups } }: { result:
           const everyone = all?.[key].value
           return (
             <div key={key} className="headline">
-              <span>{label}</span>
-              <strong className="num">{everyone ? percent((last[key].value! / everyone) * 100) : whole(last[key].value!)}</strong>
+              <span>{label} served</span>
+              <strong className="num">{whole(last[key].value!)}{everyone ? ' · ' + percent((last[key].value! / everyone) * 100) : ''}</strong>
               {!!everyone && bar(near.map((one) => one[key].value ?? 0), everyone)}
             </div>
           )
         })}
+        <div className="figures-choice"><Choice label="Coverage totals" value={style} onChange={setStyle} options={[{ value: 'bands', label: 'By frequency' }, { value: 'cumulative', label: 'Cumulative' }]} /></div>
         <table className="figures">
-          <thead><tr><td /><th scope="col">Residents</th><th scope="col">Jobs</th></tr></thead>
+          <thead><tr><td>Frequency</td><th scope="col">Residents</th><th scope="col">Jobs</th></tr></thead>
           <tbody>
             {rows.map(({ label, color, residents, jobs }) => (
               <tr key={label}>
@@ -126,6 +132,8 @@ function CoverageNow({ result, output: { near, whole: all, groups } }: { result:
 
 /** Miles of street in each class. With a street chosen, what runs there. */
 export function FrequencyAnswer({ project, result, output: { streets } }: { project: Project; result: FrequencyResult; output: Frequencies }) {
+  const isFrequency = (result.output?.metric ?? 'frequency') === 'frequency'
+  const { heading, text } = levelsOf(result)
   const classes = classesOn(result, usePaper())
   const { lines } = shownResult(result)
   const chosen = useChosen(result.id)
@@ -137,8 +145,10 @@ export function FrequencyAnswer({ project, result, output: { streets } }: { proj
   return (
     <>
       {one && (
-        <Section title={isChange || one.every === null ? 'Street' : `Every ${whole(one.every)} min`}>
-          {isChange && <ComparedTable rows={[{ label: 'Every (min)', before: one.before ?? null, after: one.every }]} />}
+        <Section title={!isFrequency ? heading : isChange || one.every === null ? 'Street' : `Every ${whole(one.every)} min`}>
+          {!isFrequency && isChange && <Value label="Existing">{String(text(one, true) ?? 'No trips')}</Value>}
+          {!isFrequency && <Value label={isChange ? 'Proposed' : 'Street'}>{String(text(one) ?? 'No trips')}</Value>}
+          {isFrequency && isChange && <ComparedTable rows={[{ label: 'Every (min)', before: one.before ?? null, after: one.every }]} />}
           {one.routes.map((key) => { const route = routeShown(project, key); return route && <div key={key} className="street-route"><Badge route={route} /><span>{route.name}</span></div> })}
         </Section>
       )}
@@ -155,7 +165,7 @@ export function FrequencyAnswer({ project, result, output: { streets } }: { proj
           </tbody>
         </table>
       </div>
-      {isChange && (
+      {isFrequency && isChange && (
         <Section title="Frequency">
           <ComparedTable of="Miles" rows={HOW_OFTEN.map((label, at) => ({ label, before: milesIn(at, ({ before }) => before), after: milesIn(at, ({ every }) => every), text: oneMile }))} />
         </Section>
@@ -198,13 +208,13 @@ function ReachNow({ result, output }: { result: ReachResult; output: Reach }) {
   )
 }
 
-function ShadeRow({ figure, found, colors, isStop, onChoose }: { figure: FigureKind; found: Amount; /** Of the map, when it is colored by this. */ colors: readonly string[] | null; isStop: boolean; onChoose: () => void }) {
+function ShadeRow({ figure, found, numerator, colors, isStop, onChoose }: { figure: FigureKind; found: Amount; numerator?: number | null; /** Of the map, when it is colored by this. */ colors: readonly string[] | null; isStop: boolean; onChoose: () => void }) {
   const tooltip = useTooltip(marginText(found.margin, (margin) => amount(figure.unit, margin)))
   return (
     <button {...tooltip} type="button" role="radio" aria-checked={colors !== null} tabIndex={isStop ? 0 : -1} className="shade" data-id={figure.id} onClick={onChoose}>
       <span>{figure.label}</span>
       {colors && <Strip colors={colors} />}
-      <span className="num">{amount(figure.unit, found.value!)}</span>
+      <span className="num">{numerator != null && whole(numerator) + " · "}{amount(figure.unit, found.value!)}</span>
     </button>
   )
 }
@@ -221,18 +231,22 @@ export function ProfileAnswer({ result, output }: { result: AreaProfileResult; o
   const colors = classesOn(result, usePaper()).map(({ color }) => color)
   const known = FIGURES.flatMap((figure) => { const found = output.total[figure.id]; return found && found.value !== null ? [{ figure, found }] : [] })
   const choices = known.filter(({ figure }) => figure.unit !== 'sqMi').map(({ figure }) => figure.id)
-  const stop = choices.includes(result.shade) ? result.shade : choices[0]
+  const selected = result.shade.replace(/Count$/, '')
+  const asCount = selected !== result.shade
+  const stop = choices.includes(selected) ? selected : choices[0]
+
   const shade = (id: string) => {
     if (id !== result.shade) store.edit('Color map', (draft) => { shadeBy(draft.results[result.id] as AreaProfileResult, id) })
   }
+  const choose = (id: string) => shade(asCount && canMapCount(output, id) ? id + 'Count' : id)
   const themes = [...new Set(known.flatMap(({ figure }) => figure.theme ?? []))]
   const row = ({ figure, found }: (typeof known)[number]): ReactNode =>
     (figure.unit === 'sqMi'
       ? <div key={figure.id} className="shade"><span>{figure.label}</span><span className="num">{squareMiles(found.value!)}</span></div>
-      : <ShadeRow key={figure.id} figure={figure} found={found} colors={figure.id === result.shade ? colors : null} isStop={figure.id === stop} onChoose={() => shade(figure.id)} />)
+      : <ShadeRow numerator={output.total[figure.id + 'Count']?.value} key={figure.id} figure={figure} found={found} colors={figure.id === selected ? colors : null} isStop={figure.id === stop} onChoose={() => choose(figure.id)} />)
   const rowsOf = (theme?: string) => known.filter(({ figure }) => figure.theme === theme).map(row)
   return (
-    <div role="radiogroup" aria-label="Map" onKeyDown={choosing(choices, shade)}>
+    <div role="radiogroup" aria-label="Map" onKeyDown={choosing(choices, choose)}>
       <div className="c-section">{rowsOf()}</div>
       {themes.map((theme) => <Section key={theme} title={theme}>{rowsOf(theme)}</Section>)}
     </div>
@@ -249,6 +263,17 @@ const chooseRow = (id: Id, row: number) => {
 const Median = ({ label, children }: { label: string; children: string }) => <div className="headline"><span>{label}</span><strong className="num">{children}</strong></div>
 
 export const hexagonsTitle = (chosen: number, first: number) => (chosen > 1 ? `${chosen} hexagons` : chosen ? `Hexagon ${first + 1}` : 'All hexagons')
+function reportingTitle(output: Demand | Times, chosen: { id: number }[], first: number) {
+  if (!output.areas && !output.before?.areas) return hexagonsTitle(chosen.length, first)
+  if (chosen.length === 1) return zoneOf(output, chosen[0]!.id)?.name || 'Selected area'
+  return chosen.length ? 'Selected areas' : 'All areas'
+}
+
+function Footprint({ output, rows }: { output: Demand | Times; rows: { id: number }[] }) {
+  const acres = mappedAcres(output, rows)
+  return acres > 0 ? <Value label="Mapped area">{squareMiles(acres / 640)}</Value> : null
+}
+
 /** Who is left out by either network. With hexagons chosen, the figures are theirs. */
 function DemandChange({ result, output }: { result: DemandResult; output: Demand }) {
   const pairs = demandPairs(output)
@@ -256,20 +281,21 @@ function DemandChange({ result, output }: { result: DemandResult; output: Demand
   const chosen = places.flatMap((at) => pairs[at] ?? [])
   const of = chosen.length ? chosen : pairs
   return (
-    <Section title={hexagonsTitle(chosen.length, places[0] ?? 0)}>
+    <Section title={reportingTitle(output, chosen, places[0] ?? 0)}>
+      <Footprint output={output} rows={of} />
       <ComparedTable
         of={result.inputs.without?.under ? 'Underserved' : 'Not near transit'}
-        rows={SHADES.flatMap(({ id, label, of: figure }) => { const sum = (side: 'before' | 'after') => of.reduce((all, one) => all + figure!(one[side]), 0); return figure && id !== 'demand' ? [{ label, before: sum('before'), after: sum('after') }] : [] })}
+        rows={SHADES.flatMap(({ id, label, of: figure }) => { const sum = (side: 'before' | 'after') => togetherIn(of.map((one) => ({ id: one.id, ...one[side] })), (side === 'before' ? output.before : output)?.overlaps, figure!); return figure && id !== 'demand' ? [{ label, before: sum('before'), after: sum('after') }] : [] })}
       />
     </Section>
   )
 }
 export const DemandAnswer = (props: { result: DemandResult; output: Demand }) => (props.output.before ? <DemandChange {...props} /> : <DemandNow {...props} />)
 /** Who is in each class of the map, and what else can color it. With hexagons chosen, the figures are theirs. */
-function DemandNow({ result, output: { hexagons, counts } }: { result: DemandResult; output: Demand }) {
+function DemandNow({ result, output: { hexagons, counts, overlaps } }: { result: DemandResult; output: Demand }) {
   const classes = classesOn(result, usePaper())
   const chosen = useChosen(result.id).flatMap((at) => hexagons[at] ?? [])
-  const { at: classAt } = classTotals(result, hexagons)
+  const classAt = classTotals(result, result.output!)
   const shown = shadeOf(result.shade)
   // The most comes first, as frequencies already have it.
   const listed = classes.map(({ label, color: one }, i) => ({ label, one, i }))
@@ -279,11 +305,12 @@ function DemandNow({ result, output: { hexagons, counts } }: { result: DemandRes
   const color = (id: string) => { if (id !== result.shade) store.edit('Color map', (draft) => { shadeBy(draft.results[result.id] as DemandResult, id) }) }
   const margin = chosen.length || counts.residents.value === null ? undefined : marginText(counts.residents.margin)
   const value = ({ id, of: figure }: (typeof SHADES)[number]) => {
-    if (!figure) return of.length === 1 ? FREQUENCIES[frequencyOf(of[0]!)]! : ''
-    const sum = of.reduce((all, one) => all + figure(one), 0)
-    return id === 'demand' ? `${(of.length ? sum / of.length / HEXAGON_ACRES : 0).toFixed(1)} per acre` : whole(sum)
+    if (!figure) return of.length === 1 ? frequencies(result.output?.tenMinute)[frequencyOf(of[0]!)]! : ''
+    if (id === 'demand' && of.length === 1) return `${densityOf(of[0]!, figure).toFixed(1)} per acre`
+    const sum = togetherIn(of, overlaps, figure)
+    return id === 'demand' ? `${(of.length ? sum / mappedAcres(result.output!, of) : 0).toFixed(1)} per acre` : whole(sum)
   }
-  const title = hexagonsTitle(chosen.length, hexagons.indexOf(chosen[0]!))
+  const title = reportingTitle(result.output!, chosen, hexagons.indexOf(chosen[0]!))
   return (
     <>
       <div className="c-section">
@@ -301,6 +328,7 @@ function DemandNow({ result, output: { hexagons, counts } }: { result: DemandRes
         </table>
       </div>
       <Section title={title}>
+        <Footprint output={result.output!} rows={of} />
         <div role="radiogroup" aria-label="Map" onKeyDown={choosing(ids, color)}>
           {SHADES.map((shade) => (
             <button key={shade.id} type="button" role="radio" aria-checked={shade.id === shown.id} tabIndex={shade.id === shown.id ? 0 : -1} className="shade" data-id={shade.id} onClick={() => color(shade.id)}>
@@ -314,16 +342,13 @@ function DemandNow({ result, output: { hexagons, counts } }: { result: DemandRes
     </>
   )
 }
-/** Residents and jobs in each class of the colors. */
-function classTotals(result: DemandResult, hexagons: readonly HexagonFigures[]) {
-  const { classes, classOf } = { classes: shownResult(result).classes, classOf: shadeOf(result.shade).classOf }
-  const at = classes.map(() => ({ residents: 0, jobs: 0 }))
-  for (const one of hexagons) {
-    const own = at[classOf(one)]!
-    own.residents += one.residents
-    own.jobs += one.jobs
-  }
-  return { at }
+/** Residents and jobs in each class of the colors. Areas that overlap have the people they share once in a class. */
+function classTotals(result: DemandResult, { hexagons, overlaps }: Demand) {
+  const { classOf } = shadeOf(result.shade)
+  return shownResult(result).classes.map((_, at) => {
+    const own = hexagons.filter((one) => classOf(one) === at)
+    return { residents: togetherIn(own, overlaps, ({ residents }) => residents), jobs: togetherIn(own, overlaps, ({ jobs }) => jobs) }
+  })
 }
 
 /** The rest are in the table. */
@@ -341,7 +366,7 @@ export function RouteReachAnswer({ project, result, output: { routes } }: { proj
     ['Residents nearby', whole(one.residents)],
     ['Jobs nearby', whole(one.jobs)],
     ['Frequency', one.every === null ? null : `Every ${whole(one.every)} min`],
-    ['Supported frequency', FREQUENCIES[one.supports]!],
+    ['Supported frequency', frequencies(result.output?.tenMinute)[one.supports]!],
     ['Trips', one.from === null || one.to === null ? null : `${timeLabel(Math.round(one.from))}–${timeLabel(Math.round(one.to))}`],
     ['Both ways', percentage(one.both)],
     ['Directness', percentage(one.direct)],
@@ -357,6 +382,7 @@ export function RouteReachAnswer({ project, result, output: { routes } }: { proj
             {routes.slice(0, MOST_ROUTES).map(({ key, reached, every, supports }, i) => {
               const route = routeShown(project, key)
               const name = route ? route.name : nameByKey(project, key)
+              const supported = minutesSupported(supports, result.output?.tenMinute)
               const at = lines[i]?.at ?? null
               return (
                 <tr key={key} aria-selected={chosen.includes(i)}>
@@ -370,7 +396,7 @@ export function RouteReachAnswer({ project, result, output: { routes } }: { proj
                   <td className="num">{reached && whole(reached.residents)}</td>
                   <td className="num">{reached && whole(reached.jobs)}</td>
                   <td className="num">{every === null ? '' : `${whole(every)} min`}</td>
-                  <td className="num">{SUPPORTED[supports] ? `${SUPPORTED[supports].every} min` : `Over ${SUPPORTED.at(-1)!.every}`}</td>
+                  <td className="num">{supported ? `${supported} min` : `Over ${SUPPORTED.at(-1)!.every}`}</td>
                 </tr>
               )
             })}
@@ -416,7 +442,7 @@ function TimesChange({ project, result, output }: TimesProps) {
   const isJobs = measure === 'jobs'
   const found = timesPairs(output, measure)
   const one = chosen.length === 1 ? found[chosen[0]!] : undefined
-  const residents = classes.map((_, at) => found.reduce((sum, own) => sum + (own.at === at ? own.residents : 0), 0))
+  const residents = classes.map((_, at) => togetherIn(found.filter((own) => own.at === at), output.overlaps, ({ residents: some }) => some))
   const minutes = (value: number) => `${whole(value)} min`
   return (
     <>
@@ -426,21 +452,49 @@ function TimesChange({ project, result, output }: TimesProps) {
           <tbody>{classes.map(({ label, color }, i) => <tr key={label}><th scope="row"><span><Swatch color={color} />{label}</span></th><td className="num">{whole(residents[i]!)}</td></tr>)}</tbody>
         </table>
       </div>
-      <Section title={isJobs ? 'Average jobs within reach' : 'Minutes'}>
+      {(isJobs || one) && <Section title={isJobs ? 'Average jobs within reach' : 'Minutes'}>
         <ComparedTable
           rows={[
-            ...(isJobs
-              ? averages.map(({ id, value }) => ({ label: id === 'residents' ? 'All residents' : figureOf(id).label, before: before!.averages?.find((other) => other.id === id)?.value ?? null, after: value }))
-              : [{ label: 'Median resident', before: medianOf(before!.hexagons, false), after: medianOf(hexagons, false), text: minutes }]),
-            ...(one ? [{ label: 'Hexagon', before: one.before, after: one.after, ...(!isJobs && { text: minutes }) }] : []),
+            ...(isJobs ? averages.map(({ id, value }) => ({ label: id === 'residents' ? 'All residents' : figureOf(id).label, before: before!.averages?.find((other) => other.id === id)?.value ?? null, after: value })) : []),
+            ...(one ? [{ label: reportingTitle(output, [one], chosen[0]!), before: one.before, after: one.after, ...(!isJobs && { text: minutes }) }] : []),
           ]}
         />
-      </Section>
+      </Section>}
     </>
   )
 }
-export const TimesAnswer = (props: TimesProps) => (props.output.before ? <TimesChange {...props} /> : <TimesNow {...props} />)
-function TimesNow({ project, result, output: { pairs, hexagons } }: TimesProps) {
+export function TimesAnswer(props: TimesProps) {
+  const { output, result } = props
+  const chosen = useChosen(result.id)
+  const selected = chosen.flatMap(i => output.hexagons[i] ?? [])
+  const rows = selected.length ? selected : output.hexagons
+  const jobs = result.inputs.measure === 'jobs'
+  const answer = output.before ? <TimesChange {...props} /> : <TimesNow {...props} />
+  if (result.inputs.measure === 'between' || !rows.length) return answer
+  const ids = new Set(rows.map(row => row.id))
+  const after = accessDistribution(rows, jobs, output.overlaps)
+  const before = output.before && accessDistribution(output.before.hexagons.filter(row => ids.has(row.id)), jobs, output.before.overlaps)
+  const show = (value: number | null) => value === null ? jobs ? '—' : '>120 min' : jobs ? whole(value) + (before ? ' jobs' : '') : whole(value) + ' min'
+  // Of everyone, the middle one is the headline already.
+  const thresholds = ([['10%', 'bestTenth'], ['50%', 'median'], ['90%', 'nineTenths']] as const).filter(([, key]) => key !== 'median' || before || selected.length)
+  return <>
+    {answer}
+    <Section title={reportingTitle(output, selected, chosen[0] ?? 0)}>
+      <Footprint output={output} rows={rows} />
+      <Value label="Residents">{whole(after.residents)}</Value>
+      {after.residents > 0 && <table className="figures">
+        <thead><tr><th scope="col">Residents</th>{before && <th scope="col">Existing</th>}<th scope="col">{before ? 'Proposed' : jobs ? 'Jobs within reach' : 'Travel time'}</th></tr></thead>
+        <tbody>{thresholds.map(([label, key]) => <tr key={key}>
+          <th scope="row">At least {label}</th>
+          {before && <td className="num">{before.residents ? show(before[key]) : '—'}</td>}
+          <td className="num">{show(after[key])}</td>
+        </tr>)}</tbody>
+      </table>}
+    </Section>
+  </>
+}
+const residentsOf = (rows: readonly Times['hexagons'][number][], overlaps: Times['overlaps']) => togetherIn(rows, overlaps, ({ residents }) => residents)
+function TimesNow({ project, result, output: { pairs, hexagons, overlaps } }: TimesProps) {
   const classes = classesOn(result, usePaper())
   const chosen = useChosen(result.id).flatMap((at) => hexagons[at] ?? [])
   if (result.inputs.measure === 'between') {
@@ -463,14 +517,13 @@ function TimesNow({ project, result, output: { pairs, hexagons } }: TimesProps) 
     )
   }
   const { shapes } = shownResult(result)
-  const residents = classes.map(() => 0)
-  shapes.forEach(({ at }, i) => { if (at !== null) residents[at]! += hexagons[i]!.residents })
+  const residents = classes.map((_, own) => residentsOf(shapes.flatMap(({ at }, i) => (at === own ? hexagons[i]! : [])), overlaps))
   const isJobs = result.inputs.measure === 'jobs'
   const text = (value: number | null) => (value === null ? 'Over 120 min' : isJobs ? `${whole(value)} jobs` : `${whole(value)} min`)
   return (
     <div className="c-section">
-      <Median label="Median resident">{text(medianOf(hexagons, isJobs))}</Median>
-      {chosen.length === 1 && <Median label="Hexagon">{text(chosen[0]!.value)}</Median>}
+      <Median label="Median resident">{hexagons.some((row) => row.residents > 0) ? text(accessDistribution(hexagons, isJobs, overlaps).median) : '—'}</Median>
+      {chosen.length === 1 && <Median label={reportingTitle(result.output!, chosen, hexagons.indexOf(chosen[0]!))}>{text(chosen[0]!.value)}</Median>}
       <table className="figures">
         <thead><tr><td>{shownResult(result).unit}</td><th scope="col">Residents</th></tr></thead>
         <tbody>
@@ -485,14 +538,6 @@ function TimesNow({ project, result, output: { pairs, hexagons } }: TimesProps) 
     </div>
   )
 }
-/** Half of the residents have as much or better. One who does not get there is worse than any who does. */
-function medianOf(hexagons: Times['hexagons'], isMoreBetter: boolean): number | null {
-  const worst = isMoreBetter ? -Infinity : Infinity
-  const all = hexagons.toSorted((a, b) => ((a.value ?? worst) - (b.value ?? worst) || 0) * (isMoreBetter ? -1 : 1))
-  let left = all.reduce((sum, { residents }) => sum + residents, 0) / 2
-  return all.find(({ residents }) => (left -= residents) <= 0)?.value ?? null
-}
-
 /** Fewer say more as numbers. */
 const FEWEST_DOTS = 4
 function CostChange({ project, output: { before, ...after } }: { project: Project; output: NetworkCost }) {

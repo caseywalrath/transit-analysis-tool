@@ -69,7 +69,8 @@ export const routeReach = answering(async ({ drawn, feeds, day, within, parts, m
   if (!measured) return null
   const near = measured.areas.map((area) => piecesOf([area]))
   const boxes = near.flat().map(([outer]) => boxOf(outer!))
-  if (!boxes.length) return { streetsFrom: null, far: [], counts: { residents: { value: null, problem: 'none' }, jobs: { value: null, problem: 'none' } }, routes: [] }
+  const tier = limits[0]?.every === 10 ? { tenMinute: true as const } : {}
+  if (!boxes.length) return { ...tier, streetsFrom: null, far: [], counts: { residents: { value: null, problem: 'none' }, jobs: { value: null, problem: 'none' } }, routes: [] }
   const living = await livingNear(boxes, census, pause)
   const found: RouteReached[] = []
   for (const [i, one] of all.entries()) {
@@ -78,7 +79,7 @@ export const routeReach = answering(async ({ drawn, feeds, day, within, parts, m
   }
   const everyone = blocksInside(near.flat(), living.blocks)
   return {
-    streetsFrom: measured.streetsFrom, far: measured.far,
+    ...tier, streetsFrom: measured.streetsFrom, far: measured.far,
     counts: { residents: living.residentsOf(everyone), jobs: await living.jobsOf(everyone) },
     routes: found.sort((a, b) => reachOf(b) - reachOf(a) || b.residents + b.jobs - a.residents - a.jobs),
   }

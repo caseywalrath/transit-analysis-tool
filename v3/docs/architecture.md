@@ -84,7 +84,7 @@ One plain, unchanging object. Results, exports, undo and saving all read it. Wha
 
 ## Changing the saved shape
 
-Project files are **version 10**. For any change to what is saved:
+Project files are **version 11**. Version 10 boundaries are copied to the results that used them. Study areas are polygons. The project list derives membership from the result inputs in `src/project/studyAreas.ts`. The last area used is a local preference keyed by project ID in `src/areaState.ts`. It cannot change a saved answer. For any change to what is saved:
 
 1. Raise `version` in `src/project/types.ts`, and add a `fromVersionN` to the chain in `src/project/open.ts`.
 2. Save a sample of the version before in `test/fixtures/projects/`. `test/openFile.test.ts` opens every one of them. (There is none for version 8; the test makes that one itself.)
@@ -100,7 +100,7 @@ A new optional field that older code would ignore safely, and that a missing val
 3. The question goes to the worker as a job named after the analysis (`src/worker/jobs.ts`), which is a function in `src/data/`. That gets what it needs and calls the engines.
 4. The answer, or a problem from `src/data/answering.ts`, comes back and is stored with `derive`.
 
-- **`METHOD` in `src/results.ts`** is part of the fingerprint. Raise it when a calculation changes, or saved answers stay as they were.
+- **`METHOD` in `src/results.ts`** is part of the fingerprint. Raise it when a calculation changes, or saved answers stay as they were. Method 10 adds demographic numerators to whole census areas for map shading and export. The selected map unit uses the existing shade field.
 - The selected result goes first, then those that show. A hidden one waits until it shows.
 - An answer that takes over 5 seconds waits for **Run**, and says **Out of date** until then. Jobs within reach waits from the start.
 - An answer that compares has `before` in its output.
@@ -175,6 +175,10 @@ Commands are in the [README](../README.md#commands).
 - Browser tests build the app with `--gallery`, which adds `controls.html` and puts `window.map` and `window.session` within reach. The published build has neither.
 - Tests use made-up data or public files. No agency's feed, counts or unpublished document goes into the repository.
 - The costing link needs both apps. Neither repository's checks cover them together: see [Costing link](costing-link.md#checking-both-apps-together).
+
+## Service Levels
+
+Use `src/project/serviceLevels.ts` for metric labels, thresholds and classification so the map, legend and results agree.
 
 ## Workflows
 

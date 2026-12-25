@@ -53,9 +53,9 @@ test('the tables of a feed have what runs, and riders next to the names once the
   await askFigures(store.get(), layer())
   const { found } = feeds.get().figures.city!
   const [routes, stops] = [feedRoutesTable, feedStopsTable].map((tableOf) => () => { const { columns, rows } = tableOf(store.get(), layer(), feed, found); return lines(toCSV(columns, rows)) }) as [() => string[], () => string[]]
-  assert.deepEqual(routes().slice(0, 2), ['Number,Name,Mode,Network,Weekday trips,Saturday trips,Sunday trips,Weekday every (min),Run time (min),Length (mi),Weekday riders,Saturday riders,Sunday riders', '1,Broadway,Bus,Existing and proposed,68,24,0,15,20,3.38,,,'])
+  assert.deepEqual(routes().slice(0, 2), ['Number,Name,Mode,Network,Weekday trips,Saturday trips,Sunday trips,Weekday every (min),Run time (min),Length (mi),Weekday boardings/day,Saturday boardings/day,Sunday boardings/day', '1,Broadway,Bus,Existing and proposed,68,24,0,15,20,3.38,,,'])
   assert.deepEqual(await riders('Route,Weekday,Saturday\n1,"9,000",4000\nR,12000,\n'), [])
-  assert.deepEqual(routes().map((line) => line.split(',').slice(0, 7).join()), ['Number,Name,Mode,Network,Weekday riders,Saturday riders,Sunday riders', '1,Broadway,Bus,Existing and proposed,9000,4000,', '2,Colfax,Bus,Existing and proposed,,,', 'R,Rail,Light rail,Existing and proposed,12000,,'])
+  assert.deepEqual(routes().map((line) => line.split(',').slice(0, 7).join()), ['Number,Name,Mode,Network,Weekday boardings/day,Saturday boardings/day,Sunday boardings/day', '1,Broadway,Bus,Existing and proposed,9000,4000,', '2,Colfax,Bus,Existing and proposed,,,', 'R,Rail,Light rail,Existing and proposed,12000,,'])
   assert.equal(stops().find((line) => line.startsWith('Broadway & Colfax')), 'Broadway & Colfax,103,1,68,24,0,,,')
 })
 
@@ -70,13 +70,13 @@ test('riders in a file go to what has the name, one step to undo, and the table 
 
 test('a result is named for what it is about, and follows it until it has a name of its own', () => {
   const nameOf = (kind: Parameters<typeof addResult>[0], shapes: number[]) => { select([id], shapes); const made = addResult(kind)!; return store.get().results[made]!.name }
-  assert.equal(nameOf('coverage', [0]), 'Route 1 Coverage')
-  assert.equal(nameOf('coverage', [0]), 'Route 1 Coverage 2')
+  assert.equal(nameOf('coverage', [0]), 'Route 1 Transit Coverage')
+  assert.equal(nameOf('coverage', [0]), 'Route 1 Transit Coverage 2')
   assert.equal(nameOf('areaProfile', [0, 1]), 'Routes 1, 2 Area Profile')
-  assert.equal(nameOf('cost', []), 'City Transit Service and Cost')
-  assert.equal(nameOf('stops', [feed.stopAt.get('b3')!]), 'Broadway & Colfax Stops')
-  assert.equal(nameOf('reach', [feed.stopAt.get('b3')!, feed.stopAt.get('c2')!]), '2 Stops Reach')
-  assert.equal(newName(store.get(), { kind: 'coverage', inputs: { routes: 'all', time: 'Midday' } }, ''), 'Coverage')
+  assert.equal(nameOf('cost', []), 'City Transit Operating Cost')
+  assert.equal(nameOf('stops', [feed.stopAt.get('b3')!]), 'Broadway & Colfax Stop Analysis')
+  assert.equal(nameOf('reach', [feed.stopAt.get('b3')!, feed.stopAt.get('c2')!]), '2 Stops Travelshed')
+  assert.equal(newName(store.get(), { kind: 'coverage', inputs: { routes: 'all', time: 'Midday' } }, ''), 'Transit Coverage')
 })
 
 test('another of the same analysis starts with the distances of the last', () => {

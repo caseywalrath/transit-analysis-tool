@@ -169,8 +169,9 @@ test('a demand map has everyone, and those that transit does not reach', async (
   const sum = (some: typeof all, of: 'residents' | 'jobs' | 'homes' | 'noVehicle') => some.hexagons.reduce((total, hexagon) => total + hexagon[of], 0)
   close(all.counts.residents, sum(all, 'residents'), 1e-4)
   close(all.counts.jobs, sum(all, 'jobs'), 1e-4)
-  // Hexagons at the edge are whole.
-  assert.ok(sum(all, 'residents') > expected.area.residents && sum(all, 'residents') < expected.area.residents * 1.2)
+  // Hexagons at the edge count who is inside, so the map has as many people as the study area.
+  assert.ok(Math.abs(sum(all, 'residents') / expected.area.residents - 1) < 0.001, `${sum(all, 'residents')} ${expected.area.residents}`)
+  assert.ok(Math.abs(sum(all, 'jobs') / expected.area.jobs - 1) < 0.001, `${sum(all, 'jobs')} ${expected.area.jobs}`)
   assert.ok(sum(all, 'homes') * 0.05 < sum(all, 'noVehicle') && sum(all, 'noVehicle') < sum(all, 'homes') * 0.2)
   const demandIn = all.hexagons.map(({ riders, jobs }) => riders + 2 * jobs)
   assert.deepEqual(demandIn, demandIn.toSorted((a, b) => b - a))
@@ -179,11 +180,30 @@ test('a demand map has everyone, and those that transit does not reach', async (
   assert.ok(none > 3 && one < none && more < one && more > 0.2)
   const without = await answer(project, 'demand', { without: { routes: 'all' } })
   const near = (await answer(project, 'coverage')).near.at(-1)!
-  // What is gone lives near a stop: in the study area, and in what of the hexagons is outside it.
+  // What is gone lives near a stop in the study area.
   const gone = sum(all, 'residents') - sum(without, 'residents')
-  assert.ok(gone >= near.residents.value! * 0.999 && gone < near.residents.value! * 1.1, `${gone} ${near.residents.value}`)
+  assert.ok(Math.abs(gone / near.residents.value! - 1) < 0.005, `${gone} ${near.residents.value}`)
   const frequent = await answer(project, 'demand', { without: { routes: 'all', frequentMin: 15 } })
   assert.ok(sum(frequent, 'residents') > sum(without, 'residents') && sum(frequent, 'residents') < sum(all, 'residents'))
+})
+
+test('areas that overlap are each whole, and their total has what they share once', async () => {
+  const { limits: _, ...copy } = { limits: 0, ...structuredClone(project) }
+  const box = (west: number, east: number) => [[[[west, 39.70], [east, 39.70], [east, 39.74], [west, 39.74], [west, 39.70]]]] as never
+  for (const [id, west, east] of [['west', -104.97, -104.94], ['east', -104.955, -104.925], ['union', -104.97, -104.925]] as const) copy.features[id] = { type: 'polygon', id, name: id, parts: box(west, east) }
+  const on = async (ids: string[]) => (await answer(copy, 'demand', { areaId: 'union', geography: { kind: 'custom', ids } }))
+  const [both, west, east, union] = [await on(['west', 'east']), await on(['west']), await on(['east']), await on(['union'])]
+  const residents = (output: typeof both) => output.hexagons.map((one) => one.residents).toSorted((a, b) => a - b)
+  const apart = [...residents(west), ...residents(east)].toSorted((a, b) => a - b)
+  residents(both).forEach((one, i) => assert.ok(Math.abs(one - apart[i]!) < 1e-6 * one + 1e-6))
+  assert.ok(apart[0]! + apart[1]! > union.counts.residents.value! * 1.1)
+  close(both.counts.residents, union.counts.residents.value!, 0.001)
+})
+
+test('travel times count the people of the study area', async () => {
+  const { hexagons } = await answer(project, 'times')
+  const total = hexagons.reduce((sum, { residents }) => sum + residents, 0)
+  assert.ok(Math.abs(total / expected.area.residents - 1) < 0.001, `${total} ${expected.area.residents}`)
 })
 
 test('what a transit route connects is the same whatever it runs', async () => {
@@ -257,7 +277,7 @@ test('changing anything a result uses changes its question, and nothing else doe
     routes: (_, { inputs }) => { inputs.routes = [idOf('15')] },
     day: (_, { inputs }) => { inputs.day = 'sunday' },
     'study day': ({ study }) => { study.day = 'sunday' },
-    area: ({ study }) => { study.areaId = null },
+    area: (_, { inputs }) => { delete inputs.areaId },
     distance: ({ study }) => { study.near.bus = straight(0.3) },
     'own distance': (_, { inputs }) => { inputs.near = { bus: straight(0.3) } },
     'census year': ({ study }) => { study.census.year = 2023 },
@@ -268,6 +288,7 @@ test('changing anything a result uses changes its question, and nothing else doe
   // Without any times on a Sunday, a transit route covers nothing.
   for (const [name, change] of Object.entries(changes)) assert.notEqual(with_(change), before, name)
   assert.equal(with_(({ features, study }) => {
+    study.areaId = null // The result keeps the original area even if another area becomes active.
     features[stop]!.name = 'Other'
     features[stop]!.look = { color: '#000000' }
     study.near.point = straight(2)

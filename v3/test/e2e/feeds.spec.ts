@@ -1,3 +1,4 @@
+import { analyze } from './helpers.ts'
 import type { Page } from '@playwright/test'
 import type { CoverageResult, Project } from '../../src/project/types.ts'
 import { denver } from '../fixtures/denver/servers.ts'
@@ -8,10 +9,6 @@ const project = (page: Page): Promise<Project> => page.evaluate(() => window.ses
 const details = (page: Page) => page.getByRole('complementary', { name: 'Details' })
 const row = (page: Page, name: string | RegExp) => page.getByRole('treeitem', { name, exact: true })
 const cell = (page: Page, name: string) => page.getByRole('region', { name: 'Table' }).getByRole('row', { name: new RegExp(name) })
-const analyze = async (page: Page, name: string) => {
-  await page.getByRole('button', { name: 'Analyze' }).click()
-  await page.getByRole('menuitem', { name, exact: true }).click()
-}
 const add = (page: Page, name: string, data: Uint8Array | string) => chooseToAdd(page, { name, mimeType: 'application/octet-stream', buffer: Buffer.from(data) })
 const FEED = zipped(timetable())
 const addCity = async (page: Page) => {
@@ -106,7 +103,7 @@ test('a copy can be edited, stands in for the original, and one undo takes it aw
   await details(page).getByRole('button', { name: 'Edit a copy' }).click()
   await expect(row(page, '1 Broadway').first()).toHaveAttribute('aria-selected', 'true')
   await expect(details(page).getByRole('combobox', { name: 'Replaces' })).toHaveValue(/\/BR$/)
-  await analyze(page, 'Service and cost')
+  await analyze(page, 'Operating Cost')
   await page.getByRole('button', { name: 'Table', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Table' }).getByRole('row', { name: /Broadway/ })).toHaveCount(1, READ)
   await page.keyboard.press('Control+z')
@@ -132,7 +129,7 @@ test('two feeds are open at once, and what is drawn goes out and back with the s
   await add(page, 'back.zip', Buffer.concat(chunks))
   await expect(row(page, 'Study')).toBeVisible(READ)
   expect(Object.values((await project(page)).layers).map(({ name, source }) => [name, source.kind])).toEqual([['City Transit', 'feed'], ['Study', 'feed']])
-  await analyze(page, 'Service and cost')
+  await analyze(page, 'Operating Cost')
   await page.getByRole('button', { name: 'Table', exact: true }).click()
   const found = async () => {
     const { results } = await project(page)
@@ -156,7 +153,7 @@ test('a count of riders finds its transit routes, and shows in the table and per
   await expect(page.getByText('No match for Total')).toBeVisible()
   await expect(cell(page, '1 Broadway')).toContainText('9,000')
   await details(page).getByRole('button', { name: 'Close' }).click()
-  await analyze(page, 'Service and cost')
+  await analyze(page, 'Operating Cost')
   await expect(details(page)).toContainText('Riders per revenue hour', READ)
   await expect(details(page)).toContainText('Cost per rider')
 })
@@ -168,7 +165,7 @@ test('stops have their spacing and trips, and transfers show for the chosen ones
   await page.getByRole('radio', { name: 'Stops' }).click()
   await cell(page, 'Broadway & Colfax').click()
   await cell(page, 'Colfax & Broadway').click({ modifiers: ['ControlOrMeta'] })
-  await analyze(page, 'Stops')
+  await analyze(page, 'Stop Analysis')
   await expect(details(page)).toContainText('Median spacing', READ)
   const transfers = details(page).getByRole('table').filter({ hasText: 'Median' })
   await expect(transfers.getByRole('row', { name: /1 SB 2 EB/ })).toBeVisible()
@@ -184,12 +181,13 @@ test('reach by transit goes farther than on foot', async ({ page }) => {
   await openDenver(page, made)
   await addCity(page)
   await row(page, 'Capitol').click()
-  await analyze(page, 'Reach')
+  await analyze(page, 'Travelshed')
   const area = () => project(page).then(({ results }) => { const [reach] = Object.values(results); return reach?.kind === 'reach' ? reach.output?.times.at(-1) : undefined })
   await expect.poll(area, READ).toBeTruthy()
   const foot = (await area())!
   await details(page).getByRole('combobox', { name: 'Travel' }).selectOption('transit')
   await expect.poll(async () => { const now = await area(); return !!now && (now.minutes > foot.minutes || now.sqMi > foot.sqMi * 1.5) }, READ).toBe(true)
+  await details(page).getByRole('button', { name: 'Analysis settings' }).click()
   await expect(details(page).getByLabel('Leaving from')).toHaveValue('7:00 AM')
 })
 
@@ -235,7 +233,7 @@ test('a feed is exported as shapes, and a result without a place is not', async 
   for await (const chunk of await download.createReadStream()) chunks.push(chunk as Buffer)
   const { features } = JSON.parse(Buffer.concat(chunks).toString()) as GeoJSON.FeatureCollection
   expect(new Set(features.map(({ geometry }) => geometry.type))).toEqual(new Set(['LineString', 'Point']))
-  await analyze(page, 'Service and cost')
+  await analyze(page, 'Operating Cost')
   await menu.click()
   await expect(page.getByRole('menuitem', { name: 'GeoJSON' })).toBeDisabled()
 })
@@ -243,9 +241,10 @@ test('a feed is exported as shapes, and a result without a place is not', async 
 test('coverage counts what a feed runs, and another date answers again', async ({ page }) => {
   await openDenver(page)
   await addCity(page)
-  await analyze(page, 'Coverage')
+  await analyze(page, 'Transit Coverage')
   const found = () => project(page).then(({ results }) => (Object.values(results)[0] as CoverageResult | undefined)?.output)
   await expect.poll(async () => Object.keys((await found())?.routes ?? {}).length, READ).toBe(3)
+  await details(page).getByRole('button', { name: 'Analysis settings' }).click()
   await details(page).getByRole('combobox', { name: 'Day' }).selectOption('sunday')
   await expect.poll(async () => Object.values((await found())?.routes ?? {}).map(({ every }) => every), READ).toEqual([20])
 })
@@ -267,10 +266,10 @@ for (const theme of ['light', 'dark'] as const) {
     await checkAccess(page)
     await cell(page, 'Broadway & Colfax').click()
     await cell(page, 'Colfax & Broadway').click({ modifiers: ['ControlOrMeta'] })
-    await analyze(page, 'Stops')
+    await analyze(page, 'Stop Analysis')
     await expect(details(page)).toContainText('Median spacing', READ)
     await checkAccess(page)
-    await analyze(page, 'Service and cost')
+    await analyze(page, 'Operating Cost')
     await expect(details(page).getByRole('table').first()).toBeVisible(READ)
     await checkAccess(page)
     await row(page, /15.*Colfax/).first().click()

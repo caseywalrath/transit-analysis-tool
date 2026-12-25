@@ -23,7 +23,8 @@ export function Legend() {
   const paper = usePaper()
   const { opened } = useFeeds()
   const band = useView((current) => current.band)
-  const parts = useMemo(() => legendOf(project, paper), [project.results, project.layers, project.order, paper, opened])
+  const network = useView((current) => current.network)
+  const parts = useMemo(() => legendOf(project, paper, network), [project.results, project.layers, project.transitRoutes, project.order, paper, opened, network])
   if (!parts.length) return null
   return (
     <section className="legend float" aria-label="Legend">

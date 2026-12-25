@@ -2,7 +2,7 @@
 import { changeOfEvery, changeOfValue } from '../engines/changedAreas.ts'
 import { demandOf } from '../engines/demand.ts'
 import { percentChange } from '../engines/routePairs.ts'
-import type { Demand, Equity, HexagonFigures, Result, Street, Times, TimesMeasure } from './types.ts'
+import type { Demand, Equity, PeopleFigures, Result, Street, Times, TimesMeasure } from './types.ts'
 
 /** Whether an answer is about two networks. */
 export function isCompared({ output }: Pick<Result, 'output'>): boolean {
@@ -22,15 +22,15 @@ export const nearLabels = (isUnder: boolean): string[] => (isUnder ? ['No longer
 
 export const classOfStreet = ({ before = null, every }: Street): number => changeOfEvery(before, every)
 
-export interface DemandPair { id: number; /** Who is left out by the existing network. */ before: HexagonFigures; after: HexagonFigures; /** Null as `at` is never. */ at: number }
-const NOBODY: HexagonFigures = { residents: 0, riders: 0, homes: 0, jobs: 0, noVehicle: 0, poverty: 0, over64: 0, young: 0 }
+export interface DemandPair { id: number; /** Who is left out by the existing network. */ before: PeopleFigures; after: PeopleFigures; /** Null as `at` is never. */ at: number }
+export const NOBODY: PeopleFigures = { residents: 0, riders: 0, homes: 0, jobs: 0, noVehicle: 0, poverty: 0, over64: 0, young: 0 }
 const demands = new WeakMap<Demand, DemandPair[]>()
 /** Every hexagon that either network leaves out, those with the largest change first. */
 export function demandPairs(output: Demand): DemandPair[] {
   let found = demands.get(output)
   if (!found) {
     const [was, is] = [output.before?.hexagons ?? [], output.hexagons].map((all) => new Map(all.map((one) => [one.id, one])))
-    const demand = ({ riders, jobs }: HexagonFigures) => demandOf(riders, jobs)
+    const demand = ({ riders, jobs }: PeopleFigures) => demandOf(riders, jobs)
     found = [...new Set([...is!.keys(), ...was!.keys()])].map((id) => {
       const [before, after] = [was!.get(id) ?? NOBODY, is!.get(id) ?? NOBODY]
       const change = demand(after) - demand(before)

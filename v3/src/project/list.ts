@@ -1,4 +1,5 @@
 // What the project list shows.
+import { parentArea, studyAreas } from './studyAreas.ts'
 import { itemOf, kindOf, nameOf, usedBy, type Item, type Kind } from './items.ts'
 import type { Id, Project } from './types.ts'
 
@@ -12,19 +13,24 @@ export interface Row {
   /** Of a group, and the transit routes of a feed. */
   members?: Row[]
 }
-export type SectionId = 'results' | 'transitRoutes' | 'features' | 'layers'
+export type SectionId = 'studyAreas' | 'results' | 'transitRoutes' | 'features' | 'layers'
 export interface Section { id: SectionId; rows: Row[] }
 
 /** The sections in their fixed order, without empty ones. Drawings and stops of a transit route are left out: it stands for them. */
 export function sections(project: Project): Section[] {
   const used = usedBy(project)
-  const rows: Record<SectionId, Row[]> = { results: [], transitRoutes: [], features: [], layers: [] }
+  const rows: Record<SectionId, Row[]> = { studyAreas: [], results: [], transitRoutes: [], features: [], layers: [] }
+  const parents = new Map(studyAreas(project).map(item => [item.id, { id: item.id, kind: 'feature' as const, item, members: [] as Row[] }]))
   const groups = new Map<Id, Row & { members: Row[] }>()
   const top: Row[] = []
   for (const id of project.order) {
     const kind = kindOf(project, id)
     const item = itemOf(project, id)
     if (!kind || !item || used.has(id)) continue
+    if (parents.has(id)) continue
+    const result = project.results[id]
+    const parent = result && parents.get(parentArea(project, result) ?? '')
+    if (parent) { parent.members.push({ id, kind, item }); continue }
     if (kind === 'group') {
       const row = groups.get(id) ?? { id, kind, item, members: [] }
       groups.set(id, row)
@@ -37,6 +43,7 @@ export function sections(project: Project): Section[] {
     groups.set(groupId, group)
     group.members.push({ id, kind, item })
   }
+  rows.studyAreas = [...parents.values()].map(row => row.members.length ? row : { id: row.id, kind: row.kind, item: row.item })
   for (const row of top) {
     // Everything in it may be drawings or stops of transit routes.
     if (row.members && !row.members.length) continue

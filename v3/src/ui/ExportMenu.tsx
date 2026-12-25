@@ -1,3 +1,4 @@
+import { save, saveCsv } from './save.ts'
 import { Download } from 'lucide-react'
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import { Blocked, openInCosting } from '../costingTool.ts'
@@ -27,19 +28,12 @@ const FORMATS: { format: ShapeFormat; label: string; ending: string }[] = [
   { format: 'shapefile', label: 'Shapefile', ending: 'zip' },
 ]
 
-function save(data: Blob, name: string): void {
-  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(data), download: name.replace(/[\\/:*?"<>|]+/g, '-') })
-  link.click()
-  // The browser may still be reading it.
-  setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
-}
 const write = async (wanted: Wanted, name: string) => save(await run('writeFile', wanted), name)
 
-async function saveProject(): Promise<void> {
-  const project = store.get()
+export async function saveProject(project: Project = store.get(), name = project.name): Promise<void> {
   const files = await Promise.all(Object.keys(project.files).map(async (id) => ({ id, data: await library.readFile(id) })))
   // One that is missing keeps nobody from saving the rest.
-  await write({ format: 'project', project, files: files.flatMap(({ id, data }) => (data ? [{ id, data }] : [])) }, `${project.name}.transitproject`)
+  await write({ format: 'project', project, files: files.flatMap(({ id, data }) => (data ? [{ id, data }] : [])) }, `${name}.transitproject`)
 }
 async function savePicture(): Promise<void> {
   const picture = await new Promise<Blob | null>((give) => mapCommands.send({ do: 'picture', give }))
@@ -49,7 +43,7 @@ async function savePicture(): Promise<void> {
 function saveTable(): void {
   const { name, csv } = shownTable.current!()
   if (!csv) throw new Error('Nothing in the table')
-  save(new Blob(['\uFEFF', csv], { type: 'text/csv' }), `${name}.csv`)
+  saveCsv(name, csv)
 }
 
 /** What is selected, or every feature and transit route that shows. */
@@ -118,7 +112,7 @@ export function ExportMenu() {
     if (running.length < routes.length) setFailed(warnings.cannotRun(routeNames(routes.filter((route) => !running.includes(route)))))
   }
   const items: MenuItem[] = [
-    { label: 'Project file', onSelect: attempt(saveProject) },
+    { label: 'Project file', onSelect: attempt(() => saveProject()) },
     { label: 'Map image', onSelect: attempt(savePicture) },
     { label: 'Print or PDF', shortcut: 'Ctrl+P', onSelect: () => void printMap() },
     ...(sheets.length ? [{ label: 'Route sheets', onSelect: () => void printSheets(sheets) }] : []),

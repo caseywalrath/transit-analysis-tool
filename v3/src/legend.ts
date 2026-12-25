@@ -1,10 +1,12 @@
+import { resultHidden } from './project/studyAreas.ts'
 // What the colors on the map mean. The legend on the map and the one in a picture are the same.
 import { blend, isDrawn, resultLook, shownResult } from './analyses/looks.ts'
 import type { Counts, Figure } from './engines/people.ts'
 import { openedFeed } from './feeds.ts'
 import { classesBy } from './project/colorBy.ts'
 import { layerLook } from './project/looks.ts'
-import { isFeed, type FeedLayer } from './project/routes.ts'
+import { NETWORK_COLORS, type NetworkView } from './project/mapInteraction.ts'
+import { hasRoutes, isFeed, type FeedLayer } from './project/routes.ts'
 import { ridersOf } from './project/riders.ts'
 import type { Project, Result, ShapesSource } from './project/types.ts'
 import { SOURCES } from './sources.ts'
@@ -20,19 +22,25 @@ export interface LegendPart {
   rows: { label: string; color: string; /** Of the colors in a feed, those used most, instead of one. */ colors?: string[] }[]
 }
 
-const shownIn = (project: Project): Result[] => project.order.flatMap((id) => (project.results[id]?.output && !project.results[id].hidden ? [project.results[id]] : []))
+const shownIn = (project: Project): Result[] => project.order.flatMap((id) => (project.results[id]?.output && !resultHidden(project, project.results[id]) ? [project.results[id]] : []))
 
 /** The classes of a result as they look over a base map. `paper` is about its color. */
 export function classesOn(result: Result, paper: string): { label: string; color: string }[] {
   const { opacity } = resultLook(result)
   return shownResult(result).classes.map(({ label, color }) => ({ label, color: blend(color, opacity, paper) }))
 }
-/** The results and layers that show, in the order of the list. */
-export function legendOf(project: Project, paper: string): LegendPart[] {
-  const parts = shownIn(project).filter(isDrawn).map((result): LegendPart => {
+/** What the colors of a map of changes say. It goes by which networks a transit route is in, and by nothing else about it. */
+const CHANGES: LegendPart = {
+  key: 'changes', title: 'Routes removed and added', unit: 'Frequency and alignment not compared',
+  rows: [{ label: 'Removed', color: NETWORK_COLORS.existing }, { label: 'Added', color: NETWORK_COLORS.proposed }, { label: 'In both networks', color: NETWORK_COLORS.both }],
+}
+/** The transit routes, when their colors are those of changes, then the results and layers that show, in the order of the list. */
+export function legendOf(project: Project, paper: string, network: NetworkView = 'all'): LegendPart[] {
+  const results = shownIn(project).filter(isDrawn).map((result): LegendPart => {
     const { unit } = shownResult(result)
     return { key: result.id, title: result.name, isResult: true, unit: result.kind === 'stops' && result.output!.stops.some(({ key }) => ridersOf(project, key)) ? `${unit}, sized by riders` : unit, rows: classesOn(result, paper) }
   })
+  const parts = [...(network === 'changes' && hasRoutes(project) ? [CHANGES] : []), ...results]
   const layers = project.order.flatMap((id) => (project.layers[id] && !project.layers[id].hidden ? [project.layers[id]] : []))
   for (const layer of layers) {
     const { by, fill } = layerLook(layer)

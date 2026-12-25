@@ -48,12 +48,13 @@ And behavior does the explaining:
 | **Pattern** | One path that trips follow. Shown only when a direction has more than one |
 | **Stop** | A point where a transit route stops |
 | **Near** | How far around a point or stop counts, and who is there |
-| **Study area** | The polygon that results are limited to |
+| **Study area** | A project polygon that groups results calculated inside it |
 | **Frequency, Hours** | How often, and from when to when. "Headway" only in tables and exports |
 | **Network** | **Existing** or **Proposed**. Each transit route is in one or both |
-| **Reach** | Where people can get to. Never "isochrone", "travelshed" or "walkshed" |
+| **Travelshed** | Places reachable within a travel time. Walksheds are walking areas used in Transit Demand. |
 
-- **"Service"** only in the general sense: "Service and cost", "Service equity". Never for a thing that can be made, chosen or listed, and never "service area" for the area around a stop.
+- **Names of analyses** are proper names in title case: Transit Coverage, Travel Times. Everything else on the screen is in sentence case: Analysis settings, Job access, Compare study areas.
+- **Service Levels** and **Service Equity** are analysis names. Service filter and Service change screening describe transit availability. Use “transit route” for a route and “near” for the area around a stop.
 - **"CDI", "TPI", "MSC", "LODES", "ACS", "GEOID"** only in Method, Sources and exports.
 - **A drawing is never called a route.** "Route" alone is fine where it can only mean a transit route, as in "Route 1".
 - **Among people and agents:** "line feature" for a drawing, "transit route" for transit. In code a line feature is a `LineFeature`, or a `RouteFeature` when some of it follows streets.
@@ -65,7 +66,7 @@ White surfaces, cool grays, one restrained navy, Inter. Navy marks what is activ
 - **Colors, sizes and spacing are tokens** at the top of `src/styles.css`, light and dark. No raw color or font size in a rule. `test/contrast.test.ts` holds text to 4.5 to 1, and control edges and focus to 3 to 1.
 - **Numbers** in tables and values use tabular figures.
 - **Icons** are one outline set (Lucide). Drawing tools have a word under the icon. Other icon buttons have a tooltip.
-- **Map data have colors of their own** (`src/analyses/looks.ts`, `src/project/colors.ts`) and never use the navy. Frequency has one scale everywhere: maps, bars and charts.
+- **Map data have colors of their own** (`src/analyses/looks.ts`, `src/project/colors.ts`) and never use the navy. Frequency has the same classes and the same words everywhere: maps, bars, tables and charts. Each analysis has its own color ramp, so that two maps are easy to tell apart. For frequency, the darkest color is always the most frequent service.
 - **A class has a name and a fixed meaning** where it can: frequency, minutes, demand per acre. Where it cannot, classes start as natural breaks at round numbers, and Look can change the method, the number of classes and where each ends.
 
 ## The frame
@@ -94,13 +95,14 @@ White surfaces, cool grays, one restrained navy, Inter. Navy marks what is activ
 
 ### List
 
-- Results, Transit routes, Features, Layers, in that order.
+- Study areas, Results, Transit routes, Features, Layers, in that order.
 - Click selects, double-click renames, drag reorders or moves into a group, right-click or ⋯ gives the same menu as on the map.
 - **Groups** are one level deep and can mix transit routes and features. One with any transit route is under Transit routes. Selecting a group selects its members.
 - **Left out:** drawings and stops that belong to a transit route. The transit route stands for them. Search, the map and the table still reach them.
 - **Deleting a transit route** deletes its drawings and stops too, unless another one uses them.
 - **A feed** opens like a group to its transit routes, which can be selected, hidden and searched.
-- **A dot** marks a result that is out of date. Nothing else is added to a row.
+- **A result under its study area** leaves out the name of the area. Its full name is in search, legends and exports.
+- **A dot** marks a result that is out of date, also one that is locked. Nothing else is added to a row.
 
 ### Details
 
@@ -112,13 +114,20 @@ Several selected things show the fields they share, with "Mixed" where they diff
 | **Point or stop** | Name. Near: distance, residents, jobs, area. A stop has its code and the transit routes that use it |
 | **Several points or stops** | One area around all of them, nobody counted twice |
 | **Line** | Name, length, **Transit route** (None, New, or an existing one), look |
+| **Study area** | Polygon details, residents, jobs, densities, boundary visibility and Compare study areas when several exist |
 | **Polygon** | Name, area, **Study area**, look with Fill and Border apart |
 | **Layer** | Forecast if it has one, filter, look with **Color by** any column |
-| **Result** | Name, what it is about, answer, breakdown, other inputs, look, Method. Inputs stay visible and live |
+| **Result** | Name, primary selection, answer, breakdown, folded Analysis settings with a line that sums them up, folded Appearance, Method and sources |
+
+Keep the primary selection visible above the answer. For mapped analyses keep geography and required feature pickers together. Put cell size, census level, allocation and walking distance in **Analysis settings**. The output measure stays visible. Hide sections with no applicable controls. Start both settings sections closed for each newly selected result. A section's reset action appears only while it is open.
+
+**A new analysis** runs at once, from what is selected or from the entire network, in the last study area used. What it is about is at the top of its result, where it can be changed. A setup panel comes first only where the app would have to guess: always for Travel Times, for Travelshed without a point or stop, and for Area Profile without a selection or a study area. In that panel the first click on the map or in the list replaces what it chose by itself, and later clicks add to it. A click on something that does not fit changes nothing.
 
 **Schedule** is one control for a transit route, one direction or several at once: tabs for weekday, Saturday and Sunday over a bar of time periods. Drag an edge to change hours, click a period to set its frequency, click a gap to add one.
 
 **Sources**, a link under a point's figures, is the one place that names the datasets, their years and what they leave out.
+
+Each expanded project Settings section links to its entry in the [settings guide](settings.html). Use the Settings ID as the target and the section title as the heading. The build copies this page into the local bundle.
 
 ### Table
 

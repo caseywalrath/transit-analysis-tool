@@ -124,7 +124,9 @@ export const areaProfile = answering(async ({ things: asked, feeds, ways, census
 function withCounts(profile: Profile, residents: number | null, jobs: number | null, sqMi: number): Profile {
   const per = (value: number | null) => ({ value: value === null || !(sqMi > 0) ? null : value / sqMi })
   const [homes, today] = [profile.households!.value, profile.residents!.value]
-  return { ...profile, residents: { value: residents }, jobs: { value: jobs }, households: { value: homes && today && residents !== null ? homes * (residents / today) : homes }, residentDensity: per(residents), jobDensity: per(jobs) }
+  // Today's survey numerators cannot be presented as forecast counts.
+  const projected = Object.fromEntries(Object.entries(profile).filter(([key]) => !key.endsWith('Count')))
+  return { ...projected, residents: { value: residents }, jobs: { value: jobs }, households: { value: homes && today && residents !== null ? homes * (residents / today) : homes }, residentDensity: per(residents), jobDensity: per(jobs) }
 }
 const tidy = (profile: Profile): Profile => Object.fromEntries(Object.entries(profile).map(([id, { value, margin }]) => [id, { value: value === null ? null : tidyNumber(value), ...(margin !== undefined && { margin: tidyNumber(margin) }) }]))
 const tidyShades = (shades: Record<string, number | null>) => Object.fromEntries(Object.entries(shades).map(([id, value]) => [id, value === null ? null : Number(value.toPrecision(5))]))

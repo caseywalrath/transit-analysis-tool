@@ -1,13 +1,14 @@
 // How a result is drawn: its classes, their colors, and the shapes in each. The map, the legend, the panel and exports all come here.
 import { breaksFor, classLabels, decimalsIn } from '../engines/classBreaks.ts'
-import { classOf as classOfEvery } from '../engines/frequency.ts'
+import { levelsOf } from '../project/serviceLevels.ts'
+import { partsOfZone } from '../project/geography.ts'
 import { ringOf } from '../engines/hexagons.ts'
 import { classColors } from '../engines/palettes.ts'
 import { figureOf, SHADED_BY, type Unit } from '../engines/profile.ts'
 import { amount, exactly, whole } from '../format.ts'
 import type { AnalysisKind, AreaProfileResult, DemandResult, LngLat, Parts, Result, ResultLook } from '../project/types.ts'
 import { asAnswered } from '../project/asAnswered.ts'
-import { CHANGED, classOfStreet, demandPairs, equityPairs, isCompared, nearLabels, timesPairs } from '../project/changes.ts'
+import { CHANGED, demandPairs, equityPairs, isCompared, nearLabels, timesPairs } from '../project/changes.ts'
 import { reachOf } from '../project/reached.ts'
 import { HOW_OFTEN, shadeOf } from './shades.ts'
 
@@ -32,20 +33,20 @@ export interface ShownResult {
 
 export { NO_DATA } from '../project/colorBy.ts'
 const DEFAULTS: Record<AnalysisKind, Required<Pick<ResultLook, 'ramp' | 'reverse' | 'opacity'>>> = {
-  areaProfile: { ramp: 'gnbu', reverse: false, opacity: 0.65 },
+  areaProfile: { ramp: 'blues', reverse: false, opacity: 0.65 },
   coverage: { ramp: 'teal', reverse: true, opacity: 0.6 },
-  frequency: { ramp: 'teal', reverse: true, opacity: 1 },
+  frequency: { ramp: 'cyan', reverse: true, opacity: 1 },
   reach: { ramp: 'oranges', reverse: true, opacity: 0.55 },
-  demand: { ramp: 'ylgnbu', reverse: false, opacity: 0.65 },
-  routeReach: { ramp: 'heat', reverse: false, opacity: 1 },
-  equity: { ramp: 'ylgnbu', reverse: false, opacity: 0.65 },
-  times: { ramp: 'oranges', reverse: true, opacity: 0.6 },
-  stops: { ramp: 'heat', reverse: false, opacity: 0.9 },
+  demand: { ramp: 'greens', reverse: false, opacity: 0.65 },
+  routeReach: { ramp: 'indigo', reverse: false, opacity: 1 },
+  equity: { ramp: 'purples', reverse: false, opacity: 0.65 },
+  times: { ramp: 'slate', reverse: true, opacity: 0.6 },
+  stops: { ramp: 'burgundy', reverse: false, opacity: 0.9 },
   cost: { ramp: 'gray', reverse: false, opacity: 1 },
   ridership: { ramp: 'gray', reverse: false, opacity: 1 },
 }
-/** A frequency has the same color wherever it shows. */
-const EVERY = { ramp: 'teal', reverse: true, opacity: 0.65 }
+/** The most frequent supported service is darkest. */
+const EVERY = { ramp: 'greens', reverse: true, opacity: 0.65 }
 /** Better is blue, worse is orange, and gray is the same. */
 const CHANGE = { ramp: 'change', reverse: false, opacity: 0.65 }
 type Looked = Pick<Result, 'kind' | 'output' | 'look'>
@@ -74,7 +75,7 @@ export const hasRows = ({ kind }: Pick<Result, 'kind'>): boolean => kind === 'de
 export const resultLook = (result: Looked) => ({ ...usualLook(result), ...result.look })
 export function colorsOf(result: Looked, count: number): string[] {
   const { ramp, reverse, colors = [] } = resultLook(result)
-  // No place supports more than every 15 minutes, so the color of the best class is not in it.
+  // Reserve the first color for projects with an optional 10-minute tier.
   const all = usualLook(result) === EVERY ? HOW_OFTEN.length : count
   const own = (classColors(ramp, all, reverse) ?? classColors(usualLook(result).ramp, all, reverse)!).slice(...(reverse ? [all - count] : [0, count]))
   return own.map((color, i) => colors[i] ?? color)
@@ -99,11 +100,14 @@ function changedOf(result: Result): DrawnResult | null {
   switch (result.kind) {
     case 'coverage': return { unit: '', labels: CHANGED.coverage, shapes: result.output!.parts.map((parts, at) => ({ key: String(at), at, parts })) }
     case 'reach': return { unit: '', labels: CHANGED.reach, shapes: result.output!.changed!.map(({ parts }, at) => ({ key: String(at), at, parts })) }
-    case 'frequency': return { unit: '', labels: CHANGED.frequency, lines: result.output!.streets.map((street, i) => ({ key: String(i), at: classOfStreet(street), paths: street.paths })) }
-    case 'demand': return { unit: '', labels: nearLabels(!!result.inputs.without?.under), shapes: demandPairs(result.output!).map(({ id, at }) => ({ key: String(id), at, parts: [[ringOf(result.output!.grid, id)]] })) }
+    case 'frequency': {
+      const { heading, changes, change } = levelsOf(result)
+      return { unit: result.output?.metric ? heading : '', labels: changes, lines: result.output!.streets.map((street, i) => ({ key: String(i), at: change(street), paths: street.paths })) }
+    }
+    case 'demand': return { unit: '', labels: nearLabels(!!result.inputs.without?.under), shapes: demandPairs(result.output!).map(({ id, at }) => ({ key: String(id), at, parts: partsOfZone(result.output!, id) })) }
     case 'times': {
       const { measure, minutes } = result.inputs
-      return measure === 'between' ? null : { unit: measure === 'jobs' ? `Jobs within ${minutes} min` : '', labels: CHANGED[measure === 'jobs' ? 'jobs' : 'minutes'], shapes: timesPairs(result.output!, measure).map(({ id, at }) => ({ key: String(id), at, parts: [[ringOf(result.output!.grid, id)]] })) }
+      return measure === 'between' ? null : { unit: measure === 'jobs' ? `Jobs within ${minutes} min` : '', labels: CHANGED[measure === 'jobs' ? 'jobs' : 'minutes'], shapes: timesPairs(result.output!, measure).map(({ id, at }) => ({ key: String(id), at, parts: partsOfZone(result.output!, id) })) }
     }
     case 'equity': return { unit: 'Trips per week', labels: CHANGED.jobs, shapes: equityPairs(result.output!).map(({ id, at }) => ({ key: String(id), at, parts: [[ringOf(result.output!.grid, id)]] })) }
     default: return null
@@ -114,7 +118,10 @@ function drawnOf(result: Result): DrawnResult {
   if (changed) return changed
   switch (result.kind) {
     case 'coverage': return { unit: '', labels: HOW_OFTEN, shapes: result.output?.parts.map((parts, at) => ({ key: String(at), at, parts })) ?? [] }
-    case 'frequency': return { unit: '', labels: HOW_OFTEN, lines: result.output?.streets.map(({ every, paths }, i) => ({ key: String(i), at: classOfEvery(every ?? Infinity), paths })) ?? [] }
+    case 'frequency': {
+      const { heading, labels, at } = levelsOf(result)
+      return { unit: result.output?.metric ? heading : '', labels, lines: result.output?.streets.map((street, i) => ({ key: String(i), at: at(street), paths: street.paths })) ?? [] }
+    }
     case 'reach': return {
       unit: result.inputs.transit ? 'On foot and transit' : 'Walking',
       labels: result.output?.times.map(({ minutes }) => `${minutes} min`) ?? [],
@@ -137,9 +144,9 @@ function drawnOf(result: Result): DrawnResult {
       return { unit: 'Trips per day', ...classes, dots: found.map(({ key, at, trips }) => ({ key, at: classOf(trips), place: at })) }
     }
     case 'demand': {
-      const { unit, labels, classOf } = shadeOf(result.shade)
-      const { grid, hexagons } = result.output ?? { grid: [0, 0] as LngLat, hexagons: [] }
-      return { unit, labels, shapes: hexagons.map((one) => ({ key: String(one.id), at: classOf(one), parts: [[ringOf(grid, one.id)]] })) }
+      const { unit, labels, classOf } = shadeOf(result.shade, result.output?.tenMinute)
+      const hexagons = result.output?.hexagons ?? []
+      return { unit, labels, shapes: hexagons.map((one) => ({ key: String(one.id), at: classOf(one), parts: partsOfZone(result.output!, one.id) })) }
     }
     case 'equity': {
       const { grid, hexagons } = result.output ?? { grid: [0, 0] as LngLat, hexagons: [] }
@@ -154,14 +161,14 @@ function drawnOf(result: Result): DrawnResult {
     case 'times': {
       const { measure, minutes } = result.inputs
       if (measure === 'between') return { unit: '', labels: [] }
-      const { grid, hexagons } = result.output ?? { grid: [0, 0] as LngLat, hexagons: [] }
+      const hexagons = result.output?.hexagons ?? []
       // The shortest times and the most jobs come first, and both are the darkest.
       const jobs = classesOf(result, hexagons.flatMap(({ value }) => value ?? []))
       const classOf = (value: number | null) => (measure === 'jobs' ? value === null ? null : jobs.labels.length - 1 - jobs.classOf(value)! : value === null ? TIMES.length : TIMES.filter((edge) => value > edge).length)
       return {
         unit: measure === 'jobs' ? `Jobs within ${minutes} min` : 'Minutes', labels: measure === 'jobs' ? jobs.labels.toReversed() : [`Up to ${TIMES[0]}`, ...TIMES.slice(1).map((edge, i) => `${TIMES[i]! + 1}–${edge}`), `Over ${TIMES.at(-1)}`],
         breaks: measure === 'jobs' ? jobs.breaks : null,
-        shapes: hexagons.map(({ id, value }) => ({ key: String(id), at: classOf(value), parts: [[ringOf(grid, id)]] })),
+        shapes: hexagons.map(({ id, value }) => ({ key: String(id), at: classOf(value), parts: partsOfZone(result.output!, id) })),
       }
     }
     case 'cost': case 'ridership': return { unit: '', labels: [] }

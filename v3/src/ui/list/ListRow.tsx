@@ -15,7 +15,8 @@ function NameEditor({ id, name, onDone }: { id: Id; name: string; onDone: (refoc
   const finish = (value: string | null, refocus: boolean) => {
     if (done.current) return
     done.current = true
-    if (value !== null) store.edit('Rename', (draft) => rename(draft, id, value))
+    // Its whole name may say more than what is shown here.
+    if (value !== null && value !== name) store.edit('Rename', (draft) => rename(draft, id, value))
     view.set({ renaming: null })
     onDone(refocus)
   }
@@ -44,6 +45,8 @@ interface ListRowProps {
   id: Id
   kind: RowKind
   item: Item | FeedRouteItem
+  /** In place of its name, where part of that is above it. */
+  label?: string | undefined
   selected: boolean
   hovered: boolean
   muted: boolean
@@ -63,10 +66,11 @@ interface ListRowProps {
 }
 
 /** One line of the list. */
-export const ListRow = memo(function ListRow({ id, kind, item, selected, hovered, muted, hidden, focusable, editing, stale, target, member, folded, children, onDone }: ListRowProps) {
+export const ListRow = memo(function ListRow({ id, kind, item, label, selected, hovered, muted, hidden, focusable, editing, stale, target, member, folded, children, onDone }: ListRowProps) {
   const EyeIcon = hidden ? EyeOff : Eye
   const classes = ['row', 'item', member && 'row-member', selected && 'row-selected', hovered && 'row-hover', muted && 'row-muted', target && 'row-target']
   const group = useId()
+  const shown = label ?? nameOf(item)
   return (
     <>
       {/* The rows under it sit beside it and are owned by it, so its name is its own text alone. */}
@@ -74,7 +78,7 @@ export const ListRow = memo(function ListRow({ id, kind, item, selected, hovered
         role="treeitem"
         className={classes.filter(Boolean).join(' ')}
         data-id={id}
-        aria-label={stale ? `${nameOf(item)}, ${warnings.outOfDate.toLowerCase()}` : nameOf(item)}
+        aria-label={stale ? `${shown}, ${warnings.outOfDate.toLowerCase()}` : shown}
         aria-selected={selected}
         aria-expanded={folded === undefined ? undefined : !folded}
         aria-owns={children ? group : undefined}
@@ -82,9 +86,9 @@ export const ListRow = memo(function ListRow({ id, kind, item, selected, hovered
       >
         <Mark kind={kind} item={item} folded={folded} />
         {'number' in item && ' '}
-        {editing ? <NameEditor id={id} name={item.name} onDone={onDone} /> : <span className="row-name">{item.name || ('number' in item && item.number)}</span>}
+        {editing ? <NameEditor id={id} name={label ?? item.name} onDone={onDone} /> : <span className="row-name">{(label ?? item.name) || ('number' in item && item.number)}</span>}
         {stale && <span className="row-dot" title={warnings.outOfDate} />}
-        {hidden !== null && <button type="button" className="eye" data-eye tabIndex={-1} data-on={hidden || undefined} aria-label={`${hidden ? 'Show' : 'Hide'} ${nameOf(item)}`} title={hidden ? 'Show' : 'Hide'}>
+        {hidden !== null && <button type="button" className="eye" data-eye tabIndex={-1} data-on={hidden || undefined} aria-label={`${hidden ? 'Show' : 'Hide'} ${shown}`} title={hidden ? 'Show' : 'Hide'}>
           <EyeIcon size={14} strokeWidth={1.75} aria-hidden />
         </button>}
       </div>

@@ -1,7 +1,8 @@
 // Edits that touch several places at once. Each takes a draft inside edit().
+import { produce } from 'immer'
 import { SIDES } from './costingRecord.ts'
 import { tidyFutures } from './forecast.ts'
-import { findUsage, kindOf, membersOf, tableOf } from './items.ts'
+import { findUsage, itemOf, kindOf, membersOf, tableOf } from './items.ts'
 import { feedKey, hasRoutes } from './routes.ts'
 import type { Id, Pattern, Project, Result, RouteKey } from './types.ts'
 
@@ -45,6 +46,10 @@ function leaveOut(draft: Project, { kind, inputs }: Result, gone: ReadonlySet<Id
   }
   if ('areaId' in inputs && inputs.areaId && gone.has(inputs.areaId)) delete inputs.areaId
   if ((kind === 'demand' || kind === 'times') && inputs.around?.length && !keep(inputs.around, (kept) => { inputs.around = kept })) delete inputs.around
+  if ('geography' in inputs && inputs.geography && 'ids' in inputs.geography) {
+    const geo = inputs.geography
+    keep(geo.ids, (kept) => { geo.ids = kept })
+  }
   if (kind === 'demand') {
     const { without } = inputs
     if (without && without.routes !== 'all' && !keep(without.routes, (kept) => { without.routes = kept })) delete inputs.without
@@ -102,6 +107,10 @@ export function replaceInResults(draft: Project, old: readonly Id[], instead: re
     const others = (ids: readonly Id[]) => [...new Set(ids.flatMap((id) => (gone.has(id) ? instead : [id])))]
     if ('ids' in inputs && inputs.ids.some((id) => gone.has(id))) inputs.ids = others(inputs.ids)
     if ((kind === 'demand' || kind === 'times') && inputs.around?.some((id) => gone.has(id))) inputs.around = others(inputs.around)
+    if ('geography' in inputs && inputs.geography && 'ids' in inputs.geography) {
+      const geo = inputs.geography
+      if (geo.ids.some((id) => gone.has(id))) geo.ids = others(geo.ids).filter((id) => draft.features[id]?.type === (geo.kind === 'walk' ? 'point' : 'polygon'))
+    }
   }
   clearResults(draft, gone)
   unlist(draft, new Set([...gone].filter((id) => !old.includes(id))))
@@ -120,6 +129,20 @@ export function renameRoute(draft: Project, old: Id, key: RouteKey): void {
  * they belong to, unless another one uses them. So does a transit route whose last path is deleted.
  */
 export function removeItems(draft: Project, ids: readonly Id[]): void {
+  if (canRemove(draft, ids)) removeUnchecked(draft, ids)
+}
+
+/** A batch is indivisible. A result can also disappear with the last thing it describes. */
+export function canRemove(project: Project, ids: readonly Id[]): boolean {
+  const locked = (id: Id) => itemOf(project, id)?.locked
+  if (ids.some((id) => locked(id) || (project.groups[id] && membersOf(project, id).some(locked)))) return false
+  const protectedResults = Object.values(project.results).filter((result) => result.locked)
+  if (!protectedResults.length) return true
+  const after = produce(project, (draft) => removeUnchecked(draft, ids))
+  return protectedResults.every(({ id }) => !!after.results[id])
+}
+
+function removeUnchecked(draft: Project, ids: readonly Id[]): void {
   const gone = new Set(ids.flatMap((id) => (draft.groups[id] ? [id, ...membersOf(draft, id)] : [id])))
   const before = findUsage(draft.transitRoutes)
   for (const route of Object.values(draft.transitRoutes)) {

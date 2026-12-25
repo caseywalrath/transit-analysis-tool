@@ -3,9 +3,10 @@ import { eachResident, judged, accessRatio } from '../../engines/serviceEquity.t
 import { pairsMeant, routeShown } from '../../feeds.ts'
 import { percent, whole } from '../../format.ts'
 import { equityPairs } from '../../project/changes.ts'
-import { changeOf, GROUP_NAMES, majorText, policyOf } from '../../project/equity.ts'
+import { changeOf, GROUP_NAMES, limitText, majorText, policyOf } from '../../project/equity.ts'
 import type { Equity, EquityGroup, EquityResult, Project } from '../../project/types.ts'
 import { view } from '../../view.ts'
+import { Value } from '../details/Value.tsx'
 import { Section } from '../controls/Section.tsx'
 import { Badge } from '../list/Mark.tsx'
 import { hexagonsTitle, useChosen } from './answers.tsx'
@@ -77,6 +78,17 @@ export function EquityAnswer({ project, result, output }: Props) {
   const average = (of: (one: (typeof pairs)[number]) => number) => chosen.reduce((sum, one) => sum + one.residents * of(one), 0) / residents
   return (
     <>
+      {before && <Section title="Service change screening">
+        <Value label="Project limit">{limitText(policyOf(project.study).limit)}</Value>
+        <table className="figures">
+          <thead><tr><td>Weekly trips nearby</td><th scope="col">Group</th><th scope="col">Others</th></tr></thead>
+          <tbody>{GROUPS.map(group => {
+            const { each } = judged(everyone, groups[group])
+            const change = (value: number | null) => value === null ? '—' : signed(value, percent)
+            return <tr key={group}><th scope="row">{GROUP_NAMES[group]}</th><td className="num">{change(each.group.change)}</td><td className="num">{change(each.others.change)}</td></tr>
+          })}</tbody>
+        </table>
+      </Section>}
       {residents > 0 && (
         <Section title={hexagonsTitle(chosen.length, places[0]!)}>
           <table className="figures">

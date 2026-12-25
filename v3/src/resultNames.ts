@@ -4,6 +4,7 @@ import { openedFeed, pairsMeant, routeShown, stopShown } from './feeds.ts'
 import { futureOf } from './project/forecast.ts'
 import { membersOf } from './project/items.ts'
 import { feedKey, feedsIn, networkMeant, routeKey, routesOf } from './project/routes.ts'
+import { parentArea } from './project/studyAreas.ts'
 import type { FutureYear, Id, Project, Result, RoutesChosen } from './project/types.ts'
 
 type About = Pick<Result, 'kind' | 'inputs'>
@@ -46,6 +47,11 @@ function subjectOf(project: Project, about: About): string {
     case 'times': return inputs.measure === 'jobs' ? place(inputs) : nameOfAll(project, inputs.ids)
     case 'stops': return inputs.stops ? nameOfAll(project, inputs.stops) : inputs.routes === 'all' ? '' : nameOfAll(project, inputs.routes)
   }
+}
+/** What it is called under its study area, whose name is above it already. */
+export function shortName(project: Project, result: Result): string {
+  const area = project.features[parentArea(project, result) ?? '']
+  return area && result.name.startsWith(`${area.name} `) ? result.name.slice(area.name.length + 1) : result.name
 }
 const SMALL = new Set(['and', 'of'])
 const titled = (text: string) => text.split(' ').map((word) => (SMALL.has(word) ? word : word[0]!.toUpperCase() + word.slice(1))).join(' ')

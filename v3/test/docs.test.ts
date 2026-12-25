@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const V3 = fileURLToPath(new URL('../', import.meta.url))
-const documents = [...globSync('docs/**/*.md', { cwd: V3 }), 'README.md', 'CLAUDE.md', 'CHANGELOG.md'].sort()
+const documents = [...globSync('docs/**/*.md', { cwd: V3 }).map((path) => path.replaceAll('\\', '/')), 'README.md', 'CLAUDE.md', 'CHANGELOG.md'].sort()
 /** Records of what was, which may name files that are gone. */
 const isRecord = (name: string) => name.startsWith('docs/archive/') || name === 'CHANGELOG.md'
 const read = (path: string) => readFileSync(path, 'utf8')
@@ -54,7 +54,7 @@ test('every document that a source file names is there', () => {
 })
 
 test('every document is in the index of its folder', () => {
-  const linked = (index: string) => new Set([...read(join(V3, index)).matchAll(/\]\(([^)#\s]+)/g)].map(([, link]) => relative(V3, resolve(V3, dirname(index), link!))))
+  const linked = (index: string) => new Set([...read(join(V3, index)).matchAll(/\]\(([^)#\s]+)/g)].map(([, link]) => relative(V3, resolve(V3, dirname(index), link!)).replaceAll('\\', '/')))
   const [current, finished, plans] = ['docs/README.md', 'docs/archive/README.md', 'docs/plans/README.md'].map(linked)
   const lost = documents.filter((name) => name.startsWith('docs/') && !name.endsWith('README.md') && !(isRecord(name) ? finished : name.startsWith('docs/plans/') ? plans : current)!.has(name))
   assert.deepEqual(lost, [])

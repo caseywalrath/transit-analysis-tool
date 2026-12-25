@@ -1,5 +1,6 @@
 // What this tab is looking at: selection, open panels, the active tool. Not saved in the project and not undone.
 // The map and the interface never import each other; they meet here and in the project store.
+import type { MapHit, NetworkView } from './project/mapInteraction.ts'
 import type { Handle } from './project/shape.ts'
 import type { SettingsId } from './project/settings.ts'
 import { WHOLE, type Scope } from './project/transit.ts'
@@ -9,6 +10,11 @@ import type { Id, LngLat } from './project/types.ts'
 
 export type Tool = 'select' | 'point' | 'line' | 'polygon' | 'text' | 'measure'
 export interface View {
+  /** Network shown on the map, independent of analysis inputs. */
+  network: NetworkView
+  /** Choices under the pointer and the one currently previewed. */
+  under: readonly MapHit[]
+  hoverHit: MapHit | null
   /** In the order chosen. Ids of features, transit routes, layers and results, never groups. */
   selected: readonly Id[]
   /** Under the pointer, on the map or in a list. */
@@ -107,6 +113,7 @@ export function createStore<T extends object>(initial: T): Store<T> {
 }
 
 export const view = createStore<View>({
+  network: 'all', under: [], hoverHit: null,
   selected: [], hover: null, shapes: [], band: null, preview: null, tool: 'select', presenting: false, settingsOpen: false, linkOpen: false, settings: [], settingsAt: null, sourcesOpen: false, listOpen: true, tableOpen: false, feedPart: 'routes', tableColumn: null, resultPart: 0, menu: null, renaming: null, baseMap: '',
   covered: { right: 0, bottom: 0 }, center: [-104.9903, 39.7392], box: [-105.24, 39.6, -104.74, 39.88], pixel: [0.0005, 0.0004], bearing: 0, pitch: 0,
   spot: null, street: null, drawing: null, handle: null, scope: WHOLE, drawingId: null, streets: null,

@@ -1,3 +1,7 @@
+import { AreaSummary } from '../StudyAreas.tsx'
+import { areaState } from '../../areaState.ts'
+import { isStudyArea, parentArea, setStudyArea } from '../../project/studyAreas.ts'
+import { dropEmptyGroups } from '../../project/arrange.ts'
 import { ChartNoAxesColumn, CircleStop, Ellipsis, StickyNote, TrendingUp, X } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { PointKind } from '../../drawSettings.ts'
@@ -11,6 +15,7 @@ import { isFeed, isShapes, type ShapesLayer } from '../../project/routes.ts'
 import { isPath } from '../../project/shape.ts'
 import { setRole } from '../../project/transit.ts'
 import type { Id, LineFeature, PointFeature, Project } from '../../project/types.ts'
+import { shortName } from '../../resultNames.ts'
 import { stopResult } from '../../results.ts'
 import { store } from '../../session.ts'
 import { select } from '../../view.ts'
@@ -46,7 +51,7 @@ import { useField } from './useField.ts'
 type Ids = { ids: readonly Id[] }
 
 function NameField({ id }: { id: Id }) {
-  const name = useField('Rename', [id], (project, one) => itemOf(project, one)?.name ?? '', (draft, one, value, was) => {
+  const name = useField('Rename', [id], (project, one) => (project.results[one] ? shortName(project, project.results[one]) : itemOf(project, one)?.name ?? ''), (draft, one, value, was) => {
     const item = itemOf(draft, one)
     if (item) item.name = value.trim() || was
   })
@@ -81,10 +86,17 @@ function StopCodeRow({ ids }: Ids) {
 }
 
 function StudyRow({ ids }: Ids) {
-  const study = useField('Set study area', ids, (project, id) => project.study.areaId === id, (draft, id, value) => {
-    draft.study.areaId = value ? id : null
+  const study = useField('Set study area', ids, (project, id) => isStudyArea(project, id), (draft, id, value) => {
+    setStudyArea(draft, id, value)
+    dropEmptyGroups(draft)
   })
-  return <Switch label="Study area" checked={study.value} onChange={study.onChange} />
+  return <Switch label="Study area" checked={study.value} onChange={value => {
+    const id = ids[0]!
+    const project = store.get()
+    if (!value && Object.values(project.results).some(result => parentArea(project, result) === id)) {
+      areaState.set({ request: { type: 'demote', id } })
+    } else study.onChange(value)
+  }} />
 }
 
 /** Whether people can walk along lines the street map does not have. Nothing while no distance follows streets. */
@@ -272,9 +284,10 @@ function Single({ id }: { id: Id }) {
                 {feature.role === 'stop' && <StopCodeRow ids={ids} />}
               </>
             )}
-            {feature.type === 'polygon' && <StudyRow ids={ids} />}
+            {feature.type === 'polygon' && !feature.locked && <StudyRow ids={ids} />}
             {feature.type === 'text' && <TextRow ids={ids} />}
             <Measures id={id} />
+            {feature.type === 'polygon' && isStudyArea(project, id) && <AreaSummary area={feature} />}
             {isPath(feature) && <TransitRouteRow ids={ids} />}
             {feature.type === 'line' && <WalkLinkRow ids={ids} />}
           </div>

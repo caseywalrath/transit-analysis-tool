@@ -9,6 +9,7 @@ import { typeOf, usedBy } from '../project/items.ts'
 import { layerLook } from '../project/looks.ts'
 import { costOf, milesOf, patternsOf, setMode, setSpeed, speedOf } from '../project/transit.ts'
 import type { DayType, Feature, Id, Membership, Mode, Project, TransitRoute } from '../project/types.ts'
+import { shortName } from '../resultNames.ts'
 import { store } from '../session.ts'
 import { readValue, writeValue } from '../storage.ts'
 import { select, view, type View } from '../view.ts'
@@ -321,7 +322,7 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
           Table
           <Chevron size={14} strokeWidth={2} aria-hidden />
         </button>
-        <Tabs<Tab> label="Table" tabs={[...kinds.map((kind) => ({ value: kind, label: LABELS[kind] })), ...(layer ? [{ value: 'layer' as const, label: layer.name }] : []), ...(hasTable ? [{ value: 'result' as const, label: result!.name }] : [])]} value={isOpen ? shown : null} onChange={(next) => { setTab(next); view.set({ tableOpen: true }) }} />
+        <Tabs<Tab> label="Table" tabs={[...kinds.map((kind) => ({ value: kind, label: LABELS[kind] })), ...(layer ? [{ value: 'layer' as const, label: layer.name }] : []), ...(hasTable ? [{ value: 'result' as const, label: shortName(project, result!) }] : [])]} value={isOpen ? shown : null} onChange={(next) => { setTab(next); view.set({ tableOpen: true }) }} />
         {isOpen && <div className="table-tools">
           {isHours && <SelectField label="Day" hideLabel options={DAYS} value={day} onChange={setDay} />}
           {shown === 'transitRoutes' && <Segmented<'table' | 'hours'> label="Show as" options={[{ value: 'table', label: 'Table' }, { value: 'hours', label: 'Hours' }]} value={isHours ? 'hours' : 'table'} onChange={(value) => setPart(value === 'hours' ? 'hours' : 'routes')} />}

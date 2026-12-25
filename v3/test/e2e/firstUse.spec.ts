@@ -1,3 +1,4 @@
+import { analyze } from './helpers.ts'
 import type { Page } from '@playwright/test'
 import type { Project } from '../../src/project/types.ts'
 import { expect, openDenver, test } from './helpers.ts'
@@ -5,15 +6,11 @@ import { expect, openDenver, test } from './helpers.ts'
 const project = (page: Page): Promise<Project> => page.evaluate(() => window.session.store.get())
 const details = (page: Page) => page.getByRole('complementary', { name: 'Details' })
 const legend = (page: Page) => page.getByRole('region', { name: 'Legend' })
-const analyze = async (page: Page, name: string) => {
-  await page.getByRole('button', { name: 'Analyze' }).click()
-  await page.getByRole('menuitem', { name, exact: true }).click()
-}
 const ANSWERED = { timeout: 15000 }
 
 test('what is chosen on the map is what every analysis is about', async ({ page }) => {
   await openDenver(page)
-  for (const name of ['Demand map', 'Travel times']) {
+  for (const name of ['Transit Demand', 'Travel Times']) {
     await page.getByRole('treeitem', { name: /Colfax$/ }).first().click()
     await analyze(page, name)
     const area = details(page).getByRole('combobox', { name: 'Area' })
@@ -28,8 +25,9 @@ test('what is chosen on the map is what every analysis is about', async ({ page 
 
 test('classes end at round numbers, and how many and where can be set', async ({ page }) => {
   await openDenver(page)
-  await analyze(page, 'Stops')
+  await analyze(page, 'Stop Analysis')
   await expect(legend(page)).toContainText('Up to', ANSWERED)
+  await details(page).getByRole('button', { name: 'Appearance' }).click()
   const classes = details(page).getByRole('radiogroup', { name: 'Classes' })
   await classes.getByRole('radio', { name: '3' }).click()
   const breaks = details(page).getByRole('textbox', { name: /^Break \d/ })
@@ -54,7 +52,9 @@ test('classes end at round numbers, and how many and where can be set', async ({
 
 test('a long list of places can be searched', async ({ page }) => {
   await openDenver(page)
-  await analyze(page, 'Reach')
+  await page.getByRole('button', { name: 'Analyze' }).click()
+  await page.getByRole('menuitem', { name: 'Travelshed', exact: true }).click()
+  await expect(details(page).getByRole('button', { name: 'Run' })).toBeEnabled()
   await details(page).getByRole('button', { name: 'From' }).click()
   const search = page.getByRole('textbox', { name: 'Search' }).or(page.getByRole('searchbox', { name: 'Search' })).last()
   await expect(search).toBeFocused()
@@ -63,6 +63,6 @@ test('a long list of places can be searched', async ({ page }) => {
   await page.getByRole('checkbox', { name: 'Evans Station' }).click()
   await page.keyboard.press('Escape')
   await expect(details(page).getByRole('button', { name: 'From' })).toBeFocused()
-  // It was among those chosen.
   await expect(details(page).getByRole('button', { name: 'From' })).not.toContainText('Evans Station')
+  await details(page).getByRole('button', { name: 'Run' }).click()
 })
