@@ -73,7 +73,7 @@ const RunBar = ({ id, isOld }: { id: Id; isOld: boolean }) => (
 
 export function ResultDetails({ id }: { id: Id }) {
   const project = useProject((current) => current)
-  const { stale, waiting, kept, problems } = useResults()
+  const { stale, waiting, working, kept, problems } = useResults()
   const [copying, setCopying] = useState<'done' | 'failed' | null>(null)
   // For the names of what is in them.
   useAllFeeds()
@@ -92,6 +92,7 @@ export function ResultDetails({ id }: { id: Id }) {
         </div>
       )}
       {answer && <div className="answer" data-stale={stale.has(id) || undefined}>{answer}</div>}
+      {!answer && working === id && <div className="c-section waiting" aria-busy="true" aria-hidden>{[0, 1, 2, 3, 4, 5].map((i) => <i key={i} />)}</div>}
       <div key={id}>{inputsOf(result)}</div>
       {result.output && isDrawn(result) && <ResultLookSection result={result} />}
       {result.output && (

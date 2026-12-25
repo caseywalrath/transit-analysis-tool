@@ -20,7 +20,7 @@ import { answering, CannotAnswer, comparing, tidyNumber } from './answering.ts'
 import { areasNear, blocksNear, residentsOf, surveyOf } from './census.ts'
 import { grown, growthNear, growthOf } from './forecast.ts'
 import { jobsByArea, jobsIn } from './jobs.ts'
-import { MOST_SQUARES } from './living.ts'
+import { livingNear, MOST_SQUARES } from './living.ts'
 import { areasAround, FAILED, jobsInside, joinedOf, nullWhenRefused, piecesOf, residentsIn, type Measured, type Near, type Tools } from './near.ts'
 import { boxOf } from './squares.ts'
 import { aroundsOf, openParts, placesIn, routeArounds, type FeedStops, type NearFeeds, type OftenAsked } from './transit.ts'
@@ -248,6 +248,22 @@ const blocksOf = (areas: readonly CensusArea[], blocks: readonly Block[]) => {
   const ids = new Set(areas.map(({ geoid }) => geoid))
   const lengths = [...new Set(areas.map(({ geoid }) => geoid.length))]
   return blocks.filter(({ geoid }) => lengths.some((length) => ids.has(geoid.slice(0, length))))
+}
+
+/** More than this is only downloaded when an analysis asks. */
+const MOST_AHEAD = 40
+/** Downloads what the analyses of an area will ask the Census Bureau and this site for, which the browser then keeps. A failure says nothing, since the analysis asks again. */
+export async function fetchAhead({ boxes, census }: { boxes: Box[]; census: CensusAsked }, { pause }: Tools): Promise<void> {
+  if (squaresForBoxes(boxes, 0.05).length > MOST_AHEAD) return
+  const { level, year } = census
+  try {
+    await livingNear(boxes, census, pause)
+    const ids = (await areasNear[level](boxes, pause)).map(({ geoid }) => geoid)
+    const tracts = [...new Set(ids.map((geoid) => geoid.slice(0, 11)))]
+    await Promise.all([surveyOf(ids, level, year, CELLS), surveyOf(tracts, 'tract', year, TRACT_CELLS), surveyOf(ids, level, year, shareCells(GROUPS))])
+  } catch (error) {
+    if (!(error instanceof CannotAnswer)) nullWhenRefused(error)
+  }
 }
 
 interface ReachedArea { answer: Omit<Reach, 'times'>; counted: Reached[]; classes: Upto[] }

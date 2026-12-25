@@ -23,6 +23,7 @@ import { Segmented } from '../controls/Segmented.tsx'
 import { Slider } from '../controls/Slider.tsx'
 import { useTooltip } from '../controls/Tooltip.tsx'
 import { useProject } from '../hooks.ts'
+import { useDark } from '../Legend.tsx'
 import { ClassRows, PaletteRows } from '../results/ResultLook.tsx'
 import { layerColumns, useLayerData } from '../table/LayerTable.tsx'
 import { useField } from './useField.ts'
@@ -61,6 +62,7 @@ function ColorByRows({ layer }: { layer: ShapesLayer }) {
   const data = useLayerData(layer)
   const columns = useMemo(() => (data ? layerColumns(layer, data).filter((column) => colorBy(column, data.features)) : []), [data])
   const by = layer.look?.by
+  const dark = useDark()
   const set = (label: string, change: (by: ColorBy) => void) => store.edit(label, (draft) => change(draft.layers[id]!.look!.by!))
   if (!columns.length && !by) return <ColorRow ids={[id]} />
   const choose = (column: string) => store.edit('Color by', (draft) => {
@@ -92,9 +94,9 @@ function ColorByRows({ layer }: { layer: ShapesLayer }) {
       )}
       {!by ? <ColorRow ids={[id]} /> : (
         <PaletteRows
-          classes={classesBy(by).slice(0, classCount(by))} ramp={by.numbers ? by.ramp ?? DEFAULT_RAMP : undefined} reverse={!!by.reverse}
+          classes={classesBy(by, dark).slice(0, classCount(by))} ramp={by.numbers ? by.ramp ?? DEFAULT_RAMP : undefined} reverse={!!by.reverse}
           onRamp={(ramp) => set('Palette', (next) => { palette(next); next.ramp = ramp })} onReverse={(reverse) => set('Reverse', (next) => { palette(next); next.reverse = reverse })}
-          onColor={(at, color) => set('Color', (next) => { next.colors = classesBy(next).slice(0, classCount(next)).map((one, i) => (i === at ? color : one.color)) })}
+          onColor={(at, color) => set('Color', (next) => { next.colors = classesBy(next, dark).slice(0, classCount(next)).map((one, i) => (i === at ? color : one.color)) })}
         />
       )}
     </>

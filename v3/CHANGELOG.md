@@ -37,6 +37,23 @@ This page lists what has changed in version 3.
 - Maps have new color palettes. The colors of results in your existing projects may change.
 - You can select things underneath others, lock things, and make things unselectable on the map.
 
+### Look and feel
+
+- **Maps have their own colors on the dark base map.** The most important class is now the lightest, so it stands out. Before, frequent service nearly disappeared in the dark. The legend, bars, tables and schedules match. Maps on a light base map have not changed.
+- The page opens with its frame in your theme, not with a white page.
+- Menus, dialogs, the details and the table open with a short movement. If your system is set to reduce motion, they do not move.
+- A figure that changes lights up for a moment. A first answer fades in on the map.
+- Long names in the details wrap onto more lines. Figures line up at the right edge.
+- The legend folds its parts when several results show. Click a title to open one.
+- **Export** shows progress for large files, and a check mark when the file is ready.
+
+### Speed
+
+- Going back to an earlier setting shows its answer at once.
+- The census figures of a study area download before you run an analysis, unless the area is very large.
+- Job counts and cross streets stay in your browser for 30 days.
+- The app asks your browser to keep your saved projects when it runs low on space. Firefox asks you to confirm this.
+
 ### Projects
 
 - Projects are saved in a new format. Version 3.0.0 cannot open them. When you open an older project, the app offers to save a backup first.

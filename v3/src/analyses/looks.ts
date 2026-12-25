@@ -31,7 +31,7 @@ export interface ShownResult {
   lines: { key: string; at: number | null; paths: LngLat[][] }[]
 }
 
-export { NO_DATA } from '../project/colorBy.ts'
+export { noDataOn } from '../project/colorBy.ts'
 const DEFAULTS: Record<AnalysisKind, Required<Pick<ResultLook, 'ramp' | 'reverse' | 'opacity'>>> = {
   areaProfile: { ramp: 'blues', reverse: false, opacity: 0.65 },
   coverage: { ramp: 'teal', reverse: true, opacity: 0.6 },
@@ -45,7 +45,7 @@ const DEFAULTS: Record<AnalysisKind, Required<Pick<ResultLook, 'ramp' | 'reverse
   cost: { ramp: 'gray', reverse: false, opacity: 1 },
   ridership: { ramp: 'gray', reverse: false, opacity: 1 },
 }
-/** The most frequent supported service is darkest. */
+/** The most frequent supported service stands out the most: darkest on a light base map, lightest on a dark one. */
 const EVERY = { ramp: 'greens', reverse: true, opacity: 0.65 }
 /** Better is blue, worse is orange, and gray is the same. */
 const CHANGE = { ramp: 'change', reverse: false, opacity: 0.65 }
@@ -73,11 +73,12 @@ export const isFilled = (result: Pick<Result, 'kind' | 'inputs'>): boolean => is
 /** Whether each of its shapes is a row of its table, so that they can be chosen one by one. */
 export const hasRows = ({ kind }: Pick<Result, 'kind'>): boolean => kind === 'demand' || kind === 'equity' || kind === 'routeReach' || kind === 'times' || kind === 'frequency' || kind === 'stops'
 export const resultLook = (result: Looked) => ({ ...usualLook(result), ...result.look })
-export function colorsOf(result: Looked, count: number): string[] {
+/** `dark` is for a dark base map. A color that someone chose is the same on both. */
+export function colorsOf(result: Looked, count: number, dark = false): string[] {
   const { ramp, reverse, colors = [] } = resultLook(result)
   // Reserve the first color for projects with an optional 10-minute tier.
   const all = usualLook(result) === EVERY ? HOW_OFTEN.length : count
-  const own = (classColors(ramp, all, reverse) ?? classColors(usualLook(result).ramp, all, reverse)!).slice(...(reverse ? [all - count] : [0, count]))
+  const own = (classColors(ramp, all, reverse, dark) ?? classColors(usualLook(result).ramp, all, reverse, dark)!).slice(...(reverse ? [all - count] : [0, count]))
   return own.map((color, i) => colors[i] ?? color)
 }
 
@@ -174,13 +175,22 @@ function drawnOf(result: Result): DrawnResult {
     case 'cost': case 'ridership': return { unit: '', labels: [] }
   }
 }
-const known = new WeakMap<Result, ShownResult>()
-export function shownResult(result: Result): ShownResult {
-  let shown = known.get(result)
+const known = [new WeakMap<Result, ShownResult>(), new WeakMap<Result, ShownResult>()] as const
+/** `dark` is for a dark base map, where only the colors are others. */
+export function shownResult(result: Result, dark = false): ShownResult {
+  const of = known[dark ? 1 : 0]
+  let shown = of.get(result)
   if (!shown) {
-    const { unit, labels, breaks = null, shapes = [], dots = [], lines = [] } = drawnOf(asAnswered(result))
-    const colors = colorsOf(result, labels.length)
-    known.set(result, shown = { unit, classes: labels.map((label, i) => ({ label, color: colors[i]! })), breaks, shapes: shapes.filter(({ parts }) => parts.length), dots, lines })
+    if (dark) {
+      const { classes, ...rest } = shownResult(result)
+      const colors = colorsOf(result, classes.length, true)
+      shown = { ...rest, classes: classes.map(({ label }, i) => ({ label, color: colors[i]! })) }
+    } else {
+      const { unit, labels, breaks = null, shapes = [], dots = [], lines = [] } = drawnOf(asAnswered(result))
+      const colors = colorsOf(result, labels.length)
+      shown = { unit, classes: labels.map((label, i) => ({ label, color: colors[i]! })), breaks, shapes: shapes.filter(({ parts }) => parts.length), dots, lines }
+    }
+    of.set(result, shown)
   }
   return shown
 }

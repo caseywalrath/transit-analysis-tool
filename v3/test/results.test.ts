@@ -183,7 +183,8 @@ test('hidden ones wait until they are shown or selected, and the selected one go
   store.edit('Hide', (draft) => setHidden(draft, [id, second], true))
   await answer(found(20))
   setTime(id, 'AM peak')
-  setTime(second, 'AM peak')
+  // Another question, or the answer to one would be that of both.
+  setTime(second, 'PM peak')
   select([])
   await settle()
   const [before, stopped] = [asked.length, cancelled.length]
@@ -239,4 +240,32 @@ test('with nothing chosen there is no answer', async () => {
   store.edit('Set', ({ results: all }) => { (all[id] as CoverageResult).inputs.routes = [] })
   await settle()
   assert.deepEqual([get(id).output, results.get().stale.size, asked.length], [null, 0, 1])
+})
+
+test('going back to a setting shows its answer without working it out again', async () => {
+  await answer(found(10))
+  setTime(id, 'AM peak')
+  await settle()
+  await answer(found(5))
+  setTime(id, 'Midday')
+  await settle()
+  assert.deepEqual([residents(id), results.get().stale.size, asked.length], [10, 0, 2])
+  const same = addResult('coverage')!
+  await settle()
+  assert.deepEqual([residents(same), asked.length], [10, 2])
+  // Unless someone asks for it.
+  runResult(id)
+  await settle()
+  assert.equal(asked.length, 3)
+})
+
+test('an answer that lacks a download is not kept', async () => {
+  const { output } = found(10)
+  await answer({ output: { ...output, near: [{ residents: figure(10), jobs: { value: null, problem: 'failed' } }] } })
+  setTime(id, 'AM peak')
+  await settle()
+  await answer(found(5))
+  setTime(id, 'Midday')
+  await settle()
+  assert.equal(asked.length, 3)
 })

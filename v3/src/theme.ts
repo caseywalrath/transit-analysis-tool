@@ -8,9 +8,17 @@ export const savedTheme = (): Theme => (readValue('theme') === 'dark' ? 'dark' :
 
 export const theme = createStore<{ theme: Theme }>({ theme: savedTheme() })
 
+let turning: ReturnType<typeof setTimeout> | undefined
 /** Applies a theme to the page and remembers it. */
 export function setTheme(next: Theme): void {
-  document.documentElement.dataset.theme = next
+  const page = document.documentElement
+  if (page.dataset.theme && page.dataset.theme !== next) {
+    // The rules for this are in styles.css. Any other time, colors change at once.
+    page.dataset.turning = ''
+    clearTimeout(turning)
+    turning = setTimeout(() => { delete page.dataset.turning }, 250)
+  }
+  page.dataset.theme = next
   writeValue('theme', next)
   theme.set({ theme: next })
 }

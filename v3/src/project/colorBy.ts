@@ -7,7 +7,9 @@ import type { Classing, ColorBy } from './types.ts'
 
 /** More colors than this cannot be kept apart. */
 const VALUES = ROUTE_COLORS.length
+/** For a shape without a value. It must not stand out from the base map. */
 export const NO_DATA = '#b8bec8'
+export const noDataOn = (dark: boolean): string => (dark ? '#4a505b' : NO_DATA)
 export const DEFAULT_RAMP = 'gnbu'
 
 /** Null when almost every shape has a value of its own, as with names. */
@@ -37,14 +39,14 @@ export function colorBy(column: string, features: readonly { properties: Record<
 }
 
 export const classCount = ({ edges, values = [] }: ColorBy): number => (edges ? edges.length - 1 : values.length)
-/** The classes from the least, or from the value used most, with those of any other value last. */
-export function classesBy(by: ColorBy): { label: string; color: string }[] {
+/** The classes from the least, or from the value used most, with those of any other value last. `dark` is for a dark base map. */
+export function classesBy(by: ColorBy, dark = false): { label: string; color: string }[] {
   const { edges, values = [], numbers, more, ramp = DEFAULT_RAMP, reverse = false, colors = [] } = by
   const count = classCount(by)
-  const own = numbers ? classColors(ramp, count, reverse) ?? classColors(DEFAULT_RAMP, count, reverse)! : ROUTE_COLORS.map(({ value }) => value)
+  const own = numbers ? classColors(ramp, count, reverse, dark) ?? classColors(DEFAULT_RAMP, count, reverse, dark)! : ROUTE_COLORS.map(({ value }) => value)
   return [
     ...(edges ? labelsOf(edges) : values.map((value) => (value === 'true' ? 'Yes' : value === 'false' ? 'No' : value))).map((label, i) => ({ label, color: colors[i] ?? own[i]! })),
-    ...(more ? [{ label: 'Other', color: NO_DATA }] : []),
+    ...(more ? [{ label: 'Other', color: noDataOn(dark) }] : []),
   ]
 }
 /** How finely the ends of classes are written: whole numbers unless they are close together, or are round ones between two of those. */

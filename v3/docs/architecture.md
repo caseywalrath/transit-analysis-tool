@@ -79,6 +79,7 @@ One plain, unchanging object. Results, exports, undo and saving all read it. Wha
 | `mat3:link`, `mat3:costing` | What is shared with the costing tool ([Costing link](costing-link.md)) | Until the costing tool publishes again |
 
 - **Two tabs** never save the same project. The second one says **Open in another tab** (`claim` in `src/storage.ts`).
+- **The browser is asked once not to clear saved projects** when it runs out of room, after the first change (`askToKeep` in `src/session.ts`). Firefox puts that question to the user. The others decide by themselves.
 - **A failed save** shows **Not saved** in the header with a way to save a file.
 - **A project file** (`.transitproject`) is a ZIP of `project.json` and the files it uses. A missing file does not stop the rest.
 
@@ -103,6 +104,7 @@ A new optional field that older code would ignore safely, and that a missing val
 - **`METHOD` in `src/results.ts`** is part of the fingerprint. Raise it when a calculation changes, or saved answers stay as they were. Method 12 counts poverty out of all residents and places households by homes. Method 10 adds demographic numerators to whole census areas for map shading and export. The selected map unit uses the existing shade field.
 - The selected result goes first, then those that show. A hidden one waits until it shows.
 - An answer that takes over 5 seconds waits for **Run**, and says **Out of date** until then. Jobs within reach waits from the start.
+- The last 20 answers of the open project are kept in memory, so going back to a setting shows its answer at once. **Run** and **Retry** work it out again. An answer that lacks a download is not kept.
 - An answer that compares has `before` in its output.
 - **Ridership** is worked out on the page from its answer and the counts (`src/ridership.ts`), so a new count asks nothing again.
 
@@ -123,6 +125,7 @@ A new analysis needs the lead's approval first ([what to ask](decisions.md#what-
 `run(job, input, { signal, onProgress, slot })` in `src/worker/run.ts` runs a job. A newer one in the same slot cancels the older. Engines take and return plain data, so tests call them directly.
 
 - **The page and its worker are two files,** and a browser may keep an old copy of one. Both carry the build they are from, and a worker does nothing for another build. The app then says **App was updated**, with Reload.
+- **It starts early,** once the page has drawn, so that the first analysis does not wait for it.
 - **A crash,** usually for lack of memory, starts a new worker and fails what was running. The result says **Calculation failed** with **Copy details**: the analysis, the build, the error and the browser, and nothing of the project.
 
 ## The map
@@ -130,6 +133,8 @@ A new analysis needs the lead's approval first ([what to ask](decisions.md#what-
 - The map is outside React. `src/map/scene.ts` turns the project into map data, a pure function. `src/map/sources.ts` sends only what changed. No other file adds a source or a layer.
 - **Order,** from the bottom: base map, layers, results, polygons, glow, lines, points, icons, text, what is being drawn, handles. Within one kind, higher in the list is on top.
 - `HIT_LAYERS` in `src/map/layers.ts` are those that a click can find. `src/map/pick.ts` chooses among them.
+- `buildScene` is told whether the base map is dark, which decides the palettes. It is drawn again when that changes, also while a picture for paper is taken.
+- `src/map/fades.ts` has the only two things that move their colors.
 - Drawing is in `src/map/tools/draw.ts`, and editing in `src/map/tools/edit.ts`.
 - `src/map/routeMaps.ts` draws the maps of route sheets on a second map out of sight.
 
@@ -148,6 +153,10 @@ Every source goes through `src/data/` and `fetchJson.ts`: a time limit, one more
 | Timetables | [Mobility Database](https://mobilitydatabase.org) | A list of what agencies publish, with a copy of each. The list is kept for a day |
 | Search | Nominatim | On Enter only, never while typing |
 | Base maps | CARTO, Esri, OpenStreetMap | Esri's grays stand in when CARTO refuses the key |
+
+**Kept in the browser:** census figures and squares for good, streets, cross streets and each state's jobs for 30 days, and where Overture's newest file is for a day. All of it is in `mat3:cache`, which the app can lose.
+
+**Fetched ahead:** when a project gets a study area, or the Analyze menu opens, `src/fetchAhead.ts` downloads the census figures and jobs of that area. It skips an area of more than 40 map squares and a browser that saves data. It never asks for streets, whose servers are shared. A failure says nothing, since the analysis asks again.
 
 ## Speed
 

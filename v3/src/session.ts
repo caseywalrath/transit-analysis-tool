@@ -133,6 +133,17 @@ async function recover(name: string): Promise<void> {
   removeValue(name)
 }
 
+/** Asks the browser, once, not to clear what is saved here when it runs out of room. Firefox puts that to the person, so it waits for the first change. */
+export function askToKeep(): void {
+  if (readValue('askedToKeep') || !navigator.storage?.persist) return
+  const stop = store.subscribe(() => {
+    if (!store.undoLabel() || store.inGesture()) return
+    stop()
+    writeValue('askedToKeep', 'yes')
+    void navigator.storage.persist().catch(() => {})
+  })
+}
+
 /** Opens the project this tab had before a reload, or the latest one, or a new one if another tab has it. */
 export async function start(): Promise<void> {
   addEventListener('pagehide', leave)

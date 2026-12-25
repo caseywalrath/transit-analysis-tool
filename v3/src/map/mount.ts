@@ -1,6 +1,6 @@
 // The map. It draws the open project and reports what is clicked; panels never touch it directly.
 import { AttributionControl, Map as LibreMap, ScaleControl, setWorkerUrl, type LngLatBoundsLike } from 'maplibre-gl'
-import { baseMapFor, paperOf, refuseCarto } from '../baseMaps.ts'
+import { baseMapFor, isDark, paperOf, refuseCarto } from '../baseMaps.ts'
 import { parseImageId } from '../engines/pointIcons.ts'
 import { boundsOf } from '../engines/paths.ts'
 import type { Box } from '../engines/prefetchGrid.ts'
@@ -15,11 +15,12 @@ import { creditOf, SOURCES } from '../sources.ts'
 import { readValue, writeValue } from '../storage.ts'
 import { theme } from '../theme.ts'
 import { createStore, mapCommands, view } from '../view.ts'
+import { answered, createFades } from './fades.ts'
 import { LAYERS, RESULT_LAYERS } from './layers.ts'
 import { layerBounds, shapeGlow, showLayers } from './layerShapes.ts'
 import { takePicture } from './picture.ts'
 import { drawRouteMaps } from './routeMaps.ts'
-import { buildGlow, buildNear, buildPreview, buildScene, buildShapeGlow, type Scene } from './scene.ts'
+import { buildGlow, buildNear, buildPreview, buildScene, buildShapeGlow, type Drawn, type Scene } from './scene.ts'
 import { createSources } from './sources.ts'
 import { drawTool } from './tools/draw.ts'
 import { editTool, xy, type MapTools } from './tools/edit.ts'
@@ -56,12 +57,15 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
   })
 
   const stops: (() => void)[] = []
+  const fades = createFades(map)
   map.once('load', () => {
     const send = createSources(map)
     for (const layer of LAYERS) map.addLayer(layer)
     let project: Project | null = null
     let scene: Scene | null = null
     let network = view.get().network
+    let { dark } = ground.get()
+    let glowing: Drawn[] = []
     const drawGlow = () => {
       const { selected, hover, scope, shapes, presenting, hoverHit } = view.get()
       if (presenting) return send('glow', [])
@@ -69,7 +73,8 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
       const rows = hoverHit ? (hoverHit.shape === undefined ? [] : [hoverHit.shape]) : shapes
       const layer = choice.length === 1 ? project!.layers[choice[0]!] : undefined
       const chosen = !rows.length ? [] : layer ? shapeGlow(layer, rows, project!, network) : choice.length === 1 ? buildShapeGlow(scene!, choice[0]!, rows) : []
-      send('glow', [...buildGlow(project!, scene!, choice, hoverHit ? null : hover, hoverHit ? undefined : scope), ...chosen])
+      glowing = [...buildGlow(project!, scene!, choice, hoverHit ? null : hover, hoverHit ? undefined : scope), ...chosen]
+      send('glow', glowing)
     }
     let shownBand: ReturnType<typeof view.get>['band'] = null
     /** Leaves out all but one class of a result. */
@@ -96,25 +101,31 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
       send('near', first?.type === 'point' ? buildNear(around, first) : [])
     }
     const drawProject = () => {
-      if (store.get() === project && network === view.get().network) return
+      if (store.get() === project && network === view.get().network && dark === ground.get().dark) return
+      dark = ground.get().dark
       network = view.get().network
+      const first = CALM ? new Set() : answered(project, store.get())
       project = store.get()
-      scene = buildScene(project, network)
+      scene = buildScene(project, network, dark)
+      if (first.size) fades.appear(scene.results.filter(({ properties }) => first.has(properties.owner)))
       for (const name of ['results', 'polygons', 'lines', 'points', 'texts'] as const) send(name, scene[name])
       drawGlow()
       drawNear()
       credit()
     }
     drawProject()
-    stops.push(store.subscribe(drawProject), nearby.subscribe(drawNear), view.subscribe(() => network === view.get().network ? drawGlow() : drawProject()), view.subscribe(drawBand), view.subscribe(drawPreview), showLayers(map, store))
+    stops.push(store.subscribe(drawProject), nearby.subscribe(drawNear), view.subscribe(() => network === view.get().network ? drawGlow() : drawProject()), view.subscribe(drawBand), view.subscribe(drawPreview), ground.subscribe(drawProject), showLayers(map, store, ground))
     const tools = { map, store, send, scene: () => scene!, clicked: '' }
-    stops.push(editTool(tools), drawTool(tools), showSmallAreas(tools))
+    stops.push(editTool(tools), drawTool(tools), showSmallAreas(tools), mapCommands.receive((command) => {
+      if (command.do === 'drawn' && !CALM) fades.pulse(glowing.filter(({ properties }) => properties.owner === command.id))
+    }))
   })
 
-  stops.push(showBaseMap(map), keepCamera(map, store), followCommands(map, store), panWithMiddleButton(map), followPanels(map), followPresenting(map))
+  stops.push(followGround(), showBaseMap(map), keepCamera(map, store), followCommands(map, store, fades.finish), panWithMiddleButton(map), followPanels(map), followPresenting(map))
   if (TESTING) Object.assign(window, { map })
   return () => {
     for (const stop of stops) stop()
+    fades.finish()
     map.remove()
   }
 }
@@ -132,11 +143,20 @@ function creditSources(map: LibreMap, { streetsFrom: walked, counts }: Nearby, p
 
 /** While a picture for paper is taken. Paper is light in either theme. */
 const forPaper = createStore({ is: false })
+const baseMapNow = () => baseMapFor(view.get().baseMap, forPaper.get().is ? 'light' : theme.get().theme)
+/** Whether the base map is dark, which decides the palettes of what lies over it. */
+const ground = createStore({ dark: false })
+function followGround(): () => void {
+  const look = () => ground.set({ dark: isDark(baseMapNow()) })
+  look()
+  const stops = [view, theme, forPaper].map(({ subscribe }) => subscribe(look))
+  return () => { for (const stop of stops) stop() }
+}
 /** The background, from the choice in the view or else the theme. */
 function showBaseMap(map: LibreMap): () => void {
   let shown = ''
   const show = () => {
-    const base = baseMapFor(view.get().baseMap, forPaper.get().is ? 'light' : theme.get().theme)
+    const base = baseMapNow()
     if (!map.style || base.tiles[0] === shown) return
     shown = base.tiles[0]!
     if (map.getLayer('base')) map.removeLayer('base')
@@ -259,7 +279,7 @@ function showSmallAreas(tools: MapTools): () => void {
   return () => { for (const stop of stops) stop() }
 }
 
-function followCommands(map: LibreMap, { get }: ProjectStore): () => void {
+function followCommands(map: LibreMap, { get }: ProjectStore, finishFades: () => void): () => void {
   const zoom = (by: number) => {
     const { right, bottom } = view.get().covered
     const { clientWidth, clientHeight } = map.getContainer()
@@ -284,6 +304,7 @@ function followCommands(map: LibreMap, { get }: ProjectStore): () => void {
       }
       case 'picture': {
         const { place, give } = command
+        finishFades()
         const holder = map.getContainer()
         const legend = place ? [] : legendOf(get(), paperOf(baseMapFor(view.get().baseMap, theme.get().theme)), view.get().network)
         if (place) {

@@ -17,13 +17,14 @@ function contrast(a: string, b: string): number {
 const TEXT = 4.5
 const EDGE = 3
 const PAIRS: [ink: string, ground: string, least: number][] = [
-  ...['ink', 'ink-2', 'muted', 'navy', 'danger'].flatMap((ink) => ['surface', 'panel', 'soft'].map((ground): [string, string, number] => [ink, ground, TEXT])),
+  ...['ink', 'ink-2', 'muted', 'navy', 'danger'].flatMap((ink) => ['surface', 'panel', 'raised', 'hover', 'soft'].map((ground): [string, string, number] => [ink, ground, TEXT])),
   ['warn', 'warn-soft', TEXT],
   ['on-navy', 'navy-fill', TEXT],
   ['on-navy', 'navy-hover', TEXT],
   ...[0, 1].map((at): [string, string, number] => ['on-every', `every-${at}`, TEXT]),
-  ...[2, 3, 4].map((at): [string, string, number] => ['in-every', `every-${at}`, TEXT]),
-  ...['control-edge', 'focus'].flatMap((ink) => ['surface', 'panel'].map((ground): [string, string, number] => [ink, ground, EDGE])),
+  ['in-every', 'every-2', TEXT],
+  ...[3, 4].map((at): [string, string, number] => ['low-every', `every-${at}`, TEXT]),
+  ...['control-edge', 'focus'].flatMap((ink) => ['surface', 'panel', 'raised'].map((ground): [string, string, number] => [ink, ground, EDGE])),
 ]
 
 for (const mode of ['light', 'dark'] as const) {

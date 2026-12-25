@@ -84,6 +84,10 @@ See [Geography](geography.md), [Map controls](map-interaction.md) and [Adjustabl
 4. Review the change in weekly trips nearby per resident for each group and for other residents. A dash means the baseline did not support a percentage change. Review losses and gains separately and check which routes meet the major change rules.
 5. Export the Groups and route tables and record your assumptions. The screening alone cannot establish Title VI compliance. See the [Service Equity method](methods/service-equity.md).
 
+### Legend
+
+If several results or colored layers show on the map, the legend opens only the one you selected last. Click a title to open or close a part. Click a class of a result to show only that class.
+
 ## Compare a proposal with today's network
 
 Every transit route belongs to a network. It can be **Existing**, **Proposed**, or **Existing and proposed**. You can set this in the route's details. To change many routes at once, use the table.

@@ -5,9 +5,9 @@ import { matches, toExpression } from '../engines/gpkgFilter.ts'
 import { boundsOf, type LngLat } from '../engines/paths.ts'
 import { leftOut, openedFeed } from '../feeds.ts'
 import { knownData, layerData } from '../layerData.ts'
-import { classCount, classesBy, NO_DATA } from '../project/colorBy.ts'
+import { classCount, classesBy, noDataOn } from '../project/colorBy.ts'
 import { feedView, NETWORK_COLORS, type NetworkView } from '../project/mapInteraction.ts'
-import { view } from '../view.ts'
+import { view, type Store } from '../view.ts'
 import { layerLook } from '../project/looks.ts'
 import { isFeed, type FeedLayer } from '../project/routes.ts'
 import type { ProjectStore } from '../project/store.ts'
@@ -56,18 +56,19 @@ function paintingOfFeed(layer: FeedLayer, out: typeof nothing): LayerSpecificati
 /** How much of its size a dot keeps from far away. Many would cover the map. */
 const farSize = (count = Infinity) => (count > 2000 ? 0.4 : count > 300 ? 0.6 : 0.85)
 /** The color of a shape by its value in the column. */
-function colorRule(by: ColorBy): ExpressionSpecification {
+function colorRule(by: ColorBy, dark: boolean): ExpressionSpecification {
+  const none = noDataOn(dark)
   const value: ExpressionSpecification = ['get', by.column]
-  const colors = classesBy(by).slice(0, classCount(by)).map(({ color }) => color)
+  const colors = classesBy(by, dark).slice(0, classCount(by)).map(({ color }) => color)
   // An end belongs to the class below it, as in the classes of results.
-  if (by.edges) return ['case', ['!=', ['typeof', value], 'number'], NO_DATA, ...by.edges.slice(1, -1).flatMap((edge, i) => [['>', value, by.edges!.at(-2 - i)!], colors.at(-1 - i)!]), colors[0]!] as unknown as ExpressionSpecification
-  return ['match', ['to-string', value], ...by.values!.flatMap((one, i) => [one, colors[i]!]), NO_DATA] as unknown as ExpressionSpecification
+  if (by.edges) return ['case', ['!=', ['typeof', value], 'number'], none, ...by.edges.slice(1, -1).flatMap((edge, i) => [['>', value, by.edges!.at(-2 - i)!], colors.at(-1 - i)!]), colors[0]!] as unknown as ExpressionSpecification
+  return ['match', ['to-string', value], ...by.values!.flatMap((one, i) => [one, colors[i]!]), none] as unknown as ExpressionSpecification
 }
-/** How one layer is painted, bottom to top. `out` is what is left out of a feed. */
-export function paintingOf(layer: Layer, out = nothing): LayerSpecification[] {
+/** How one layer is painted, bottom to top. `out` is what is left out of a feed, `dark` for a dark base map. */
+export function paintingOf(layer: Layer, out = nothing, dark = false): LayerSpecification[] {
   if (isFeed(layer)) return paintingOfFeed(layer, out)
   const { color: plain, by, opacity, fill, width, size, dash } = layerLook(layer)
-  const color = by ? colorRule(by) : plain
+  const color = by ? colorRule(by, dark) : plain
   const chosen = toExpression(layer.filter)
   const only = (...rules: ExpressionSpecification[]): ExpressionSpecification => (chosen ? ['all', ...rules, chosen as ExpressionSpecification] : rules[0]!)
   const { has } = layer.source as ShapesSource
@@ -87,11 +88,11 @@ export function paintingOf(layer: Layer, out = nothing): LayerSpecification[] {
   return all.filter((one) => one !== false)
 }
 
-export function showLayers(map: LibreMap, store: ProjectStore): () => void {
+export function showLayers(map: LibreMap, store: ProjectStore, ground: Pick<Store<{ dark: boolean }>, 'get' | 'subscribe'>): () => void {
   let last: Pick<Project, 'layers' | 'order' | 'transitRoutes'> | null = null
   let shown = new Map<Id, Layer>()
   let network = view.get().network
-  const paint = (layer: Layer) => paintingOf(layer, isFeed(layer) ? feedPaint(store.get(), layer, network) : nothing)
+  const paint = (layer: Layer) => paintingOf(layer, isFeed(layer) ? feedPaint(store.get(), layer, network) : nothing, ground.get().dark)
   const paintedIds = (id: Id) => map.getLayersOrder().filter((name) => name.startsWith(`${nameOf(id)}:`))
   /** Changes only the paint: taking a layer out and in again would make it blink. */
   const repaint = (layer: Layer) => {
@@ -141,7 +142,8 @@ export function showLayers(map: LibreMap, store: ProjectStore): () => void {
   update()
   const stop = store.subscribe(update)
   const stopView = view.subscribe(() => { if (network !== view.get().network) update() })
-  return () => { stop(); stopView() }
+  const stopGround = ground.subscribe(() => { for (const layer of shown.values()) if (layerLook(layer).by && map.getSource(nameOf(layer.id))) repaint(layer) })
+  return () => { stop(); stopView(); stopGround() }
 }
 
 /** All shapes at a point, highest first. A tiled shape can appear more than once. */

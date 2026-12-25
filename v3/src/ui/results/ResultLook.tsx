@@ -1,7 +1,7 @@
 // How a result is colored.
 import { colorsOf, resultLook, shownResult } from '../../analyses/looks.ts'
 import { USUAL_CLASSES } from '../../engines/classBreaks.ts'
-import { listAll, rampColors } from '../../engines/palettes.ts'
+import { classColors, listAll } from '../../engines/palettes.ts'
 import { colorsIn } from '../../project/looks.ts'
 import type { Classing, Result, ResultLook } from '../../project/types.ts'
 import { store } from '../../session.ts'
@@ -15,6 +15,7 @@ import { Segmented } from '../controls/Segmented.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
 import { Slider } from '../controls/Slider.tsx'
 import { Switch } from '../controls/Switch.tsx'
+import { useDark } from '../Legend.tsx'
 import { useField } from '../details/useField.ts'
 
 interface PaletteRowsProps {
@@ -29,7 +30,8 @@ interface PaletteRowsProps {
 const spell = (label: string) => ({ onStart: () => store.beginGesture(label), onEnd: store.endGesture, onCancel: store.cancelGesture })
 /** A palette, and each of its colors. */
 export function PaletteRows({ classes, ramp, reverse, onRamp, onReverse, onColor }: PaletteRowsProps) {
-  const ramps = listAll().map(({ id: value, label }) => ({ value, label, colors: rampColors(value, 5, reverse)! }))
+  const dark = useDark()
+  const ramps = listAll().map(({ id: value, label }) => ({ value, label, colors: classColors(value, 5, reverse, dark)! }))
   return (
     <>
       {ramp !== undefined && <RampField label="Palette" ramps={ramps} value={ramp} onChange={onRamp} />}
@@ -83,13 +85,14 @@ export function ClassRows({ method = 'natural', count, ends, decimals, unit, onM
 
 export function ResultLookSection({ result }: { result: Result }) {
   const { id } = result
-  const { classes, breaks } = shownResult(result)
+  const dark = useDark()
+  const { classes, breaks } = shownResult(result, dark)
   const { ramp, reverse } = resultLook(result)
   const set = (label: string, change: ResultLook) => store.edit(label, (draft) => { draft.results[id]!.look = { ...draft.results[id]!.look, ...change } })
   const opacity = useField<number>('Opacity', [id], (project, one) => Math.round(resultLook(project.results[one]!).opacity * 100), (draft, one, value) => { draft.results[one]!.look = { ...draft.results[one]!.look, opacity: value / 100 } })
   const setColor = (at: number, color: string) => store.edit('Color', (draft) => {
     const own = draft.results[id]!
-    own.look = { ...own.look, colors: colorsOf(own, classes.length).map((one, i) => (i === at ? color : one)) }
+    own.look = { ...own.look, colors: colorsOf(own, classes.length, dark).map((one, i) => (i === at ? color : one)) }
   })
   return (
     <Section

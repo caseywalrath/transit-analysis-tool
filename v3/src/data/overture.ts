@@ -1,6 +1,7 @@
 // Streets from Overture Maps: a free monthly copy of OpenStreetMap, in one large file of map tiles. Only the parts needed are read.
 import { PMTiles, ResolvedValueCache, type Source } from 'pmtiles'
 import type { Box } from '../engines/prefetchGrid.ts'
+import { keep, readKept } from './cache.ts'
 import { FetchError, fetchBytes, fetchText } from './fetchJson.ts'
 import { piecesIn, TILE_ZOOM, tilesIn, type Piece } from './streetTiles.ts'
 
@@ -12,15 +13,28 @@ const partsOf = (url: string): Source => ({
 })
 
 let opening: Promise<PMTiles> | null = null
+/** Where the newest file was found, kept for a day. */
+const FOLDER = 'overture:folder'
+async function fileIn(folder: string): Promise<PMTiles> {
+  // The library's other cache holds on to failures.
+  const file = new PMTiles(partsOf(`${HOST}${folder}transportation.pmtiles`), new ResolvedValueCache())
+  await file.getHeader()
+  return file
+}
 /** The newest file. They are deleted after two months, so no address can be written down here. */
 async function open(): Promise<PMTiles> {
+  const kept = await readKept<string>(FOLDER)
+  if (kept && Date.now() - kept.at < 86_400_000) {
+    // If it is gone, the list says what there is instead.
+    const file = await fileIn(kept.value).catch(() => null)
+    if (file) return file
+  }
   const listed = await fetchText(`${HOST}?list-type=2&prefix=tiles/&delimiter=/`)
   let failure: unknown = new FetchError('badData', 'No street file is listed')
   for (const [, folder] of [...listed.matchAll(/<Prefix>(tiles\/[\d.-]+\/)<\/Prefix>/g)].sort(([, a], [, b]) => (a! < b! ? 1 : -1))) {
-    // The library's other cache holds on to failures.
-    const file = new PMTiles(partsOf(`${HOST}${folder}transportation.pmtiles`), new ResolvedValueCache())
     try {
-      await file.getHeader()
+      const file = await fileIn(folder!)
+      void keep(FOLDER, folder)
       return file
     } catch (error) {
       // The newest may still be on its way.

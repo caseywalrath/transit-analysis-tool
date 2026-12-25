@@ -25,6 +25,8 @@ await build({
   sourcemap: true,
   legalComments: 'linked',
   loader: { '.woff2': 'file' },
+  // A name that does not change, for index.html to ask for the font early.
+  assetNames: '[name]',
   define: { APP_VERSION: JSON.stringify(version), BUILD: JSON.stringify(id), TESTING: String(testing), 'process.env.NODE_ENV': '"production"' },
 })
 await copyFile('docs/settings.html', 'dist/settings.html')
