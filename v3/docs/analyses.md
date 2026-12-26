@@ -5,7 +5,7 @@ What each analysis counts, by which rules, and where that is in the code. Read t
 | Population and Equity | Access | Market and Ridership | Operations | Demand Response |
 |---|---|---|---|---|
 | [Area Profile](#area-profile) | [Travelshed](#travelshed) | [Market Analysis](#market-analysis) | [Service Levels](#service-levels) | [ADA Service Area](#ada-service-area) |
-| [Transit Coverage](#transit-coverage) | [Route Access](#route-access) | [Ridership Forecast](#ridership-forecast) | [Operating Cost](#operating-cost) | [Paratransit](#paratransit) |
+| [Transit Coverage](#transit-coverage) | [Route Access](#route-access) | [Ridership Forecast](#ridership-forecast) | [Operating Cost](#operating-cost) | [Paratransit](#paratransit), [Microtransit](#microtransit) |
 | [Service Equity](#service-equity) | [Travel Times](#travel-times) | | [Stop Analysis](#stop-analysis) | |
 
 For every analysis, the question it asks is in `src/analyses/index.ts`, the colors and classes in `src/analyses/looks.ts`, its panel and table in `src/ui/results/`. The files below are what is special to it.
@@ -303,3 +303,18 @@ The timeline is calculated in the background after the answer, and it waits whil
 - **No rider records.** The app has no place for names, addresses or trips of single riders.
 
 **Code:** `src/engines/paratransit.ts`, `src/project/paratransit.ts`, `src/paratransit.ts`, `src/data/paratransit.ts`, `src/ui/details/ParatransitSection.tsx`, `src/ui/results/ParatransitAnswer.tsx`, `src/ui/results/ParatransitInputs.tsx`, `src/ui/results/paratransitRows.ts`. **Tests:** `test/paratransit.test.ts`, `test/paratransitResult.test.ts`, `test/e2e/paratransit.spec.ts`.
+
+## Microtransit
+
+**Answers:** what trips, vehicles and cost would an on-demand zone have?
+
+**Shows** weekday trips, vehicles in service, vehicles needed, revenue hours, cost, trips per revenue hour and cost per trip for the **Low**, **Typical** and **High** case. For one zone, a table shows the wait, the trips served and the cost with one vehicle fewer and up to two more. For several zones, a table shows each of them. The map shows typical weekday trips per square mile where they begin or end, without those at the hub. The formulas, sources and limits are in [Microtransit: method](methods/microtransit.md).
+
+- **A zone** is any polygon or study area. The analysis starts with the selected polygons, or else with the project's study area. If there is neither, it asks for zones.
+- **The hours** are set for each type of day and can go past midnight, up to 3 AM. It starts with weekdays from 6 AM to 8 PM and no service on weekends.
+- **The hub** is a point inside a zone. The list offers only such points.
+- **The page works out hours and cost** from the vehicles in the answer. A new rate, other days per year or another allowance therefore changes the figures at once.
+- **The same question always gives the same answer.** The simulated days use fixed random numbers.
+- **Warnings** name zones over 15 square miles, zones that overlap, zones without residents or jobs, and zones that would need over 60 vehicles in service.
+
+**Code:** `src/engines/microtransit.ts`, `src/engines/dispatch.ts`, `src/project/microtransit.ts`, `src/microtransit.ts`, `src/data/microtransit.ts`, `src/ui/results/MicrotransitAnswer.tsx`, `src/ui/results/MicrotransitInputs.tsx`, `src/ui/results/microtransitRows.ts`. **Tests:** `test/microtransit.test.ts`, `test/dispatch.test.ts`, `test/zones.test.ts`, `test/e2e/microtransit.spec.ts`.

@@ -49,7 +49,7 @@ export function AssumptionSection({ id }: { id: AssumptionGroupId }) {
           <div className={gridOf(columns!)}><TenMinuteField kind="homes" /><TenMinuteField kind="jobs" /></div>
         </Row>
       )}
-      {rows.map(({ label, ids }, row) => (columns ? (
+      {rows.map(({ label, ids }, row) => (columns && ids.length > 1 ? (
         <Row key={label} label={label}>
           <div className={gridOf(columns)}>{ids.map((one, column) => <AssumptionField key={one} group={id} row={row} column={column} hideLabel label={`${label}, ${columns[column]!.toLowerCase()}`} />)}</div>
         </Row>

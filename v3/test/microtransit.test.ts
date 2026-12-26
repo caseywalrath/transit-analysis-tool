@@ -1,0 +1,207 @@
+// Microtransit: what a zone comes to in a year, how its trips are placed and served, and what the panel, the table, the map and
+// the printed page say about one zone or several.
+import './fixtures/fakeDb.ts'
+import assert from 'node:assert/strict'
+import { mock, test } from 'node:test'
+import { answerTo, denver, JOBS } from './fixtures/denver/servers.ts'
+import { ANALYSES, questionOf } from '../src/analyses/index.ts'
+import { microtransit } from '../src/data/microtransit.ts'
+import { tripsOn, USUAL_ZONE, USUAL_ZONE_DEMAND, zoneFigures, zonesTogether, type ZoneDay } from '../src/engines/microtransit.ts'
+import { zonesEstimated } from '../src/microtransit.ts'
+import { canRemove, removeItems } from '../src/project/arrange.ts'
+import { assume } from '../src/project/assumptions.ts'
+import { brokenLinks } from '../src/project/check.ts'
+import { designOf, mappedMicrotransit } from '../src/project/microtransit.ts'
+import { shapesOut } from '../src/project/shapesOut.ts'
+import type { Id, LngLat, Microtransit, MicrotransitResult, MicrotransitZone, PointFeature, PolygonFeature, Project } from '../src/project/types.ts'
+import { newName } from '../src/resultNames.ts'
+import { adjustedFor, askedOf } from '../src/ui/print/said.ts'
+import { resultTables } from '../src/ui/results/resultTable.ts'
+import { toCSV } from '../src/ui/table/tableModel.ts'
+import { resultProblems } from '../src/ui/warnings.ts'
+
+Object.assign(globalThis, { location: { href: 'https://app.test/v3/dist/worker.js' } })
+mock.method(globalThis, 'fetch', async (address: string) => (address.endsWith('08.csv.gz') ? new Response(new Uint8Array(JOBS)) : new Response(JSON.stringify(answerTo(new URL(address))))))
+const tools = { pause: async () => {}, progress: () => {} }
+
+const project = denver()
+const area = Object.values(project.features).find((one): one is PolygonFeature => one.type === 'polygon')!
+const ring = area.parts[0]![0]!
+const [west, south, east, north] = [Math.min(...ring.map(([lng]) => lng)), Math.min(...ring.map(([, lat]) => lat)), Math.max(...ring.map(([lng]) => lng)), Math.max(...ring.map(([, lat]) => lat))]
+const middle: LngLat = [(west + east) / 2, (south + north) / 2]
+/** A rectangle that covers these shares of the study area's box. */
+const box = (id: Id, [x0, y0, x1, y1]: [number, number, number, number]): PolygonFeature => {
+  const [w, s, e, n] = [west + (east - west) * x0, south + (north - south) * y0, west + (east - west) * x1, south + (north - south) * y1]
+  return { ...area, id, name: `Zone ${id}`, parts: [[[[w, s], [e, s], [e, n], [w, n], [w, s]]]] }
+}
+const point = (id: Id, at: LngLat): PointFeature => ({ ...(Object.values(project.features).find(({ type }) => type === 'point') as PointFeature), id, name: `Point ${id}`, at, role: null })
+const zoned = (...features: (PolygonFeature | PointFeature)[]): Project => ({ ...project, features: { ...project.features, ...Object.fromEntries(features.map((one) => [one.id, one])) }, order: [...project.order, ...features.map(({ id }) => id)] })
+const three = zoned(box('A', [0.3, 0.35, 0.45, 0.65]), box('B', [0.45, 0.35, 0.6, 0.65]), box('C', [0.4, 0.35, 0.5, 0.65]), box('far', [40, 40, 40.2, 40.2]), point('hub', [west + (east - west) * 0.4, middle[1]]))
+
+const made = (inputs: Partial<MicrotransitResult['inputs']> = {}): MicrotransitResult => ({ ...ANALYSES.microtransit.start(three, ['A'])!, id: 'micro', name: 'Microtransit', kind: 'microtransit', inputsHash: '', output: null, inputs: { zones: ['A'], hours: { ...USUAL_ZONE.hours }, ...inputs } })
+async function answer(own: Project, inputs?: Partial<MicrotransitResult['inputs']>): Promise<MicrotransitResult> {
+  const result = made(inputs)
+  const found = await microtransit(questionOf(own, result) as never, tools)
+  assert.ok('output' in found, JSON.stringify(found))
+  return withEstimate(own, { ...result, output: found.output })
+}
+const withEstimate = (own: Project, result: MicrotransitResult): MicrotransitResult => { const estimate = zonesEstimated(result, own.study); return { ...result, ...(estimate && { estimate }) } }
+const problems = (own: Project, result: MicrotransitResult) => resultProblems(own, result, null).map(({ text }) => text)
+const RATES = { perHour: 90, days: { weekday: 255, saturday: 52, sunday: 58 }, allowance: 1.33 }
+
+test('trips go by who lives and works there, the type of day and the hours', () => {
+  assert.deepEqual(USUAL_ZONE_DEMAND.per1000.map((rate) => tripsOn(40_000, rate, 'weekday', USUAL_ZONE.hours.weekday, USUAL_ZONE_DEMAND)), [40, 80, 120])
+  const typical = (day: 'weekday' | 'saturday' | 'sunday', from: number, to: number) => tripsOn(40_000, 2, day, { from, to }, USUAL_ZONE_DEMAND)
+  assert.deepEqual([typical('saturday', 360, 1200), typical('sunday', 360, 1200)], [28, 20])
+  assert.ok(typical('weekday', 540, 1020) < 80 && typical('weekday', 540, 1020) > 40)
+  assert.deepEqual([typical('weekday', 300, 1440), typical('weekday', 360, 1620)], [80, 80])
+})
+
+test('a year follows from the vehicles in service, and the allowance is for the fleet alone', () => {
+  const day: ZoneDay = { hours: 14, trips: 80, vehicles: 2, averageWait: 8 }
+  const { revenueHours, cost, perRevenueHour, perTrip, needed, vehicles } = zoneFigures({ weekday: day }, RATES)
+  assert.deepEqual([revenueHours, cost, perRevenueHour!.toFixed(2), perTrip, needed, vehicles], [7140, 642_600, '2.86', 31.5, 3, 2])
+  // The busiest day sets the fleet, and each type of day has hours of its own.
+  const busy = zoneFigures({ weekday: day, saturday: { hours: 10, trips: 100, vehicles: 4, averageWait: 9 } }, RATES)
+  assert.deepEqual([busy.vehicles, busy.needed, busy.revenueHours, busy.trips], [2, 6, 7140 + 2080, 80 * 255 + 100 * 52])
+  const saturday = zoneFigures({ saturday: day }, RATES)
+  assert.deepEqual([saturday.weekdayTrips, saturday.vehicles, saturday.needed], [null, 2, 3])
+  const unknown = zoneFigures({ weekday: { ...day, vehicles: null } }, RATES)
+  assert.deepEqual([unknown.vehicles, unknown.needed, unknown.cost, unknown.perTrip, unknown.trips], [null, null, null, null, 20_400])
+  assert.deepEqual([zonesTogether([busy, unknown]).cost, zonesTogether([busy, unknown]).trips], [null, busy.trips + unknown.trips])
+  const none = zoneFigures({ weekday: { hours: 14, trips: 0, vehicles: 0, averageWait: 0 } }, RATES)
+  assert.deepEqual([none.cost, none.perRevenueHour, none.perTrip], [0, null, null])
+})
+
+test('a zone has the people inside it, the same answer each time, and a wait that shortens with each vehicle', async () => {
+  const [one, again] = [await answer(three), await answer(three)]
+  assert.deepEqual(one, again)
+  const { zones: [zone], counts } = one.output!
+  assert.deepEqual([zone!.residents, zone!.jobs], [counts.residents, counts.jobs])
+  const people = zone!.residents.value! + zone!.jobs.value!
+  assert.ok(people > 1000)
+  assert.deepEqual(zone!.cases.map(({ weekday }) => Math.round(weekday!.trips)), [1, 2, 3].map((rate) => Math.round((people / 1000) * rate)))
+  assert.deepEqual(zone!.cases.map((days) => Object.keys(days)), [['weekday'], ['weekday'], ['weekday']])
+  const waits = zone!.waits
+  assert.ok(waits.some(({ vehicles }) => vehicles === zone!.cases[1]!.weekday!.vehicles))
+  for (const [i, { averageWait, served }] of waits.entries()) if (i) assert.ok(averageWait <= waits[i - 1]!.averageWait && served >= waits[i - 1]!.served, JSON.stringify(waits))
+  assert.ok(one.estimate!.zones[0]!.waitCosts.every((cost, i, all) => !i || cost! > all[i - 1]!))
+  // The map holds every trip of the typical case.
+  const mapped = mappedMicrotransit(one)
+  assert.ok(Math.abs(mapped.reduce((all, { trips }) => all + trips, 0) - zone!.cases[1]!.weekday!.trips) < 0.1)
+  assert.ok(mapped.every(({ trips, perSqMi, acres }) => trips > 0 && perSqMi > 0 && acres > 0))
+})
+
+test('zones that overlap count shared land once in the total, and say so', async () => {
+  const beside = await answer(three, { zones: ['A', 'B'] })
+  assert.equal(beside.output!.overlap, undefined)
+  assert.deepEqual(problems(three, beside), [])
+  const over = await answer(three, { zones: ['A', 'C'] })
+  const [a, c] = over.output!.zones as [MicrotransitZone, MicrotransitZone]
+  assert.equal(over.output!.overlap, true)
+  assert.ok(over.output!.sqMi < a.sqMi + c.sqMi && over.output!.counts.residents.value! < a.residents.value! + c.residents.value!)
+  assert.deepEqual(problems(three, over), ['Zones overlap, trips there count in each'])
+  assert.equal(over.estimate!.total[1]!.trips, over.estimate!.zones.reduce((all, { cases }) => all + cases[1]!.trips, 0))
+})
+
+test('a hub counts where it is inside, and hours can go past midnight', async () => {
+  const [plain, withHub, outside] = [await answer(three), await answer(three, { hub: 'hub' }), await answer(three, { zones: ['B'], hub: 'hub' })]
+  assert.notDeepEqual(plain.output!.zones[0]!.waits, withHub.output!.zones[0]!.waits)
+  assert.deepEqual(problems(three, withHub), [])
+  assert.deepEqual(problems(three, outside), ['Hub is outside the zones, left out'])
+  assert.deepEqual(outside.output, (await answer(three, { zones: ['B'] })).output)
+  const late = await answer(three, { hours: { weekday: { from: 360, to: 1560 }, saturday: { from: 600, to: 1560 }, sunday: null } })
+  const typical = late.output!.zones[0]!.cases[1]!
+  assert.deepEqual([typical.weekday!.hours, typical.saturday!.hours, typical.sunday], [20, 16, undefined])
+  assert.ok(typical.saturday!.trips < typical.weekday!.trips * 0.36)
+})
+
+test('a zone without people has no trips, and one without zones or hours asks nothing', async () => {
+  const empty = await answer(three, { zones: ['far'] })
+  assert.deepEqual([empty.output!.zones[0]!.cases[1]!.weekday, empty.output!.zones[0]!.waits, empty.output!.hexagons], [{ hours: 14, trips: 0, vehicles: 1, averageWait: 0 }, [], []])
+  assert.deepEqual([problems(three, empty), empty.estimate], [['No census data here'], undefined])
+  const some = await answer(three, { zones: ['A', 'far'] })
+  assert.deepEqual([problems(three, some), some.estimate!.zones[1]!.cases[1]!.cost], [['No residents or jobs: Zone far'], 14 * 255 * 90])
+  assert.equal(questionOf(three, made({ zones: [] })), null)
+  assert.deepEqual(problems(three, made({ zones: [] })), ['No zones chosen'])
+  const never = made({ hours: { weekday: null, saturday: null, sunday: null } })
+  assert.equal(questionOf(three, never), null)
+  assert.deepEqual(problems(three, never), ['No hours of service'])
+})
+
+/** Two zones with figures that nobody has to work out, around the answer of a real one. */
+const example = async (): Promise<MicrotransitResult> => {
+  const { output } = await answer(three, { zones: ['A', 'B'] })
+  const day = (trips: number, vehicles: number | null): ZoneDay => ({ hours: 14, trips, vehicles, averageWait: 7.5 })
+  const zone = (at: number, trips: number, vehicles: number): MicrotransitZone => ({ ...output!.zones[at]!, sqMi: 10 / (at + 1), cases: [0.5, 1, 1.5].map((share) => ({ weekday: day(trips * share, share > 1 ? vehicles + 1 : vehicles) })), waits: [{ vehicles, averageWait: 7.5, served: 0.99 }] })
+  const own: Microtransit = { ...output!, sqMi: 15, zones: [zone(0, 80, 3), zone(1, 40, 2)] }
+  return withEstimate(three, { ...made({ zones: ['A', 'B'] }), output: own })
+}
+
+test('the table has a row for each zone and a total that is worked out from the sums', async () => {
+  const result = await example()
+  const [zones, waits, days, hexagons] = resultTables(three, result)
+  const at = (row: Record<string, unknown>) => ['weekdayTrips1', 'vehicles1', 'hours1', 'perRevenueHour1', 'cost1', 'perTrip1'].map((id) => row[id])
+  assert.deepEqual(zones!.columns.slice(0, 5).map(({ label }) => label), ['Zone', 'Area (sq mi)', 'Residents', 'Jobs', 'Weekday trips, low'])
+  assert.deepEqual(zones!.columns.map(({ label }) => label).filter((label) => label.endsWith('typical')).length, 7)
+  assert.deepEqual(at(zones!.total!), [120, 5, 17_850, 1.71, 1_606_500, 52.5])
+  const [, a, b] = toCSV(zones!.columns, zones!.rows).split(/\r?\n/)
+  for (const [line, figures] of [[a!, '80,3,4,10710,963900,1.9,47.25'], [b!, '40,2,3,7140,642600,1.43,63']] as const) assert.ok(line.includes(figures), line)
+  assert.deepEqual([waits!.rows.length, days!.rows.length, hexagons!.isShapes], [2, 6, true])
+  // One zone needs no total.
+  assert.equal(resultTables(three, await answer(three))[0]!.total, undefined)
+})
+
+test('another rate, days per year or allowance changes the year without asking again', async () => {
+  const result = await example()
+  const cheaper = zonesEstimated({ ...result, inputs: { ...result.inputs, perHour: 45 } }, three.study)!
+  assert.equal(cheaper.total[1]!.cost, 803_250)
+  const own = structuredClone(three)
+  assume(own, 'vehicleAllowance', 2)
+  assert.deepEqual([zonesEstimated(result, own.study)!.total[1]!.needed, zonesEstimated(result, own.study)!.total[1]!.cost], [10, 1_606_500])
+  assert.equal(JSON.stringify(questionOf(own, result)), JSON.stringify(questionOf(three, result)))
+  assert.deepEqual(adjustedFor(own, result).length, 1)
+})
+
+test('zones that the method suits less are named', async () => {
+  const result = await example()
+  const noJobs = { ...result.output!.counts, jobs: { value: null, problem: 'none' as const } }
+  assert.deepEqual(problems(three, { ...result, output: { ...result.output!, counts: noJobs } }), ['No jobs data here', 'Trips count residents only'])
+  const [a, b] = result.output!.zones as [MicrotransitZone, MicrotransitZone]
+  const output: Microtransit = { ...result.output!, zones: [{ ...a, sqMi: 22 }, { ...b, cases: b.cases.map((days, i) => (i === 2 ? { weekday: { ...days.weekday!, vehicles: null } } : days)) }] }
+  const own = withEstimate(three, { ...result, output })
+  assert.deepEqual(problems(three, own), ['Over 60 vehicles needed, no estimate: Zone B', 'Over 15 sq mi, fewer trips per hour are likely: Zone A'])
+  assert.deepEqual([own.estimate!.total[2]!.cost, own.estimate!.total[2]!.weekdayTrips, own.estimate!.total[1]!.cost], [null, 180, 1_606_500])
+  assert.equal(resultTables(three, own)[0]!.total!.cost2, null)
+})
+
+test('a printed page says what was asked, and an export has zones and hexagons', async () => {
+  const result = { ...await answer(three, { zones: ['A', 'B'], hub: 'hub', waitMin: 20, hours: { weekday: { from: 360, to: 1140 }, saturday: { from: 480, to: 1080 }, sunday: null } }) }
+  const said = Object.fromEntries(askedOf(three, result))
+  assert.deepEqual([said.Zones, said['Sunday hours'], said['Average wait'], said.Hub, said['Rate per hour']], ['Zone A, Zone B', 'No service', '20 min', 'Point hub', '$90'])
+  assert.deepEqual(designOf(result.inputs), { waitMin: 20, perHour: 90, leastVehicles: 1 })
+  assert.deepEqual([newName(three, result, 'x'), newName(three, made(), 'x')], ['2 Zones Microtransit', 'Zone A Microtransit'])
+  const own: Project = { ...three, results: { micro: result }, order: ['micro', ...three.order] }
+  assert.deepEqual(brokenLinks(own), [])
+  const shapes = shapesOut(own, ['micro'])
+  assert.ok(JSON.stringify(shapes).includes('Zone A'))
+  // The shape and the days are those that the figures are for.
+  const later: Project = structuredClone(own)
+  ;(later.features.A as PolygonFeature).parts = box('A', [0.8, 0.8, 0.9, 0.9]).parts
+  later.study.cost.days.weekday = 200
+  assert.deepEqual(shapesOut(later, ['micro']), shapes)
+  assert.equal(Object.fromEntries(askedOf(later, result))['Days per year'], '255, 52, 58')
+})
+
+test('removing a zone or the hub leaves the rest, and the last zone takes the result with it', () => {
+  const own: Project = structuredClone({ ...three, results: { micro: made({ zones: ['A', 'B'], hub: 'hub' }) }, order: ['micro', ...three.order] })
+  removeItems(own, ['hub', 'A'])
+  const left = own.results.micro as MicrotransitResult
+  assert.deepEqual([left.inputs.zones, left.inputs.hub], [['B'], undefined])
+  assert.deepEqual(brokenLinks(own), [])
+  removeItems(own, ['B'])
+  assert.equal(own.results.micro, undefined)
+  // A locked one has figures for each of its zones.
+  const locked: Project = { ...three, results: { micro: { ...made({ zones: ['A', 'B'], hub: 'hub' }), locked: true } }, order: ['micro', ...three.order] }
+  assert.deepEqual([canRemove(locked, ['A']), canRemove(locked, ['C', 'hub'])], [false, true])
+})

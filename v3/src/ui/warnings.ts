@@ -10,9 +10,12 @@ import { notDrawn } from '../project/costing.ts'
 import type { RouteGap } from '../project/costingRecord.ts'
 import { hasOverlaps } from '../project/geography.ts'
 import { itemOf, nameOf } from '../project/items.ts'
+import { LARGE_SQ_MI } from '../engines/microtransit.ts'
+import { MOST_VEHICLES } from '../engines/dispatch.ts'
+import { isInside, zonesOf } from '../project/microtransit.ts'
 import { agencyOf } from '../project/paratransit.ts'
 import { countedIn } from '../project/riders.ts'
-import type { AdaArea, AdaAreaResult, DemandResult, FeedSource, ParatransitResult, Project, Result, RouteKey, TimesResult, TransitRoute } from '../project/types.ts'
+import type { AdaArea, AdaAreaResult, DemandResult, FeedSource, MicrotransitResult, ParatransitResult, Project, Result, RouteKey, TimesResult, TransitRoute } from '../project/types.ts'
 import type { ResultProblem } from '../results.ts'
 import { ridersFor, type Doubt, type RiderEstimate } from '../ridership.ts'
 
@@ -133,7 +136,7 @@ export function countsOf({ kind, output }: Result): Counts | null {
   switch (kind) {
     case 'coverage': return output.whole ?? output.near.at(-1)!
     case 'reach': return output.times.at(-1) ?? null
-    case 'adaArea': case 'paratransit': case 'areaProfile': case 'demand': case 'routeReach': case 'ridership': case 'times': return output.counts
+    case 'adaArea': case 'paratransit': case 'microtransit': case 'areaProfile': case 'demand': case 'routeReach': case 'ridership': case 'times': return output.counts
     case 'equity': return { residents: output.residents, jobs: { value: 0, years: [], areas: 0 } }
     default: return null
   }
@@ -193,6 +196,23 @@ function paratransitProblems(project: Project, { output, estimate }: Paratransit
     ...say(LEFT_OUT.bare, output.bare), ...say(LEFT_OUT.untimed, output.untimed.filter((key) => !output.bare.includes(key))), ...say(LEFT_OUT.outside, output.outside),
   ]
 }
+/** Zones without an answer, and those that the method suits less. */
+function zoneProblems(project: Project, { inputs: { zones: ids, hours, hub }, output }: MicrotransitResult): Fixable[] {
+  const zones = zonesOf(project, ids)
+  const point = hub ? project.features[hub] : undefined
+  const say = (text: string, some: readonly string[]) => (some.length ? [{ text: `${text}: ${fewOf(some)}` }] : [])
+  const named = (test: (zone: NonNullable<typeof output>['zones'][number]) => boolean) => output?.zones.flatMap((zone) => { const feature = project.features[zone.id]; return feature && test(zone) ? [nameOf(feature)] : [] }) ?? []
+  return [
+    ...(zones.length ? [] : [{ text: 'No zones chosen' }]),
+    ...(Object.values(hours).some(Boolean) ? [] : [{ text: 'No hours of service' }]),
+    ...(zones.length && point?.type === 'point' && !zones.some(({ parts }) => isInside(parts, point.at)) ? [{ text: 'Hub is outside the zones, left out' }] : []),
+    ...say(`Over ${MOST_VEHICLES} vehicles needed, no estimate`, named(({ cases }) => cases.some((one) => Object.values(one).some(({ vehicles }) => vehicles === null)))),
+    ...say('No residents or jobs', output?.counts.residents.value === null ? [] : named(({ residents, jobs }) => !residents.value && !jobs.value)),
+    ...say(`Over ${LARGE_SQ_MI} sq mi, fewer trips per hour are likely`, named(({ sqMi }) => sqMi > LARGE_SQ_MI)),
+    ...(output && output.counts.jobs.value === null && output.counts.residents.value !== null ? [{ text: 'Trips count residents only' }] : []),
+    ...(output?.overlap ? [{ text: 'Zones overlap, trips there count in each' }] : []),
+  ]
+}
 /** What is wrong with a result. */
 export function resultProblems(project: Project, result: Result, problem: ResultProblem | null): Fixable[] {
   const far = (result.output && 'far' in result.output ? result.output.far : []).flatMap((id) => { const item = itemOf(project, id); return item ? [nameOf(item)] : stopShown(project, id)?.name ?? [] })
@@ -204,6 +224,7 @@ export function resultProblems(project: Project, result: Result, problem: Result
     ...missingFrom(project, result),
     ...(result.kind === 'adaArea' ? corridorProblems(project, result) : []),
     ...(result.kind === 'paratransit' ? paratransitProblems(project, result) : []),
+    ...(result.kind === 'microtransit' ? zoneProblems(project, result) : []),
     ...(result.kind === 'demand' || result.kind === 'times' ? geographyProblems(result) : []),
     ...(result.kind === 'ridership' && result.output ? doubtsAbout(project, ridersFor(project, result)) : []),
   ]

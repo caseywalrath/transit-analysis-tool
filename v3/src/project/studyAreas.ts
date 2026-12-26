@@ -11,6 +11,7 @@ export const studyAreas = (project: Project): PolygonFeature[] =>
 export function boundaryOf(result: Result): Id | undefined {
   switch (result.kind) {
     case 'areaProfile': return result.inputs.ids.length === 1 ? result.inputs.ids[0] : undefined
+    case 'microtransit': return result.inputs.zones.length === 1 ? result.inputs.zones[0] : undefined
     case 'adaArea': case 'paratransit': case 'coverage': return result.inputs.areaId
     case 'times': if (result.inputs.measure === 'between') return
     // Both maps can also use a buffer around places.
@@ -48,6 +49,7 @@ export function setStudyArea(project: Project, id: Id, value: boolean): void {
 export function moveToArea(result: Result, id: Id): void {
   switch (result.kind) {
     case 'areaProfile': result.inputs.ids = [id]; break
+    case 'microtransit': result.inputs.zones = [id]; break
     case 'adaArea': case 'paratransit': case 'coverage': result.inputs.areaId = id; break
     case 'times': case 'demand':
       delete result.inputs.around

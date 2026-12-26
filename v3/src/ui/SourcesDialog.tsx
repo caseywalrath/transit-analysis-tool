@@ -11,6 +11,9 @@ import type { Counts, Figure } from '../engines/people.ts'
 import { deadheadText, dollars, layoverText, whole } from '../format.ts'
 import { SOURCES, type Source } from '../sources.ts'
 import { asAnswered } from '../project/asAnswered.ts'
+import { longestWaitOf } from '../engines/dispatch.ts'
+import { DETOUR } from '../engines/paths.ts'
+import { designOf } from '../project/microtransit.ts'
 import { NATIONAL } from '../engines/paratransit.ts'
 import { GROUPS, type AssumptionGroupId, type AssumptionId } from '../project/assumptions.ts'
 import { LOW_INCOME, policyOf, RULE_NAMES } from '../project/equity.ts'
@@ -40,7 +43,7 @@ const NEAR_STOPS: AnalysisKind[] = ['equity', 'ridership', 'routeReach']
 const BOTH_ENDS: Partial<Record<AssumptionId, AssumptionId>> = { walkFromStop: 'walkToStop' }
 const DEMAND = `Adjusted residents + ${PER_JOB} × jobs`
 /** These go by who lives in each block, whatever the setting. */
-const BY_BLOCK: AnalysisKind[] = ['demand', 'equity', 'ridership', 'routeReach', 'times']
+const BY_BLOCK: AnalysisKind[] = ['microtransit', 'demand', 'equity', 'ridership', 'routeReach', 'times']
 /** By how much each of these has to change. */
 const majorOf = ({ major }: EquityPolicy) => (['miles', 'hours', 'span'] as const).flatMap((rule) => (major[rule] === null ? [] : `${RULE_NAMES[rule]} ${showNumber(major[rule])}%`)).join(', ') || (major.whole ? 'New or discontinued' : 'None')
 const close = () => view.set({ sourcesOpen: false })
@@ -93,6 +96,21 @@ function MethodSection({ result }: { result: Result }) {
           <Row label="Rule"><Link name="49 CFR 37.131" link="https://www.ecfr.gov/current/title-49/section-37.131" /></Row>
           <Row label="U.S. medians"><Link name={`National Transit Database, ${NATIONAL.year}`} link="https://www.transit.dot.gov/ntd/ntd-data" /></Row>
           {agencySaid(project.study).map(({ label, text }) => <SettingsRow key={label} label={label} section="paratransit">{text}</SettingsRow>)}
+        </>
+      )}
+      {result.kind === 'microtransit' && (
+        <>
+          <Value label="Trips">Residents and jobs × trip rate</Value>
+          <Value label="Shorter days">Fewer trips, by hour</Value>
+          <Value label="Places of trips">{DEMAND}</Value>
+          <Value label="Vehicles in service">Three simulated days, every trip dispatched</Value>
+          <Value label="Longest wait">{`${showNumber(longestWaitOf(designOf(result.inputs).waitMin))} min`}</Value>
+          <Value label="Average wait">About 4 min longer in operation</Value>
+          <Value label="Vehicles during the day">The same at all hours</Value>
+          <Value label="Travel">{`Straight line × ${DETOUR}`}</Value>
+          <Value label="Revenue hours">Vehicles in service × hours</Value>
+          <Value label="Vehicles needed">In service × allowance, without spares</Value>
+          <SettingsRow label="Days per year" section="cost">{DAYS.map(({ value, label }) => `${label}s ${(result.estimate?.days ?? cost.days)[value]}`).join(', ')}</SettingsRow>
         </>
       )}
       {result.kind === 'frequency' && (

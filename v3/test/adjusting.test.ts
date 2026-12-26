@@ -14,9 +14,10 @@ import { USUAL_RIDING, walksBetween } from '../src/engines/byTransit.ts'
 import { withSpares } from '../src/engines/cost.ts'
 import { SUPPORTED } from '../src/engines/demand.ts'
 import { DETOUR, distMi, type LngLat } from '../src/engines/paths.ts'
+import { USUAL_ZONE_DEMAND } from '../src/engines/microtransit.ts'
 import { USUAL_DEMAND } from '../src/engines/paratransit.ts'
 import { changed, USUAL_ELASTICITIES } from '../src/engines/ridership.ts'
-import { assume, assumed, ASSUMPTIONS, elasticitiesOf, GROUPS, limitsNow, limitsOf, paratransitDemandOf, ridingOf, rowsIn, type AssumptionGroupId, type AssumptionId } from '../src/project/assumptions.ts'
+import { assume, assumed, ASSUMPTIONS, elasticitiesOf, GROUPS, limitsNow, limitsOf, paratransitDemandOf, ridingOf, rowsIn, type AssumptionGroupId, type AssumptionId, zoneDemandOf } from '../src/project/assumptions.ts'
 import { defaultStudy } from '../src/project/create.ts'
 import { policyOf, setPolicy, USUAL_POLICY } from '../src/project/equity.ts'
 import { isAdjusted, resetSettings, SETTINGS, type SettingsId } from '../src/project/settings.ts'
@@ -63,6 +64,8 @@ const CHANGES: Record<SettingsId, ((study: Study) => void) | null> = {
   elasticity: (study) => { assume({ study }, 'tripsHigh', 0.8) },
   paratransit: (study) => { study.paratransit = { trips: 120_000 } },
   paratransitDemand: (study) => { assume({ study }, 'responseHigh', 1.5) },
+  zoneDemand: (study) => { assume({ study }, 'hubShare', 30) },
+  zoneVehicles: (study) => { assume({ study }, 'vehicleSpeed', 15) },
   // Each class goes by itself.
   standards: null,
 }
@@ -73,7 +76,7 @@ test('every number is in one section, inside its limits', () => {
     const { title, rows, columns, in: kinds } = GROUPS[group]
     assert.ok(kinds.length, group)
     assert.equal(SETTINGS[group].title, title)
-    for (const row of rows) assert.equal(row.ids.length, columns?.length ?? 1, row.label)
+    for (const row of rows) assert.ok(row.ids.length === 1 || row.ids.length === columns?.length, row.label)
     for (const text of [title, ...rows.map(({ label }) => label), ...(columns ?? [])]) assert.ok(text.split(' ').length <= 6 && !text.endsWith('.'), text)
   }
   for (const id of ids) { const { usual, min, max } = ASSUMPTIONS[id]; assert.ok(usual >= min && usual <= max, id) }
@@ -84,6 +87,7 @@ test('a project that changed nothing goes by the usual numbers', () => {
   assert.deepEqual(limitsOf({}), SUPPORTED)
   assert.deepEqual(elasticitiesOf({}), USUAL_ELASTICITIES)
   assert.deepEqual(paratransitDemandOf({}), USUAL_DEMAND)
+  assert.deepEqual(zoneDemandOf({}), USUAL_ZONE_DEMAND)
   assert.equal(defaultStudy().assumptions, undefined)
 })
 
@@ -94,7 +98,7 @@ test('each number changes the results that say they go by it, and no others', ()
     for (const id of GROUPS[group].rows.flatMap((row) => row.ids)) {
       const own = withNumber(id, another(id))
       // Riders and paratransit trips are worked out from the answer, so that the question stays as it is.
-      const isOnPage = group === 'elasticity' || group === 'paratransitDemand'
+      const isOnPage = group === 'elasticity' || group === 'paratransitDemand' || id === 'vehicleAllowance'
       if (group === 'elasticity') assert.notDeepEqual(elasticitiesOf(own.study), USUAL_ELASTICITIES, id)
       if (group === 'paratransitDemand') assert.notDeepEqual(paratransitDemandOf(own.study), USUAL_DEMAND, id)
       const differ = asked(own).flatMap((question, i) => (question === usual[i] ? [] : RESULTS[i]!.kind))

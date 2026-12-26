@@ -38,6 +38,8 @@ export const SETTINGS: Readonly<Record<SettingsId, { title: string; reset?: Rese
   major: { title: 'Major changes', reset: (draft) => setPolicy(draft, (policy) => { policy.major = { ...USUAL_POLICY.major } }) },
   paratransit: { title: 'Paratransit', reset: ({ study }) => { delete study.paratransit } },
   paratransitDemand: group('paratransitDemand'),
+  zoneDemand: group('zoneDemand'),
+  zoneVehicles: group('zoneVehicles'),
 }
 export function resetSettings(draft: Adjusted, id: SettingsId): void {
   SETTINGS[id].reset?.(draft, defaultStudy())

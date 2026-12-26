@@ -43,6 +43,14 @@ This page lists what has changed in version 3.
 - A scenario can use another network, fewer transit routes or a distance up to 3 miles. It can keep serving current riders.
 - The map shows paratransit trips per square mile. Without trips per year, it shows residents with difficulty walking.
 - **Area Profile** has a new row, Difficulty walking.
+
+### Microtransit
+
+- **Microtransit** is a new analysis under **Demand Response**. It estimates weekday trips, vehicles, revenue hours, cost and cost per trip for one or more on-demand zones. Any polygon or study area can be a zone.
+- You choose the hours for each type of day and the average wait. The app simulates days of service to find the vehicles.
+- Low, Typical and High show the range. A table shows what one vehicle fewer or more would do to the wait and the cost.
+- The map shows weekday trips per square mile. The table has one row for each zone, and a total.
+- Two new sections of Settings hold the assumptions: **Microtransit demand** and **Demand-response vehicles**. The [method](docs/methods/microtransit.md) explains the formulas, the sources and the limits.
 - Project files have a new version again. An older copy of the app cannot open a file saved now.
 
 ### Numbers that change

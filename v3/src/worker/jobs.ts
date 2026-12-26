@@ -9,6 +9,7 @@ import { equity } from '../data/equity.ts'
 import { copyRoute, feedFigures, readFeed } from '../data/feeds.ts'
 import { frequency } from '../data/frequency.ts'
 import { openFiles } from '../data/openFile.ts'
+import { microtransit } from '../data/microtransit.ts'
 import { paratransit } from '../data/paratransit.ts'
 import { findPlaces } from '../data/places.ts'
 import { ridership } from '../data/ridership.ts'
@@ -17,5 +18,5 @@ import { stops } from '../data/stops.ts'
 import { times } from '../data/times.ts'
 import { writeFile } from '../data/writeFile.ts'
 
-export const jobs = { openFiles, readFeed, feedFigures, copyRoute, writeFile, findPlaces, timetablesNear, timetableEnd, downloadTimetable, findArea, countIn, fetchAhead, adaArea, adaTimes, paratransit, areaProfile, coverage, reach, equity, demand, routeReach, times, frequency, cost, ridership, stops }
+export const jobs = { openFiles, readFeed, feedFigures, copyRoute, writeFile, findPlaces, timetablesNear, timetableEnd, downloadTimetable, findArea, countIn, fetchAhead, adaArea, adaTimes, paratransit, microtransit, areaProfile, coverage, reach, equity, demand, routeReach, times, frequency, cost, ridership, stops }
 export type Jobs = typeof jobs

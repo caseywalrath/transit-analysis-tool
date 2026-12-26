@@ -9,6 +9,7 @@ import { keysChosen, withPairs } from './feeds.ts'
 import type { AnalysisKind, Id, Project, ReachByTransit, Result, ResultOf, RoutesChosen } from './project/types.ts'
 import { listFirst } from './project/arrange.ts'
 import { newId } from './project/create.ts'
+import { zonesEstimated } from './microtransit.ts'
 import { estimateOf } from './paratransit.ts'
 import { hasRoutes } from './project/routes.ts'
 import { saidOf } from './project/asAnswered.ts'
@@ -92,8 +93,10 @@ function isSlow(result: Result): boolean {
 /** Its answer is kept. One without an answer gets its first. */
 export const isFrozen = ({ locked, output }: Pick<Result, 'locked' | 'output'>): boolean => !!locked && !!output
 
-/** Whether what the page works out from an answer has changed since. Settings of an agency are not part of the question. */
-const isOtherEstimate = (project: Project, result: Result): result is ResultOf<'paratransit'> => result.kind === 'paratransit' && JSON.stringify(estimateOf(result, project.study)) !== JSON.stringify(result.estimate)
+/** What the page works out from an answer, for those that do. Settings of an agency and rates are not part of the question. */
+const estimated = ({ study }: Project, result: ResultOf<'paratransit' | 'microtransit'>) => (result.kind === 'paratransit' ? estimateOf(result, study) : zonesEstimated(result, study))
+/** Whether that has changed since. */
+const isOtherEstimate = (project: Project, result: Result): result is ResultOf<'paratransit' | 'microtransit'> => (result.kind === 'paratransit' || result.kind === 'microtransit') && JSON.stringify(estimated(project, result)) !== JSON.stringify(result.estimate)
 
 function update(): void {
   const project = store.get()
@@ -112,11 +115,11 @@ function update(): void {
     })
   }
   // What the page works out from an answer is kept with it, since a map and a locked result go by it too.
-  const other = free.flatMap((result) => (isOtherEstimate(project, result) ? [{ id: result.id, estimate: estimateOf(result, project.study) }] : []))
+  const other = free.flatMap((result) => (isOtherEstimate(project, result) ? [{ id: result.id, estimate: estimated(project, result) }] : []))
   if (other.length) {
     return store.derive((draft) => {
       for (const { id, estimate } of other) {
-        const result = draft.results[id] as ResultOf<'paratransit'>
+        const result = draft.results[id] as { estimate?: typeof estimate }
         if (estimate) result.estimate = estimate
         else delete result.estimate
       }
@@ -242,7 +245,7 @@ export function stopResult(id: Id): void {
 export const crashDetails = (id: Id): string => given.get(id)?.details ?? ''
 
 /** What people set and then want again: distances and limits, but not what a result is about. */
-const KEPT = ['near', 'whole', 'minutes', 'transit', 'time', 'closeFt', 'future', 'basis', 'miles', 'gapSqMi', 'breakMin', 'growth', 'year', 'keepsRiders']
+const KEPT = ['near', 'whole', 'minutes', 'transit', 'time', 'closeFt', 'future', 'basis', 'miles', 'gapSqMi', 'breakMin', 'growth', 'year', 'keepsRiders', 'hours', 'waitMin', 'perHour', 'leastVehicles']
 /** Of the last one like it, so that a quick answer is seldom to the wrong question. */
 function lastUsed(project: Project, kind: AnalysisKind, begun: object): object {
   const last = project.order.find((id) => project.results[id]?.kind === kind)

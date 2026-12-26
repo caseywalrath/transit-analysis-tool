@@ -6,6 +6,7 @@ import type { CostQuestion } from '../data/costs.ts'
 import type { DemandQuestion, FieldAsked } from '../data/demand.ts'
 import type { DrawnRuns, EquityQuestion } from '../data/equity.ts'
 import type { FrequencyQuestion } from '../data/frequency.ts'
+import type { MicrotransitQuestion } from '../data/microtransit.ts'
 import type { ParatransitQuestion } from '../data/paratransit.ts'
 import type { DrawnRidden, RidershipQuestion } from '../data/ridership.ts'
 import type { DrawnConnecting, RouteReachQuestion } from '../data/routeReach.ts'
@@ -19,11 +20,13 @@ import { FT_PER_MI, lengthMi } from '../engines/paths.ts'
 import { bandsOn, DAY_TYPES, DAYS_A_WEEK, tripsOn } from '../engines/schedule.ts'
 import { pointAlong } from '../engines/stopPlacing.ts'
 import { adaOf } from '../project/ada.ts'
-import { limitsOf, ridingOf } from '../project/assumptions.ts'
+import { limitsOf, ridingOf, vehicleRulesOf, zoneDemandOf } from '../project/assumptions.ts'
 import { aroundOf, aroundRoute, delaysOf, stopIdsOf, usualRule, walkedWays, waysOf, type Around, type RuleFor, type Ways } from '../project/around.ts'
 import { linkedCosts } from '../project/costing.ts'
 import { geographyOf, type Geography } from '../project/geography.ts'
 import { censusFor } from '../project/forecast.ts'
+import { designOf, isInside, zonesOf } from '../project/microtransit.ts'
+import { USUAL_ZONE } from '../engines/microtransit.ts'
 import { agencyOf } from '../project/paratransit.ts'
 import { usedBy, visibleIds } from '../project/items.ts'
 import { kindOfMode, milesOf } from '../project/near.ts'
@@ -34,7 +37,7 @@ import { chosenIn, chosenRoutes, feedKey, hasRoutes, hasTwoNetworks, isFeed, isI
 import { costRouteOf, drawingsOf, isClosed, patternsOf, runMinutesOf, scheduleOf, speedOf, stopsOf, tripPath } from '../project/transit.ts'
 import type { AnalysisKind, DayType, Feature, Id, LngLat, NearRule, Project, Result, ResultOf, RouteChoice, RoutesChosen, RoutesOfOne, Study, TimesMeasure, TransitRoute } from '../project/types.ts'
 
-interface Questions { adaArea: AdaQuestion; paratransit: ParatransitQuestion; areaProfile: ProfileQuestion; coverage: CoverageQuestion; reach: ReachQuestion; equity: EquityQuestion; demand: DemandQuestion; routeReach: RouteReachQuestion; times: TimesQuestion; frequency: FrequencyQuestion; cost: CostQuestion; ridership: RidershipQuestion; stops: StopsQuestion }
+interface Questions { adaArea: AdaQuestion; paratransit: ParatransitQuestion; microtransit: MicrotransitQuestion; areaProfile: ProfileQuestion; coverage: CoverageQuestion; reach: ReachQuestion; equity: EquityQuestion; demand: DemandQuestion; routeReach: RouteReachQuestion; times: TimesQuestion; frequency: FrequencyQuestion; cost: CostQuestion; ridership: RidershipQuestion; stops: StopsQuestion }
 type Start<K extends AnalysisKind> = Omit<ResultOf<K>, 'id' | 'name' | 'kind' | 'inputsHash' | 'output'>
 export interface Analysis<K extends AnalysisKind> {
   name: string
@@ -202,6 +205,26 @@ const paratransit: Analysis<'paratransit'> = {
     const [base, scenario] = [adaAsked(project, all, { ...inputs, miles: today }), adaAsked(project, chosen, { ...inputs, miles: miles ?? today })]
     const isSame = JSON.stringify(base) === JSON.stringify(scenario)
     return { base, scenario: isSame ? null : scenario, keepsRiders: !isSame && !!keepsRiders }
+  },
+}
+
+const microtransit: Analysis<'microtransit'> = {
+  name: 'Microtransit',
+  start(project, selected) {
+    const { areaId } = project.study
+    const zones = some(zonesOf(project, selected).map(({ id }) => id)) ?? some(areaId ? [areaId] : [])
+    return zones || Object.values(project.features).some(({ type }) => type === 'polygon') ? { inputs: { zones: zones ?? [], hours: { ...USUAL_ZONE.hours } } } : null
+  },
+  ask(project, { inputs: { zones: ids, hours, hub, future, ...design } }) {
+    const zones = zonesOf(project, ids)
+    if (!zones.length || !DAY_TYPES.some((day) => hours[day])) return null
+    const point = hub ? project.features[hub] : undefined
+    const at = point?.type === 'point' ? point.at : null
+    const { waitMin, leastVehicles } = designOf({ zones: ids, hours, ...design })
+    return {
+      zones: zones.map(({ id, parts }) => ({ id, parts, hub: at && isInside(parts, at) ? at : null })), hours, demand: zoneDemandOf(project.study),
+      rules: { ...vehicleRulesOf(project.study), averageWait: waitMin, leastVehicles }, census: censusFor(project, future),
+    }
   },
 }
 
@@ -472,9 +495,9 @@ const stops: Analysis<'stops'> = {
   },
 }
 
-export const ANALYSES: { [K in AnalysisKind]: Analysis<K> } = { adaArea, paratransit, areaProfile, coverage, reach, equity, demand, routeReach, times, frequency, cost, ridership, stops }
+export const ANALYSES: { [K in AnalysisKind]: Analysis<K> } = { adaArea, paratransit, microtransit, areaProfile, coverage, reach, equity, demand, routeReach, times, frequency, cost, ridership, stops }
 /** Settings that a result goes by without asking again, since the page works that part out from the answer. */
-export const ON_THE_PAGE: Partial<Record<AnalysisKind, readonly SettingsId[]>> = { equity: ['equity', 'major'], ridership: ['elasticity'], paratransit: ['paratransit', 'paratransitDemand'] }
+export const ON_THE_PAGE: Partial<Record<AnalysisKind, readonly SettingsId[]>> = { equity: ['equity', 'major'], ridership: ['elasticity'], paratransit: ['paratransit', 'paratransitDemand'], microtransit: ['cost', 'zoneVehicles'] }
 /** Whether residents and jobs are part of its answer. */
 export const hasPeople = ({ kind, inputs }: Pick<Result, 'kind' | 'inputs'>): boolean => kind !== 'cost' && kind !== 'stops' && kind !== 'frequency' && !(kind === 'times' && (inputs as { measure: TimesMeasure }).measure === 'between')
 /** By what they answer. */
@@ -483,7 +506,7 @@ export const HEADINGS: { heading: string; kinds: AnalysisKind[] }[] = [
   { heading: 'Access', kinds: ['reach', 'routeReach', 'times'] },
   { heading: 'Market and Ridership', kinds: ['demand', 'ridership'] },
   { heading: 'Operations', kinds: ['frequency', 'cost', 'stops'] },
-  { heading: 'Demand Response', kinds: ['adaArea', 'paratransit'] },
+  { heading: 'Demand Response', kinds: ['adaArea', 'paratransit', 'microtransit'] },
 ]
 /** The question of any result. */
 export const questionOf = <K extends AnalysisKind>(project: Project, result: ResultOf<K>): Questions[K] | Both<Questions[K]> | null => (ANALYSES[result.kind as K] as Analysis<K>).ask(project, result)

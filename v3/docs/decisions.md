@@ -97,6 +97,8 @@ On December 25, 2026, the lead asked for a design of new analyses for paratransi
 | Order of the phases | ADA Service Area, the timeline, Paratransit, the vehicle simulation, Microtransit, Commingling |
 | Rates per revenue hour | $115 for paratransit, the 2025 median of ADA services, and $90 for microtransit, until an agency types its own |
 | The three cases | Low, Typical and High, in order of trips |
+| Vehicles of an on-demand zone | The simulation gives the vehicles in service, and revenue hours follow from them. The allowance of 1.33 is for the fleet only. We chose this after the [comparison](methods/demand-response-vehicles.md#vehicles-in-service-and-vehicles-needed) with zones in operation |
+| Zones of a microtransit result | Several zones share one service design, and each has its own vehicles |
 | Who implements it | Opus. Sonnet gets only smaller or more mechanical tasks that need little context |
 
 ## What to ask the lead

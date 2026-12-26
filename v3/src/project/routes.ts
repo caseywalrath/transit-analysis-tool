@@ -121,7 +121,7 @@ export const chosenIn = (project: Project, routes: RouteChoice, network: Network
 export function routesOf(about: Pick<Result, 'kind' | 'inputs'>): RoutesChosen | undefined {
   const { kind, inputs } = about as Result
   switch (kind) {
-    case 'areaProfile': return undefined
+    case 'areaProfile': case 'microtransit': return undefined
     case 'reach': case 'times': return inputs.transit
     case 'demand': return inputs.without
     default: return inputs

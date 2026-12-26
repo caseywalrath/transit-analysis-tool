@@ -9,7 +9,7 @@ Each document covers one subject. You only need to read the one that answers you
 | What does each setting control? | [Settings guide](settings.html) |
 | How do I use the app? | [User guide](guide.md) |
 | What has changed? | [Changelog](../CHANGELOG.md) |
-| How are service equity, ridership and paratransit calculated? | [Service equity](methods/service-equity.md), [Ridership](methods/ridership.md) and [Paratransit](methods/paratransit.md) |
+| How are service equity, ridership, paratransit and microtransit calculated? | [Service equity](methods/service-equity.md), [Ridership](methods/ridership.md), [Paratransit](methods/paratransit.md) and [Microtransit](methods/microtransit.md) |
 | How does the app find the vehicles that an on-demand zone needs? | [Demand-response vehicles](methods/demand-response-vehicles.md) |
 | How accurate are the ridership estimates? | [Ridership: validation](methods/ridership-validation.md) |
 | Which numbers can I change? | [Adjusting the analyses](adjusting.md) |

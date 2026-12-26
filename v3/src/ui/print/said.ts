@@ -12,6 +12,7 @@ import { limitText, LOW_INCOME, policyOf, RULE_NAMES, setPolicy } from '../../pr
 import { linkedSide } from '../../project/costing.ts'
 import { futureOf } from '../../project/forecast.ts'
 import { kindOfMode, nearOf } from '../../project/near.ts'
+import { designOf } from '../../project/microtransit.ts'
 import { agencyOf, setAgency } from '../../project/paratransit.ts'
 import { yearOf as countedTo } from '../../paratransit.ts'
 import { feedsIn, hasTwoNetworks, networkMeant, routesOf } from '../../project/routes.ts'
@@ -79,6 +80,19 @@ export function askedOf(project: Project, of: Result): Said[] {
         add('Growth', !!growth && `${growth}% per year to ${countedTo(result, study)}`)
         add('Current riders', !!keepsRiders && 'Kept')
       }
+      break
+    }
+    case 'microtransit': {
+      const { inputs } = result
+      const { waitMin, perHour, leastVehicles } = designOf(inputs)
+      add('Zones', names(project, inputs.zones))
+      for (const [type, name] of Object.entries(DAY_NAMES)) { const own = inputs.hours[type as DayType]; add(`${name} hours`, own ? period(own.from, own.to) : 'No service') }
+      add('Average wait', `${waitMin} min`)
+      add('Hub', project.features[inputs.hub ?? '']?.name)
+      add('Rate per hour', `$${perHour}`)
+      add('Minimum vehicles', leastVehicles > 1 && String(leastVehicles))
+      const { weekday, saturday, sunday } = result.estimate?.days ?? study.cost.days
+      add('Days per year', `${weekday}, ${saturday}, ${sunday}`)
       break
     }
     case 'areaProfile': {
@@ -172,21 +186,21 @@ function rowsOf(study: Study): Row[] {
     ...(cost.hours === 'platform' ? [{ label: 'Deadhead', value: deadheadText(cost), reset: (draft: Study, usual: Study) => { draft.cost.deadheadPercent = usual.cost.deadheadPercent } }] : []),
     { label: 'Layover', value: layoverText(cost), reset: (draft, usual) => { draft.cost.layover = usual.cost.layover } },
     { label: 'Spare vehicles', value: percent(cost.sparePercent), onPage: ['cost'], reset: (draft, usual) => { draft.cost.sparePercent = usual.cost.sparePercent } },
-    ...([['weekday', 'Weekdays'], ['saturday', 'Saturdays'], ['sunday', 'Sundays']] as const).map(([day, label]): Row => ({ label, value: `${cost.days[day]} per year`, reset: (draft, usual) => { draft.cost.days[day] = usual.cost.days[day] } })),
+    ...([['weekday', 'Weekdays'], ['saturday', 'Saturdays'], ['sunday', 'Sundays']] as const).map(([day, label]): Row => ({ label, value: `${cost.days[day]} per year`, saidBy: 'microtransit', reset: (draft, usual) => { draft.cost.days[day] = usual.cost.days[day] } })),
     { label: 'Low-income', value: LOW_INCOME[study.lowIncome], onPage: pageOf('equity'), reset: (draft, usual) => { draft.lowIncome = usual.lowIncome } },
     { label: 'Limit', value: limitText(limit), onPage: pageOf('equity'), reset: policy((own) => { own.limit = { ...usualPolicy.limit } }) },
     ...(['miles', 'hours', 'span'] as const).map((rule): Row => ({ label: `Major change, ${RULE_NAMES[rule].toLowerCase()}`, value: major[rule] === null ? 'None' : percent(major[rule]), onPage: pageOf('major'), reset: policy((own) => { own.major[rule] = usualPolicy.major[rule] }) })),
     { label: 'Major change, whole transit route', value: major.whole ? 'Yes' : 'No', onPage: pageOf('major'), reset: policy((own) => { own.major.whole = usualPolicy.major.whole }) },
     ...agencySaid(study).map(({ name, label, text }): Row => ({ label: `Paratransit, ${label.toLowerCase()}`, value: text, saidBy: 'paratransit', reset: (draft) => setAgency({ study: draft }, name, null) })),
     ...(Object.keys(GROUPS) as AssumptionGroupId[]).flatMap((group) => GROUPS[group].rows.map((row): Row => ({
-      label: group === 'riding' ? row.label : `${GROUPS[group].title}, ${row.label.toLowerCase()}`, value: assumedText(study, group, row), ...((group === 'elasticity' || group === 'paratransitDemand') && { onPage: pageOf(group) }),
+      label: group === 'riding' ? row.label : `${GROUPS[group].title}, ${row.label.toLowerCase()}`, value: assumedText(study, group, row), ...((group === 'elasticity' || group === 'paratransitDemand') && { onPage: pageOf(group) }), ...(row.ids.includes('vehicleAllowance') && { onPage: ['microtransit'] as const }),
       reset: (draft) => { for (const id of row.ids) if (assumed(draft, id) !== ASSUMPTIONS[id].usual) assume({ study: draft }, id, ASSUMPTIONS[id].usual) },
     }))),
   ]
 }
 /** Of what a result is asked, those in its folded settings. */
 const FOLDED: Partial<Record<AnalysisKind, readonly string[]>> = {
-  adaArea: ['Basis', 'Filled gaps', 'Area'], paratransit: ['Basis', 'Filled gaps', 'Area', 'Growth'], areaProfile: ['Within', 'From'], coverage: ['Day', 'Time', 'Near bus stops', 'Near rail stations'], reach: ['Day', 'Leaving'], equity: ['Low-income', 'Limit'],
+  microtransit: ['Hub', 'Rate per hour', 'Minimum vehicles'], adaArea: ['Basis', 'Filled gaps', 'Area'], paratransit: ['Basis', 'Filled gaps', 'Area', 'Growth'], areaProfile: ['Within', 'From'], coverage: ['Day', 'Time', 'Near bus stops', 'Near rail stations'], reach: ['Day', 'Leaving'], equity: ['Low-income', 'Limit'],
   demand: ['Frequency', 'Day', 'Time'], routeReach: ['Day'], times: ['Day', 'Leaving', 'Arriving'], frequency: ['Day', 'Time'], stops: ['Day', 'Combine within'],
 }
 /** How large the places of a map are, where that is one of its settings. */
@@ -206,7 +220,7 @@ export function settingsText(project: Project, result: Result): string {
   const own = (FOLDED[result.kind] ?? []).flatMap((label) => {
     const value = said.get(label)
     // Which hours a part of the day has is in its field.
-    return value ? [label === 'Time' ? value.split(',')[0]! : label === 'Near bus stops' ? `bus ${value}` : label === 'Near rail stations' ? `rail ${value}` : label === 'Filled gaps' ? `gaps ${value.toLowerCase()}` : value] : []
+    return value ? [label === 'Time' ? value.split(',')[0]! : label === 'Near bus stops' ? `bus ${value}` : label === 'Near rail stations' ? `rail ${value}` : label === 'Filled gaps' ? `gaps ${value.toLowerCase()}` : label === 'Rate per hour' ? `${value} per hour` : label === 'Minimum vehicles' ? `at least ${value} vehicles` : value] : []
   })
   const year = yearOf(project, result)
   return [...cellsOf(result), ...own, ...(year ? [String(year)] : [])].join(', ')

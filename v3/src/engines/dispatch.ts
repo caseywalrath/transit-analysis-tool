@@ -88,12 +88,16 @@ const SLACK = 1e-6
 /** A minute that the new rider waits counts as much as this many minutes of driving. */
 const WAIT_WEIGHT = 0.3
 
+type FleetRules = Omit<DispatchRules, 'averageWait' | 'served'>
 /** One day with a given fleet. Whoever is not in the answer got no ride. */
-export function dispatch(vehicles: number, requests: readonly Request[], { mph, detour, seats, longestWait, starts }: Omit<DispatchRules, 'averageWait' | 'served'>): Ridden[] {
+export const dispatch = (vehicles: number, requests: readonly Request[], rules: FleetRules): Ridden[] => dispatchUntil(vehicles, requests, rules, Infinity)!
+/** Null as soon as more than some got no ride, so that a fleet that is far too small takes no time. */
+function dispatchUntil(vehicles: number, requests: readonly Request[], { mph, detour, seats, longestWait, starts }: FleetRules, mostRefused: number): Ridden[] | null {
   const pace = (60 / mph) * detour
   const fleet = Array.from({ length: vehicles }, (_, i): Vehicle => ({ at: starts[i % starts.length]!, free: 0, aboard: 0, stops: [] }))
   const placeOf = ({ rider: { request }, isPickup }: Stop) => (isPickup ? request.from : request.to)
   const riders: Rider[] = []
+  let refused = 0
   const settle = (vehicle: Vehicle, now: number) => {
     let done = 0
     for (const stop of vehicle.stops) {
@@ -144,7 +148,10 @@ export function dispatch(vehicles: number, requests: readonly Request[], { mph, 
         }
       }
     }
-    if (!best) continue
+    if (!best) {
+      if (++refused > mostRefused) return null
+      continue
+    }
     const { vehicle, stops } = best
     const isMoving = vehicle.stops.length > 0
     let [place, time] = [vehicle.at, Math.max(vehicle.free, now)]
@@ -165,24 +172,31 @@ export function dispatch(vehicles: number, requests: readonly Request[], { mph, 
 
 const NONE: DispatchFound = { vehicles: 0, served: 1, averageWait: 0, longestRide: 0 }
 /** What a fleet can do on some days, each with its requests in the order of their times. */
-export function servedBy(vehicles: number, days: readonly (readonly Request[])[], rules: DispatchRules): DispatchFound {
-  const found = days.filter(({ length }) => length).map((requests) => {
-    const riders = dispatch(vehicles, requests, rules)
-    return {
+export const servedBy = (vehicles: number, days: readonly (readonly Request[])[], rules: DispatchRules): DispatchFound => servedUntil(vehicles, days, rules, 1)!
+/** Null once more than a share of the riders get no ride, on average over the days. */
+function servedUntil(vehicles: number, all: readonly (readonly Request[])[], rules: DispatchRules, mostRefused: number): DispatchFound | null {
+  const days = all.filter(({ length }) => length)
+  let left = mostRefused * days.length
+  const found: Omit<DispatchFound, 'vehicles'>[] = []
+  for (const requests of days) {
+    const riders = dispatchUntil(vehicles, requests, rules, left * requests.length + SLACK)
+    if (!riders) return null
+    left -= 1 - riders.length / requests.length
+    found.push({
       served: riders.length / requests.length,
       averageWait: riders.reduce((sum, { pickup, request }) => sum + pickup - request.at, 0) / (riders.length || 1),
       longestRide: riders.reduce((most, { pickup, dropoff, request }) => Math.max(most, dropoff - pickup - request.boardMin), 0),
-    }
-  })
+    })
+  }
   const mean = (of: (day: (typeof found)[number]) => number) => found.reduce((sum, day) => sum + of(day), 0) / found.length
   return found.length ? { vehicles, served: mean(({ served }) => served), averageWait: mean(({ averageWait }) => averageWait), longestRide: Math.max(...found.map(({ longestRide }) => longestRide)) } : { ...NONE, vehicles }
 }
-/** The smallest fleet that keeps to the rules. Null when that would take over 60 vehicles. */
-export async function fleetFor(days: readonly (readonly Request[])[], rules: DispatchRules, pause: () => Promise<void> | void = () => {}): Promise<DispatchFound | null> {
+/** The smallest fleet that keeps to the rules, with at least so many vehicles. Null when that would take over 60. */
+export async function fleetFor(days: readonly (readonly Request[])[], rules: DispatchRules, pause: () => Promise<void> | void = () => {}, least = 1): Promise<DispatchFound | null> {
   if (!days.some((requests) => requests.length)) return NONE
-  for (let vehicles = 1; vehicles <= MOST_VEHICLES; vehicles++) {
-    const found = servedBy(vehicles, days, rules)
-    if (found.served >= rules.served && found.averageWait <= rules.averageWait) return found
+  for (let vehicles = least; vehicles <= MOST_VEHICLES; vehicles++) {
+    const found = servedUntil(vehicles, days, rules, 1 - rules.served)
+    if (found && found.served >= rules.served && found.averageWait <= rules.averageWait) return found
     await pause()
   }
   return null

@@ -14,9 +14,10 @@ import { CHANGED, demandPairs, equityPairs, isCompared, nearLabels, timesPairs }
 import { levelsOf } from '../../project/serviceLevels.ts'
 import { changeOf, GROUP_NAMES, limitText, majorText, policyOf } from '../../project/equity.ts'
 import { itemOf, nameOf } from '../../project/items.ts'
+import { mappedMicrotransit } from '../../project/microtransit.ts'
 import { mappedParatransit } from '../../project/paratransit.ts'
 import { riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
-import type { AdaArea, AdaRoute, AreaProfileResult, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FrequencyResult, Id, LngLat, NetworkChoice, ParatransitArea, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RoutesChosen, StopsResult, TimesResult } from '../../project/types.ts'
+import type { AdaArea, AdaRoute, AreaProfileResult, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkChoice, ParatransitArea, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RoutesChosen, StopsResult, TimesResult } from '../../project/types.ts'
 import { hasTwoNetworks } from '../../project/routes.ts'
 import { countOf, ridersFor, ridersInAll, roughly, SCENARIOS, type RiderEstimate } from '../../ridership.ts'
 import { store } from '../../session.ts'
@@ -27,6 +28,7 @@ import { DAY_NAMES, DAYS } from '../days.ts'
 import { ADA_OPTIONS } from '../details/ada.ts'
 import { timeLabel } from '../schedule/times.ts'
 import type { Cell, Column } from '../table/tableModel.ts'
+import { CASES, dayShown, ZONE_ROWS } from './microtransitRows.ts'
 import { casesNamed, PARATRANSIT_ROWS, perResident } from './paratransitRows.ts'
 
 export interface Line { id: string }
@@ -384,6 +386,56 @@ function paratransitMap(result: ParatransitResult): ResultTable {
   }
 }
 
+/** The zones, what other numbers of vehicles would do, each type of day, and the map. */
+function microtransitTables(project: Project, result: MicrotransitResult): ResultTable[] {
+  const { estimate } = result
+  const { zones, sqMi, counts, grid } = result.output!
+  const day = DAY_NAMES[dayShown(result.output!)]
+  const name = (id: Id) => nameByKey(project, id)
+  const each = zones.map((zone, i) => ({ ...zone, figures: estimate?.zones[i]?.cases ?? [], costs: estimate?.zones[i]?.waitCosts ?? [] }))
+  const own = rowsOf(each)
+  const columns = CASES.flatMap((title, i) => ZONE_ROWS.map((row) => ({ ...row, i, id: `${row.id}${i}`, label: `${row.column}, ${title.toLowerCase()}` })))
+  const waits = each.flatMap(({ id, waits: some, costs }) => some.map((one, i) => ({ zone: id, ...one, cost: costs[i] })))
+  const days = each.flatMap(({ id, cases }) => cases.flatMap((one, i) => DAY_TYPES.flatMap((type) => (one[type] ? [{ zone: id, title: CASES[i]!, type, ...one[type] }] : []))))
+  const found = mappedMicrotransit(result)
+  const [byWait, byDay, byHexagon] = [rowsOf(waits), rowsOf(days), rowsOf(found)]
+  const minutes = (value: number) => round(value, 1)
+  return [
+    {
+      label: 'Zones', rows: own.rows, more: [],
+      columns: [
+        own.of('zone', 'Zone', ({ id }) => name(id), { width: 200 }), own.of('sqMi', 'Area (sq mi)', (one) => round(one.sqMi, 1), { decimals: 1, width: 110 }),
+        own.of('residents', 'Residents', ({ residents }) => round(residents.value), number), own.of('jobs', 'Jobs', ({ jobs }) => round(jobs.value), number),
+        ...columns.map(({ id, label, i, of, digits }) => own.of(id, label, ({ figures }) => (figures[i] ? round(of(figures[i]), digits) : null), { decimals: digits, width: 190 })),
+      ],
+      ...(zones.length > 1 && { total: { zone: 'Total', sqMi: round(sqMi, 1), residents: round(counts.residents.value), jobs: round(counts.jobs.value), ...Object.fromEntries(columns.map(({ id, i, of, digits }) => [id, estimate ? round(of(estimate.total[i]!), digits) : null])) } }),
+    },
+    ...(waits.length ? [{
+      label: 'Wait by vehicles', rows: byWait.rows, more: [],
+      columns: [
+        byWait.of('zone', 'Zone', ({ zone }) => name(zone), { width: 200 }), byWait.of('vehicles', 'Vehicles in service', ({ vehicles }) => vehicles, { ...number, width: 150 }),
+        byWait.of('wait', `${day} average wait (min)`, ({ averageWait }) => minutes(averageWait), { decimals: 1, width: 200 }), byWait.of('served', 'Trips served (%)', ({ served }) => round(100 * served, 1), { decimals: 1, width: 130 }),
+        byWait.of('cost', 'Cost per year ($)', ({ cost }) => round(cost), { ...number, width: 140 }),
+      ],
+    }] : []),
+    {
+      label: 'Days', rows: byDay.rows, more: [],
+      columns: [
+        byDay.of('zone', 'Zone', ({ zone }) => name(zone), { width: 200 }), byDay.of('case', 'Case', ({ title }) => title, { width: 90 }), byDay.of('day', 'Day', ({ type }) => DAY_NAMES[type], { width: 100 }),
+        byDay.of('hours', 'Hours of service', ({ hours }) => round(hours, 2), { width: 130 }), byDay.of('trips', 'Trips', ({ trips }) => round(trips), number),
+        byDay.of('vehicles', 'Vehicles in service', ({ vehicles }) => vehicles, { ...number, width: 150 }), byDay.of('wait', 'Average wait (min)', ({ vehicles, averageWait }) => (vehicles ? minutes(averageWait) : null), { decimals: 1, width: 150 }),
+      ],
+    },
+    {
+      label: 'Hexagons', rows: byHexagon.rows, more: middles(grid, found), isShapes: true,
+      columns: [
+        byHexagon.of('rank', 'Rank', (_, at) => at + 1, { ...number, width: 80 }), byHexagon.of('trips', `${day} trips, typical`, ({ trips }) => round(trips, 1), { decimals: 1, width: 170 }),
+        byHexagon.of('perSqMi', 'Trips per sq mi', ({ perSqMi }) => round(perSqMi, 1), { decimals: 1, width: 140 }), byHexagon.of('acres', 'Acres', ({ acres }) => round(acres, 1), { decimals: 1, width: 100 }),
+      ],
+    },
+  ]
+}
+
 function ridersTable(project: Project, result: RidershipResult): ResultTable {
   const found = ridersFor(project, result)
   const { rows, of } = rowsOf(found)
@@ -676,6 +728,7 @@ export function resultTables(project: Project, inProject: Result, times: TimesBy
       ...(times ? [byTimeTable(times, result.output, result.inputs.basis === 'all')] : []),
     ]
     case 'paratransit': return [paratransitTable(project, result), paratransitMap(result)]
+    case 'microtransit': return microtransitTables(project, result)
     case 'coverage': return isCompared(result) ? [coverageChange(project, result), groupsChange(result)] : [coverageTable(project, result), groupsTable(result)]
     case 'equity': return [runsTable(project, result), bearersTable(project, result), bearersMap(result)]
     case 'frequency': return [frequencyTable(project, result)]

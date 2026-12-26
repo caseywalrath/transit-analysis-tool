@@ -2,7 +2,7 @@
 
 This is how the app finds the number of vehicles that an on-demand zone needs. It simulates days of service. Riders request trips one after another, and each request goes to the vehicle that can take it with the least added time. The app then looks for the smallest fleet that keeps to the wait that you choose.
 
-The simulation is a part of the app's calculations. It has no analysis of its own yet. Microtransit and Commingling in the [plan](../plans/demand-response.md) will use it.
+[Microtransit](microtransit.md) uses the simulation. You can change its numbers in **Settings**, under **Demand-response vehicles**.
 
 ## How the simulation works
 
@@ -67,7 +67,7 @@ If the allowance were also in the revenue hours, the hours would be about one-th
 
 ## Where it stops being valid
 
-- **The comparison used squares.** We do not have the boundaries of these zones, so trips were spread over a square of the same size. The app will use the census blocks of the real zone.
+- **The comparison used squares.** We do not have the boundaries of these zones, so trips were spread over a square of the same size. The app uses the census blocks of the real zone.
 - **Travel is a straight line times 1.3.** A river with one bridge, or a freeway through the zone, makes the result too optimistic.
 - **The number of vehicles is the same all day.** An agency can run fewer at quiet times.
 - **Some zones serve less than 95% of requests.** Sources rarely say how many requests were refused.

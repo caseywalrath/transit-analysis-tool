@@ -29,12 +29,12 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
   const selected = useView((current) => current.selected)
   const shapes = useView((current) => current.shapes)
   const isTimes = kind === 'times'
-  const fits = (key: string) => (kind === 'areaProfile' ? isPlace : isPoint)(project, key)
-  const feeds = useFeedOptions({ withRoutes: kind === 'areaProfile', withStops: true })
+  const fits = (key: string) => (kind === 'microtransit' ? isPolygon : kind === 'areaProfile' ? isPlace : isPoint)(project, key)
+  const feeds = useFeedOptions({ withRoutes: kind === 'areaProfile', withStops: kind !== 'microtransit' })
 
   const [begun] = useState(() => keysChosen(project, selected, shapes))
   const own = begun.filter(fits)
-  const usual = own.length || isTimes ? own : (ANALYSES[kind].start(project, []) as { inputs: { ids: string[] } } | null)?.inputs.ids ?? []
+  const usual = own.length || isTimes || kind === 'microtransit' ? own : (ANALYSES[kind].start(project, []) as { inputs: { ids: string[] } } | null)?.inputs.ids ?? []
   // Null until someone changes it.
   const [changed, setChoice] = useState<string[] | null>(null)
   const ids = (changed ?? usual).filter(fits)
@@ -82,7 +82,7 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
     select([id])
     runResult(id)
   }
-  const label = { areaProfile: 'Around', reach: 'From', times: measure === 'to' ? 'To' : 'Places' }[kind]
+  const label = { areaProfile: 'Around', microtransit: 'Zones', reach: 'From', times: measure === 'to' ? 'To' : 'Places' }[kind]
   return (
     <>
       <div className="details-head"><h2>{ANALYSES[kind].name}</h2><IconButton icon={X} label="Cancel analysis" onClick={close} /></div>

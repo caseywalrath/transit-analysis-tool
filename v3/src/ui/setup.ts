@@ -8,6 +8,7 @@ export function needsSetup(project: Project, kind: AnalysisKind, keys: readonly 
   switch (kind) {
     case 'times': return true
     case 'reach': return !keys.some((key) => isPoint(project, key))
+    case 'microtransit': return !activeArea(project) && !keys.some((key) => project.features[key]?.type === 'polygon')
     case 'areaProfile': return !activeArea(project) && !keys.some((key) => isPlace(project, key))
     default: return false
   }

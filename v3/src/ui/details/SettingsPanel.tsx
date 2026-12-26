@@ -29,6 +29,8 @@ export function SettingsPanel() {
         <EquitySections />
         <ParatransitSection />
         <AssumptionSection id="paratransitDemand" />
+        <AssumptionSection id="zoneDemand" />
+        <AssumptionSection id="zoneVehicles" />
       </div>
     </>
   )

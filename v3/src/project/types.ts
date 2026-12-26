@@ -8,6 +8,7 @@ import type { ClassMethod } from '../engines/classBreaks.ts'
 import type { CostSettings as CostRates } from '../engines/cost.ts'
 import type { Filter } from '../engines/gpkgFilter.ts'
 import type { Forecast } from '../engines/forecast.ts'
+import type { ZoneDays, ZoneFigures, ZoneHours } from '../engines/microtransit.ts'
 import type { ParatransitCase } from '../engines/paratransit.ts'
 import type { Counts, Figure } from '../engines/people.ts'
 import type { LngLat } from '../engines/paths.ts'
@@ -27,7 +28,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 13
+  version: 14
   id: Id
   name: string
   study: Study
@@ -295,7 +296,7 @@ export interface FileRef {
 }
 
 /** One analysis: what was asked, and the last answer. */
-export type Result = AdaAreaResult | ParatransitResult | AreaProfileResult | CoverageResult | ReachResult | EquityResult | DemandResult | RouteReachResult | TimesResult | FrequencyResult | CostResult | RidershipResult | StopsResult
+export type Result = AdaAreaResult | ParatransitResult | MicrotransitResult | AreaProfileResult | CoverageResult | ReachResult | EquityResult | DemandResult | RouteReachResult | TimesResult | FrequencyResult | CostResult | RidershipResult | StopsResult
 export type AnalysisKind = Result['kind']
 export type ResultOf<K extends AnalysisKind> = Extract<Result, { kind: K }>
 
@@ -472,6 +473,54 @@ export interface ParatransitEstimate {
   cases: ParatransitCase[]
   /** Typical trips a year for each resident who has difficulty walking: in the area of today, and in what is new. */
   each: { kept: number; gained: number }
+}
+
+/** Zones that share one design. Only what is not usual is saved, but for the hours. */
+export interface MicrotransitResult extends Answered<InYear & {
+  /** Polygons. */
+  zones: Id[]
+  hours: ZoneHours
+  waitMin?: number
+  /** A point that more trips go to and from. */
+  hub?: Id
+  /** Dollars per revenue hour. */
+  perHour?: number
+  leastVehicles?: number
+}, Microtransit> {
+  kind: 'microtransit'
+  /** From the answer, the inputs and Settings. src/results.ts keeps it up to date. */
+  estimate?: MicrotransitEstimate
+}
+export interface Microtransit {
+  zones: MicrotransitZone[]
+  /** Of all zones, shared land once. */
+  sqMi: number
+  counts: Counts
+  overlap?: true
+  grid: LngLat
+  /** Where trips begin or end in the typical case, the most first. `perSqMi` is that of all of the hexagon. */
+  hexagons: { id: number; trips: number; perSqMi: number }[]
+  /** What is inside of the hexagons at the edge. */
+  cuts?: Record<number, { parts: Parts; acres: number }>
+}
+export interface MicrotransitZone {
+  id: Id
+  /** As it was when it was answered. */
+  parts: Parts
+  sqMi: number
+  residents: Figure
+  jobs: Figure
+  /** Low, typical and high. */
+  cases: ZoneDays[]
+  /** What other numbers of vehicles would do in the typical case, on a weekday or else on the first day with service. Shares are from 0 to 1. */
+  waits: { vehicles: number; averageWait: number; served: number }[]
+}
+export interface MicrotransitEstimate {
+  /** Those it was worked out with. */
+  days: Record<DayType, number>
+  /** `waitCosts` are for a year, in the order of `waits`. */
+  zones: { id: Id; cases: ZoneFigures[]; waitCosts: (number | null)[] }[]
+  total: ZoneFigures[]
 }
 
 export interface ReachResult extends Answered<InYear & {

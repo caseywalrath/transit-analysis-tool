@@ -41,6 +41,7 @@ There are two ways to propose a route.
 | What happens at each stop? | Stop Analysis | Transit routes with stops |
 | Where does the ADA require paratransit, and who lives there? | ADA Service Area | Transit routes. Rail lines need stations |
 | What trips, hours and cost would ADA paratransit require after a change? | Paratransit | Transit routes, and the agency's paratransit trips per year |
+| What trips, vehicles and cost would an on-demand zone have? | Microtransit | A polygon or a study area |
 
 To see a short description of an analysis, point to its name in the **Analyze** menu.
 
@@ -91,6 +92,12 @@ The map shows the area within ¾ mile of the transit routes that run in the week
 First type the agency's figures under **Settings**, **Paratransit**. Trips per year are required. Trips per revenue hour, cost per revenue hour and peak vehicles can stay blank, and the analysis then uses national medians. Run **Paratransit** and check that **Existing** matches what the agency reports. Then choose another network, leave out transit routes or change the distance. **Low**, **Typical** and **High** show the trips, revenue hours, vehicles and cost of that scenario. Under **Analysis settings**, **Keep current riders** continues to serve everyone who is covered today.
 
 The analysis does not know where riders travel. Before you use an estimate, ask the agency about clinics and day programs in the area that is gained or lost. See the [Paratransit method](methods/paratransit.md).
+
+### Microtransit
+
+Draw a polygon for each zone, or use a study area. Select the zones and run **Microtransit**. Then set the hours for each type of day and the **Average wait**. **Low**, **Typical** and **High** show the trips, vehicles, revenue hours and cost. Compare **Trips/rev hr** with the range of zones in operation below it. To see what a shorter wait costs, read the table of waits, or copy the result and change the wait in the copy.
+
+Under **Analysis settings**, type your own rate per hour. A **Hub** is a point inside the zone where many trips begin or end, such as a transit center. The trip rate is the least certain number. If your agency has a zone in operation, enter its rate in **Settings**, under **Microtransit demand**. See the [Microtransit method](methods/microtransit.md).
 
 ### Service Equity screening
 

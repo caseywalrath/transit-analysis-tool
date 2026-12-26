@@ -1,6 +1,7 @@
 // Reading any listed thing by its id, whatever its kind.
 import { inView, type NetworkView } from './mapInteraction.ts'
 import { partsOfZone } from './geography.ts'
+import { mappedMicrotransit } from './microtransit.ts'
 import { mappedParatransit } from './paratransit.ts'
 import { ringOf } from '../engines/hexagons.ts'
 import { boundsOf } from '../engines/paths.ts'
@@ -80,6 +81,7 @@ function placesOf({ kind, output }: Result): LngLat[] {
     case 'stops': return output.stops.map(({ at }) => at)
     case 'demand': case 'times': return [...new Set([...output.hexagons.map(({ id }) => id), ...(output.before?.hexagons.map(({ id }) => id) ?? [])])].flatMap((id) => partsOfZone(output, id).flat(2))
     case 'paratransit': return mappedParatransit({ output }).flatMap(({ parts }) => parts.flat(2))
+    case 'microtransit': return mappedMicrotransit({ output }).flatMap(({ parts }) => parts.flat(2))
     case 'equity': return output.hexagons.flatMap(({ id }) => ringOf(output.grid, id))
     case 'routeReach': return output.routes.flatMap(({ paths }) => paths.flat())
     case 'frequency': return output.streets.flatMap(({ paths }) => paths.flat())
