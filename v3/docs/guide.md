@@ -72,6 +72,12 @@ Where trips run both ways on a street, the first trip, last trip, span and hours
 
 A **Frequency target** tests scheduled service in the time period named in the legend. It starts at the most frequent class of your standards, or at 15 minutes if you have none. The optional 10-minute **Supported frequency** tier in Market Analysis estimates service from density. Set both local thresholds under **Settings** to enable it, or choose a published set under **Values from**. See [Adjustable settings](adjusting.md).
 
+### Timetable of a GTFS route
+
+Select a transit route of a feed, open **Table** and choose **Timetable**. Each row is a trip, and the times go from left to right along the route. Choose the day, the direction and the pattern above the table. The date is the one that the feed uses for that kind of day.
+
+The columns are the timepoints that the feed marks, with the first and the last stop. Choose **All stops** to see the rest. A feed that marks no timepoints always shows all stops. A blank cell means that the trip does not stop there, or that the feed has no time for it. **+1** marks a time on the next calendar day. The columns hold the time a trip leaves a stop, except at its last stop, where they hold the time it arrives. **Export** has the same rows and columns as a CSV file. Drawn transit routes have frequencies and no single trips, so they have no timetable.
+
 ## Study areas
 
 Choose **Add → Study area** to draw a boundary, search for a city or county, use a project polygon or copy polygon records from a layer. Select an area to see its size, residents and jobs. The eye hides its maps together. Boundary hides just the outline. The last area used is the starting choice for a new analysis. In the list, results under an area leave out its name.

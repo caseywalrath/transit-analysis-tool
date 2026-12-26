@@ -264,7 +264,7 @@ function serviceByRoute(project: Project, result: FrequencyResult): ResultTable[
     ? beforeAfter(id, label, (row, side) => { const one = (side === 'before' ? was : now).get(row.id); return one ? value(one) : null }, digits, 190)
     : [{ id, label, width, decimals: digits, value: (row) => round(now.get(row.id) && value(now.get(row.id)!), digits) }])
   const time = (id: string, label: string, value: Own): Column<Line>[] => (oldRoutes ? [[was, 'existing'], [now, 'proposed']] as const : [[now, '']] as const)
-    .map(([from, side]) => ({ id: `${id}${side}`, label: side ? `${label}, ${side}` : label, width: side ? 150 : 100, value: (row) => { const one = from.get(row.id); return one ? timeLabel(value(one)!) : null } }))
+    .map(([from, side]) => ({ id: `${id}${side}`, label: side ? `${label}, ${side}` : label, width: side ? 150 : 100, isTime: true, value: (row) => { const one = from.get(row.id); return one ? value(one) : null } }))
   const sum = (from: ReadonlyMap<RouteKey, RouteService>, of: Own) => [...from.values()].reduce((all, one) => all + (of(one) ?? 0), 0)
   const [trips, hours, miles]: [Own, Own, Own] = [(one) => one.trips, (one) => one.hours, (one) => one.miles]
   return [{
@@ -287,7 +287,7 @@ function byHourTable({ output }: FrequencyResult): ResultTable[] {
   return [{
     label: 'By hour', rows, more: [],
     columns: [
-      of('from', 'From', ({ hour }) => timeLabel(hour * 60), { width: 100 }),
+      of('from', 'From', ({ hour }) => hour * 60, { width: 100, isTime: true }),
       ...HOW_OFTEN.map((label, at) => of(`miles${at}`, `${label} (mi)`, ({ miles }) => miles[at]!, { decimals: 1, width: 190 })),
       of('all', 'Miles', ({ miles }) => round(miles.reduce((sum, one) => sum + one, 0), 1), { decimals: 1 }),
     ],

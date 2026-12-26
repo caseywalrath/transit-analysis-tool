@@ -175,6 +175,14 @@ button.row:active{background:var(--soft)}
 .table-tools .c-segmented button{min-height:26px;padding-block:0}
 .table-holder{flex:1;min-height:0;display:flex;flex-direction:column;transition:translate var(--t-slow) var(--ease-out),opacity var(--t-slow) var(--ease-out)}
 .table-holder>*{flex:1;min-height:0}
+.trip-table{display:flex;flex-direction:column}
+.trip-table-bar{flex:none;display:flex;flex-wrap:wrap;gap:var(--sp-8);padding:var(--sp-8)}
+.trip-table-bar .c-field.c-field{flex:none;margin:0}
+.trip-table-bar .c-select{display:flex}
+.trip-table-bar .c-input{height:28px;max-width:240px}
+.trip-table-rows{flex:1;min-height:0;display:flex;flex-direction:column}
+.trip-table-rows>*{flex:1;min-height:0}
+.trip-table-none{margin:0;padding:var(--sp-16);color:var(--muted)}
 .table-resize{position:absolute;z-index:1;left:0;right:0;top:-4px;height:8px;cursor:ns-resize;touch-action:none}
 .table-resize:hover,.table-resize:focus-visible{outline:0;background:linear-gradient(var(--focus),var(--focus)) center/100% 2px no-repeat}
 

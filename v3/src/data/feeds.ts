@@ -8,6 +8,7 @@ import { readFeed as parseFeed, type Feed } from '../engines/gtfs/feed.ts'
 import { feedFigures as figuresOf, type FeedFigures } from '../engines/gtfs/figures.ts'
 import { feedProblems, type FeedProblem } from '../engines/gtfs/health.ts'
 import { routeLabels, stopLabels } from '../engines/gtfs/names.ts'
+import { timetableOf, type Timetable } from '../engines/gtfs/timetable.ts'
 import { busiestDate, hasCoords } from '../engines/gtfs/trips.ts'
 import type { LngLat } from '../engines/paths.ts'
 import { modeOfType } from '../project/modes.ts'
@@ -142,6 +143,12 @@ export async function drawingOf(feed: Feed, { pause }: Pick<FeedTools, 'pause'>)
       return hasCoords(stop) ? [{ id, name: names.get(id)?.name || id, code: names.get(id)?.code ?? '', at: [stop.lon, stop.lat], routes: [...routes].sort((a, b) => a - b) }] : []
     }),
   }
+}
+
+/** The timetable of one of its transit routes on a date. Null when the feed cannot be read. */
+export async function feedTimetable({ fileId, date, routeId }: { fileId: Id; date: string; routeId: string }, tools: FeedTools): Promise<Timetable | null> {
+  const feed = await feedOf(fileId, tools)
+  return feed && timetableOf(feed, date, routeId)
 }
 
 export interface OnDates { fileId: Id; dates: Dates; /** When each part of the day starts, in minutes. */ parts: number[] }

@@ -47,7 +47,7 @@ export interface View {
   listOpen: boolean
   tableOpen: boolean
   /** Which table of a feed is open. Drawn transit routes have the first two. */
-  feedPart: 'routes' | 'hours' | 'stops'
+  feedPart: 'routes' | 'timetable' | 'hours' | 'stops'
   /** The column to show in the table, until it is. */
   tableColumn: string | null
   /** Which table of a result with several is open, by its place. */

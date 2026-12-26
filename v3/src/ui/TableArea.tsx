@@ -37,6 +37,7 @@ import { anyRouteColumns, anyRoutes, type AnyRoute } from './table/allRoutes.ts'
 import { classColumns, feedRoutesTable, feedStopsTable, withRiders, type FeedRow, type Writable, type Write } from './table/feedTable.ts'
 import { HoursChart, hoursCSV, type HoursRow } from './table/HoursChart.tsx'
 import { LayerTable } from './table/LayerTable.tsx'
+import { TimetableTable } from './table/TimetableTable.tsx'
 import { shownTable } from './table/shownTable.ts'
 import { toCSV } from './table/tableModel.ts'
 import { warnings } from './warnings.ts'
@@ -47,7 +48,7 @@ type Thing = Feature | TransitRoute
 
 type Part = View['feedPart']
 const setPart = (feedPart: Part) => view.set({ feedPart })
-const PARTS: { value: Part; label: string }[] = [{ value: 'routes', label: 'Transit routes' }, { value: 'hours', label: 'Hours' }, { value: 'stops', label: 'Stops' }]
+const PARTS: { value: Part; label: string }[] = [{ value: 'routes', label: 'Transit routes' }, { value: 'timetable', label: 'Timetable' }, { value: 'hours', label: 'Hours' }, { value: 'stops', label: 'Stops' }]
 const LABELS: Record<TableKind, string> = { transitRoutes: 'Transit routes', stops: 'Stops', features: 'Features' }
 const MIN = 120
 /** The height of its bar, which is all that shows when it is closed. */
@@ -205,6 +206,7 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
   const goTo = useView((current) => current.tableColumn)
   const [day, setDay] = useState<DayType>(project.study.day)
   const [isFiltering, setIsFiltering] = useState(false)
+  const [timetableName, setTimetableName] = useState('')
   const found = tables[which] ?? tables[0] ?? null
   const hasTable = isOpen ? !!found : !!result?.output
   const shown = tab === 'layer' ? (layer ? tab : kinds[0]) : tab === 'result' ? (hasTable ? tab : kinds[0]) : tab === 'all' && hasAll ? tab : tab && tab !== 'all' && rows[tab].length ? tab : kinds[0] ?? (layer && 'layer')
@@ -226,7 +228,7 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
   useEffect(() => { if (firstStop !== null && firstStop !== (part === 'stops')) setPart(firstStop ? 'stops' : 'routes') }, [shapes, firstStop])
 
   const columns = useMemo(() => (isOpen && shown && shown !== 'layer' && shown !== 'result' && shown !== 'all' ? columnsFor(project, shown) : []), [project, shown, isOpen])
-  const feedTable = useMemo(() => (isOpen && shown === 'layer' && feed && opened && part !== 'hours' ? (part === 'stops' ? feedStopsTable : feedRoutesTable)(project, feed, opened, figures) : null), [project, shown, feed, opened, figures, part, isOpen])
+  const feedTable = useMemo(() => (isOpen && shown === 'layer' && feed && opened && part !== 'hours' && part !== 'timetable' ? (part === 'stops' ? feedStopsTable : feedRoutesTable)(project, feed, opened, figures) : null), [project, shown, feed, opened, figures, part, isOpen])
   const openCount = feeds.filter((one) => openedFeed(one)).length
   const everyRoute = useMemo(() => (isOpen && shown === 'all' ? anyRoutes(project) : []), [project, shown, isOpen, openCount])
   const everyColumn = useMemo(() => anyRouteColumns(project, everyRoute), [everyRoute])
@@ -239,9 +241,9 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
   useEffect(() => {
     if (!isOpen) return
     const { more = [], total } = (shown === 'result' && found) || {}
-    shownTable.current = () => isHours ? { name: `${label}, hours`, csv: hoursCSV(hours) } : ({ name: label, csv: order.current ? toCSV([...order.current.columns, ...(more as Column<unknown>[] as Column<never>[])], order.current.rows, total) : '' })
+    shownTable.current = () => isHours ? { name: `${label}, hours`, csv: hoursCSV(hours) } : ({ name: shown === 'layer' && feed && part === 'timetable' ? timetableName || label : label, csv: order.current ? toCSV([...order.current.columns, ...(more as Column<unknown>[] as Column<never>[])], order.current.rows, total) : '' })
     return () => { shownTable.current = null }
-  }, [label, shown, found, isHours, hours, isOpen])
+  }, [label, shown, found, isHours, hours, isOpen, feed, part, timetableName])
 
   const choose = (ids: string[], picked: readonly number[] = []) => {
     leaveDrawing()
@@ -279,6 +281,10 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
     if (shown === 'layer' && feed) {
       if (opened === null) return <FeedMissing id={feed.id} />
       if (hasFailed) return <FeedFailed layer={feed} />
+      if (opened && part === 'timetable') {
+        const chosen = selected[0] === feed.id ? shapes.flatMap((shape) => opened.routes[shape]?.id ?? []) : []
+        return <TimetableTable key={feed.id} layer={feed} opened={opened} chosen={chosen[0]} isFiltering={isFiltering} order={order as never} onRoute={(id) => choose([feed.id], [opened.routeAt.get(id)!])} onName={setTimetableName} />
+      }
       if (!opened || !feedTable) return <div className="c-section"><Progress label="Loading" share={null} /></div>
       const base = part === 'stops' ? opened.routes.length : 0
       const placesOf = (ids: readonly string[]) => ids.flatMap((id) => (part === 'stops' ? opened.stopAt : opened.routeAt).get(id) ?? [])
