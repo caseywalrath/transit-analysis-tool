@@ -15,7 +15,7 @@ This page lists what has changed in version 3.
 
 ### Service Levels
 
-- The **Revenue service** table has a total row. The other figures are unchanged.
+- The **Revenue service** table has a total row. In a comparison, **Not at this time** now also counts streets where only the other network runs at the chosen time. Their hours were missing before.
 
 ### Schedules, pop-ups and warnings
 

@@ -268,7 +268,7 @@ One planner built all of it, in one session.
 
 ### Phase 2, December 26, 2026 [P]
 
-**Names for the next phase:** `figuresOf(project, result)` in `src/ui/results/figures.ts`, `figureEntries(project)` and `findFigures(entries, text)` in `src/ui/search/entries.ts`, `FIGURE_WORDS` in `src/ui/search/words.ts`, and `isOutOfDate` in `src/results.ts`.
+**Names for the next phase:** `figuresOf(project, result)` in `src/ui/results/figures.ts`, `figureEntries(project)` and `findFigures(entries, text)` in `src/ui/search/entries.ts`, and `FIGURE_WORDS` in `src/ui/search/words.ts`.
 
 **What differs from the plan:**
 
@@ -278,5 +278,7 @@ One planner built all of it, in one session.
 - Market Analysis joined with its totals. Travel Times joined with the median resident, or with the average jobs within reach in a comparison. Travelshed and Route Access have no total.
 - A label that needs its heading to make sense has it beside it, such as "Per year" or "Commuting".
 - Part of a result's name can be typed with a figure, which helps in a project with many results.
+
+**The review found three things,** all corrected. In a comparison of Service Levels, the rows left out hours on streets where one network runs only at other times, so they did not add up to the new total. That gap was there before this phase. A figure lost its dot while its result was worked out again. Transit demand of a single hexagon cut by the boundary was worked out in another way than in the panel.
 
 **Looked at:** a project with 20 results, light and dark. **Not tried:** Safari and Firefox.

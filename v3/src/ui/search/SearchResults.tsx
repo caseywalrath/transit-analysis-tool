@@ -8,7 +8,6 @@ import { Button } from '../controls/Button.tsx'
 import { Notice } from '../controls/Notice.tsx'
 import { Progress } from '../controls/Progress.tsx'
 import { Mark } from '../list/Mark.tsx'
-import { isOutOfDate } from '../../results.ts'
 import { FigureName } from '../FigureName.tsx'
 import { useResults } from '../hooks.ts'
 import { warnings } from '../warnings.ts'
@@ -49,7 +48,9 @@ function AppRow({ entry: { name, part, heading, value, icon: Icon, about, disabl
 /** Nothing here is cut: a number without its source can be misread. */
 function FigureRow({ project, entry: { name, part, sides, from, run } }: { project: Project; entry: FigureEntry }) {
   const result = project.results[from.id]
-  const isOld = isOutOfDate(useResults(), from.id)
+  // Also while it is worked out again, since the old figure still shows.
+  const { stale, kept } = useResults()
+  const isOld = stale.has(from.id) || kept.has(from.id)
   return (
     <button type="button" className="row found figure-found" onClick={run}>
       {result && <Mark kind="result" item={result} />}

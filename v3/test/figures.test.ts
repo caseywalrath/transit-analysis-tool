@@ -7,7 +7,7 @@ import { ANALYSES } from '../src/analyses/index.ts'
 import { FIGURES } from '../src/engines/profile.ts'
 import { setMembership } from '../src/project/routes.ts'
 import type { AnalysisKind, Project, ResultOf } from '../src/project/types.ts'
-import { figuresOf } from '../src/ui/results/figures.ts'
+import { figuresOf, idleHours } from '../src/ui/results/figures.ts'
 import { figureEntries, findFigures } from '../src/ui/search/entries.ts'
 import { FIGURE_WORDS } from '../src/ui/search/words.ts'
 import { analyze } from './fixtures/analyze.ts'
@@ -62,6 +62,20 @@ test('the total of Service Levels is that of its classes and of its table', asyn
     assert.ok(Math.abs(hours - streets.reduce((sum, { trips }) => sum + trips!.hours, idle!.hours)) < 1e-9)
     assert.ok(Math.abs(hours - routes!.reduce((sum, one) => sum + (one.hours ?? 0), 0)) < 0.5)
   }
+})
+
+test('the hours of a comparison add up, also where one network runs only at other times', async () => {
+  const own = networks()
+  const [, late] = Object.values(own.transitRoutes)
+  late!.schedule = { ...late!.schedule, weekday: [{ from: 1140, to: 1200, everyMin: 30 }] }
+  const result = await add(own, 'frequency', 'frequency', { network: 'compare', time: 'AM peak' })
+  const output = result.output!
+  assert.ok(output.streets.some(({ every, trips }) => every === null && trips?.hours), 'a street that has a class in one network only')
+  const [before, after] = figuresOf(own, result)[0]!.sides.map(({ value }) => value!)
+  const classed = (isOld: boolean) => output.streets.reduce((sum, { every, before: was, trips, oldTrips }) => sum + ((isOld ? was : every) == null ? 0 : (isOld ? oldTrips : trips)?.hours ?? 0), 0)
+  assert.ok(Math.abs(before! - classed(true) - idleHours(output, true)) < 1e-9)
+  assert.ok(Math.abs(after! - classed(false) - idleHours(output, false)) < 1e-9)
+  assert.ok(idleHours(output, false) > output.idle!.hours)
 })
 
 test('every figure of a profile is there, and shares have their numbers', async () => {

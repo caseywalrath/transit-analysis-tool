@@ -1,5 +1,5 @@
 // The main figures of a result as its panel writes them. The panels and Search both read them here, so that they cannot differ.
-import { SHADES, type Shade } from '../../analyses/shades.ts'
+import { densityOf, SHADES, type Shade } from '../../analyses/shades.ts'
 import { withSpares } from '../../engines/cost.ts'
 import { FIGURES, figureOf, type Profile } from '../../engines/profile.ts'
 import { accessRatio, judged } from '../../engines/serviceEquity.ts'
@@ -106,6 +106,9 @@ function ridershipFigures(project: Project, result: RidershipResult): ResultFigu
 
 export const stopsFigures = ({ stops, spacing }: StopsFound): ResultFigure[] => [one('stops', 'Stops', whole, stops.length), ...(spacing === null ? [] : [one('spacing', 'Median spacing', feet, spacing)])]
 
+/** Revenue service where no trip comes at the time asked about, in one network. Of two networks, that can be on a street that has a class in the other. */
+export const idleHours = ({ streets, idle, oldIdle }: Frequencies, isOld: boolean): number =>
+  streets.reduce((sum, street) => sum + ((isOld ? street.oldLevel ?? street.before : street.level ?? street.every) == null ? (isOld ? street.oldTrips : street.trips)?.hours ?? 0 : 0), (isOld ? oldIdle : idle)?.hours ?? 0)
 /** All of the classes together, with what runs where no trip comes at the time asked about. */
 export function serviceFigures(result: FrequencyResult, { streets, idle, oldIdle }: Frequencies): ResultFigure[] {
   if (!idle) return []
@@ -127,6 +130,8 @@ export const equityFigures = (project: Project, { everyone, groups, before }: Eq
 
 /** A figure of some hexagons or areas of a demand map, or of all of them. */
 export function demandText(output: Demand, of: readonly Demand['hexagons'][number][], { id, of: figure }: Required<Pick<Shade, 'id' | 'of'>>): string {
+  // One of them is colored by all of it, though the boundary may cut some off.
+  if (id === 'demand' && of.length === 1) return `${densityOf(of[0]!, figure).toFixed(1)} per acre`
   const sum = togetherIn(of, output.overlaps, figure)
   return id === 'demand' ? `${(of.length ? sum / mappedAcres(output, of) : 0).toFixed(1)} per acre` : whole(sum)
 }

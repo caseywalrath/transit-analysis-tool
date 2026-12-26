@@ -6,7 +6,7 @@ import { classesOn } from '../../legend.ts'
 import type { Counts, Figure } from '../../engines/people.ts'
 import { canMapCount, FIGURES, figureOf, type Amount, type FigureKind } from '../../engines/profile.ts'
 import { shadeBy, shownResult } from '../../analyses/looks.ts'
-import { densityOf, frequencies, frequencyOf, HOW_OFTEN, minutesSupported, SHADES, shadeOf } from '../../analyses/shades.ts'
+import { frequencies, frequencyOf, HOW_OFTEN, minutesSupported, SHADES, shadeOf } from '../../analyses/shades.ts'
 import { farOf, spacingOf } from '../../analyses/stopShades.ts'
 import { EDGES, classOf as classOfEvery } from '../../engines/frequency.ts'
 import { accessDistribution, mappedAcres, togetherIn, zoneOf } from '../../project/geography.ts'
@@ -32,7 +32,7 @@ import { timeLabel } from '../schedule/times.ts'
 import { levelsOf } from '../../project/serviceLevels.ts'
 import { ComparedTable, signed } from './ComparedTable.tsx'
 import { nameByKey, riddenBy } from './resultTable.ts'
-import { byId, comparedRow, costFigures, coverageFigures, demandChanges, demandText, isKnown, profileFigures, serviceFigures, stopsFigures, timesFigures, timesText, withoutText, type ResultFigure } from './figures.ts'
+import { byId, comparedRow, costFigures, coverageFigures, demandChanges, demandText, idleHours, isKnown, profileFigures, serviceFigures, stopsFigures, timesFigures, timesText, withoutText, type ResultFigure } from './figures.ts'
 import { HoursChart } from './HoursChart.tsx'
 import { RidersChart, type Dot } from './RidersChart.tsx'
 import { routeShown, titleOf } from '../../feeds.ts'
@@ -146,7 +146,7 @@ const nearOnly = (near: readonly Counts[], best: readonly number[], at: number):
   return { residents: lessOf(own.residents, better?.residents), jobs: lessOf(own.jobs, better?.jobs) }
 }
 export function FrequencyAnswer({ project, result, output }: { project: Project; result: FrequencyResult; output: Frequencies }) {
-  const { streets, idle, oldIdle, byHour } = output
+  const { streets, idle, byHour } = output
   const people = output.people && 'near' in output.people ? output.people : null
   const isFrequency = (result.output?.metric ?? 'frequency') === 'frequency'
   const { heading, text, best, labels, at: classAt } = levelsOf(result)
@@ -200,7 +200,7 @@ export function FrequencyAnswer({ project, result, output }: { project: Project;
       {idle && (
         <Section title="Revenue service">
           {isChange ? (
-            <ComparedTable of="Revenue hours" rows={[...labels.map((label, at) => ({ label, before: sumIn(at, true, ({ oldTrips }) => oldTrips?.hours), after: sumIn(at, false, ({ trips }) => trips?.hours), text: oneMile })), ...(idle.hours || oldIdle?.hours ? [{ label: IDLE, before: oldIdle?.hours ?? 0, after: idle.hours, text: oneMile }] : []), comparedRow(allHours!, 'Total')]} />
+            <ComparedTable of="Revenue hours" rows={[...labels.map((label, at) => ({ label, before: sumIn(at, true, ({ oldTrips }) => oldTrips?.hours), after: sumIn(at, false, ({ trips }) => trips?.hours), text: oneMile })), ...(idleHours(output, false) || idleHours(output, true) ? [{ label: IDLE, before: idleHours(output, true), after: idleHours(output, false), text: oneMile }] : []), comparedRow(allHours!, 'Total')]} />
           ) : (
             <table className="figures">
               <thead><tr><td /><th scope="col"><FigureName label="Revenue hours" /></th><th scope="col"><FigureName label="Revenue miles" /></th></tr></thead>
@@ -356,7 +356,6 @@ function DemandNow({ result, output: { hexagons, counts } }: { result: DemandRes
   const margin = chosen.length || counts.residents.value === null ? undefined : marginText(counts.residents.margin)
   const value = ({ id, of: figure }: (typeof SHADES)[number]) => {
     if (!figure) return of.length === 1 ? frequencies(result.output?.tenMinute)[frequencyOf(of[0]!)]! : ''
-    if (id === 'demand' && of.length === 1) return `${densityOf(of[0]!, figure).toFixed(1)} per acre`
     return demandText(result.output!, of, { id, of: figure })
   }
   const title = reportingTitle(result.output!, chosen, hexagons.indexOf(chosen[0]!))
