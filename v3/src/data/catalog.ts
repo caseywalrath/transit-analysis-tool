@@ -1,5 +1,6 @@
 // Timetables that transit agencies publish, listed by the Mobility Database with a copy of each. Runs in the worker.
 import { strFromU8 } from 'fflate'
+import { find } from '../engines/find.ts'
 import { parseCSV } from '../engines/gtfs/csv.ts'
 import type { Box } from '../engines/prefetchGrid.ts'
 import { keep, readKept } from './cache.ts'
@@ -56,10 +57,16 @@ export const listedNear = (all: readonly Listed[], box: Box): Listed[] =>
   all.map((one) => ({ one, like: likeness(one.box, box) })).filter(({ like }) => like >= 0).sort((a, b) => b.like - a.like || a.one.agency.localeCompare(b.one.agency)).map(({ one }) => one)
 
 /** Those with stops around some place. Null when the list could not be loaded. */
-export async function timetablesNear({ box }: { box: Box }): Promise<Listed[] | null> {
+export const timetablesNear = ({ box }: { box: Box }): Promise<Listed[] | null> => fromList((all) => listedNear(all, box))
+/** More than this say that the text means none of them. */
+const MOST_NAMED = 50
+export const listedNamed = (all: readonly Listed[], text: string): Listed[] => find(all.map((one) => ({ id: one.id, name: one.agency, part: one.name, one })), text).slice(0, MOST_NAMED).map(({ one }) => one)
+/** Those of agencies with some name. The whole list is here, so nobody is sent the text. Null when the list could not be loaded. */
+export const timetablesNamed = ({ text }: { text: string }): Promise<Listed[] | null> => fromList((all) => listedNamed(all, text))
+async function fromList(pick: (all: Listed[]) => Listed[]): Promise<Listed[] | null> {
   reading ??= read()
   try {
-    return listedNear(await reading, box)
+    return pick(await reading)
   } catch (error) {
     reading = null
     if (error instanceof FetchError) return null

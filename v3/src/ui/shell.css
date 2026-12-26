@@ -133,6 +133,7 @@ button.row:active{background:var(--soft)}
 .search:has(input:focus)+.list-body [data-first]{background:var(--soft)}
 .results>.found:not(.place){margin-top:var(--sp-8)}
 .show-all{padding-inline-start:calc(var(--sp-12) + 16px + var(--sp-8));color:var(--navy)}
+.shown-of{margin:0;padding:var(--sp-4) var(--sp-12) var(--sp-4) calc(var(--sp-12) + 16px + var(--sp-8));color:var(--muted);font-size:var(--fs-12)}
 .row-context{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:var(--fs-12)}
 .details .c-row:has(.c-swatches-mixed) .c-row-label{align-self:start;padding-top:2px}
 .results .c-progress,.results .c-notice{margin:var(--sp-8) var(--sp-4) 0}

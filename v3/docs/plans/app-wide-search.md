@@ -1,6 +1,6 @@
 # Plan: app-wide search
 
-> **Status:** Approved by the lead on December 26, 2026, with every recommendation in the [decisions](#decisions-for-the-lead). Phase 1 is published. Phase 2 is built and waits for the lead's test. Phase 3 is not started.
+> **Status:** Approved by the lead on December 26, 2026, with every recommendation in the [decisions](#decisions-for-the-lead). Phase 1 is published. Phases 2 and 3 are built, in one pull request at the lead's request, and wait for the lead's test.
 
 The Search box in the left panel will also find analyses, commands, settings and the figures in results. Later it will find the contents of feeds and layers. The menus stay as they are. The [brainstorm](https://claude.ai/artifact/Nvxs2cN7B7BCFA7bbhzLYm) has the ideas behind this plan and a sketch. It is private to the lead.
 
@@ -282,3 +282,18 @@ One planner built all of it, in one session.
 **The review found three things,** all corrected. In a comparison of Service Levels, the rows left out hours on streets where one network runs only at other times, so they did not add up to the new total. That gap was there before this phase. A figure lost its dot while its result was worked out again. Transit demand of a single hexagon cut by the boundary was worked out in another way than in the panel.
 
 **Looked at:** a project with 20 results, light and dark. **Not tried:** Safari and Firefox.
+
+### Phase 3, December 26, 2026 [P]
+
+**What differs from the plan:**
+
+- **Layer values** has a group of its own, below **Search places**. A large layer takes a moment to be read, and a match that arrives late must not change what Enter does. "Search places" is therefore no longer the last row.
+- Equal values of a column are one row, which selects every shape that has the value. Otherwise a column such as "city" would fill the list with the same word.
+- A number has to be equal to what was typed. A match inside a number would find something in nearly every layer.
+- At most the best hundred stops or values show, with how many there are.
+- The names of OpenStreetMap places are left out of the values, because the list already has them.
+- The word list has more words for places, such as "church" and "campus".
+
+**Speed:** the target is met, so a **Search in layers** row is not needed. With the feed of the Utah Transit Authority (30 MB unpacked) and a layer of 50,000 shapes with 10 columns open, the longest that typing held up the app was 36 ms. This was measured in Chromium on the test machine.
+
+**Not tried:** Safari and Firefox.

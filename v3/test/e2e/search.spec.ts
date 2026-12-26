@@ -4,7 +4,8 @@ import type * as Session from '../../src/session.ts'
 import { figureEntries } from '../../src/ui/search/entries.ts'
 import { settingsNow } from '../../src/ui/search/settings.ts'
 import { sampleProject } from '../fixtures/sample.ts'
-import { checkAccess, expect, openApp, openDenver, stub, test, useTheme } from './helpers.ts'
+import { timetable, zipped } from '../fixtures/timetable.ts'
+import { checkAccess, chooseToAdd, expect, openApp, openDenver, stub, test, useTheme } from './helpers.ts'
 
 declare global {
   interface Window { session: typeof Session }
@@ -297,6 +298,80 @@ for (const theme of ['light', 'dark'] as const) test(`screenshots of figures wit
   await field(page).fill('cost per year')
   await expect(group(page, 'Figures').locator('.found').first()).toHaveText(/Existing.*Proposed/, ANSWERED)
   await shot('4-compared')
+})
+
+const FEED = zipped(timetable())
+const given = (name: string, data: Uint8Array | string) => ({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(data) })
+const TREES = ['kind,owner,height,lat,lng', ...Array.from({ length: 120 }, (_, i) => `${i % 2 ? 'Elm' : 'Oak'},Lot ${i},${i},${39.7 + i / 5000},${-105 + i / 5000}`)].join('\n')
+
+test('stops of a feed and values of a layer are found, and choosing one selects it', async ({ page }) => {
+  await openApp(page)
+  await chooseToAdd(page, given('city.zip', FEED))
+  await expect(details(page)).toBeVisible(ANSWERED)
+  await field(page).fill('york')
+  await expect(group(page, 'In this project').locator('.found')).toHaveText(['Colfax & York204, City Transit'])
+  await field(page).press('Enter')
+  await expect(details(page)).toContainText('Colfax & York')
+  await field(page).fill('204')
+  await expect(page.locator('[data-first]')).toContainText('Colfax & York')
+
+  await chooseToAdd(page, given('trees.csv', TREES))
+  await details(page).getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(details(page).getByRole('textbox', { name: 'Name' })).toHaveValue(/trees/i)
+  const values = group(page, 'Layer values')
+  await field(page).fill('elm')
+  await expect(values.locator('.found')).toHaveText([/^Elmkind, trees60$/i])
+  // Enter does not go by what is still being read.
+  await expect(page.locator('[data-first]')).toHaveText('Search places')
+  await values.locator('.found').click()
+  await field(page).fill('lot 11')
+  await expect(values.locator('.found').first()).toContainText('Lot 11')
+  await checkAccess(page)
+  await values.locator('.found').first().click()
+  await page.getByRole('button', { name: 'Table', exact: true }).click()
+  await expect(page.locator('[role=row][aria-selected=true]')).toHaveCount(1)
+  await expect(page.locator('[role=row][aria-selected=true]')).toContainText('Lot 11')
+  await page.screenshot({ path: `${SHOTS}/contents-1-values.png` })
+  await field(page).fill('lot')
+  await values.getByRole('button', { name: /^Show all/ }).click()
+  await expect(values.locator('.found')).toHaveCount(100)
+  await expect(values.locator('.shown-of')).toHaveText('100 of 120')
+})
+
+test('a kind of place opens its panel with that kind chosen, and adds nothing yet', async ({ page }) => {
+  await openSample(page)
+  const before = await page.evaluate(() => Object.keys(window.session.store.get().layers).length)
+  await field(page).fill('grocery')
+  await expect(page.locator('[data-first]')).toHaveText('SupermarketsOpenStreetMap')
+  await field(page).press('Enter')
+  await expect(page.getByRole('checkbox', { name: 'Supermarkets' })).toBeChecked()
+  await expect(page.locator('.picks').getByRole('checkbox', { checked: true })).toHaveCount(1)
+  expect(await page.evaluate(() => Object.keys(window.session.store.get().layers).length)).toBe(before)
+})
+
+test('Search places finds agencies in the list of feeds, without sending the text to it', async ({ page }) => {
+  await openSample(page)
+  const HEAD = 'id,data_type,provider,name,urls.latest,urls.license,location.bounding_box.minimum_latitude,location.bounding_box.maximum_latitude,location.bounding_box.minimum_longitude,location.bounding_box.maximum_longitude,status'
+  await stub(page, 'nominatim.openstreetmap.org', { json: [] })
+  let isDown = true
+  const asked: string[] = []
+  await page.context().route((url) => url.href.includes('feeds_v2.csv'), (route) => {
+    asked.push(route.request().url())
+    return isDown ? route.fulfill({ status: 404, body: '' }) : route.fulfill({ body: `${HEAD}\nu,gtfs,Utah Transit Authority,,https://x.test/u.zip,,40.2,41.3,-112.3,-111.5,active\nc,gtfs,City Transit,,https://x.test/c.zip,,39.5,39.9,-105.2,-104.7,active`, headers: { 'Access-Control-Allow-Origin': '*' } })
+  })
+  await stub(page, 'x.test', { status: 404, body: '' })
+  await field(page).fill('utah transit')
+  await field(page).press('Control+Enter')
+  const feeds = group(page, 'GTFS feeds')
+  await expect(feeds.getByText('GTFS feeds could not be loaded')).toBeVisible()
+  isDown = false
+  await feeds.getByRole('button', { name: 'Retry' }).click()
+  await expect(feeds.locator('.found')).toHaveText(['Utah Transit Authority'])
+  await page.screenshot({ path: `${SHOTS}/contents-2-agencies.png` })
+  await feeds.locator('.found').click()
+  await expect(page.locator('.timetable').first()).toContainText('Utah Transit Authority', ANSWERED)
+  await expect(page.locator('.timetable')).toHaveCount(1)
+  expect(asked.every((url) => !/utah/i.test(url))).toBe(true)
 })
 
 for (const theme of ['light', 'dark'] as const) test(`screenshots of Search, ${theme}`, async ({ page }) => {

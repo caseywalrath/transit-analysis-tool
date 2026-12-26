@@ -28,7 +28,14 @@ export const WORDS: Readonly<Record<string, readonly string[]>> = {
   'export.gtfs': ['feed', 'timetable'],
   'export.print': ['map book', 'poster'],
   'add.gtfs': ['agency', 'timetable', 'schedule'],
-  'add.places': ['grocery', 'supermarket', 'school', 'hospital', 'park', 'points of interest', 'POI'],
+  'add.places': ['points of interest', 'POI'],
+  'add.places.supermarkets': ['grocery'],
+  'add.places.hospitals': ['medical'],
+  'add.places.clinics': ['medical', 'doctor'],
+  'add.places.colleges': ['campus'],
+  'add.places.socialServices': ['human services'],
+  'add.places.worship': ['church', 'mosque', 'synagogue', 'temple'],
+  'add.places.communityCenters': ['senior center'],
 }
 /** The same for the figures of results, by their ids in every analysis that has them. */
 export const FIGURE_WORDS: Readonly<Record<string, readonly string[]>> = {

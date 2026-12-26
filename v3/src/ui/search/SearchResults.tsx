@@ -1,7 +1,10 @@
 // What the search found, in groups, and what was used before while nothing is typed yet.
-import { Search, SquarePlus } from 'lucide-react'
+import { BusFront, Search, SquarePlus } from 'lucide-react'
 import { Fragment, useState, type ReactNode } from 'react'
+import type { Listed } from '../../data/catalog.ts'
 import type { Place } from '../../data/placeSearch.ts'
+import { whole } from '../../format.ts'
+import { layerLook } from '../../project/looks.ts'
 import { usedBy } from '../../project/items.ts'
 import type { Project } from '../../project/types.ts'
 import { Button } from '../controls/Button.tsx'
@@ -11,9 +14,11 @@ import { Mark } from '../list/Mark.tsx'
 import { FigureName } from '../FigureName.tsx'
 import { useResults } from '../hooks.ts'
 import { warnings } from '../warnings.ts'
-import type { AppEntry, FigureEntry, FoundEntry, ItemEntry } from './entries.ts'
+import type { AppEntry, ContentEntry, FigureEntry, FoundEntry, ItemEntry } from './entries.ts'
 
 export type Looked = 'waiting' | 'failed' | 'none' | readonly Place[] | null
+/** The feeds of agencies with the typed name. */
+export type Agencies = 'waiting' | 'failed' | readonly Listed[] | null
 /** The place whose outline is being fetched, or could not be. */
 export type Outline = { place: Place; failed: boolean } | null
 /** More than this wait for Show all. */
@@ -64,13 +69,27 @@ function FigureRow({ project, entry: { name, part, sides, from, run } }: { proje
     </button>
   )
 }
+const StopMark = ({ color }: { color: string }) => (
+  <svg className="mark mark-data" style={{ '--data': color } as React.CSSProperties} width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+    <circle cx="8" cy="8" r="4" fill="none" stroke="currentColor" strokeWidth="2" />
+  </svg>
+)
+const ContentRow = ({ entry: { name, part, count, layer, isStop, run } }: { entry: ContentEntry }) => (
+  <button type="button" className="row found app-found" title={`${name}, ${part}`} onClick={run}>
+    {isStop ? <StopMark color={layerLook(layer).color} /> : <Mark kind="layer" item={layer} />}
+    <span className="row-name">{name}</span>
+    <span className="row-context"><span>{part}</span></span>
+    {count && <span className="row-value num" title="Shapes">{whole(count)}</span>}
+  </button>
+)
 export function EntryRow({ project, entry }: { project: Project; entry: FoundEntry }) {
   if (entry.group === 'items') return <ItemRow project={project} entry={entry} />
+  if (entry.group === 'contents') return <ContentRow entry={entry} />
   return entry.group === 'figures' ? <FigureRow project={project} entry={entry} /> : <AppRow entry={entry} />
 }
 
 /** Nothing without entries. Another text starts with it folded again. */
-export function Group({ project, title, entries, text = '' }: { project: Project; title: string; entries: readonly FoundEntry[]; text?: string }) {
+export function Group({ project, title, entries, total = entries.length, text = '' }: { project: Project; title: string; entries: readonly FoundEntry[]; /** When there are more than those. */ total?: number; text?: string }) {
   const [wholeFor, setWholeFor] = useState<string | null>(null)
   if (!entries.length) return null
   const isCut = wholeFor !== text && entries.length > FEW
@@ -91,6 +110,7 @@ export function Group({ project, title, entries, text = '' }: { project: Project
           Show all
         </button>
       )}
+      {!isCut && total > entries.length && <p className="shown-of num">{`${whole(entries.length)} of ${whole(total)}`}</p>}
     </section>
   )
 }
@@ -127,5 +147,27 @@ export function Places({ looked, outline, onLookUp, onGo, onAddBoundary }: Place
         </Fragment>
       ))}
     </>
+  )
+}
+
+/** Those of the list of feeds, which is searched here. */
+export function Agencies({ agencies, onChoose, onRetry }: { agencies: Agencies; onChoose: (one: Listed) => void; onRetry: () => void }): ReactNode {
+  const [isWhole, setWhole] = useState(false)
+  if (agencies === null || (typeof agencies !== 'string' && !agencies.length)) return null
+  const shown = typeof agencies === 'string' ? [] : isWhole ? agencies : agencies.slice(0, FEW)
+  return (
+    <section aria-label="GTFS feeds">
+      <h2 className="heading">GTFS feeds</h2>
+      {agencies === 'waiting' && <Progress label="Loading" share={null} />}
+      {agencies === 'failed' && <Notice kind="error" text={warnings.timetablesFailed} action={{ label: 'Retry', onClick: onRetry }} />}
+      {shown.map((one) => (
+        <button key={one.id} type="button" className="row found app-found" title={[one.agency, one.name].filter(Boolean).join(', ')} onClick={() => onChoose(one)}>
+          <BusFront className="mark" size={16} strokeWidth={1.75} aria-hidden />
+          <span className="row-name">{one.agency}</span>
+          {one.name && <span className="row-context"><span>{one.name}</span></span>}
+        </button>
+      ))}
+      {shown.length < agencies.length && typeof agencies !== 'string' && <button type="button" className="row found show-all" aria-label="Show all, GTFS feeds" onClick={() => setWhole(true)}>Show all</button>}
+    </section>
   )
 }

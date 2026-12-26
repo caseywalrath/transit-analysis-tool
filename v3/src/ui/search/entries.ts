@@ -3,7 +3,7 @@ import { Settings, type LucideIcon } from 'lucide-react'
 import { find } from '../../engines/find.ts'
 import { membersOf } from '../../project/items.ts'
 import { isPart, search, type Row } from '../../project/list.ts'
-import type { FeedLayer } from '../../project/routes.ts'
+import type { FeedLayer, ShapesLayer } from '../../project/routes.ts'
 import type { Id, Project } from '../../project/types.ts'
 import { mapCommands, openSettings, select } from '../../view.ts'
 import { analysesNow, leaveDrawing } from '../actions.ts'
@@ -11,6 +11,7 @@ import { stopAdding } from '../add/adding.ts'
 import { commandsNow } from '../commands.ts'
 import { placeOf, rowOf, searchFeeds, searchParts } from '../list/feedRows.ts'
 import { figuresOf, type Side } from '../results/figures.ts'
+import { searchStops, searchValues, shapesWith } from './contents.ts'
 import { settingsNow } from './settings.ts'
 import { noteUse } from './used.ts'
 import { FIGURE_WORDS, WORDS } from './words.ts'
@@ -48,7 +49,22 @@ export interface FigureEntry {
   from: { id: Id; name: string }
   run: () => void
 }
-export type FoundEntry = AppEntry | ItemEntry | FigureEntry
+/** A stop of a feed, or a value in the table of a layer. */
+export interface ContentEntry {
+  group: 'contents'
+  id: string
+  name: string
+  /** Where it is. */
+  part: string
+  /** How many shapes have the value, when it is more than one. */
+  count?: number | undefined
+  layer: FeedLayer | ShapesLayer
+  isStop: boolean
+  run: () => void
+}
+/** The first of some entries, and how many there are in all. */
+export interface FoundContents { entries: ContentEntry[]; total: number }
+export type FoundEntry = AppEntry | ItemEntry | FigureEntry | ContentEntry
 
 const ITEM = 'item.'
 /** Selects something and brings it into view. */
@@ -65,6 +81,26 @@ const itemEntry = (project: Project, row: Row): ItemEntry => ({ group: 'items', 
 
 export const findItems = (project: Project, feeds: readonly FeedLayer[], text: string): ItemEntry[] =>
   [...search(project, text), ...searchFeeds(project, feeds, text), ...searchParts(project, text)].map((row) => itemEntry(project, row))
+
+/** Its layer stands for it in what was used, since that keeps no names. */
+function openShapes({ id }: FeedLayer | ShapesLayer, shapes: readonly number[]): void {
+  noteUse(ITEM + id)
+  leaveDrawing()
+  select([id], shapes)
+  mapCommands.send({ do: 'fit', ids: [id] })
+}
+export function findStops(feeds: readonly FeedLayer[], text: string): FoundContents {
+  const { some, total } = searchStops(feeds, text)
+  return { total, entries: some.map(({ key, name, code, layer, shape }) => ({ group: 'contents', id: `stop.${key}`, name, part: [code, layer.name].filter(Boolean).join(', '), layer, isStop: true, run: () => openShapes(layer, [shape]) })) }
+}
+/** In the tables of layers that are open. */
+export function findValues(project: Project, text: string): FoundContents {
+  const { some, total } = searchValues(project, text)
+  return { total, entries: some.map(({ layer, column, value, count }) => ({
+    group: 'contents', id: `value.${JSON.stringify([layer.id, column, value])}`, name: String(value), part: `${column}, ${layer.name}`, count: count > 1 ? count : undefined, layer, isStop: false,
+    run: () => openShapes(layer, shapesWith({ layer, column, value })),
+  })) }
+}
 
 /** The figures of every result with an answer, in the order of the results. */
 export const figureEntries = (project: Project): FigureEntry[] => project.order.flatMap((id) => {

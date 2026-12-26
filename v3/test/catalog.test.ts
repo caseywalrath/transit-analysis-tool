@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 import { strToU8, zipSync } from 'fflate'
-import { downloadTimetable, lastDate, listedIn, listedNear, timetableEnd, timetablesNear } from '../src/data/catalog.ts'
+import { downloadTimetable, lastDate, listedIn, listedNamed, listedNear, timetableEnd, timetablesNear } from '../src/data/catalog.ts'
 import { readZipParts } from '../src/data/zipParts.ts'
 
 const HEAD = 'id,data_type,provider,name,urls.latest,urls.license,location.bounding_box.minimum_latitude,location.bounding_box.maximum_latitude,location.bounding_box.minimum_longitude,location.bounding_box.maximum_longitude,status'
@@ -22,6 +22,10 @@ test('a license that is not an address is left out', () => {
 test('those of about the size of the map come first, and those elsewhere not at all', () => {
   const listed = listedIn(csv('t,gtfs,Trains,,https://x.test/t.zip,,25,48,-124,-70,active', CITY, 's,gtfs,Shuttle,,https://x.test/s.zip,,39.7,39.71,-105,-104.99,active', 'e,gtfs,Elsewhere,,https://x.test/e.zip,,33,34,-119,-118,active'))
   assert.deepEqual(listedNear(listed, [-105.1, 39.6, -104.8, 39.85]).map(({ id }) => id), ['c', 's', 't'])
+})
+test('agencies are found by the words of their names, wherever they are', () => {
+  const listed = listedIn(csv(CITY, 'r,gtfs,Regional Transportation District (RTD),,https://x.test/r.zip,,39.5,39.9,-105.2,-104.7,active', 'n,gtfs,Metro,Rail,https://x.test/n.zip,,33,34,-119,-118,active'))
+  assert.deepEqual(['rtd', 'regional dist', 'transit', 'metro rail', 'ity', 'r'].map((text) => listedNamed(listed, text).map(({ id }) => id)), [['r'], ['r'], ['c'], ['n'], [], []])
 })
 test('a timetable at a single stop is still found', () => {
   const listed = listedIn(csv('p,gtfs,One stop,,https://x.test/p.zip,,39.7,39.7,-105,-105,active'))
