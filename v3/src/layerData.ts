@@ -29,6 +29,11 @@ export function layerData({ source: { fileId, kind } }: Pick<Layer, 'source'>): 
   }
   return reading
 }
+/** Lets go of all files but these. Another one that is asked for again is read again. */
+export function releaseData(used: ReadonlySet<Id>): void {
+  // One that is still being read may be for a layer that is on its way.
+  for (const id of [...known.keys()]) if (!used.has(id)) { known.delete(id); read.delete(id) }
+}
 export function knownData(layer: Pick<Layer, 'source'>): FeatureCollection | null | undefined {
   if (layer.source.kind === 'shapes') return known.get(layer.source.fileId)
   const feed = openedFeed(layer)

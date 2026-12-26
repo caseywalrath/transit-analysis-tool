@@ -1,4 +1,4 @@
-// Transit feeds. Reading one takes seconds, so the last few stay open. Runs in the worker.
+// Transit feeds. Reading one takes seconds, so they stay open while there is room. Runs in the worker.
 import { strFromU8, unzipSync } from 'fflate'
 import { dateRange, DAY_TYPES } from '../engines/gtfs/calendar.ts'
 import { copyPlan, type CopyPlan, type Dates } from '../engines/gtfs/copy.ts'
@@ -16,6 +16,7 @@ import type { Id, Mode } from '../project/types.ts'
 import { openDatabase } from '../storage.ts'
 import { keep, readKept } from './cache.ts'
 import type { Tools } from './near.ts'
+import { createShelf } from './shelf.ts'
 
 export interface FeedTools extends Tools { progress: (share: number) => void }
 
@@ -35,32 +36,27 @@ export interface FeedDrawing {
   stops: FeedStop[]
 }
 
-/** Feeds held open. A large one takes several hundred megabytes. */
-const MOST = 3
 const files = openDatabase('files', ['files'])
-const opened = new Map<Id, { feed: Promise<Feed | null>; follow: Set<(share: number) => void> }>()
+/** A stop time takes about 21 bytes, and a row of the other tables or a trip about 400. */
+const opened = createShelf<Feed | null>('feed', ({ st, trips, tables, shapes }) =>
+  21 * st.rowCount + 400 * (trips.length + Object.values(tables).reduce((sum, { rows }) => sum + rows.length, 0)) + [...shapes.values()].reduce((sum, { byteLength }) => sum + byteLength, 0))
+/** Who wants to know how far the reading of each feed is. */
+const following = new Map<Id, Set<(share: number) => void>>()
+/** Lets go of the feeds that a project no longer has. */
+export const releaseFeeds = ({ used }: { used: readonly Id[] }): void => opened.keepOnly(new Set(used))
 
 /** Null when the file is missing or holds no timetable. Whoever asks while it is being read waits for the same one. */
 export async function feedOf(fileId: Id, { pause, progress }: Partial<FeedTools> = {}): Promise<Feed | null> {
-  let one = opened.get(fileId)
-  if (one) {
-    // Used last, so let go of last.
-    opened.delete(fileId)
-    opened.set(fileId, one)
-  } else {
-    const follow = new Set<(share: number) => void>()
-    const feed = open(fileId, (share) => { for (const each of follow) each(share) })
-    opened.set(fileId, one = { feed, follow })
-    feed.then((found) => { if (!found) opened.delete(fileId) }, () => opened.delete(fileId))
-    for (const old of [...opened.keys()].slice(0, Math.max(0, opened.size - MOST))) opened.delete(old)
-  }
-  if (progress) one.follow.add(progress)
+  const feed = opened.take(fileId, () => open(fileId, (share) => { for (const each of following.get(fileId) ?? []) each(share) }))
+  const follow = following.get(fileId) ?? new Set()
+  if (progress) following.set(fileId, follow.add(progress))
   try {
-    const feed = await one.feed
+    const found = await feed
     await pause?.()
-    return feed
+    return found
   } finally {
-    if (progress) one.follow.delete(progress)
+    if (progress) follow.delete(progress)
+    if (!follow.size) following.delete(fileId)
   }
 }
 

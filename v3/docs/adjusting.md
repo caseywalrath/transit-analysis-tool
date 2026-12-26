@@ -112,6 +112,8 @@ These numbers cannot be changed in the app. A developer can make one adjustable 
 | Frequencies that an area can support | 15, 30, 60 min | You can change the density that each one needs, but not the frequencies | `SUPPORTED` in `engines/demand.ts` |
 | How much a class break can be rounded | 5% of the variance | You can type your own class breaks. The method and number of classes are in Look | `ROUND_LOSS` in `engines/classBreaks.ts` |
 | When an analysis waits for Run | 5 seconds | After about this long, most people would rather finish choosing first | `WAIT_MS` in `src/results.ts` |
+| When a map of hexagons waits for Run | More than 10,000 in its area | The app then offers the next size of hexagon that is below this. It stops waiting once the analysis has turned out to be quick | `MANY` in `src/project/geography.ts` |
+| Memory for feeds, jobs files and census tables that stay open | 500 MB with 8 GB of memory or more, 250 MB with 4 GB, 120 MB with less, 300 MB if the browser does not say | A browser stops a tab that takes too much. These numbers are our own choice and were not tested on small devices | `roomFor` in `src/data/shelf.ts` |
 | Travel time | Median for the period | The app also calculates the best and worst times. Showing them would be a small change | `engines/raptor.ts` |
 | Longest trip | 2 hours | | `LONGEST` in `data/times.ts` |
 | Walking distance to a stop, where it is estimated | 1.3 times the straight line | The same value is used for every estimated walk | `DETOUR` in `engines/paths.ts` |

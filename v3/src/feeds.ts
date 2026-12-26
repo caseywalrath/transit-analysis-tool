@@ -71,6 +71,16 @@ export function thingAt(feed: OpenedFeed, shape: number): { kind: 'route'; route
   return stop ? { kind: 'stop', stop } : null
 }
 
+/** Lets go of all feeds but these. Another one that is asked for again is read again. */
+export function releaseFeeds(used: ReadonlySet<Id>): void {
+  const { opened, figures, failed } = feeds.get()
+  const gone = Object.keys({ ...opened, ...figures }).filter((id) => !used.has(id))
+  if (!gone.length) return
+  for (const id of gone) { reading.delete(id); wanted.delete(id) }
+  const rest = <T>(all: Readonly<Record<Id, T>>) => Object.fromEntries(Object.entries(all).filter(([id]) => used.has(id)))
+  feeds.set({ opened: rest(opened), figures: rest(figures), failed: rest(failed) })
+}
+
 /** The dates and parts of the day last asked about, by file. */
 const wanted = new Map<Id, string>()
 /** Asks for the figures of a feed on its dates, if they are not known. */

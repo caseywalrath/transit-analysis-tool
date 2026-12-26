@@ -126,6 +126,9 @@ A new analysis needs the lead's approval first ([what to ask](decisions.md#what-
 
 - **The page and its worker are two files,** and a browser may keep an old copy of one. Both carry the build they are from, and a worker does nothing for another build. The app then says **App was updated**, with Reload.
 - **It starts early,** once the page has drawn, so that the first analysis does not wait for it.
+- **What stays open in the worker** is on one shelf, `src/data/shelf.ts`: feeds, jobs by state and tables of the survey, up to a size in megabytes together. What was used longest ago goes first. All of it can be read again from the browser's storage.
+- **What no layer uses any more** is let go 20 seconds after the layer was removed, on the page and in the worker (`src/release.ts`). A layer that comes back with Undo is read again.
+- **In the background,** a tab finishes the result it is on and starts only those that someone told to run. After five minutes without work the worker ends, and the next job starts a new one. The map draws nothing meanwhile, because browsers do not ask a hidden page for frames.
 - **A crash,** usually for lack of memory, starts a new worker and fails what was running. The result says **Calculation failed** with **Copy details**: the analysis, the build, the error and the browser, and nothing of the project.
 
 ## The map

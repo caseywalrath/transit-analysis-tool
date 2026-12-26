@@ -16,7 +16,6 @@ import type { Profile } from '../engines/profile.ts'
 import type { MajorChange } from '../engines/routePairs.ts'
 import type { Band, DayType, Schedule } from '../engines/schedule.ts'
 import type { RunsByDay } from '../engines/serviceHours.ts'
-import type { Unanswered } from '../data/answering.ts'
 import type { AllDay } from '../engines/sharedStreets.ts'
 import type { EquityLimit, EquitySums } from '../engines/serviceEquity.ts'
 import type { Standard } from '../engines/standards.ts'
@@ -758,6 +757,8 @@ export interface Frequencies extends ServiceMeasure {
   streetsFrom?: Walked['streetsFrom']
   far?: Id[]
 }
+/** Why there is no answer. `streets` or `failed`: something could not be downloaded. `feed` or `forecast`: the file of one is not in this browser. */
+export type Unanswered = 'streets' | 'failed' | 'tooLarge' | 'feed' | 'forecast'
 /** Everyone near transit of each level or a better one, from the best. Or why there is nobody to say. */
 export type PeopleNear = { near: Counts[]; before?: Counts[] } | { problem: Unanswered }
 /** Of all trips of a day: revenue hours with layover, and miles with riders. */

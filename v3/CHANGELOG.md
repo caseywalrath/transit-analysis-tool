@@ -49,6 +49,13 @@ This page lists what has changed in version 3.
 - Service Levels can be limited to an **Area**, such as a study area. New results start with the current study area.
 - **Color by** in Stop Analysis shows trips, spacing or transfers on the map. Spacing marks stops that are close to the next one or far apart, and you can set both distances. Transfers counts the other transit routes within the walk to transfer.
 
+### Memory and speed
+
+- The app keeps feeds, jobs files and census tables open for calculations up to a size in megabytes, which is lower on devices with little memory. Before, it kept three feeds whatever their size, and every jobs file and census table. What was used longest ago goes first and is read again from the browser when it is needed.
+- About 20 seconds after you remove a layer or feed, the app gives its memory back. **Undo** still brings it back.
+- A tab in the background finishes the calculation it is on and any that you started with **Run**. Other results wait until you return to the tab.
+- A map with more than about 10,000 hexagons in its area waits for **Run**. The panel says how many hexagons there are and offers a larger size. Nothing covers the screen.
+
 ### Tooltips and guide
 
 - Hover over the name of a setting to read what it does and which analyses use it. The same works for the inputs of a result that need a word, such as **Cell size** and **Apportion by**.

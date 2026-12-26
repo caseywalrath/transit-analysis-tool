@@ -1,9 +1,8 @@
 // Turns the reasons there can be no answer into one.
 import { FetchError } from './fetchJson.ts'
+import type { Unanswered } from '../project/types.ts'
 import type { Tools } from './near.ts'
 
-/** `streets` or `failed`: something could not be downloaded. `feed` or `forecast`: the file of one is not in this browser. */
-export type Unanswered = 'streets' | 'failed' | 'tooLarge' | 'feed' | 'forecast'
 export type Answer<Output> = { output: Output } | { problem: Unanswered }
 
 export class CannotAnswer extends Error {

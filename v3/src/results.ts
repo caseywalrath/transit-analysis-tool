@@ -4,9 +4,8 @@ import { resultHidden } from './project/studyAreas.ts'
 import { ANALYSES, questionOf } from './analyses/index.ts'
 import { isFilled } from './analyses/looks.ts'
 import { hashOf } from './engines/hash.ts'
-import type { Unanswered } from './data/answering.ts'
 import { keysChosen, withPairs } from './feeds.ts'
-import type { AnalysisKind, Id, Project, ReachByTransit, Result, ResultOf, RoutesChosen } from './project/types.ts'
+import type { AnalysisKind, Id, Project, ReachByTransit, Result, ResultOf, RoutesChosen, Unanswered } from './project/types.ts'
 import { listFirst } from './project/arrange.ts'
 import { newId } from './project/create.ts'
 import { sharingEstimated } from './commingling.ts'
@@ -14,6 +13,7 @@ import { zonesEstimated } from './microtransit.ts'
 import { estimateOf } from './paratransit.ts'
 import { hasRoutes } from './project/routes.ts'
 import { saidOf } from './project/asAnswered.ts'
+import { manyHexagons } from './project/geography.ts'
 import { nameWithYear, newName } from './resultNames.ts'
 import { store } from './session.ts'
 import { createStore, view } from './view.ts'
@@ -84,11 +84,11 @@ function ask(project: Project, result: Result): Asked {
 
 /** What a result is about, apart from how it is worked out. */
 const aboutOf = ({ inputs }: Result): string => JSON.stringify(Object.entries(inputs).filter(([name]) => !KEPT.includes(name) && name !== 'day'))
-/** Jobs within reach of everyone takes long until it turns out not to. Anything else does once it did twice, since the first time also downloads. */
-function isSlow(result: Result): boolean {
+/** Jobs within reach of everyone and maps of very many hexagons take long until it turns out that they do not. Anything else does once it did twice, since the first time also downloads. */
+function isSlow(project: Project, result: Result): boolean {
   const own = took.get(result.id)
   const known = own?.about === aboutOf(result) ? own : null
-  return result.kind === 'times' && result.inputs.measure === 'jobs' ? !known || known.last > WAIT_MS : !!known && Math.min(known.last, known.before) > WAIT_MS
+  return (result.kind === 'times' && result.inputs.measure === 'jobs') || manyHexagons(project, result) ? !known || known.last > WAIT_MS : !!known && Math.min(known.last, known.before) > WAIT_MS
 }
 
 /** Its answer is kept. One without an answer gets its first. */
@@ -99,6 +99,9 @@ type Worked = 'paratransit' | 'microtransit' | 'commingling'
 const estimated = ({ study }: Project, result: ResultOf<Worked>) => (result.kind === 'paratransit' ? estimateOf(result, study) : result.kind === 'microtransit' ? zonesEstimated(result, study) : sharingEstimated(result, study))
 /** Whether that has changed since. */
 const isOtherEstimate = (project: Project, result: Result): result is ResultOf<Worked> => (result.kind === 'paratransit' || result.kind === 'microtransit' || result.kind === 'commingling') && JSON.stringify(estimated(project, result)) !== JSON.stringify(result.estimate)
+
+/** In the background a tab finishes what it is doing and what someone told it to run. The rest waits until it shows again. */
+const resting = () => typeof document !== 'undefined' && document.hidden
 
 function update(): void {
   const project = store.get()
@@ -144,12 +147,13 @@ function update(): void {
     return store.derive((draft) => { for (const { id, asking, output } of known) put(draft, id, asking, output) })
   }
   const stale = free.filter(({ id, inputsHash }) => now.get(id)!.question && now.get(id)!.hash !== inputsHash).map(({ id }) => id)
-  const waiting = stale.filter((id) => !given.has(id) && !(told.get(id)?.go ?? !isSlow(project.results[id]!)))
+  const waiting = stale.filter((id) => !given.has(id) && !(told.get(id)?.go ?? !isSlow(project, project.results[id]!)))
   publish(stale, waiting, all.filter((result) => isFrozen(result) && (now.get(result.id)!.hash !== result.inputsHash || isOtherEstimate(project, result))).map(({ id }) => id))
 
   const { selected } = view.get()
   const wanted = stale.filter((id) => !given.has(id) && !waiting.includes(id) && (selected.includes(id) || !resultHidden(project, project.results[id]!)))
-  const first = wanted.find((id) => selected.includes(id)) ?? project.order.find((id) => wanted.includes(id))
+  const mayStart = resting() ? wanted.filter((id) => told.get(id)?.go) : wanted
+  const first = mayStart.find((id) => selected.includes(id)) ?? project.order.find((id) => mayStart.includes(id))
   clearTimeout(next)
   if (running) {
     const { id, hash, since } = running
@@ -286,5 +290,6 @@ export function addResult(kind: AnalysisKind, selection?: readonly string[], are
 export function followResults(): void {
   store.subscribe(update)
   view.subscribe(update)
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) update() })
   update()
 }

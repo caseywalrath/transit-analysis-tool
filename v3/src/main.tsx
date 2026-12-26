@@ -4,6 +4,7 @@ import * as session from './session.ts'
 import { mountMap } from './map/mount.ts'
 import { followAreas } from './fetchAhead.ts'
 import { followNearby } from './nearby.ts'
+import { followUse } from './release.ts'
 import { followResults } from './results.ts'
 import { followTimeline } from './timeline.ts'
 import { savedTheme, setTheme } from './theme.ts'
@@ -21,6 +22,7 @@ void session.start().then(() => {
   createRoot(document.getElementById('root')!).render(<App mountMap={(element) => mountMap(element, session.store)} />)
   followAddress()
   followAreas()
+  followUse()
   session.askToKeep()
   // Once the page has drawn, so that the first analysis does not wait for this.
   const whenIdle = window.requestIdleCallback ?? ((work: () => void) => setTimeout(work, 1500))

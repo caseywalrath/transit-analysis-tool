@@ -99,3 +99,13 @@ test('after a crash, waiting jobs fail and the next one gets a new worker', asyn
   await assert.rejects(lost, /crashed/)
   assert.equal(await run('double', 4), 8)
 })
+
+test('a worker with nothing to do can be let go, and the next job starts another', async () => {
+  const { run, rest } = client()
+  const counting = run('count', { name: 'a', ms: 20 })
+  assert.equal(rest(), false)
+  await counting
+  assert.equal(rest(), true)
+  assert.equal(await run('double', 4), 8)
+  assert.equal(open.length, 4)
+})

@@ -45,7 +45,7 @@ export const SETTINGS_TIPS: Readonly<Record<SettingsId, Tips>> = {
     'Apportion by': APPORTION,
     Forecast: 'Adds the growth in a forecast layer to today’s residents and jobs.',
   },
-  supported: { 'Values from': 'The published study or standards whose densities are used. Another choice replaces all the values below.', 'Every 10 min': SUPPORTED, 'Every 15 min': SUPPORTED, 'Every 30 min': SUPPORTED, 'Every 60 min': SUPPORTED },
+  supported: { 'Values from': 'The published study or standards whose densities are used. Another choice replaces all the values below.', Source: 'The document that the densities come from.', 'Every 10 min': SUPPORTED, 'Every 15 min': SUPPORTED, 'Every 30 min': SUPPORTED, 'Every 60 min': SUPPORTED },
   elasticity: {
     Trips: 'How strongly riders respond to more or fewer trips. At 0.65, 10% more trips bring about 6% more riders.',
     'Demand nearby': 'How strongly riders respond to more or fewer people and jobs near the stops.',

@@ -8,6 +8,7 @@ import type { Study } from '../project/types.ts'
 import { keep, readKept } from './cache.ts'
 import { FetchError, fetchJson } from './fetchJson.ts'
 import { regionOf } from './regions.ts'
+import { createShelf } from './shelf.ts'
 import { squareSource } from './squares.ts'
 
 type Level = Study['census']['level']
@@ -70,7 +71,8 @@ const EXACT = -555555555
 /** The Census Bureau answers for 50 columns at a time, and a cell takes two. */
 const MOST_CELLS = 24
 type Rows = Record<string, SurveyRow>
-const asked = new Map<string, Promise<Rows>>()
+/** A figure takes about 16 bytes, and an area about 150 besides. */
+const asked = createShelf<Rows>('survey', (rows) => Object.values(rows).reduce((sum, row) => sum + 150 + 16 * row.length, 0))
 
 /** Cells such as "B01003_001" for census areas, in the five years up to `year`, by the American Community Survey. */
 export async function surveyOf(geoids: readonly string[], level: Level, year: number, cells: readonly string[]): Promise<Survey> {
@@ -110,25 +112,20 @@ export const regionAround = (geoid: string): readonly string[] => (geoid.startsW
 /** Every area of a county, or of Connecticut. For the level of counties, `place` can be several with commas between them. */
 function countyOf(place: string, level: Level | 'county', year: number, cells: readonly string[]): Promise<Rows> {
   const name = `acs:${year}:${level}:${place}:${cells.join()}`
-  let asking = asked.get(name)
-  if (!asking) {
-    asked.set(name, asking = (async () => {
-      const kept = await readKept<Rows>(name)
-      if (kept) return kept.value
-      const [state, county] = [place.slice(0, 2), place.slice(2) || '*']
-      const within = level === 'county' ? `for=county:${county}&in=state:${state}` : level === 'tract' ? `for=tract:*&in=state:${state}&in=county:${county}` : `for=block%20group:*&in=state:${state}&in=county:${county}&in=tract:*`
-      const columns = cells.flatMap((cell) => [`${cell}E`, `${cell}M`])
-      const table = await fetchJson(`https://api.census.gov/data/${year}/acs/acs5?get=${columns.join()}&${within}&key=${CENSUS_KEY}`, { timeoutMs: 45_000 }) as (string | null)[][]
-      if (!Array.isArray(table)) throw new FetchError('badData', 'The survey did not return a table')
-      const rows = Object.fromEntries(table.slice(1).map((row) => [level === 'county' ? row.slice(columns.length).join('') : matching(row.slice(columns.length).join('')), row.slice(0, columns.length).map((text, i) => {
-        const value = Number(text ?? NaN)
-        // Other large negative numbers stand for reasons there is no figure.
-        return value >= 0 ? value : i % 2 && value === EXACT ? 0 : null
-      })]))
-      void keep(name, rows)
-      return rows
-    })())
-    asking.catch(() => asked.delete(name))
-  }
-  return asking
+  return asked.take(name, async () => {
+    const kept = await readKept<Rows>(name)
+    if (kept) return kept.value
+    const [state, county] = [place.slice(0, 2), place.slice(2) || '*']
+    const within = level === 'county' ? `for=county:${county}&in=state:${state}` : level === 'tract' ? `for=tract:*&in=state:${state}&in=county:${county}` : `for=block%20group:*&in=state:${state}&in=county:${county}&in=tract:*`
+    const columns = cells.flatMap((cell) => [`${cell}E`, `${cell}M`])
+    const table = await fetchJson(`https://api.census.gov/data/${year}/acs/acs5?get=${columns.join()}&${within}&key=${CENSUS_KEY}`, { timeoutMs: 45_000 }) as (string | null)[][]
+    if (!Array.isArray(table)) throw new FetchError('badData', 'The survey did not return a table')
+    const rows = Object.fromEntries(table.slice(1).map((row) => [level === 'county' ? row.slice(columns.length).join('') : matching(row.slice(columns.length).join('')), row.slice(0, columns.length).map((text, i) => {
+      const value = Number(text ?? NaN)
+      // Other large negative numbers stand for reasons there is no figure.
+      return value >= 0 ? value : i % 2 && value === EXACT ? 0 : null
+    })]))
+    void keep(name, rows)
+    return rows
+  })
 }
