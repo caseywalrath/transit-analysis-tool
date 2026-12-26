@@ -249,7 +249,7 @@ Areas use the basis of the result, which is the peak extent unless changed.
 
 This is an engine for Microtransit and Commingling, not an analysis. It finds the smallest number of vehicles that serves a set of trips at the chosen wait.
 
-**Trips.** Each trip has a time, an origin, a destination, a boarding time and a flag for booked in advance. Origins and destinations are drawn from the blocks of the zone. The weight of a block is its demand in Transit Demand: residents adjusted for vehicles, plus two for each job (G5). An optional hub takes 15% of trip ends. Request times follow a fixed profile, from 6 a.m. to 9 p.m. by hour: 3, 5, 7, 6, 5, 5, 6, 6, 6, 8, 9, 8, 6, 4, 3. It is a judgment, shaped like a usual weekday. An hour outside it counts as 3. The random numbers have fixed seeds, so the same question always gives the same answer.
+**Trips.** Each trip has a time, an origin, a destination, a boarding time and a flag for booked in advance. Origins and destinations are drawn from the blocks of the zone. The weight of a block is its demand in Market Analysis: residents adjusted for vehicles, plus two for each job (G5). An optional hub takes 15% of trip ends. Request times follow a fixed profile, from 6 a.m. to 9 p.m. by hour: 3, 5, 7, 6, 5, 5, 6, 6, 6, 8, 9, 8, 6, 4, 3. It is a judgment, shaped like a usual weekday. An hour outside it counts as 3. The random numbers have fixed seeds, so the same question always gives the same answer.
 
 **Dispatch.** Trips are taken in order of request. Each goes to the vehicle, and the place in its list of stops, that adds the least time. A place is allowed only if every rider on that vehicle keeps to the limits.
 
@@ -542,7 +542,7 @@ Run the gate. Then add the section to [Analyses](../analyses.md), a line in the 
 - **Read first:** `HEADINGS` and `demand` in `src/analyses/index.ts`, `src/resultNames.ts` (`nameWithYear`), the words in [Design](../design.md).
 - **Contract:** the heading **Demand** becomes **Market and Ridership**. The analysis **Transit Demand** becomes **Market Analysis**. Ridership Forecast keeps its name, and so does the measure Demand inside the analysis. Change every place that names either one: `src/`, the tests, the guide, Analyses with its links, Adjusting, Design, Geography, this plan, and a line in the change log. The archive and older entries of the change log stay. Do not add a note about what the analysis leaves out.
 - **Edge cases:** (1) A result in a saved project keeps the name that it was saved with. (2) Changing the year of such a result still changes the year in its name.
-- **Done when:** a search for "Transit Demand" finds only the archive, the change log, the decision, this card and a test of an older project's names. No figure changes.
+- **Done when:** a search for "Transit Demand" finds only the archive, the change log, the decision, this card, and the code and a test for an older project's names. No figure changes.
 - **Stop and report if:** a saved project or an export depends on the old name.
 
 ### 2.1 [Opus] The area at every time

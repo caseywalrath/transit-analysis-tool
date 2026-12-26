@@ -2,9 +2,9 @@
 
 What each analysis counts, by which rules, and where that is in the code. Read the [shared rules](#shared-rules) and the one section you need. Inputs and settings of each are in [Adjusting the analyses](adjusting.md#what-can-be-changed-now), and are not repeated here.
 
-| Population and Equity | Access | Demand | Operations | Demand Response |
+| Population and Equity | Access | Market and Ridership | Operations | Demand Response |
 |---|---|---|---|---|
-| [Area Profile](#area-profile) | [Travelshed](#travelshed) | [Transit Demand](#transit-demand) | [Service Levels](#service-levels) | [ADA Service Area](#ada-service-area) |
+| [Area Profile](#area-profile) | [Travelshed](#travelshed) | [Market Analysis](#market-analysis) | [Service Levels](#service-levels) | [ADA Service Area](#ada-service-area) |
 | [Transit Coverage](#transit-coverage) | [Route Access](#route-access) | [Ridership Forecast](#ridership-forecast) | [Operating Cost](#operating-cost) | |
 | [Service Equity](#service-equity) | [Travel Times](#travel-times) | | [Stop Analysis](#stop-analysis) | |
 
@@ -37,7 +37,7 @@ For every analysis, the question it asks is in `src/analyses/index.ts`, the colo
 
 ### Demand per acre
 
-`src/engines/demand.ts`. Decided at G5. Used by Transit Demand and Ridership Forecast.
+`src/engines/demand.ts`. Decided at G5. Used by Market Analysis and Ridership Forecast.
 
 - Residents, adjusted for vehicles at home, plus two for each job. The adjustment for homes with none, one or more vehicles is their share of commutes by transit over everyone's, in the same metropolitan region.
 - A ratio with a wide margin of error is pulled toward 1. Where nobody rides, there is no adjustment.
@@ -157,7 +157,7 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **Code:** `src/engines/serviceEquity.ts`, `src/data/equity.ts`, `src/project/equity.ts`, `src/ui/results/EquityAnswer.tsx`. **Tests:** `test/serviceEquity.test.ts`, `test/e2e/compare.spec.ts`.
 
-## Transit Demand
+## Market Analysis
 
 **Answers:** where is transit demand likely highest?
 

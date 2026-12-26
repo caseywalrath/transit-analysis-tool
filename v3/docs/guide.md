@@ -32,7 +32,7 @@ There are two ways to propose a route.
 | How many people live or work near transit, and how frequent is it? | Transit Coverage | Transit routes with stops |
 | How far can people travel from here? | Travelshed | A point or stop. Add transit routes to include trips by transit |
 | Who gains or loses transit service? | Service Equity | Transit routes. To study a change, you need both existing and proposed routes |
-| Where is there demand for transit? | Transit Demand | A study area, or something on the map |
+| Where is there demand for transit? | Market Analysis | A study area, or something on the map |
 | How many people and jobs does each route connect? | Route Access | Transit routes, or lines without a schedule |
 | How long do trips take? | Travel Times | Transit routes and places |
 | How often does transit run on each street? | Service Levels | Transit routes with schedules |
@@ -45,13 +45,13 @@ To see a short description of an analysis, point to its name in the **Analyze** 
 
 ### Reading a result
 
-The top of the panel shows what you selected. You can change the area, routes, places or measure there. In Transit Demand, **Service filter** changes which places count. Click a figure in the answer to color the map by it.
+The top of the panel shows what you selected. You can change the area, routes, places or measure there. In Market Analysis, **Service filter** changes which places count. Click a figure in the answer to color the map by it.
 
 The answer and its breakdown come next. Below them, open **Analysis settings** for calculation choices such as day, time, cell size or allocation. While it is closed, a line under it shows the main choices. Open **Appearance** for map colors, breaks and opacity. Each section opens separately. **Reset** appears inside an open section when a reset is available. **Method and sources** explains the figures.
 
 ### Geographic summaries
 
-Select map cells or table rows in **Transit Demand** or **Travel Times** to see their combined mapped area. Travel Times also shows the travel time or jobs within reach for at least 10%, 50% and 90% of residents. Clear the selection to see all origins. The map legend and headline figures continue to describe the whole result. See [Reporting geography](geography.md) for how the thresholds work.
+Select map cells or table rows in **Market Analysis** or **Travel Times** to see their combined mapped area. Travel Times also shows the travel time or jobs within reach for at least 10%, 50% and 90% of residents. Clear the selection to see all origins. The map legend and headline figures continue to describe the whole result. See [Reporting geography](geography.md) for how the thresholds work.
 
 ### Service Levels
 
@@ -61,7 +61,7 @@ A trip at **1:00 +1** runs at 1 AM the following calendar day. Trips at 11 PM an
 
 Where trips run both ways on a street, the first trip, last trip, span and hours with trips are those of the worse direction. **Trips per day, both directions** adds the two.
 
-A **Frequency target** tests scheduled service in the time period named in the legend. It starts at the most frequent class of your standards, or at 15 minutes if you have none. The optional 10-minute **Supported frequency** tier in Transit Demand estimates service from density. Set both local thresholds under **Settings** to enable it. See [Adjustable settings](adjusting.md).
+A **Frequency target** tests scheduled service in the time period named in the legend. It starts at the most frequent class of your standards, or at 15 minutes if you have none. The optional 10-minute **Supported frequency** tier in Market Analysis estimates service from density. Set both local thresholds under **Settings** to enable it. See [Adjustable settings](adjusting.md).
 
 ## Study areas
 

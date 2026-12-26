@@ -41,7 +41,7 @@ test('what they are around goes along when it is merged, and stops counting when
   const merged = holding(begun('demand', sampleProject(), ['trail']), (draft) => { draft.features.other = { ...draft.features.trail!, id: 'other' } as Project['features'][string]; draft.order.push('other'); replaceInResults(draft, ['trail'], ['other']); removeItems(draft, ['trail']) })
   assert.deepEqual([around(merged), brokenLinks(merged)], [['other'], []])
   assert.equal(brokenLinks(holding({ ...result, inputs: { around: ['gone'] } })).length, 1)
-  assert.match(newName(sampleProject(), result, 'one'), /^Routes 15, 0 Transit Demand/)
+  assert.match(newName(sampleProject(), result, 'one'), /^Routes 15, 0 Market Analysis/)
 })
 test('an answer goes on saying what it was asked while its inputs change', () => {
   const grid = { lat: 39.7, size: 0.5, west: -105, south: 39.7 }

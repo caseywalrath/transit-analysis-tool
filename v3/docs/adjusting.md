@@ -32,7 +32,7 @@ This table shows what you can change for each analysis. Inputs are in the result
 | Transit Coverage | Area, transit routes, network, distances, day, time, future year | Near, Walking, Parts of the day, Census |
 | Travelshed | Places, times, on foot or by transit, transit routes, network, day, time of leaving, future year | Walking, Trips by transit, Census |
 | Travel Times | Kind of times, places, area, time limit, transit routes, network, day, time of leaving, future year | Walking, Trips by transit, Census |
-| Transit Demand | Area, what to leave out, frequency that counts, day, time, future year, figure and colors | Near, Walking, Parts of the day, Census, Supported frequency |
+| Market Analysis | Area, what to leave out, frequency that counts, day, time, future year, figure and colors | Near, Walking, Parts of the day, Census, Supported frequency |
 | Route Access | Transit routes, lines, time limit, day, future year | Near, Walking, Parts of the day, Census, Supported frequency |
 | Service Levels | Transit routes, network, measure, target, day, time | Parts of the day |
 | Operating Cost | Transit routes, network; a rate of its own on any transit route | Parts of the day, Cost |

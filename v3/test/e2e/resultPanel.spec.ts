@@ -3,11 +3,11 @@ import { denver } from '../fixtures/denver/servers.ts'
 import { expect, openDenver, test, useTheme } from './helpers.ts'
 
 for (const theme of ['light', 'dark'] as const) {
-  test('Transit Demand keeps its answer above folded controls in ' + theme, async ({ page }, info) => {
+  test('Market Analysis keeps its answer above folded controls in ' + theme, async ({ page }, info) => {
     await useTheme(page, theme)
     await openDenver(page)
     await page.getByRole('button', { name: 'Analyze', exact: true }).click()
-    await page.getByRole('menuitem', { name: 'Transit Demand' }).click()
+    await page.getByRole('menuitem', { name: 'Market Analysis' }).click()
     const panel = page.getByRole('complementary', { name: 'Details' })
     const settings = panel.getByRole('button', { name: 'Analysis settings' })
     const appearance = panel.getByRole('button', { name: 'Appearance' })
@@ -91,12 +91,12 @@ test('Service Levels changes the legend and keeps only applicable settings', asy
   await expect(legend).toContainText('Every 10 min or better')
 })
 
-test('Transit Demand displays the local 10-minute tier in its table and legend', async ({ page }) => {
+test('Market Analysis displays the local 10-minute tier in its table and legend', async ({ page }) => {
   const project = denver()
   project.study.tenMinute = { homes: 18, jobs: 20 }
   await openDenver(page, project)
   await page.getByRole('button', { name: 'Analyze', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Transit Demand' }).click()
+  await page.getByRole('menuitem', { name: 'Market Analysis' }).click()
   const panel = page.getByRole('complementary', { name: 'Details' })
   await expect(panel.locator('.figures tbody tr').first()).toContainText('Every 10 min or better', { timeout: 20000 })
   await expect(page.getByRole('region', { name: 'Legend' })).toContainText('Every 10 min or better')

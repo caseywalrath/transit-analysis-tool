@@ -51,7 +51,7 @@ And behavior does the explaining:
 | **Study area** | A project polygon that groups results calculated inside it |
 | **Frequency, Hours** | How often, and from when to when. "Headway" only in tables and exports |
 | **Network** | **Existing** or **Proposed**. Each transit route is in one or both |
-| **Travelshed** | Places reachable within a travel time. Walksheds are walking areas used in Transit Demand. |
+| **Travelshed** | Places reachable within a travel time. Walksheds are walking areas used in Market Analysis. |
 
 - **Names of analyses** are proper names in title case: Transit Coverage, Travel Times. Everything else on the screen is in sentence case: Analysis settings, Job access, Compare study areas.
 - **Service Levels** and **Service Equity** are analysis names. Service filter and Service change screening describe transit availability. Use “transit route” for a route and “near” for the area around a stop.

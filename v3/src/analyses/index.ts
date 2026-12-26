@@ -271,7 +271,7 @@ function mappedField(project: Project, boundary: FieldAsked | null, selected?: G
   return { ...boundary, geography, ...(allocation && { allocation }) }
 }
 const demand: Analysis<'demand'> = {
-  name: 'Transit Demand',
+  name: 'Market Analysis',
   start(project, selected) {
     const inputs = mapFrom(project, selected)
     return fieldOf(project, inputs) && { inputs, shade: 'supported' }
@@ -462,7 +462,7 @@ export const hasPeople = ({ kind, inputs }: Pick<Result, 'kind' | 'inputs'>): bo
 export const HEADINGS: { heading: string; kinds: AnalysisKind[] }[] = [
   { heading: 'Population and Equity', kinds: ['areaProfile', 'coverage', 'equity'] },
   { heading: 'Access', kinds: ['reach', 'routeReach', 'times'] },
-  { heading: 'Demand', kinds: ['demand', 'ridership'] },
+  { heading: 'Market and Ridership', kinds: ['demand', 'ridership'] },
   { heading: 'Operations', kinds: ['frequency', 'cost', 'stops'] },
   { heading: 'Demand Response', kinds: ['adaArea'] },
 ]
