@@ -5,18 +5,22 @@ import type { Id, Project } from './types.ts'
 
 /** What the list says about a transit route of a feed. Its id is its key. */
 export interface FeedRouteItem { id: string; name: string; number: string; color: string; hidden: boolean; isReplaced: boolean }
-export type RowKind = Kind | 'feedRoute'
+/** What the list says about something named in a layer from OpenStreetMap. A transit route there may be several shapes. */
+export interface PlaceItem { id: string; name: string; color: string; hidden: boolean; shapes: readonly number[]; isLine: boolean }
+export type RowKind = Kind | 'feedRoute' | 'place'
+/** A part of a layer, which is chosen and hidden through its layer. */
+export const isPart = (kind: RowKind): boolean => kind === 'feedRoute' || kind === 'place'
 export interface Row {
   id: string
   kind: RowKind
-  item: Item | FeedRouteItem
-  /** Of a group, and the transit routes of a feed. */
+  item: Item | FeedRouteItem | PlaceItem
+  /** Of a group, the transit routes of a feed and the places of a layer. */
   members?: Row[]
 }
 export type SectionId = 'studyAreas' | 'results' | 'transitRoutes' | 'features' | 'layers'
 export interface Section { id: SectionId; rows: Row[] }
 
-/** The sections in their fixed order, without empty ones. Drawings and stops of a transit route are left out: it stands for them. */
+/** All the sections in their fixed order. Drawings and stops of a transit route are left out: it stands for them. */
 export function sections(project: Project): Section[] {
   const used = usedBy(project)
   const rows: Record<SectionId, Row[]> = { studyAreas: [], results: [], transitRoutes: [], features: [], layers: [] }
@@ -50,7 +54,7 @@ export function sections(project: Project): Section[] {
     const lead = row.kind === 'group' ? (row.members!.some(({ kind }) => kind === 'transitRoute') ? 'transitRoute' : 'feature') : row.kind
     rows[lead === 'result' ? 'results' : lead === 'transitRoute' ? 'transitRoutes' : lead === 'layer' ? 'layers' : 'features'].push(row)
   }
-  return (Object.keys(rows) as SectionId[]).filter((id) => rows[id].length).map((id) => ({ id, rows: rows[id] }))
+  return (Object.keys(rows) as SectionId[]).map((id) => ({ id, rows: rows[id] }))
 }
 
 /** Ids as the list shows them from top to bottom, members after their group. */

@@ -169,3 +169,9 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
   commingling: { ...ZONE, 'Weekday ADA trips in zone': 'ADA trips on a weekday with both ends in the zone. While it is blank, they are estimated from your agency’s trips.', 'Growth per year': GROWTH, Year: 'The year of the estimate.' },
 }
 export const resultTips = (kind: AnalysisKind): Tips => ({ ...COMMON, ...OWN[kind] })
+
+/** How something behaves on the map. */
+export const mapTips = (isResult: boolean): Tips => ({
+  Locked: isResult ? 'It keeps its figures when the project changes, and cannot be deleted.' : 'It cannot be moved, changed or deleted.',
+  Selectable: 'When this is off, clicks on the map go to what is under it.',
+})

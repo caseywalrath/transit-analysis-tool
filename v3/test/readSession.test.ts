@@ -102,7 +102,7 @@ test('drawings keep their name, color, group and hidden state', () => {
   assert.deepEqual(['stopCode' in broadway && broadway.stopCode, 'role' in broadway && broadway.role], ['1042', 'stop'])
   // The clicked points of a route that follows streets are found again on its path.
   assert.deepEqual((named('15 Colfax') as RouteFeature).waypoints, [0, 6, 12])
-  assert.deepEqual(sections(project).map(({ id, rows }) => [id, rows.map(({ item }) => nameOf(item))]), [
+  assert.deepEqual(sections(project).filter(({ rows }) => rows.length).map(({ id, rows }) => [id, rows.map(({ item }) => nameOf(item))]), [
     ['transitRoutes', ['Frequent', 'Airport Express', 'Blue Line', 'Circulator', 'Future Line', 'Night Owl']],
     ['features', ['City Park', 'Draft', 'Union Station', 'Ideas', 'Footbridge']],
   ])

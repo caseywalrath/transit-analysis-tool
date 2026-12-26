@@ -2,20 +2,18 @@ import { newName } from '../resultNames.ts'
 import { activeArea, areaState } from '../areaState.ts'
 import { isStudyArea, parentArea, studyAreas, moveToArea } from '../project/studyAreas.ts'
 // What can be done to the selected things. The right-click menu, the ⋯ menu and the keyboard all come here.
-import { Accessibility, Ban, BusFront, ChartNoAxesColumn, CircleDollarSign, CircleDot, Combine, Copy, Eye, EyeOff, Footprints, Group, Hexagon, ListPlus, ListX, Maximize, Pencil, PencilLine, Percent, RefreshCw, Repeat2, RotateCcw, Scale, Scissors, Slash, Spline, TicketCheck, Timer, Trash2, Ungroup, UsersRound, Van, Waypoints, type LucideIcon } from 'lucide-react'
+import { Accessibility, Ban, BusFront, ChartColumn, ChartNoAxesColumn, CircleDollarSign, CircleDot, Combine, Copy, Eye, EyeOff, Footprints, Group, Hexagon, Layers, ListPlus, ListTree, ListX, Maximize, Pencil, PencilLine, Percent, RefreshCw, Repeat2, RotateCcw, Scale, Scissors, Slash, Spline, TicketCheck, Timer, Trash2, Ungroup, UsersRound, Van, Waypoints, type LucideIcon } from 'lucide-react'
 import { ANALYSES, HEADINGS, isPlace, isPoint, isRoute, isStop } from '../analyses/index.ts'
 import { isDrawn } from '../analyses/looks.ts'
 import { streetsAlong } from '../data/crossStreets.ts'
 import { crossings, placeStops as stopsAlong } from '../engines/stopPlacing.ts'
 import { keysChosen, openedFeed, thingAt } from '../feeds.ts'
+import { namedPlaces } from '../layerData.ts'
 import { nextName } from '../project/add.ts'
 import { canRemove, groupItems, removeItems, replaceInResults, setHidden, ungroup } from '../project/arrange.ts'
 import { newId } from '../project/create.ts'
 import { duplicateItems } from '../project/duplicate.ts'
 import { hasRows } from '../analyses/looks.ts'
-import { assignableRoutes } from '../project/mapInteraction.ts'
-import { membershipOf, setMembership } from '../project/routes.ts'
-import { NETWORK_OPTIONS } from './details/networks.ts'
 import { itemOf, nameOf, usedBy } from '../project/items.ts'
 import { hasRoutes, isFeed, isShapes } from '../project/routes.ts'
 import { editable, handlesOf, isPath, isShape, legNear, mergePaths, mergePolygons, nearestOn, removeHandle, setBend, setFollows, sideNear, splitPath, USUAL_BEND, type PathFeature } from '../project/shape.ts'
@@ -30,7 +28,7 @@ import { stopAdding } from './add/adding.ts'
 import { refreshPlaces } from './add/places.ts'
 import type { MenuItem } from './controls/Menu.tsx'
 import { needsSetup } from './setup.ts'
-import { copyFeedRoute, toggleFeedRoutes } from './feedActions.ts'
+import { copyFeedRoute, toggleFeedRoutes, togglePlaces } from './feedActions.ts'
 import { groupOf, visibility } from './visibility.ts'
 
 const groupable = (project: Project, ids: readonly Id[]) => ids.length > 1 && ids.every((id) => project.features[id] || project.transitRoutes[id])
@@ -285,18 +283,28 @@ function analyzeFromMenu(kind: AnalysisKind): void {
 export const analyzeMenu = (project: Project): MenuItem[] =>
   HEADINGS.flatMap(({ heading, kinds }): MenuItem[] => [{ heading }, ...kinds.map((kind) => ({ ...analysisItem(kind), onSelect: () => analyzeFromMenu(kind), disabled: !ANALYSES[kind].start(project, []) }))])
 
-/** For the transit routes chosen in a feed. */
-function feedMenu(project: Project, ids: readonly Id[]): (MenuItem | false)[] {
+/** For the parts of a layer that are chosen: transit routes of a feed, or places from OpenStreetMap. */
+function partItems(project: Project, ids: readonly Id[]): { edit: MenuItem | false; show: MenuItem | false } {
+  const none = { edit: false, show: false } as const
   const layer = ids.length === 1 ? project.layers[ids[0]!] : undefined
-  const feed = isFeed(layer) && openedFeed(layer)
-  if (!feed || !isFeed(layer)) return []
-  const routes = view.get().shapes.flatMap((shape) => { const thing = thingAt(feed, shape); return thing?.kind === 'route' ? [thing.route.id] : [] })
-  if (!routes.length) return []
+  const { shapes } = view.get()
+  if (!layer || !shapes.length) return none
+  const showing = (what: string, isHidden: boolean, onSelect: () => void): MenuItem => ({ label: `${isHidden ? 'Show' : 'Hide'} ${what}`, icon: isHidden ? Eye : EyeOff, onSelect })
+  if (!isFeed(layer)) {
+    const chosen = new Set(shapes)
+    const names = (namedPlaces(layer) ?? []).filter((place) => place.shapes.some((shape) => chosen.has(shape))).map(({ name }) => name)
+    if (!names.length || !isShapes(layer)) return none
+    const isHidden = names.every((name) => layer.source.hiddenPlaces?.includes(name))
+    return { edit: false, show: showing(names.length > 1 ? 'items' : 'item', isHidden, () => togglePlaces(layer.id, names, !isHidden)) }
+  }
+  const feed = openedFeed(layer)
+  const routes = feed ? shapes.flatMap((shape) => { const thing = thingAt(feed, shape); return thing?.kind === 'route' ? [thing.route.id] : [] }) : []
+  if (!routes.length) return none
   const isHidden = routes.every((id) => layer.source.hiddenRouteIds?.includes(id))
-  return [
-    routes.length === 1 && { label: 'Edit a copy', icon: PencilLine, onSelect: () => void copyFeedRoute(layer.id, routes[0]!) },
-    { label: `${isHidden ? 'Show' : 'Hide'} transit route${routes.length > 1 ? 's' : ''}`, icon: isHidden ? Eye : EyeOff, onSelect: () => toggleFeedRoutes(layer.id, routes, !isHidden) },
-  ]
+  return {
+    edit: routes.length === 1 && { label: 'Edit a copy', icon: PencilLine, onSelect: () => void copyFeedRoute(layer.id, routes[0]!) },
+    show: showing(routes.length > 1 ? 'transit routes' : 'transit route', isHidden, () => toggleFeedRoutes(layer.id, routes, !isHidden)),
+  }
 }
 
 const canRefresh = ({ layers }: Project, id: Id) => { const layer = layers[id]; return isShapes(layer) && !!layer.source.from }
@@ -316,61 +324,82 @@ function underneath(project: Project): MenuItem | null {
       onSelect: () => select([id], shape !== undefined && (project.layers[id] || (project.results[id] && hasRows(project.results[id]))) ? [shape] : []),
     }]
   })
-  return choices.length > 1 ? { label: 'Select underneath', choices } : null
+  return choices.length > 1 ? { label: 'Select underneath', icon: Layers, choices } : null
 }
 
-function mapActions(project: Project, ids: readonly Id[]): MenuItem[] {
-  const actions: MenuItem[] = []
-  const shapes = view.get().shapes
-  const keys = assignableRoutes(project, shapes.length ? keysChosen(project, ids, shapes) : ids)
-  if (keys.length) actions.push({
-    label: 'Set network', choices: NETWORK_OPTIONS.map(({ value, label }) => ({
-      label, checked: keys.every(key => membershipOf(project, key) === value),
-      onSelect: () => store.edit('Set network', draft => { for (const key of keys) setMembership(draft, key, value) }),
-    })),
-  })
-  const id = ids[0]!
-  const item = itemOf(project, id)
-  const legends = ids.filter((one) => project.layers[one] || (project.results[one] && isDrawn(project.results[one])))
-  if (legends.length === ids.length) {
-    const keeps = legends.every((one) => (project.results[one] ?? project.layers[one])!.keepsLegend)
-    actions.push({ label: 'Keep legend open', checked: keeps, onSelect: () => keepLegends(legends, !keeps) })
-  }
-  if (ids.length === 1 && item && (project.layers[id] || project.results[id] || project.features[id]?.type === 'polygon')) {
-    const toggle = (field: 'locked' | 'unselectable') => {
-      store.edit(field === 'locked' ? 'Change lock' : 'Change selection', draft => {
-        const target = itemOf(draft, id)
-        if (!target) return
-        if (target[field]) delete target[field]
-        else target[field] = true
-      })
-      view.set({ handle: null })
-    }
-    actions.push(
-      { label: 'Locked', checked: !!item.locked, onSelect: () => toggle('locked') },
-      { label: 'Selectable on map', checked: !item.unselectable, onSelect: () => toggle('unselectable') },
-    )
-  }
-  return actions
+function legendItem(project: Project, ids: readonly Id[]): MenuItem | false {
+  if (!ids.every((id) => project.layers[id] || (project.results[id] && isDrawn(project.results[id])))) return false
+  const keeps = ids.every((id) => (project.results[id] ?? project.layers[id])!.keepsLegend)
+  return { label: 'Keep legend open', icon: ListTree, checked: keeps, onSelect: () => keepLegends(ids, !keeps) }
 }
 
-/** The menu for some selected things. `spot` is where on the map it was opened, if it was. On a point of a drawing it is only about that point. */
-export function itemMenu(ids: readonly Id[], spot: LngLat | null = null): MenuItem[] {
+type Choice = MenuItem | false | null
+/** Groups with a line between them, without what does not apply. */
+const grouped = (groups: Choice[][]): MenuItem[] => groups.map((group) => group.filter((item) => !!item)).filter((group) => group.length).flatMap((group, i) => (i ? ['line' as const, ...group] : group))
+/** One alone needs no menu of its own. */
+const together = (label: string, icon: LucideIcon, choices: Choice[]): MenuItem | false => {
+  const all = choices.filter((item) => !!item)
+  return all.length > 1 ? { label, icon, choices: all } : all[0] ?? false
+}
+
+/** `extras` is null for the right-click menu, which leaves out what the ⋯ menu of the details has besides. */
+function menuFor(ids: readonly Id[], spot: LngLat | null, extras: MenuItem[] | null): MenuItem[] {
   const project = store.get()
   const split = spot && splitting(project, ids, spot)
   const removePoint = spot && pointRemoval(project)
   const splitItem = !!split && { label: 'Split here', icon: Scissors, onSelect: split }
-  if (removePoint) return [underneath(project), splitItem, { label: 'Delete point', icon: Trash2, shortcut: 'Del', danger: true, onSelect: removePoint }].filter((item) => !!item)
+  if (removePoint) return grouped([[underneath(project), splitItem], [{ label: 'Delete point', icon: Trash2, shortcut: 'Del', danger: true, onSelect: removePoint }]])
   const whole = groupOf(project, ids)
   const named = ids.length === 1 ? ids[0]! : whole
   const { hidden } = visibility(project, onMap(project, ids))
+  const copyable = ids.every((id) => project.features[id] || project.transitRoutes[id] || project.results[id])
+  const analyses = analysesOf(project, ids)
+  const merge = merging(project, ids)
+  const layer = ids.length === 1 ? project.layers[ids[0]!] : undefined
+  // With one of its shapes chosen, it has to be clear that these are about the layer.
+  const what = layer && view.get().shapes.length ? ' layer' : ''
+  const { edit, show } = partItems(project, ids)
+  return grouped([
+    [
+      { label: 'Zoom to', icon: Maximize, onSelect: () => mapCommands.send({ do: 'fit', ids }) },
+      spot && underneath(project),
+      show,
+      onMap(project, ids).length > 0 && !(show && !extras) && { label: `${hidden ? 'Show' : 'Hide'}${what}`, icon: hidden ? Eye : EyeOff, shortcut: 'H', onSelect: () => toggleHidden(ids) },
+      legendItem(project, ids),
+    ],
+    [
+      !!named && { label: `Rename${what}`, icon: Pencil, shortcut: 'F2', onSelect: () => startRename(named) },
+      copyable && { label: 'Duplicate', icon: Copy, shortcut: 'Ctrl+D', onSelect: () => duplicate(ids) },
+      edit,
+      together('Edit path', Waypoints, [spot && following(project, ids, spot), spot && bending(project, ids, spot), splitItem, !!merge && { label: 'Merge', icon: Combine, onSelect: merge }, ...transitMenu(project, ids)]),
+    ],
+    extras ? [
+      duplicateToArea(project, ids),
+      !whole && !ids.some((id) => isStudyArea(project, id)) && groupable(project, ids) && { label: 'Group', icon: Group, onSelect: () => makeGroup(ids) },
+      !!whole && { label: 'Ungroup', icon: Ungroup, onSelect: () => store.edit('Ungroup', (draft) => ungroup(draft, whole)) },
+      !!layer && canRefresh(project, layer.id) && !layer.locked && { label: `Refresh${what}`, icon: RefreshCw, onSelect: () => void refreshPlaces(layer.id) },
+      ...extras,
+    ] : [],
+    [
+      analyses.length > 0 && { label: 'Analyze', icon: ChartColumn, choices: analyses },
+      { label: `Delete${what}`, icon: Trash2, disabled: !canRemove(project, ids), shortcut: view.get().handle ? undefined : 'Del', danger: true, onSelect: () => deleteItems(ids) },
+    ],
+  ])
+}
+/** For a right-click. `spot` is where on the map it was, if it was. On a point of a drawing it is only about that point. */
+export const itemMenu = (ids: readonly Id[], spot: LngLat | null = null): MenuItem[] => menuFor(ids, spot, null)
+/** For the details, which have room for what is needed less often. */
+export const detailsMenu = (ids: readonly Id[], extras: MenuItem[] = []): MenuItem[] => menuFor(ids, null, extras)
+
+function duplicateToArea(project: Project, ids: readonly Id[]): MenuItem | false {
   const source = ids.length === 1 && project.results[ids[0]!]
   const from = source && parentArea(project, source)
-  const targets: MenuItem[] = source && from ? studyAreas(project).filter(area => area.id !== from).map(area => ({
+  if (!source || !from) return false
+  const choices = studyAreas(project).filter((area) => area.id !== from).map((area): MenuItem => ({
     label: area.name,
     onSelect: () => {
       let copy = ''
-      store.edit('Duplicate to study area', draft => {
+      store.edit('Duplicate to study area', (draft) => {
         copy = duplicateItems(draft, [source.id], [0, 0])[0]!
         const result = draft.results[copy]!
         moveToArea(result, area.id)
@@ -379,34 +408,8 @@ export function itemMenu(ids: readonly Id[], spot: LngLat | null = null): MenuIt
       })
       select([copy])
     },
-  })) : []
-  const copyable = ids.every((id) => project.features[id] || project.transitRoutes[id] || project.results[id])
-  const analyses = analysesOf(project, ids)
-  const merge = merging(project, ids)
-  // With one of its shapes chosen, it has to be clear that these are about the layer.
-  const what = ids.length === 1 && project.layers[ids[0]!] && view.get().shapes.length ? ' layer' : ''
-  const items: (MenuItem | false | null)[] = [
-    spot && underneath(project),
-    { label: 'Zoom to', icon: Maximize, onSelect: () => mapCommands.send({ do: 'fit', ids }) },
-    !!named && { label: `Rename${what}`, icon: Pencil, shortcut: 'F2', onSelect: () => startRename(named) },
-    !!targets.length && { label: 'Duplicate to study area', choices: targets },
-    copyable && { label: 'Duplicate', icon: Copy, shortcut: 'Ctrl+D', onSelect: () => duplicate(ids) },
-    !!merge && { label: 'Merge', icon: Combine, onSelect: merge },
-    spot && following(project, ids, spot),
-    spot && bending(project, ids, spot),
-    splitItem,
-    ...transitMenu(project, ids),
-    ...feedMenu(project, ids),
-    ...mapActions(project, ids),
-    !whole && !ids.some(id => isStudyArea(project, id)) && groupable(project, ids) && { label: 'Group', icon: Group, onSelect: () => makeGroup(ids) },
-    !!whole && { label: 'Ungroup', icon: Ungroup, onSelect: () => store.edit('Ungroup', (draft) => ungroup(draft, whole)) },
-    ids.length === 1 && canRefresh(project, ids[0]!) && !project.layers[ids[0]!]?.locked && { label: `Refresh${what}`, icon: RefreshCw, onSelect: () => void refreshPlaces(ids[0]!) },
-    onMap(project, ids).length > 0 && { label: `${hidden ? 'Show' : 'Hide'}${what}`, icon: hidden ? Eye : EyeOff, shortcut: 'H', onSelect: () => toggleHidden(ids) },
-    ...(analyses.length ? [{ heading: 'Analyze' }, ...analyses] : []),
-    'line',
-    { label: `Delete${what}`, icon: Trash2, disabled: !canRemove(project, ids), shortcut: view.get().handle ? undefined : 'Del', danger: true, onSelect: () => deleteItems(ids) },
-  ]
-  return items.filter((item) => !!item)
+  }))
+  return choices.length > 0 && { label: 'Duplicate to study area', icon: Copy, choices }
 }
 
 /** For a stretch of street around a point: nobody can walk along a closed one. It can still be crossed. A street has many. */

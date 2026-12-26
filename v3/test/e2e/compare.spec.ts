@@ -26,12 +26,15 @@ test('a transit route is put in a network, and coverage of both says who gains a
   await expect(page.locator('.headline strong')).toHaveCount(2, ANSWERED)
   await expect(details(page).getByLabel('Network')).toHaveCount(0)
   await row(page, '15 Colfax').click()
-  await details(page).getByLabel('Network').selectOption('Existing')
+  const box = (name: string) => details(page).getByRole('checkbox', { name })
+  await box('Existing').click()
+  await box('Proposed').click()
   await row(page, '24 University').click()
-  await expect(details(page).getByLabel('Network')).toHaveValue('proposed')
+  await expect(box('Proposed')).toBeChecked()
+  await expect(box('Existing')).not.toBeChecked()
   for (const name of ['0 Broadway', '40 Colorado Blvd', '21 Evans']) {
     await row(page, name).click()
-    await details(page).getByLabel('Network').selectOption('Existing and proposed')
+    await box('Existing').click()
   }
 
   await row(page, 'Transit Coverage').click()

@@ -6,6 +6,7 @@ import type { FeedRoute, FeedStop } from '../../data/feeds.ts'
 import type { FeedFigures } from '../../engines/gtfs/figures.ts'
 import { dashed, miles, whole } from '../../format.ts'
 import { adaOf, setAda } from '../../project/ada.ts'
+import { assignableRoutes } from '../../project/mapInteraction.ts'
 import { feedKey, membershipOf, routeKey, setFeedNetwork, setMembership, stopKey, type FeedLayer } from '../../project/routes.ts'
 import type { DayType, FeedSource } from '../../project/types.ts'
 import { store } from '../../session.ts'
@@ -18,7 +19,6 @@ import { Notice } from '../controls/Notice.tsx'
 import { Progress } from '../controls/Progress.tsx'
 import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
-import { SelectField } from '../controls/SelectField.tsx'
 import { SOURCES } from '../../sources.ts'
 import { SourceLink } from '../add/SourceLink.tsx'
 import { DAYS } from '../days.ts'
@@ -28,7 +28,7 @@ import { Badge } from '../list/Mark.tsx'
 import { Bar, Hours } from '../schedule/bars.tsx'
 import { FEED_PROBLEMS, feedWarnings, warnings } from '../warnings.ts'
 import { DayTable, ridersRow } from './DayTable.tsx'
-import { ADA_OPTIONS } from './ada.ts'
+import { AdaSwitch, NetworkField } from './NetworkField.tsx'
 import { NETWORK_OPTIONS } from './networks.ts'
 import { LookSection } from './LookSection.tsx'
 import { Value } from './Value.tsx'
@@ -79,7 +79,7 @@ function Whole({ layer, feed, figures }: Shown) {
   return (
     <>
       {found.length > 0 && <div className="c-section">{found.map((text) => <Notice key={text} kind="warn" text={text} />)}</div>}
-      <div className="c-section"><SelectField label="Network" options={NETWORK_OPTIONS} value={layer.source.network ?? 'both'} onChange={(value) => store.edit('Set network', (draft) => setFeedNetwork(draft, layer.id, value))} /></div>
+      <div className="c-section"><NetworkField values={[layer.source.network ?? 'both']} onChange={(change) => store.edit('Set network', (draft) => setFeedNetwork(draft, layer.id, change(layer.source.network ?? 'both')))} /></div>
       {!from && <Dates layer={layer} feed={feed} figures={figures} />}
       <LookSection ids={[layer.id]} />
       {feed.problems.length > 0 && (
@@ -106,6 +106,24 @@ function CopyButton({ layerId, routeId }: { layerId: string; routeId: string }) 
     <>
       <div className="add-actions"><Button disabled={isThis && !failed} onClick={() => void copyFeedRoute(layerId, routeId)}>Edit a copy</Button></div>
       {isThis && failed && <Notice kind="error" text={warnings.copyFailed} />}
+    </>
+  )
+}
+
+type Routes = { layer: FeedLayer; routes: readonly FeedRoute[] }
+function Paratransit({ layer, routes }: Routes) {
+  const project = useProject((current) => current)
+  return <AdaSwitch values={routes.map(({ id, mode }) => adaOf(project, routeKey(layer.id, id), mode))} onChange={(status) => store.edit('Set ADA paratransit', (draft) => { for (const { id, mode } of routes) setAda(draft, routeKey(layer.id, id), mode, status) })} />
+}
+/** Of those that nothing here stands in for. */
+function Memberships({ layer, routes }: Routes) {
+  const project = useProject((current) => current)
+  const keys = assignableRoutes(project, routes.map(({ id }) => routeKey(layer.id, id)))
+  if (!keys.length) return null
+  return (
+    <>
+      <NetworkField values={keys.map((key) => membershipOf(project, key)!)} onChange={(change) => store.edit('Set network', (draft) => { for (const key of keys) setMembership(draft, key, change(membershipOf(draft, key)!)) })} />
+      <Paratransit layer={layer} routes={routes.filter(({ id }) => keys.includes(routeKey(layer.id, id)))} />
     </>
   )
 }
@@ -141,8 +159,8 @@ function OneRoute({ layer, feed, figures, route }: Shown & { route: FeedRoute })
         )}
         {instead.length > 0
           ? <Value label="Network">{NETWORK_OPTIONS.find(({ value }) => value === membershipOf(project, key))?.label ?? 'None'}</Value>
-          : <SelectField label="Network" options={NETWORK_OPTIONS} value={membershipOf(project, key)!} onChange={(value) => store.edit('Set network', (draft) => setMembership(draft, key, value))} />}
-        {membershipOf(project, key) && <SelectField label="ADA paratransit" options={ADA_OPTIONS} value={adaOf(project, key, route.mode)} onChange={(value) => store.edit('Set ADA paratransit', (draft) => setAda(draft, key, route.mode, value))} />}
+          : <Memberships layer={layer} routes={[route]} />}
+        {instead.length > 0 && membershipOf(project, key) && <Paratransit layer={layer} routes={[route]} />}
         <CopyButton layerId={layer.id} routeId={route.id} />
       </div>
       {instead.length > 0 && (
@@ -187,13 +205,14 @@ export function FeedDetails({ layer }: { layer: FeedLayer }) {
     <>
       <div className="feed-back"><button type="button" className="row" onClick={() => select([layer.id])}><ChevronLeft size={16} strokeWidth={1.75} aria-hidden /><span className="row-name">{layer.name}</span></button></div>
       {chosen.length > 1
-        ? (
+        ? (<>
+          <div className="c-section"><Memberships layer={layer} routes={chosen.flatMap((each) => (each.kind === 'route' ? [each.route] : []))} /></div>
           <Section title={`${chosen.length} selected`}>
             {chosen.map((each) => (each.kind === 'route'
               ? <RouteRow key={`/${each.route.id}`} layer={layer} feed={feed} route={each.route} />
               : <button key={`#${each.stop.id}`} type="button" className="row" onClick={() => select([layer.id], [feed.stopAt.get(each.stop.id)!])}><span className="row-name">{each.stop.name}</span></button>))}
           </Section>
-        )
+        </>)
         : one!.kind === 'route'
           ? <OneRoute key={one!.route.id} layer={layer} feed={feed} figures={figures} route={one!.route} />
           : <OneStop key={one!.stop.id} layer={layer} feed={feed} figures={figures} stop={one!.stop} />}

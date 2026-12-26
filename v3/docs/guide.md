@@ -74,7 +74,7 @@ With two or more study areas, select one and choose **Compare study areas**. The
 
 Each result keeps its own boundary. Change Area to move it, or choose **Duplicate to study area** to keep both. Turning the study area switch off returns the polygon to Features. If results depend on it, review the list and choose **Keep results and convert**. When you delete a study area that has results, the results stay by default. Their figures depend on the boundary, so it stays too, as a plain polygon. You can also move the results to another study area or delete them. Unlock locked results before you move or delete them.
 
-To keep the figures of a result as they are, right-click it and turn on **Locked**. It then no longer updates. If the project changes later, the result says so.
+To keep the figures of a result as they are, turn on **Locked** at the end of its details. It then no longer updates. If the project changes later, the result says so.
 
 Transit Coverage counts each location once under its best nearby headway. The cumulative view includes everyone in faster bands. A trip contributes to combined service at a shared stop when it leaves in a similar direction. Area Profile shows estimated counts beside survey percentages when available. Select a demographic row, then choose **Percent** or **Number** under **Map units**. A map value describes the entire census area even when only part of it appears on the map. Use the panel for the study area total.
 

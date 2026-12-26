@@ -378,6 +378,7 @@ test('a stretch of a finished line follows streets, and goes straight again', as
     // Two clicks close together would be a double-click.
     await page.waitForTimeout(400)
     await click(page, place, { button: 'right' })
+    await menuItem(page, 'Edit path').click()
     const choice = page.getByRole('menuitemcheckbox', { name: 'Follow streets' })
     await expect(choice).toBeChecked({ checked: isFollowing })
     await choice.click()
@@ -469,6 +470,7 @@ test('the middle of a stretch becomes a point, and bends', async ({ page }) => {
   await expect.poll(trail).toMatchObject({ type: 'line', path: [p(-8, 2), p(-2, 2)] })
   await page.waitForTimeout(400)
   await click(page, p(-6.5, 2), { button: 'right' })
+  await menuItem(page, 'Edit path').click()
   await page.getByRole('menuitemcheckbox', { name: 'Bend', checked: false }).click()
   await expect.poll(async () => (await trail()).bends?.length).toBe(1)
 })
@@ -607,6 +609,7 @@ test('merge, split and duplicate', async ({ page }) => {
   await expect(menuItem(page, 'Split here')).toHaveCount(0)
   await page.keyboard.press('Escape')
   await click(page, p(-6.5, 2), { button: 'right' })
+  await menuItem(page, 'Edit path').click()
   await menuItem(page, 'Split here').click()
   await expect(details(page).getByRole('heading', { name: '2 selected' })).toBeVisible()
   const { order, features } = await project(page)

@@ -90,7 +90,11 @@
 .list-body{flex:1;min-height:0;overflow:auto;padding-bottom:var(--sp-12)}
 .tree{position:relative;user-select:none}
 .heading{padding:var(--sp-12) var(--sp-12) var(--sp-4);color:var(--muted);font-size:var(--fs-12);font-weight:var(--fw-600)}
+.tree-section .heading{padding:var(--sp-8) var(--sp-8) 0 var(--sp-12)}
+.tree-section .heading button{width:24px;height:24px;color:var(--muted);opacity:.75}
+.tree-section .heading button:is(:hover,:focus-visible,[aria-expanded=true]){opacity:1}
 .tree-section:first-child .heading{padding-top:var(--sp-4)}
+.tree-empty .heading{font-weight:var(--fw-400)}
 .row{display:flex;align-items:center;gap:var(--sp-8);width:100%;height:30px;padding:0 var(--sp-8) 0 var(--sp-12);border:0;border-radius:0;background:none;text-align:start;cursor:default}
 button.row{cursor:pointer}
 .row,.eye{transition:background-color var(--t-fast),opacity var(--t-fast)}
@@ -375,6 +379,9 @@ input:focus-visible+.timeline-grip::after{outline:2px solid var(--focus);outline
 .tree-section .heading,.area-search{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-8)}
 .area-options+.c-row{margin-block-start:var(--sp-12)}
 .area-options{display:grid;gap:var(--sp-8);max-height:40vh;overflow:auto;margin-top:var(--sp-12)}
+.networks{display:flex;flex-wrap:wrap;gap:var(--sp-4) var(--sp-16)}
+.networks label{display:flex;align-items:center;gap:var(--sp-8)}
+.networks input{margin:0;accent-color:var(--navy-fill)}
 .area-options label{display:flex;align-items:center;gap:var(--sp-8);overflow-wrap:anywhere}
 .area-search{margin-top:var(--sp-12)}
 .area-search input{flex:1;min-width:0}

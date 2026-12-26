@@ -1,6 +1,5 @@
 import { addArea } from '../areaState.ts'
-import { SquareDashed } from 'lucide-react'
-import { BusFront, ChartColumn, FileUp, Link2, MapPin, Moon, Plus, Presentation, Redo2, Settings, Sun, Undo2 } from 'lucide-react'
+import { ChartColumn, Link2, Moon, Plus, Presentation, Redo2, Settings, SquareDashed, Sun, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { costingLink, linkState, type LinkState } from '../costingLink.ts'
 import { fetchAhead } from '../fetchAhead.ts'
@@ -9,7 +8,8 @@ import { setTheme } from '../theme.ts'
 import { view } from '../view.ts'
 import { reloadApp } from '../worker/run.ts'
 import { analyzeMenu, leaveDrawing } from './actions.ts'
-import { chooseFiles, openPanel, stopAdding } from './add/adding.ts'
+import { stopAdding } from './add/adding.ts'
+import { LAYER_CHOICES } from './add/choices.ts'
 import { IconButton } from './controls/IconButton.tsx'
 import { Button } from './controls/Button.tsx'
 import { MenuButton, type MenuItem } from './controls/Menu.tsx'
@@ -37,9 +37,7 @@ const toggleSettings = () => {
 
 const ADD: MenuItem[] = [
   { label: 'Study area', icon: SquareDashed, onSelect: addArea },
-  { label: 'Data file', icon: FileUp, onSelect: chooseFiles },
-  { label: 'GTFS feed', icon: BusFront, about: 'From transit agencies here', onSelect: () => openPanel('timetables') },
-  { label: 'OpenStreetMap data', icon: MapPin, about: 'Places, routes and areas nearby', onSelect: () => openPanel('places') },
+  ...LAYER_CHOICES,
 ]
 
 export function Header() {

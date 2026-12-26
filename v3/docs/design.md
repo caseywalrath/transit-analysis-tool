@@ -131,7 +131,10 @@ Movement shows where something came from or that it changed. It never delays any
 ### List
 
 - Study areas, Analyses, Transit routes, Features, Layers, in that order.
-- Click selects, double-click zooms to it, F2 renames, drag reorders or moves into a group, right-click or ⋯ gives the same menu as on the map.
+- Click selects, double-click zooms to it, F2 renames, drag reorders or moves into a group, right-click gives the same menu as on the map.
+- All five headings always show, muted while they are empty. The + beside each adds something of its kind (`src/ui/list/AddTo.tsx`).
+- A layer from OpenStreetMap opens like a feed. Its named places are under it, each with an eye. Where places share a name, the address is added.
+- **A right-click menu** has at most three groups and one level of submenus: what it does to the map, what it does to the thing, then Analyze and Delete. It leaves out what does not apply. What is needed less often, such as Group and Refresh, is only in the ⋯ menu of the details (`menuFor` in `src/ui/actions.ts`).
 - **Groups** are one level deep and can mix transit routes and features. One with any transit route is under Transit routes. Selecting a group selects its members.
 - **Left out:** drawings and stops that belong to a transit route. The transit route stands for them. Search, the map and the table still reach them.
 - **Deleting a transit route** deletes its drawings and stops too, unless another one uses them.
@@ -185,7 +188,7 @@ A bar at the bottom edge always shows its tabs. It follows what is selected: tra
 **Editing**
 - Only what was already selected moves. A drag that starts anywhere else pans the map.
 - Handles sit at the points, and a dot in the middle of each stretch: click it for a point, drag it to pull one out, Ctrl and drag to bend. Dots hide where there is no room.
-- Click a handle, then Delete, removes that point. A right-click on a point is only about that point; one on a stretch has Follow streets, Bend and Split here.
+- Click a handle, then Delete, removes that point. A right-click on a point is only about that point; one on a stretch has Follow streets, Bend and Split here under Edit path.
 - Clicking the same spot again picks the next drawing underneath. A result or layer is selected as a whole first, and the next click selects the unit under the pointer, such as a hexagon. That unit again, or Esc, goes back to the whole.
 - The bar under **Select** switches between a pointer and a box. Shift and drag draws a box with either. With one result or layer selected, the box picks its units whose middle is inside.
 - Text can **Scale with map**. Its size is then the one at the zoom where that was turned on.

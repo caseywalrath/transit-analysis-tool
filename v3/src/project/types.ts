@@ -269,6 +269,8 @@ export interface ShapesSource {
   forecast?: Forecast
   /** What was asked of OpenStreetMap, to ask again. */
   from?: { places: PlaceKind; box: [west: number, south: number, east: number, north: number] }
+  /** Its places that are not on the map, by what the list calls them, since a refresh brings other shapes. */
+  hiddenPlaces?: string[]
 }
 /** One year of the forecast in a layer. */
 export interface FutureYear { layerId: Id; year: number }

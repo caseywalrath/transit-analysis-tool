@@ -9,7 +9,7 @@ import {
 import { adaOf, setAda } from '../../project/ada.ts'
 import { copyDay, runTimeOf, setRunTime, setTimeline, timelineOf } from '../../project/timeline.ts'
 import { feedsIn, routeKey, setMembership } from '../../project/routes.ts'
-import type { AdaStatus, DayType, Id, Membership, Mode, Project, RouteKey, Schedule, TransitRoute } from '../../project/types.ts'
+import type { DayType, Id, Membership, Mode, Project, RouteKey, Schedule, TransitRoute } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { placeStops, setScope } from '../actions.ts'
 import { MenuButton, type MenuItem } from '../controls/Menu.tsx'
@@ -27,8 +27,7 @@ import { mixSchedules } from '../schedule/mix.ts'
 import { ScheduleField } from '../schedule/ScheduleField.tsx'
 import { warnings } from '../warnings.ts'
 import { MODES } from './modes.ts'
-import { ADA_OPTIONS } from './ada.ts'
-import { NETWORK_OPTIONS } from './networks.ts'
+import { AdaSwitch, NetworkField } from './NetworkField.tsx'
 import { useField } from './useField.ts'
 import { Value } from './Value.tsx'
 
@@ -158,12 +157,13 @@ function StopsRow({ project, route }: Omit<Routed, 'scope'>) {
 }
 
 function NetworkRow({ ids }: { ids: readonly Id[] }) {
-  const network = useField<Membership>('Set network', ids, ({ transitRoutes }, id) => transitRoutes[id]!.network ?? 'proposed', setMembership)
-  return <SelectField label="Network" options={NETWORK_OPTIONS} {...network} />
+  const project = useProject((current) => current)
+  const of = ({ transitRoutes }: Project, id: Id): Membership => transitRoutes[id]!.network ?? 'proposed'
+  return <NetworkField values={ids.map((id) => of(project, id))} onChange={(change) => store.edit('Set network', (draft) => { for (const id of ids) setMembership(draft, id, change(of(draft, id))) })} />
 }
 function AdaRow({ ids }: { ids: readonly Id[] }) {
-  const ada = useField<AdaStatus>('Set ADA paratransit', ids, (project, id) => adaOf(project, id, project.transitRoutes[id]!.mode), (draft, id, value) => setAda(draft, id, draft.transitRoutes[id]!.mode, value))
-  return <SelectField label="ADA paratransit" options={ADA_OPTIONS} {...ada} />
+  const project = useProject((current) => current)
+  return <AdaSwitch values={ids.map((id) => adaOf(project, id, project.transitRoutes[id]!.mode))} onChange={(status) => store.edit('Set ADA paratransit', (draft) => { for (const id of ids) setAda(draft, id, draft.transitRoutes[id]!.mode, status) })} />
 }
 /** The transit route of a feed that it stands in for. */
 function ReplacesRow({ project, route }: Omit<Routed, 'scope'>) {

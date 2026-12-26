@@ -4,7 +4,7 @@ import { openedFeed } from '../feeds.ts'
 import { addCopy } from '../project/copyRoute.ts'
 import { partsOf } from '../project/network.ts'
 import { isFeed, routeKey } from '../project/routes.ts'
-import type { FeedSource, Id, RouteKey } from '../project/types.ts'
+import type { FeedSource, Id, RouteKey, ShapesSource } from '../project/types.ts'
 import { store } from '../session.ts'
 import { createStore, select } from '../view.ts'
 import { isCanceled } from '../worker/client.ts'
@@ -18,6 +18,17 @@ export function toggleFeedRoutes(layerId: Id, routeIds: readonly string[], hidde
     const next = hidden ? [...others, ...routeIds] : others
     if (next.length) source.hiddenRouteIds = next
     else delete source.hiddenRouteIds
+  })
+}
+
+/** The same for named places of a layer from OpenStreetMap. */
+export function togglePlaces(layerId: Id, names: readonly string[], hidden: boolean): void {
+  store.edit(hidden ? 'Hide' : 'Show', (draft) => {
+    const source = draft.layers[layerId]!.source as ShapesSource
+    const others = (source.hiddenPlaces ?? []).filter((name) => !names.includes(name))
+    const next = hidden ? [...others, ...names] : others
+    if (next.length) source.hiddenPlaces = next
+    else delete source.hiddenPlaces
   })
 }
 

@@ -2,7 +2,7 @@
 
 Use **All routes** beside the zoom buttons to switch between All routes, Existing, Proposed and Changes. The map respects hidden routes and stops. In Changes, orange means existing only, blue means proposed only and gray means both. The legend shows these colors, also in **Present** and in exported pictures. They describe route membership. They do not measure changes to a timetable or geometry.
 
-The map view leaves analysis inputs alone. To change route membership, select several drawn transit routes or several routes within one timetable and choose **Set network**. When a copy replaces a timetable route, change the copy. The original retains any remaining network.
+The map view leaves analysis inputs alone. To change which networks transit routes are in, select one or several and use the **Existing** and **Proposed** boxes in the details. One of the two always stays on. The **All routes** tab of the table has the drawn routes and those of every feed together. When a copy replaces a timetable route, change the copy. The original retains any remaining network.
 
 Right-click an overlap and choose **Select underneath**. Hover over a choice or focus it with the keyboard to preview the shape. Repeated clicks on one spot go through the drawings there.
 
@@ -10,7 +10,7 @@ The first click on a result, an imported layer or a timetable selects all of it.
 
 Under **Select**, choose the box to pick several things by dragging. If a result or layer is selected, the box picks its units, and the panel shows their figures together where the analysis has them. Hold Shift to add to what is chosen.
 
-In the actions menu for a polygon, result or imported layer, turn on **Locked** to protect it from deletion. A locked polygon also blocks reshaping and merging. Hiding, inspection and export remain available. Turn off **Selectable on map** to let clicks pass through. Use the list to restore selection. Locks are saved with the project. The network view belongs to the current tab.
+At the end of the details of a polygon, result or layer, turn on **Locked** to protect it from deletion. A locked polygon also blocks reshaping and merging. Hiding, inspection and export remain available. Turn off **Selectable** to let clicks pass through. Use the list to restore selection. Locks are saved with the project. The network view belongs to the current tab.
 
 ## Imported layers and locks
 

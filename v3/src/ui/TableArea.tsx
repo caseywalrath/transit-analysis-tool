@@ -33,6 +33,7 @@ import { figureName } from './FigureName.tsx'
 import { useAllFeeds, useFeeds, useFigures, useProject, useStore, useView } from './hooks.ts'
 import { resultTables, type Line } from './results/resultTable.ts'
 import { DataTable, type CellChange, type Column } from './table/DataTable.tsx'
+import { anyRouteColumns, anyRoutes, type AnyRoute } from './table/allRoutes.ts'
 import { classColumns, feedRoutesTable, feedStopsTable, withRiders, type FeedRow, type Writable, type Write } from './table/feedTable.ts'
 import { HoursChart, hoursCSV, type HoursRow } from './table/HoursChart.tsx'
 import { LayerTable } from './table/LayerTable.tsx'
@@ -41,7 +42,7 @@ import { toCSV } from './table/tableModel.ts'
 import { warnings } from './warnings.ts'
 
 export type TableKind = 'transitRoutes' | 'stops' | 'features'
-type Tab = TableKind | 'layer' | 'result'
+type Tab = TableKind | 'all' | 'layer' | 'result'
 type Thing = Feature | TransitRoute
 
 type Part = View['feedPart']
@@ -175,6 +176,8 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
   const rows = useMemo(() => tableRows(project), [project])
   const shapes = useView((current) => current.shapes)
   const kinds = (Object.keys(LABELS) as TableKind[]).filter((kind) => rows[kind].length)
+  // Only where there are transit routes in more than one place.
+  const hasAll = feedsIn(project).length + (rows.transitRoutes.length ? 1 : 0) > 1
   const layerIn = (ids: readonly Id[]) => ids.find((id) => project.layers[id])
   const resultIn = (ids: readonly Id[]) => ids.find((id) => project.results[id])
   const tabOf = (ids: readonly Id[]): Tab | null => (layerIn(ids) ? 'layer' : resultIn(ids) ? 'result' : ids[0] ? tableKind(project, ids[0]) : null)
@@ -182,6 +185,8 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
   const [layerId, setLayerId] = useState(() => layerIn(selected))
   const [resultId, setResultId] = useState(() => resultIn(selected))
   const [lines, setLines] = useState<string[]>([])
+  /** The transit routes chosen in the table of all, which can be of several feeds. */
+  const [picked, setPicked] = useState<{ ids: readonly string[]; selected: readonly Id[]; shapes: readonly number[] } | null>(null)
   const own = useRef(selected)
   // One layer at a time: the last one selected, else a feed, else the highest when there is nothing else to show.
   const layer = project.layers[layerId ?? ''] ?? feedsIn(project)[0] ?? (kinds.length ? undefined : project.layers[layerIn(project.order) ?? ''])
@@ -194,7 +199,7 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
   const opened = feed ? openedFeed(feed) : null
   const { id: timed, days } = useStore(timeline)
   const times = timed && timed === resultId ? days : null
-  const tables = useMemo(() => (result && isOpen ? resultTables(project, result, times) : []), [project, result, times, isOpen, feeds.map((one) => openedFeed(one)).filter(Boolean).length])
+  const tables = useMemo(() => (result && isOpen ? resultTables(project, result, times) : []), [project, result, times, isOpen, feeds.filter((one) => openedFeed(one)).length])
   const part = useView((current) => current.feedPart)
   const which = useView((current) => current.resultPart)
   const goTo = useView((current) => current.tableColumn)
@@ -202,7 +207,7 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
   const [isFiltering, setIsFiltering] = useState(false)
   const found = tables[which] ?? tables[0] ?? null
   const hasTable = isOpen ? !!found : !!result?.output
-  const shown = tab === 'layer' ? (layer ? tab : kinds[0]) : tab === 'result' ? (hasTable ? tab : kinds[0]) : tab && rows[tab].length ? tab : kinds[0] ?? (layer && 'layer')
+  const shown = tab === 'layer' ? (layer ? tab : kinds[0]) : tab === 'result' ? (hasTable ? tab : kinds[0]) : tab === 'all' && hasAll ? tab : tab && tab !== 'all' && rows[tab].length ? tab : kinds[0] ?? (layer && 'layer')
 
   useEffect(() => {
     if (selected === own.current) return
@@ -213,15 +218,19 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
       setResultId(resultNow)
       setLines([])
     }
-    if (kind) setTab(kind)
+    // The table of all has what was chosen too.
+    if (kind) setTab((now) => (now === 'all' && (kind === 'transitRoutes' || (kind === 'layer' && isFeed(project.layers[layerNow!]))) ? now : kind))
   }, [selected])
   // A stop chosen on the map is in the table of stops.
   const firstStop = feed && opened && selected[0] === feed.id && shapes.length ? shapes[0]! >= opened.routes.length : null
   useEffect(() => { if (firstStop !== null && firstStop !== (part === 'stops')) setPart(firstStop ? 'stops' : 'routes') }, [shapes, firstStop])
 
-  const columns = useMemo(() => (isOpen && shown && shown !== 'layer' && shown !== 'result' ? columnsFor(project, shown) : []), [project, shown, isOpen])
+  const columns = useMemo(() => (isOpen && shown && shown !== 'layer' && shown !== 'result' && shown !== 'all' ? columnsFor(project, shown) : []), [project, shown, isOpen])
   const feedTable = useMemo(() => (isOpen && shown === 'layer' && feed && opened && part !== 'hours' ? (part === 'stops' ? feedStopsTable : feedRoutesTable)(project, feed, opened, figures) : null), [project, shown, feed, opened, figures, part, isOpen])
-  const label = shown === 'layer' ? layer!.name : shown === 'result' ? [result!.name, tables.length > 1 && found?.label].filter(Boolean).join(', ') : shown ? LABELS[shown] : ''
+  const openCount = feeds.filter((one) => openedFeed(one)).length
+  const everyRoute = useMemo(() => (isOpen && shown === 'all' ? anyRoutes(project) : []), [project, shown, isOpen, openCount])
+  const everyColumn = useMemo(() => anyRouteColumns(project, everyRoute), [everyRoute])
+  const label = shown === 'all' ? 'All routes' : shown === 'layer' ? layer!.name : shown === 'result' ? [result!.name, tables.length > 1 && found?.label].filter(Boolean).join(', ') : shown ? LABELS[shown] : ''
   const isHours = isOpen && part === 'hours' && (shown === 'transitRoutes' || (shown === 'layer' && !!feed))
   const hours = useMemo((): HoursRow[] => (!isHours ? []
     : shown === 'transitRoutes' ? rows.transitRoutes.map((one) => ({ id: one.id, route: one as TransitRoute, bands: hoursOf(project, one as TransitRoute, day) }))
@@ -299,6 +308,29 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
         />
       )
     }
+    if (shown === 'all') {
+      if (openCount < feeds.length && !feeds.some(({ source }) => failed[source.fileId])) return <div className="c-section"><Progress label="Loading" share={null} /></div>
+      const chosen = picked?.selected === selected && picked.shapes === shapes ? picked.ids : everyRoute.filter(({ id, at }) => (at ? selected.length === 1 && selected[0] === at.layerId && shapes.includes(at.shape) : selected.includes(id))).map(({ id }) => id)
+      const pick = (ids: readonly string[]) => {
+        // The map can have drawings chosen, or parts of one feed, so it has those that go with the last one.
+        const last = everyRoute.find(({ id }) => id === ids.at(-1))
+        const some = everyRoute.filter(({ id, at }) => ids.includes(id) && at?.layerId === last?.at?.layerId)
+        if (last?.at) choose([last.at.layerId], some.map(({ at }) => at!.shape))
+        else choose(some.map(({ id }) => id))
+        setPicked({ ids, selected: view.get().selected, shapes: view.get().shapes })
+      }
+      return (
+        <DataTable<AnyRoute>
+          label={label} isFiltering={isFiltering} columns={everyColumn} rows={everyRoute} order={order as never} rowId={({ id }) => id} selected={chosen}
+          onSelect={pick}
+          onPaste={paste}
+          onRowMenu={(at, ids) => {
+            if (!ids.every((id) => chosen.includes(id))) pick(ids)
+            if (view.get().selected.length) view.set({ menu: at })
+          }}
+        />
+      )
+    }
     if (shown === 'result') {
       const { columns: own, rows: all, total, isShapes: isOnMap } = found!
       const chosen = !isOnMap ? lines : selected.length === 1 && selected[0] === result!.id ? shapes.flatMap((shape) => all[shape]?.id ?? []) : []
@@ -339,7 +371,7 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
           Table
           <Chevron size={14} strokeWidth={2} aria-hidden />
         </button>
-        <Tabs<Tab> label="Table" tabs={[...kinds.map((kind) => ({ value: kind, label: LABELS[kind] })), ...(layer ? [{ value: 'layer' as const, label: layer.name }] : []), ...(hasTable ? [{ value: 'result' as const, label: shortName(project, result!) }] : [])]} value={isOpen ? shown : null} onChange={(next) => { setTab(next); view.set({ tableOpen: true }) }} />
+        <Tabs<Tab> label="Table" tabs={[...kinds.map((kind) => ({ value: kind, label: LABELS[kind] })), ...(hasAll ? [{ value: 'all' as const, label: 'All routes' }] : []), ...(layer ? [{ value: 'layer' as const, label: layer.name }] : []), ...(hasTable ? [{ value: 'result' as const, label: shortName(project, result!) }] : [])]} value={isOpen ? shown : null} onChange={(next) => { setTab(next); view.set({ tableOpen: true }) }} />
         {isOpen && <div className="table-tools">
           {isHours && <SelectField label="Day" hideLabel options={DAYS} value={day} onChange={setDay} />}
           {shown === 'transitRoutes' && <Segmented<'table' | 'hours'> label="Show as" options={[{ value: 'table', label: 'Table' }, { value: 'hours', label: 'Hours' }]} value={isHours ? 'hours' : 'table'} onChange={(value) => setPart(value === 'hours' ? 'hours' : 'routes')} />}

@@ -4,7 +4,7 @@ import { colorsOf, isDrawn } from '../../analyses/looks.ts'
 import { iconCanvas } from '../../iconArt.ts'
 import { inkOn } from '../../project/colors.ts'
 import type { Item } from '../../project/items.ts'
-import type { FeedRouteItem, RowKind } from '../../project/list.ts'
+import type { FeedRouteItem, PlaceItem, RowKind } from '../../project/list.ts'
 import { featureLook, layerLook } from '../../project/looks.ts'
 import { isPath } from '../../project/shape.ts'
 import { useDark } from '../Legend.tsx'
@@ -63,6 +63,12 @@ function LayerMark({ layer }: { layer: Layer }) {
   )
 }
 
+const PlaceMark = ({ place: { color, isLine } }: { place: PlaceItem }) => (
+  <svg className="mark mark-data" style={{ '--data': color } as React.CSSProperties} width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+    {isLine ? <path d="M2 11c4 0 3-6 6-6s2 6 6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /> : <circle cx="8" cy="8" r="3" fill="currentColor" />}
+  </svg>
+)
+
 /** The palette of a result, if it has one. */
 function ResultMark({ result, Plain = result.kind === 'times' ? Timer : result.kind === 'ridership' ? TicketCheck : CircleDollarSign }: { result: Result; Plain?: LucideIcon }) {
   const dark = useDark()
@@ -74,8 +80,9 @@ function ResultMark({ result, Plain = result.kind === 'times' ? Timer : result.k
 }
 
 /** The small picture in front of a listed thing's name. What has rows under it has the arrow that opens it instead. */
-export function Mark({ kind, item, folded }: { kind: RowKind; item: Item | FeedRouteItem; folded?: boolean }) {
+export function Mark({ kind, item, folded }: { kind: RowKind; item: Item | FeedRouteItem | PlaceItem; folded?: boolean }) {
   if (kind === 'transitRoute' || kind === 'feedRoute') return <Badge route={item as TransitRoute | FeedRouteItem} />
+  if (kind === 'place') return <PlaceMark place={item as PlaceItem} />
   if (kind === 'feature' && folded === undefined) return <Drawing feature={item as Feature} />
   if (kind === 'layer' && folded === undefined) return <LayerMark layer={item as Layer} />
   if (kind === 'result') return <ResultMark result={item as Result} />

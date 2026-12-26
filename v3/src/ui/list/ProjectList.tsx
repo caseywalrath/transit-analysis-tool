@@ -6,7 +6,7 @@ import { searchPlaces, type Place } from '../../data/placeSearch.ts'
 import { parse } from '../../engines/coordParse.ts'
 import { addFeature } from '../../project/add.ts'
 import { membersOf, usedBy } from '../../project/items.ts'
-import { search, type Row } from '../../project/list.ts'
+import { isPart, search, type Row } from '../../project/list.ts'
 import { store } from '../../session.ts'
 import { mapCommands, select, view } from '../../view.ts'
 import { leaveDrawing } from '../actions.ts'
@@ -14,9 +14,9 @@ import { Button } from '../controls/Button.tsx'
 import { Notice } from '../controls/Notice.tsx'
 import { Progress } from '../controls/Progress.tsx'
 import { nextIndex } from '../controls/roving.ts'
-import { useAllFeeds, useFeeds, useProject, useView } from '../hooks.ts'
+import { useAllFeeds, useFeeds, useProject, useReads, useView } from '../hooks.ts'
 import { warnings } from '../warnings.ts'
-import { placeOf, searchFeeds } from './feedRows.ts'
+import { placeOf, searchFeeds, searchParts } from './feedRows.ts'
 import { Mark } from './Mark.tsx'
 import { Tree } from './Tree.tsx'
 
@@ -36,7 +36,8 @@ export function ProjectList() {
   const results = useRef<HTMLDivElement>(null)
   const layers = useAllFeeds()
   const { opened } = useFeeds()
-  const rows = useMemo(() => [...search(project, text), ...searchFeeds(project, layers, text)], [project, text, opened])
+  const read = useReads()
+  const rows = useMemo(() => [...search(project, text), ...searchFeeds(project, layers, text), ...searchParts(project, text)], [project, text, opened, read])
   const used = usedBy(project)
 
   const change = (next: string) => {
@@ -81,10 +82,10 @@ export function ProjectList() {
   }
 
   const open = (row: Row) => {
-    const place = row.kind === 'feedRoute' ? placeOf(project, row.id) : null
+    const place = isPart(row.kind) ? placeOf(project, row.id) : null
     const ids = place ? [place.layer.id] : row.kind === 'group' ? membersOf(project, row.id) : [row.id]
     leaveDrawing()
-    select(ids, place ? [place.shape] : undefined)
+    select(ids, place ? place.shapes : undefined)
     mapCommands.send({ do: 'fit', ids })
   }
 

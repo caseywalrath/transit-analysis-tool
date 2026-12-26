@@ -1,5 +1,5 @@
 // Where rows of the list can be moved to, by pointer or by keyboard.
-import type { Row, Section, SectionId } from '../../project/list.ts'
+import { isPart, type Row, type Section, type SectionId } from '../../project/list.ts'
 import type { Id, Project } from '../../project/types.ts'
 
 export interface VisibleRow {
@@ -15,13 +15,13 @@ export const visibleRows = (sections: readonly Section[], folded: ReadonlySet<Id
     rows.flatMap((row) => [{ row, section }, ...(folded.has(row.id) ? [] : (row.members ?? []).map((member) => ({ row: member, section, parent: row })))]),
   )
 
-/** Selecting a group selects its members. Not for the transit route of a feed, which is a part of its layer. */
+/** Selecting a group selects its members. Not for a part of a layer. */
 export const idsOf = (row: Row): Id[] => (row.kind === 'group' ? row.members!.map(({ id }) => id) : [row.id])
 
 /** What moves when this row is dragged: the selected rows of its section if it is one of them, otherwise it alone. */
 export function movingWith(rows: readonly VisibleRow[], id: Id, selected: ReadonlySet<Id>): Id[] {
   const dragged = rows.find(({ row }) => row.id === id)
-  if (!dragged || dragged.row.kind === 'feedRoute') return []
+  if (!dragged || isPart(dragged.row.kind)) return []
   if (dragged.row.kind === 'group' || !selected.has(id)) return [id]
   return rows.filter(({ row, section }) => section === dragged.section && row.kind !== 'group' && selected.has(row.id)).map(({ row }) => row.id)
 }
@@ -68,8 +68,8 @@ export function dropAt(project: Project, sections: readonly Section[], rows: rea
   if (!over || moving.section === 'studyAreas' || over.section === 'studyAreas') return null
   // A group goes only between top-level rows.
   if (moving.hasGroup && over.parent) over = rows.find(({ row }) => row.id === over!.parent!.id)!
-  // A feed's transit routes stay under it, so over them is below it.
-  if (over.row.kind === 'feedRoute') {
+  // The parts of a layer stay under it, so over them is below it.
+  if (isPart(over.row.kind)) {
     over = rows.find(({ row }) => row.id === over!.parent!.id)!
     share = 1
   }

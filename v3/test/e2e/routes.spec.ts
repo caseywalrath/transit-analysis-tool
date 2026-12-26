@@ -54,6 +54,7 @@ const field = (page: Page, name: string) => details(page).getByRole('combobox', 
 const value = (page: Page, label: string) => details(page).locator('.c-row', { hasText: label }).locator('.num').last()
 const more = async (page: Page, name: string) => {
   await details(page).getByRole('button', { name: 'More', exact: true }).click()
+  if (/pattern|line/.test(name)) await page.getByRole('menuitem', { name: 'Edit path' }).click()
   await page.getByRole('menuitem', { name }).click()
 }
 const undo = (page: Page) => page.keyboard.press('Control+z')
@@ -104,6 +105,7 @@ test('one transit route goes along streets, straight, and along streets again', 
   await page.waitForTimeout(400)
   const { x, y } = await at(page, p(-4, 1))
   await page.mouse.click(x, y, { button: 'right' })
+  await page.getByRole('menuitem', { name: 'Edit path' }).click()
   await page.getByRole('menuitemcheckbox', { name: 'Follow streets', checked: false }).click()
   await expect.poll(drawing).not.toHaveProperty('straight')
   await undo(page)
@@ -188,6 +190,7 @@ test('a transit route is split into two', async ({ page }) => {
   await page.waitForTimeout(400)
   const { x, y } = await at(page, p(-3, 1))
   await page.mouse.click(x, y, { button: 'right' })
+  await page.getByRole('menuitem', { name: 'Edit path' }).click()
   await page.getByRole('menuitem', { name: 'Split here' }).click()
   const routes = async () => Object.values((await project(page)).transitRoutes).filter(({ name }) => /^Line/.test(name)).map(({ name }) => name).sort()
   await expect.poll(routes).toEqual(['Line 1', 'Line 2'])

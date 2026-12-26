@@ -23,6 +23,14 @@ This page lists what has changed in version 3.
 - Text on the map has **Scale with map**, which makes it grow and shrink as you zoom.
 - Project files are now version 16. The app before this one cannot open them.
 
+### The list, panels and menus
+
+- **Network** is now two boxes, **Existing** and **Proposed**, and **ADA paratransit** is a switch. Both also work for several transit routes of a feed at once.
+- The table has an **All routes** tab with the drawn transit routes and those of every feed. Mode, network and ADA paratransit can be edited there.
+- The list always shows its five headings, each with a + to add something.
+- Layers from OpenStreetMap open in the list. Each named place can be found, selected and hidden.
+- The right-click menu is shorter. The analyses are under **Analyze**, and changes to a line are under **Edit path**. **Locked** and **Selectable** are now in the details panel, and **Group**, **Refresh** and **Duplicate to study area** are in its ⋯ menu.
+
 ### Tooltips and guide
 
 - Hover over the name of a setting to read what it does and which analyses use it. The same works for the inputs of a result that need a word, such as **Cell size** and **Apportion by**.

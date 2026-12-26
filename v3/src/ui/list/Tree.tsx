@@ -3,7 +3,7 @@ import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
 import { useGlide } from '../motion.ts'
 import { isDrawn } from '../../analyses/looks.ts'
 import { moveItems } from '../../project/arrange.ts'
-import { sections as sectionsOf, type FeedRouteItem, type Row, type SectionId } from '../../project/list.ts'
+import { isPart, sections as sectionsOf, type FeedRouteItem, type Row, type SectionId } from '../../project/list.ts'
 import { isFeed } from '../../project/routes.ts'
 import type { Id, Result } from '../../project/types.ts'
 import { shortName } from '../../resultNames.ts'
@@ -11,10 +11,11 @@ import { store } from '../../session.ts'
 import { readValue, writeValue } from '../../storage.ts'
 import { mapCommands, select, toggleSelected, view } from '../../view.ts'
 import { startRename, toggleHidden, leaveDrawing } from '../actions.ts'
-import { toggleFeedRoutes } from '../feedActions.ts'
-import { useAllFeeds, useFeeds, useProject, useResults, useView } from '../hooks.ts'
+import { toggleFeedRoutes, togglePlaces } from '../feedActions.ts'
+import { useAllFeeds, useFeeds, useProject, useReads, useResults, useView } from '../hooks.ts'
 import { visibility } from '../visibility.ts'
-import { placeOf, withFeedRoutes } from './feedRows.ts'
+import { partsChosen, placeOf, withParts } from './feedRows.ts'
+import { AddTo } from './AddTo.tsx'
 import { ListRow } from './ListRow.tsx'
 import { dropAt, idsOf, movingWith, stepMove, visibleRows, type Drop, type VisibleRow } from './moves.ts'
 
@@ -22,7 +23,7 @@ const TITLES: Record<SectionId, string> = { studyAreas: 'Study areas', results: 
 /** How close to the list's top or bottom a drag starts scrolling it. */
 const EDGE = 28
 
-/** Groups that are closed and feeds that are open: a feed starts closed. */
+/** Groups that are closed and layers that are open: a layer starts closed. */
 const readFolded = (projectId: Id): ReadonlySet<Id> => new Set(JSON.parse(readValue(`folded:${projectId}`) ?? '[]') as Id[])
 
 const move = (ids: readonly Id[], to: { before: Id | null; groupId?: Id }) => store.edit('Move', (draft) => moveItems(draft, ids, to))
@@ -30,7 +31,7 @@ const move = (ids: readonly Id[], to: { before: Id | null; groupId?: Id }) => st
 /** The id of the row an event happened in. */
 const idAt = (target: EventTarget | null): Id | null => (target as Element | null)?.closest<HTMLElement>('[data-id]')?.dataset.id ?? null
 
-/** The project's things as a tree, one tab stop. */
+/** The project's things under their headings. Its rows are one tab stop. */
 export function Tree() {
   const project = useProject((current) => current)
   const selected = useView((current) => current.selected)
@@ -40,16 +41,13 @@ export function Tree() {
   const { stale, kept, working } = useResults()
   useAllFeeds()
   const { opened } = useFeeds()
-  const sections = useMemo(() => withFeedRoutes(project, sectionsOf(project)), [project, opened])
+  const read = useReads()
+  const sections = useMemo(() => withParts(project, sectionsOf(project)), [project, opened, read])
   const [changed, setChanged] = useState(() => readFolded(project.id))
   const folded = useMemo(() => new Set(sections.flatMap((section) => section.rows).filter(({ id, kind, members }) => members && changed.has(id) === (kind !== 'layer')).map(({ id }) => id)), [sections, changed])
   const rows = useMemo(() => visibleRows(sections, folded), [sections, folded])
-  /** Of a feed, its chosen transit routes too, by key. */
-  const chosen = useMemo(() => {
-    const layer = selected.length === 1 ? project.layers[selected[0]!] : undefined
-    const routes = isFeed(layer) && shapes.length ? opened[layer.source.fileId]?.routes : undefined
-    return new Set([...selected, ...shapes.flatMap((at) => (routes?.[at] ? [`${selected[0]}/${routes[at].id}`] : []))])
-  }, [selected, shapes, project.layers, opened])
+  /** Of a layer, its chosen parts too, by key. */
+  const chosen = useMemo(() => new Set([...selected, ...(selected.length === 1 ? partsChosen(project, selected[0]!, shapes) : [])]), [selected, shapes, project.layers, opened, read])
   const [cursor, setCursor] = useState<Id | null>(null)
   const [drop, setDrop] = useState<(Drop & { top: number }) | null>(null)
   const tree = useRef<HTMLDivElement>(null)
@@ -71,10 +69,10 @@ export function Tree() {
     select(ids, places)
     own.current = view.get()
   }
-  /** The transit routes of one feed, or everything else. */
+  /** The parts of one layer, or everything else. */
   const chooseRows = (picked: readonly Row[]) => {
     const places = picked.flatMap((row) => placeOf(project, row.id) ?? [])
-    if (places[0]) choose([places[0].layer.id], places.filter(({ layer }) => layer === places[0]!.layer).map(({ shape }) => shape))
+    if (places[0]) choose([places[0].layer.id], places.filter(({ layer }) => layer === places[0]!.layer).flatMap((place) => place.shapes))
     else choose([...new Set(picked.flatMap(idsOf))])
   }
   const toggle = (row: Row) => {
@@ -82,7 +80,7 @@ export function Tree() {
     if (!place) {
       const ids = idsOf(row)
       const now = view.get()
-      // The feed itself is not chosen while only parts of it are.
+      // The layer itself is not chosen while only parts of it are.
       if (now.shapes.length && ids[0] === now.selected[0]) return choose(ids)
       leaveDrawing()
       toggleSelected(ids)
@@ -90,7 +88,7 @@ export function Tree() {
       return
     }
     const now = selected.length === 1 && selected[0] === place.layer.id ? shapes : []
-    choose([place.layer.id], now.includes(place.shape) ? now.filter((shape) => shape !== place.shape) : [...now, place.shape])
+    choose([place.layer.id], place.shapes.every((shape) => now.includes(shape)) ? now.filter((shape) => !place.shapes.includes(shape)) : [...new Set([...now, ...place.shapes])])
   }
 
   const fold = (id: Id) => {
@@ -124,8 +122,8 @@ export function Tree() {
     const from = rows.findIndex((shown) => shown.row.id === anchor.current)
     const to = rows.findIndex((shown) => shown.row.id === row.id)
     const range = from < 0 ? [rows[to]!] : rows.slice(Math.min(from, to), Math.max(from, to) + 1)
-    // Not both a feed's transit routes and what is around them.
-    chooseRows(range.map((shown) => shown.row).filter(({ kind }) => (kind === 'feedRoute') === (row.kind === 'feedRoute')))
+    // Not both the parts of a layer and what is around them.
+    chooseRows(range.map((shown) => shown.row).filter(({ kind }) => isPart(kind) === isPart(row.kind)))
   }
 
   const onClick = (event: MouseEvent) => {
@@ -136,7 +134,7 @@ export function Tree() {
     const { row } = shown
     if (target.closest('[data-eye]')) {
       const place = placeOf(project, row.id)
-      return place ? toggleFeedRoutes(place.layer.id, [place.routeId], !row.item.hidden) : toggleHidden([row.id])
+      return place ? (isFeed(place.layer) ? toggleFeedRoutes : togglePlaces)(place.layer.id, [place.part], !row.item.hidden) : toggleHidden([row.id])
     }
     focus(row.id)
     if (target.closest('[data-fold]')) return fold(row.id)
@@ -197,7 +195,7 @@ export function Tree() {
     } else if (key === 'Enter') {
       anchor.current = row.id
       chooseRows([row])
-    } else if (key === 'F2' && row.kind !== 'feedRoute') startRename(row.id)
+    } else if (key === 'F2' && !isPart(row.kind)) startRename(row.id)
     else return
     event.preventDefault()
   }
@@ -206,7 +204,7 @@ export function Tree() {
     dragged.current = false
     const target = event.target as Element
     const id = idAt(target)
-    if (!id || find(id)?.row.kind === 'feedRoute' || event.button !== 0 || event.pointerType === 'touch' || target.closest('input, [data-eye], [data-fold]')) return
+    if (!id || isPart(find(id)?.row.kind ?? 'group') || event.button !== 0 || event.pointerType === 'touch' || target.closest('input, [data-eye], [data-fold]')) return
     const scroller = tree.current!.parentElement!
     const start = { x: event.clientX, y: event.clientY }
     let pointer = start
@@ -268,7 +266,7 @@ export function Tree() {
 
   const onPointerOver = (event: PointerEvent) => {
     const shown = find(idAt(event.target))
-    view.set({ hover: shown && shown.row.kind !== 'group' && shown.row.kind !== 'feedRoute' ? shown.row.id : null })
+    view.set({ hover: shown && shown.row.kind !== 'group' && !isPart(shown.row.kind) ? shown.row.id : null })
     // A tooltip only for a name that is cut off.
     const name = (event.target as Element).closest<HTMLElement>('.row-name')
     if (name) name.title = name.scrollWidth > name.clientWidth ? name.textContent! : ''
@@ -299,7 +297,7 @@ export function Tree() {
         // An open feed leaves it to the ones that are chosen.
         selected={row.kind === 'group' ? members!.every(({ id }) => chosen.has(id)) : chosen.has(row.id) && (closed || !isMemberChosen)}
         hovered={hover === row.id}
-        hidden={route ? (route.isReplaced ? null : route.hidden) : row.kind === 'result' && !isDrawn(item as Result) ? null : visibility(project, [row.id]).hidden}
+        hidden={route ? (route.isReplaced ? null : route.hidden) : row.kind === 'place' ? !!item.hidden : row.kind === 'result' && !isDrawn(item as Result) ? null : visibility(project, [row.id]).hidden}
         muted={!!item.hidden || !!route?.isReplaced || !!parent?.item.hidden}
         focusable={tabStop === row.id}
         editing={renaming === row.id}
@@ -315,13 +313,11 @@ export function Tree() {
   }
 
   useGlide(tree, project.order, project.id)
-  if (!sections.length) return null
   return (
     <div
       ref={tree}
-      role="tree"
+      role="group"
       aria-label="Project"
-      aria-multiselectable="true"
       className="tree"
       onClick={onClick}
       onDoubleClick={onDoubleClick}
@@ -332,11 +328,13 @@ export function Tree() {
       onPointerLeave={() => view.set({ hover: null })}
     >
       {sections.map(({ id, rows: top }) => (
-        <div key={id} role="group" aria-label={TITLES[id]} className="tree-section">
+        <div key={id} className={top.length ? 'tree-section' : 'tree-section tree-empty'}>
           <div className="heading">
-            <span aria-hidden>{TITLES[id]}</span>
+            <span aria-hidden={top.length > 0}>{TITLES[id]}</span>
+            <AddTo section={id} />
           </div>
-          {top.map((row) => render(row))}
+          {/* Only rows can be in a tree, so each section has its own below its heading. The arrow keys go through them all. */}
+          {top.length > 0 && <div role="tree" aria-label={TITLES[id]} aria-multiselectable="true">{top.map((row) => render(row))}</div>}
         </div>
       ))}
       {drop && <div className={drop.groupId ? 'drop-line drop-line-in' : 'drop-line'} style={{ top: drop.top }} />}

@@ -53,7 +53,7 @@ function withResults(...results: Project['results'][string][]): Project {
 }
 
 test('results lead the list', () => {
-  const [first] = sections(withResults(coverage, reach))
+  const [first] = sections(withResults(coverage, reach)).filter(({ rows }) => rows.length)
   assert.deepEqual([first!.id, first!.rows.map(({ id }) => id)], ['results', ['cover', 'reach']])
 })
 
