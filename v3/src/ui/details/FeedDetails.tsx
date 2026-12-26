@@ -133,7 +133,7 @@ function OneRoute({ layer, feed, figures, route }: Shown & { route: FeedRoute })
   const key = routeKey(layer.id, route.id)
   const found = figures?.routes[route.id]
   const by = (make: (day: DayType) => number | null | undefined) => (day: DayType) => number(make(day))
-  const instead = project.order.flatMap((id) => (project.transitRoutes[id]?.replaces === key ? [project.transitRoutes[id]] : []))
+  const instead = project.order.flatMap((id) => (project.transitRoutes[id]?.replaces?.includes(key) ? [project.transitRoutes[id]] : []))
   return (
     <>
       <div className="c-section">

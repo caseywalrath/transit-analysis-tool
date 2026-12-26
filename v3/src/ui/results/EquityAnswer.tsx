@@ -1,9 +1,9 @@
 // Who bears a change of the network, or how much runs near each group.
 import { eachResident, judged, accessRatio } from '../../engines/serviceEquity.ts'
-import { pairsMeant, routeShown } from '../../feeds.ts'
+import { pairsGrouped, routeShown, type RouteShown } from '../../feeds.ts'
 import { percent, whole } from '../../format.ts'
 import { equityPairs } from '../../project/changes.ts'
-import { changeOf, GROUP_NAMES, limitText, majorText, policyOf } from '../../project/equity.ts'
+import { changeOf, GROUP_NAMES, limitText, majorText, policyOf, runsTogether } from '../../project/equity.ts'
 import type { Equity, EquityGroup, EquityResult, Project } from '../../project/types.ts'
 import { view } from '../../view.ts'
 import { Value } from '../details/Value.tsx'
@@ -11,7 +11,7 @@ import { Section } from '../controls/Section.tsx'
 import { Badge } from '../list/Mark.tsx'
 import { hexagonsTitle, useChosen } from './answers.tsx'
 import { ComparedTable, signed } from './ComparedTable.tsx'
-import { VERDICTS } from './resultTable.ts'
+import { numbersOf, VERDICTS } from './resultTable.ts'
 
 interface Props { project: Project; result: EquityResult; output: Equity }
 const GROUPS = Object.keys(GROUP_NAMES) as EquityGroup[]
@@ -48,19 +48,24 @@ function Bearing({ project, output: { everyone, groups }, group }: Pick<Props, '
 const MOST_CHANGES = 12
 function MajorChanges({ project, result, output }: Props) {
   const { major } = policyOf(project.study)
-  const changes = pairsMeant(project, result.inputs.routes).flatMap(({ existing, proposed }) => {
+  const changes = pairsGrouped(project, result.inputs.routes).flatMap(({ existing, proposed, group }): { key: string; route: RouteShown | null; name: string; text: string }[] => {
+    if (group) {
+      const [was, is] = [runsTogether(group.existing.flatMap((key) => output.before!.routes[key] ?? [])), runsTogether(group.proposed.flatMap((key) => output.routes[key] ?? []))]
+      const text = was || is ? majorText(changeOf(was, is, major)) : ''
+      return text ? [{ key: `group ${existing}`, route: null, name: `${numbersOf(project, group.existing)}, as a group`, text }] : []
+    }
     const [before, after] = [(existing && output.before!.routes[existing]) || null, (proposed && output.routes[proposed]) || null]
     const text = before || after ? majorText(changeOf(before, after, major)) : ''
     const route = routeShown(project, proposed ?? existing!)
-    return text && route ? [{ key: `${existing} ${proposed}`, route, text }] : []
+    return text && route ? [{ key: `${existing} ${proposed}`, route, name: route.name, text }] : []
   })
   if (!changes.length) return null
   return (
     <Section title="Major changes">
       <table className="figures ranked">
         <tbody>
-          {changes.slice(0, MOST_CHANGES).map(({ key, route, text }) => (
-            <tr key={key}><th scope="row"><span><Badge route={route} /><span title={route.name}>{route.name}</span></span></th><td>{text}</td></tr>
+          {changes.slice(0, MOST_CHANGES).map(({ key, route, name, text }) => (
+            <tr key={key}><th scope="row"><span>{route && <Badge route={route} />}<span title={name}>{name}</span></span></th><td>{text}</td></tr>
           ))}
         </tbody>
       </table>

@@ -34,7 +34,7 @@ export function brokenLinks(project: Project): string[] {
     }
   }
   for (const route of Object.values(transitRoutes)) {
-    need(!route.replaces || isThere(project, route.replaces, 'route') && feedKey(route.replaces), `${route.id} replaces something missing`)
+    for (const key of route.replaces ?? []) need(isThere(project, key, 'route') && feedKey(key), `${route.id} replaces something missing`)
     need(route.directions.length === 1 || route.directions.length === 2, `${route.id} has the wrong number of directions`)
     need(route.directions.every(({ id }, i) => id === i), `${route.id} has its directions out of order`)
     for (const direction of route.directions) {

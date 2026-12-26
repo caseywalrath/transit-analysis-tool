@@ -1,5 +1,5 @@
 import { brokenLinks } from './check.ts'
-import type { Id, Layer, Look, NearRule, Project, Result, ShapesSource, Study } from './types.ts'
+import type { Id, Layer, Look, NearRule, Project, Result, RouteKey, ShapesSource, Study, TransitRoute } from './types.ts'
 
 export type OpenProblem = 'notProject' | 'newer' | 'damaged'
 export class OpenError extends Error {
@@ -124,5 +124,7 @@ function fromVersion10(project: Project): Project {
 /** Every legend showed. Now only that of what was last selected does, and those that someone keeps open. */
 function fromVersion15(project: Project): Project {
   const kept = <T extends Layer | Result>(items: Record<Id, T>): Record<Id, T> => Object.fromEntries(Object.entries(items).map(([id, item]) => [id, { ...item, keepsLegend: true }]))
-  return { ...project, version: 16, layers: kept(project.layers), results: kept(project.results) }
+  const routes = Object.entries(project.transitRoutes as Record<Id, Omit<TransitRoute, 'replaces'> & { replaces?: RouteKey }>)
+    .map(([id, { replaces, ...route }]): [Id, TransitRoute] => [id, { ...route, ...(replaces && { replaces: [replaces] }) }])
+  return { ...project, version: 16, transitRoutes: Object.fromEntries(routes), layers: kept(project.layers), results: kept(project.results) }
 }

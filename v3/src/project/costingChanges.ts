@@ -86,7 +86,7 @@ export function changesIn(project: Project, records: Partial<Record<NetworkName,
     const routes: SentRoute[] = []
     const drawn: SentName[] = []
     for (const route of drawnRoutes) {
-      const original = route.replaces ? feedKey(route.replaces) : null
+      const original = route.replaces?.length ? feedKey(route.replaces[0]!) : null
       if (original && SIDES.some((one) => pair[one]?.layerId === original.layerId)) {
         const sent = original.layerId === side.layerId && route.copied ? sentRoute(project, route, route.copied, original.id, records[name] ?? {}) : null
         if (sent && !isDone(sent)) routes.push(sent)
@@ -130,7 +130,7 @@ export function takeApplied(draft: Project, applied: readonly AppliedRoute[], re
     const key = routeKey(layer.id, routeId)
     const isAsSent = own.copied ? !!changes[name]?.routes.some((one) => one.from === from && one.mark === mark) : drawnMark(draft, own) === mark
     if (!isAsSent || (own.copied && own.copied.rest !== restMark(own))) {
-      if (!own.copied) own.replaces = key
+      if (!own.copied) own.replaces = [key]
       else if (isAsSent) {
         const idOf = (record: string | undefined) => Object.entries(records[name] ?? {}).find(([, all]) => record !== undefined && all.includes(record))
         const added = Object.entries(made).flatMap(([point, record]) => { const found = idOf(record); return found ? [[point, { id: found[0], records: found[1] }] as const] : [] })

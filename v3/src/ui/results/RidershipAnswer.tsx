@@ -13,7 +13,7 @@ import { Value } from '../details/Value.tsx'
 import { Badge } from '../list/Mark.tsx'
 import { Num } from '../Num.tsx'
 import { ComparedTable, signed } from './ComparedTable.tsx'
-import { leavePeers } from './resultTable.ts'
+import { leavePeers, numbersOf } from './resultTable.ts'
 
 const money = (value: number) => `$${value.toFixed(2)}`
 const share = (value: number) => `${whole(value)}%`
@@ -82,9 +82,9 @@ export function RidershipAnswer({ project, result }: { project: Project; result:
           <table className="figures ranked">
             <thead><tr><td /><th scope="col">Existing</th><th scope="col">Proposed</th></tr></thead>
             <tbody>
-              {changes.toSorted((a, b) => size(b) - size(a)).slice(0, MOST).map(({ existing, proposed, before: was, after: is, peers: like }) => (
+              {changes.toSorted((a, b) => size(b) - size(a)).slice(0, MOST).map(({ existing, proposed, group, before: was, after: is, peers: like }) => (
                 <tr key={`${existing} ${proposed}`}>
-                  <th scope="row">{nameOf(proposed ?? existing!)}</th>
+                  <th scope="row">{group ? `${numbersOf(project, group.existing)}, as a group` : nameOf(proposed ?? existing!)}</th>
                   <td className="num">{existing ? whole(was) : ''}</td>
                   <td className="num">{proposed ? rangeText(is, !!like) : ''}</td>
                 </tr>

@@ -1,8 +1,8 @@
 // The riders of a project: from the counts, what an answer found about each transit route, and which is a change of which.
 // Worked out where it is shown, so that a new count, pair or peer changes it at once.
 import { changed, changedTogether, exactly, fromPeers, isLarge, isOtherKind, peersOf, together, type Counted, type Peers, type Range, type RouteOnWeekday } from './engines/ridership.ts'
-import { statusOf, type RoutePair, type Status } from './engines/routePairs.ts'
-import { openedFeed, pairsMeant, routesMeant } from './feeds.ts'
+import { statusOf, type RouteGroup, type RoutePair, type Status } from './engines/routePairs.ts'
+import { openedFeed, pairsGrouped, routesMeant, type PairMeant } from './feeds.ts'
 import { elasticitiesOf } from './project/assumptions.ts'
 import { ridersOf } from './project/riders.ts'
 import { feedsIn, hasTwoNetworks, networkMeant } from './project/routes.ts'
@@ -20,6 +20,10 @@ export interface RiderEstimate extends Pick<RoutePair, 'existing' | 'proposed'> 
   /** Of a new transit route. */
   peers: Counted[] | null
   doubts: Doubt[]
+  /** Of several that stand in for each other: this is about all of them. */
+  group?: RouteGroup | undefined
+  /** One of such a group, whose riders after the change are estimated only for the group. */
+  isMember?: true | undefined
 }
 /** A range as three scenarios. Riders are as likely above the typical one as below it. */
 export const SCENARIOS = [['low', 'Conservative'], ['middle', 'Typical'], ['high', 'Optimistic']] as const satisfies readonly (readonly [keyof Range, string])[]
@@ -30,17 +34,48 @@ export interface RidersOfAll { before: number; after: Range; isFromPeers: boolea
 /** On a weekday. A copy that stands in for a transit route of a feed carries what that did, until it has a count of its own. */
 export function countOf(project: Project, key: RouteKey | null): number | undefined {
   if (key === null) return undefined
-  const replaces = project.transitRoutes[key]?.replaces
-  return ridersOf(project, key)?.weekday ?? (replaces ? ridersOf(project, replaces)?.weekday : undefined)
+  const own = ridersOf(project, key)?.weekday
+  if (own !== undefined) return own
+  const replaced = (project.transitRoutes[key]?.replaces ?? []).map((one) => ridersOf(project, one)?.weekday)
+  return replaced.length && replaced.every((riders) => riders !== undefined) ? replaced.reduce((sum, riders) => sum + riders, 0) : undefined
 }
 /** Which transit route is a change of which. One with a count is its own past, when it is a change of no other and no other is one of it. */
-function pairsOf(project: Project, routes: RouteChoice): Pick<RoutePair, 'existing' | 'proposed'>[] {
+function pairsOf(project: Project, routes: RouteChoice): Pick<PairMeant, 'existing' | 'proposed' | 'group' | 'isMember'>[] {
   if (!hasTwoNetworks(project) && networkMeant(project, undefined) === 'existing') return routesMeant(project, { routes }).map(({ key }) => ({ existing: key, proposed: key }))
-  const pairs = pairsMeant(project, routes)
+  const pairs = pairsGrouped(project, routes)
   const taken = new Set(pairs.map(({ existing }) => existing))
   return pairs.map((pair) => (pair.existing === null && !taken.has(pair.proposed) && countOf(project, pair.proposed) !== undefined && project.study.pairs?.[pair.proposed!] !== null ? { ...pair, existing: pair.proposed } : pair))
 }
 const onWeekday = ({ trips, pace, isLoop, isRail }: RiderFigures, nearby: NearbyRiders | null): RouteOnWeekday => ({ trips, pace, isLoop: !!isLoop, isRail: !!isRail, near: nearby?.all ?? 0, demand: nearby?.perAcre ?? 0 })
+
+/** Several transit routes as if they were one: trips add up, and a trip counts for the likely riders and the speed of its own route. Null where one is not known. */
+export function riddenTogether(all: readonly RiderFigures[]): RiderFigures | null {
+  const trips = all.reduce((sum, one) => sum + one.trips, 0)
+  const [first] = all
+  if (!first || !trips || all.some((one) => !!one.isLoop !== !!first.isLoop || !!one.isRail !== !!first.isRail)) return null
+  const average = (of: (one: RiderFigures) => number) => all.reduce((sum, one) => sum + one.trips * of(one), 0) / trips
+  const nearOf = (of: (one: RiderFigures) => NearbyRiders | null): NearbyRiders | null =>
+    (all.every((one) => of(one)) ? { all: average((one) => of(one)!.all), perAcre: average((one) => of(one)!.perAcre) } : null)
+  const ahead = all.some((one) => one.ahead) ? nearOf((one) => one.ahead ?? one.nearby) : null
+  return {
+    trips, hours: all.reduce((sum, { hours }) => sum + hours, 0), cost: all.reduce((sum, { cost }) => sum + cost, 0), pace: all.every(({ pace }) => pace !== null) ? average(({ pace }) => pace!) : null,
+    nearby: nearOf(({ nearby }) => nearby), ...(ahead && { ahead }), ...(first.isLoop && { isLoop: true }), ...(first.isRail && { isRail: true }),
+  }
+}
+/** What a group carries after a change, from all that its routes carried. Null when it cannot be told, so that each is estimated alone. */
+function groupEstimate(project: Project, routes: Record<RouteKey, RiderFigures>, group: RouteGroup): RiderEstimate | null {
+  const figuresOf = (keys: readonly RouteKey[]) => { const own = keys.flatMap((key) => routes[key] ?? []); return own.length === keys.length ? riddenTogether(own) : null }
+  const [was, is] = [figuresOf(group.existing), figuresOf(group.proposed)]
+  const counts = group.existing.map((key) => countOf(project, key))
+  if (!was || !is || counts.some((count) => count === undefined)) return null
+  const before = counts.reduce<number>((sum, count) => sum + count!, 0)
+  const [past, after] = [onWeekday(was, was.nearby), onWeekday(is, is.ahead ?? is.nearby)]
+  // One in place of several may have half its likely riders near none of them alone, but near them together.
+  const isElsewhere = group.proposed.some((key) => { const { onto, covered = 0 } = routes[key]!; return onto && (onto.length ? !group.existing.some((one) => onto.includes(one)) : covered < 0.5) })
+  if (isElsewhere || isOtherKind(past, after)) return null
+  const status = statusOf({ existing: '', proposed: '' }, [[was.trips, is.trips], [was.pace, is.pace], [past.near, after.near]])
+  return { existing: group.existing[0]!, proposed: group.proposed[0]!, group, status, was, is, before, after: changed(before, past, after, elasticitiesOf(project.study)), peers: null, doubts: isLarge(past.trips, after.trips) ? ['large'] : [] }
+}
 
 const known = new WeakMap<RidershipResult, { project: Project; feeds: unknown[]; found: RiderEstimate[] }>()
 /** One for each transit route that the result is about. */
@@ -53,16 +88,25 @@ export function ridersFor(project: Project, result: RidershipResult): RiderEstim
   const { routes } = output!
   const left = new Set(without)
   const elasticities = elasticitiesOf(project.study)
-  const counted = pairsOf(project, 'all').flatMap(({ existing: key }): Counted[] => {
+  const counted = pairsOf(project, 'all').flatMap(({ existing: key, group }): Counted[] => {
+    if (group) return []
     const [figures, riders] = [key === null ? undefined : routes[key], countOf(project, key)]
     return figures?.nearby && riders !== undefined && !left.has(key!) ? [{ ...onWeekday(figures, figures.nearby), key: key!, riders, hours: figures.hours }] : []
   })
-  const found = pairsOf(project, chosen).flatMap(({ existing, proposed }): RiderEstimate[] => {
+  /** Whether the group before was estimated as one. Its members come right after it. */
+  let isTogether = false
+  const found = pairsOf(project, chosen).flatMap(({ existing, proposed, group, isMember }): RiderEstimate[] => {
+    if (group) {
+      const own = groupEstimate(project, routes, group)
+      isTogether = !!own
+      return own ? [own] : []
+    }
     const [was, is] = [(existing && routes[existing]) || null, (proposed && routes[proposed]) || null]
     if (!was && !is) return []
     const status = statusOf({ existing, proposed }, was && is ? [[was.trips, is.trips], [was.pace, is.pace], [was.nearby?.all ?? null, (is.ahead ?? is.nearby)?.all ?? null]] : [])
     const one = { existing, proposed, status, was, is, peers: null, doubts: [] }
     const count = countOf(project, existing)
+    if (isMember && isTogether) return [{ ...one, before: existing === null ? null : count!, after: null, isMember }]
     if (existing !== null && count === undefined) return [{ ...one, before: null, after: null, doubts: ['none'] }]
     const before = count ?? 0
     if (was && !was.trips && before) return [{ ...one, before: null, after: null, doubts: ['idle'] }]

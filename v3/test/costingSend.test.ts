@@ -56,7 +56,7 @@ async function take(id: string, applied: AppliedRoute[]): Promise<void> {
 
 test('a copy as it came has nothing to send, and knows what it stands for', async () => {
   const copy = await withCopy('same')
-  assert.deepEqual([copy.replaces, brokenLinks(store.get())], [routeKey(sideId('proposed'), ROUTE), []])
+  assert.deepEqual([copy.replaces, brokenLinks(store.get())], [[routeKey(sideId('proposed'), ROUTE)], []])
   const { patterns, stops } = copy.copied!
   assert.deepEqual(Object.values(patterns).flatMap(({ ids }) => ids).sort(), PAIR.proposed!.routes[0]!.patterns.map(({ id }) => id).sort())
   for (const stop of Object.values(stops)) assert.deepEqual(stop.records, PAIR.proposed!.stops[stop.id])

@@ -112,7 +112,7 @@ test('a copy has the timetable\'s trips, times and stops, and stands in for the 
   for (const id of ['BR', 'CX', 'RL']) {
     const route = project.transitRoutes[await copyOf(project, id)]!
     for (const day of DAY_TYPES) assert.equal(route.directions.flatMap(({ patterns }) => patterns).reduce((sum, { schedule = route.schedule }) => sum + tripsOn(bandsOn(schedule, day)), 0), TRIPS[id as 'BR'][day], `${id} ${day}`)
-    assert.equal(route.replaces, key(id))
+    assert.deepEqual(route.replaces, [key(id)])
     for (const day of DAY_TYPES) assert.deepEqual([everyOf(project, route, day), wholeMinutes(hoursOf(project, route, day))], [routes[id]!.every[day], routes[id]!.bands[day]])
   }
   assert.deepEqual(brokenLinks(project), [])

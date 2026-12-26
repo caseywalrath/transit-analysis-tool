@@ -148,7 +148,7 @@ const DOUBTS: { id: Doubt; text: string }[] = [
 /** What makes estimates of riders less sure than their range says, or impossible. */
 const doubtsAbout = (project: Project, found: readonly RiderEstimate[]): Fixable[] => (countedIn(project).length ? DOUBTS : DOUBTS.slice(0, 1)).flatMap(({ id, text }, _, { length }) => {
   // Without any count, that is all there is to say.
-  const names = found.filter(({ doubts }) => length === 1 || doubts.includes(id)).flatMap(({ existing, proposed }) => { const route = routeShown(project, proposed ?? existing!); return route ? [route.number || route.name] : [] })
+  const names = found.filter(({ doubts }) => length === 1 || doubts.includes(id)).flatMap(({ existing, proposed, group }) => (group?.existing ?? [proposed ?? existing!]).flatMap((key) => { const route = routeShown(project, key); return route ? [route.number || route.name] : [] }))
   if (!names.length) return []
   return [{ text: names.length < found.length ? `${text}: ${fewOf(names)}` : text, ...((id === 'none' || id === 'few') && { fixes: ['countsTable', 'countsFile'] as const }) }]
 })

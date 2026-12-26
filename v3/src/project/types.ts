@@ -183,8 +183,8 @@ export interface TransitRoute extends Listed {
   standard?: Id
   /** Only when it differs from what is usual for its mode. */
   ada?: AdaStatus
-  /** The feed's transit route that this one stands in for, in the networks it is in. */
-  replaces?: RouteKey
+  /** The transit routes of feeds that this one stands in for, alone or with others, in the networks it is in. A copy has its original first. */
+  replaces?: RouteKey[]
   /** Of a copy from the costing tool: how it was, so that what was changed here can be sent there. */
   copied?: Copied
   /** Otherwise the proposed one. */
@@ -634,10 +634,11 @@ export interface RouteRuns {
   trips: number
   /** Hours from the first trip to the last on a weekday. Null without trips that day. */
   span: number | null
+  /** The hour of the first trip, for the span of several together. */
+  from?: number
 }
 
 /** What a map covers: a polygon, or what is within a mile of some features and transit routes, by their keys. Otherwise everything within a mile of what is drawn. */
-/** `around` is within 1 mile. */
 interface Mapped { areaId?: Id; around?: Id[]; geography?: import('./geography.ts').Geography; allocation?: 'land' | 'whole' }
 export interface DemandResult extends Answered<InYear & Mapped & {
   /** What `around` holds is looked at as far as its buffers reach. */

@@ -2,7 +2,7 @@
 import type { Feature, FeatureCollection } from 'geojson'
 import type { FeedDrawing, FeedRoute, FeedStop } from './data/feeds.ts'
 import type { FeedFigures } from './engines/gtfs/figures.ts'
-import { pairRoutes, type RoutePair } from './engines/routePairs.ts'
+import { groupsOf, pairRoutes, type RouteGroup, type RoutePair } from './engines/routePairs.ts'
 import { layerLook } from './project/looks.ts'
 import { partsOf } from './project/network.ts'
 import { chosenIn, chosenRoutes, feedKey, isFeed, isInNetwork, networkMeant, replacedIn, routeKey, routesOf, stopKey, type Chosen, type FeedLayer } from './project/routes.ts'
@@ -153,18 +153,46 @@ const routesIn = (project: Project, routes: RouteChoice, network: NetworkName) =
 export function pairsMeant(project: Project, routes: RouteChoice): RoutePair[] {
   const [existing, proposed] = [routesIn(project, routes, 'existing'), routesIn(project, routes, 'proposed')]
   const { pairs = {} } = project.study
-  const replaced = Object.values(project.transitRoutes).flatMap(({ id, replaces }) => (replaces && !(id in pairs) ? [{ proposed: id, existing: replaces }] : []))
-  return pairRoutes(existing, proposed, [...Object.entries(pairs).map(([key, other]) => ({ proposed: key, existing: other })), ...replaced])
+  const links = linksOf(project).filter((one) => existing.has(one.existing) && proposed.has(one.proposed))
+  // The rest of a group is not looked for by number or name: it is known what each stands in for.
+  const alone = groupsOf(links).flatMap((group) => [...group.existing.map((key) => ({ existing: key, proposed: null })), ...group.proposed.map((key) => ({ existing: null, proposed: key }))])
+  return pairRoutes(existing, proposed, [...Object.entries(pairs).map(([key, other]) => ({ proposed: key, existing: other })), ...links, ...alone])
+}
+/** What drawn transit routes stand in for, unless someone chose what one is a change of. */
+const linksOf = ({ transitRoutes, study: { pairs = {} } }: Project) =>
+  Object.values(transitRoutes).flatMap(({ id, replaces = [] }) => (id in pairs ? [] : replaces.map((existing) => ({ proposed: id as RouteKey, existing }))))
+/** Where several stand in for one, or one for several, in the networks that are compared. */
+export function groupsMeant(project: Project, routes: RouteChoice): RouteGroup[] {
+  const [existing, proposed] = [routesIn(project, routes, 'existing'), routesIn(project, routes, 'proposed')]
+  return groupsOf(linksOf(project).filter((one) => existing.has(one.existing) && proposed.has(one.proposed)))
+}
+/** The pairs, with each group before the pairs of its members. */
+export interface PairMeant extends RoutePair { /** Of the group itself. */ group?: RouteGroup; isMember?: true }
+export function pairsGrouped(project: Project, routes: RouteChoice): PairMeant[] {
+  const pairs = pairsMeant(project, routes)
+  const groups = groupsMeant(project, routes)
+  if (!groups.length) return pairs
+  const groupOf = ({ existing, proposed }: RoutePair) => groups.find((group) => (existing !== null && group.existing.includes(existing)) || (proposed !== null && group.proposed.includes(proposed)))
+  const done = new Set<RouteGroup>()
+  return pairs.flatMap((pair): PairMeant[] => {
+    const group = groupOf(pair)
+    if (!group) return [pair]
+    if (done.has(group)) return []
+    done.add(group)
+    return [{ existing: group.existing[0]!, proposed: group.proposed[0]!, by: 'chosen', group }, ...pairs.filter((one) => groupOf(one) === group).map((one) => ({ ...one, isMember: true as const }))]
+  })
 }
 /** What is chosen after a change. What a transit route is a change of, or becomes, comes and goes with it. */
 export function withPairs(project: Project, before: RouteChoice, next: RouteChoice): RouteChoice {
   if (next === 'all') return next
-  const other = new Map(pairsMeant(project, 'all').flatMap(({ existing, proposed }) => (existing && proposed && existing !== proposed ? [[existing, proposed], [proposed, existing]] : [])) as [RouteKey, RouteKey][])
+  const other = new Map<RouteKey, RouteKey[]>()
+  for (const { existing, proposed } of pairsMeant(project, 'all')) if (existing && proposed && existing !== proposed) other.set(existing, [proposed]).set(proposed, [existing])
+  for (const { existing, proposed } of groupsMeant(project, 'all')) for (const key of [...existing, ...proposed]) other.set(key, [...existing, ...proposed].filter((one) => one !== key))
   const was = new Set(before === 'all' ? routesMeant(project, { routes: 'all', network: 'compare' }).map(({ key }) => key) : before)
   const is = new Set(next)
   const added = next.filter((key) => !was.has(key))
-  for (const key of was) { const pair = other.get(key); if (pair && !next.includes(key) && !added.includes(pair)) is.delete(pair) }
-  for (const key of added) { const pair = other.get(key); if (pair) is.add(pair) }
+  for (const key of was) if (!next.includes(key)) for (const pair of other.get(key) ?? []) if (!added.includes(pair)) is.delete(pair)
+  for (const key of added) for (const pair of other.get(key) ?? []) is.add(pair)
   return [...is]
 }
 /** The same transit routes in another network, or in both. All of them where none is in it. */

@@ -130,6 +130,10 @@ const ZONE: Tips = {
   'Rate per hour': 'What a revenue hour in the zone costs.',
   'Minimum vehicles in service': 'The fewest vehicles in service while the zone runs, however few trips there are.',
 }
+/** Of the details of a drawn transit route. */
+export const ROUTE_TIPS: Tips = {
+  Replaces: 'The timetable routes that this one stands in for. They leave the networks it is in, and comparisons treat it as a change of them. Several are also compared as a group.',
+}
 const GROWTH = 'The yearly change in ADA trips, from the year of the count to the year below.'
 const COMMON: Tips = {
   ...FIGURE_TIPS,

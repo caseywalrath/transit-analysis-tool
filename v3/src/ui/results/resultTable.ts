@@ -5,19 +5,19 @@ import { DAY_TYPES } from '../../engines/schedule.ts'
 import { middleOf } from '../../engines/hexagons.ts'
 import type { Figure } from '../../engines/people.ts'
 import { FIGURES, figureOf, type FigureKind, type Profile } from '../../engines/profile.ts'
-import { percentChange, statusOf, type RoutePair, type Status } from '../../engines/routePairs.ts'
+import { percentChange, statusOf, type RouteGroup, type RoutePair, type Status } from '../../engines/routePairs.ts'
 import { accessRatio, judged } from '../../engines/serviceEquity.ts'
-import { pairsMeant, routeShown, routesMeant, setPair, stopShown, titleOf } from '../../feeds.ts'
+import { pairsGrouped, routeShown, routesMeant, setPair, stopShown, titleOf, type PairMeant } from '../../feeds.ts'
 import { togetherIn, zoneOf } from '../../project/geography.ts'
 import { asAnswered } from '../../project/asAnswered.ts'
 import { CHANGED, demandPairs, equityPairs, isCompared, nearLabels, timesPairs } from '../../project/changes.ts'
 import { levelsOf } from '../../project/serviceLevels.ts'
-import { changeOf, GROUP_NAMES, limitText, majorText, policyOf } from '../../project/equity.ts'
+import { changeOf, GROUP_NAMES, limitText, majorText, policyOf, runsTogether } from '../../project/equity.ts'
 import { itemOf, nameOf } from '../../project/items.ts'
 import { mappedMicrotransit } from '../../project/microtransit.ts'
 import { mappedParatransit } from '../../project/paratransit.ts'
 import { riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
-import type { AdaArea, AdaRoute, AreaProfileResult, ComminglingResult, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkChoice, ParatransitArea, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RoutesChosen, StopsResult, TimesResult } from '../../project/types.ts'
+import type { AdaArea, AdaRoute, AreaProfileResult, ComminglingResult, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkChoice, NetworkCost, ParatransitArea, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RoutesChosen, ServiceFigures, StopsResult, TimesResult } from '../../project/types.ts'
 import { hasTwoNetworks } from '../../project/routes.ts'
 import { countOf, ridersFor, ridersInAll, roughly, SCENARIOS, type RiderEstimate } from '../../ridership.ts'
 import { store } from '../../session.ts'
@@ -78,33 +78,45 @@ const beforeAfter = (id: string, label: string, value: (row: Line, side: 'before
 }
 const totalOf = (id: string, before: number | null, after: number | null, digits = 0): Record<string, Cell> =>
   ({ [`${id}existing`]: round(before, digits), [`${id}proposed`]: round(after, digits), [`${id}change`]: before === null || after === null ? null : round(after - before, digits) })
-export interface PairLine extends Line, RoutePair {}
+export interface PairLine extends Line, PairMeant {}
 interface PairRows<Found> { rows: PairLine[]; columns: Column<Line>[]; of: (row: Line, side: 'before' | 'after') => Found | null }
-/** The transit routes of both networks, each with the one it is a change of, which can be chosen. `alike` are the figures that say whether it changed. */
-export function pairRows<Found>(project: Project, routes: RoutesChosen, before: Record<RouteKey, Found>, after: Record<RouteKey, Found>, alike: (one: Found) => (number | null)[]): PairRows<Found> {
-  const rows = pairsMeant(project, routes.routes).flatMap((pair): PairLine[] => ((pair.existing && before[pair.existing]) || (pair.proposed && after[pair.proposed]) ? [{ ...pair, id: `${pair.existing ?? ''}|${pair.proposed ?? ''}` }] : []))
+/**
+ * The transit routes of both networks, each with the one it is a change of, which can be chosen. `alike` are the figures that say whether it
+ * changed. With `together`, those that stand in for each other as a group have a row for the group as well, above their own.
+ */
+export function pairRows<Found>(project: Project, routes: RoutesChosen, before: Record<RouteKey, Found>, after: Record<RouteKey, Found>, alike: (one: Found) => (number | null)[], together?: (all: Found[]) => Found | null): PairRows<Found> {
+  const rows = pairsGrouped(project, routes.routes).flatMap((pair): PairLine[] => ((!pair.group || together) && ((pair.existing && before[pair.existing]) || (pair.proposed && after[pair.proposed])) ? [{ ...pair, id: `${pair.group ? 'group|' : ''}${pair.existing ?? ''}|${pair.proposed ?? ''}` }] : []))
   const at = new Map(rows.map((row) => [row.id, row]))
   const pairOf = ({ id }: Line) => at.get(id)!
-  const of = (row: Line, side: 'before' | 'after') => { const { existing, proposed } = pairOf(row); const key = side === 'before' ? existing : proposed; return (key && (side === 'before' ? before : after)[key]) || null }
+  const of = (row: Line, side: 'before' | 'after') => { 
+    const { existing, proposed, group } = pairOf(row)
+    const found = side === 'before' ? before : after
+    if (group) return together!(group[side === 'before' ? 'existing' : 'proposed'].flatMap((key) => found[key] ?? []))
+    const key = side === 'before' ? existing : proposed
+    return (key && found[key]) || null
+  }
   const status = (row: Line) => {
     const [was, is] = [of(row, 'before'), of(row, 'after')]
     return statusOf(pairOf(row), was && is ? alike(was).map((value, i) => [value, alike(is)[i]!] as const) : [])
   }
   return { rows, of, columns: pairColumns(project, pairOf, status) }
 }
-type Pair = Pick<RoutePair, 'existing' | 'proposed'>
+type Pair = Pick<RoutePair, 'existing' | 'proposed'> & { group?: RouteGroup | undefined }
+/** "15 + 16", or by name without numbers. */
+export const numbersOf = (project: Project, keys: readonly RouteKey[]): string => keys.flatMap((key) => { const route = routeShown(project, key); return route ? [route.number || route.name] : [] }).join(' + ')
+export const groupName = ({ existing, proposed }: RouteGroup): string => `${proposed.length} in place of ${existing.length}`
 /** What each is called, what became of it, and what it is a change of. */
 function pairColumns(project: Project, pairOf: (row: Line) => Pair, status: (row: Line) => Status): Column<Line>[] {
   const shown = (row: Line) => { const { existing, proposed } = pairOf(row); return routeShown(project, proposed ?? existing!) }
   const olds = routesMeant(project, { routes: 'all', network: 'existing' }).map((route) => ({ value: route.key, label: titleOf(route) }))
   const isOld = new Set(olds.map(({ value }) => value))
   return [
-    { id: 'number', label: 'Number', width: 90, value: (row) => shown(row)?.number ?? '' },
-    { id: 'name', label: 'Name', width: 220, value: (row) => shown(row)?.name ?? '' },
+    { id: 'number', label: 'Number', width: 90, value: (row) => { const { group } = pairOf(row); return group ? numbersOf(project, group.proposed) : shown(row)?.number ?? '' } },
+    { id: 'name', label: 'Name', width: 220, value: (row) => { const { group } = pairOf(row); return group ? groupName(group) : shown(row)?.name ?? '' } },
     { id: 'status', label: 'Status', width: 110, value: (row) => STATUSES[status(row)] },
     {
-      id: 'was', label: 'Change of', width: 220, value: (row) => { const { existing, proposed } = pairOf(row); return proposed ? (existing && isOld.has(existing) ? existing : '') : null },
-      edit: { kind: 'choice', options: [{ value: '', label: 'None' }, ...olds] }, canEdit: (row) => pairOf(row).proposed !== null,
+      id: 'was', label: 'Change of', width: 220, value: (row) => { const { existing, proposed, group } = pairOf(row); return group ? numbersOf(project, group.existing) : proposed ? (existing && isOld.has(existing) ? existing : '') : null },
+      edit: { kind: 'choice', options: [{ value: '', label: 'None' }, ...olds] }, canEdit: (row) => pairOf(row).proposed !== null && !pairOf(row).group,
       onEdit: (some, value) => store.edit('Set change of', (draft) => { for (const row of some) setPair(draft, pairOf(row).proposed!, value ? String(value) : null) }),
     },
   ]
@@ -298,10 +310,21 @@ export const RATIOS: { id: string; label: string; of: (one: Ridden) => number | 
 /** How vehicles were counted. Goes with every file. */
 export const VEHICLES = { drawn: 'Cycle time ÷ frequency', feed: 'Vehicles out at once' }
 
+const sumOf = (all: readonly ServiceFigures[]): ServiceFigures => all.reduce((sum, { trips, hours, cost }) => ({ trips: sum.trips + trips, hours: sum.hours + hours, cost: sum.cost + cost }), { trips: 0, hours: 0, cost: 0 })
+/** Several transit routes added up. How often they run together is not known. */
+function costsTogether(all: RouteCost[]): RouteCost | null {
+  if (!all.length) return null
+  const days = Object.fromEntries(DAY_TYPES.map((day) => {
+    const own = all.flatMap((one) => one.days[day] ?? [])
+    return [day, own.length ? { ...sumOf(own), vehicles: own.reduce((sum, { vehicles }) => sum + vehicles, 0) } : null]
+  })) as RouteCost['days']
+  return { days, year: sumOf(all.map(({ year }) => year)), vehicles: all.reduce((sum, { vehicles }) => sum + vehicles, 0), every: null }
+}
+type RouteCost = NetworkCost['routes'][RouteKey]
 /** One row for each transit route of either network. */
 function costChange(project: Project, { inputs, output }: CostResult): ResultTable {
   const { routes: after, before, ...all } = output!
-  const { rows, columns, of } = pairRows(project, inputs, before!.routes, after, ({ year }) => [year.hours, year.trips])
+  const { rows, columns, of } = pairRows(project, inputs, before!.routes, after, ({ year }) => [year.hours, year.trips], costsTogether)
   type Of = (one: RouteCostFigures) => number | null
   const percents = (id: string, get: Of): Column<Line> => ({ id: `${id}percent`, label: `${id === 'cost' ? 'Cost' : 'Revenue hours'}, change (%)`, width: 180, decimals: 1, value: (row) => { const [was, is] = [of(row, 'before'), of(row, 'after')]; return round(percentChange(was && get(was), is && get(is)), 1) } })
   const [cost, hours]: Of[] = [({ year }) => year.cost, ({ year }) => year.hours]
@@ -697,7 +720,7 @@ function runsTable(project: Project, { inputs, output }: EquityResult): ResultTa
     return { label: 'Transit routes', rows, more: [], columns: [...columns, ...figures.map(({ id, label, digits }): Column<Line> => ({ id, label, width: 180, decimals: digits, value: (row) => round(after[row.id]?.[id], digits) }))] }
   }
   const { major } = policyOf(project.study)
-  const { rows, columns, of } = pairRows(project, inputs, before.routes, after, ({ miles, hours, trips, span }) => [miles, hours, trips, span])
+  const { rows, columns, of } = pairRows(project, inputs, before.routes, after, ({ miles, hours, trips, span }) => [miles, hours, trips, span], runsTogether)
   const changed = (row: Line) => changeOf(of(row, 'before'), of(row, 'after'), major)
   return {
     label: 'Transit routes', rows, more: [],

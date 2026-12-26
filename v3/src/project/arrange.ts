@@ -173,9 +173,12 @@ function removeUnchecked(draft: Project, ids: readonly Id[]): void {
   clearResults(draft, gone)
   dropPairs(draft, gone)
   unlink(draft, gone)
-  for (const route of Object.values(draft.transitRoutes)) if (route.replaces && gone.has(feedKey(route.replaces)!.layerId)) {
-    delete route.replaces
-    delete route.copied
+  for (const route of Object.values(draft.transitRoutes)) {
+    const [original] = route.replaces ?? []
+    const left = route.replaces?.filter((key) => !gone.has(feedKey(key)!.layerId)) ?? []
+    if (left[0] !== original) delete route.copied
+    if (left.length) route.replaces = left
+    else delete route.replaces
   }
   if (draft.study.areaId && gone.has(draft.study.areaId)) draft.study.areaId = null
   tidyFutures(draft)

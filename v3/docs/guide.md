@@ -122,9 +122,9 @@ The map shows the legend of the result or layer that you selected last. To keep 
 
 ## Compare a proposal with today's network
 
-Every transit route belongs to a network. It can be **Existing**, **Proposed**, or **Existing and proposed**. You can set this in the route's details. To change many routes at once, use the table.
+Every transit route belongs to a network. It can be **Existing**, **Proposed** or both. You can set this with the two boxes in the route's details. To change many routes at once, use the table.
 
-When you copy a route from a timetable, the app marks the copy as proposed and the original as existing.
+When you copy a route from a timetable, the app marks the copy as proposed and the original as existing. **Replaces**, in the details of the copy, says which timetable routes it stands in for. You can choose several, for example when one new route takes over two old ones. Several new routes can also replace the same old route. Comparisons then show the group as a whole and each of its routes. If one route replaces only part of another, copy the old route, shorten the copy and keep it in the proposed network.
 
 Once your two networks differ, you can choose what each result shows. Pick **Existing** or **Proposed** to see one network. Pick **Compare** to see what people gain and lose.
 

@@ -102,7 +102,7 @@ test('a copy can be edited, stands in for the original, and one undo takes it aw
   await row(page, '1 Broadway').click()
   await details(page).getByRole('button', { name: 'Edit a copy' }).click()
   await expect(row(page, '1 Broadway').first()).toHaveAttribute('aria-selected', 'true')
-  await expect(details(page).getByRole('combobox', { name: 'Replaces' })).toHaveValue(/\/BR$/)
+  await expect(details(page).getByRole('button', { name: 'Replaces' })).toContainText('Broadway')
   await analyze(page, 'Operating Cost')
   await page.getByRole('button', { name: 'Table', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Table' }).getByRole('row', { name: /Broadway/ })).toHaveCount(1, READ)

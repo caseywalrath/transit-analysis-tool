@@ -26,7 +26,7 @@ export function feedView(project: Project, layer: FeedLayer, routes: readonly { 
 
 /** The original of an edited route gets its remaining networks from the copy. */
 export function assignableRoutes(project: Project, keys: readonly string[]): string[] {
-  const replaced = new Set(Object.values(project.transitRoutes).map(({ replaces }) => replaces))
+  const replaced = new Set(Object.values(project.transitRoutes).flatMap(({ replaces = [] }) => replaces))
   return keys.filter((key) => {
     const part = feedKey(key)
     if (!part) return !!project.transitRoutes[key]

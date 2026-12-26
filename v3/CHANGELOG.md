@@ -37,6 +37,7 @@ This page lists what has changed in version 3.
 - A class of **Standards** can be limited to some modes, such as BRT. A transit route starts in a class for its own mode.
 - A line that is not a transit route has a **Buffer**, as a point does, with residents, jobs and area. It starts at the project's distance for points, which Area Profile already used for lines.
 - Market Analysis of points and lines starts from their buffers instead of 1 mile. **Within 1 mi of** is still there, and existing results do not change.
+- **Replaces** can hold several timetable routes, and several routes can replace the same one. Operating Cost and Service Equity then compare the group as a whole, in a row above its routes. Ridership Forecast estimates the group as one route. Before, only the first new route was compared with the old one and the others counted as new.
 - How a distance is measured is now three icons: straight-line miles, walking miles and walking minutes. The unit is beside the number.
 
 ### Tooltips and guide

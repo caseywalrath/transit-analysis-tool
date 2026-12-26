@@ -54,7 +54,7 @@ One plain, unchanging object. Results, exports, undo and saving all read it. Wha
 - **A two-way path is one drawing used by two directions,** the second with `reversed: true`. 2.x's "Both" value halved the cost of such a line.
 - **A drawing that a transit route uses is not listed by itself.** The transit route stands for it.
 - **Stops are shared.** One can belong to many patterns. Deleting it takes it out of each.
-- **A network** is a feed, drawn transit routes, or a feed with some of its transit routes replaced (`replaces`). That is how a proposal is compared with today.
+- **A network** is a feed, drawn transit routes, or a feed with some of its transit routes replaced (`replaces`, one or several). That is how a proposal is compared with today.
 - **No analysis invents data.** A transit route without stops goes by its path, and the result says so.
 - **Shared settings are in `study` once.** A result's inputs hold a value of their own only where the user changed it there.
 - `brokenLinks` in `src/project/check.ts` lists every rule a sound project keeps. It runs on opened files and in tests.

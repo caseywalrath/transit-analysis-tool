@@ -21,6 +21,15 @@ export const GROUP_NAMES: Record<EquityGroup, string> = { minority: 'Minority re
 export const LOW_INCOME: Record<Study['lowIncome'], string> = { poverty: 'In poverty', twicePoverty: 'Under twice poverty' }
 
 export interface Change { status: Status; /** In percent. */ changes: Record<'miles' | 'hours' | 'span', number | null>; rules: MajorRule[] }
+/** Several transit routes together. Their miles and trips add up, and their span is from the first trip of any to the last. */
+export function runsTogether(all: readonly RouteRuns[]): RouteRuns | null {
+  if (!all.length) return null
+  const sum = (of: 'miles' | 'hours' | 'trips') => all.reduce((total, one) => total + one[of], 0)
+  const timed = all.filter(({ span }) => span !== null)
+  const isKnown = timed.length > 0 && timed.every(({ from }) => from !== undefined)
+  const span = timed.length === 1 ? timed[0]!.span : isKnown ? Math.max(...timed.map(({ from, span: own }) => from! + own!)) - Math.min(...timed.map(({ from }) => from!)) : null
+  return { miles: sum('miles'), hours: sum('hours'), trips: sum('trips'), span }
+}
 /** What changed about a transit route. Null for one that a network does not have. */
 export function changeOf(before: RouteRuns | null, after: RouteRuns | null, major: MajorChange): Change {
   const figures = (one: RouteRuns) => [one.miles, one.hours, one.trips, one.span]

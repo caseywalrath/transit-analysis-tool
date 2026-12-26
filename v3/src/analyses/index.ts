@@ -282,7 +282,7 @@ function drawnRuns(project: Project, route: TransitRoute, places: EquityQuestion
   const starts = patterns.flatMap((pattern) => startsOf(bandsOn(scheduleOf(route, pattern), 'weekday')))
   return {
     id: route.id, paths: patterns.map((pattern) => [...tripPath(project, pattern)]),
-    span: starts.length ? (Math.max(...starts) - Math.min(...starts)) / 60 : null,
+    span: starts.length ? (Math.max(...starts) - Math.min(...starts)) / 60 : null, ...(route.replaces && starts.length && { from: Math.min(...starts) / 60 }),
     runs: patterns.flatMap((pattern) => {
       const trips = DAY_TYPES.reduce((sum, day) => sum + tripsOn(bandsOn(scheduleOf(route, pattern), day)) * DAYS_A_WEEK[day], 0)
       if (!trips) return []

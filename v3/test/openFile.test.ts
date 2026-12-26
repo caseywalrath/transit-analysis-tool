@@ -160,7 +160,7 @@ test('project files of every version open with all they held', async () => {
       const key = (id: string) => routeKey(feed.id, id)
       const [cost, stops] = (['cost', 'stops'] as const).map((kind) => Object.values(project.results).find((result) => result.kind === kind)!) as [CostResult, StopsResult]
       assert.deepEqual([feed.name, feed.source.dates, feed.source.hiddenRouteIds, feed.source.riders], ['City Transit', { weekday: '20260101', saturday: '20260103', sunday: null }, ['BR'], { routes: { BR: { weekday: 9000 } }, stops: { b3: { saturday: 400 } } }], name)
-      const copy = Object.values(project.transitRoutes).find(({ replaces }) => replaces === key('BR'))!
+      const copy = Object.values(project.transitRoutes).find(({ replaces }) => replaces?.includes(key('BR')))!
       assert.deepEqual([copy.number, r15!.riders, project.feedDetails!.name], ['1', { weekday: 12000 }, 'Colfax study'], name)
       if (name > 'version-6') assert.equal(cost.output!.routes[copy.id]!.days.weekday!.trips, 68, name)
       assert.ok(stops.output!.stops.length > 5, name)

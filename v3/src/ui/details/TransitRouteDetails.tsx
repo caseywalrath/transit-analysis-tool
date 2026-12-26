@@ -1,6 +1,5 @@
 // What a transit route is and what running it takes.
 import { useState } from 'react'
-import { openedFeed, titleOf } from '../../feeds.ts'
 import { dollars, miles } from '../../format.ts'
 import {
   choicesIn, costOf, directionName, milesOf, patternName, patternsIn, patternsOf, scopeIn, setMode, setRange, setSpeed, setWays, speedOf, stopsOf, strayStops,
@@ -8,11 +7,12 @@ import {
 } from '../../project/transit.ts'
 import { adaOf, setAda } from '../../project/ada.ts'
 import { copyDay, runTimeOf, setRunTime, setTimeline, timelineOf } from '../../project/timeline.ts'
-import { feedsIn, routeKey, setMembership } from '../../project/routes.ts'
-import type { DayType, Id, Membership, Mode, Project, RouteKey, Schedule, TransitRoute } from '../../project/types.ts'
+import { setMembership } from '../../project/routes.ts'
+import type { DayType, Id, Membership, Mode, Project, Schedule, TransitRoute } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { placeStops, setScope } from '../actions.ts'
 import { MenuButton, type MenuItem } from '../controls/Menu.tsx'
+import { Picker } from '../controls/Picker.tsx'
 import { Notice } from '../controls/Notice.tsx'
 import { NumberField } from '../controls/NumberField.tsx'
 import { Progress } from '../controls/Progress.tsx'
@@ -20,9 +20,12 @@ import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
 import { Segmented } from '../controls/Segmented.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
+import { TipsContext } from '../controls/tips.ts'
 import { TextField } from '../controls/TextField.tsx'
 import { costPerYear } from '../costWords.ts'
-import { useAllFeeds, useProject, useView } from '../hooks.ts'
+import { useProject, useView } from '../hooks.ts'
+import { ROUTE_TIPS } from '../tips.ts'
+import { useFeedOptions, withUnlisted } from '../results/fields.tsx'
 import { mixSchedules } from '../schedule/mix.ts'
 import { ScheduleField } from '../schedule/ScheduleField.tsx'
 import { warnings } from '../warnings.ts'
@@ -165,18 +168,22 @@ function AdaRow({ ids }: { ids: readonly Id[] }) {
   const project = useProject((current) => current)
   return <AdaSwitch values={ids.map((id) => adaOf(project, id, project.transitRoutes[id]!.mode))} onChange={(status) => store.edit('Set ADA paratransit', (draft) => { for (const id of ids) setAda(draft, id, draft.transitRoutes[id]!.mode, status) })} />
 }
-/** The transit route of a feed that it stands in for. */
+/** The transit routes of feeds that it stands in for. */
 function ReplacesRow({ project, route }: Omit<Routed, 'scope'>) {
-  useAllFeeds()
-  const layers = feedsIn(project)
-  const feeds = layers.flatMap((layer) => { const feed = openedFeed(layer); return feed ? [{ layer, feed }] : [] })
-  const replaces = useField<RouteKey | ''>('Set replaced transit route', [route.id], () => route.replaces ?? '', (draft, id, value) => {
-    if (value) draft.transitRoutes[id]!.replaces = value
-    else delete draft.transitRoutes[id]!.replaces
-  })
-  if (!feeds.length) return null
-  const options = feeds.flatMap(({ layer, feed }) => feed.routes.map((one) => ({ value: routeKey(layer.id, one.id), label: [titleOf(one), feeds.length > 1 && layer.name].filter(Boolean).join(', ') })))
-  return <SelectField label="Replaces" options={[{ value: '', label: 'None' }, ...options]} {...replaces} />
+  const sections = useFeedOptions({ withRoutes: true, withStops: false })
+  if (!sections.length) return null
+  const { replaces = [] } = route
+  const change = (chosen: string[] | 'all') => {
+    if (chosen === 'all') return
+    const next = withUnlisted(project, sections, replaces, chosen)
+    store.edit('Set replaced transit routes', (draft) => {
+      const own = draft.transitRoutes[route.id]!
+      // A copy keeps its original first.
+      own.replaces = [...replaces.filter((key) => next.includes(key)), ...next.filter((key) => !replaces.includes(key))]
+      if (!own.replaces.length) delete own.replaces
+    })
+  }
+  return <TipsContext.Provider value={ROUTE_TIPS}><Picker label="Replaces" sections={sections} chosen={replaces} onChange={change} /></TipsContext.Provider>
 }
 
 /** One value for both directions when it reads the same, else one for each. */
