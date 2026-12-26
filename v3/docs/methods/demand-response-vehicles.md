@@ -1,0 +1,74 @@
+# Demand-response vehicles: method
+
+This is how the app finds the number of vehicles that an on-demand zone needs. It simulates days of service. Riders request trips one after another, and each request goes to the vehicle that can take it with the least added time. The app then looks for the smallest fleet that keeps to the wait that you choose.
+
+The simulation is a part of the app's calculations. It has no analysis of its own yet. Microtransit and Commingling in the [plan](../plans/demand-response.md) will use it.
+
+## How the simulation works
+
+**Trips.** The app draws the start, the end and the time of each trip. The draw uses fixed random numbers, so the same question always gives the same answer. Trips shorter than 0.4 miles are drawn again, because most people walk that far. The hours of a day differ in demand. From 6 AM to 9 PM the weights are 3, 5, 7, 6, 5, 5, 6, 6, 6, 8, 9, 8, 6, 4 and 3. Any other hour has a weight of 3. This profile is our judgment of a usual weekday.
+
+**Dispatch.** Trips are assigned in the order of the requests. The app tries every vehicle, and every place in that vehicle's list of stops. It takes the one that adds the least driving time, and it also counts 0.3 minutes for each minute that the new rider waits. A place is allowed only if every rider on that vehicle keeps to the limits. A vehicle that is on its way to a stop finishes that leg first.
+
+| Limit | Value |
+|---|---|
+| Average wait | Your choice, 15 minutes to start |
+| Longest wait | 1⅔ times the average wait, and at least 25 minutes |
+| Longest ride | 1.5 times the direct ride plus 5 minutes |
+| Trips served | At least 95% |
+| Seats | 6 |
+| Speed | 22 mph |
+| Distance by street | 1.3 times the straight line |
+| Getting on and getting off | 1 minute each |
+
+**Vehicles.** The app tries 1, 2, 3 vehicles and so on, up to 60. It stops when the average of three simulated days is within the limits.
+
+## Check against zones in operation
+
+We compared the simulation with 14 zones of 13 agencies in the United States and Canada, with software from several companies. For each zone, we simulated its size, its hours and its trips with an average wait of 15 minutes. We did not adjust any number of the simulation to them.
+
+**Vehicles in service** are the average over all hours of service. Where a source gives revenue hours, we divided them by the hours that the zone is open. Otherwise we used trips per revenue hour, or the number of vehicles that the source says are in service.
+
+| Zone | Sq mi | Weekday trips | Vehicles in service | Simulated | Reported wait (min) | Simulated wait (min) |
+|---|---:|---:|---:|---:|---:|---:|
+| [Wilson, NC](https://www.ncdot.gov/divisions/integrated-mobility/public-transit-services/on-demand-microtransit/Documents/ncdot-on-demand-microtransit-annual-report-2025.pdf) | 32.3 | 800 | 11.9 | 13 | | 14 |
+| Gastonia, NC (same report) | 53.4 | 589 | 11.6 | 13 | | 14 |
+| Morrisville, NC (same report) | 10.4 | 66 | 1.3 | 2 | | 12 |
+| Eastern Wake County, NC (same report) | 129.2 | 81 | 3.3 | 7 | | 16 |
+| Smithfield and Selma, NC (same report) | 20.4 | 57 | 2.5 | 2 | | 7 |
+| [Wise and Norton, VA](https://drpt.virginia.gov/wp-content/uploads/2023/05/drpt-rural-microtransit-case-study-and-report-final.pdf) | 15 | 102 | 2.8 | 3 | 20 | 8 |
+| [Gloucester, VA](https://www.ridegrtc.com/wp-content/uploads/2025/01/Richmond-Region-Micro-Transit-Study-Final_Report.pdf) | 10 | 20 | 1 | 1 | 7 to 9 | 9 |
+| [Springbank Hill, Calgary](https://info.rideco.com/hubfs/2%20Pager%20Case%20Study%20Files/RideCo_Calgary-Transit_Springbank-Hill-Case-Study_DIGITAL_011723.pdf) | 6 | 326 | 4.9 | 4 | 11 | 6 |
+| [Rockville, MD](https://montgomerycountymd.gov/DOT-Transit/Resources/Files/timetables/Flex%20Microtransit%20Performance%20Assessment%20-%20Final%20Report%20-%20Updated%202_11_2021.pdf) | 0.7 | 10 | 1 | 1 | 6 | 2 |
+| Wheaton-Glenmont, MD (same report) | 3.4 | 23 | 1.8 | 1 | 9 | 3 |
+| [Southern Salt Lake County, UT](https://legacy.rideuta.com/-/media/Files/About-UTA/Reports/Via/Final_UTA_microtransit_pilot_Q1_report.pdf) | 36 | 316 | 11.1 | 7 | 11 | 7 |
+| [Northeast Washington, DC](https://www.mwcog.org/assets/1/6/DC_-_TLC_FY22_Microtransit_in_DC_Final_Report.pdf) | 11.3 | 122 | 6, the most at once | 2 | 16 | 4 |
+| [Delaware](https://www.ridegrtc.com/wp-content/uploads/2025/01/Richmond-Region-Micro-Transit-Study-Final_Report.pdf) | 10 | 107 | 3 | 2 | 9 | 6 |
+| Muskegon, MI (same study as Delaware) | 50 | 61 | 3 | 3 | 8 to 10 | 12 |
+
+The simulated wait is for the number of vehicles that the zone has in service. Three zones do not state their hours, so we used 12 hours for Calgary, Delaware and Muskegon. This hardly affects the number of vehicles.
+
+- **The number of vehicles is right in the middle of the set.** The median of simulated to actual vehicles is 1.00. Among the 11 zones with up to 8 vehicles in service, 9 are within one vehicle.
+- **A single zone can be far off.** The ratio goes from 0.33 to 2.14. Pilots with few riders have more vehicles than the simulation needs. The zone in eastern Wake County has fewer, probably because its riders can book a day ahead and it is very large.
+- **Waits are too short.** Where a wait is reported, the simulated wait is about 4 minutes shorter in the median. Compare waits between two designs, and do not promise them to riders.
+
+The figures and their page numbers are in `test/fixtures/zones.json`, and `test/zones.test.ts` repeats the comparison. We read the reports for Washington and Utah through a tool that extracts answers from a page. The Calgary figures come from the software company. Check a figure in its source before you cite it.
+
+## Vehicles in service and vehicles needed
+
+A zone needs more vehicles than it has in service on average. Drivers take breaks, vehicles charge, and an agency puts more vehicles out at busy times. We also compared the simulation with 99 zone designs in two published studies by Via for Utah, from [2021](https://www.rideuta.com/-/media/Files/About-UTA/Reports/2021/UTA_Microtransit_Consulting_Report_Final.pdf) and [2025](https://auth.rideuta.com/-/media/Files/About-UTA/Reports/2025/2030_Microtransit_Planning_Memo.pdf). It found 71% and 75% of the vehicles in those designs, in the median. Those designs are a company's model and not observed service.
+
+The two comparisons fit together if they are about two different numbers:
+
+- **Vehicles in service** are what the simulation finds. Revenue hours and cost follow from them.
+- **Vehicles needed** are the vehicles in service times an allowance of **1.33**, which is 1 ÷ 0.75, rounded up. They are for planning the fleet, without spares.
+
+If the allowance were also in the revenue hours, the hours would be about one-third too high for the zones in operation.
+
+## Where it stops being valid
+
+- **The comparison used squares.** We do not have the boundaries of these zones, so trips were spread over a square of the same size. The app will use the census blocks of the real zone.
+- **Travel is a straight line times 1.3.** A river with one bridge, or a freeway through the zone, makes the result too optimistic.
+- **The number of vehicles is the same all day.** An agency can run fewer at quiet times.
+- **Some zones serve less than 95% of requests.** Sources rarely say how many requests were refused.
+- **It is not for a whole paratransit system.** For the first expansion in Buffalo it needed 39% more vehicles, where the [study](https://nfta.com/sites/default/files/2025-05/paratransit-study-final-report-section-two.pdf) has 22%. [Paratransit](paratransit.md) uses another method.
