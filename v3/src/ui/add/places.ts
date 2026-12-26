@@ -30,6 +30,13 @@ export function togglePlace(id: PlaceKind): void {
   places.set({ chosen: PLACES.map((one) => one.id).filter((one) => chosen.includes(one) !== (one === id)), missed: [] })
 }
 
+let turn = 0
+/** Leaves this kind alone chosen, and gives up what was asked for before. */
+export function choosePlace(id: PlaceKind): void {
+  turn++
+  places.set({ chosen: [id], state: 'idle', missed: [] })
+}
+
 async function stored(name: string, shapes: readonly FileShape[]): Promise<FileRef> {
   const data = layerFile(shapes)
   const file: FileRef = { id: newId(), name, kind: 'data', bytes: data.size }
@@ -42,6 +49,7 @@ export async function addPlaces(): Promise<void> {
   const { chosen: kinds } = places.get()
   const { box } = view.get()
   const { id: projectId } = store.get()
+  const own = ++turn
   places.set({ state: 'finding', missed: [] })
   let found: PlacesFound = null
   try {
@@ -50,6 +58,7 @@ export async function addPlaces(): Promise<void> {
     if (isCanceled(error)) return
     console.error(error)
   }
+  if (own !== turn) return
   // Closed, or another project opened, meanwhile.
   if (adding.get().step !== 'places' || store.get().id !== projectId) return places.set({ state: 'idle' })
   if (!found) return places.set({ state: 'failed' })
@@ -60,9 +69,11 @@ export async function addPlaces(): Promise<void> {
   try {
     files = await Promise.all(some.map(({ kind, shapes }) => stored(placeKind(kind).name, shapes)))
   } catch {
+    if (own !== turn) return
     places.set({ state: 'idle' })
     return adding.set({ step: 'ready', noRoom: true })
   }
+  if (own !== turn) return
   places.set({ state: 'idle', missed })
   if (!some.length) return
   const made: Id[] = []

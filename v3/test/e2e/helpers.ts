@@ -80,6 +80,8 @@ const stubNear = async (page: Page) => {
 }
 
 export const openApp = async (page: Page) => {
+  // A list of feeds without any.
+  await stub(page, 'feeds_v2.csv', { body: 'id,data_type,provider\n' })
   await stubNear(page)
   for (const host of ['basemaps.cartocdn.com', 'server.arcgisonline.com', 'tile.openstreetmap.org']) await stub(page, host, { contentType: 'image/png', body: TILE })
   await page.addInitScript(() => { window.mapPixelRatio = 0.25 })

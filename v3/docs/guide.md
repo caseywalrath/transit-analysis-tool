@@ -30,8 +30,12 @@ The **Search** box is at the top of the left panel. Press / or Ctrl + K to open 
 
 - **It finds everything in the app.** Type a name to find your study areas, routes, stops, layers and results. It also finds analyses, commands such as **Print or PDF**, and settings with their current values.
 - **You can use your own words.** "Fleet" finds Operating Cost and the spare ratio. "Title VI" finds Service Equity.
+- **It finds the figures in your results.** Type "residents" or "cost per year" to see that figure from every result, with the name of the result below it. A comparison shows both networks. You can add part of a result's name, such as "downtown residents". A dot means that the result is out of date. Choose a figure to open its result.
 - **Enter chooses the first row,** which is highlighted. Use the arrow keys to choose another one. When you choose a setting, the app opens Settings at that field.
-- **To find a city or address,** choose **Search places**, the last row, or press Ctrl + Enter. Only then does the app send your text to an outside service.
+- **It looks inside feeds and layers.** Type a stop's name or code to find it in a GTFS feed. **Layer values** shows matches in the tables of your layers, with the column, the layer and the number of shapes that have the value. Choosing a value selects all of those shapes. Text can match anywhere, but a number has to be equal.
+- **It finds data to add.** Type "supermarkets" or "schools" to open the OpenStreetMap panel with that kind ticked.
+- **To find a city or address,** choose **Search places** or press Ctrl + Enter. Only then does the app send your text to an outside service.
+- **To find an agency's GTFS feed,** use **Search places** with the agency's name. Choose the agency under **GTFS feeds** to move the map there and see its feeds. The app downloads the list of agencies and searches it in your browser, so your text is not sent to the list's provider.
 - **It reminds you of what you used.** Click the empty box to see **Recent**, with what you used in the last four weeks, and **Used before**, with things you have not used since. This history stays in your browser and is not part of your project file.
 
 ## Choose an analysis

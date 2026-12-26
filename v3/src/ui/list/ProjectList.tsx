@@ -2,24 +2,28 @@ import { Search } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { boundaryAt } from '../../data/boundaries.ts'
+import type { Listed } from '../../data/catalog.ts'
 import { searchPlaces, type Place } from '../../data/placeSearch.ts'
 import { parse } from '../../engines/coordParse.ts'
 import { addFeature } from '../../project/add.ts'
 import { store } from '../../session.ts'
 import { mapCommands, select, view } from '../../view.ts'
+import { run } from '../../worker/run.ts'
 import { leaveDrawing } from '../actions.ts'
+import { runCommand } from '../commands.ts'
 import { nextIndex } from '../controls/roving.ts'
-import { useAllFeeds, useFeeds, useProject, useReads, useTheme, useView } from '../hooks.ts'
-import { appEntries, entriesOf, findApp, findItems } from '../search/entries.ts'
-import { Group, Places, type Looked, type Outline } from '../search/SearchResults.tsx'
+import { useAllFeeds, useFeeds, useProject, useReads, useStore, useTheme, useView } from '../hooks.ts'
+import { prepareLayers, ready } from '../search/contents.ts'
+import { appEntries, entriesOf, figureEntries, findApp, findFigures, findItems, findStops, findValues } from '../search/entries.ts'
+import { Agencies, Group, Places, type Agencies as Agency, type Looked, type Outline } from '../search/SearchResults.tsx'
 import { usedLately } from '../search/used.ts'
 import { Tree } from './Tree.tsx'
 
 const goTo = ({ at, zoom, bounds }: Place) => mapCommands.send({ do: 'goTo', at, zoom, bounds })
 /** Of what was used, in each part. */
 const MOST_USED = 5
-/** Rows that can be chosen. */
-const CHOICES = '.found:not([aria-disabled="true"])'
+/** Rows that Enter can choose. */
+const CHOICES = '.found:not([aria-disabled="true"], [data-late] *)'
 
 /** The left panel: the search field, then the project's things or what the search found. */
 export function ProjectList() {
@@ -30,6 +34,7 @@ export function ProjectList() {
   const [entered, setEntered] = useState(false)
   const [looked, setLooked] = useState<Looked>(null)
   const [outline, setOutline] = useState<Outline>(null)
+  const [agencies, setAgencies] = useState<Agency>(null)
   const request = useRef<AbortController>(null)
   const field = useRef<HTMLInputElement>(null)
   const results = useRef<HTMLDivElement>(null)
@@ -46,18 +51,27 @@ export function ProjectList() {
   const isOpen = isTyped || entered
   const entries = useMemo(() => (isOpen ? appEntries(project) : []), [isOpen, project, selected, shapes, tableOpen, theme, opened])
   const items = useMemo(() => findItems(project, layers, text), [project, text, opened, read])
+  const stops = useMemo(() => findStops(layers, text), [project.layers, text, opened])
+  // Reading the tables of layers waits until something is typed.
+  const { layers: allLayers } = project
+  useEffect(() => { if (isTyped) void prepareLayers({ layers: allLayers }) }, [isTyped, allLayers, read])
+  const { count: prepared } = useStore(ready)
+  const values = useMemo(() => findValues(project, text), [allLayers, project.order, text, prepared, read])
   const { analyses, commands, settings } = useMemo(() => findApp(entries, text), [entries, text])
+  const known = useMemo(() => (isTyped ? figureEntries(project) : []), [isTyped, project, opened])
+  const figures = useMemo(() => findFigures(known, text), [known, text])
   const used = useMemo(() => {
     if (!entered) return null
     const { recent, before } = usedLately()
     const lists = { recent: entriesOf(project, entries, recent, MOST_USED), before: entriesOf(project, entries, before, MOST_USED) }
     return lists.recent.length || lists.before.length ? lists : null
   }, [entered, project, entries])
-  const isFound = items.length + analyses.length + commands.length + settings.length > 0
+  const isFound = items.length + stops.total + figures.length + analyses.length + commands.length + settings.length + values.total > 0
 
   const change = (next: string) => {
     request.current?.abort()
     setLooked(null)
+    setAgencies(null)
     setOutline(null)
     setText(next)
     setEntered(false)
@@ -73,6 +87,7 @@ export function ProjectList() {
     const controller = (request.current = new AbortController())
     setLooked('waiting')
     setOutline(null)
+    if (!parse(text)) void lookUpAgencies(controller.signal)
     try {
       const places = await searchPlaces(text, view.get().center, controller.signal)
       if (controller.signal.aborted) return
@@ -81,6 +96,17 @@ export function ProjectList() {
     } catch {
       if (!controller.signal.aborted) setLooked('failed')
     }
+  }
+
+  const lookUpAgencies = async (signal = request.current!.signal) => {
+    setAgencies('waiting')
+    const found = await run('timetablesNamed', { text }).catch(() => null)
+    if (!signal.aborted) setAgencies(found ?? 'failed')
+  }
+  /** Where an agency runs, with the feeds there to choose from. */
+  const goToAgency = ({ box: [west, south, east, north] }: Listed) => {
+    runCommand('add.gtfs')
+    mapCommands.send({ do: 'goTo', at: [(west + east) / 2, (south + north) / 2], bounds: [[west, south], [east, north]] })
   }
 
   /** Adds the outline of a city or county as a polygon. */
@@ -160,11 +186,15 @@ export function ProjectList() {
       <div className="list-body">
         {isTyped ? (
           <div ref={results} className="results" onKeyDown={onResultKey}>
-            <Group project={project} title="In this project" text={text} entries={items} />
+            <Group project={project} title="In this project" text={text} entries={[...items, ...stops.entries]} total={items.length + stops.total} />
+            <Group project={project} title="Figures" text={text} entries={figures} />
             <Group project={project} title="Analyses" text={text} entries={analyses} />
             <Group project={project} title="Commands" text={text} entries={commands} />
             <Group project={project} title="Settings" text={text} entries={settings} />
             <Places looked={looked} outline={outline} onLookUp={() => { field.current!.focus(); void lookUp() }} onGo={goTo} onAddBoundary={(place) => void addBoundary(place)} />
+            <Agencies key={text} agencies={agencies} onChoose={goToAgency} onRetry={() => void lookUpAgencies()} />
+            {/* Below the rest, since a layer can take a moment to be read, and Enter is not to change what it does meanwhile. */}
+            <Group project={project} title="Layer values" text={text} entries={values.entries} total={values.total} isLate />
           </div>
         ) : used ? (
           <div

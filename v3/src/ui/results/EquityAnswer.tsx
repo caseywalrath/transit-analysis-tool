@@ -1,5 +1,5 @@
 // Who bears a change of the network, or how much runs near each group.
-import { eachResident, judged, accessRatio } from '../../engines/serviceEquity.ts'
+import { eachResident, judged } from '../../engines/serviceEquity.ts'
 import { pairsGrouped, routeShown, type RouteShown } from '../../feeds.ts'
 import { percent, whole } from '../../format.ts'
 import { equityPairs } from '../../project/changes.ts'
@@ -11,7 +11,8 @@ import { Section } from '../controls/Section.tsx'
 import { Badge } from '../list/Mark.tsx'
 import { hexagonsTitle, useChosen } from './answers.tsx'
 import { ComparedTable, signed } from './ComparedTable.tsx'
-import { numbersOf, VERDICTS } from './resultTable.ts'
+import { byId, equityFigures } from './figures.ts'
+import { numbersOf } from './resultTable.ts'
 
 interface Props { project: Project; result: EquityResult; output: Equity }
 const GROUPS = Object.keys(GROUP_NAMES) as EquityGroup[]
@@ -19,7 +20,8 @@ const points = (value: number) => value.toFixed(1)
 const EACH = 'Weekly trips nearby'
 
 /** Whether a group bears more than the policy allows, by both measures. */
-function Bearing({ project, output: { everyone, groups }, group }: Pick<Props, 'project' | 'output'> & { group: EquityGroup }) {
+function Bearing({ project, output, group }: Pick<Props, 'project' | 'output'> & { group: EquityGroup }) {
+  const { everyone, groups } = output
   const { limit } = policyOf(project.study)
   const { share, over, each, ratio, isOver } = judged(everyone, groups[group])
   const isPast = isOver[limit.kind](limit.value)
@@ -28,7 +30,7 @@ function Bearing({ project, output: { everyone, groups }, group }: Pick<Props, '
     { label: 'Trips lost', value: share.lost, off: over.lost }, { label: 'Trips gained', value: share.gained, off: over.gained === null ? null : -over.gained },
   ]
   return (
-    <Section title={GROUP_NAMES[group]} actions={<span className="verdict" data-over={isPast || undefined}>{VERDICTS[isPast ? 'over' : 'within']}</span>}>
+    <Section title={GROUP_NAMES[group]} actions={<span className="verdict" data-over={isPast || undefined}>{byId(equityFigures(project, output))[group]!.sides[0]!.text}</span>}>
       <table className="figures">
         <thead><tr><td /><th scope="col">Share</th><th scope="col">Points</th></tr></thead>
         <tbody>
@@ -112,8 +114,8 @@ export function EquityAnswer({ project, result, output }: Props) {
             <thead><tr><td>{EACH}</td><th scope="col">Group</th><th scope="col">Others</th><th scope="col">Ratio</th></tr></thead>
             <tbody>
               {GROUPS.map((group) => {
-                const [each, ratio] = [eachResident(everyone, groups[group]), accessRatio(everyone, groups[group])]
-                return <tr key={group}><th scope="row">{GROUP_NAMES[group]}</th><td className="num">{whole(each.group)}</td><td className="num">{whole(each.others)}</td><td className="num">{ratio === null ? '' : ratio.toFixed(2)}</td></tr>
+                const [each, ratio] = [eachResident(everyone, groups[group]), byId(equityFigures(project, output))[group]!.sides[0]!.text]
+                return <tr key={group}><th scope="row">{GROUP_NAMES[group]}</th><td className="num">{whole(each.group)}</td><td className="num">{whole(each.others)}</td><td className="num">{ratio}</td></tr>
               })}
             </tbody>
           </table>

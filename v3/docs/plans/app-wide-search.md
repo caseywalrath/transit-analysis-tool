@@ -1,6 +1,6 @@
 # Plan: app-wide search
 
-> **Status:** Approved by the lead on December 26, 2026, with every recommendation in the [decisions](#decisions-for-the-lead). Phase 1 is built and waits for the lead's test. Phases 2 and 3 are not started.
+> **Status:** Approved by the lead on December 26, 2026, with every recommendation in the [decisions](#decisions-for-the-lead). Phase 1 is published. Phases 2 and 3 are built, in one pull request at the lead's request, and wait for the lead's test.
 
 The Search box in the left panel will also find analyses, commands, settings and the figures in results. Later it will find the contents of feeds and layers. The menus stay as they are. The [brainstorm](https://claude.ai/artifact/Nvxs2cN7B7BCFA7bbhzLYm) has the ideas behind this plan and a sketch. It is private to the lead.
 
@@ -263,5 +263,39 @@ One planner built all of it, in one session.
 - The words for Title VI and the others are the plan's, unchanged.
 
 **The review found three things,** all corrected: Line in Search could draw a transit route, two classes of Standards with one name led to the first, and holding Enter ran a row again and again.
+
+**Not tried:** Safari and Firefox.
+
+### Phase 2, December 26, 2026 [P]
+
+**Names for the next phase:** `figuresOf(project, result)` in `src/ui/results/figures.ts`, `figureEntries(project)` and `findFigures(entries, text)` in `src/ui/search/entries.ts`, and `FIGURE_WORDS` in `src/ui/search/words.ts`.
+
+**What differs from the plan:**
+
+- A figure has a list of values with their names instead of `text` and `before`. Paratransit, Microtransit and Ridership Forecast have three cases, and Search shows all of them. Their panels give the cases equal weight on purpose, so Search does not pick the typical one.
+- Service Levels had revenue hours for each class only. Its panel now has a total row, and Search shows that total. A test compares it with the total of the table of transit routes.
+- Without a comparison, Service Equity has no finding, so Search shows the ratio for each group.
+- Market Analysis joined with its totals. Travel Times joined with the median resident, or with the average jobs within reach in a comparison. Travelshed and Route Access have no total.
+- A label that needs its heading to make sense has it beside it, such as "Per year" or "Commuting".
+- Part of a result's name can be typed with a figure, which helps in a project with many results.
+
+**The review found three things,** all corrected. In a comparison of Service Levels, the rows left out hours on streets where one network runs only at other times, so they did not add up to the new total. That gap was there before this phase. A figure lost its dot while its result was worked out again. Transit demand of a single hexagon cut by the boundary was worked out in another way than in the panel.
+
+**Looked at:** a project with 20 results, light and dark. **Not tried:** Safari and Firefox.
+
+### Phase 3, December 26, 2026 [P]
+
+**What differs from the plan:**
+
+- **Layer values** has a group of its own, below **Search places**. A large layer takes a moment to be read, and a match that arrives late must not change what Enter does. "Search places" is therefore no longer the last row.
+- Equal values of a column are one row, which selects every shape that has the value. Otherwise a column such as "city" would fill the list with the same word.
+- A number has to be equal to what was typed. A match inside a number would find something in nearly every layer.
+- At most the best hundred stops or values show, with how many there are.
+- The names of OpenStreetMap places are left out of the values, because the list already has them.
+- The word list has more words for places, such as "church" and "campus".
+
+**The review found four things,** all corrected. After "No places found", Enter chose a layer value. "Library", "pharmacy" and "university" did not find their kinds. The map could move to a single place although a layer value matched. A failed search for one kind of place showed its error on the next kind.
+
+**Speed:** the target is met, so a **Search in layers** row is not needed. With the feed of the Utah Transit Authority (30 MB unpacked) and a layer of 50,000 shapes with 10 columns open, the longest that typing held up the app was 36 ms. This was measured in Chromium on the test machine.
 
 **Not tried:** Safari and Firefox.

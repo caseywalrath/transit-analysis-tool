@@ -90,7 +90,9 @@ test('transit routes of a feed are chosen, hidden and found in the list', async 
   await page.keyboard.press('ArrowLeft')
   await expect(page.getByRole('treeitem')).toHaveCount(1)
   await page.getByLabel('Search').fill('colf')
-  await page.locator('.found', { hasText: 'Colfax' }).click()
+  // Its transit route comes before its stops.
+  await expect(page.locator('.found', { hasText: 'Colfax' }).nth(1)).toContainText('Colfax & Federal')
+  await page.locator('.found', { hasText: 'Colfax' }).first().click()
   await expect(details(page).getByRole('heading', { name: 'Colfax' })).toBeVisible()
 })
 

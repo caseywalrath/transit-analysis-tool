@@ -8,7 +8,8 @@ import { FigureName } from '../FigureName.tsx'
 import { Section } from '../controls/Section.tsx'
 import { Value } from '../details/Value.tsx'
 import { ComparedTable } from './ComparedTable.tsx'
-import { casesNamed, PARATRANSIT_ROWS, perResident } from './paratransitRows.ts'
+import { paratransitFigures } from './figures.ts'
+import { casesNamed, perResident } from './paratransitRows.ts'
 
 export function ParatransitAnswer({ project, result, output }: { project: Project; result: ParatransitResult; output: Paratransit }) {
   const { base, scenario, isSame, keepsRiders, servedSqMi, gained, lostHomes, lostJobs, byResidents } = output
@@ -31,10 +32,10 @@ export function ParatransitAnswer({ project, result, output }: { project: Projec
           <table className="figures cases">
             <thead><tr><td>Per year</td><th scope="col">Existing</th>{cases.map(({ name }) => <th key={name} scope="col">{name}</th>)}</tr></thead>
             <tbody>
-              {PARATRANSIT_ROWS.map(({ id, label, of, text }) => (
+              {paratransitFigures(result).map(({ id, label, sides }) => (
                 <tr key={id}>
                   <th scope="row">{label}</th>
-                  {[estimate.base, ...cases.map(({ one }) => one)].map((one, i) => { const value = of(one); return <td key={i} className="num">{value === null ? '' : text(value)}</td> })}
+                  {sides.map(({ name, text }) => <td key={name} className="num">{text}</td>)}
                 </tr>
               ))}
             </tbody>
