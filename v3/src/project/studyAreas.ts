@@ -1,5 +1,5 @@
 // Study areas are ordinary project polygons. A result owns its boundary, independently of the last area viewed.
-import type { Id, Project, Result, PolygonFeature } from './types.ts'
+import type { ComminglingResult, Id, Project, Result, PolygonFeature } from './types.ts'
 
 export function isStudyArea(project: Project, id: Id): boolean {
   const feature = project.features[id]
@@ -11,7 +11,8 @@ export const studyAreas = (project: Project): PolygonFeature[] =>
 export function boundaryOf(result: Result): Id | undefined {
   switch (result.kind) {
     case 'areaProfile': return result.inputs.ids.length === 1 ? result.inputs.ids[0] : undefined
-    case 'adaArea': case 'coverage': return result.inputs.areaId
+    case 'microtransit': case 'commingling': return result.inputs.zones.length === 1 ? result.inputs.zones[0] : undefined
+    case 'adaArea': case 'paratransit': case 'coverage': return result.inputs.areaId
     case 'times': if (result.inputs.measure === 'between') return
     // Both maps can also use a buffer around places.
     case 'demand': return result.inputs.around ? undefined : result.inputs.areaId
@@ -44,11 +45,18 @@ export function setStudyArea(project: Project, id: Id, value: boolean): void {
   }
 }
 
+/** Trips that someone counted are those of the zone before. */
+export function setZone({ inputs }: ComminglingResult, id: Id): void {
+  if (inputs.zones[0] !== id) delete inputs.adaTrips
+  inputs.zones = [id]
+}
 /** A move invalidates even a slow answer. A stale map of the old city must never appear under the new one. */
 export function moveToArea(result: Result, id: Id): void {
   switch (result.kind) {
     case 'areaProfile': result.inputs.ids = [id]; break
-    case 'adaArea': case 'coverage': result.inputs.areaId = id; break
+    case 'microtransit': result.inputs.zones = [id]; break
+    case 'commingling': setZone(result, id); break
+    case 'adaArea': case 'paratransit': case 'coverage': result.inputs.areaId = id; break
     case 'times': case 'demand':
       delete result.inputs.around
       result.inputs.areaId = id

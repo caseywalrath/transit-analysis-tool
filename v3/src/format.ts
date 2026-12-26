@@ -11,6 +11,8 @@ export const feet = (value: number): string => `${fixed(value, 0)} ft`
 export const squareMiles = (value: number): string => (value < 0.1 ? `${fixed(value * ACRES_PER_SQ_MI, 1)} acres` : `${fixed(value, value < 10 ? 2 : 1)} sq mi`)
 /** To three meaningful digits: more would claim a precision no plan has. */
 export const dollars = (value: number): string => `$${Number(value.toPrecision(3)).toLocaleString('en-US', { maximumFractionDigits: 0 })}`
+/** The same for counts, and shorter for millions: "126,000" and "1.26M". */
+export const threeDigits = (value: number): string => (value < 999_500 ? Number(value.toPrecision(3)).toLocaleString('en-US') : `${fixed(value / 1e6, Math.max(0, 2 - Math.floor(Math.log10(value / 1e6))))}M`)
 /** In little room: "$246.9M". */
 export const shortDollars = (value: number): string => `$${short(value)}`
 export const short = (value: number): string => (value < 100_000 ? fixed(value, 0) : value < 1e6 ? `${fixed(value / 1000, 0)}K` : value < 1e9 ? `${fixed(value / 1e6, 1)}M` : `${fixed(value / 1e9, 1)}B`)

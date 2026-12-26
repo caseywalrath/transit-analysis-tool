@@ -139,31 +139,40 @@ function byArea(blocks: readonly Block[], areas: Field['areas']): Map<string, Bl
   }
   return found
 }
-interface Found { answer: AdaArea; upto: Upto; boxes: Box[] }
-async function found(question: AdaQuestion, pause: Tools['pause']): Promise<Found> {
-  const { hours, peaks, miles, gapSqMi, area, census } = question
+/** They may overlap. Many small ones say sooner than one large one which census areas are cut. */
+export const piecesOf = (some: readonly { parts: Parts }[], filled: Parts): Parts => [...some.flatMap(({ parts }) => parts), ...filled]
+/** What a network requires, when the area is for. */
+export async function requiredArea(question: AdaQuestion, pause: Tools['pause']) {
+  const { hours, miles, gapSqMi, area } = question
   const isServed = (corridor: Corridor) => (hours ? runsIn(corridor, 'weekday', hours) : runsEver(corridor))
   const around = (await corridorsOf(question, pause)).map((one) => ({ ...one, served: one.corridors.filter(isServed) }))
   const inside = (parts: Parts) => (area ? sharedBy(parts, area) : parts)
-  const routes: Record<RouteKey, AdaRoute> = {}
   const own: Parts[] = []
-  for (const { key, ada, corridors, served } of around) {
+  for (const { served } of around) {
     await pause()
-    const joined = joinAreas(served.flatMap(({ parts }) => parts))
-    own.push(joined)
-    const runs = joinDays(corridors.map((one) => one.runs))
-    routes[key] = { ada, sqMi: tidyNumber(areaSqMi(inside(joined))), alone: null, runs, peakOnly: isPeakOnly(runs, peaks) }
+    own.push(joinAreas(served.flatMap(({ parts }) => parts)))
   }
   const required = around.flatMap(({ key, ada, places }, i) => (ada === 'required' && own[i]!.length ? [{ key, parts: own[i]!, places }] : []))
   const overlaid = await overlay(required.map(({ parts }) => parts), pause)
   const all = fillGaps(overlaid.all, gapSqMi)
   const [total, gaps] = [inside(all.parts), inside(all.gaps)]
-  const boxes = boxesNear(required.flatMap(({ places }) => places), miles, all.gaps, area)
-  const answer: AdaArea = {
-    parts: rounded(total), gaps: rounded(gaps), sqMi: tidyNumber(areaSqMi(total)), gapsSqMi: tidyNumber(areaSqMi(gaps)),
-    counts: { residents: nobody(), jobs: nobody() }, groups: GROUPS.map((id) => ({ id, value: 0 })), routes,
+  return {
+    around, own, inside, required, overlaid, all, total, gaps, boxes: boxesNear(required.flatMap(({ places }) => places), miles, all.gaps, area),
     outside: around.flatMap(({ key, ada, corridors, served }) => (ada === 'required' && !served.length && corridors.some((one) => one.parts.length > 0 && runsEver(one)) ? [key] : [])),
     bare: around.flatMap(({ key, ada, corridors }) => (ada === 'required' && !corridors.some(({ parts }) => parts.length) ? [key] : [])),
+  }
+}
+interface Found { answer: AdaArea; upto: Upto; boxes: Box[] }
+async function found(question: AdaQuestion, pause: Tools['pause']): Promise<Found> {
+  const { peaks, gapSqMi, area, census } = question
+  const { around, own, inside, required, overlaid, all, total, gaps, boxes, outside, bare } = await requiredArea(question, pause)
+  const routes: Record<RouteKey, AdaRoute> = Object.fromEntries(around.map(({ key, ada, corridors }, i) => {
+    const runs = joinDays(corridors.map((one) => one.runs))
+    return [key, { ada, sqMi: tidyNumber(areaSqMi(inside(own[i]!))), alone: null, runs, peakOnly: isPeakOnly(runs, peaks) }]
+  }))
+  const answer: AdaArea = {
+    parts: rounded(total), gaps: rounded(gaps), sqMi: tidyNumber(areaSqMi(total)), gapsSqMi: tidyNumber(areaSqMi(gaps)),
+    counts: { residents: nobody(), jobs: nobody() }, groups: GROUPS.map((id) => ({ id, value: 0 })), routes, outside, bare,
   }
   if (!total.length) {
     for (const { key } of required) routes[key]!.alone = { sqMi: 0, residents: 0 }
@@ -171,8 +180,6 @@ async function found(question: AdaQuestion, pause: Tools['pause']): Promise<Foun
   }
 
   const field = await fieldOf(total, census, pause, boxes)
-  // Pieces may overlap. Many small ones say sooner than one large one which census areas are cut.
-  const piecesOf = (some: readonly { parts: Parts }[], filled: Parts) => [...some.flatMap(({ parts }) => parts), ...filled]
   const within = area ?? undefined
   const blocks = blocksInside(total, field.blocks)
   await pause()

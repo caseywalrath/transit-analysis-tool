@@ -1,6 +1,6 @@
 # Paratransit and microtransit
 
-> **Status:** Phase 1, ADA Service Area, is published. Phase 2, the service timeline, is built and waits for the lead's test (December 26, 2026). The lead approved both with the recommended answers to D1 to D5. Phases 3 to 7 are not built. D6 to D8 are [open](#decisions-for-the-lead).
+> **Status:** Finished on December 26, 2026. All seven phases are built. Phases 1 and 2 are published, and phases 3 to 7 wait for the lead's test. This is a record of the plan and does not describe the app as it is. The current rules are in [Analyses](../analyses.md#ada-service-area) and in the methods for [Paratransit](../methods/paratransit.md), [Demand-response vehicles](../methods/demand-response-vehicles.md), [Microtransit](../methods/microtransit.md) and [Commingling](../methods/commingling.md). The [progress log](#progress-log) says where the app differs from the design below.
 
 This plan adds four analyses to version 3: **ADA Service Area**, **Paratransit**, **Microtransit** and **Commingling**. Part 1 is the design. Part 2 has the phases and the task cards. The [mockup](https://claude.ai/artifact/3c2TGd9GTvf79v5H59biiR) shows the service timeline working on a made-up network, and the four result panels side by side. It is private to the lead.
 
@@ -34,7 +34,7 @@ These come from the lead's message of December 25, 2026. They are also in [Decis
 
 ### Decisions for the lead
 
-Each has a recommendation, and the design below assumes it. The phase says when the answer is needed. D1 to D5 were approved as recommended with Phase 1.
+Each has a recommendation, and the design below assumes it. The phase says when the answer is needed. D1 to D5 were approved as recommended with Phase 1, and D6 to D8 with Phase 3.
 
 | # | Question | Recommendation | What it changes in use | Needed for |
 |---|---|---|---|---|
@@ -92,7 +92,7 @@ All four analyses use the same terms, sources and order of calculation. A differ
 | Microtransit weekend trips | Saturday 35% and Sunday 25% of a weekday | NTD 2025. Saturday medians are 28% for general-public services and 42% for ADA services. Sunday medians are 15% and 30% | Weak. Only used when a zone has weekend service |
 | Microtransit rate | $90 per revenue hour | Published plans use $52 to $109 | Moderate. Contracts vary |
 
-The research with all its sources is in the lead's [findings document](https://claude.ai/artifact/V7HJDYVKSra2XuTeB7pFi2), which is private. Phase 7 moves the parts that the methods depend on into the documents of version 3.
+The research with all its sources is in the lead's [findings document](https://claude.ai/artifact/V7HJDYVKSra2XuTeB7pFi2), which is private. The parts that the methods depend on are in the method pages.
 
 ## ADA Service Area
 
@@ -263,9 +263,9 @@ This is an engine for Microtransit and Commingling, not an analysis. It finds th
 | Speed and detour | 22 mph, and 1.3 times the straight line, as `DETOUR` elsewhere in the app |
 | Boarding | 1 min. For ADA trips, 4 min |
 
-**Fleet.** The engine tries 1, 2, 3 vehicles and so on until the limits hold on average over three sets of trips. That number is multiplied by **Vehicle allowance** and rounded up. The allowance stands for what the simulation leaves out, such as driver breaks, charging and pull-outs.
+**Fleet.** The engine tries 1, 2, 3 vehicles and so on until the limits hold on average over three sets of trips. That is the number of **vehicles in service**, and revenue hours and cost follow from it. **Vehicles needed** are that number times **Vehicle allowance**, rounded up. The allowance stands for what is not in revenue service, such as driver breaks, charging and pull-outs.
 
-**What is known about its accuracy.** A prototype was compared with 99 zone designs in two published Utah studies by Via, without any tuning. It needed 71% (54 designs of 2021) and 75% (45 designs of 2030) of Via's vehicles in the median, and was within one vehicle in about half of them. The allowance therefore starts at 1.33, which is 1 divided by 0.75. Those studies are a vendor's model, not observed service. Phase 4 must repeat the comparison with zones in operation before Microtransit is published.
+**What is known about its accuracy.** A prototype was compared with 99 zone designs in two published Utah studies by Via, without any tuning. It needed 71% (54 designs of 2021) and 75% (45 designs of 2030) of Via's vehicles in the median, and was within one vehicle in about half of them. The allowance therefore starts at 1.33, which is 1 divided by 0.75. Those studies are a vendor's model, not observed service. Phase 4 repeated the comparison with [14 zones in operation](../methods/demand-response-vehicles.md#check-against-zones-in-operation). There the simulation finds as many vehicles as were in service on average, with a median of 1.00. This is why the allowance is in the fleet and not in the revenue hours.
 
 **It is not used for a whole paratransit system.** The prototype needed 39% more vehicles for Buffalo's first expansion, where the study has 22%. It spreads trips evenly over the added area, and real trips are sparse there. Paratransit uses the elasticity above instead.
 
@@ -286,15 +286,15 @@ How many people would use a zone, how many vehicles does it need for a given spa
 1. **Weekday trips** = (residents + jobs in the zone) / 1,000 × 1, 2 or 3. The rate is an assumption with three columns. An agency with a zone in operation types its own rate. Several zones that overlap each count in full, because each runs its own vehicles. Residents and jobs in the total count shared land once, as elsewhere in the app.
 2. The rate is for service from 6 a.m. to 8 p.m. or longer. For a shorter day, it is multiplied by the part of the profile inside the hours, divided by the part from 6 a.m. to 8 p.m.
 3. Saturday and Sunday trips are shares of the weekday, when the zone runs on those days.
-4. **Vehicles** for each case come from the engine, for each service day. The number stays the same all day. This is a simplification, because an agency can run fewer vehicles at quiet times. The panel shows the weekday number. The result is at least the minimum, which starts at 2: with one vehicle, service stops when its driver is on a break.
-5. `revenue hours = vehicles × hours × days per year`, for each service day. `cost = revenue hours × rate`.
+4. **Vehicles in service** for each case come from the engine, for each service day. The number stays the same all day. This is a simplification, because an agency can run fewer vehicles at quiet times. The panel shows the weekday number. It is at least the minimum, which starts at 1. **Vehicles needed** are those of the busiest service day with the allowance, so there are at least 2. With one vehicle, service would stop when its driver is on a break.
+5. `revenue hours = vehicles in service × hours × days per year`, for each service day. `cost = revenue hours × rate`.
 
 ### Figures
 
 | Part of the panel | Content |
 |---|---|
 | Subject | Zones, hours for each service day, Average wait |
-| Answer | Low, Typical, High: weekday trips, vehicles, trips/rev hr, revenue hours, cost, cost per trip |
+| Answer | Low, Typical, High: weekday trips, vehicles in service, vehicles needed, trips/rev hr, revenue hours, cost, cost per trip |
 | Wait by fleet size | The typical case with one step fewer vehicles, the fleet found, and two steps more: average wait, trips served and cost. It shows what another vehicle buys |
 | Reference | Trips/rev hr of zones in operation: most are 1.5 to 4 |
 | Analysis settings | Hub, Rate, Minimum vehicles, Year |
@@ -644,7 +644,7 @@ export function paratransitCase(base: ParatransitBase, change: ParatransitChange
 | Base | 120,000 | 1.9000 | 63,158 | $7,263,158 | 34 | $60.53 |
 | 0.1, −0.1 | 121,200 | 1.8736 | 64,687 | $7,439,036 | 35 | $61.38 |
 | 0.5, −0.2 | 126,000 | 1.8476 | 68,196 | $7,842,497 | 37 | $62.24 |
-| 1.0, −0.3 | 132,000 | 1.8220 | 72,449 | $8,331,583 | 39 | $63.12 |
+| 1.0, −0.3 | 132,000 | 1.8220 | 72,449 | $8,331,583 | 40 | $63.12 |
 
   Also: `lostHomes` 0.10 and `lostJobs` 0.20 alone, at the same area, leave 72% of trips. And the Buffalo check: areas 262, 367 and 518, `gained` 0.14 and 0.24, response 1, elasticity −0.2 give 1.219 and 1.421 times the base hours.
 
@@ -718,9 +718,9 @@ Compare vehicles, wait and trips/rev hr with the zones in operation. Set the veh
 
 - **Goal:** `microtransit` as a kind of result.
 - **Read first:** `demand` and `times` in `src/analyses/index.ts`, `src/data/living.ts` (`livingNear`), `src/project/studyAreas.ts`, `src/ui/results/AnalysisSetup.tsx`.
-- **Contract:** inputs `zones: Id[]`, `hours: Record<DayType, Run | null>`, `waitMin?`, `hub?`, `perHour?`, `leastVehicles?`, `future?`. For each zone, the answer has square miles, residents, jobs, and three cases with trips by service day, vehicles and average wait, then the waits by fleet size, and hexagons with weekday trips. A fleet size is a number of vehicles on the road times the allowance, rounded up, so 1, 2, 3 and 4 on the road are fleets of 2, 3, 4 and 6. The rate is applied on the page. The assumptions are two new groups, Microtransit demand and Demand-response vehicles. Raise the format to 14.
+- **Contract:** inputs `zones: Id[]`, `hours: Record<DayType, Run | null>`, `waitMin?`, `hub?`, `perHour?`, `leastVehicles?`, `future?`. For each zone, the answer has square miles, residents, jobs, and three cases with trips by service day, vehicles and average wait, then the waits by fleet size, and hexagons with weekday trips. The waits are by vehicles in service. With the allowance, 1, 2, 3 and 4 in service are fleets of 2, 3, 4 and 6. The rate is applied on the page. The assumptions are two new groups, Microtransit demand and Demand-response vehicles. Raise the format to 14.
 - **Edge cases:** (1) Zones that overlap: a warning, and the total counts residents and jobs on shared land once. (2) A zone without people. (3) A zone over 15 square miles gets a warning and still an answer. A zone that needs over 60 vehicles gets no answer, with the reason. (4) A hub outside the zone is refused by the picker. (5) Hours past midnight. (6) A slow answer waits for Run, as others do.
-- **Done when:** a made-up zone of 10 square miles with 40,000 residents and jobs gives 40, 80 and 120 weekday trips. With 3 vehicles for 14 hours on 255 days at $90, the typical case gives 10,710 revenue hours, 1.90 trips/rev hr, $963,900 and $47.25 per trip. The same question twice gives the same answer.
+- **Done when:** a made-up zone of 10 square miles with 40,000 residents and jobs gives 40, 80 and 120 weekday trips. With 2 vehicles in service for 14 hours on 255 days at $90, the typical case gives 7,140 revenue hours, 2.86 trips/rev hr, $642,600 and $31.50 per trip, and 3 vehicles needed. The same question twice gives the same answer.
 
 ### 5.2 [Opus] Panel and map
 
@@ -798,7 +798,7 @@ export function commingled(asked: ComminglingAsked): ComminglingFound
 | Joining many corridors can fail in the geometry library | `joinAreas` already retries with rounded places and has an exact fallback, which is slow. The job says if it was used |
 | The response to new area and the hours saved by commingling rest on little evidence | Both show as ranges, are adjustable, and are named in Method |
 | Microtransit trip rates may not transfer to other regions | Three cases, the agency's own rate, and a warning by size |
-| The simulation was only compared with a vendor's model | Gate D, before anything is published |
+| The simulation can be far off for a single zone, and its waits are about 4 minutes too short | The [method page](../methods/demand-response-vehicles.md) says so. Microtransit shows it in Method |
 | Regulations change | The [status page](../status.md) gets a line with the date of the last check |
 
 ## Progress log
@@ -808,3 +808,8 @@ export function commingled(asked: ComminglingAsked): ComminglingFound
 | December 25, 2026 | Design | Three design passes, the mockup, and trials of the area joins and the simulation. No code of the app was changed |
 | December 26, 2026 | Phase 1 | Opus did all cards, the Sonnet cards too, since they were small. Service hours are in `engines/serviceHours.ts`, apart from the shapes, because the page needs them too. Peak only allows 60 minutes before and after a peak. A timetable route can be classified even when a copy replaces it in the proposed network, because it still runs in the existing one. Phase 2 can use `runsIn`, the corridors in `data/adaArea.ts`, which stay in memory between answers, and `overlay` |
 | December 26, 2026 | Phase 2 | Opus did all cards. The shapes of the steps for a file are made in `src/timeline.ts`, not in `shapesOut.ts`, because a project does not hold them. In Compare the timeline stacks gained, kept and lost instead of drawing two networks. The timeline names its day control Day, as other analyses do. Phase 3 can use the job `adaTimes` for the area at each time. The timeline starts only when no other result is waiting, because long work slows the results that keep themselves up to date |
+| December 26, 2026 | Phase 3 | Opus did all cards. The first table of card 3.3 said 39 vehicles in the High case. The formula gives 39.002, so it is 40, and the table is corrected. The scenario goes up to 3 miles, as in the Buffalo study. Growth and the year are inputs of the result. Trips of the typical case are shared out on the map by residents with difficulty walking. The estimate is worked out on the page in `src/paratransit.ts` and kept with the result. The [comparison](../methods/paratransit.md#comparison-with-other-agencies-plans) with two more plans shows that the cases hold the forecast for a much larger area, and that Typical and High overstate the savings of a smaller one. Phase 4 can use `agencyOf` for the agency's figures |
+| December 26, 2026 | Phase 4 | Opus did all cards. The engine gives the same fleets and waits as the prototype. `dispatch` also returns every ride, which the tests use to prove the limits. `DispatchRules` has two more fields: where vehicles start, and the longest wait. The booked flag comes with Phase 6. The table of zones has trips and revenue hours as their sources give them, and no residents or jobs, because few sources state them. **Gate D:** 9 of the 11 zones with up to 8 vehicles in service are within one vehicle, so the suggested bar is reached. The comparison changed the design: the allowance of 1.33 is for the fleet, and revenue hours follow from the vehicles in service. The expected values of card 5.1 are changed to match |
+| December 26, 2026 | Phase 5 | Opus did all cards, 5.3 too. Hours of a day have a switch for each type of day instead of **No service** in a list. The panel shows cost per trip as well as the figures of the design. Trips are drawn from census blocks, and a hub is only taken from points inside a zone. The estimate is worked out on the page in `src/microtransit.ts` and kept with the result, with the days per year. The answer keeps the boundary of each zone, and a zone of a locked result cannot be deleted. Without jobs data the result warns that trips count residents only. A small zone takes less than a second, and 500 weekday trips about two. Phase 6 can use `zoneDemandOf` and `vehicleRulesOf` for the rules, and `endsIn` in `src/data/microtransit.ts` for where trips are |
+| December 26, 2026 | Phase 6 | Opus did all cards, 6.2 too. Booked trips are given to vehicles before the day starts, and a vehicle that waits for one can serve someone else first. Without booked trips the engine gives the results of Phase 4. The assumptions are a group of their own, **Commingling**, because the three shares of hours saved need columns. The panel shows the waits of the zone's riders and the rides of ADA trips. It does not show a wait for ADA trips, since every pickup is inside the window. ADA trips are placed by residents with difficulty walking and by jobs, inside the area that requires paratransit today. The worked example holds with vehicles in service. For the made-up Denver network, zones of 4, 13 and 48 square miles had break-evens of 0%, 117% and 68%, which shows how much a single vehicle matters |
+| December 26, 2026 | Phase 7 | Opus did both cards. `test/e2e/demandResponse.spec.ts` answers all four analyses in one project, prints and exports them, and opens the project from its file with the same answers. It found two tables that were too wide, Paratransit on screen and on paper and Commingling on paper, and both are fixed. The panels hold what the mockup shows. They differ in three ways: one table for a year in place of two, a Change column in Commingling, and the shares of hours saved as rows. The table of the federal rule is now in [Analyses](../analyses.md#ada-service-area) |

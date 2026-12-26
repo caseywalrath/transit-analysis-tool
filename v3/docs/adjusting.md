@@ -39,6 +39,9 @@ This table shows what you can change for each analysis. Inputs are in the result
 | Stop Analysis | Transit routes, stops, day, distance that makes two stops one | Walking, Trips by transit, Parts of the day |
 | Ridership Forecast | Transit routes, similar transit routes to leave out, future year | Near, Walking, Parts of the day, Census, Ridership elasticity, Cost |
 | ADA Service Area | Transit routes and which are exempt, network, distance, basis, size of the gaps that are filled, area, break in service, future year | Parts of the day, Census |
+| Paratransit | Transit routes, network, distance, basis, size of the gaps that are filled, area, break in service, growth per year, year, whether current riders are kept, future year | Parts of the day, Census, Paratransit, Paratransit demand |
+| Microtransit | Zones, hours for each type of day, average wait, hub, rate per hour, minimum vehicles in service, future year | Census, Cost, Microtransit demand, Demand-response vehicles |
+| Commingling | Zone, hours for each type of day, average wait, weekday ADA trips in the zone, hub, rate per hour, minimum vehicles in service, future year | Parts of the day, Census, Cost, Paratransit, Microtransit demand, Demand-response vehicles, Commingling |
 | Service Equity | Transit routes, network, future year | Near, Walking, Parts of the day, Census, Cost, Service equity, Major changes |
 
 The Walking settings apply whenever a distance is measured along streets.
@@ -58,6 +61,25 @@ These are the assumptions behind the methods, with their usual values:
 | Ridership elasticity | Trips | 0.65 (0.3 to 1) | [Ridership Forecast](methods/ridership.md) |
 | | Demand nearby | 0.65 (0.3 to 1) | [Ridership Forecast](methods/ridership.md) |
 | | Minutes per mile | −0.4 (−0.2 to −0.6) | [Ridership Forecast](methods/ridership.md) |
+| Paratransit demand | Response to new area | 0.5 (0.1 to 1) | [Paratransit](methods/paratransit.md#the-three-cases) |
+| | Productivity by area | −0.2 (−0.1 to −0.3) | [Paratransit](methods/paratransit.md#the-three-cases) |
+| Microtransit demand | Trips per 1,000 residents and jobs | 2 (1 to 3) | [Microtransit](methods/microtransit.md#where-the-starting-numbers-come-from) |
+| | Saturday trips, of a weekday | 35% | [Microtransit](methods/microtransit.md#where-the-starting-numbers-come-from) |
+| | Sunday trips, of a weekday | 25% | [Microtransit](methods/microtransit.md#where-the-starting-numbers-come-from) |
+| | Trip ends at the hub | 15% | Our judgment |
+| Demand-response vehicles | Average speed | 22 mph | [Demand-response vehicles](methods/demand-response-vehicles.md#how-the-simulation-works) |
+| | Seats | 6 | [Demand-response vehicles](methods/demand-response-vehicles.md#how-the-simulation-works) |
+| | Trips served | 95% | [Demand-response vehicles](methods/demand-response-vehicles.md#how-the-simulation-works) |
+| | Boarding time | 1 min, to get on and to get off | [Demand-response vehicles](methods/demand-response-vehicles.md#how-the-simulation-works) |
+| | Longest ride, times direct | 1.5 | [Demand-response vehicles](methods/demand-response-vehicles.md#how-the-simulation-works) |
+| | Longest ride, added time | 5 min | [Demand-response vehicles](methods/demand-response-vehicles.md#how-the-simulation-works) |
+| | Vehicle allowance | 1.33 | [Vehicles needed](methods/demand-response-vehicles.md#vehicles-in-service-and-vehicles-needed) |
+| Commingling | Paratransit hours saved | 75% (50% to 100%) | Our judgment. [No value is published](methods/commingling.md#cost) |
+| | Average ADA trip | 7.5 mi by street | [Commingling](methods/commingling.md#ada-trips-inside-the-zone) |
+| | ADA pickup window | 30 min | [Commingling](methods/commingling.md#vehicles) |
+| | ADA boarding time | 4 min, to get on and to get off | [Commingling](methods/commingling.md#vehicles) |
+| | ADA ride, times direct | 1.5 | [Commingling](methods/commingling.md#vehicles) |
+| | ADA ride, added time | 15 min | [Commingling](methods/commingling.md#vehicles) |
 
 When Ridership adds up several routes, it uses a narrower range for the elasticities. Each end of the range moves closer to the middle, to three sevenths of its usual distance. With the usual values, 0.3 to 1.0 becomes 0.5 to 0.8, which is the published range. If you change the elasticities, the narrower range changes with them.
 
@@ -85,6 +107,14 @@ These numbers cannot be changed in the app. A developer can make one adjustable 
 | Distance of an ADA corridor | ¾ mile. You can raise it to 1½ miles | The rule sets both numbers ([49 CFR 37.131](https://www.ecfr.gov/current/title-49/section-37.131)). It is an input of the result | `USUAL_ADA`, `MOST_ADA_MILES` in `engines/serviceHours.ts` |
 | Gaps between ADA corridors that are filled | 1 square mile or less | The rule asks to serve small surrounded areas, without a size. The project lead chose 1 square mile (decision D4). It is an input of the result | `USUAL_ADA` in `engines/serviceHours.ts` |
 | Break in service | 120 min | A transit route with no trip for longer than this is out of service. No rule sets a number. It is an input of the result | `USUAL_ADA` in `engines/serviceHours.ts` |
+| Distance of a paratransit scenario | Up to 3 miles | Some agencies serve more than the rule asks. This is the longest distance in the [Buffalo study](methods/paratransit.md#check-against-a-published-study). It is an input of the result | `MOST_PARATRANSIT_MILES` in `src/project/paratransit.ts` |
+| National figures for paratransit | 1.9 trips per revenue hour, $115 per revenue hour, 1,921 revenue hours per vehicle | They are medians for 2025. They only stand in for figures that you have not typed in Settings | `NATIONAL` in `engines/paratransit.ts` |
+| Longest wait for an on-demand vehicle | 1⅔ times the average wait, and at least 25 min | The simulation was compared with zones in operation with this rule. You choose the average wait in the result | `longestWaitOf` in `engines/dispatch.ts` |
+| Trips of on-demand service by hour | More in the afternoon, fewest in the evening | This is our judgment of a usual weekday. No source gave a profile for many zones | `BY_HOUR` in `engines/dispatch.ts` |
+| Most vehicles of an on-demand zone | 60 in service | The comparison with zones in operation goes up to 13. A larger zone would also take long to calculate | `MOST_VEHICLES` in `engines/dispatch.ts` |
+| ADA trips on a weekend | 42% of a weekday on Saturday, 30% on Sunday | They are national medians for 2025. They turn trips per year into trips per weekday | `ADA_DAYS` in `engines/commingling.ts` |
+| Hours of an ADA paratransit day | 6 AM to 9 PM | This is our judgment. It decides how many ADA trips fall within the hours of a zone | `ADA_DAY` in `engines/commingling.ts` |
+| Zone that counts as large | Over 15 square miles | Smaller zones [tended to carry more riders per hour](methods/microtransit.md#where-it-stops-being-valid). The result has a warning and still an estimate | `LARGE_SQ_MI` in `engines/microtransit.ts` |
 | Weekday peaks of ADA Service Area | The parts of the day that contain 7:30 AM and 4:30 PM | You can change the parts of the day in Settings | `PEAK_TIMES` in `src/analyses/index.ts` |
 | Peak only | Up to 60 min before or after a peak | A trip that starts in a peak often ends after it | `PEAK_SLACK_MIN` in `engines/serviceHours.ts` |
 | Detail of an ADA corridor | 25 ft along the path, 10 ft at the edge | This is far less than the width of a corridor, and it makes the calculation faster | `PATH_FT`, `EDGE_FT` in `engines/serviceArea.ts` |

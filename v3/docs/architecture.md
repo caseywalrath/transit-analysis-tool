@@ -85,7 +85,7 @@ One plain, unchanging object. Results, exports, undo and saving all read it. Wha
 
 ## Changing the saved shape
 
-Project files are **version 12**. Version 12 adds ADA Service Area and which transit routes carry the paratransit requirement. Version 10 boundaries are copied to the results that used them. Study areas are polygons. The project list derives membership from the result inputs in `src/project/studyAreas.ts`. The last area used is a local preference keyed by project ID in `src/areaState.ts`. It cannot change a saved answer. For any change to what is saved:
+Project files are **version 15**. Version 15 adds Commingling. Version 14 added Microtransit and the assumptions of on-demand zones. Version 13 added Paratransit, the agency's paratransit figures and the ranges of the forecast. Version 12 added ADA Service Area and which transit routes carry the paratransit requirement. Version 10 boundaries are copied to the results that used them. Study areas are polygons. The project list derives membership from the result inputs in `src/project/studyAreas.ts`. The last area used is a local preference keyed by project ID in `src/areaState.ts`. It cannot change a saved answer. For any change to what is saved:
 
 1. Raise `version` in `src/project/types.ts`, and add a `fromVersionN` to the chain in `src/project/open.ts`.
 2. Save a sample of the version before in `test/fixtures/projects/`. `test/openFile.test.ts` opens every one of them. (There is none for version 8; the test makes that one itself.)

@@ -44,6 +44,10 @@ function leaveOut(draft: Project, { kind, inputs }: Result, gone: ReadonlySet<Id
     if (transit && transit.routes !== 'all') keep(transit.routes, (kept) => { transit.routes = kept })
     return keep(inputs.ids, (kept) => { inputs.ids = kept })
   }
+  if (kind === 'microtransit' || kind === 'commingling') {
+    if (inputs.hub && gone.has(inputs.hub)) delete inputs.hub
+    return keep(inputs.zones, (kept) => { inputs.zones = kept })
+  }
   if ('areaId' in inputs && inputs.areaId && gone.has(inputs.areaId)) delete inputs.areaId
   if ((kind === 'demand' || kind === 'times') && inputs.around?.length && !keep(inputs.around, (kept) => { inputs.around = kept })) delete inputs.around
   if ('geography' in inputs && inputs.geography && 'ids' in inputs.geography) {
@@ -100,11 +104,12 @@ function clearResults(draft: Project, gone: Set<Id>): void {
 export function replaceInResults(draft: Project, old: readonly Id[], instead: readonly Id[]): void {
   const gone = new Set(old)
   for (const { kind, inputs } of Object.values(draft.results)) {
-    if (kind === 'adaArea' || kind === 'coverage' || kind === 'demand' || kind === 'times') {
+    if (kind === 'adaArea' || kind === 'paratransit' || kind === 'coverage' || kind === 'demand' || kind === 'times') {
       const area = instead.find((id) => draft.features[id]?.type === 'polygon')
       if (area && inputs.areaId && gone.has(inputs.areaId)) inputs.areaId = area
     }
     const others = (ids: readonly Id[]) => [...new Set(ids.flatMap((id) => (gone.has(id) ? instead : [id])))]
+    if ((kind === 'microtransit' || kind === 'commingling') && inputs.zones.some((id) => gone.has(id))) inputs.zones = others(inputs.zones).filter((id) => draft.features[id]?.type === 'polygon').slice(0, kind === 'commingling' ? 1 : undefined)
     if ('ids' in inputs && inputs.ids.some((id) => gone.has(id))) inputs.ids = others(inputs.ids)
     if ((kind === 'demand' || kind === 'times') && inputs.around?.some((id) => gone.has(id))) inputs.around = others(inputs.around)
     if ('geography' in inputs && inputs.geography && 'ids' in inputs.geography) {
@@ -132,14 +137,14 @@ export function removeItems(draft: Project, ids: readonly Id[]): void {
   if (canRemove(draft, ids)) removeUnchecked(draft, ids)
 }
 
-/** A batch is indivisible. A result can also disappear with the last thing it describes. */
+/** A batch is indivisible. A result can also disappear with the last thing it describes, and a locked one keeps the zones that its figures are for. */
 export function canRemove(project: Project, ids: readonly Id[]): boolean {
   const locked = (id: Id) => itemOf(project, id)?.locked
   if (ids.some((id) => locked(id) || (project.groups[id] && membersOf(project, id).some(locked)))) return false
   const protectedResults = Object.values(project.results).filter((result) => result.locked)
   if (!protectedResults.length) return true
   const after = produce(project, (draft) => removeUnchecked(draft, ids))
-  return protectedResults.every(({ id }) => !!after.results[id])
+  return protectedResults.every((result) => { const left = after.results[result.id]; return left && (left.kind !== 'microtransit' || left.inputs.zones.length === (result as typeof left).inputs.zones.length) })
 }
 
 function removeUnchecked(draft: Project, ids: readonly Id[]): void {

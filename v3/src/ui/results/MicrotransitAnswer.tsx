@@ -1,0 +1,69 @@
+// Microtransit: what the zones take in three cases, then what one vehicle more or less would do, or each zone of several.
+import { IN_OPERATION } from '../../engines/microtransit.ts'
+import { DAY_NAMES, oneMile as size, threeDigits, whole } from '../../format.ts'
+import { nameOf } from '../../project/items.ts'
+import type { Microtransit, MicrotransitResult, Project } from '../../project/types.ts'
+import { Section } from '../controls/Section.tsx'
+import { Value } from '../details/Value.tsx'
+import { CASES, dayShown, ZONE_ROWS } from './microtransitRows.ts'
+
+export function MicrotransitAnswer({ project, result, output }: { project: Project; result: MicrotransitResult; output: Microtransit }) {
+  const { zones, sqMi, counts: { residents, jobs } } = output
+  const { estimate } = result
+  const [only] = zones
+  const waits = zones.length === 1 ? only!.waits : []
+  const found = only?.cases[1]?.[dayShown(output)]?.vehicles
+  const cell = (value: number | null | undefined, text: (value: number) => string) => <td className="num">{value === null || value === undefined ? '' : text(value)}</td>
+  const row = (id: string) => ZONE_ROWS.find((one) => one.id === id)!
+  return (
+    <>
+      {estimate && (
+        <div className="c-section">
+          <table className="figures">
+            <thead><tr><td />{CASES.map((name) => <th key={name} scope="col">{name}</th>)}</tr></thead>
+            <tbody>
+              {ZONE_ROWS.filter(({ id, of }) => id !== 'weekdayTrips' || estimate.total.some((one) => of(one) !== null)).map(({ id, label, of, text }) => (
+                <tr key={id}><th scope="row">{label}</th>{estimate.total.map((one, i) => { const value = of(one); return <td key={i} className="num">{value === null ? '' : text(value)}</td> })}</tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="more-values"><Value label="Most zones in operation">{`${IN_OPERATION.join(' to ')} trips/rev hr`}</Value></div>
+        </div>
+      )}
+      {waits.length > 0 && (
+        <Section title={`${DAY_NAMES[dayShown(output)]} wait, typical trips`}>
+          <table className="figures scenarios">
+            <thead><tr><td>In service</td><th scope="col">Average wait</th><th scope="col">Trips served</th><th scope="col">Cost per year</th></tr></thead>
+            <tbody>
+              {waits.map(({ vehicles, averageWait, served }, i) => (
+                <tr key={vehicles} aria-current={vehicles === found || undefined}>
+                  <th scope="row">{vehicles === found ? <strong>{vehicles}</strong> : vehicles}</th>
+                  {cell(averageWait, (value) => `${whole(value)} min`)}
+                  {cell(100 * served, (value) => `${whole(value)}%`)}
+                  {cell(estimate?.zones[0]?.waitCosts[i], row('cost').text)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Section>
+      )}
+      {zones.length > 1 && estimate && (
+        <Section title="Zones, typical">
+          <table className="figures">
+            <thead><tr><td>Zone</td><th scope="col">Trips</th><th scope="col">In service</th><th scope="col">Cost per trip</th></tr></thead>
+            <tbody>
+              {estimate.zones.map(({ id, cases }) => (
+                <tr key={id}><th scope="row">{project.features[id] ? nameOf(project.features[id]) : ''}</th>{(['weekdayTrips', 'vehicles', 'perTrip'] as const).map((name) => <td key={name} className="num">{row(name).of(cases[1]!) === null ? '' : row(name).text(row(name).of(cases[1]!)!)}</td>)}</tr>
+              ))}
+            </tbody>
+          </table>
+        </Section>
+      )}
+      <Section title={zones.length > 1 ? 'All zones' : 'Zone'}>
+        <Value label="Square miles">{size(sqMi)}</Value>
+        {residents.value !== null && <Value label="Residents">{threeDigits(residents.value)}</Value>}
+        {jobs.value !== null && <Value label="Jobs">{threeDigits(jobs.value)}</Value>}
+      </Section>
+    </>
+  )
+}

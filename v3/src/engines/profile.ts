@@ -48,6 +48,8 @@ const shares: (FigureKind & Share)[] = ([
   ['asian', 'Asian', 'Race and ethnicity', cells('B03002', 6), cells('B03002', 1)],
   ['limitedEnglish', 'Limited English', 'Language and disability', cells('C16002', 4, 7, 10, 13), cells('C16002', 1)],
   ['disability', 'With a disability', 'Language and disability', cells('B18101', ...[4, 7, 10, 13, 16, 19, 23, 26, 29, 32, 35, 38]), cells('B18101', 1), true],
+  // Of those 5 and older.
+  ['ambulatory', 'Difficulty walking', 'Language and disability', cells('B18105', ...[4, 7, 10, 13, 16, 20, 23, 26, 29, 32]), cells('B18105', 1), true],
   ['singleParent', 'Single parents', 'Households', cells('B11003', 10, 16), cells('B11001', 1)],
   ['noInternet', 'No internet at home', 'Households', cells('B28002', 13), cells('B28002', 1)],
   ['renters', 'Renters', 'Housing', cells('B25003', 3), cells('B25003', 1)],

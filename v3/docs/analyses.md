@@ -5,7 +5,7 @@ What each analysis counts, by which rules, and where that is in the code. Read t
 | Population and Equity | Access | Market and Ridership | Operations | Demand Response |
 |---|---|---|---|---|
 | [Area Profile](#area-profile) | [Travelshed](#travelshed) | [Market Analysis](#market-analysis) | [Service Levels](#service-levels) | [ADA Service Area](#ada-service-area) |
-| [Transit Coverage](#transit-coverage) | [Route Access](#route-access) | [Ridership Forecast](#ridership-forecast) | [Operating Cost](#operating-cost) | |
+| [Transit Coverage](#transit-coverage) | [Route Access](#route-access) | [Ridership Forecast](#ridership-forecast) | [Operating Cost](#operating-cost) | [Paratransit](#paratransit), [Microtransit](#microtransit), [Commingling](#commingling) |
 | [Service Equity](#service-equity) | [Travel Times](#travel-times) | | [Stop Analysis](#stop-analysis) | |
 
 For every analysis, the question it asks is in `src/analyses/index.ts`, the colors and classes in `src/analyses/looks.ts`, its panel and table in `src/ui/results/`. The files below are what is special to it.
@@ -267,7 +267,17 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **The timeline** along the bottom of the map shows the area in service at any time of a weekday, Saturday or Sunday. The panel has the figures for that time beside those of the peak extent. The table **By time** has every stretch of the days that are ready. A shape export also has the area for every stretch of the day that the timeline shows.
 
-The rule is [49 CFR 37.131](https://www.ecfr.gov/current/title-49/section-37.131). The exemptions are in [37.121](https://www.ecfr.gov/current/title-49/section-37.121). The [plan](plans/demand-response.md#ada-service-area) explains how each part of the rule is followed.
+The rule is [49 CFR 37.131](https://www.ecfr.gov/current/title-49/section-37.131). The exemptions are in [37.121](https://www.ecfr.gov/current/title-49/section-37.121). The app follows each part of the rule in this way:
+
+| The rule | In the app |
+|---|---|
+| Bus: ¾ mile on each side of a fixed route, and around its ends | A corridor around the whole path, and not circles around stops |
+| Rail: ¾ mile around each station | Circles around the stations in service |
+| Small areas that corridors surround are served too | Gaps are filled up to a size that you can change. The rule gives no size |
+| An agency may widen a corridor to 1½ miles outside its core area | **Distance** can be raised for the whole result |
+| No service where the agency has no legal authority | **Within** limits the area to a study area, such as a jurisdiction |
+| Commuter bus, commuter rail and intercity rail are exempt | You mark each transit route as required or exempt |
+| The same days and hours as the fixed route | The timeline. FTA says that a corridor needs no paratransit while its route is [not running](https://www.transit.dot.gov/faq/civil-rights-ada/how-are-operating-hours-complementary-paratransit-service-determined) |
 
 - **Corridors.** A bus route has ¾ mile on each side of its whole path, and a round end. In a timetable, trips that take another street count too, during the hours when they run. A rail line has a circle of ¾ mile around each station. Ferries and gondolas are treated as rail. The distance can be raised to 1½ miles.
 - **Classification.** Commuter rail starts as exempt. Every other transit route starts as required, until someone changes it. The choice belongs to the transit route, so every result uses the same one.
@@ -288,3 +298,46 @@ The rule is [49 CFR 37.131](https://www.ecfr.gov/current/title-49/section-37.131
 The timeline is calculated in the background after the answer, and it waits while other results are being calculated. For the same timetable, a weekday has 95 stretches and was ready about 10 seconds after the answer. In **Compare**, a weekday took about 30 seconds. At ten times of day on a made-up network, the area was within 0.001 square miles of one joined from the start. The figures use the exact areas. The shapes on the map and in exports are simplified to within 30 feet. The timeline is not saved with the project, so it is calculated again after you open one.
 
 **Code:** `src/data/adaArea.ts`, `src/engines/serviceArea.ts`, `src/engines/serviceHours.ts`, `src/project/ada.ts`, `src/timeline.ts`, `src/ui/Timeline.tsx`, `src/ui/results/AdaAnswer.tsx`. **Tests:** `test/adaArea.test.ts`, `test/adaTimes.test.ts`, `test/serviceArea.test.ts`, `test/ada.test.ts`, `test/timetables.test.ts`, `test/e2e/adaArea.spec.ts`.
+
+## Paratransit
+
+**Answers:** what trips, hours and cost would ADA paratransit require after a change?
+
+**Shows** trips, revenue hours, cost, trips per revenue hour, peak vehicles and cost per trip in a year. **Existing** is what the agency counts today. **Low**, **Typical** and **High** are the scenario. Below that are the paratransit area with its residents and jobs, and trips per resident. The map shows where the trips would begin, per square mile. The formulas, sources and limits are in [Paratransit: method](methods/paratransit.md).
+
+- **Existing** is always the existing network, all of its transit routes and the distance in use. The scenario can differ from it in the network, the transit routes or the distance, which goes up to 3 miles. If nothing differs and there is no growth, there are no cases.
+- **The area** follows the rules of [ADA Service Area](#ada-service-area), and it uses the same exemptions.
+- **The agency's figures** are in Settings, under Paratransit, and every result uses them. Without trips per year, there is no estimate, and the map shows residents with difficulty walking.
+- **The page works out the estimate** from the areas in the answer. A new rate or count therefore changes the figures at once. A locked result keeps the estimate that it was locked with.
+- **Trips on the map** are shared out by residents with difficulty walking. The places where trips end are not known.
+- **No rider records.** The app has no place for names, addresses or trips of single riders.
+
+**Code:** `src/engines/paratransit.ts`, `src/project/paratransit.ts`, `src/paratransit.ts`, `src/data/paratransit.ts`, `src/ui/details/ParatransitSection.tsx`, `src/ui/results/ParatransitAnswer.tsx`, `src/ui/results/ParatransitInputs.tsx`, `src/ui/results/paratransitRows.ts`. **Tests:** `test/paratransit.test.ts`, `test/paratransitResult.test.ts`, `test/e2e/paratransit.spec.ts`.
+
+## Microtransit
+
+**Answers:** what trips, vehicles and cost would an on-demand zone have?
+
+**Shows** weekday trips, vehicles in service, vehicles needed, revenue hours, cost, trips per revenue hour and cost per trip for the **Low**, **Typical** and **High** case. For one zone, a table shows the wait, the trips served and the cost with one vehicle fewer and up to two more. For several zones, a table shows each of them. The map shows typical weekday trips per square mile where they begin or end, without those at the hub. The formulas, sources and limits are in [Microtransit: method](methods/microtransit.md).
+
+- **A zone** is any polygon or study area. The analysis starts with the selected polygons, or else with the project's study area. If there is neither, it asks for zones.
+- **The hours** are set for each type of day and can go past midnight, up to 3 AM. It starts with weekdays from 6 AM to 8 PM and no service on weekends.
+- **The hub** is a point inside a zone. The list offers only such points.
+- **The page works out hours and cost** from the vehicles in the answer. A new rate, other days per year or another allowance therefore changes the figures at once.
+- **The same question always gives the same answer.** The simulated days use fixed random numbers.
+- **Warnings** name zones over 15 square miles, zones that overlap, zones without residents or jobs, and zones that would need over 60 vehicles in service.
+
+**Code:** `src/engines/microtransit.ts`, `src/engines/dispatch.ts`, `src/project/microtransit.ts`, `src/microtransit.ts`, `src/data/microtransit.ts`, `src/ui/results/MicrotransitAnswer.tsx`, `src/ui/results/MicrotransitInputs.tsx`, `src/ui/results/microtransitRows.ts`. **Tests:** `test/microtransit.test.ts`, `test/dispatch.test.ts`, `test/zones.test.ts`, `test/e2e/microtransit.spec.ts`.
+
+## Commingling
+
+**Answers:** would ADA trips on the vehicles of a microtransit zone cost less than separate service?
+
+**Shows** vehicles, hours and cost for **Separate** and **Commingled** side by side, and the change. **Break-even** is the share of paratransit hours that has to be saved for the same cost. A second table has the change in cost if 50%, 75% or 100% of those hours are saved. Below that are the waits, the ADA rides, and the trips inside the zone. It has no map. The formulas, sources and limits are in [Commingling: method](methods/commingling.md).
+
+- **One zone** at a time. The hours, the wait, the hub and the rate work as in [Microtransit](#microtransit), and the zone's trips are its typical case.
+- **ADA trips in the zone** are estimated from the paratransit trips per year in Settings. You can type a count in their place. It is cleared when you choose another zone. **Growth per year** and **Year** take the estimate to a later year. Without either, the result asks for the trips per year.
+- **Only ADA trips with both ends in the zone** and in its hours are in the figures.
+- **The page works out the cost.** Rates, days per year and the shares of hours saved change the figures at once.
+
+**Code:** `src/engines/commingling.ts`, `src/engines/dispatch.ts`, `src/commingling.ts`, `src/data/commingling.ts`, `src/ui/results/ComminglingAnswer.tsx`, `src/ui/results/ComminglingInputs.tsx`, `src/ui/results/comminglingRows.ts`. **Tests:** `test/commingling.test.ts`, `test/comminglingResult.test.ts`, `test/e2e/commingling.spec.ts`.

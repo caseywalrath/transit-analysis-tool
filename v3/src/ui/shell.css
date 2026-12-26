@@ -306,7 +306,9 @@ button.shade:hover{background:var(--hover)}
 .figures+.link{margin-top:var(--sp-8)}
 .figures+.figures{margin-top:var(--sp-12)}
 .compared thead td{white-space:normal}
-.figures.timed :is(td,thead th+th,thead td+th){padding-left:var(--sp-8)}
+.figures:is(.timed,.cases,.compared) :is(tbody td,thead th+th,thead td+th){padding-left:var(--sp-8)}
+/* Five columns, as wide as $926,000. */
+.figures.cases{font-size:var(--fs-12)}
 .timed thead th{white-space:nowrap}
 .scenarios strong{font-weight:var(--fw-600)}
 .verdict{padding:0 var(--sp-8);border-radius:var(--r-control);background:var(--soft);font-size:var(--fs-12);line-height:20px;white-space:nowrap}

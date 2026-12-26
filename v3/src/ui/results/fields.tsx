@@ -6,7 +6,7 @@ import { futureOf } from '../../project/forecast.ts'
 import { nameOf } from '../../project/items.ts'
 import { sections as listSections, type Row as ListRow } from '../../project/list.ts'
 import { feedKey, feedsIn, hasTwoNetworks, isThere, networkMeant, routeKey, stopKey } from '../../project/routes.ts'
-import type { AdaAreaResult, AreaProfileResult, CoverageResult, DayType, DemandResult, EquityResult, Id, NetworkChoice, Project, ReachResult, Result, RouteChoice, RidershipResult, RouteReachResult, RoutesChosen, TimesResult } from '../../project/types.ts'
+import type { AdaAreaResult, AreaProfileResult, CoverageResult, DayType, DemandResult, EquityResult, Id, ComminglingResult, MicrotransitResult, NetworkChoice, ParatransitResult, Project, ReachResult, Result, RouteChoice, RidershipResult, RouteReachResult, RoutesChosen, TimesResult } from '../../project/types.ts'
 import { hasUsualName, newName } from '../../resultNames.ts'
 import { isFrozen } from '../../results.ts'
 import { store } from '../../session.ts'
@@ -194,7 +194,7 @@ export const edit = <R extends Result>(label: string, { id }: R, change: (result
     if (isUsual) own.name = newName(draft, own, id)
   })
 /** The year that residents and jobs are for: the project's, unless another was chosen. */
-export function YearField({ result }: { result: AdaAreaResult | AreaProfileResult | CoverageResult | ReachResult | EquityResult | DemandResult | RidershipResult | RouteReachResult | TimesResult }) {
+export function YearField({ result }: { result: AdaAreaResult | ParatransitResult | MicrotransitResult | ComminglingResult | AreaProfileResult | CoverageResult | ReachResult | EquityResult | DemandResult | RidershipResult | RouteReachResult | TimesResult }) {
   const project = useProject((current) => current)
   return (
     <ForecastField value={futureOf(project, result.inputs.future)} onChange={(value) => edit('Set forecast', result, ({ inputs }, { study }) => {

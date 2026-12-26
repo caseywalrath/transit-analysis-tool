@@ -10,8 +10,12 @@ import { notDrawn } from '../project/costing.ts'
 import type { RouteGap } from '../project/costingRecord.ts'
 import { hasOverlaps } from '../project/geography.ts'
 import { itemOf, nameOf } from '../project/items.ts'
+import { LARGE_SQ_MI } from '../engines/microtransit.ts'
+import { MOST_VEHICLES } from '../engines/dispatch.ts'
+import { isInside, zonesOf } from '../project/microtransit.ts'
+import { agencyOf } from '../project/paratransit.ts'
 import { countedIn } from '../project/riders.ts'
-import type { AdaArea, AdaAreaResult, DemandResult, FeedSource, Project, Result, RouteKey, TimesResult, TransitRoute } from '../project/types.ts'
+import type { AdaArea, AdaAreaResult, ComminglingResult, DemandResult, FeedSource, MicrotransitResult, Paratransit, ParatransitResult, Project, Result, RouteKey, TimesResult, TransitRoute } from '../project/types.ts'
 import type { ResultProblem } from '../results.ts'
 import { ridersFor, type Doubt, type RiderEstimate } from '../ridership.ts'
 
@@ -112,8 +116,8 @@ export function nearProblems(area: 'failed' | 'tooLarge' | 'far' | null, counts:
 }
 
 /** What the buttons beside a warning about a result do. */
-export type Fix = 'retry' | 'reload' | 'change' | 'replaceFeed' | 'removeForecast' | 'copyDetails' | 'countsTable' | 'countsFile'
-export const FIXES: Record<Fix, string> = { retry: 'Retry', reload: 'Reload', change: 'Change', replaceFeed: 'Replace', removeForecast: 'Remove', copyDetails: 'Copy details', countsTable: 'Table', countsFile: 'File' }
+export type Fix = 'retry' | 'reload' | 'change' | 'replaceFeed' | 'removeForecast' | 'copyDetails' | 'countsTable' | 'countsFile' | 'agency'
+export const FIXES: Record<Fix, string> = { retry: 'Retry', reload: 'Reload', change: 'Change', replaceFeed: 'Replace', removeForecast: 'Remove', copyDetails: 'Copy details', countsTable: 'Table', countsFile: 'File', agency: 'Settings' }
 export interface Fixable { text: string; fixes?: readonly Fix[] }
 /** Each with what can help. Trying again only does where a download failed. */
 const PROBLEMS: Record<ResultProblem, { text: string; fixes: readonly Fix[] }> = {
@@ -132,7 +136,7 @@ export function countsOf({ kind, output }: Result): Counts | null {
   switch (kind) {
     case 'coverage': return output.whole ?? output.near.at(-1)!
     case 'reach': return output.times.at(-1) ?? null
-    case 'adaArea': case 'areaProfile': case 'demand': case 'routeReach': case 'ridership': case 'times': return output.counts
+    case 'adaArea': case 'paratransit': case 'microtransit': case 'commingling': case 'areaProfile': case 'demand': case 'routeReach': case 'ridership': case 'times': return output.counts
     case 'equity': return { residents: output.residents, jobs: { value: 0, years: [], areas: 0 } }
     default: return null
   }
@@ -164,6 +168,7 @@ function geographyProblems({ inputs: { geography }, output }: DemandResult | Tim
   if (geography && 'ids' in geography && !geography.ids.length) return [{ text: geography.kind === 'walk' ? 'No origins chosen' : 'No polygons chosen' }]
   return output && hasOverlaps(output) ? [{ text: 'Areas overlap, shared land counted once in totals' }] : []
 }
+const LEFT_OUT = { bare: 'Without a path or stations, left out', untimed: 'Without a schedule, counted at all times', outside: 'Not in service at the weekday peaks, left out' }
 /** Transit routes that an ADA service area leaves out, or counts without knowing when they run. */
 function corridorProblems(project: Project, { output }: AdaAreaResult): Fixable[] {
   if (!output) return []
@@ -173,9 +178,65 @@ function corridorProblems(project: Project, { output }: AdaAreaResult): Fixable[
     return names.length ? [{ text: `${text}: ${fewOf(names)}` }] : []
   }
   return [
-    ...say('Without a path or stations, left out', ({ bare }) => bare),
-    ...say('Without a schedule, counted at all times', ({ routes, bare }) => Object.keys(routes).filter((key) => routes[key]!.ada === 'required' && !routes[key]!.runs && !bare.includes(key))),
-    ...say('Not in service at the weekday peaks, left out', ({ outside }) => outside),
+    ...say(LEFT_OUT.bare, ({ bare }) => bare),
+    ...say(LEFT_OUT.untimed, ({ routes, bare }) => Object.keys(routes).filter((key) => routes[key]!.ada === 'required' && !routes[key]!.runs && !bare.includes(key))),
+    ...say(LEFT_OUT.outside, ({ outside }) => outside),
+  ]
+}
+/** What the ADA area of an estimate goes without, and riders that it cannot tell apart. */
+function basisProblems(project: Project, { byResidents, bare, untimed, outside }: Pick<Paratransit, 'byResidents' | 'bare' | 'untimed' | 'outside'>): Fixable[] {
+  const say = (text: string, keys: readonly RouteKey[]) => {
+    const names = keys.flatMap((key) => { const route = routeShown(project, key); return route ? [route.number || route.name] : [] })
+    return names.length ? [{ text: `${text}: ${fewOf(names)}` }] : []
+  }
+  return [
+    ...(byResidents ? [{ text: 'No data on difficulty walking, all residents used' }] : []),
+    ...say(LEFT_OUT.bare, bare), ...say(LEFT_OUT.untimed, untimed.filter((key) => !bare.includes(key))), ...say(LEFT_OUT.outside, outside),
+  ]
+}
+/** Why there is no estimate, or what it goes by instead. */
+function paratransitProblems(project: Project, { output, estimate }: ParatransitResult): Fixable[] {
+  if (!output) return []
+  return [
+    ...(estimate ? [] : agencyOf(project.study).trips === null ? [{ text: 'Paratransit trips per year needed', fixes: ['agency'] as const }] : output.base.sqMi ? [] : [{ text: 'Nothing requires paratransit today, no estimate' }]),
+    ...basisProblems(project, output),
+  ]
+}
+/** Zones without an answer, and those that the method suits less. */
+function zoneProblems(project: Project, { inputs: { zones: ids, hours, hub }, output }: MicrotransitResult): Fixable[] {
+  const zones = zonesOf(project, ids)
+  const point = hub ? project.features[hub] : undefined
+  const say = (text: string, some: readonly string[]) => (some.length ? [{ text: `${text}: ${fewOf(some)}` }] : [])
+  const named = (test: (zone: NonNullable<typeof output>['zones'][number]) => boolean) => output?.zones.flatMap((zone) => { const feature = project.features[zone.id]; return feature && test(zone) ? [nameOf(feature)] : [] }) ?? []
+  return [
+    ...(zones.length ? [] : [{ text: 'No zones chosen' }]),
+    ...(Object.values(hours).some(Boolean) ? [] : [{ text: 'No hours of service' }]),
+    ...(zones.length && point?.type === 'point' && !zones.some(({ parts }) => isInside(parts, point.at)) ? [{ text: 'Hub is outside the zones, left out' }] : []),
+    ...say(`Over ${MOST_VEHICLES} vehicles needed, no estimate`, named(({ cases }) => cases.some((one) => Object.values(one).some(({ vehicles }) => vehicles === null)))),
+    ...say('No residents or jobs', output?.counts.residents.value === null ? [] : named(({ residents, jobs }) => !residents.value && !jobs.value)),
+    ...say(`Over ${LARGE_SQ_MI} sq mi, fewer trips per hour are likely`, named(({ sqMi }) => sqMi > LARGE_SQ_MI)),
+    ...(output && output.counts.jobs.value === null && output.counts.residents.value !== null ? [{ text: 'Trips count residents only' }] : []),
+    ...(output?.overlap ? [{ text: 'Zones overlap, trips there count in each' }] : []),
+  ]
+}
+/** Why ADA trips are not known or not there, and what the method suits less. */
+function sharingProblems(project: Project, { inputs: { zones: ids, hours, hub, adaTrips }, output }: ComminglingResult): Fixable[] {
+  const zones = zonesOf(project, ids)
+  const point = hub ? project.features[hub] : undefined
+  const isUnknown = agencyOf(project.study).trips === null && adaTrips === undefined
+  const days = Object.values(output?.days ?? {})
+  return [
+    ...(zones.length ? [] : [{ text: 'No zone chosen' }]),
+    ...(Object.values(hours).some(Boolean) ? [] : [{ text: 'No hours of service' }]),
+    ...(isUnknown && !output ? [{ text: 'Paratransit trips per year needed', fixes: ['agency'] as const }] : []),
+    ...(zones.length && point?.type === 'point' && !zones.some(({ parts }) => isInside(parts, point.at)) ? [{ text: 'Hub is outside the zone, left out' }] : []),
+    ...(days.some(({ apart, shared }) => apart.vehicles === null || shared.vehicles === null) ? [{ text: `Over ${MOST_VEHICLES} vehicles needed, no estimate` }] : []),
+    ...(output && output.counts.residents.value === 0 && !output.counts.jobs.value ? [{ text: 'No residents or jobs' }] : []),
+    ...(days.length && !days.some((one) => one.adaTrips > 0) ? [{ text: output!.required || adaTrips !== undefined ? 'No ADA trips inside the zone' : 'Nothing in the zone requires paratransit today' }] : []),
+    ...(output && adaTrips === undefined && output.required > 0 && output.required < 0.995 ? [{ text: 'Part of the zone is outside the ADA area' }] : []),
+    ...(output && adaTrips === undefined ? basisProblems(project, output) : []),
+    ...(output && output.zone.sqMi > LARGE_SQ_MI ? [{ text: `Over ${LARGE_SQ_MI} sq mi, fewer trips per hour are likely` }] : []),
+    ...(output && output.counts.jobs.value === null && output.counts.residents.value !== null ? [{ text: 'Trips count residents only' }] : []),
   ]
 }
 /** What is wrong with a result. */
@@ -188,6 +249,9 @@ export function resultProblems(project: Project, result: Result, problem: Result
     ...nearProblems(null, countsOf(result)).map(({ text, canRetry }) => ({ text, ...(canRetry && { fixes: ['retry'] as const }) })),
     ...missingFrom(project, result),
     ...(result.kind === 'adaArea' ? corridorProblems(project, result) : []),
+    ...(result.kind === 'paratransit' ? paratransitProblems(project, result) : []),
+    ...(result.kind === 'microtransit' ? zoneProblems(project, result) : []),
+    ...(result.kind === 'commingling' ? sharingProblems(project, result) : []),
     ...(result.kind === 'demand' || result.kind === 'times' ? geographyProblems(result) : []),
     ...(result.kind === 'ridership' && result.output ? doubtsAbout(project, ridersFor(project, result)) : []),
   ]

@@ -9,6 +9,9 @@ import { keysChosen, withPairs } from './feeds.ts'
 import type { AnalysisKind, Id, Project, ReachByTransit, Result, ResultOf, RoutesChosen } from './project/types.ts'
 import { listFirst } from './project/arrange.ts'
 import { newId } from './project/create.ts'
+import { sharingEstimated } from './commingling.ts'
+import { zonesEstimated } from './microtransit.ts'
+import { estimateOf } from './paratransit.ts'
 import { hasRoutes } from './project/routes.ts'
 import { saidOf } from './project/asAnswered.ts'
 import { nameWithYear, newName } from './resultNames.ts'
@@ -32,7 +35,7 @@ const NONE: Results = { stale: new Set(), waiting: new Set(), working: null, kep
 export const results = createStore<Results>(NONE)
 
 /** Raised when the calculations change, so that saved answers are worked out again. */
-const METHOD = 12
+const METHOD = 13
 /** Work quicker than this shows nothing while it lasts, so that nothing blinks. */
 const QUICK_MS = 400
 /** A question still being worked on after this long gives way to a newer one. Before, it finishes, so a drag shows figures along the way. */
@@ -91,6 +94,12 @@ function isSlow(result: Result): boolean {
 /** Its answer is kept. One without an answer gets its first. */
 export const isFrozen = ({ locked, output }: Pick<Result, 'locked' | 'output'>): boolean => !!locked && !!output
 
+type Worked = 'paratransit' | 'microtransit' | 'commingling'
+/** What the page works out from an answer, for those that do. Settings of an agency and rates are not part of the question. */
+const estimated = ({ study }: Project, result: ResultOf<Worked>) => (result.kind === 'paratransit' ? estimateOf(result, study) : result.kind === 'microtransit' ? zonesEstimated(result, study) : sharingEstimated(result, study))
+/** Whether that has changed since. */
+const isOtherEstimate = (project: Project, result: Result): result is ResultOf<Worked> => (result.kind === 'paratransit' || result.kind === 'microtransit' || result.kind === 'commingling') && JSON.stringify(estimated(project, result)) !== JSON.stringify(result.estimate)
+
 function update(): void {
   const project = store.get()
   if (project.id !== projectId) {
@@ -105,6 +114,17 @@ function update(): void {
   if (misnamed.length) {
     return store.derive((draft) => {
       for (const result of Object.values(draft.results)) if (!isFrozen(result)) result.name = nameWithYear(draft, result) ?? result.name
+    })
+  }
+  // What the page works out from an answer is kept with it, since a map and a locked result go by it too.
+  const other = free.flatMap((result) => (isOtherEstimate(project, result) ? [{ id: result.id, estimate: estimated(project, result) }] : []))
+  if (other.length) {
+    return store.derive((draft) => {
+      for (const { id, estimate } of other) {
+        const result = draft.results[id] as { estimate?: typeof estimate }
+        if (estimate) result.estimate = estimate
+        else delete result.estimate
+      }
     })
   }
   for (const map of [asked, told, took]) for (const id of map.keys()) if (!project.results[id]) map.delete(id)
@@ -125,7 +145,7 @@ function update(): void {
   }
   const stale = free.filter(({ id, inputsHash }) => now.get(id)!.question && now.get(id)!.hash !== inputsHash).map(({ id }) => id)
   const waiting = stale.filter((id) => !given.has(id) && !(told.get(id)?.go ?? !isSlow(project.results[id]!)))
-  publish(stale, waiting, all.filter((result) => isFrozen(result) && now.get(result.id)!.hash !== result.inputsHash).map(({ id }) => id))
+  publish(stale, waiting, all.filter((result) => isFrozen(result) && (now.get(result.id)!.hash !== result.inputsHash || isOtherEstimate(project, result))).map(({ id }) => id))
 
   const { selected } = view.get()
   const wanted = stale.filter((id) => !given.has(id) && !waiting.includes(id) && (selected.includes(id) || !resultHidden(project, project.results[id]!)))
@@ -227,7 +247,7 @@ export function stopResult(id: Id): void {
 export const crashDetails = (id: Id): string => given.get(id)?.details ?? ''
 
 /** What people set and then want again: distances and limits, but not what a result is about. */
-const KEPT = ['near', 'whole', 'minutes', 'transit', 'time', 'closeFt', 'future', 'basis', 'miles', 'gapSqMi', 'breakMin']
+const KEPT = ['near', 'whole', 'minutes', 'transit', 'time', 'closeFt', 'future', 'basis', 'miles', 'gapSqMi', 'breakMin', 'growth', 'year', 'keepsRiders', 'hours', 'waitMin', 'perHour', 'leastVehicles']
 /** Of the last one like it, so that a quick answer is seldom to the wrong question. */
 function lastUsed(project: Project, kind: AnalysisKind, begun: object): object {
   const last = project.order.find((id) => project.results[id]?.kind === kind)

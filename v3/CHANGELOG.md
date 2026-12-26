@@ -35,6 +35,31 @@ This page lists what has changed in version 3.
 - Two color ramps are new: magenta and gold.
 - Project files have a new version. Version 3 can still open older files, but an older copy of the app cannot open a file saved now.
 
+### Paratransit
+
+- **Paratransit** is a new analysis under **Demand Response**. It estimates trips, revenue hours, cost, trips per revenue hour and peak vehicles when the network or the distance served changes.
+- It starts from the agency's own figures, which you type in the new **Paratransit** section of Settings. Trips per year are required. National medians for 2025 stand in for the others.
+- Low, Typical and High show the range. You can change it in Settings under **Paratransit demand**. The [method](docs/methods/paratransit.md) explains the formulas, the sources and the limits.
+- A scenario can use another network, fewer transit routes or a distance up to 3 miles. It can keep serving current riders.
+- The map shows paratransit trips per square mile. Without trips per year, it shows residents with difficulty walking.
+- **Area Profile** has a new row, Difficulty walking.
+
+### Microtransit
+
+- **Microtransit** is a new analysis under **Demand Response**. It estimates weekday trips, vehicles, revenue hours, cost and cost per trip for one or more on-demand zones. Any polygon or study area can be a zone.
+- You choose the hours for each type of day and the average wait. The app simulates days of service to find the vehicles.
+- Low, Typical and High show the range. A table shows what one vehicle fewer or more would do to the wait and the cost.
+- The map shows weekday trips per square mile. The table has one row for each zone, and a total.
+- Two new sections of Settings hold the assumptions: **Microtransit demand** and **Demand-response vehicles**. The [method](docs/methods/microtransit.md) explains the formulas, the sources and the limits.
+
+### Commingling
+
+- **Commingling** is a new analysis under **Demand Response**. It compares a microtransit zone and ADA paratransit on separate vehicles with both on the same vehicles.
+- It estimates the ADA trips inside the zone from the agency's trips per year. You can type a count in their place.
+- It shows the break-even, which is the share of paratransit hours that has to be saved for the same cost, and the change in cost at 50%, 75% and 100%.
+- Settings has a new section, **Commingling**. The [method](docs/methods/commingling.md) explains the formulas, the sources and the limits.
+- Project files have a new version again. An older copy of the app cannot open a file saved now.
+
 ### Numbers that change
 
 - **Market Analysis and Travel Times count only people and jobs inside the study area.** Before, hexagons at the edge also counted people outside it. Totals are lower and now match the study area.

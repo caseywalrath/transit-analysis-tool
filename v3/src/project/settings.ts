@@ -5,7 +5,7 @@ import { defaultStudy } from './create.ts'
 import { setPolicy, USUAL_POLICY } from './equity.ts'
 import type { CostingPair, Study } from './types.ts'
 
-export type SettingsId = 'near' | 'walking' | 'dayParts' | 'census' | 'cost' | 'standards' | 'equity' | 'major' | AssumptionGroupId
+export type SettingsId = 'near' | 'walking' | 'dayParts' | 'census' | 'cost' | 'standards' | 'equity' | 'major' | 'paratransit' | AssumptionGroupId
 type Adjusted = { study: Study; costing?: CostingPair }
 type Reset = (draft: Adjusted, usual: Study) => void
 const resetGroup = (id: AssumptionGroupId): Reset => (draft) => {
@@ -36,6 +36,11 @@ export const SETTINGS: Readonly<Record<SettingsId, { title: string; reset?: Rese
     },
   },
   major: { title: 'Major changes', reset: (draft) => setPolicy(draft, (policy) => { policy.major = { ...USUAL_POLICY.major } }) },
+  paratransit: { title: 'Paratransit', reset: ({ study }) => { delete study.paratransit } },
+  paratransitDemand: group('paratransitDemand'),
+  zoneDemand: group('zoneDemand'),
+  zoneVehicles: group('zoneVehicles'),
+  commingling: group('commingling'),
 }
 export function resetSettings(draft: Adjusted, id: SettingsId): void {
   SETTINGS[id].reset?.(draft, defaultStudy())

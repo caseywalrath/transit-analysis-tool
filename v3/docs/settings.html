@@ -54,6 +54,33 @@ header { padding: var(--sp-16) }
 <section id="major"><h2>Major changes</h2>
 <p><b>Route miles, revenue hours and span.</b> The first two start at 25% change. Weekday span starts blank. Enter your agency’s percentage for each applicable test and leave unused tests blank.</p>
 <p><b>New or discontinued.</b> Initially, a new or discontinued route counts as a major change. Turn this off if your policy handles those routes separately. Inspect the affected routes before reviewing group impacts.</p></section>
+<section id="paratransit"><h2>Paratransit</h2>
+<p>These are the facts about your agency’s ADA paratransit today. The Paratransit analysis starts from them.</p>
+<p><b>Trips per year</b> is required. Enter one-way passenger trips, counted as you report them to the National Transit Database, and the <b>year</b> that they are from. Without this number, the analysis shows the service area and no estimate.</p>
+<p><b>Trips/rev hr, rate per hour and peak vehicles</b> can stay blank. The analysis then uses the national medians for 2025: 1.9 trips per revenue hour, $115 per revenue hour, and one vehicle for every 1,921 revenue hours. Agencies differ widely, so your own numbers are better. Peak vehicles are those in service at once, without spares.</p>
+<p><b>Distance in use</b> is how far from a transit route you serve today. The rule asks for at least ¾ mile. Enter a longer distance if your policy goes beyond the rule.</p></section>
+<section id="paratransitDemand"><h2>Paratransit demand</h2>
+<p>Each row has a low, a typical and a high value. They make the three cases of the Paratransit analysis.</p>
+<p><b>Response to new area</b> says how strongly trips follow the people in an added area. It starts at 0.1, 0.5 and 1.0. With 0.5, an area that adds 10% more residents with difficulty walking adds 5% more trips.</p>
+<p><b>Productivity by area</b> says how trips per revenue hour change as the area grows. It starts at −0.1, −0.2 and −0.3. With −0.2, a 10% larger area lowers trips per revenue hour by about 2%. A smaller area raises them. If the area only gets smaller, use the Low case for savings, because one published plan found almost no gain in productivity.</p></section>
+<section id="zoneDemand"><h2>Microtransit demand</h2>
+<p>These numbers say how many people would use an on-demand zone.</p>
+<p><b>Trips per 1,000 residents and jobs</b> is for a weekday with service from 6 AM to 8 PM or longer. It starts at 1, 2 and 3, which make the Low, Typical and High case. A zone with 40,000 residents and jobs together then has 40, 80 or 120 weekday trips. If your agency has a zone in operation, use its own rate. Zones differ by a factor of three.</p>
+<p><b>Saturday and Sunday trips</b> are shares of a weekday’s trips. They start at 35% and 25%, and they only matter if the zone runs on those days.</p>
+<p><b>Trip ends at the hub</b> is the share of all starts and ends of trips that are at the hub. It starts at 15%, and it only matters if you choose a hub in the result.</p></section>
+<section id="zoneVehicles"><h2>Demand-response vehicles</h2>
+<p>The app simulates days of on-demand service to find how many vehicles a zone needs. These numbers say what a vehicle can do and what riders are promised.</p>
+<p><b>Average speed</b> is the speed between stops, including traffic. It starts at 22 mph. <b>Seats</b> starts at 6, and <b>boarding time</b> at 1 minute to get on and 1 minute to get off.</p>
+<p><b>Trips served</b> is the share of requests that must get a ride within the limits. It starts at 95%. A higher share takes more vehicles.</p>
+<p><b>Longest ride</b> has two parts. With 1.5 times the direct ride and 5 added minutes, a direct ride of 10 minutes can take up to 20 minutes with other riders on board. A longer limit lets more riders share a vehicle.</p>
+<p><b>Vehicle allowance</b> turns vehicles in service into vehicles needed. It starts at 1.33, for breaks, charging and busier times of day. It changes the fleet and not the revenue hours or the cost. Spares are not included.</p></section>
+<section id="commingling"><h2>Commingling</h2>
+<p>These numbers are for ADA trips that ride on the vehicles of a microtransit zone.</p>
+<p><b>Paratransit hours saved</b> is the share of the paratransit hours of these trips that you would no longer run. It starts at 50%, 75% and 100%. We found no published value, so ask someone who schedules your paratransit. At 75%, trips that take 4,000 hours today would still take 1,000.</p>
+<p><b>Average ADA trip</b> is the length of a paratransit trip by street. It starts at 7.5 miles, the national average for 2025. Longer trips leave a zone more often, so fewer of them can use its vehicles.</p>
+<p><b>ADA pickup window</b> is the time from the earliest to the latest pickup. With 30 minutes, a trip booked for 10:00 is picked up between 9:45 and 10:15.</p>
+<p><b>ADA boarding time</b> starts at 4 minutes to get on and 4 minutes to get off.</p>
+<p><b>ADA ride</b> has two parts. With 1.5 times the direct ride and 15 added minutes, a direct ride of 10 minutes can take up to 30 minutes with other riders on board.</p></section>
 </main>
 </body>
 </html>

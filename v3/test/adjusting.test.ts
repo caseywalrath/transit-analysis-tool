@@ -14,8 +14,10 @@ import { USUAL_RIDING, walksBetween } from '../src/engines/byTransit.ts'
 import { withSpares } from '../src/engines/cost.ts'
 import { SUPPORTED } from '../src/engines/demand.ts'
 import { DETOUR, distMi, type LngLat } from '../src/engines/paths.ts'
+import { USUAL_ZONE_DEMAND } from '../src/engines/microtransit.ts'
+import { USUAL_DEMAND } from '../src/engines/paratransit.ts'
 import { changed, USUAL_ELASTICITIES } from '../src/engines/ridership.ts'
-import { assume, assumed, ASSUMPTIONS, elasticitiesOf, GROUPS, limitsNow, limitsOf, ridingOf, rowsIn, type AssumptionGroupId, type AssumptionId } from '../src/project/assumptions.ts'
+import { assume, assumed, ASSUMPTIONS, elasticitiesOf, GROUPS, limitsNow, limitsOf, paratransitDemandOf, ridingOf, rowsIn, type AssumptionGroupId, type AssumptionId, zoneDemandOf } from '../src/project/assumptions.ts'
 import { defaultStudy } from '../src/project/create.ts'
 import { policyOf, setPolicy, USUAL_POLICY } from '../src/project/equity.ts'
 import { isAdjusted, resetSettings, SETTINGS, type SettingsId } from '../src/project/settings.ts'
@@ -37,7 +39,7 @@ const made = <K extends AnalysisKind>(kind: K, inputs: object = {}, selected: Id
   return { ...start, id: kind, name: '', kind, inputsHash: '', output: null, inputs: { ...start.inputs, ...inputs } } as unknown as ResultOf<K>
 }
 /** Results that go by as much as they can. */
-const RESULTS = (Object.keys(ANALYSES) as AnalysisKind[]).map((kind) => (kind === 'reach' ? made(kind, { transit: { routes: 'all' } }, [place]) : made(kind)))
+const RESULTS = (Object.keys(ANALYSES) as AnalysisKind[]).map((kind) => (kind === 'reach' ? made(kind, { transit: { routes: 'all' } }, [place]) : made(kind, kind === 'commingling' ? { adaTrips: 10 } : {})))
 const withNumber = (id: AssumptionId, value: number): Project => { const own = structuredClone(project); assume(own, id, value); return own }
 /** Another number, one that its place in the group allows. */
 const another = (id: AssumptionId): number => {
@@ -60,6 +62,11 @@ const CHANGES: Record<SettingsId, ((study: Study) => void) | null> = {
   riding: (study) => { assume({ study }, 'transferTime', 5) },
   supported: (study) => { assume({ study }, 'jobs60', 3) },
   elasticity: (study) => { assume({ study }, 'tripsHigh', 0.8) },
+  paratransit: (study) => { study.paratransit = { trips: 120_000 } },
+  paratransitDemand: (study) => { assume({ study }, 'responseHigh', 1.5) },
+  zoneDemand: (study) => { assume({ study }, 'hubShare', 30) },
+  zoneVehicles: (study) => { assume({ study }, 'vehicleSpeed', 15) },
+  commingling: (study) => { assume({ study }, 'adaWindow', 20) },
   // Each class goes by itself.
   standards: null,
 }
@@ -70,7 +77,7 @@ test('every number is in one section, inside its limits', () => {
     const { title, rows, columns, in: kinds } = GROUPS[group]
     assert.ok(kinds.length, group)
     assert.equal(SETTINGS[group].title, title)
-    for (const row of rows) assert.equal(row.ids.length, columns?.length ?? 1, row.label)
+    for (const row of rows) assert.ok(row.ids.length === 1 || row.ids.length === columns?.length, row.label)
     for (const text of [title, ...rows.map(({ label }) => label), ...(columns ?? [])]) assert.ok(text.split(' ').length <= 6 && !text.endsWith('.'), text)
   }
   for (const id of ids) { const { usual, min, max } = ASSUMPTIONS[id]; assert.ok(usual >= min && usual <= max, id) }
@@ -80,6 +87,8 @@ test('a project that changed nothing goes by the usual numbers', () => {
   assert.deepEqual(ridingOf({}), USUAL_RIDING)
   assert.deepEqual(limitsOf({}), SUPPORTED)
   assert.deepEqual(elasticitiesOf({}), USUAL_ELASTICITIES)
+  assert.deepEqual(paratransitDemandOf({}), USUAL_DEMAND)
+  assert.deepEqual(zoneDemandOf({}), USUAL_ZONE_DEMAND)
   assert.equal(defaultStudy().assumptions, undefined)
 })
 
@@ -89,10 +98,12 @@ test('each number changes the results that say they go by it, and no others', ()
   for (const group of groups) {
     for (const id of GROUPS[group].rows.flatMap((row) => row.ids)) {
       const own = withNumber(id, another(id))
-      // Ridership is worked out from the answer, so that its question stays as it is.
+      // Riders and paratransit trips are worked out from the answer, so that the question stays as it is.
+      const isOnPage = group === 'elasticity' || group === 'paratransitDemand' || id === 'vehicleAllowance' || id.startsWith('saved')
       if (group === 'elasticity') assert.notDeepEqual(elasticitiesOf(own.study), USUAL_ELASTICITIES, id)
+      if (group === 'paratransitDemand') assert.notDeepEqual(paratransitDemandOf(own.study), USUAL_DEMAND, id)
       const differ = asked(own).flatMap((question, i) => (question === usual[i] ? [] : RESULTS[i]!.kind))
-      assert.deepEqual(differ.sort(), group === 'elasticity' ? [] : (Object.keys(ANALYSES) as AnalysisKind[]).filter((kind) => rowsIn(group, kind).some((row) => row.ids.includes(id))).sort(), id)
+      assert.deepEqual(differ.sort(), isOnPage ? [] : (Object.keys(ANALYSES) as AnalysisKind[]).filter((kind) => rowsIn(group, kind).some((row) => row.ids.includes(id))).sort(), id)
     }
   }
 })
@@ -235,7 +246,7 @@ test('the guide says which sections each analysis goes by', () => {
   }
   const [said, found]: [Partial<Record<AnalysisKind, string>>, Partial<Record<AnalysisKind, string>>] = [{}, {}]
   for (const { kind } of RESULTS) {
-    const result = fullest[kind] ?? made(kind)
+    const result = fullest[kind] ?? made(kind, kind === 'commingling' ? { adaTrips: 10 } : {})
     const usual = JSON.stringify(questionOf(own, result))
     const used = settings.filter((id) => {
       const other = structuredClone(own)

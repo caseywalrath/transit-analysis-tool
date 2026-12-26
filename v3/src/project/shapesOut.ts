@@ -6,6 +6,8 @@ import type { FieldValue, FileShape, Geometry } from '../engines/files/shapes.ts
 import { demandOf } from '../engines/demand.ts'
 import { EDGES } from '../engines/frequency.ts'
 import { attributesOfZone, partsOfZone } from './geography.ts'
+import { mappedMicrotransit } from './microtransit.ts'
+import { mappedParatransit } from './paratransit.ts'
 import { HEXAGON_ACRES, ringOf } from '../engines/hexagons.ts'
 import { lengthMi } from '../engines/paths.ts'
 import type { Counts } from '../engines/people.ts'
@@ -146,12 +148,24 @@ function fromResult(project: Project, inProject: Result, { route, stop }: Names)
     case 'demand': return result.output!.hexagons.flatMap(({ id, whole, ...one }) => shape(partsOfZone(result.output!, id), { ...attributesOfZone(result.output!, id), demand_per_acre: round(demandOf((whole ?? one).riders, (whole ?? one).jobs) / (whole?.acres ?? one.acres ?? HEXAGON_ACRES), 2), ...Object.fromEntries(Object.entries(one).map(([figure, value]) => [column(figure), value])) }))
     case 'times': return result.output!.hexagons.flatMap(({ id, value, residents }) => shape(partsOfZone(result.output!, id), { ...attributesOfZone(result.output!, id), [result.inputs.measure === 'jobs' ? 'jobs' : 'minutes']: value ?? undefined, residents }))
     case 'equity': return result.output!.hexagons.flatMap(({ id, trips, residents, minority, lowIncome }) => shape([[ringOf(result.output!.grid, id)]], { trips, residents, minority, low_income: lowIncome }))
+    case 'paratransit': return mappedParatransit(result).flatMap(({ parts, acres, walking, trips, perSqMi }) => shape(parts, { acres: round(acres, 1), [result.output!.byResidents ? 'residents' : 'difficulty_walking']: round(walking, 1), trips_per_year: trips === null ? undefined : round(trips, 0), [trips === null ? 'per_sq_mile' : 'trips_per_sq_mile']: round(perSqMi, 1) }))
+    // The zones with their figures, and where the trips are.
+    case 'microtransit': return [
+      ...result.output!.zones.flatMap(({ id, parts, sqMi, residents, jobs }) => {
+        const cases = result.estimate?.zones.find((one) => one.id === id)?.cases ?? []
+        return shape(parts, {
+          part: 'zone', zone: project.features[id]?.name, sq_miles: round(sqMi, 4), ...figures({ residents, jobs }),
+          ...Object.fromEntries(cases.flatMap((one, i) => { const end = ['low', 'typical', 'high'][i]!; return [[`weekday_trips_${end}`, one.weekdayTrips === null ? undefined : round(one.weekdayTrips, 0)], [`vehicles_${end}`, one.vehicles ?? undefined], [`hours_${end}`, one.revenueHours === null ? undefined : round(one.revenueHours, 0)], [`cost_${end}`, one.cost === null ? undefined : round(one.cost, 0)]] })),
+        })
+      }),
+      ...mappedMicrotransit(result).flatMap(({ parts, acres, trips, perSqMi }) => shape(parts, { part: 'hexagon', acres: round(acres, 1), trips: round(trips, 1), trips_per_sq_mile: round(perSqMi, 1) })),
+    ]
     case 'routeReach': return result.output!.routes.flatMap(({ key, paths, reached, every, trips, both, direct, residents, jobs }) => paths.map((path): FileShape => ({
       geometry: { type: 'line', path }, name: route(key),
       fields: known({ type: 'Result', residents: reached?.residents, jobs: reached?.jobs, minutes: result.inputs.minutes, every: every ?? undefined, trips, both_ways: both ?? undefined, directness: direct ?? undefined, residents_near: residents, jobs_near: jobs }),
     })))
     // Nowhere in particular.
-    case 'cost': case 'ridership': return []
+    case 'cost': case 'ridership': case 'commingling': return []
   }
 }
 /** What transit routes and stops are called, by key: numbers for transit routes. */
@@ -173,7 +187,7 @@ export function shapesOut(project: Project, ids: readonly Id[], names = drawnNam
 }
 
 /** Whether any of these is somewhere on the map. */
-export const hasShapes = ({ results }: Pick<Project, 'results'>, ids: readonly Id[]) => ids.some((id) => { const one = results[id]; return !one || (one.output && one.kind !== 'cost' && !(one.kind === 'times' && asAnswered(one).inputs.measure === 'between')) })
+export const hasShapes = ({ results }: Pick<Project, 'results'>, ids: readonly Id[]) => ids.some((id) => { const one = results[id]; return !one || (one.output && one.kind !== 'cost' && one.kind !== 'commingling' && !(one.kind === 'times' && asAnswered(one).inputs.measure === 'between')) })
 
 interface InFeed {
   routes: readonly { id: string; number: string; name: string; mode: Mode; color: string | null; paths: LngLat[][] }[]

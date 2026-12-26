@@ -36,10 +36,12 @@ export interface NotDrawn { route: LinkedRoute; gap: RouteGap; isCosted: boolean
 /** Those that a result should be about. */
 export function notDrawn(project: Project, result: Result): NotDrawn[] {
   const chosen = routesOf(result)
-  if (!project.costing || chosen?.routes !== 'all') return []
-  const network = networkMeant(project, result.kind === 'ridership' ? 'compare' : chosen.network)
+  // Paratransit starts from everything that runs today, whatever it is about.
+  const always: NetworkName | null = result.kind === 'paratransit' ? networkMeant(project, 'existing') : null
+  if (!project.costing || !chosen || (chosen.routes !== 'all' && !always)) return []
+  const network = chosen.routes === 'all' ? networkMeant(project, result.kind === 'ridership' ? 'compare' : chosen.network) : null
   const basis = basisIn(project.costing)
-  return sidesOf(project.costing).flatMap(({ name, side }) => (network === 'compare' || network === name ? side.routes.flatMap((route) => (route.gaps[0] ? [{ route, gap: route.gaps[0], isCosted: !!side.layerId && !!route.figures[basis] }] : [])) : []))
+  return sidesOf(project.costing).flatMap(({ name, side }) => (network === 'compare' || network === name || always === name ? side.routes.flatMap((route) => (route.gaps[0] ? [{ route, gap: route.gaps[0], isCosted: !!side.layerId && !!route.figures[basis] }] : [])) : []))
 }
 
 /** What is here, as the costing tool is told. */
