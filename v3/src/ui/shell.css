@@ -117,6 +117,17 @@ button.row:active{background:var(--soft)}
 .app-found .row-context::before{content:'';width:1px;height:30px}
 .app-found .row-context>span{flex:1 0 56px;width:0;min-width:0;padding-inline-start:var(--sp-8);overflow:hidden;text-overflow:ellipsis}
 .row-value{flex:none;margin-inline-start:auto;color:var(--ink-2);font-size:var(--fs-12)}
+.row.figure-found{height:auto;min-height:30px;align-items:flex-start;padding-block:var(--sp-4)}
+.figure-found .mark{margin-top:2px}
+.figure-what{flex:1;min-width:0;line-height:20px;overflow-wrap:anywhere}
+.figure-line{display:flex;justify-content:space-between;column-gap:var(--sp-8)}
+.figure-line:has(.figure-sides>:nth-child(2)){flex-wrap:wrap}
+.figure-sides{display:flex;flex-wrap:wrap;column-gap:var(--sp-12)}
+.figure-line small{color:var(--muted);font-size:var(--fs-12)}
+.figure-name{display:flex;flex-wrap:wrap;column-gap:var(--sp-8);min-width:0}
+.figure-sides>span{white-space:nowrap}
+.figure-sides small{margin-inline-end:var(--sp-4)}
+.figure-from{display:flex;align-items:center;gap:var(--sp-8);color:var(--ink-2);font-size:var(--fs-12);line-height:16px}
 .found[aria-disabled=true]{color:var(--muted);cursor:default}
 .found[aria-disabled=true]:is(:hover,:active){background:none}
 .search:has(input:focus)+.list-body [data-first]{background:var(--soft)}

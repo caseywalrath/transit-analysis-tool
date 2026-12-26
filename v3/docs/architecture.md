@@ -113,7 +113,7 @@ A new optional field that older code would ignore safely, and that a missing val
 1. **Question:** its inputs and output in `src/project/types.ts`, an entry with `start` and `ask` in `src/analyses/index.ts`, and its place under a heading there.
 2. **Answer:** a job in `src/data/`, listed in `src/worker/jobs.ts`, with the calculation in `src/engines/`.
 3. **Map:** its classes and shapes in `src/analyses/looks.ts`.
-4. **Panel:** a `…Subject` (what it is about) and `…Inputs` in `src/ui/results/inputs.tsx`, its figures in `answers.tsx`, its table in `resultTable.ts`.
+4. **Panel:** a `…Subject` (what it is about) and `…Inputs` in `src/ui/results/inputs.tsx`, its figures in `answers.tsx`, with the main ones from `figures.ts`, which Search reads too, its table in `resultTable.ts`.
 5. **Words:** a sentence for the menu in `src/ui/about.ts`, its Method in `src/ui/SourcesDialog.tsx`, its inputs in `src/ui/print/said.ts`. If the panel names an input, `saidOf` too.
 6. **Numbers:** as in [Adjusting the analyses](adjusting.md#how-to-add-one).
 7. **Checks:** a saved project with it opens; `brokenLinks` knows what its inputs point at; a section in [Analyses](analyses.md); an entry in `analysis-guide.html`; the settings that it uses in `src/analyses/usedBy.ts`; a line in the [guide](guide.md) and in `CHANGELOG.md`.

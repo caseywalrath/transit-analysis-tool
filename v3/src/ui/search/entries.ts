@@ -4,15 +4,16 @@ import { find } from '../../engines/find.ts'
 import { membersOf } from '../../project/items.ts'
 import { isPart, search, type Row } from '../../project/list.ts'
 import type { FeedLayer } from '../../project/routes.ts'
-import type { Project } from '../../project/types.ts'
+import type { Id, Project } from '../../project/types.ts'
 import { mapCommands, openSettings, select } from '../../view.ts'
 import { analysesNow, leaveDrawing } from '../actions.ts'
 import { stopAdding } from '../add/adding.ts'
 import { commandsNow } from '../commands.ts'
 import { placeOf, rowOf, searchFeeds, searchParts } from '../list/feedRows.ts'
+import { figuresOf, type Side } from '../results/figures.ts'
 import { settingsNow } from './settings.ts'
 import { noteUse } from './used.ts'
-import { WORDS } from './words.ts'
+import { FIGURE_WORDS, WORDS } from './words.ts'
 
 export type AppGroup = 'analyses' | 'commands' | 'settings'
 /** Something of the app itself. */
@@ -34,7 +35,20 @@ export interface AppEntry {
 }
 /** Something in the project. */
 export interface ItemEntry { group: 'items'; id: string; row: Row; run: () => void }
-export type FoundEntry = AppEntry | ItemEntry
+/** A figure of a result, as its panel writes it. */
+export interface FigureEntry {
+  group: 'figures'
+  id: string
+  name: string
+  words?: readonly string[] | undefined
+  /** What its panel says above it. */
+  part?: string | undefined
+  sides: readonly Side[]
+  /** The result that it is from. */
+  from: { id: Id; name: string }
+  run: () => void
+}
+export type FoundEntry = AppEntry | ItemEntry | FigureEntry
 
 const ITEM = 'item.'
 /** Selects something and brings it into view. */
@@ -51,6 +65,20 @@ const itemEntry = (project: Project, row: Row): ItemEntry => ({ group: 'items', 
 
 export const findItems = (project: Project, feeds: readonly FeedLayer[], text: string): ItemEntry[] =>
   [...search(project, text), ...searchFeeds(project, feeds, text), ...searchParts(project, text)].map((row) => itemEntry(project, row))
+
+/** The figures of every result with an answer, in the order of the results. */
+export const figureEntries = (project: Project): FigureEntry[] => project.order.flatMap((id) => {
+  const result = project.results[id]
+  return result ? figuresOf(project, result).map(({ id: figure, label, part, sides }): FigureEntry => ({
+    group: 'figures', id: `figure.${id}.${figure}`, name: label, words: FIGURE_WORDS[figure], part, sides: sides.filter(({ text }) => text), from: { id, name: result.name },
+    run: () => openRow(project, { id, kind: 'result', item: result }),
+  })) : []
+})
+/** Some of the words may be of the result, as in "downtown residents", but not all of them: the result itself is found by those. */
+export function findFigures(entries: readonly FigureEntry[], text: string): FigureEntry[] {
+  const own = new Set(text.trim().split(/\s+/).flatMap((word) => find(entries, word)))
+  return find(entries.map((entry) => ({ entry, id: entry.id, name: entry.name, words: entry.words, part: `${entry.part ?? ''} ${entry.from.name}` })), text).flatMap(({ entry }) => (own.has(entry) ? [entry] : []))
+}
 
 /** Everything of the app that can be found, in the order of its menus. */
 export const appEntries = (project: Project): AppEntry[] => [

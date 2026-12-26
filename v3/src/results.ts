@@ -92,6 +92,8 @@ function isSlow(project: Project, result: Result): boolean {
 }
 
 /** Its answer is kept. One without an answer gets its first. */
+/** Whether the figures of an answer are not those of what is chosen now, and it is not being worked out. */
+export const isOutOfDate = ({ stale, kept, working }: Results, id: Id): boolean => (stale.has(id) && working !== id) || kept.has(id)
 export const isFrozen = ({ locked, output }: Pick<Result, 'locked' | 'output'>): boolean => !!locked && !!output
 
 type Worked = 'paratransit' | 'microtransit' | 'commingling'

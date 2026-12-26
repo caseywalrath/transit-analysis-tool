@@ -122,9 +122,11 @@ Movement shows where something came from or that it changed. It never delays any
 - **The map fills the space right of the list.** Details and the table lie over it, so opening them never moves it. If what was clicked would end up covered, the map glides just enough to show it.
 - **Nothing selected means no right panel.**
 - **The project's name** opens a menu under itself: its name to edit, New, Open and the other projects. **Settings** opens the right panel over whatever is selected, which comes back when it closes. It lists every section, folded. A link from a result opens the section it is about.
-- **Search** finds things while typing, in groups: **In this project**, **Analyses**, **Commands** and **Settings** with their values. The last row is **Search places**, which goes to an outside service, so it never runs while typing.
+- **Search** finds things while typing, in groups: **In this project**, **Figures**, **Analyses**, **Commands** and **Settings** with their values. The last row is **Search places**, which goes to an outside service, so it never runs while typing.
   - Enter chooses the first row, which is marked while the field has the focus. A typed coordinate always goes to the map, and Ctrl + Enter always searches places.
   - Names in the project match anywhere. The app's own names match from the start of a word, and so do planners' words such as "fleet" (`src/ui/search/words.ts`), which are never shown.
+  - A figure shows its value, what the panel says above it and the full name of its result, which wraps and is never cut, because a number without its source can be misread. The dot for an out-of-date result and the warning for tract data are the same as elsewhere. Part of the result's name narrows the figures, but does not find them alone.
+  - Panels and Search take their main figures from one list, `figuresOf` in `src/ui/results/figures.ts`, so the two cannot differ. Travelshed and Route Access have no figures there, because theirs are each about one time or one route.
   - Each group shows five rows, then **Show all**. In a row, the place of a thing is cut first and its value never.
   - Entering the empty field shows **Recent**, used in the last four weeks, and **Used before**. Leaving the field or clearing a text brings the list back.
   - Menus and Search read the same commands from `src/ui/commands.ts`, so a new menu entry goes there.

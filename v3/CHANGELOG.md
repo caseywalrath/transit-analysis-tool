@@ -8,9 +8,14 @@ This page lists what has changed in version 3.
 
 - Search now finds analyses, commands and settings as well as what is in your project. Settings show their current values, and choosing one opens Settings at that field.
 - It understands planners' words. "Fleet" finds Operating Cost, and "Title VI" finds Service Equity.
+- It finds the figures in your results, such as "residents" or "fleet", with the name of the result each one is from. Comparisons show both networks, and a dot marks a result that is out of date.
 - **Enter chooses the first row.** Before, Enter always searched for a place. It still does when nothing else matches. Ctrl + Enter always searches for places.
 - Click the empty box to see **Recent**, what you used in the last four weeks, and **Used before**, what you have not used since. This starts empty, and it stays in your browser.
 - Ctrl + K opens Search, as / and Ctrl + F do.
+
+### Service Levels
+
+- The **Revenue service** table has a total row. The other figures are unchanged.
 
 ### Schedules, pop-ups and warnings
 

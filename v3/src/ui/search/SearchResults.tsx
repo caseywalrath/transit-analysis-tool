@@ -8,8 +8,11 @@ import { Button } from '../controls/Button.tsx'
 import { Notice } from '../controls/Notice.tsx'
 import { Progress } from '../controls/Progress.tsx'
 import { Mark } from '../list/Mark.tsx'
+import { isOutOfDate } from '../../results.ts'
+import { FigureName } from '../FigureName.tsx'
+import { useResults } from '../hooks.ts'
 import { warnings } from '../warnings.ts'
-import type { AppEntry, FoundEntry, ItemEntry } from './entries.ts'
+import type { AppEntry, FigureEntry, FoundEntry, ItemEntry } from './entries.ts'
 
 export type Looked = 'waiting' | 'failed' | 'none' | readonly Place[] | null
 /** The place whose outline is being fetched, or could not be. */
@@ -43,7 +46,27 @@ function AppRow({ entry: { name, part, heading, value, icon: Icon, about, disabl
     </button>
   )
 }
-export const EntryRow = ({ project, entry }: { project: Project; entry: FoundEntry }) => (entry.group === 'items' ? <ItemRow project={project} entry={entry} /> : <AppRow entry={entry} />)
+/** Nothing here is cut: a number without its source can be misread. */
+function FigureRow({ project, entry: { name, part, sides, from, run } }: { project: Project; entry: FigureEntry }) {
+  const result = project.results[from.id]
+  const isOld = isOutOfDate(useResults(), from.id)
+  return (
+    <button type="button" className="row found figure-found" onClick={run}>
+      {result && <Mark kind="result" item={result} />}
+      <span className="figure-what">
+        <span className="figure-line">
+          <span className="figure-name"><span><FigureName label={name} inButton /></span>{part && <small>{part}</small>}</span>
+          <span className="figure-sides num">{sides.map(({ name: side, text }) => <span key={side ?? ''}>{side && <small>{side}</small>}{text}</span>)}</span>
+        </span>
+        <span className="figure-from">{from.name}{isOld && <span className="row-dot" role="img" aria-label={warnings.outOfDate} title={warnings.outOfDate} />}</span>
+      </span>
+    </button>
+  )
+}
+export function EntryRow({ project, entry }: { project: Project; entry: FoundEntry }) {
+  if (entry.group === 'items') return <ItemRow project={project} entry={entry} />
+  return entry.group === 'figures' ? <FigureRow project={project} entry={entry} /> : <AppRow entry={entry} />
+}
 
 /** Nothing without entries. Another text starts with it folded again. */
 export function Group({ project, title, entries, text = '' }: { project: Project; title: string; entries: readonly FoundEntry[]; text?: string }) {

@@ -30,3 +30,24 @@ export const WORDS: Readonly<Record<string, readonly string[]>> = {
   'add.gtfs': ['agency', 'timetable', 'schedule'],
   'add.places': ['grocery', 'supermarket', 'school', 'hospital', 'park', 'points of interest', 'POI'],
 }
+/** The same for the figures of results, by their ids in every analysis that has them. */
+export const FIGURE_WORDS: Readonly<Record<string, readonly string[]>> = {
+  residents: ['population', 'people'],
+  jobs: ['employment', 'employees'],
+  poverty: ['low-income'],
+  twicePoverty: ['low-income'],
+  noVehicle: ['zero-car', 'car-free'],
+  over64: ['seniors', 'older adults'],
+  under18: ['youth', 'children'],
+  ambulatory: ['mobility'],
+  lowIncome: ['Title VI', 'title 6', 'disproportionate burden'],
+  minority: ['Title VI', 'title 6', 'disparate impact'],
+  vehicles: ['fleet', 'buses'],
+  needed: ['fleet', 'spares'],
+  cost: ['O&M', 'budget'],
+  hours: ['service hours'],
+  riders: ['ridership', 'boardings'],
+  perHour: ['productivity'],
+  perRevenueHour: ['productivity'],
+  spacing: ['stop spacing'],
+}

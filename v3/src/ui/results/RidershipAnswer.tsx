@@ -5,7 +5,7 @@ import { routeShown } from '../../feeds.ts'
 import { percentChange } from '../../engines/routePairs.ts'
 import { percent, whole } from '../../format.ts'
 import type { Project, RidershipResult } from '../../project/types.ts'
-import { ridersFor, ridersInAll, roughly, SCENARIOS, type RiderEstimate } from '../../ridership.ts'
+import { ridersFor, ridersInAll, roughly, type RiderEstimate } from '../../ridership.ts'
 import { view } from '../../view.ts'
 import { IconButton } from '../controls/IconButton.tsx'
 import { Section } from '../controls/Section.tsx'
@@ -13,6 +13,7 @@ import { Value } from '../details/Value.tsx'
 import { Badge } from '../list/Mark.tsx'
 import { Num } from '../Num.tsx'
 import { ComparedTable, signed } from './ComparedTable.tsx'
+import { riderFigures } from './figures.ts'
 import { leavePeers, numbersOf } from './resultTable.ts'
 
 const money = (value: number) => `$${value.toFixed(2)}`
@@ -25,22 +26,24 @@ export function RidershipAnswer({ project, result }: { project: Project; result:
   const found = ridersFor(project, result)
   const all = ridersInAll(project, found)
   if (!all) return null
-  const { before, after, cost, trips, hours, isFromPeers } = all
+  const { before, cost, trips, hours } = all
   const isNew = found.every(({ existing }) => existing === null)
   const [only] = found
   const peers = found.length === 1 ? only!.peers : null
   const changes = found.filter((one): one is RiderEstimate & { before: number; after: Range } => one.after !== null && one.before !== null && one.status !== 'same')
   const size = ({ before: was, after: is }: (typeof changes)[number]) => Math.abs(is.middle - was)
   const nameOf = (key: string) => { const route = routeShown(project, key); return route && <span><Badge route={route} /><span title={route.name}>{route.name}</span></span> }
-  const cases = after.low === after.high ? [{ name: 'Proposed', riders: after.middle, text: whole(after.middle) }] : SCENARIOS.map(([id, name]) => ({ name, riders: after[id], text: whole(roughly(after[id], isFromPeers)) }))
+  const [riders] = riderFigures(all, isNew)
+  const cases = riders!.sides.slice(isNew ? 0 : 1)
   return (
     <>
       <div className="c-section">
         <table className="figures scenarios">
           <thead><tr><td /><th scope="col">Weekday riders</th>{!isNew && <th scope="col">Change</th>}<th scope="col">Cost per rider</th></tr></thead>
           <tbody>
-            {!isNew && <tr><th scope="row">Existing</th><td className="num">{whole(before)}</td><td /><td className="num">{before ? money(cost.before / before) : ''}</td></tr>}
-            {cases.map(({ name, riders, text }) => {
+            {!isNew && <tr><th scope="row">Existing</th><td className="num">{riders!.sides[0]!.text}</td><td /><td className="num">{before ? money(cost.before / before) : ''}</td></tr>}
+            {cases.map(({ name, value, text }) => {
+              const riders = value!
               const change = percentChange(before, riders)
               return (
                 <tr key={name}>

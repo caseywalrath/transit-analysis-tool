@@ -6,7 +6,8 @@ import type { Commingling, ComminglingResult } from '../../project/types.ts'
 import { Section } from '../controls/Section.tsx'
 import { Value } from '../details/Value.tsx'
 import { ComparedTable, signed } from './ComparedTable.tsx'
-import { breakEvenText, middleOf, SHARING_ROWS } from './comminglingRows.ts'
+import { breakEvenText } from './comminglingRows.ts'
+import { comminglingFigures, comparedRow } from './figures.ts'
 
 const minutes = (value: number) => `${whole(value)} min`
 export function ComminglingAnswer({ result: { estimate }, output }: { result: ComminglingResult; output: Commingling }) {
@@ -17,7 +18,7 @@ export function ComminglingAnswer({ result: { estimate }, output }: { result: Co
     <>
       {estimate && (
         <div className="c-section">
-          <ComparedTable of="Per year" first="Separate" beside="Commingled" rows={SHARING_ROWS.map(({ id, label, text }) => ({ label, before: estimate.apart[id], after: middleOf(estimate)[id], text }))} />
+          <ComparedTable of="Per year" first="Separate" beside="Commingled" rows={comminglingFigures(estimate).map((figure) => comparedRow(figure))} />
           {estimate.breakEven !== null && <div className="more-values"><Value label="Break-even">{breakEvenText(estimate.breakEven)!}</Value></div>}
         </div>
       )}

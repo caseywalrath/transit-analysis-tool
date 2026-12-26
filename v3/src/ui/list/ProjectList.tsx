@@ -10,7 +10,7 @@ import { mapCommands, select, view } from '../../view.ts'
 import { leaveDrawing } from '../actions.ts'
 import { nextIndex } from '../controls/roving.ts'
 import { useAllFeeds, useFeeds, useProject, useReads, useTheme, useView } from '../hooks.ts'
-import { appEntries, entriesOf, findApp, findItems } from '../search/entries.ts'
+import { appEntries, entriesOf, figureEntries, findApp, findFigures, findItems } from '../search/entries.ts'
 import { Group, Places, type Looked, type Outline } from '../search/SearchResults.tsx'
 import { usedLately } from '../search/used.ts'
 import { Tree } from './Tree.tsx'
@@ -47,13 +47,15 @@ export function ProjectList() {
   const entries = useMemo(() => (isOpen ? appEntries(project) : []), [isOpen, project, selected, shapes, tableOpen, theme, opened])
   const items = useMemo(() => findItems(project, layers, text), [project, text, opened, read])
   const { analyses, commands, settings } = useMemo(() => findApp(entries, text), [entries, text])
+  const known = useMemo(() => (isTyped ? figureEntries(project) : []), [isTyped, project, opened])
+  const figures = useMemo(() => findFigures(known, text), [known, text])
   const used = useMemo(() => {
     if (!entered) return null
     const { recent, before } = usedLately()
     const lists = { recent: entriesOf(project, entries, recent, MOST_USED), before: entriesOf(project, entries, before, MOST_USED) }
     return lists.recent.length || lists.before.length ? lists : null
   }, [entered, project, entries])
-  const isFound = items.length + analyses.length + commands.length + settings.length > 0
+  const isFound = items.length + figures.length + analyses.length + commands.length + settings.length > 0
 
   const change = (next: string) => {
     request.current?.abort()
@@ -161,6 +163,7 @@ export function ProjectList() {
         {isTyped ? (
           <div ref={results} className="results" onKeyDown={onResultKey}>
             <Group project={project} title="In this project" text={text} entries={items} />
+            <Group project={project} title="Figures" text={text} entries={figures} />
             <Group project={project} title="Analyses" text={text} entries={analyses} />
             <Group project={project} title="Commands" text={text} entries={commands} />
             <Group project={project} title="Settings" text={text} entries={settings} />

@@ -7,6 +7,7 @@ import { isPart, sections as sectionsOf, type FeedRouteItem, type Row, type Sect
 import { isFeed } from '../../project/routes.ts'
 import type { Id, Result } from '../../project/types.ts'
 import { shortName } from '../../resultNames.ts'
+import { isOutOfDate } from '../../results.ts'
 import { store } from '../../session.ts'
 import { readValue, writeValue } from '../../storage.ts'
 import { mapCommands, select, toggleSelected, view } from '../../view.ts'
@@ -38,7 +39,7 @@ export function Tree() {
   const shapes = useView((current) => current.shapes)
   const hover = useView((current) => current.hover)
   const renaming = useView((current) => current.renaming)
-  const { stale, kept, working } = useResults()
+  const states = useResults()
   useAllFeeds()
   const { opened } = useFeeds()
   const read = useReads()
@@ -301,7 +302,7 @@ export function Tree() {
         muted={!!item.hidden || !!route?.isReplaced || !!parent?.item.hidden}
         focusable={tabStop === row.id}
         editing={renaming === row.id}
-        stale={(stale.has(row.id) && working !== row.id) || kept.has(row.id)}
+        stale={isOutOfDate(states, row.id)}
         target={drop?.groupId === row.id}
         member={!!parent}
         folded={closed}

@@ -3,7 +3,7 @@ import { Check } from 'lucide-react'
 import { useState } from 'react'
 import { figureOf } from '../../engines/profile.ts'
 import { routesMeant, type RouteShown } from '../../feeds.ts'
-import { oneMile as size, percent, short, timeLabel, whole } from '../../format.ts'
+import { oneMile as size, percent, short, timeLabel } from '../../format.ts'
 import { classesOn, momentText } from '../../legend.ts'
 import { adaOf, setAda } from '../../project/ada.ts'
 import { isCompared } from '../../project/changes.ts'
@@ -20,6 +20,7 @@ import { Badge } from '../list/Mark.tsx'
 import { FigureName } from '../FigureName.tsx'
 import { marginText, Num } from '../Num.tsx'
 import { ComparedTable, type ComparedRow } from './ComparedTable.tsx'
+import { adaFigures, comparedRow } from './figures.ts'
 
 export function AdaAnswer({ project, result, output }: { project: Project; result: AdaAreaResult; output: AdaArea }) {
   const { before } = output
@@ -32,42 +33,40 @@ export function AdaAnswer({ project, result, output }: { project: Project; resul
   const [routes, olds] = [shown.filter(({ key }) => key in output.routes), shown.filter(({ key }) => !(key in output.routes))]
   return (
     <>
-      {before && isCompared(result) ? <Change result={result} output={output} before={before} moment={moment} /> : <Now result={result} output={output} moment={moment} />}
+      {before && isCompared(result) ? <Change result={result} output={output} moment={moment} /> : <Now result={result} output={output} moment={moment} />}
       {routes.length > 0 && <RouteList key={`${result.id} now`} title={before ? 'Proposed transit routes' : 'Transit routes'} project={project} routes={routes} found={output.routes} isFixed={isFrozen(result)} />}
       {olds.length > 0 && <RouteList key={`${result.id} before`} title="Existing transit routes" project={project} routes={olds} found={before!.routes} isFixed={isFrozen(result)} />}
     </>
   )
 }
 
-interface Row { label: string; text: string; margin?: string | undefined; /** The figure and the same one at the time of the timeline. */ value: number; at?: number | null | undefined; write?: (value: number) => string }
 /** Beside the figures of the answer, those of the time that the timeline is at and how much of the answer they are. */
-function Now({ result, output: { sqMi, gapsSqMi, counts: { residents, jobs }, groups }, moment }: { result: AdaAreaResult; output: AdaArea; moment: Shown | null }) {
+function Now({ result, output, moment }: { result: AdaAreaResult; output: AdaArea; moment: Shown | null }) {
   const now = moment?.step?.now
-  const rows: Row[] = [
-    { label: 'Square miles', text: size(sqMi), value: sqMi, at: now?.sqMi, write: size },
-    ...(gapsSqMi ? [{ label: 'Filled gaps, included', text: size(gapsSqMi), value: gapsSqMi }] : []),
-    ...(residents.value === null ? [] : [{ label: 'Residents', text: whole(residents.value), margin: marginText(residents.margin), value: residents.value, at: now?.residents }]),
-    ...groups.flatMap(({ id, value }, i) => (value === null || residents.value === null ? [] : [{ label: figureOf(id).label, text: whole(value), value, at: now?.groups[i] }])),
-    ...(jobs.value === null ? [] : [{ label: 'Jobs', text: whole(jobs.value), value: jobs.value, at: now?.jobs }]),
-  ]
+  const atMoment: Record<string, number | null | undefined> = { sqMi: now?.sqMi, residents: now?.residents, jobs: now?.jobs, ...Object.fromEntries(output.groups.map(({ id }, i) => [id, now?.groups[i]])) }
+  const { residents } = output.counts
+  const margins: Record<string, string | undefined> = residents.value === null ? {} : { residents: marginText(residents.margin) }
   return (
     <div className="c-section">
       <table className="figures timed">
         <thead><tr><td /><th scope="col">{result.inputs.basis === 'all' ? ADA_BASIS.all : 'Peak extent'}</th>{moment && <><th scope="col">{timeLabel(moment.at)}</th><th scope="col">Share</th></>}</tr></thead>
         <tbody>
-          {rows.map(({ label, text, margin, value, at, write = whole }) => (
-            <tr key={label}>
-              <th scope="row"><FigureName label={label} /></th><td><Num {...(margin && { margin })}>{text}</Num></td>
-              {moment && <><td className="num">{at == null ? '' : write(at)}</td><td className="num">{at == null || !value ? '' : percent((100 * at) / value)}</td></>}
-            </tr>
-          ))}
+          {adaFigures(output).map(({ id, label, sides, write }) => {
+            const [{ text, value }, margin, at] = [sides[0]!, margins[id], atMoment[id]]
+            return (
+              <tr key={id}>
+                <th scope="row"><FigureName label={label} /></th><td><Num {...(margin && { margin })}>{text}</Num></td>
+                {moment && <><td className="num">{at == null ? '' : write(at)}</td><td className="num">{at == null || !value ? '' : percent((100 * at) / value)}</td></>}
+              </tr>
+            )
+          })}
         </tbody>
       </table>
     </div>
   )
 }
 
-function Change({ result, output, before, moment }: { result: AdaAreaResult; output: AdaArea; before: AdaArea; moment: Shown | null }) {
+function Change({ result, output, moment }: { result: AdaAreaResult; output: AdaArea; moment: Shown | null }) {
   const of = result.inputs.basis === 'all' ? ADA_BASIS.all : 'Peak extent'
   const { now, before: was } = moment?.step ?? {}
   const then: ComparedRow[] = now && was ? [
@@ -78,16 +77,9 @@ function Change({ result, output, before, moment }: { result: AdaAreaResult; out
   ] : []
   const isKnown = (row: ComparedRow) => row.before !== null || row.after !== null
   const classes = classesOn(result, usePaper())
-  const rows: ComparedRow[] = [
-    { label: 'Square miles', before: before.sqMi, after: output.sqMi, text: size },
-    ...(before.gapsSqMi || output.gapsSqMi ? [{ label: 'Filled gaps, included', before: before.gapsSqMi, after: output.gapsSqMi, text: size }] : []),
-    { label: 'Residents', before: before.counts.residents.value, after: output.counts.residents.value },
-    ...output.groups.map(({ id, value }, i) => ({ label: figureOf(id).label, before: before.groups[i]?.value ?? null, after: value })),
-    { label: 'Jobs', before: before.counts.jobs.value, after: output.counts.jobs.value },
-  ]
   return (
     <>
-      <div className="c-section"><ComparedTable of={of} rows={rows.filter(isKnown)} /></div>
+      <div className="c-section"><ComparedTable of={of} rows={adaFigures(output).map((figure) => comparedRow(figure))} /></div>
       {then.length > 0 && <div className="c-section"><ComparedTable of={momentText(moment!)} rows={then.filter(isKnown)} /></div>}
       <Section title="Change in area">
         <table className="figures">

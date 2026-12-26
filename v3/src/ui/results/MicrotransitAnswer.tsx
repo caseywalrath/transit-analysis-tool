@@ -5,6 +5,7 @@ import { nameOf } from '../../project/items.ts'
 import type { Microtransit, MicrotransitResult, Project } from '../../project/types.ts'
 import { Section } from '../controls/Section.tsx'
 import { Value } from '../details/Value.tsx'
+import { microtransitFigures } from './figures.ts'
 import { CASES, dayShown, ZONE_ROWS } from './microtransitRows.ts'
 
 export function MicrotransitAnswer({ project, result, output }: { project: Project; result: MicrotransitResult; output: Microtransit }) {
@@ -22,8 +23,8 @@ export function MicrotransitAnswer({ project, result, output }: { project: Proje
           <table className="figures">
             <thead><tr><td />{CASES.map((name) => <th key={name} scope="col">{name}</th>)}</tr></thead>
             <tbody>
-              {ZONE_ROWS.filter(({ id, of }) => id !== 'weekdayTrips' || estimate.total.some((one) => of(one) !== null)).map(({ id, label, of, text }) => (
-                <tr key={id}><th scope="row">{label}</th>{estimate.total.map((one, i) => { const value = of(one); return <td key={i} className="num">{value === null ? '' : text(value)}</td> })}</tr>
+              {microtransitFigures(result).map(({ id, label, sides }) => (
+                <tr key={id}><th scope="row">{label}</th>{sides.map(({ name, text }) => <td key={name} className="num">{text}</td>)}</tr>
               ))}
             </tbody>
           </table>

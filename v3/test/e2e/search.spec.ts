@@ -1,9 +1,10 @@
 // Search finds the app's own analyses, commands and settings, and offers what was used before.
 import type { Page } from '@playwright/test'
 import type * as Session from '../../src/session.ts'
+import { figureEntries } from '../../src/ui/search/entries.ts'
 import { settingsNow } from '../../src/ui/search/settings.ts'
 import { sampleProject } from '../fixtures/sample.ts'
-import { checkAccess, expect, openApp, stub, test, useTheme } from './helpers.ts'
+import { checkAccess, expect, openApp, openDenver, stub, test, useTheme } from './helpers.ts'
 
 declare global {
   interface Window { session: typeof Session }
@@ -32,7 +33,11 @@ test('a planner’s word and Enter run an analysis', async ({ page }) => {
   await field(page).press('Enter')
   await expect(details(page)).toContainText('Operating Cost')
   // Held down, Enter chooses it only once.
-  await field(page).focus()
+  // Its figures come first once it has an answer.
+  await expect(group(page, 'Figures').locator('.found')).toHaveText([/^Fleet with spares\d+Operating Cost$/, /^Vehicles\d+Operating Cost$/])
+  await expect(page.locator('[data-first]')).toContainText('Fleet with spares')
+  await field(page).fill('peak vehicles')
+  await expect(page.locator('[data-first]')).toHaveText('Operating CostOperations')
   await page.keyboard.down('Enter')
   await page.keyboard.down('Enter')
   await page.keyboard.down('Enter')
@@ -198,6 +203,100 @@ test('what was used is offered before typing, and the list comes back', async ({
   await field(page).focus()
   await expect(group(page, 'Recent').locator('.found').first()).toContainText('Union Station')
   expect(await page.evaluate((name) => localStorage.getItem(name), HISTORY)).not.toContain('Union Station')
+})
+
+const ANSWERED = { timeout: 20000 }
+const run = async (page: Page, name: string) => {
+  await page.getByRole('button', { name: 'Analyze', exact: true }).click()
+  await page.getByRole('menuitem', { name, exact: true }).click()
+  await expect(page.locator('.answer:not([data-stale])')).toBeVisible(ANSWERED)
+}
+/** Without what only separates the parts of a row. */
+const bare = (text: string) => text.replace(/\s+/g, ' ').trim()
+
+test('a figure in Search says what its panel says', async ({ page }) => {
+  test.setTimeout(120_000)
+  await openDenver(page)
+  for (const name of ['Operating Cost', 'Area Profile', 'Transit Coverage', 'ADA Service Area', 'Service Levels', 'Stop Analysis', 'Market Analysis', 'Service Equity']) await run(page, name)
+  const known = figureEntries(await page.evaluate(() => window.session.store.get()))
+  const ids = [...new Set(known.map(({ from }) => from.id))]
+  expect(ids).toHaveLength(8)
+  for (const id of ids) {
+    const own = known.filter(({ from }) => from.id === id)
+    await field(page).fill(own[0]!.name)
+    await page.getByRole('region', { name: 'Figures' }).getByRole('button', { name: /^Show all/ }).click({ timeout: 300 }).catch(() => {})
+    await page.locator('.figure-found').filter({ has: page.locator('.figure-from').getByText(own[0]!.from.name, { exact: true }) }).filter({ hasText: own[0]!.sides[0]!.text }).first().click()
+    // Under a study area its name is shown without that of the area.
+    await expect.poll(async () => own[0]!.from.name.endsWith(await details(page).getByRole('textbox', { name: 'Name' }).inputValue())).toBe(true)
+    const panel = bare(await page.locator('.answer').innerText())
+    for (const { name, sides } of own) for (const { text } of sides) expect(panel, `${name} of ${own[0]!.from.name}`).toContain(text)
+    // As it is on screen, label and value beside each other where the panel has them so.
+    for (const { name, part, sides, from } of own.slice(0, 3)) {
+      await field(page).fill(name)
+      await page.getByRole('region', { name: 'Figures' }).getByRole('button', { name: /^Show all/ }).click({ timeout: 300 }).catch(() => {})
+      await expect(page.locator('.figure-found').filter({ hasText: `${name}${part ?? ''}${sides[0]!.text}${from.name}` })).toHaveCount(1)
+    }
+  }
+})
+
+test('a figure is marked while it is out of date, and goes with its result', async ({ page }) => {
+  await openSample(page)
+  await run(page, 'Operating Cost')
+  await field(page).fill('fleet')
+  const rows = group(page, 'Figures').locator('.found')
+  await expect(rows).toHaveCount(2)
+  await expect(rows.locator('.row-dot')).toHaveCount(0)
+  // One that is not selected and does not show on the map waits.
+  await page.evaluate(() => {
+    const { store } = window.session
+    const cost = Object.values(store.get().results).find(({ kind }) => kind === 'cost')!
+    store.edit('Lock', (draft) => { draft.results[cost.id]!.locked = true })
+    store.edit('Set layover', ({ study }) => { study.cost.layover = { percent: 40 } })
+  })
+  await expect(rows.locator('.row-dot')).toHaveCount(2)
+  await expect(rows.first()).toHaveAccessibleName(/out of date/i)
+  await page.evaluate(() => {
+    const { store } = window.session
+    store.edit('Unlock', (draft) => { for (const one of Object.values(draft.results)) delete one.locked })
+  })
+  await expect(rows.locator('.row-dot')).toHaveCount(0, ANSWERED)
+  await rows.first().click()
+  await field(page).fill('fleet')
+  await page.locator('.details .c-icon-button').first().waitFor()
+  await page.evaluate(() => { const { store } = window.session; store.edit('Delete', (draft) => { for (const id of Object.keys(draft.results)) { delete draft.results[id]; draft.order = draft.order.filter((one) => one !== id) } }) })
+  await expect(group(page, 'Figures')).toHaveCount(0)
+})
+
+for (const theme of ['light', 'dark'] as const) test(`screenshots of figures with 20 results, ${theme}`, async ({ page }) => {
+  test.setTimeout(120_000)
+  await useTheme(page, theme)
+  await openDenver(page)
+  for (const name of ['Operating Cost', 'Area Profile', 'Transit Coverage', 'ADA Service Area', 'Market Analysis']) await run(page, name)
+  await page.evaluate(() => window.session.store.edit('Copy results', (draft) => {
+    for (const one of Object.values(draft.results)) for (const n of [2, 3, 4]) {
+      const id = `${one.id}-${n}`
+      draft.results[id] = { ...JSON.parse(JSON.stringify(one)) as typeof one, id, name: `${one.name} for the long name of area ${n}` }
+      draft.order.push(id)
+    }
+  }))
+  const shot = (name: string) => page.screenshot({ path: `${SHOTS}/figures-${theme}-${name}.png` })
+  await field(page).fill('residents')
+  await expect(group(page, 'Figures').locator('.found')).toHaveCount(6)
+  await shot('1-many')
+  await checkAccess(page)
+  await field(page).fill('vehicle')
+  await shot('2-vehicles')
+  await field(page).fill('disability')
+  await shot('3-tracts')
+  await page.evaluate(() => window.session.store.edit('Two networks', (draft) => {
+    // The rest are of the proposed network alone.
+    Object.values(draft.transitRoutes).forEach((route, i) => { if (i !== 1) route.network = i ? 'both' : 'existing' })
+  }))
+  await run(page, 'Operating Cost')
+  await page.evaluate(() => window.session.store.edit('Compare', (draft) => { for (const one of Object.values(draft.results)) if (one.kind === 'cost') one.inputs.network = 'compare' }))
+  await field(page).fill('cost per year')
+  await expect(group(page, 'Figures').locator('.found').first()).toHaveText(/Existing.*Proposed/, ANSWERED)
+  await shot('4-compared')
 })
 
 for (const theme of ['light', 'dark'] as const) test(`screenshots of Search, ${theme}`, async ({ page }) => {
