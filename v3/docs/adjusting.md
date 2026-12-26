@@ -22,6 +22,21 @@ When you change a setting, every result that uses it updates, unless the result 
 
 In Supported frequency, enter both local density thresholds above their 15-minute counterparts. Either density then qualifies a location for service every ten minutes or better. Clear either value to disable this optional tier. No new threshold is assumed for existing projects.
 
+The button **Use 21 households, 25 jobs** fills in both. The numbers come from the [Fort Worth market study](https://www.fortworthtexas.gov/files/assets/public/tpw/documents/tmfw-3-market.pdf), which asks for 45 residents or 25 jobs per acre. The [Rhode Island market review](https://www.ripta.com/wp-content/uploads/2020/12/ripta_market_review_v7.pdf) is close, at 47 residents or 24 jobs.
+
+## Published densities to start from
+
+**Values from**, at the top of Supported frequency, replaces all the densities with those of a published source. The numbers stay editable, and the field then says **Your own**. Changing them updates every result that uses them.
+
+| Values from | Every 10 min | Every 15 min | Every 30 min | Every 60 min |
+|---|---|---|---|---|
+| Rhode Island standards, the usual one | None | 12 / 13 | 6 / 8 | 3 / 4 |
+| Rhode Island, 10-minute tier added | 21 / 25 | 12 / 13 | 6 / 8 | 3 / 4 |
+| [Rhode Island market review](https://www.ripta.com/wp-content/uploads/2020/12/ripta_market_review_v7.pdf) | 21 / 24 | 14 / 16 | 7 / 8 | 4 / 4 |
+| [Fort Worth market study](https://www.fortworthtexas.gov/files/assets/public/tpw/documents/tmfw-3-market.pdf) | 21 / 25 | 14 / 15 | 7 / 10 | 5 / 5 |
+
+Each cell gives households, then jobs, per acre. The two market studies count residents, not households. Their residents are divided by 2.2 per household and rounded, so 31 residents become 14 households. They give ranges, and the low end is used. These are the studies' own planning values. None of them was measured in your area, so check the original document before you quote one.
+
 ## What can be changed now
 
 This table shows what you can change for each analysis. Inputs are in the result panel. Settings apply to the whole project.
@@ -32,7 +47,7 @@ This table shows what you can change for each analysis. Inputs are in the result
 | Transit Coverage | Area, transit routes, network, distances, day, time, future year | Buffers, Walking, Service bands, Census data |
 | Travelshed | Places, times, on foot or by transit, transit routes, network, day, time of leaving, future year | Walking, Transit trip assumptions, Census data |
 | Travel Times | Kind of times, places, area, time limit, transit routes, network, day, time of leaving, future year | Walking, Transit trip assumptions, Census data |
-| Market Analysis | Area, geography (hexagons of 96, 192 or 320 acres, block groups, tracts, polygons or walksheds), what to leave out, frequency that counts, day, time, future year, figure and colors | Buffers, Walking, Service bands, Census data, Supported frequency |
+| Market Analysis | Area or the buffers of points and lines, geography (hexagons of 96, 192 or 320 acres, block groups, tracts, polygons or walksheds), what to leave out, frequency that counts, day, time, future year, figure and colors | Buffers, Walking, Service bands, Census data, Supported frequency |
 | Route Access | Transit routes, lines, time limit, day, future year | Buffers, Walking, Service bands, Census data, Supported frequency |
 | Service Levels | Transit routes, network, measure, target, day, time | Service bands |
 | Operating Cost | Transit routes, network; a rate of its own on any transit route | Service bands, Cost |

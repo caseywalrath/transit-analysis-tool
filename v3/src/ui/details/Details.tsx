@@ -8,7 +8,7 @@ import type { PointKind } from '../../drawSettings.ts'
 import { areaSqMi } from '../../engines/areas.ts'
 import { lengthMi } from '../../engines/paths.ts'
 import { itemOf, kindOf, nameOf, usedBy } from '../../project/items.ts'
-import { usesStreets } from '../../project/near.ts'
+import { hasBuffer, usesStreets } from '../../project/near.ts'
 import { MOST_TOGETHER } from '../../nearby.ts'
 import { ridersOf } from '../../project/riders.ts'
 import { isFeed, isShapes, type ShapesLayer } from '../../project/routes.ts'
@@ -281,6 +281,7 @@ function Single({ id }: { id: Id }) {
   const hasRiders = isRidden && (riders || ridersOf(project, id) !== undefined)
   const canForecast = isShapes(layer) && layer.source.has.includes('polygon')
   const hasForecast = canForecast && (forecast || !!layer.source.forecast)
+  const withBuffer = !!feature && hasBuffer(project, id)
   const hasNotes = drawn?.notes !== undefined
   if (hasNotes && !added) setAdded(true)
   const items = detailsMenu(ids, [
@@ -319,14 +320,14 @@ function Single({ id }: { id: Id }) {
             {feature.type === 'line' && <WalkLinkRow ids={ids} />}
           </div>
         )}
-        {feature?.type === 'point' && <NearSection ids={ids} />}
+        {withBuffer && <NearSection ids={ids} />}
         {isFeed(layer) ? <FeedDetails layer={layer} /> : isShapes(layer) && <LayerDetails layer={layer} withForecast={hasForecast} />}
         {(drawn || isShapes(layer)) && <LookSection ids={ids} />}
         {hasRiders && <RidersSection of={id} />}
         {feature?.type === 'point' && feature.role === 'stop' && <StopRoutes id={id} />}
         {(added || hasNotes) && drawn && <Notes ids={ids} focus={added && !hasNotes} />}
         {(layer || kind === 'result' || feature?.type === 'polygon') && <MapSection id={id} />}
-        {feature?.type === 'point' && <SourcesLink />}
+        {withBuffer && <SourcesLink />}
       </div>
     </>
   )
@@ -339,6 +340,7 @@ function Several({ ids }: Ids) {
   const routes = all(project, ids, (current, id) => id in current.transitRoutes)
   const points = all(project, ids, (current, id) => current.features[id]?.type === 'point')
   const paths = all(project, ids, (current, id) => isPath(current.features[id]))
+  const buffered = all(project, ids, hasBuffer)
   return (
     <>
       <div className="details-head">
@@ -353,9 +355,9 @@ function Several({ ids }: Ids) {
             {paths && <TransitRouteRow ids={ids} />}
           </div>
         )}
-        {points && <NearSection ids={ids} />}
+        {buffered && <NearSection ids={ids} />}
         <LookSection ids={ids} />
-        {points && ids.length <= MOST_TOGETHER && <SourcesLink />}
+        {buffered && ids.length <= MOST_TOGETHER && <SourcesLink />}
       </div>
     </>
   )

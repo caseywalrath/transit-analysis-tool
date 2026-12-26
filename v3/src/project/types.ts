@@ -117,6 +117,8 @@ export interface LineFeature extends Drawn {
   path: LngLat[]
   /** A walking connection the street map is missing. */
   walkLink?: boolean
+  /** Its own distance, as a point has. Of no use while a transit route follows it. */
+  near?: NearRule
 }
 /** A line that follows streets or bends for at least one leg. The app calls it a line too. */
 export interface RouteFeature extends Drawn {
@@ -130,6 +132,7 @@ export interface RouteFeature extends Drawn {
   pending?: number[]
   /** Legs that are curves instead, and by how much: see `src/engines/arcs.ts`. */
   bends?: { leg: number; bend: number }[]
+  near?: NearRule
 }
 export interface PolygonFeature extends Drawn {
   studyArea?: true
@@ -634,8 +637,11 @@ export interface RouteRuns {
 }
 
 /** What a map covers: a polygon, or what is within a mile of some features and transit routes, by their keys. Otherwise everything within a mile of what is drawn. */
+/** `around` is within 1 mile. */
 interface Mapped { areaId?: Id; around?: Id[]; geography?: import('./geography.ts').Geography; allocation?: 'land' | 'whole' }
 export interface DemandResult extends Answered<InYear & Mapped & {
+  /** What `around` holds is looked at as far as its buffers reach. */
+  buffers?: true
   /** Only what these do not reach. */
   without?: AtTime & RoutesChosen & {
     /** Only those with a trip every this many minutes. */

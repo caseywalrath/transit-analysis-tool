@@ -116,7 +116,7 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
       if (near?.around === around && near.first === first) return
       near = { around, first }
       credit()
-      send('near', first?.type === 'point' ? buildNear(around, first) : [])
+      send('near', first ? buildNear(around, first) : [])
     }
     const drawProject = () => {
       if (store.get() === project && network === view.get().network && dark === ground.get().dark && under === underNow()) return drawMoment()

@@ -41,7 +41,7 @@ test('a point shows who lives and works around it, as the current app does', asy
   await expect(credits).toContainText('U.S. Census Bureau')
   await expect(credits).not.toContainText('Overture')
 
-  await near(page).getByLabel('Within measured').selectOption({ label: 'min walking' })
+  await near(page).getByRole('radiogroup', { name: 'Within measured' }).getByRole('radio', { name: 'Walking minutes' }).click()
   await expect(near(page).getByLabel('Within distance')).toHaveValue('15')
   await near(page).getByLabel('Within distance').fill('5')
   await expect(value(page, 'Area')).toHaveText('0.15 sq mi')
@@ -49,7 +49,7 @@ test('a point shows who lives and works around it, as the current app does', asy
   // The current app counts 3,116 in an outline that differs by less than a percent.
   await expect.poll(async () => Math.abs(Number((await residents(page)).replace(',', '')) - 3116)).toBeLessThan(60)
   // Back to the project's own distance.
-  await near(page).getByLabel('Within measured').selectOption({ label: 'mi straight' })
+  await near(page).getByRole('radiogroup', { name: 'Within measured' }).getByRole('radio', { name: 'Straight-line miles' }).click()
   await near(page).getByLabel('Within distance').fill('0.5')
   await expect.poll(async () => (await project(page)).features.site).not.toHaveProperty('near')
 })
@@ -65,10 +65,10 @@ test('no connection gives a warning and no number', async ({ page }) => {
     store.edit('Move', (draft) => { (draft.features.site as { at: [number, number] }).at = to })
   }, at)
   await move([-104.90, 39.70])
-  await near(page).getByLabel('Within measured').selectOption({ label: 'min walking' })
+  await near(page).getByRole('radiogroup', { name: 'Within measured' }).getByRole('radio', { name: 'Walking minutes' }).click()
   await expect(near(page)).toContainText('Streets could not be loaded')
   await expect(near(page).locator('.num')).toHaveCount(0)
-  await near(page).getByLabel('Within measured').selectOption({ label: 'mi straight' })
+  await near(page).getByRole('radiogroup', { name: 'Within measured' }).getByRole('radio', { name: 'Straight-line miles' }).click()
   await expect(near(page)).toContainText('Residents and jobs could not be loaded')
   await expect(value(page, 'Residents')).toHaveCount(0)
   await expect(value(page, 'Area')).toBeVisible()
@@ -115,7 +115,7 @@ test('settings of the project change the figures, in one undo step each', async 
   await expect(value(page, 'Residents')).toHaveText('3,790')
   await openSettings()
   await details(page).getByRole('button', { name: 'Buffers' }).click()
-  await details(page).getByLabel('Points measured').selectOption({ label: 'min walking' })
+  await details(page).getByRole('radiogroup', { name: 'Points measured' }).getByRole('radio', { name: 'Walking minutes' }).click()
   await expect(details(page).getByLabel('Points distance')).toHaveValue('15')
 })
 
@@ -206,7 +206,7 @@ test('a point in the dark theme can be read', async ({ page }) => {
 test('streets come from OpenStreetMap itself when Overture cannot be reached', async ({ page }) => {
   await openPoint(page)
   await stub(page, OVERTURE, { status: 403, body: '' })
-  await near(page).getByLabel('Within measured').selectOption({ label: 'min walking' })
+  await near(page).getByRole('radiogroup', { name: 'Within measured' }).getByRole('radio', { name: 'Walking minutes' }).click()
   await near(page).getByLabel('Within distance').fill('5')
   await expect(value(page, 'Area')).toHaveText('0.15 sq mi')
   await expect(page.locator('.maplibregl-ctrl-attrib-inner')).not.toContainText('Overture')

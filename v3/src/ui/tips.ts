@@ -5,6 +5,8 @@ import type { AnalysisKind } from '../project/types.ts'
 import type { Tips } from './controls/tips.ts'
 
 export const TRACT_TIP = 'Published for census tracts only. Each block group uses the rate of its tract, so this shows less local detail than the map suggests.'
+/** Where the optional tier's button gets its numbers. */
+export const TEN_TIP = 'From the Fort Worth market study: 45 residents or 25 jobs per acre, at 2.2 residents per household.'
 
 const APPORTION = 'How an area partly inside a boundary is counted. Residents shares it by where people live, Land area by how much of it is inside, and Entire area counts every area it touches in full.'
 const DEMAND = 'Residents, weighted by vehicles at home, plus two for each job, per acre.'
@@ -41,7 +43,7 @@ export const SETTINGS_TIPS: Readonly<Record<SettingsId, Tips>> = {
     'Apportion by': APPORTION,
     Forecast: 'Adds the growth in a forecast layer to today’s residents and jobs.',
   },
-  supported: { 'Every 10 min': SUPPORTED, 'Every 15 min': SUPPORTED, 'Every 30 min': SUPPORTED, 'Every 60 min': SUPPORTED },
+  supported: { 'Values from': 'The published study or standards whose densities are used. Another choice replaces all the values below.', 'Every 10 min': SUPPORTED, 'Every 15 min': SUPPORTED, 'Every 30 min': SUPPORTED, 'Every 60 min': SUPPORTED },
   elasticity: {
     Trips: 'How strongly riders respond to more or fewer trips. At 0.65, 10% more trips bring about 6% more riders.',
     'Demand nearby': 'How strongly riders respond to more or fewer people and jobs near the stops.',

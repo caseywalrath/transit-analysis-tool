@@ -59,6 +59,7 @@ export function moveToArea(result: Result, id: Id): void {
     case 'adaArea': case 'paratransit': case 'coverage': result.inputs.areaId = id; break
     case 'times': case 'demand':
       delete result.inputs.around
+      if (result.kind === 'demand') delete result.inputs.buffers
       result.inputs.areaId = id
       break
     default: return

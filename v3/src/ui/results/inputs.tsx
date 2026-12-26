@@ -67,7 +67,7 @@ export function ProfileInputs({ result }: { result: AreaProfileResult }) {
   const hasLines = ids.some((id) => (feedKey(id) ? feedKey(id)!.kind === 'route' : !!project.transitRoutes[id] && hasStops(project.transitRoutes[id])))
   const measured = ids.filter((id) => isPlace(project, id) && project.features[id]?.type !== 'polygon')
   const usual = (current: Project, id: Id): NearRule => {
-    if (current.features[id]?.type === 'point') return nearOf(current, id)
+    if (current.features[id]) return nearOf(current, id)
     const route = routeShown(current, id)
     return usualRule(current)(route ? kindOfMode(route.mode) : feedKey(id) ? 'bus' : 'point')
   }
@@ -267,7 +267,7 @@ export function DemandSubject({ result }: { result: DemandResult }) {
   })
   return (
     <>
-      <AreaField canBeNear inputs={result.inputs} none={AROUND} onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />
+      <AreaField canBeNear canHaveBuffers inputs={result.inputs} none={AROUND} onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />
       <GeographyFields result={result} />
       {(without || hasRoutes(project)) && <SelectField label="Service filter" value={without ? without.under ? 'under' : 'not' : 'all'} options={[...SHOWN]} onChange={show} />}
       {without && <RoutesFields result={result} of={(inputs) => (inputs as DemandResult['inputs']).without} />}

@@ -42,7 +42,7 @@ For every analysis, the question it asks is in `src/analyses/index.ts`, the colo
 - Residents, adjusted for vehicles at home, plus two for each job. The adjustment for homes with none, one or more vehicles is their share of commutes by transit over everyone's, in the same metropolitan region.
 - A ratio with a wide margin of error is pulled toward 1. Where nobody rides, there is no adjustment.
 - No weights to set, and classes that mean the same everywhere (5, 10, 20 and 40 per acre).
-- **Supported frequency** takes homes or jobs per acre, whichever supports more ([limits](adjusting.md#what-can-be-changed-now)). They are those of Rhode Island's transit agency, as compared with others in [another agency's standards](https://www.cdta.org/sites/default/files/CDTA%20TDP%202025%20Standards.pdf) (Table 1).
+- **Supported frequency** takes homes or jobs per acre, whichever supports more ([limits](adjusting.md#what-can-be-changed-now)). They are those of Rhode Island's transit agency, as compared with others in [another agency's standards](https://www.cdta.org/sites/default/files/CDTA%20TDP%202025%20Standards.pdf) (Table 1). Other published sets can be [chosen in Settings](adjusting.md#published-densities-to-start-from).
 
 ### Future years
 

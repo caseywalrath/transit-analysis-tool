@@ -294,6 +294,7 @@ button.shade:hover{background:var(--hover)}
 .standard .c-field{min-width:0;margin:0}
 .standard-name{grid-column:1/-1;display:flex;gap:var(--sp-4)}
 .standard-name>.c-field{flex:1}
+.standard-modes{grid-column:1/-1}
 .standard-head{margin-block:var(--sp-4);color:var(--muted);font-size:var(--fs-12);white-space:nowrap}
 .riders-chart{margin:var(--sp-16) 0 0}
 .scatter{display:block;width:100%;margin-top:var(--sp-8);overflow:visible;font-size:var(--fs-12)}

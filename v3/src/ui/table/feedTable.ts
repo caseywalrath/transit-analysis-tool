@@ -6,7 +6,7 @@ import { adaOf, setAda } from '../../project/ada.ts'
 import { linkedCosts } from '../../project/costing.ts'
 import { membershipOf, replacedIn, routeKey, setMembership, stopKey, type FeedLayer } from '../../project/routes.ts'
 import { ridersOf, setRiders } from '../../project/riders.ts'
-import type { AdaStatus, Membership, Project } from '../../project/types.ts'
+import type { AdaStatus, Membership, Mode, Project } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { judge, setStandard } from '../../project/standards.ts'
 import { DAYS } from '../days.ts'
@@ -33,10 +33,10 @@ const ridersColumns = <R extends { id: string }>(project: Project, keyOf: (id: s
 })
 
 /** The class of each transit route and what it falls short of, once the project has standards. */
-export function classColumns<R extends { id: string }>(project: Project, weekdayOf: (id: string) => Omit<Weekday, 'riders'> | null, keyOf: (id: string) => string = (id) => id): Writable<R>[] {
+export function classColumns<R extends { id: string }>(project: Project, weekdayOf: (id: string) => (Omit<Weekday, 'riders'> & { mode: Mode }) | null, keyOf: (id: string) => string = (id) => id): Writable<R>[] {
   const { standards = [] } = project.study
   if (!standards.length) return []
-  const judged = ({ id }: R) => { const [weekday, riders] = [weekdayOf(id), ridersOf(project, keyOf(id))?.weekday]; return weekday && judge(project, keyOf(id), { ...weekday, ...(riders !== undefined && { riders }) }) }
+  const judged = ({ id }: R) => { const [weekday, riders] = [weekdayOf(id), ridersOf(project, keyOf(id))?.weekday]; return weekday && judge(project, keyOf(id), { ...weekday, ...(riders !== undefined && { riders }) }, weekday.mode) }
   const write: Write = (draft, id, value) => setStandard(draft, keyOf(id), value === null || value === '' ? null : String(value))
   return [
     {
@@ -79,7 +79,7 @@ export function feedRoutesTable(project: Project, layer: FeedLayer, feed: Opened
       { id: 'every', label: 'Weekday every (min)', width: 150, decimals: 0, value: ({ id }) => round(of(id)?.every.weekday) },
       { id: 'run', label: 'Run time (min)', decimals: 0, value: ({ id }) => round(of(id)?.runMinutes) },
       { id: 'length', label: 'Length (mi)', decimals: 2, value: ({ id }) => round(of(id)?.miles, 2) },
-      ...classColumns<FeedRow>(project, (id) => { const one = of(id); return one ? { bands: one.bands.weekday, hours: linked?.routes[id]?.days.weekday?.hours ?? figures!.hours[id] ?? 0 } : null }, (id) => routeKey(layer.id, id)),
+      ...classColumns<FeedRow>(project, (id) => { const one = of(id); return one ? { bands: one.bands.weekday, hours: linked?.routes[id]?.days.weekday?.hours ?? figures!.hours[id] ?? 0, mode: feed.routes[feed.routeAt.get(id)!]!.mode } : null }, (id) => routeKey(layer.id, id)),
     ], (id) => routeKey(layer.id, id)),
   }
 }

@@ -49,7 +49,10 @@ function leaveOut(draft: Project, { kind, inputs }: Result, gone: ReadonlySet<Id
     return keep(inputs.zones, (kept) => { inputs.zones = kept })
   }
   if ('areaId' in inputs && inputs.areaId && gone.has(inputs.areaId)) delete inputs.areaId
-  if ((kind === 'demand' || kind === 'times') && inputs.around?.length && !keep(inputs.around, (kept) => { inputs.around = kept })) delete inputs.around
+  if ((kind === 'demand' || kind === 'times') && inputs.around?.length && !keep(inputs.around, (kept) => { inputs.around = kept })) {
+    delete inputs.around
+    if (kind === 'demand') delete inputs.buffers
+  }
   if ('geography' in inputs && inputs.geography && 'ids' in inputs.geography) {
     const geo = inputs.geography
     keep(geo.ids, (kept) => { geo.ids = kept })

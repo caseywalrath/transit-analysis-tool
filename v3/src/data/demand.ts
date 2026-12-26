@@ -8,7 +8,7 @@ import type { Box } from '../engines/prefetchGrid.ts'
 import type { Around, Ways } from '../project/around.ts'
 import type { CensusAsked } from '../project/forecast.ts'
 import type { Demand, LngLat, Parts, PeopleFigures } from '../project/types.ts'
-import { comparing } from './answering.ts'
+import { CannotAnswer, comparing } from './answering.ts'
 import { cutHexagons, groupedByArea, overlapsOf, reporting, sharedLand, type Reporting } from './geography.ts'
 import { livingNear, type LivingBlock } from './living.ts'
 import { areasAround, piecesOf, type Tools } from './near.ts'
@@ -16,7 +16,7 @@ import { boxOf } from './squares.ts'
 import { aroundsOf, routeArounds, type NearFeeds, type OftenAsked } from './transit.ts'
 
 /** Where to look: an area, or what is around some things. */
-export interface FieldAsked extends Reporting { area: Parts | null; around: Around | null; feeds: NearFeeds | null }
+export interface FieldAsked extends Reporting { area: Parts | null; around: Around | null; feeds: NearFeeds | null; /** For buffers, which may follow streets. Without them everything is measured in a straight line. */ fieldWays?: Ways }
 export interface DemandQuestion extends FieldAsked {
   /** What transit reaches is left out: any, or that with a trip every `within` minutes, or often enough for the place. Null for nothing. */
   without: { transit: OftenAsked; within: number | 'enough' | null } | null
@@ -26,12 +26,12 @@ export interface DemandQuestion extends FieldAsked {
   census: CensusAsked
 }
 /** The pieces of the area that is meant. They may overlap. */
-export async function fieldPieces({ area, around, feeds }: FieldAsked, pause: Tools['pause']): Promise<Parts> {
+export async function fieldPieces({ area, around, feeds, fieldWays }: FieldAsked, pause: Tools['pause']): Promise<Parts> {
   if (area) return area
   const things = [...(around ? [around] : []), ...(feeds ? (await aroundsOf(feeds, pause)).values() : [])]
-  // Straight lines, which need no streets.
-  const measured = await areasAround(things, { closed: [], links: [] }, pause)
-  return piecesOf(measured!.areas)
+  const measured = await areasAround(things, fieldWays ?? { closed: [], links: [] }, pause)
+  if (!measured) throw new CannotAnswer('streets')
+  return piecesOf(measured.areas)
 }
 export function gridOf(blocks: readonly LivingBlock[]): LngLat {
   const [[west, south], [east, north]] = boundsOf(blocks.map(({ at }) => at))!

@@ -170,9 +170,9 @@ export const buildPreview = (shapes: readonly FileShape[]): Drawn[] => shapes.ma
   return draw(String(i), '', kind === 'point' ? { type: 'Point', coordinates: geometry.at } : kind === 'line' ? lineOf(geometry.path) : { type: 'MultiPolygon', coordinates: geometry.parts }, { kind })
 })
 
-/** The area around some points and the streets walked to fill it, in the color of the first. A stop's own gray would hardly show. */
-export function buildNear({ parts, streets }: { parts: LngLat[][][] | null; streets: readonly Walked[] }, first: PointFeature): Drawn[] {
-  const { color } = featureLook({ ...first, role: null })
+/** The area around some points and lines, and the streets walked to fill it, in the color of the first. A stop's own gray would hardly show. */
+export function buildNear({ parts, streets }: { parts: LngLat[][][] | null; streets: readonly Walked[] }, first: Feature): Drawn[] {
+  const { color } = featureLook(first.type === 'point' ? { ...first, role: null } : first)
   const { id } = first
   return [
     ...(parts?.length ? [draw('area', id, { type: 'MultiPolygon', coordinates: parts }, { kind: 'area', color })] : []),

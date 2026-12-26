@@ -152,8 +152,8 @@ Several selected things show the fields they share, with "Mixed" where they diff
 |---|---|
 | **Transit route** | Number, name, color, mode, network, schedule, directions, stops, length, vehicles, cost per year, look |
 | **Point or stop** | Name. Buffer: distance, residents, jobs, area. A stop has its code and the transit routes that use it |
-| **Several points or stops** | One area around all of them, nobody counted twice |
-| **Line** | Name, length, **Transit route** (None, New, or an existing one), look |
+| **Several points, stops or lines** | One area around all of them, nobody counted twice |
+| **Line** | Name, length, **Transit route** (None, New, or an existing one), look. Buffer as for a point, unless a transit route follows it |
 | **Study area** | Polygon details, residents, jobs, densities, boundary visibility and Compare study areas when several exist |
 | **Polygon** | Name, area, **Study area**, look with Fill and Border apart |
 | **Layer** | Forecast if it has one, filter, look with **Color by** any column |

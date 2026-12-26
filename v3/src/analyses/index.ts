@@ -31,7 +31,7 @@ import { weekdayAda } from '../engines/commingling.ts'
 import { USUAL_ZONE } from '../engines/microtransit.ts'
 import { agencyOf, growthOf } from '../project/paratransit.ts'
 import { usedBy, visibleIds } from '../project/items.ts'
-import { kindOfMode, milesOf } from '../project/near.ts'
+import { hasBuffer, kindOfMode, milesOf } from '../project/near.ts'
 import { countedIn } from '../project/riders.ts'
 import type { SettingsId } from '../project/settings.ts'
 import { drawnParts, everyOf, hasStops, linesOf, partsOf, patternOut, runsOf } from '../project/network.ts'
@@ -312,23 +312,26 @@ const equity: Analysis<'equity'> = {
 const areaFrom = (project: Project, selected: readonly string[]): Id | undefined =>
   (selected.length === 1 && project.features[selected[0]!]?.type === 'polygon' ? selected[0] : undefined)
 const MILE: NearRule = { along: 'straight', miles: 1 }
+interface MapOf { areaId?: Id | undefined; around?: Id[] | undefined; buffers?: true | undefined }
+/** Points and lines are looked at as far as their buffers reach, and anything else 1 mile. */
+const withBuffers = (project: Project, around: Id[]): MapOf => ({ around, ...(around.every((id) => hasBuffer(project, id)) && { buffers: true }) })
 /** Where a map of hexagons is of: a polygon chosen by itself, or what is around anything else that is. */
-function mapFrom(project: Project, selected: readonly string[]): { areaId?: Id; around?: Id[] } {
+function mapFrom(project: Project, selected: readonly string[]): MapOf {
   const areaId = areaFrom(project, selected)
   const around = some(selected.filter((key) => isPlace(project, key) && key !== project.study.areaId))
-  return areaId ? { areaId } : around ? { around } : project.study.areaId ? { areaId: project.study.areaId } : {}
+  return areaId ? { areaId } : around ? withBuffers(project, around) : project.study.areaId ? { areaId: project.study.areaId } : {}
 }
 /** The same as a question, whichever network it is about. Null without any place. */
-function fieldOf(project: Project, { areaId, around }: { areaId?: Id | undefined; around?: Id[] | undefined }): FieldAsked | null {
+function fieldOf(project: Project, { areaId, around, buffers }: MapOf): FieldAsked | null {
   const area = areaId ? project.features[areaId] : undefined
   if (!around && area?.type === 'polygon') return { area: area.parts, around: null, feeds: null }
   const chosen = around?.filter((id) => isPlace(project, id))
   const ids = chosen?.filter((id) => !feedKey(id)) ?? listed(project, (_, id) => id in project.transitRoutes || (id in project.features && isOnItsOwn(project, id)))
   const stops = chosen ? stopsIn(project, chosen) : []
   const { feeds } = chosenRoutes(project, chosen ? chosen.filter((id) => feedKey(id)?.kind === 'route') : 'all', 'either')
-  const near = { miles: 1, delays: null }
-  const inFeeds = feeds.length || stops.length ? { feeds, stops, near: { bus: near, rail: near } } : null
-  return ids.length || inFeeds ? { area: null, around: ids.length ? aroundOf(project, ids, () => MILE, true) : null, feeds: inFeeds } : null
+  const ruleFor = buffers ? usualRule(project) : () => MILE
+  const inFeeds = feeds.length || stops.length ? { feeds, stops, near: nearsOf(project, ruleFor) } : null
+  return ids.length || inFeeds ? { area: null, around: ids.length ? aroundOf(project, ids, ruleFor, true) : null, feeds: inFeeds, ...(buffers && { fieldWays: walkedWays(project) }) } : null
 }
 /** An empty polygon or origin picker must wait for a choice instead of reverting to the grid. */
 function mappedField(project: Project, boundary: FieldAsked | null, selected?: Geography, allocation?: 'land' | 'whole'): FieldAsked | null {
@@ -343,9 +346,9 @@ const demand: Analysis<'demand'> = {
     const inputs = mapFrom(project, selected)
     return fieldOf(project, inputs) && { inputs, shade: 'supported' }
   },
-  ask(project, { inputs: { areaId, around, without, future, geography, allocation } }) {
+  ask(project, { inputs: { areaId, around, buffers, without, future, geography, allocation } }) {
     const census = censusFor(project, future)
-    const field = mappedField(project, fieldOf(project, { areaId, around }), geography, allocation === 'land' && (without || census.future) ? undefined : allocation)
+    const field = mappedField(project, fieldOf(project, { areaId, around, buffers }), geography, allocation === 'land' && (without || census.future) ? undefined : allocation)
     if (!field) return null
     const everywhere = { ...field, limits: limitsOf(project.study), without: null, ways: { closed: [], links: [] }, census }
     return (without && perNetwork(project, without, (chosen): DemandQuestion => {

@@ -133,7 +133,7 @@ function columnsFor(project: Project, kind: TableKind): TableColumn[] {
         },
       }),
       number('cost', costColumn(project), (one) => Math.round(costs.get(one)!.perYear.cost)),
-      ...classColumns<Thing>(project, (id) => { const one = project.transitRoutes[id]!; return { bands: hoursOf(project, one, 'weekday'), hours: costs.get(one)!.perDay.weekday.revenueHours } }),
+      ...classColumns<Thing>(project, (id) => { const one = project.transitRoutes[id]!; return { bands: hoursOf(project, one, 'weekday'), hours: costs.get(one)!.perDay.weekday.revenueHours, mode: one.mode } }),
     ])
   }
   if (kind === 'stops') {

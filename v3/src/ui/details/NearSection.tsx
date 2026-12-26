@@ -1,4 +1,4 @@
-// How far counts as near, and what is that close to a point.
+// How far counts as near, and what is that close to a point or line.
 import { areaSqMi } from '../../engines/areas.ts'
 import type { Figure } from '../../engines/people.ts'
 import { squareMiles, whole } from '../../format.ts'
@@ -13,14 +13,13 @@ import { Notice } from '../controls/Notice.tsx'
 import { Progress } from '../controls/Progress.tsx'
 import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
-import { SelectField } from '../controls/SelectField.tsx'
+import { Segmented } from '../controls/Segmented.tsx'
 import { useNearby, useProject } from '../hooks.ts'
 import { marginText, Num } from '../Num.tsx'
 import { nearProblems } from '../warnings.ts'
 import { useField } from './useField.ts'
 import { Value } from './Value.tsx'
-import { MEASURES } from './words.ts'
-
+import { MEASURE_ICONS } from './words.ts'
 
 interface Rule { label: string; ids: readonly Id[]; get: (project: Project, id: Id) => NearRule; set: (draft: Project, id: Id, rule: NearRule) => void }
 export function RuleRow({ label, ids, get, set }: Rule) {
@@ -31,8 +30,8 @@ export function RuleRow({ label, ids, get, set }: Rule) {
   const most = measure.value === MIXED ? Math.min(...Object.values(MOST)) : MOST[measure.value]
   const isTimed = measure.value === 'minutes'
   return (
-    <AmountField label={label} numberLabel={`${label} distance`} {...(isTimed ? { min: 1, from: 1, to: 30, step: 1, decimals: 0 } : { min: 0.05, from: 0.05, to: 2, step: 0.05, decimals: 2 })} max={most} {...amount}>
-      <SelectField label={`${label} measured`} hideLabel options={MEASURES} value={measure.value} onChange={measure.onChange} />
+    <AmountField label={label} numberLabel={`${label} distance`} {...(isTimed ? { min: 1, from: 1, to: 30, step: 1, decimals: 0 } : { min: 0.05, from: 0.05, to: 2, step: 0.05, decimals: 2 })} max={most} {...(measure.value !== MIXED && { unit: isTimed ? 'min' : 'mi' })} {...amount}>
+      <Segmented label={`${label} measured`} options={MEASURE_ICONS} value={measure.value} onChange={measure.onChange} />
     </AmountField>
   )
 }
@@ -54,7 +53,7 @@ export const SourcesLink = () => (
   </div>
 )
 
-/** What is near the selected points, taken together. */
+/** What is near the selected points and lines, taken together. */
 export function NearSection({ ids }: { ids: readonly Id[] }) {
   const around = useNearby()
   const within = <RuleRow label="Within" ids={ids} get={nearOf} set={setNear} />

@@ -58,7 +58,7 @@ export function askedOf(project: Project, of: Result): Said[] {
     add('Transit routes', chosen.routes === 'all' ? 'All' : names(project, chosen.routes))
   }
   const transit = (own: ReachByTransit, label: string) => { routes(own); day(own.day); add(label, period(own.from, own.to)) }
-  const area = ({ areaId, around }: { areaId?: Id; around?: Id[] }, none?: string) => add('Area', around ? `1 mi around ${names(project, around)}` : project.features[areaId ?? '']?.name ?? none)
+  const area = ({ areaId, around, buffers }: { areaId?: Id; around?: Id[]; buffers?: true }, none?: string) => add('Area', around ? `${buffers ? 'Buffers of' : '1 mi around'} ${names(project, around)}` : project.features[areaId ?? '']?.name ?? none)
   const near = (label: string, rule: NearRule) => add(label, ruleText(rule))
   const kinds = (chosen: RoutesChosen, own: Partial<Record<'bus' | 'rail', NearRule>> = {}) => {
     const used = new Set(routesMeant(project, chosen).map(({ mode }) => kindOfMode(mode)))
@@ -111,7 +111,7 @@ export function askedOf(project: Project, of: Result): Said[] {
       add('Around', names(project, ids))
       const rules = [...new Set(ids.filter((id) => project.features[id]?.type !== 'polygon').map((id) => {
         const route = routeShown(project, id)
-        return ruleText(own ?? (project.features[id]?.type === 'point' ? nearOf(project, id) : study.near[route ? kindOfMode(route.mode) : stopShown(project, id) ? 'bus' : 'point']))
+        return ruleText(own ?? (project.features[id] ? nearOf(project, id) : study.near[route ? kindOfMode(route.mode) : stopShown(project, id) ? 'bus' : 'point']))
       }))]
       add('Within', rules.join(', '))
       add('From', !!whole && 'Whole line')

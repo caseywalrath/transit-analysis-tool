@@ -146,29 +146,33 @@ export function PartField({ time, onChange }: { time: string | undefined; onChan
 const ANY = ''
 export const setTime = (inputs: { time?: string }, time: string | null) => { if (time) inputs.time = time; else delete inputs.time }
 const [USUAL_AREA, NEARBY] = ['', 'near']
-export type Area = { areaId?: Id; around?: Id[] }
+export type Area = { areaId?: Id; around?: Id[]; buffers?: true }
+const BUFFERS = 'buffers'
+const AROUND_LABELS = { [NEARBY!]: 'Within 1 mi of', [BUFFERS]: 'Within the buffers of' }
 /** The study area, unless another polygon was chosen, or what is near some places. `none` is what there is without either. */
-export function AreaField({ inputs: { areaId, around }, none, canBeNear, onChange, label = 'Area' }: { label?: string; inputs: Area; none: string; canBeNear?: boolean; onChange: (area: Area) => void }) {
+export function AreaField({ inputs: { areaId, around, buffers }, none, canBeNear, canHaveBuffers, onChange, label = 'Area' }: { label?: string; inputs: Area; none: string; canBeNear?: boolean; canHaveBuffers?: boolean; onChange: (area: Area) => void }) {
   const project = useProject((current) => current)
   const areas = project.order.flatMap((id) => { const feature = project.features[id]; return feature?.type === 'polygon' ? [feature] : [] })
   const id = useId()
+  const near = buffers ? BUFFERS : NEARBY!
   return (
     <Row label={label} htmlFor={id}>
       <div className="stacked">
         <SelectField
-          id={id} hideLabel label={label} value={around ? NEARBY : areaId ?? USUAL_AREA}
-          options={[{ value: USUAL_AREA, label: none }, ...areas.slice().sort((a, b) => Number(isStudyArea(project, b.id)) - Number(isStudyArea(project, a.id))).map(({ id, name }) => ({ value: id, label: name })), ...(canBeNear ? [{ value: NEARBY, label: 'Within 1 mi of' }] : [])]}
-          onChange={(value) => onChange(value === NEARBY ? { around: around ?? [] } : value === USUAL_AREA ? {} : { areaId: value })}
+          id={id} hideLabel label={label} value={around ? near : areaId ?? USUAL_AREA}
+          options={[{ value: USUAL_AREA, label: none }, ...areas.slice().sort((a, b) => Number(isStudyArea(project, b.id)) - Number(isStudyArea(project, a.id))).map(({ id, name }) => ({ value: id, label: name })), ...(canBeNear ? [NEARBY!, ...(canHaveBuffers ? [BUFFERS] : [])].map((value) => ({ value, label: AROUND_LABELS[value]! })) : [])]}
+          onChange={(value) => onChange(value === NEARBY ? { around: around ?? [] } : value === BUFFERS ? { around: around ?? [], buffers: true } : value === USUAL_AREA ? {} : { areaId: value })}
         />
-        {around && <PlacesPicker hideLabel label="Within 1 mi of" withRoutes sections={withUsed(project, (id) => isPlace(project, id))} chosen={around} onChange={(chosen) => onChange({ around: chosen })} />}
+        {around && <PlacesPicker hideLabel label={AROUND_LABELS[near]!} withRoutes sections={withUsed(project, (id) => isPlace(project, id))} chosen={around} onChange={(chosen) => onChange({ around: chosen, ...(buffers && { buffers }) })} />}
       </div>
     </Row>
   )
 }
-export function setArea(inputs: Area, { areaId, around }: Area): void {
+export function setArea(inputs: Area, { areaId, around, buffers }: Area): void {
   delete inputs.areaId
   delete inputs.around
-  Object.assign(inputs, areaId ? { areaId } : around ? { around } : {})
+  delete inputs.buffers
+  Object.assign(inputs, areaId ? { areaId } : around ? { around, ...(buffers && { buffers }) } : {})
 }
 /** From one time to another, at least an hour apart once one passes the other. */
 export function PeriodField({ label, from, to, onChange }: { label: string; from: number; to: number; onChange: (from: number, to: number) => void }) {

@@ -31,6 +31,14 @@ This page lists what has changed in version 3.
 - Layers from OpenStreetMap open in the list. Each named place can be found, selected and hidden.
 - The right-click menu is shorter. The analyses are under **Analyze**, and changes to a line are under **Edit path**. **Locked** and **Selectable** are now in the details panel, and **Group**, **Refresh** and **Duplicate to study area** are in its ⋯ menu.
 
+### Thresholds, standards and buffers
+
+- **Supported frequency** has **Values from**, with published densities to choose from: the Rhode Island standards that the app has always used, the Rhode Island market review and the Fort Worth market study. A button fills in the 10-minute tier with 21 households or 25 jobs per acre. Existing projects keep their numbers.
+- A class of **Standards** can be limited to some modes, such as BRT. A transit route starts in a class for its own mode.
+- A line that is not a transit route has a **Buffer**, as a point does, with residents, jobs and area. It starts at the project's distance for points, which Area Profile already used for lines.
+- Market Analysis of points and lines starts from their buffers instead of 1 mile. **Within 1 mi of** is still there, and existing results do not change.
+- How a distance is measured is now three icons: straight-line miles, walking miles and walking minutes. The unit is beside the number.
+
 ### Tooltips and guide
 
 - Hover over the name of a setting to read what it does and which analyses use it. The same works for the inputs of a result that need a word, such as **Cell size** and **Apportion by**.
