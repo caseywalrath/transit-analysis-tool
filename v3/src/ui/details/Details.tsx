@@ -8,7 +8,7 @@ import type { PointKind } from '../../drawSettings.ts'
 import { areaSqMi } from '../../engines/areas.ts'
 import { lengthMi } from '../../engines/paths.ts'
 import { itemOf, kindOf, nameOf, usedBy } from '../../project/items.ts'
-import { usesStreets } from '../../project/near.ts'
+import { hasBuffer, usesStreets } from '../../project/near.ts'
 import { MOST_TOGETHER } from '../../nearby.ts'
 import { ridersOf } from '../../project/riders.ts'
 import { isFeed, isShapes, type ShapesLayer } from '../../project/routes.ts'
@@ -18,8 +18,8 @@ import type { Id, LineFeature, PointFeature, Project } from '../../project/types
 import { shortName } from '../../resultNames.ts'
 import { stopResult } from '../../results.ts'
 import { store } from '../../session.ts'
-import { select } from '../../view.ts'
-import { itemMenu, makeTransit } from '../actions.ts'
+import { select, view } from '../../view.ts'
+import { detailsMenu, makeTransit } from '../actions.ts'
 import { refreshing, refreshPlaces } from '../add/places.ts'
 import { IconButton } from '../controls/IconButton.tsx'
 import { MenuButton, type MenuItem } from '../controls/Menu.tsx'
@@ -30,6 +30,7 @@ import { Section } from '../controls/Section.tsx'
 import { Segmented } from '../controls/Segmented.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
 import { Switch } from '../controls/Switch.tsx'
+import { TipsContext } from '../controls/tips.ts'
 import { TextField } from '../controls/TextField.tsx'
 import { miles, squareMiles } from '../../format.ts'
 import { useProject, useResults, useView } from '../hooks.ts'
@@ -38,6 +39,7 @@ import { useChangedFigures } from '../motion.ts'
 import { POINT_KINDS } from '../pointKinds.ts'
 import { ResultDetails } from '../results/ResultDetails.tsx'
 import { cellOf, layerColumns, useLayerData } from '../table/LayerTable.tsx'
+import { mapTips } from '../tips.ts'
 import { warnings } from '../warnings.ts'
 import { RidersSection } from './DayTable.tsx'
 import { FeedDetails } from './FeedDetails.tsx'
@@ -229,6 +231,27 @@ function LayerDetails({ layer, withForecast }: { layer: ShapesLayer; withForecas
   )
 }
 
+/** How it behaves on the map. */
+function MapSection({ id }: { id: Id }) {
+  const item = useProject((project) => itemOf(project, id))!
+  const set = (label: string, field: 'locked' | 'unselectable', on: boolean) => {
+    store.edit(label, (draft) => {
+      const target = itemOf(draft, id)!
+      if (on) target[field] = true
+      else delete target[field]
+    })
+    view.set({ handle: null })
+  }
+  return (
+    <Section title="Map">
+      <TipsContext.Provider value={mapTips('kind' in item)}>
+        <Switch label="Locked" checked={!!item.locked} onChange={(on) => set('Change lock', 'locked', on)} />
+        <Switch label="Selectable" checked={!item.unselectable} onChange={(on) => set('Change selection', 'unselectable', !on)} />
+      </TipsContext.Provider>
+    </Section>
+  )
+}
+
 const Actions = ({ items }: { items: MenuItem[] }) => (
   <>
     <MenuButton iconOnly icon={Ellipsis} label="More" items={items} />
@@ -258,12 +281,14 @@ function Single({ id }: { id: Id }) {
   const hasRiders = isRidden && (riders || ridersOf(project, id) !== undefined)
   const canForecast = isShapes(layer) && layer.source.has.includes('polygon')
   const hasForecast = canForecast && (forecast || !!layer.source.forecast)
+  const withBuffer = !!feature && hasBuffer(project, id)
   const hasNotes = drawn?.notes !== undefined
   if (hasNotes && !added) setAdded(true)
-  const items = itemMenu(ids)
-  if (isRidden && !hasRiders) items.splice(items.indexOf('line'), 0, { label: 'Add riders', icon: ChartNoAxesColumn, onSelect: () => setRiders(true) })
-  if (canForecast && !hasForecast) items.splice(items.indexOf('line'), 0, { label: 'Add forecast', icon: TrendingUp, onSelect: () => setForecast(true) })
-  if (drawn && !hasNotes) items.splice(items.indexOf('line'), 0, { label: 'Add notes', icon: StickyNote, onSelect: () => setAdded(true) })
+  const items = detailsMenu(ids, [
+    ...(isRidden && !hasRiders ? [{ label: 'Add riders', icon: ChartNoAxesColumn, onSelect: () => setRiders(true) }] : []),
+    ...(canForecast && !hasForecast ? [{ label: 'Add forecast', icon: TrendingUp, onSelect: () => setForecast(true) }] : []),
+    ...(drawn && !hasNotes ? [{ label: 'Add notes', icon: StickyNote, onSelect: () => setAdded(true) }] : []),
+  ])
   return (
     <>
       <div className="details-head">
@@ -295,13 +320,14 @@ function Single({ id }: { id: Id }) {
             {feature.type === 'line' && <WalkLinkRow ids={ids} />}
           </div>
         )}
-        {feature?.type === 'point' && <NearSection ids={ids} />}
+        {withBuffer && <NearSection ids={ids} />}
         {isFeed(layer) ? <FeedDetails layer={layer} /> : isShapes(layer) && <LayerDetails layer={layer} withForecast={hasForecast} />}
         {(drawn || isShapes(layer)) && <LookSection ids={ids} />}
         {hasRiders && <RidersSection of={id} />}
         {feature?.type === 'point' && feature.role === 'stop' && <StopRoutes id={id} />}
         {(added || hasNotes) && drawn && <Notes ids={ids} focus={added && !hasNotes} />}
-        {feature?.type === 'point' && <SourcesLink />}
+        {(layer || kind === 'result' || feature?.type === 'polygon') && <MapSection id={id} />}
+        {withBuffer && <SourcesLink />}
       </div>
     </>
   )
@@ -314,11 +340,12 @@ function Several({ ids }: Ids) {
   const routes = all(project, ids, (current, id) => id in current.transitRoutes)
   const points = all(project, ids, (current, id) => current.features[id]?.type === 'point')
   const paths = all(project, ids, (current, id) => isPath(current.features[id]))
+  const buffered = all(project, ids, hasBuffer)
   return (
     <>
       <div className="details-head">
         <h2>{ids.length} selected</h2>
-        <Actions items={itemMenu(ids)} />
+        <Actions items={detailsMenu(ids)} />
       </div>
       <div className="details-body">
         {routes && <TransitRoutesDetails ids={ids} />}
@@ -328,9 +355,9 @@ function Several({ ids }: Ids) {
             {paths && <TransitRouteRow ids={ids} />}
           </div>
         )}
-        {points && <NearSection ids={ids} />}
+        {buffered && <NearSection ids={ids} />}
         <LookSection ids={ids} />
-        {points && ids.length <= MOST_TOGETHER && <SourcesLink />}
+        {buffered && ids.length <= MOST_TOGETHER && <SourcesLink />}
       </div>
     </>
   )

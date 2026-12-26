@@ -28,6 +28,7 @@ test('Study areas promote a polygon, duplicate a result, protect it and confirm 
   await expect(row(page, 'District')).toHaveCount(1)
   await row(page, city).click()
   await button(page, 'More').click()
+  await item(page, 'Analyze').click()
   await item(page, 'Area Profile').click()
   await expect(row(page, 'Area Profile')).toBeVisible()
   await button(page, 'More').click()
@@ -37,12 +38,10 @@ test('Study areas promote a polygon, duplicate a result, protect it and confirm 
   const results = Object.values((await current(page)).results)
   expect(results.filter(r => r.kind === 'areaProfile').map(r => r.inputs.ids[0]).sort()).toEqual(['district', cityId].sort())
   await row(page, 'District').click()
-  await button(page, 'More').click()
-  await page.getByRole('menuitemcheckbox', { name: 'Locked' }).click()
+  await page.getByRole('switch', { name: 'Locked' }).click()
   await row(page, 'District').press('Delete')
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await button(page, 'More').click()
-  await page.getByRole('menuitemcheckbox', { name: 'Locked' }).click()
+  await page.getByRole('switch', { name: 'Locked' }).click()
   await page.getByRole('switch', { name: 'Study area' }).click()
   await expect(page.getByRole('dialog', { name: 'Convert to polygon?' })).toBeVisible()
   await button(page, 'Cancel').click()
@@ -69,6 +68,21 @@ test('Study areas promote a polygon, duplicate a result, protect it and confirm 
   await expect(row(page, 'Area Profile 2')).toBeVisible()
 })
 
+test('Adding a study area leaves the map and the rest of the app in use', async ({ page }) => {
+  await openDenver(page, withDistrict())
+  await button(page, 'Add').click()
+  await item(page, 'Study area').click()
+  const panel = page.getByRole('dialog', { name: 'Add study area' })
+  // Nothing lies over the map, and what is chosen in the list or on the map is chosen here.
+  expect(await page.evaluate(() => document.elementFromPoint(600, 450)?.closest('.map') !== null)).toBe(true)
+  await panel.getByLabel('Source').selectOption({ label: 'Existing polygon' })
+  await row(page, 'District').click()
+  await expect(panel.getByRole('checkbox', { name: 'District' })).toBeChecked()
+  // Something else has details of its own.
+  await row(page, '15 Colfax').click()
+  await expect(panel).toHaveCount(0)
+})
+
 for (const theme of ['light', 'dark'] as const) {
   test('Network membership and keyboard filters stay independent in ' + theme, async ({ page }) => {
     await useTheme(page, theme)
@@ -79,9 +93,10 @@ for (const theme of ['light', 'dark'] as const) {
     const b = row(page, '24 University')
     await a.click()
     await b.click({ modifiers: ['ControlOrMeta'] })
-    await button(page, 'More').click()
-    await item(page, 'Set network').press('Enter')
-    await page.getByRole('menuitemcheckbox', { name: 'Existing', exact: true }).press('Enter')
+    // A last box cannot be turned off.
+    await expect(page.getByRole('checkbox', { name: 'Proposed' })).toBeDisabled()
+    await page.getByRole('checkbox', { name: 'Existing' }).press('Space')
+    await page.getByRole('checkbox', { name: 'Proposed' }).press('Space')
     const routes = (await current(page)).transitRoutes
     expect(Object.values(routes).filter(r => ['15', '24'].includes(r.number)).map(r => r.network)).toEqual(['existing', 'existing'])
     let from = 'All routes'
@@ -105,7 +120,7 @@ test('An analysis runs at once from what is selected, or from the whole network 
   const run = async (name: string) => { await button(page, 'Analyze').click(); await item(page, name).click() }
   const latest = async () => { const { results, order } = await current(page); return results[order.find((id) => results[id])!]! }
   await run('Service Levels')
-  await expect(page.locator('.answer .figures')).toBeVisible(ANSWERED)
+  await expect(page.locator('.answer .figures').first()).toBeVisible(ANSWERED)
   await expect(button(page, 'Run')).toHaveCount(0)
   expect((await latest()).inputs).toMatchObject({ routes: 'all' })
   await row(page, '15 Colfax').click()
@@ -178,8 +193,10 @@ test('Travel Times asks what it is about before it runs', async ({ page }) => {
 test('A right-click says which study area an analysis is limited to', async ({ page }) => {
   await openDenver(page)
   await row(page, '15 Colfax').click({ button: 'right' })
+  await item(page, 'Analyze').click()
   await item(page, 'Transit Coverage').click()
   await row(page, '15 Colfax').click({ button: 'right' })
+  await item(page, 'Analyze').click()
   await item(page, `Transit Coverage in ${city}`).click()
   await expect.poll(async () => Object.values((await current(page)).results).map((one) => one.kind === 'coverage' && !!one.inputs.areaId).sort()).toEqual([false, true])
 })
@@ -189,15 +206,13 @@ test('A locked result keeps its figures and says when they are old', async ({ pa
   await analyze(page, 'Transit Coverage')
   const headline = page.locator('.headline strong').first()
   await expect(headline).toContainText('20.6%', ANSWERED)
-  await button(page, 'More').click()
-  await page.getByRole('menuitemcheckbox', { name: 'Locked' }).click()
+  await page.getByRole('switch', { name: 'Locked' }).click()
   await expect(panel(page).getByRole('combobox', { name: 'Area' })).toBeDisabled()
   await page.evaluate(() => window.session.store.edit('Set distance', (draft) => { draft.study.near.bus = { along: 'straight', miles: 0.5 } }))
   await expect(panel(page)).toContainText('Locked. These figures are out of date.')
   await expect(headline).toContainText('20.6%')
   await checkAccess(page)
-  await button(page, 'More').click()
-  await page.getByRole('menuitemcheckbox', { name: 'Locked' }).click()
+  await page.getByRole('switch', { name: 'Locked' }).click()
   await expect(headline).toContainText('44.0%', ANSWERED)
 })
 

@@ -51,6 +51,8 @@ Read the row that fits, not every document. Each document stands on its own, and
 
 Run from `v3/` before committing: `pnpm typecheck`, `pnpm test`, `pnpm build`. For anything on screen, `pnpm test:e2e` as well, and look at the screen in light and dark. While working, run one file ([commands](README.md#commands)).
 
+When an analysis is added, or what it answers, needs or cannot say changes, update its entry in `docs/analysis-guide.html`, which each result links to. A test only checks that every analysis has an entry.
+
 When something changes what a document says, correct the document in the same commit. `CHANGELOG.md` gets what a user would notice.
 
 ## Study area rules

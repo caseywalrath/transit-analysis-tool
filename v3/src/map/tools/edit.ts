@@ -1,6 +1,7 @@
 // The Select tool: choosing, hovering, moving what is selected, reshaping one drawing, and selecting with a box.
 import type { Map as LibreMap, Point } from 'maplibre-gl'
-import { lineHits, normRect, pointInRect, polygonHits, type XY } from '../../engines/boxHits.ts'
+import type { Geometry } from 'geojson'
+import { geometryHits, lineHits, normRect, pointInRect, polygonHits, type XY } from '../../engines/boxHits.ts'
 import { itemOf } from '../../project/items.ts'
 import type { MapHit } from '../../project/mapInteraction.ts'
 import { bendsFor, cutMiddle, editable, handlesOf, insertHandle, middlesOf, moveHandle, setBend, sideNear, USUAL_BEND, type Handle, type Middle, type Shape, type Side } from '../../project/shape.ts'
@@ -8,9 +9,9 @@ import type { ProjectStore } from '../../project/store.ts'
 import { drawingAt, linkStops } from '../../project/transit.ts'
 import type { Feature, Id, LngLat } from '../../project/types.ts'
 import { select, toggled, view } from '../../view.ts'
-import { hasRows } from '../../analyses/looks.ts'
-import { pickShapes } from '../layerShapes.ts'
-import { nextOf, pick, pickRow, pickStreet } from '../pick.ts'
+import { hasRows, isFilled } from '../../analyses/looks.ts'
+import { pickShapes, shapesShown } from '../layerShapes.ts'
+import { deeper, nextOf, pick, pickRow, pickStreet } from '../pick.ts'
 import { onPress, type Drag, type Press } from '../press.ts'
 import { draw, type Drawn, type Scene } from '../scene.ts'
 import { snap, stretchAt } from '../snap.ts'
@@ -204,7 +205,17 @@ export function editTool(tools: MapTools): () => void {
   const box = document.createElement('div')
   box.className = 'map-box'
   let rect = normRect(0, 0, 0, 0)
-  const dragBox = ({ point }: Press): Drag => ({
+  /** Those of the one selected result or layer that are in the box. An area is, once its middle is. */
+  const unitsIn = (): number[] | null => {
+    const { selected: [id, ...others] } = view.get()
+    if (!id || others.length) return null
+    const result = store.get().results[id]
+    const isHit = (geometry: Geometry | null) => !!geometry && geometryHits(geometry, project, rect)
+    if (result) return hasRows(result) ? tools.scene().results.flatMap(({ properties: { owner, shape: at }, geometry }) => (owner === id && isHit(geometry) ? [at as number] : [])) : null
+    const layer = store.get().layers[id]
+    return layer ? shapesShown(layer, store.get(), view.get().network).flatMap(({ shape: at, geometry }) => (isHit(geometry) ? [at] : [])) : null
+  }
+  const dragBox = ({ point, shift }: Press): Drag => ({
     move: ({ point: now }) => {
       busy = true
       rect = normRect(point.x, point.y, now.x, now.y)
@@ -215,6 +226,9 @@ export function editTool(tools: MapTools): () => void {
     end() {
       box.remove()
       busy = false
+      const units = unitsIn()
+      const { selected, shapes } = view.get()
+      if (units) return select(selected, shift ? [...new Set([...shapes, ...units])] : units)
       const hits = [...tools.scene().of].filter(([, items]) => items.some(({ geometry }) => {
         switch (geometry.type) {
           case 'Point': return pointInRect(project(geometry.coordinates as LngLat), rect)
@@ -224,7 +238,7 @@ export function editTool(tools: MapTools): () => void {
           default: return false
         }
       })).map(([id]) => id).filter(selectable)
-      choose([...new Set([...view.get().selected, ...hits])])
+      choose([...new Set([...(shift ? selected : []), ...hits])])
     },
     cancel() {
       box.remove()
@@ -234,7 +248,7 @@ export function editTool(tools: MapTools): () => void {
 
   const stopPress = onPress(map, (press) => {
     if (!isActive()) return null
-    if (press.shift) return dragBox(press)
+    if (press.shift || view.get().boxing) return dragBox(press)
     const grip = label.gripAt(press.point)
     if (grip) return gesture('Resize text', label.pull(grip, press))
     const feature = shape()
@@ -288,8 +302,9 @@ export function editTool(tools: MapTools): () => void {
     const under = found.length ? null : layersAt(point)[0]
     if (under) {
       const { id, shape } = under
-      const isSame = more && selected.length === 1 && selected[0] === id
-      return select([id], !isSame ? [shape] : shapes.includes(shape) ? shapes.filter((one) => one !== shape) : [...shapes, shape])
+      const isSelected = selected.length === 1 && selected[0] === id
+      if (!more) return select([id], deeper(isSelected, shapes, shape))
+      return select([id], !isSelected ? [shape] : shapes.includes(shape) ? shapes.filter((one) => one !== shape) : [...shapes, shape])
     }
     if (more) {
       const row = selected.length === 1 && selected[0] === found[0] ? rowAt(found[0], point) : null
@@ -298,9 +313,12 @@ export function editTool(tools: MapTools): () => void {
       return
     }
     if (!found.some(isDrawing) && isNear(point)) return
-    const id = nextOf(found, selected.length === 1 ? selected[0] : undefined, again)
+    const only = selected.length === 1 ? selected[0] : undefined
+    // Its units are chosen one by one, also where another result lies over it. What is under it is in Select underneath.
+    const isWithin = !!only && rowAt(only, point) !== null && (again || found.every((one) => !isDrawing(one) && isFilled(store.get().results[one]!)))
+    const id = isWithin ? only : nextOf(found, only, again)
     const row = rowAt(id, point)
-    if (row !== null) return select([id!], [row])
+    if (row !== null) return select([id!], deeper(id === only, shapes, row))
     choose(id ? [id] : [])
     const route = id && store.get().transitRoutes[id]
     if (route) view.set({ drawingId: drawingAt(store.get(), route, [lngLat.lng, lngLat.lat]) })
@@ -351,7 +369,7 @@ export function editTool(tools: MapTools): () => void {
       const top = held ? null : atPoint(at)[0] ?? null
       const isMovable = top !== null && view.get().selected.includes(top) && 'at' in (store.get().features[top] ?? {})
       const pull = held || isMovable || originalEvent.shiftKey ? null : middleAt(at) ?? pullAt(at)
-      point({ hover: top, ghost: pull?.at ?? null, cursor: held || isMovable || pull ? 'move' : 'default' })
+      point({ hover: top, ghost: view.get().boxing ? null : pull?.at ?? null, cursor: view.get().boxing ? 'crosshair' : held || isMovable || pull ? 'move' : 'default' })
     })
   })
   map.on('mouseout', () => {

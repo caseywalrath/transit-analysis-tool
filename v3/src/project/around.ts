@@ -26,7 +26,7 @@ export const ALONG_MI = 0.05
 /** A thing's own distance, or the study's. */
 export const usualRule = ({ features, study }: Project): RuleFor => (kind, id) => {
   const feature = id === undefined ? undefined : features[id]
-  return (feature?.type === 'point' && feature.near) || study.near[kind]
+  return ((feature?.type === 'point' || feature?.type === 'line' || feature?.type === 'route') && feature.near) || study.near[kind]
 }
 
 /** Gathers what is within reach of some things together, each point once. */
@@ -49,10 +49,11 @@ function gather(project: Project, ruleFor: RuleFor) {
     if (rule.along === 'straight') around.straight.push({ id, at: point.at, miles: milesOf(rule, walking.speedMph) })
     else walkOf(rule).places.push({ id, at: point.at })
   }
-  const addPath = (id: Id, kind: NearKind) => {
+  const addPath = (id: Id, kind: NearKind, isItself = false) => {
     const drawing = project.features[id]
     if (drawing?.type !== 'line' && drawing?.type !== 'route') return
-    const rule = ruleFor(kind)
+    // A transit route goes by its own kind of distance, whatever the line it follows had.
+    const rule = ruleFor(kind, isItself ? id : undefined)
     if (rule.along === 'straight') around.paths.push({ path: drawing.path, miles: milesOf(rule, walking.speedMph) })
     else walkOf(rule).places.push(...placesAlong(drawing.path, ALONG_MI).map((at) => ({ id, at })))
   }
@@ -65,7 +66,7 @@ export function aroundOf(project: Project, ids: readonly Id[], ruleFor: RuleFor 
     const feature = project.features[id]
     if (feature?.type === 'point') addPoint(id, nearKind(project, id))
     else if (feature?.type === 'polygon') around.parts.push(...feature.parts)
-    else if (feature) addPath(id, 'point')
+    else if (feature) addPath(id, 'point', true)
     const route = project.transitRoutes[id]
     if (route) join(around, aroundRoute(project, route, whole ? [] : stopIdsOf(project, patternsOf(route)), patternsOf(route), ruleFor, whole))
   }

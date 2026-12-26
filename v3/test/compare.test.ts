@@ -15,8 +15,9 @@ import { areaSqMi } from '../src/engines/areas.ts'
 import { changedAreas, changeOfEvery, changeOfValue } from '../src/engines/changedAreas.ts'
 import type { LngLat } from '../src/engines/paths.ts'
 import type { Counts } from '../src/engines/people.ts'
-import { pairRoutes, percentChange, rulesMet, statusOf, type Named } from '../src/engines/routePairs.ts'
+import { groupsOf, pairRoutes, percentChange, rulesMet, statusOf, type Named } from '../src/engines/routePairs.ts'
 import { demandPairs, timesPairs } from '../src/project/changes.ts'
+import { runsTogether } from '../src/project/equity.ts'
 import { chosenIn, chosenRoutes, hasTwoNetworks, membershipOf, networkMeant, setFeedNetwork, setMembership } from '../src/project/routes.ts'
 import type { AnalysisKind, FeedSource, Project, Result, ResultOf } from '../src/project/types.ts'
 
@@ -88,7 +89,7 @@ const [first, second] = [routes[0]!.id, routes[1]!.id]
 test('a transit route is in the networks chosen for it, and a drawn one takes the place of one in a feed', () => {
   const own = withFeed()
   assert.deepEqual([membershipOf(own, first), membershipOf(own, 'city/1')], ['proposed', 'both'])
-  own.transitRoutes[first]!.replaces = 'city/1'
+  own.transitRoutes[first]!.replaces = ['city/1']
   assert.deepEqual([membershipOf(own, 'city/1'), chosenRoutes(own, 'all').feeds[0]!.without, chosenRoutes(own, 'all', 'existing').feeds[0]!.without], ['existing', ['1'], []])
   setMembership(own, first, 'both')
   assert.equal(membershipOf(own, 'city/1'), null)
@@ -100,6 +101,20 @@ test('a transit route is in the networks chosen for it, and a drawn one takes th
   assert.deepEqual(chosenRoutes(own, 'all').feeds, [{ layerId: 'city', fileId: 'f', dates: { weekday: '20260107', saturday: null, sunday: null }, only: ['3'], without: [] }])
   // Named ones are meant in one network whatever they are in, and in a comparison only where they are.
   assert.deepEqual([chosenRoutes(own, [first, second]).drawn.length, chosenIn(own, [first, second], 'existing').drawn.length], [2, 1])
+})
+
+test('transit routes that stand in for each other form a group, unless they are a plain pair', () => {
+  const link = (existing: string, proposed: string) => ({ existing, proposed })
+  assert.deepEqual(groupsOf([link('a', 'x')]), [])
+  assert.deepEqual(groupsOf([link('a', 'x'), link('a', 'y'), link('b', 'z')]), [{ existing: ['a'], proposed: ['x', 'y'] }])
+  assert.deepEqual(groupsOf([link('a', 'x'), link('b', 'x')]), [{ existing: ['a', 'b'], proposed: ['x'] }])
+  // The last one joins the two before.
+  assert.deepEqual(groupsOf([link('a', 'x'), link('b', 'y'), link('b', 'x')]), [{ existing: ['a', 'b'], proposed: ['x', 'y'] }])
+})
+test('the figures of a group add up, and its span is from the first trip of any to the last', () => {
+  const one = (from: number, span: number) => ({ miles: 5, hours: 1000, trips: 300, span, from })
+  assert.deepEqual(runsTogether([one(6, 10), one(9, 12)]), { miles: 10, hours: 2000, trips: 600, span: 15 })
+  assert.deepEqual([runsTogether([]), runsTogether([one(6, 10), { miles: 5, hours: 1000, trips: 300, span: 12 }])!.span], [null, null])
 })
 
 test('there are two networks once they differ, and the only one is meant whatever was chosen', () => {

@@ -1,4 +1,4 @@
-// What is around the selected points: the area, the streets walked, residents and jobs. Worked out again whenever anything it
+// What is around the selected points and lines: the area, the streets walked, residents and jobs. Worked out again whenever anything it
 // depends on changes, and shared by the map and the details. Not saved.
 import type { AreaInput } from './data/near.ts'
 import type { StreetSource } from './data/streetMap.ts'
@@ -6,6 +6,7 @@ import { circle } from './engines/areas.ts'
 import type { Counts } from './engines/people.ts'
 import type { Walked } from './engines/streets.ts'
 import { aroundOf, waysOf } from './project/around.ts'
+import { hasBuffer } from './project/near.ts'
 import { censusFor, type CensusAsked } from './project/forecast.ts'
 import type { Id, LngLat, Project } from './project/types.ts'
 import { store } from './session.ts'
@@ -13,7 +14,7 @@ import { createStore, view } from './view.ts'
 import { run } from './worker/run.ts'
 
 export interface Nearby {
-  /** The points these are about. */
+  /** The points and lines these are about. */
   ids: readonly Id[]
   /** Null while it is being worked out, or cannot be. */
   parts: LngLat[][][] | null
@@ -48,10 +49,9 @@ let next: ReturnType<typeof setTimeout> | undefined
 
 function questionOf(project: Project): Question | null {
   const { selected } = view.get()
-  const points = selected.flatMap((id) => { const one = project.features[id]; return one?.type === 'point' ? [one] : [] })
-  if (!points.length || points.length < selected.length || points.length > MOST_TOGETHER) return null
-  const around = aroundOf(project, points.map(({ id }) => id))
-  return { ids: selected, circle: points.length === 1 ? around.straight[0] ?? null : null, area: { ...around, ...waysOf(project, [around]) }, census: censusFor(project) }
+  if (!selected.length || selected.length > MOST_TOGETHER || !selected.every((id) => hasBuffer(project, id))) return null
+  const around = aroundOf(project, selected)
+  return { ids: selected, circle: selected.length === 1 ? around.straight[0] ?? null : null, area: { ...around, ...waysOf(project, [around]) }, census: censusFor(project) }
 }
 
 function update(): void {

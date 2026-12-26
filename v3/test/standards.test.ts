@@ -40,13 +40,19 @@ test('a standard is missed by the frequency, the hours or the riders', () => {
 test('classes start as the usual ones, and a transit route can be put in another', () => {
   const project: Project = sampleProject()
   const day = { bands: [band(360, 1321, 15)], hours: 10 }
-  assert.equal(judge(project, 'r15', day), null)
+  assert.equal(judge(project, 'r15', day, 'bus'), null)
   addStandards(project)
   assert.deepEqual(project.study.standards!.map(({ name, every }) => [name, every]), [['Frequent', 15], ['Local', 30], ['Community', 60]])
   const [frequent, local] = project.study.standards!
-  assert.equal(judge(project, 'r15', day)!.standard.id, frequent!.id)
+  assert.equal(judge(project, 'r15', day, 'bus')!.standard.id, frequent!.id)
   setStandard(project, 'r15', local!.id)
-  assert.deepEqual([judge(project, 'r15', day)!.standard.id, judge(project, 'r0', day)!.standard.id], [local!.id, frequent!.id])
+  assert.deepEqual([judge(project, 'r15', day, 'bus')!.standard.id, judge(project, 'r0', day, 'bus')!.standard.id], [local!.id, frequent!.id])
+  // One for other modes is passed over, unless someone chose it.
+  frequent!.modes = ['brt']
+  assert.deepEqual([judge(project, 'r0', day, 'bus')!.standard.id, judge(project, 'r0', day, 'brt')!.standard.id], [local!.id, frequent!.id])
+  setStandard(project, 'r0', frequent!.id)
+  assert.equal(judge(project, 'r0', day, 'bus')!.standard.id, frequent!.id)
+  setStandard(project, 'r0', null)
   addStandards(project)
   assert.deepEqual(project.study.standards!.slice(3).map(({ name, every }) => [name, every]), [['Class 4', 60]])
   removeStandard(project, local!.id)

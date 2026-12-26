@@ -28,6 +28,6 @@ function RidersField({ day, name, of }: { day: DayType; name: string; of: RouteK
   return <NumberField label={`${name} boardings/day`} hideLabel optional min={0} max={10_000_000} step={10} {...riders} value={riders.value === MIXED ? null : riders.value} />
 }
 /** Average boardings of a transit route or stop, typed in. */
-export const ridersRow = (of: RouteKey | StopKey): DayRow => ({ label: 'Boardings/day', cell: (day) => <RidersField day={day} name={DAY_NAMES[day]} of={of} /> })
+export const ridersRow = (of: RouteKey | StopKey, label = 'Boardings'): DayRow => ({ label, cell: (day) => <RidersField day={day} name={DAY_NAMES[day]} of={of} /> })
 
-export const RidersSection = ({ of }: { of: RouteKey | StopKey }) => <Section title="Average daily boardings"><DayTable rows={[ridersRow(of)]} /></Section>
+export const RidersSection = ({ of }: { of: RouteKey | StopKey }) => <Section title="Average daily boardings"><DayTable rows={[ridersRow(of, '')]} /></Section>

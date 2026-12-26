@@ -138,10 +138,10 @@ function fromResult(project: Project, inProject: Result, { route, stop }: Names)
     case 'reach': return result.output!.times.flatMap(({ minutes, sqMi, ...counts }, i, times) => shape(joinAreas(times.slice(0, i + 1).flatMap(({ parts }) => parts)), { minutes, sq_miles: round(sqMi, 4), ...figures(counts) }))
     case 'areaProfile': return result.output!.areas.flatMap(({ geoid, parts, values }) =>
       shape(parts, { geoid, ...Object.fromEntries([...FIGURES, ...PROFILE_COUNTS].flatMap(({ id }) => (values[id] == null ? [] : [[column(id), round(values[id], 2)]]))) }))
-    case 'stops': return result.output!.stops.map(({ key, at, routes, trips, every, next, into }): FileShape => ({
+    case 'stops': return result.output!.stops.map(({ key, at, routes, trips, every, next, into, transfers }): FileShape => ({
       geometry: { type: 'point', at }, name: stop(key),
       fields: known({
-        type: 'Stop', routes: routes.map(route).filter(Boolean).join(', '), trips, every: every ?? undefined, feet_to_next: next ?? undefined, combine_with: into && stop(into),
+        type: 'Stop', routes: routes.map(route).filter(Boolean).join(', '), trips, every: every ?? undefined, feet_to_next: next ?? undefined, other_routes_nearby: transfers, combine_with: into && stop(into),
         riders: ridersOf(project, key)?.[result.inputs.day ?? project.study.day],
       }),
     }))

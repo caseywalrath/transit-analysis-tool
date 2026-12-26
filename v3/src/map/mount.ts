@@ -7,6 +7,7 @@ import type { Box } from '../engines/prefetchGrid.ts'
 import { iconCanvas } from '../iconArt.ts'
 import { extentOf } from '../project/items.ts'
 import { creditsOf, legendOf, sourceLine } from '../legend.ts'
+import { legendsNow } from '../legendState.ts'
 import { nearby, NOTHING, type Nearby } from '../nearby.ts'
 import { nearOf } from '../project/near.ts'
 import type { ProjectStore } from '../project/store.ts'
@@ -115,7 +116,7 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
       if (near?.around === around && near.first === first) return
       near = { around, first }
       credit()
-      send('near', first?.type === 'point' ? buildNear(around, first) : [])
+      send('near', first ? buildNear(around, first) : [])
     }
     const drawProject = () => {
       if (store.get() === project && network === view.get().network && dark === ground.get().dark && under === underNow()) return drawMoment()
@@ -325,7 +326,7 @@ function followCommands(map: LibreMap, { get }: ProjectStore, finishFades: () =>
         const { place, give } = command
         finishFades()
         const holder = map.getContainer()
-        const legend = place ? [] : legendOf(get(), paperOf(baseMapFor(view.get().baseMap, theme.get().theme)), view.get().network, shownMoment())
+        const legend = place ? [] : legendOf(get(), paperOf(baseMapFor(view.get().baseMap, theme.get().theme)), view.get().network, shownMoment(), legendsNow())
         if (place) {
           forPaper.set({ is: true })
           holder.style.colorScheme = 'light'

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { beforeEach, mock, test } from 'node:test'
 import type { CoverageQuestion } from '../src/data/answers.ts'
-import type { CoverageResult, Id, Project, TimesResult } from '../src/project/types.ts'
+import type { CoverageResult, DemandResult, Id, Project, TimesResult } from '../src/project/types.ts'
 import type { Reply, Request } from '../src/worker/host.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
@@ -22,7 +22,10 @@ const { store } = await import('../src/session.ts')
 const { select } = await import('../src/view.ts')
 const { duplicateItems } = await import('../src/project/duplicate.ts')
 const { removeItems, setHidden } = await import('../src/project/arrange.ts')
+const { manyHexagons } = await import('../src/project/geography.ts')
 const { brokenLinks } = await import('../src/project/check.ts')
+const tab = Object.assign(new EventTarget(), { hidden: false })
+Object.defineProperty(globalThis, 'document', { value: tab, configurable: true })
 followResults()
 
 const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve() }
@@ -268,4 +271,44 @@ test('an answer that lacks a download is not kept', async () => {
   setTime(id, 'Midday')
   await settle()
   assert.equal(asked.length, 3)
+})
+
+test('in the background a tab finishes what it does and starts nothing new, until it shows again', async () => {
+  tab.hidden = true
+  await answer(found(10))
+  assert.equal(residents(id), 10)
+  setTime(id, 'AM peak')
+  await settle()
+  assert.equal(asked.length, 1)
+  assert.deepEqual([[...results.get().stale], results.get().waiting.size], [[id], 0])
+  runResult(id)
+  await settle()
+  assert.equal(asked.length, 2, 'What someone told it to run goes on')
+  await answer(found(20))
+  setTime(id, 'PM peak')
+  await settle()
+  tab.hidden = false
+  tab.dispatchEvent(new Event('visibilitychange'))
+  await settle()
+  assert.equal(asked.length, 3)
+})
+
+test('a map of very many hexagons waits for someone to say so, unless larger ones make it lighter', async () => {
+  await answer(found(10))
+  const square = (degrees: number) => [[[[-112, 40], [-112 + degrees, 40], [-112 + degrees, 40 + degrees], [-112, 40 + degrees], [-112, 40]]]] as [number, number][][][]
+  store.edit('Add polygon', (draft) => {
+    draft.features.large = { ...Object.values(draft.features).find((one) => one.type === 'polygon')!, id: 'large', parts: square(0.9) } as never
+    draft.order.push('large')
+  })
+  const map = addResult('demand')!
+  store.edit('Set area', ({ results: all }) => { (all[map] as DemandResult).inputs = { areaId: 'large' } })
+  await settle()
+  asked.length = 0
+  store.edit('Set geography', ({ results: all }) => { (all[map] as DemandResult).inputs.geography = { kind: 'hex', acres: 96 } })
+  await settle()
+  assert.deepEqual([asked.length, [...results.get().waiting]], [0, [map]])
+  assert.equal(manyHexagons(store.get(), store.get().results[map]!)!.lighter, 192)
+  store.edit('Set geography', ({ results: all }) => { (all[map] as DemandResult).inputs.geography = { kind: 'hex', acres: 192 } })
+  await settle()
+  assert.deepEqual([last().job, results.get().waiting.size], ['demand', 0])
 })

@@ -28,7 +28,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 15
+  version: 16
   id: Id
   name: string
   study: Study
@@ -82,8 +82,14 @@ export interface Look {
   icon?: string
   /** Point or text size. */
   size?: number
+  /** Of text that grows and shrinks with the map: the zoom at which it has its size. */
+  atZoom?: number
 }
 
+interface HasLegend {
+  /** Shows its legend whatever is selected. */
+  keepsLegend?: boolean
+}
 interface Listed {
   locked?: boolean
   unselectable?: boolean
@@ -111,6 +117,8 @@ export interface LineFeature extends Drawn {
   path: LngLat[]
   /** A walking connection the street map is missing. */
   walkLink?: boolean
+  /** Its own distance, as a point has. Of no use while a transit route follows it. */
+  near?: NearRule
 }
 /** A line that follows streets or bends for at least one leg. The app calls it a line too. */
 export interface RouteFeature extends Drawn {
@@ -124,6 +132,7 @@ export interface RouteFeature extends Drawn {
   pending?: number[]
   /** Legs that are curves instead, and by how much: see `src/engines/arcs.ts`. */
   bends?: { leg: number; bend: number }[]
+  near?: NearRule
 }
 export interface PolygonFeature extends Drawn {
   studyArea?: true
@@ -174,8 +183,8 @@ export interface TransitRoute extends Listed {
   standard?: Id
   /** Only when it differs from what is usual for its mode. */
   ada?: AdaStatus
-  /** The feed's transit route that this one stands in for, in the networks it is in. */
-  replaces?: RouteKey
+  /** The transit routes of feeds that this one stands in for, alone or with others, in the networks it is in. A copy has its original first. */
+  replaces?: RouteKey[]
   /** Of a copy from the costing tool: how it was, so that what was changed here can be sent there. */
   copied?: Copied
   /** Otherwise the proposed one. */
@@ -221,7 +230,7 @@ export type NetworkName = 'existing' | 'proposed'
 export type Membership = NetworkName | 'both'
 
 /** Something from a file, drawn below everything else: reference shapes, too many or too plain to be features, or a transit feed. */
-export interface Layer extends Listed {
+export interface Layer extends Listed, HasLegend {
   source: ShapesSource | FeedSource
   look?: LayerLook
   /** The shapes of which all of these are true are the ones that show. */
@@ -263,6 +272,8 @@ export interface ShapesSource {
   forecast?: Forecast
   /** What was asked of OpenStreetMap, to ask again. */
   from?: { places: PlaceKind; box: [west: number, south: number, east: number, north: number] }
+  /** Its places that are not on the map, by what the list calls them, since a refresh brings other shapes. */
+  hiddenPlaces?: string[]
 }
 /** One year of the forecast in a layer. */
 export interface FutureYear { layerId: Id; year: number }
@@ -300,7 +311,7 @@ export type Result = AdaAreaResult | ParatransitResult | MicrotransitResult | Co
 export type AnalysisKind = Result['kind']
 export type ResultOf<K extends AnalysisKind> = Extract<Result, { kind: K }>
 
-interface Answered<Inputs, Output> extends Listed {
+interface Answered<Inputs, Output> extends Listed, HasLegend {
   /** Only what was chosen here. Everything else comes from the study. */
   inputs: Inputs
   /** Identifies everything the output was worked out from. A mismatch means that it is out of date. */
@@ -623,11 +634,15 @@ export interface RouteRuns {
   trips: number
   /** Hours from the first trip to the last on a weekday. Null without trips that day. */
   span: number | null
+  /** The hour of the first trip, for the span of several together. */
+  from?: number
 }
 
 /** What a map covers: a polygon, or what is within a mile of some features and transit routes, by their keys. Otherwise everything within a mile of what is drawn. */
 interface Mapped { areaId?: Id; around?: Id[]; geography?: import('./geography.ts').Geography; allocation?: 'land' | 'whole' }
 export interface DemandResult extends Answered<InYear & Mapped & {
+  /** What `around` holds is looked at as far as its buffers reach. */
+  buffers?: true
   /** Only what these do not reach. */
   without?: AtTime & RoutesChosen & {
     /** Only those with a trip every this many minutes. */
@@ -725,10 +740,39 @@ export interface TravelTime { from: StopKey; to: StopKey; minutes: number | null
 
 export type ServiceMetric = 'frequency' | AllDay | 'standard'
 export interface ServiceMeasure { metric?: ServiceMetric; target?: number }
-export interface FrequencyResult extends Answered<AtTime & RoutesChosen & ServiceMeasure, Frequencies> { kind: 'frequency' }
+export interface FrequencyResult extends Answered<AtTime & RoutesChosen & ServiceMeasure & { areaId?: Id; /** Counts who is near as well, which takes longer. */ people?: boolean }, Frequencies> { kind: 'frequency' }
 export interface Frequencies extends ServiceMeasure {
   /** Each street once, the most frequent first. */
   streets: Street[]
+  /** What runs where no trip comes in the hours asked about. */
+  idle?: StreetTrips
+  oldIdle?: StreetTrips
+  /** Each transit route by itself, on the day asked about. */
+  routes?: RouteService[]
+  oldRoutes?: RouteService[]
+  /** Miles of street in each class of frequency, in each hour from midnight. */
+  byHour?: number[][]
+  people?: PeopleNear
+  /** Of the walks to stops, where people were counted. */
+  streetsFrom?: Walked['streetsFrom']
+  far?: Id[]
+}
+/** Why there is no answer. `streets` or `failed`: something could not be downloaded. `feed` or `forecast`: the file of one is not in this browser. */
+export type Unanswered = 'streets' | 'failed' | 'tooLarge' | 'feed' | 'forecast'
+/** Everyone near transit of each level or a better one, from the best. Or why there is nobody to say. */
+export type PeopleNear = { near: Counts[]; before?: Counts[] } | { problem: Unanswered }
+/** Of all trips of a day: revenue hours with layover, and miles with riders. */
+export interface StreetTrips { hours: number; miles: number }
+export interface RouteService {
+  id: RouteKey
+  /** Null where it has no trip in the hours asked about. */
+  every: number | null
+  /** When its first and last trips start. */
+  first: Minutes
+  last: Minutes
+  trips: number
+  hours: number | null
+  miles: number
 }
 export interface Street {
   routes: RouteKey[]
@@ -741,6 +785,9 @@ export interface Street {
   before?: number | null
   miles: number
   paths: LngLat[][]
+  /** What runs along it that day. */
+  trips?: StreetTrips
+  oldTrips?: StreetTrips
 }
 
 export interface CostResult extends Answered<RoutesChosen, NetworkCost> { kind: 'cost' }
@@ -789,7 +836,13 @@ export interface StopsResult extends Answered<RoutesOfOne & {
   day?: DayType
   /** Neighbors closer than this many feet are close enough to combine. */
   closeFt: number
-}, StopsFound> { kind: 'stops' }
+  /** Farther apart than this is far, when it is not the usual. */
+  farFt?: number
+}, StopsFound> {
+  kind: 'stops'
+  /** What the map is colored by. Trips without it. */
+  shade?: 'spacing' | 'transfers'
+}
 export interface StopsFound {
   stops: StopFigures[]
   /** The middle distance from a stop to the next, in feet. */
@@ -808,6 +861,8 @@ export interface StopFigures {
   next: number | null
   /** The neighbor it could be combined with. */
   into?: StopKey
+  /** Other transit routes of the result within a short walk. */
+  transfers?: number
 }
 /** From arriving on one transit route to leaving on another, in minutes. */
 export interface TransferWait {

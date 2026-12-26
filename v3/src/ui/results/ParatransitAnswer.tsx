@@ -4,6 +4,7 @@ import { figureOf } from '../../engines/profile.ts'
 import { oneMile as size, percent, threeDigits } from '../../format.ts'
 import { agencyOf } from '../../project/paratransit.ts'
 import type { Paratransit, ParatransitArea, ParatransitResult, Project } from '../../project/types.ts'
+import { FigureName } from '../FigureName.tsx'
 import { Section } from '../controls/Section.tsx'
 import { Value } from '../details/Value.tsx'
 import { ComparedTable } from './ComparedTable.tsx'
@@ -44,7 +45,7 @@ export function ParatransitAnswer({ project, result, output }: { project: Projec
         {isSame ? (
           <table className="figures">
             <thead><tr><td /><th scope="col">Existing</th></tr></thead>
-            <tbody>{known.map(({ label, of, text }) => <tr key={label}><th scope="row">{label}</th><td className="num">{text(of(base)!)}</td></tr>)}</tbody>
+            <tbody>{known.map(({ label, of, text }) => <tr key={label}><th scope="row"><FigureName label={label} /></th><td className="num">{text(of(base)!)}</td></tr>)}</tbody>
           </table>
         ) : <ComparedTable beside="Scenario" rows={known.map(({ label, of, text }) => ({ label, before: of(base), after: of(scenario), text }))} />}
         {!isSame && (

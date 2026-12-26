@@ -4,8 +4,8 @@ import { test } from 'node:test'
 import { findCopyProblems } from './copyRules.ts'
 
 const SRC = new URL('../src/', import.meta.url)
-// about.ts says in a sentence what each analysis is, on hover, as the lead asked.
-const EXCLUDED = new Set(['ui/warnings.ts', 'ui/about.ts', 'ui/controls/gallery.tsx'])
+// about.ts and tips.ts have the sentences shown on hover: what an analysis is for, and what a setting or a term means.
+const EXCLUDED = new Set(['ui/warnings.ts', 'ui/about.ts', 'ui/tips.ts', 'ui/controls/gallery.tsx'])
 const read = (file: string) => readFileSync(new URL(file, SRC), 'utf8')
 
 const interfaceFiles = () =>
@@ -21,8 +21,13 @@ test('interface text follows the copy rules', () => {
   assert.deepEqual(problems, [])
 })
 
+test('no dialog freezes the rest of the app', () => {
+  const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((name) => /\.tsx?$/.test(name))
+  assert.deepEqual(files.filter((file) => /\.showModal\(|::backdrop|\balert\(|\bconfirm\(/.test(read(file))), [])
+})
+
 test('longer texts use no banned terms', () => {
-  const problems = ['ui/warnings.ts', 'ui/about.ts'].flatMap((file) => findCopyProblems(file, read(file))
+  const problems = ['ui/warnings.ts', 'ui/about.ts', 'ui/tips.ts'].flatMap((file) => findCopyProblems(file, read(file))
     .filter((found) => found.problem === 'banned term')
     .map((found) => `${file}:${found.line} "${found.text}" ${found.problem}`))
   assert.deepEqual(problems, [])

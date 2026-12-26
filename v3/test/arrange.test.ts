@@ -19,8 +19,8 @@ const shape = (project: Project) => sections(project).map(({ id, rows }) => [id,
 
 test('the sample project is sound', () => assert.deepEqual(brokenLinks(sampleProject()), []))
 
-test('the list shows transit routes instead of their drawings and stops, and no empty sections', () => {
-  assert.deepEqual(shape(sampleProject()), [['transitRoutes', ['r15', 'r0']], ['features', ['label', 'site', ['ideas', 'note-point', 'trail'], 'downtown']]])
+test('the list shows transit routes instead of their drawings and stops, and every section', () => {
+  assert.deepEqual(shape(sampleProject()), [['studyAreas', []], ['results', []], ['transitRoutes', ['r15', 'r0']], ['features', ['label', 'site', ['ideas', 'note-point', 'trail'], 'downtown']], ['layers', []]])
   assert.deepEqual(listedOrder(sampleProject()), ['r15', 'r0', 'label', 'site', 'ideas', 'note-point', 'trail', 'downtown'])
 })
 
@@ -55,7 +55,7 @@ test('results about a drawing that is merged go on with what it became', () => {
 
 test('a group moves to Transit routes once it holds one', () => {
   assert.deepEqual(shape(after((draft) => moveItems(draft, ['r0'], { before: 'note-point', groupId: 'ideas' }))),
-    [['transitRoutes', ['r15', ['ideas', 'r0', 'note-point', 'trail']]], ['features', ['label', 'site', 'downtown']]])
+    [['studyAreas', []], ['results', []], ['transitRoutes', ['r15', ['ideas', 'r0', 'note-point', 'trail']]], ['features', ['label', 'site', 'downtown']], ['layers', []]])
 })
 
 test('search finds names, numbers and stop codes, best matches first', () => {
@@ -110,7 +110,7 @@ test('several things move together and keep their order', () => {
 test('grouping and ungrouping', () => {
   const grouped = after((draft) => groupItems(draft, 'g', 'Corridor', ['site', 'r0', 'label']))
   assert.deepEqual(membersOf(grouped, 'g'), ['label', 'r0', 'site'])
-  assert.deepEqual(shape(grouped)[0], ['transitRoutes', [['g', 'label', 'r0', 'site'], 'r15']])
+  assert.deepEqual(shape(grouped)[2], ['transitRoutes', [['g', 'label', 'r0', 'site'], 'r15']])
   const undone = after((draft) => ungroup(draft, 'g'), grouped)
   assert.deepEqual(listedOrder(undone), listedOrder(sampleProject()))
   assert.deepEqual(after((draft) => groupItems(draft, 'g', 'Empty', ['gone'])).groups, sampleProject().groups)

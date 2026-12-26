@@ -394,6 +394,24 @@ test('a street has the frequency of what runs on it at that time', async () => {
   assert.deepEqual((await at({ routes: [idOf('24')], day: 'sunday', time: 'Early' })).length, 0)
 })
 
+test('service levels count people once, as many as coverage does, and all revenue hours of the day', async () => {
+  const found = await answer(project, 'frequency', { people: true })
+  const covered = await answer(project, 'coverage', { time: undefined })
+  assert.ok(found.people && 'near' in found.people)
+  assert.deepEqual(found.people.near.map(({ residents, jobs }) => [Math.round(residents.value!), jobs.value]), covered.near.map(({ residents, jobs }) => [Math.round(residents.value!), jobs.value]))
+  const costs = await answer(project, 'cost', {})
+  const hours = found.streets.reduce((sum, { trips }) => sum + trips!.hours, found.idle!.hours)
+  assert.ok(Math.abs(hours - costs.days.weekday!.hours) < 0.2, `${hours} ${costs.days.weekday!.hours}`)
+  assert.deepEqual(new Set(found.routes!.map(({ id }) => id)), new Set(Object.keys(costs.routes).filter((id) => costs.routes[id]!.days.weekday)))
+  // Everyone near is the same whatever is measured, and more people are near better service in no other class.
+  const last = await answer(project, 'frequency', { people: true, metric: 'last' })
+  assert.ok(last.people && 'near' in last.people && last.people.near.every(({ residents }, i, all) => residents.value! >= (all[i - 1]?.residents.value ?? 0)))
+  assert.equal(Math.round(last.people.near.at(-1)!.residents.value!), Math.round(covered.near.at(-1)!.residents.value!))
+  const area = await answer(project, 'frequency', { areaId: project.study.areaId! })
+  assert.ok(area.streets.length > 0 && area.streets.reduce((sum, { miles }) => sum + miles, 0) <= found.streets.reduce((sum, { miles }) => sum + miles, 0))
+  assert.ok(!('people' in await answer(project, 'frequency', { people: false })))
+})
+
 test('what is underserved supports transit that does not come, and nothing is with enough of it', async () => {
   const under = await answer(project, 'demand', { without: { routes: 'all', under: true, time: 'Midday' } })
   const all = await answer(project, 'demand')

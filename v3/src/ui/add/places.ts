@@ -76,7 +76,7 @@ export async function addPlaces(): Promise<void> {
     }
   })
   // What was not found stays to be seen.
-  if (missed.length) return
+  if (missed.length) return view.set({ legendOf: made })
   stopAdding()
   select(made)
 }

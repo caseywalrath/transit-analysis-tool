@@ -18,7 +18,7 @@ const areas = given('areas.geojson', JSON.stringify({
 const stops = given('stops.csv', 'stop_id,stop_name,stop_lat,stop_lon\n1,Colfax & Broadway,39.7402,-104.9875\n2,Colfax & York,39.7402,-104.9598\n3,Nowhere,,\n')
 
 const details = (page: Page) => page.getByRole('complementary', { name: 'Details' })
-const list = (page: Page) => page.getByRole('tree')
+const list = (page: Page) => page.getByRole('group', { name: 'Project', exact: true })
 const addFiles = (page: Page, ...files: Given[]) => chooseToAdd(page, files)
 async function dropFiles(page: Page, ...files: Given[]) {
   const data = await page.evaluateHandle((all) => {
@@ -104,7 +104,7 @@ test('a right-click on a shape is about its layer, and the shape is forgotten wi
   await clickShape(page, [-105.045, 39.755], 'Area 61')
   await clickPlace(page, [-105.035, 39.755], 'right')
   await expect(details(page).getByRole('heading', { name: 'Area 62', exact: true })).toBeVisible()
-  await expect(page.getByRole('menuitem')).toHaveText([/^Zoom to/, /^Rename layer/, /^Hide layer/, /^Delete layer/])
+  await expect(page.getByRole('menuitem')).toHaveText([/^Zoom to/, /^Hide layer/, /^Rename layer/, /^Delete layer/])
   await page.getByRole('menuitem', { name: 'Hide layer' }).click()
   await expect(list(page).getByRole('button', { name: 'Show' })).toBeVisible()
   await page.keyboard.press('Control+z')

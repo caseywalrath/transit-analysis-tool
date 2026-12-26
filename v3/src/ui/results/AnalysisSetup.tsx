@@ -14,6 +14,8 @@ import { Button } from '../controls/Button.tsx'
 import { IconButton } from '../controls/IconButton.tsx'
 import { Picker } from '../controls/Picker.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
+import { TipsContext } from '../controls/tips.ts'
+import { resultTips } from '../tips.ts'
 import { AROUND } from '../details/words.ts'
 import { useProject, useView } from '../hooks.ts'
 import { AreaField, NETWORK_CHOICES, setArea, useFeedOptions, withUsed, type Area } from './fields.tsx'
@@ -90,12 +92,14 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
       <div className="details-head"><h2>{ANALYSES[kind].name}</h2><IconButton icon={X} label="Cancel analysis" onClick={close} /></div>
       <div className="details-body">
         <div className="c-section">
+          <TipsContext.Provider value={resultTips(kind)}>
           {isTimes && <SelectField label="Times" value={measure} options={MEASURES} onChange={setMeasure} />}
           {kind === 'commingling' && <ZoneField value={ids[0]} onChange={(id) => setChoice([id])} />}
           {hasPicker && kind !== 'commingling' && <Picker label={label} sections={[...withUsed(project, fits), ...feeds]} chosen={ids} onChange={(next) => { if (next !== 'all') setChoice(next) }} />}
           {hasField && <AreaField label="Origin area" canBeNear inputs={field} none={AROUND} onChange={setField} />}
           {isTimes && measure === 'jobs' && <AmountField label="Travel time limit" numberLabel="Within minutes" unit="min" min={5} max={90} from={15} to={90} step={5} decimals={0} value={minutes} onChange={setMinutes} />}
           {isTimes && hasTwoNetworks(project) && <SelectField label="Network" value={network} options={NETWORK_CHOICES} onChange={setNetwork} />}
+          </TipsContext.Provider>
         </div>
         <div className="c-dialog-actions c-section">
           <Button onClick={close}>Cancel</Button>

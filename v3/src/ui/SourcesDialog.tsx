@@ -22,14 +22,14 @@ import { censusFor, futureOf } from '../project/forecast.ts'
 import { feedKey, feedsIn } from '../project/routes.ts'
 import type { AnalysisKind, EquityPolicy, FutureYear, Result, RouteChoice } from '../project/types.ts'
 import { view } from '../view.ts'
-import { Dialog } from './controls/Dialog.tsx'
+import { SidePanel } from './SidePanel.tsx'
 import { showNumber } from './controls/number.ts'
 import { Row } from './controls/Row.tsx'
 import { Section } from './controls/Section.tsx'
 import { AssumptionRows } from './details/AssumptionSection.tsx'
 import { SettingsRow } from './details/SettingsSection.tsx'
 import { Value } from './details/Value.tsx'
-import { LEVELS, PARTIAL, ruleText } from './details/words.ts'
+import { LEVELS, PARTIAL, ruleText, TRACT_RATE } from './details/words.ts'
 import { costFrom } from './costWords.ts'
 import { useNearby, useProject, useView } from './hooks.ts'
 import { DAYS } from './days.ts'
@@ -55,7 +55,7 @@ const countOf = (figure: Figure | undefined, unit: string) => (figure && figure.
 /** How a result was worked out, as far as its own settings do not show it. */
 function MethodSection({ result }: { result: Result }) {
   const project = useProject((current) => current)
-  const { walking, near, cost } = project.study
+  const { walking, near, cost, census: { level } } = project.study
   const isIn = (routes: RouteChoice, inFeed: boolean) => (routes === 'all' ? inFeed ? feedsIn(project).length > 0 : Object.keys(project.transitRoutes).length > 0 : routes.some((key) => !!feedKey(key) === inFeed))
   const isWalked = !!streetsOf(result) || result.kind === 'times' || result.kind === 'routeReach' || (result.kind === 'reach' && !!result.inputs.transit) || (result.kind === 'stops' && !!result.output?.waits)
   const isNear = NEAR_STOPS.includes(result.kind) || (result.kind === 'demand' && !!result.inputs.without)
@@ -79,6 +79,7 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="In service">First departure to last arrival</Value>
           <Value label="Only this transit route">Lost without it, gaps filled again</Value>
           <Value label="Disability and age">Census rates of the residents inside</Value>
+          {level === 'blockGroup' && <Value label="Disability">{TRACT_RATE}</Value>}
           <Value label="Paratransit eligibility">Not measured</Value>
           <Value label="ADA compliance">Not determined</Value>
         </>
@@ -93,7 +94,7 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Savings from a smaller area">Low case is the most cautious</Value>
           <Value label="Vehicles without a count">{`One per ${whole(NATIONAL.hoursPerVehicle)} revenue hours`}</Value>
           <Value label="Fares, eligibility, drivers">As today</Value>
-          <Value label="Difficulty walking">Tract rate, ages 5 and over</Value>
+          <Value label="Difficulty walking">Rate of the tract, ages 5+</Value>
           <Row label="Rule"><Link name="49 CFR 37.131" link="https://www.ecfr.gov/current/title-49/section-37.131" /></Row>
           <Row label="U.S. medians"><Link name={`National Transit Database, ${NATIONAL.year}`} link="https://www.transit.dot.gov/ntd/ntd-data" /></Row>
           {agencySaid(project.study).map(({ label, text }) => <SettingsRow key={label} label={label} section="paratransit">{text}</SettingsRow>)}
@@ -145,12 +146,15 @@ function MethodSection({ result }: { result: Result }) {
           {result.inputs.metric === 'standard' && <Value label="Target">{'Every ' + (result.inputs.target ?? TARGET) + ' min or better'}</Value>}
           <Value label="Same street">Parallel paths within 90 ft</Value>
           <Value label="Modes">Buses and BRT together, rail separately</Value>
+          <SettingsRow label="Revenue hours" section="cost">Layover included, by running time</SettingsRow>
+          {result.inputs.people && <Value label="Residents and jobs">Best class near a stop</Value>}
         </>
       )}
       {result.kind === 'areaProfile' && (
         <>
           <Value label="Percentages">Whole census areas</Value>
           <Value label="Income">Median of all households inside</Value>
+          {level === 'blockGroup' && <Value label="Disability, difficulty walking">{TRACT_RATE}</Value>}
         </>
       )}
       {result.kind === 'reach' && result.inputs.transit && (
@@ -177,7 +181,7 @@ function MethodSection({ result }: { result: Result }) {
       )}
       {result.kind === 'demand' && (
         <>
-          <Value label="Demand">{DEMAND}</Value>
+          <Value label="Transit demand">{DEMAND}</Value>
           <Riders ratios={result.output!.ratios} />
           {result.output?.areas ? <Value label="Area">Measured acres, water and parks included</Value> : <Value label="Hexagon">{String(result.output?.cellAcres ?? HEXAGON_ACRES) + ' acres, water and parks included'}</Value>}
           <Value label="At the boundary">Counts inside, density of the whole</Value>
@@ -208,7 +212,7 @@ function MethodSection({ result }: { result: Result }) {
           {isIn(result.inputs.routes, false) && <Value label="Vehicles, drawn">{VEHICLES.drawn}</Value>}
           {isIn(result.inputs.routes, true) && <Value label="Vehicles, feeds">{VEHICLES.feed}</Value>}
           <RateRows result={result} />
-          <SettingsRow label="Spare vehicles" section="cost">{`${showNumber(cost.sparePercent)}%`}</SettingsRow>
+          <SettingsRow label="Spare ratio" section="cost">{`${showNumber(cost.sparePercent)}%`}</SettingsRow>
           <SettingsRow label="Days per year" section="cost">{DAYS.map(({ value, label }) => `${label}s ${cost.days[value]}`).join(', ')}</SettingsRow>
           {cost.hours === 'platform' && <SettingsRow label="Deadhead" section="cost">{deadheadText(cost)}</SettingsRow>}
           <PartRow name={middayOf(project.study)} />
@@ -223,7 +227,7 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Range, new transit routes">Half to double, at least</Value>
           <Value label="Together">Differences partly cancel out</Value>
           <RateRows result={result} />
-          <Value label="Demand">{DEMAND}</Value>
+          <Value label="Transit demand">{DEMAND}</Value>
         </>
       )}
       {result.kind === 'stops' && (
@@ -326,14 +330,14 @@ export function SourcesDialog() {
   const isAhead = !!futureOf(project, own)
   const margin = residents && residents.value !== null ? residents.margin : undefined
   return (
-    <Dialog title={result ? 'Method and sources' : 'Sources'} onClose={close}>
+    <SidePanel title={result ? 'Method and sources' : 'Sources'} onClose={close}>
       <div className="sources">
         {result?.output && <><MethodSection result={asAnswered(result)} /><GivenSections result={result} /></>}
         {(!result || hasPeople(result)) && <><Section title="Residents">
           <Row label="Source"><Link {...SOURCES.residents} /></Row>
           <SettingsRow label="Years" section="census">{`${year - 4}–${year}`}</SettingsRow>
           <SettingsRow label="Areas" section="census">{countOf(residents, labelOf(LEVELS, level).toLowerCase())}</SettingsRow>
-          {!(result && BY_BLOCK.includes(result.kind)) && <SettingsRow label="Partly inside" section="census">{labelOf(PARTIAL, partial)}</SettingsRow>}
+          {!(result && BY_BLOCK.includes(result.kind)) && <SettingsRow label="Apportion by" section="census">{labelOf(PARTIAL, partial)}</SettingsRow>}
           {!isAhead && <Value label="Margin of error">{margin ? `± ${whole(margin)}, 90% confidence` : '90% confidence'}</Value>}
         </Section>
         <Section title="Jobs">
@@ -351,6 +355,6 @@ export function SourcesDialog() {
           </Section>
         )}
       </div>
-    </Dialog>
+    </SidePanel>
   )
 }

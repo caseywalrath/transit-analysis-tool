@@ -14,6 +14,8 @@ export type Reply = { id: number; progress: number } | { id: number; output: unk
 export interface Port {
   postMessage: (message: unknown) => void
   addEventListener: (type: 'message', listener: (event: MessageEvent) => void) => void
+  /** Only on the page's side: ends the worker. */
+  terminate?: () => void
 }
 
 const SLICE_MS = 40

@@ -1,9 +1,12 @@
 // Settings in words, for where they are only read.
+import { Circle, Clock, Route } from 'lucide-react'
 import { assumed, ASSUMPTIONS, type AssumptionGroupId, type AssumptionId, type AssumptionRow } from '../../project/assumptions.ts'
 import { amountOf, measureOf, type Measure } from '../../project/near.ts'
 import type { NearRule, Study } from '../../project/types.ts'
 import { showNumber } from '../controls/number.ts'
 
+/** Of figures that the census publishes for tracts only, where block groups are used. */
+export const TRACT_RATE = 'Rate of the tract'
 /** Of what is mapped by hexagons, without a study area. */
 export const AROUND = '1 mi around the project'
 
@@ -13,15 +16,21 @@ export const LEVELS: { value: Census['level']; label: string }[] = [
   { value: 'tract', label: 'Tracts' },
 ]
 export const PARTIAL: { value: Census['partial']; label: string }[] = [
-  { value: 'residents', label: 'By residents' },
-  { value: 'land', label: 'By land area' },
-  { value: 'whole', label: 'Counted whole' },
+  { value: 'residents', label: 'Residents' },
+  { value: 'land', label: 'Land area' },
+  { value: 'whole', label: 'Entire area' },
 ]
 
 export const MEASURES: { value: Measure; label: string }[] = [
   { value: 'straight', label: 'mi straight' },
   { value: 'streets', label: 'mi walking' },
   { value: 'minutes', label: 'min walking' },
+]
+/** The same as a choice of three icons. The number beside them has the unit. */
+export const MEASURE_ICONS: { value: Measure; label: string; icon: typeof Circle; iconOnly: true }[] = [
+  { value: 'straight', label: 'Straight-line miles', icon: Circle, iconOnly: true },
+  { value: 'streets', label: 'Walking miles', icon: Route, iconOnly: true },
+  { value: 'minutes', label: 'Walking minutes', icon: Clock, iconOnly: true },
 ]
 /** "0.25 mi straight". */
 export const ruleText = (rule: NearRule): string => `${showNumber(amountOf(rule))} ${MEASURES.find(({ value }) => value === measureOf(rule))!.label}`

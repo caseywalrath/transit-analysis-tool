@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { useTip } from './tips.ts'
+import { useTooltip } from './Tooltip.tsx'
 
 interface RowProps {
   label: string
@@ -9,12 +11,21 @@ interface RowProps {
 /** The standard details row: label at the left, control filling the rest. */
 export function Row({ label, children, htmlFor }: RowProps) {
   const Label = htmlFor ? 'label' : 'span'
+  const tip = useTip(label)
+  const tooltip = useTooltip(tip)
+  const control = useRef<HTMLDivElement>(null)
+  // Read out with the control, since the label itself cannot be focused.
+  useEffect(() => {
+    const field = control.current!.querySelector('input, select, button, [role="radiogroup"]')
+    if (tip) field?.setAttribute('aria-description', tip)
+    else field?.removeAttribute('aria-description')
+  }, [tip])
   return (
     <div className="c-row">
-      <Label className="c-row-label" htmlFor={htmlFor}>
+      <Label className="c-row-label" htmlFor={htmlFor} {...(tip && { ...tooltip, 'data-tip': '' })}>
         {label}
       </Label>
-      <div className="c-row-control">{children}</div>
+      <div ref={control} className="c-row-control">{children}</div>
     </div>
   )
 }

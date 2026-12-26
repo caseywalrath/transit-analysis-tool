@@ -3,7 +3,7 @@ import { memo, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { rename } from '../../project/arrange.ts'
 import { nameOf, type Item } from '../../project/items.ts'
-import type { FeedRouteItem, RowKind } from '../../project/list.ts'
+import type { FeedRouteItem, PlaceItem, RowKind } from '../../project/list.ts'
 import type { Id } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { view } from '../../view.ts'
@@ -44,7 +44,7 @@ function NameEditor({ id, name, onDone }: { id: Id; name: string; onDone: (refoc
 interface ListRowProps {
   id: Id
   kind: RowKind
-  item: Item | FeedRouteItem
+  item: Item | FeedRouteItem | PlaceItem
   /** In place of its name, where part of that is above it. */
   label?: string | undefined
   selected: boolean

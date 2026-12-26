@@ -4,6 +4,7 @@ import { isPlace, isStop, middayOf } from '../../analyses/index.ts'
 import { MOST_ADA_MILES, USUAL_ADA } from '../../engines/serviceHours.ts'
 import { canMapCount } from '../../engines/profile.ts'
 import { shadeBy } from '../../analyses/looks.ts'
+import { FAR_FT, farOf, STOP_SHADES } from '../../analyses/stopShades.ts'
 import { Segmented } from '../controls/Segmented.tsx'
 import { METRICS, TARGET, targetFor } from '../../project/serviceLevels.ts'
 import { dollars, layoverText } from '../../format.ts'
@@ -24,6 +25,7 @@ import { Picker } from '../controls/Picker.tsx'
 import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
+import { Switch } from '../controls/Switch.tsx'
 import { ADA_BASIS } from '../details/ada.ts'
 import { RuleRow } from '../details/NearSection.tsx'
 import { SettingsRow } from '../details/SettingsSection.tsx'
@@ -67,7 +69,7 @@ export function ProfileInputs({ result }: { result: AreaProfileResult }) {
   const hasLines = ids.some((id) => (feedKey(id) ? feedKey(id)!.kind === 'route' : !!project.transitRoutes[id] && hasStops(project.transitRoutes[id])))
   const measured = ids.filter((id) => isPlace(project, id) && project.features[id]?.type !== 'polygon')
   const usual = (current: Project, id: Id): NearRule => {
-    if (current.features[id]?.type === 'point') return nearOf(current, id)
+    if (current.features[id]) return nearOf(current, id)
     const route = routeShown(current, id)
     return usualRule(current)(route ? kindOfMode(route.mode) : feedKey(id) ? 'bus' : 'point')
   }
@@ -122,13 +124,13 @@ export const resetAdaRules = (inputs: AdaLike['inputs']): void => { delete input
 /** How the area is drawn, besides the distance. */
 export function AdaRules({ result }: { result: AdaLike }) {
   const gaps = useAdaNumber('Set gaps', result, 'gapSqMi')
-  const pause = useAdaNumber('Set break in service', result, 'breakMin')
+  const pause = useAdaNumber('Set out-of-service gap', result, 'breakMin')
   return (
     <>
       <SelectField label="Basis" value={result.inputs.basis ?? 'peak'} options={BASES} onChange={(value) => edit('Set basis', result, ({ inputs }) => { if (value === 'all') inputs.basis = value; else delete inputs.basis })} />
       <NumberField label="Fill gaps to" unit="sq mi" min={0} max={25} step={0.25} decimals={2} {...gaps} />
-      <AreaField label="Within" inputs={result.inputs} none="Unbounded" onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />
-      <NumberField label="Break in service" unit="min" min={15} max={720} step={15} decimals={0} {...pause} />
+      <AreaField label="Within" inputs={result.inputs} none="Everywhere" onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />
+      <NumberField label="Out-of-service gap" unit="min" min={15} max={720} step={15} decimals={0} {...pause} />
     </>
   )
 }
@@ -137,7 +139,7 @@ const KINDS = [{ kind: 'bus', label: 'Bus stops' }, { kind: 'rail', label: 'Rail
 export const CoverageSubject = ({ result }: { result: CoverageResult }) => (
   <>
     <RoutesFields result={result} of={ownRoutes} />
-    <AreaField inputs={result.inputs} none="Unbounded" onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />
+    <AreaField inputs={result.inputs} none="Everywhere" onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />
   </>
 )
 export function CoverageInputs({ result }: { result: CoverageResult }) {
@@ -267,7 +269,7 @@ export function DemandSubject({ result }: { result: DemandResult }) {
   })
   return (
     <>
-      <AreaField canBeNear inputs={result.inputs} none={AROUND} onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />
+      <AreaField canBeNear canHaveBuffers inputs={result.inputs} none={AROUND} onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />
       <GeographyFields result={result} />
       {(without || hasRoutes(project)) && <SelectField label="Service filter" value={without ? without.under ? 'under' : 'not' : 'all'} options={[...SHOWN]} onChange={show} />}
       {without && <RoutesFields result={result} of={(inputs) => (inputs as DemandResult['inputs']).without} />}
@@ -329,15 +331,16 @@ export function FrequencySubject({ result }: { result: FrequencyResult }) {
     <RoutesSubject result={result} />
     <SelectField label="Measure" options={options} value={metric} onChange={(value) => edit('Set measure', result, ({ inputs }) => { inputs.metric = value; if (value === 'standard') inputs.target ??= targetFor(project.study) })} />
     {metric === 'standard' && <SelectField label="Target" options={targetsWith(target)} value={String(target)} onChange={(value) => edit('Set target', result, ({ inputs }) => { inputs.target = Number(value) })} />}
+    <AreaField inputs={result.inputs} none="Everywhere" onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />
   </>
 }
 export function FrequencyInputs({ result }: { result: FrequencyResult }) {
-  const { day, time, metric = 'frequency' } = result.inputs
-  if (metric === 'days') return null
+  const { day, time, people, metric = 'frequency' } = result.inputs
   return (
     <Inputs result={result}>
-      <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />
+      {metric !== 'days' && <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />}
       {(metric === 'frequency' || metric === 'standard') && <PartField time={time} onChange={(value) => edit('Set time', result, ({ inputs }) => setTime(inputs, value))} />}
+      <Switch label="Residents and jobs" checked={!!people} onChange={(on) => edit('Count residents and jobs', result, ({ inputs }) => { inputs.people = on })} />
     </Inputs>
   )
 }
@@ -418,16 +421,27 @@ export function StopsSubject({ result }: { result: StopsResult }) {
         if (next === 'all') delete inputs.stops
         else inputs.stops = withUnlisted(project, sections, stops ?? [], next)
       })} />
+      <StopShadeField result={result} />
     </>
   )
+}
+/** What the map of stops is colored by. */
+function StopShadeField({ result }: { result: StopsResult }) {
+  return <SelectField label="Color by" value={result.shade ?? 'trips'} options={[...STOP_SHADES]} onChange={(value) => edit('Color map', result, (own) => shadeBy(own, value))} />
 }
 export function StopsInputs({ result }: { result: StopsResult }) {
   const { day } = result.inputs
   const close = useField<number | null>('Set combine within', [result.id], ({ results }, id) => (results[id] as StopsResult).inputs.closeFt, ({ results }, id, value) => { if (value) (results[id] as StopsResult).inputs.closeFt = value })
+  const far = useField<number | null>('Set far apart', [result.id], ({ results }, id) => farOf((results[id] as StopsResult).inputs), ({ results }, id, value) => {
+    const { inputs } = results[id] as StopsResult
+    if (value === FAR_FT) delete inputs.farFt
+    else if (value) inputs.farFt = value
+  })
   return (
-    <Inputs result={result} onReset={!!day && (() => edit('Reset inputs', result, ({ inputs }) => { delete inputs.day }))}>
+    <Inputs result={result} onReset={(!!day || result.inputs.farFt !== undefined) && (() => edit('Reset inputs', result, ({ inputs }) => { delete inputs.day; delete inputs.farFt }))}>
       <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />
       <AmountField label="Combine within" numberLabel="Combine within feet" unit="ft" min={50} max={5280} from={100} to={1200} step={50} decimals={0} {...close} />
+      <AmountField label="Far apart over" numberLabel="Far apart over feet" unit="ft" min={result.inputs.closeFt} max={10560} from={600} to={5280} step={100} decimals={0} {...far} />
     </Inputs>
   )
 }

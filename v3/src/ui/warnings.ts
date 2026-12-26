@@ -27,6 +27,7 @@ export const warnings = {
   notSaved: 'Not saved',
   updated: 'App was updated',
   outOfDate: 'Out of date',
+  manyHexagons: (count: number) => `About ${(Math.round(count / 1000) * 1000).toLocaleString('en-US')} hexagons`,
   lockedOld: 'Locked. These figures are out of date.',
   noWayBack: 'Version 3.0.0 cannot open the project after it is saved here.',
   searchFailed: 'Search failed',
@@ -51,8 +52,8 @@ export const warnings = {
   placesFailed: 'Places could not be loaded',
   noneHere: (names: readonly string[]) => `None here: ${fewOf(names)}`,
   tooLarge: 'Area is too large',
-  timetablesFailed: 'Timetables could not be loaded',
-  noTimetables: 'No timetables here',
+  timetablesFailed: 'GTFS feeds could not be loaded',
+  noTimetables: 'No GTFS feeds here',
   downloadFailed: 'Download failed',
   notHere: 'Not on this computer',
   linkFailed: 'Costing link could not be loaded',
@@ -129,6 +130,8 @@ const PROBLEMS: Record<ResultProblem, { text: string; fixes: readonly Fix[] }> =
   crashed: { text: 'Calculation failed', fixes: ['copyDetails'] },
   updated: { text: warnings.updated, fixes: ['reload'] },
 }
+/** The rest of the answer is there. */
+const PEOPLE_PROBLEMS: Partial<Record<ResultProblem, Fixable>> = { tooLarge: { text: 'Too large to count residents and jobs' } }
 export const problemText = (problem: ResultProblem): string => PROBLEMS[problem].text
 /** The counts that a result's figures are part of. */
 export function countsOf({ kind, output }: Result): Counts | null {
@@ -136,6 +139,7 @@ export function countsOf({ kind, output }: Result): Counts | null {
   switch (kind) {
     case 'coverage': return output.whole ?? output.near.at(-1)!
     case 'reach': return output.times.at(-1) ?? null
+    case 'frequency': return output.people && 'near' in output.people ? output.people.near.at(-1)! : null
     case 'adaArea': case 'paratransit': case 'microtransit': case 'commingling': case 'areaProfile': case 'demand': case 'routeReach': case 'ridership': case 'times': return output.counts
     case 'equity': return { residents: output.residents, jobs: { value: 0, years: [], areas: 0 } }
     default: return null
@@ -148,7 +152,7 @@ const DOUBTS: { id: Doubt; text: string }[] = [
 /** What makes estimates of riders less sure than their range says, or impossible. */
 const doubtsAbout = (project: Project, found: readonly RiderEstimate[]): Fixable[] => (countedIn(project).length ? DOUBTS : DOUBTS.slice(0, 1)).flatMap(({ id, text }, _, { length }) => {
   // Without any count, that is all there is to say.
-  const names = found.filter(({ doubts }) => length === 1 || doubts.includes(id)).flatMap(({ existing, proposed }) => { const route = routeShown(project, proposed ?? existing!); return route ? [route.number || route.name] : [] })
+  const names = found.filter(({ doubts }) => length === 1 || doubts.includes(id)).flatMap(({ existing, proposed, group }) => (group?.existing ?? [proposed ?? existing!]).flatMap((key) => { const route = routeShown(project, key); return route ? [route.number || route.name] : [] }))
   if (!names.length) return []
   return [{ text: names.length < found.length ? `${text}: ${fewOf(names)}` : text, ...((id === 'none' || id === 'few') && { fixes: ['countsTable', 'countsFile'] as const }) }]
 })
@@ -241,11 +245,12 @@ function sharingProblems(project: Project, { inputs: { zones: ids, hours, hub, a
 }
 /** What is wrong with a result. */
 export function resultProblems(project: Project, result: Result, problem: ResultProblem | null): Fixable[] {
-  const far = (result.output && 'far' in result.output ? result.output.far : []).flatMap((id) => { const item = itemOf(project, id); return item ? [nameOf(item)] : stopShown(project, id)?.name ?? [] })
+  const far = (result.output && 'far' in result.output ? result.output.far ?? [] : []).flatMap((id) => { const item = itemOf(project, id); return item ? [nameOf(item)] : stopShown(project, id)?.name ?? [] })
   return [
     ...(problem ? [PROBLEMS[problem]] : []),
     ...(far.length ? [{ text: `No street near ${far.length > 3 ? `${far.slice(0, 3).join(', ')} and ${far.length - 3} more` : far.join(', ')}, straight line used` }] : []),
     // One that failed is asked for again, since it is not kept.
+    ...(result.kind === 'frequency' && result.output?.people && 'problem' in result.output.people ? [PEOPLE_PROBLEMS[result.output.people.problem] ?? PROBLEMS[result.output.people.problem]] : []),
     ...nearProblems(null, countsOf(result)).map(({ text, canRetry }) => ({ text, ...(canRetry && { fixes: ['retry'] as const }) })),
     ...missingFrom(project, result),
     ...(result.kind === 'adaArea' ? corridorProblems(project, result) : []),

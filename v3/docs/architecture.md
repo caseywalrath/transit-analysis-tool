@@ -54,7 +54,7 @@ One plain, unchanging object. Results, exports, undo and saving all read it. Wha
 - **A two-way path is one drawing used by two directions,** the second with `reversed: true`. 2.x's "Both" value halved the cost of such a line.
 - **A drawing that a transit route uses is not listed by itself.** The transit route stands for it.
 - **Stops are shared.** One can belong to many patterns. Deleting it takes it out of each.
-- **A network** is a feed, drawn transit routes, or a feed with some of its transit routes replaced (`replaces`). That is how a proposal is compared with today.
+- **A network** is a feed, drawn transit routes, or a feed with some of its transit routes replaced (`replaces`, one or several). That is how a proposal is compared with today.
 - **No analysis invents data.** A transit route without stops goes by its path, and the result says so.
 - **Shared settings are in `study` once.** A result's inputs hold a value of their own only where the user changed it there.
 - `brokenLinks` in `src/project/check.ts` lists every rule a sound project keeps. It runs on opened files and in tests.
@@ -85,7 +85,7 @@ One plain, unchanging object. Results, exports, undo and saving all read it. Wha
 
 ## Changing the saved shape
 
-Project files are **version 15**. Version 15 adds Commingling. Version 14 added Microtransit and the assumptions of on-demand zones. Version 13 added Paratransit, the agency's paratransit figures and the ranges of the forecast. Version 12 added ADA Service Area and which transit routes carry the paratransit requirement. Version 10 boundaries are copied to the results that used them. Study areas are polygons. The project list derives membership from the result inputs in `src/project/studyAreas.ts`. The last area used is a local preference keyed by project ID in `src/areaState.ts`. It cannot change a saved answer. For any change to what is saved:
+Project files are **version 16**. Version 16 adds which legends stay open, and keeps every legend open in a project from before. Version 15 added Commingling. Version 14 added Microtransit and the assumptions of on-demand zones. Version 13 added Paratransit, the agency's paratransit figures and the ranges of the forecast. Version 12 added ADA Service Area and which transit routes carry the paratransit requirement. Version 10 boundaries are copied to the results that used them. Study areas are polygons. The project list derives membership from the result inputs in `src/project/studyAreas.ts`. The last area used is a local preference keyed by project ID in `src/areaState.ts`. It cannot change a saved answer. For any change to what is saved:
 
 1. Raise `version` in `src/project/types.ts`, and add a `fromVersionN` to the chain in `src/project/open.ts`.
 2. Save a sample of the version before in `test/fixtures/projects/`. `test/openFile.test.ts` opens every one of them. (There is none for version 8; the test makes that one itself.)
@@ -116,7 +116,7 @@ A new optional field that older code would ignore safely, and that a missing val
 4. **Panel:** a `…Subject` (what it is about) and `…Inputs` in `src/ui/results/inputs.tsx`, its figures in `answers.tsx`, its table in `resultTable.ts`.
 5. **Words:** a sentence for the menu in `src/ui/about.ts`, its Method in `src/ui/SourcesDialog.tsx`, its inputs in `src/ui/print/said.ts`. If the panel names an input, `saidOf` too.
 6. **Numbers:** as in [Adjusting the analyses](adjusting.md#how-to-add-one).
-7. **Checks:** a saved project with it opens; `brokenLinks` knows what its inputs point at; a section in [Analyses](analyses.md); a line in the [guide](guide.md) and in `CHANGELOG.md`.
+7. **Checks:** a saved project with it opens; `brokenLinks` knows what its inputs point at; a section in [Analyses](analyses.md); an entry in `analysis-guide.html`; the settings that it uses in `src/analyses/usedBy.ts`; a line in the [guide](guide.md) and in `CHANGELOG.md`.
 
 A new analysis needs the lead's approval first ([what to ask](decisions.md#what-to-ask-the-lead)).
 
@@ -126,6 +126,9 @@ A new analysis needs the lead's approval first ([what to ask](decisions.md#what-
 
 - **The page and its worker are two files,** and a browser may keep an old copy of one. Both carry the build they are from, and a worker does nothing for another build. The app then says **App was updated**, with Reload.
 - **It starts early,** once the page has drawn, so that the first analysis does not wait for it.
+- **What stays open in the worker** is on one shelf, `src/data/shelf.ts`: feeds, jobs by state and tables of the survey, up to a size in megabytes together. What was used longest ago goes first. All of it can be read again from the browser's storage.
+- **What no layer uses any more** is let go 20 seconds after the layer was removed, on the page and in the worker (`src/release.ts`). A layer that comes back with Undo is read again.
+- **In the background,** a tab finishes the result it is on and starts only those that someone told to run. After five minutes without work the worker ends, and the next job starts a new one. The map draws nothing meanwhile, because browsers do not ask a hidden page for frames.
 - **A crash,** usually for lack of memory, starts a new worker and fails what was running. The result says **Calculation failed** with **Copy details**: the analysis, the build, the error and the browser, and nothing of the project.
 
 ## The map
@@ -187,7 +190,7 @@ Commands are in the [README](../README.md#commands).
 
 ## Service Levels
 
-Use `src/project/serviceLevels.ts` for metric labels, thresholds and classification so the map, legend and results agree.
+Use `src/project/serviceLevels.ts` for metric labels, thresholds and classification so the map, legend and results agree. `src/data/serviceNear.ts` counts who is near each class, and a failure there leaves the rest of the answer as it is.
 
 ## Workflows
 

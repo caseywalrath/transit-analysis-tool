@@ -23,6 +23,8 @@ import { mapCommands, select, view } from '../view.ts'
 import { run } from '../worker/run.ts'
 import { Button } from './controls/Button.tsx'
 import { Dialog } from './controls/Dialog.tsx'
+import { figureName } from './FigureName.tsx'
+import { SidePanel } from './SidePanel.tsx'
 import { SelectField } from './controls/SelectField.tsx'
 import { Switch } from './controls/Switch.tsx'
 import { Value } from './details/Value.tsx'
@@ -87,7 +89,7 @@ function AreaComparison({ project, onClose }: { project: Project; onClose: () =>
     const settings: Column<AreaRow>[] = compared === 'coverage' ? [{ id: 'day', label: 'Day', value: () => DAY_NAMES[day ?? project.study.day] }, { id: 'time', label: 'Time', value: () => time ?? 'Best frequency of day' }] : []
     saveCsv([project.name, 'Study areas', ...(compared === 'size' ? [] : [ANALYSES[compared].name])].join(' - '), toCSV([...order.current.columns, ...settings], order.current.rows))
   }
-  return <Dialog title="Compare study areas" onClose={onClose} actions={
+  return <Dialog place="bottom" title="Compare study areas" onClose={onClose} actions={
     <Button kind="main" disabled={keys.some((key) => !answers.has(key))} onClick={download}>Export CSV</Button>
   }>
     <div className="area-comparison-settings">
@@ -98,7 +100,7 @@ function AreaComparison({ project, onClose }: { project: Project; onClose: () =>
       </>}
     </div>
     <div className="area-comparison">
-      <DataTable key={compared} label="Study areas" columns={areaColumns(compared, rows)} rows={rows} rowId={(row) => row.id} selected={selected} onSelect={setSelected} order={order} />
+      <DataTable heading={figureName} key={compared} label="Study areas" columns={areaColumns(compared, rows)} rows={rows} rowId={(row) => row.id} selected={selected} onSelect={setSelected} order={order} />
     </div>
   </Dialog>
 }
@@ -148,7 +150,7 @@ function AddArea({ project }: { project: Project }) {
   const [query, setQuery] = useState('')
   const [places, setPlaces] = useState<Place[]>([])
   const [message, setMessage] = useState('')
-  const [selected, setSelected] = useState<string[]>([])
+  const [checked, setChecked] = useState<string[]>([])
   const [source, setSource] = useState('')
   const [records, setRecords] = useState<Shape[]>([])
   const task = useRef<AbortController | null>(null)
@@ -190,7 +192,7 @@ function AddArea({ project }: { project: Project }) {
   }
   const load = async (id: string) => {
     setSource(id)
-    setSelected([])
+    setChecked([])
     setRecords([])
     const layer = project.layers[id]
     if (!isShapes(layer)) return
@@ -217,13 +219,18 @@ function AddArea({ project }: { project: Project }) {
     else finish(selected.map(index => records[Number(index)]!))
   }
   const polygons = Object.values(project.features).filter(f => f.type === 'polygon' && !isStudyArea(project, f.id) && !f.locked)
+  // Polygons are chosen on the map too, where they show as selected.
+  const picked = useView(v => v.selected)
+  const isPolygon = (id: Id) => polygons.some(p => p.id === id)
+  const selected = mode === 'polygon' ? picked.filter(isPolygon) : checked
+  const setSelected = (ids: string[]) => mode === 'polygon' ? select(ids) : setChecked(ids)
   const options = mode === 'polygon' ? polygons : records.map(({ name }, i) => ({ id: String(i), name }))
-  return <Dialog title="Add study area" onClose={closeArea} actions={<>
+  return <SidePanel title="Add study area" allows={ids => mode === 'polygon' && ids.every(isPolygon)} onClose={closeArea} actions={<>
     <Button onClick={closeArea}>Cancel</Button>
     {mode !== 'city' && <Button kind="main" onClick={add} disabled={mode !== 'draw' && !selected.length}>{mode === 'draw' ? 'Draw' : 'Add'}</Button>}
   </>}>
     <SelectField label="Source" options={[{ value: 'draw', label: 'Draw' }, { value: 'city', label: 'City or county' }, { value: 'polygon', label: 'Existing polygon' }, { value: 'layer', label: 'From layer' }]} value={mode}
-      onChange={value => { task.current?.abort(); setMode(value); setMessage(''); setSelected([]); setPlaces([]); setSource(''); setRecords([]) }} />
+      onChange={value => { task.current?.abort(); setMode(value); setMessage(''); setChecked([]); setPlaces([]); setSource(''); setRecords([]) }} />
     {mode === 'city' && <>
       <div className="area-search"><input className="c-input" aria-label="City or county" value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && query.trim()) void search() }} /><Button disabled={!query.trim()} onClick={() => void search()}>Search</Button></div>
       {places.map((p, i) => <Button key={i} kind="quiet" onClick={() => void boundary(p)}>{[p.name, p.context].filter(Boolean).join(', ')}</Button>)}
@@ -232,7 +239,7 @@ function AddArea({ project }: { project: Project }) {
     {mode === 'polygon' && !options.length && <div>No other polygons</div>}
     {!!options.length && <div className="area-options">{options.map(({ id, name }) => <label key={id}><input type="checkbox" checked={selected.includes(id)} onChange={e => setSelected(e.target.checked ? [...selected, id] : selected.filter(k => k !== id))} /> {name}</label>)}</div>}
     {message && <div role="status">{message}</div>}
-  </Dialog>
+  </SidePanel>
 }
 
 const KEEP = 'keep'
@@ -263,10 +270,10 @@ function RemoveArea({ project, ids }: { project: Project; ids: readonly Id[] }) 
     closeArea()
     select([])
   }
-  return <Dialog title="Delete study area?" onClose={closeArea} actions={<><Button onClick={closeArea}>Cancel</Button><Button kind={to === KEEP ? 'main' : 'danger'} disabled={to !== KEEP && dependent.some(r => r.locked)} onClick={remove}>{to === KEEP ? 'Keep results and boundary' : to ? 'Move results and delete area' : 'Delete area and results'}</Button></>}>
+  return <SidePanel title="Delete study area?" onClose={closeArea} actions={<><Button onClick={closeArea}>Cancel</Button><Button kind={to === KEEP ? 'main' : 'danger'} disabled={to !== KEEP && dependent.some(r => r.locked)} onClick={remove}>{to === KEEP ? 'Keep results and boundary' : to ? 'Move results and delete area' : 'Delete area and results'}</Button></>}>
     <div className="area-options">{dependent.map(r => <span key={r.id}>{r.name}{r.locked ? ' (locked)' : ''}</span>)}</div>
     <SelectField label="Results" value={to} options={[{ value: KEEP, label: 'Keep, area becomes a polygon' }, ...options.map(a => ({ value: a.id, label: 'Move to ' + a.name })), { value: '', label: 'Delete with area' }]} onChange={setTo} />
-  </Dialog>
+  </SidePanel>
 }
 
 export function StudyAreas() {
@@ -286,12 +293,12 @@ export function StudyAreas() {
       store.edit('Convert to polygon', draft => setStudyArea(draft, request.id, false))
       closeArea()
     }
-    return <Dialog title="Convert to polygon?" onClose={closeArea} actions={<>
+    return <SidePanel title="Convert to polygon?" onClose={closeArea} actions={<>
       <Button onClick={closeArea}>Cancel</Button>
       <Button kind="main" onClick={convert}>Keep results and convert</Button>
     </>}>
       <div className="area-options">{Object.values(project.results).filter(result => parentArea(project, result) === request.id).map(result => <span key={result.id}>{result.name}</span>)}</div>
-    </Dialog>
+    </SidePanel>
   }
   if (request.type === 'add') return <AddArea project={project} />
   if (request.type === 'remove') return <RemoveArea project={project} ids={request.ids} />

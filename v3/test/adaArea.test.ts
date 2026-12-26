@@ -158,6 +158,6 @@ test('the table, the shapes and the words say what was asked', () => {
   assert.equal(asAnswered(asked).inputs.basis, undefined)
   assert.equal(asAnswered(JSON.parse(JSON.stringify(asked)) as AdaAreaResult).inputs.basis, undefined)
   assert.deepEqual([shownResult(asked).classes[0]!.label, shownResult({ ...asked, said: { basis: 'all' } }).classes[0]!.label], ['Peak extent', 'All service hours'])
-  assert.deepEqual(askedOf(project, now), [['Transit routes', 'All'], ['Distance', '0.75 mi'], ['Basis', 'Weekday peak'], ['Peaks', '6 AM–9 AM, 3 PM–6 PM'], ['Filled gaps', 'Up to 1 sq mi'], ['Break in service', '120 min']])
+  assert.deepEqual(askedOf(project, now), [['Transit routes', 'All'], ['Distance', '0.75 mi'], ['Basis', 'Weekday peak'], ['Peaks', '6 AM–9 AM, 3 PM–6 PM'], ['Filled gaps', 'Up to 1 sq mi'], ['Out-of-service gap', '120 min, between trips'], ['Disability', 'Rate of the tract']])
   assert.equal(settingsText(project, asked), 'All service hours, gaps up to 1 sq mi')
 })

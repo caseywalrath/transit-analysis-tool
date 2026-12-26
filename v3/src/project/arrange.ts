@@ -49,7 +49,10 @@ function leaveOut(draft: Project, { kind, inputs }: Result, gone: ReadonlySet<Id
     return keep(inputs.zones, (kept) => { inputs.zones = kept })
   }
   if ('areaId' in inputs && inputs.areaId && gone.has(inputs.areaId)) delete inputs.areaId
-  if ((kind === 'demand' || kind === 'times') && inputs.around?.length && !keep(inputs.around, (kept) => { inputs.around = kept })) delete inputs.around
+  if ((kind === 'demand' || kind === 'times') && inputs.around?.length && !keep(inputs.around, (kept) => { inputs.around = kept })) {
+    delete inputs.around
+    if (kind === 'demand') delete inputs.buffers
+  }
   if ('geography' in inputs && inputs.geography && 'ids' in inputs.geography) {
     const geo = inputs.geography
     keep(geo.ids, (kept) => { geo.ids = kept })
@@ -104,7 +107,7 @@ function clearResults(draft: Project, gone: Set<Id>): void {
 export function replaceInResults(draft: Project, old: readonly Id[], instead: readonly Id[]): void {
   const gone = new Set(old)
   for (const { kind, inputs } of Object.values(draft.results)) {
-    if (kind === 'adaArea' || kind === 'paratransit' || kind === 'coverage' || kind === 'demand' || kind === 'times') {
+    if (kind === 'adaArea' || kind === 'paratransit' || kind === 'coverage' || kind === 'frequency' || kind === 'demand' || kind === 'times') {
       const area = instead.find((id) => draft.features[id]?.type === 'polygon')
       if (area && inputs.areaId && gone.has(inputs.areaId)) inputs.areaId = area
     }
@@ -170,9 +173,12 @@ function removeUnchecked(draft: Project, ids: readonly Id[]): void {
   clearResults(draft, gone)
   dropPairs(draft, gone)
   unlink(draft, gone)
-  for (const route of Object.values(draft.transitRoutes)) if (route.replaces && gone.has(feedKey(route.replaces)!.layerId)) {
-    delete route.replaces
-    delete route.copied
+  for (const route of Object.values(draft.transitRoutes)) {
+    const [original] = route.replaces ?? []
+    const left = route.replaces?.filter((key) => !gone.has(feedKey(key)!.layerId)) ?? []
+    if (left[0] !== original) delete route.copied
+    if (left.length) route.replaces = left
+    else delete route.replaces
   }
   if (draft.study.areaId && gone.has(draft.study.areaId)) draft.study.areaId = null
   tidyFutures(draft)

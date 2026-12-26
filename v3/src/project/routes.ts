@@ -25,7 +25,7 @@ export function isThere({ transitRoutes, features, layers }: Project, key: strin
 
 /** The transit routes of a feed that drawn ones stand in for. */
 export const replacedIn = ({ transitRoutes }: Pick<Project, 'transitRoutes'>, layerId: Id): string[] =>
-  Object.values(transitRoutes).flatMap(({ replaces }) => { const key = replaces ? feedKey(replaces) : null; return key?.layerId === layerId ? [key.id] : [] }).sort()
+  Object.values(transitRoutes).flatMap(({ replaces = [] }) => replaces.flatMap((one) => { const key = feedKey(one); return key?.layerId === layerId ? [key.id] : [] })).sort()
 
 export const NETWORKS = ['existing', 'proposed'] as const satisfies NetworkName[]
 const isIn = (one: Membership, network: NetworkName) => one === 'both' || one === network
@@ -35,7 +35,7 @@ export function membershipOf({ transitRoutes, layers }: Pick<Project, 'transitRo
   if (!inFeed) return transitRoutes[key]?.network ?? 'proposed'
   const layer = layers[inFeed.layerId]
   const own = isFeed(layer) ? layer.source.networks?.[inFeed.id] ?? layer.source.network ?? 'both' : 'both'
-  const instead = Object.values(transitRoutes).flatMap(({ replaces, network }): Membership[] => (replaces === key ? [network ?? 'proposed'] : []))
+  const instead = Object.values(transitRoutes).flatMap(({ replaces, network }): Membership[] => (replaces?.includes(key) ? [network ?? 'proposed'] : []))
   if (!instead.length) return own
   const left = NETWORKS.filter((network) => isIn(own, network) && !instead.some((one) => isIn(one, network)))
   return left.length > 1 ? 'both' : left[0] ?? null

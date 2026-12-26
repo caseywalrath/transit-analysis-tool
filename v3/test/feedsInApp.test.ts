@@ -148,7 +148,7 @@ test('what is chosen in a feed goes by its key', () => {
 test('a copy is one step to undo and takes the place of the original, on the map and in answers', async () => {
   await copyFeedRoute(id, 'BR')
   const [copy] = Object.values(store.get().transitRoutes)
-  assert.deepEqual([view.get().selected, store.undoLabel(), copy!.replaces], [[copy!.id], 'Copy transit route', route('BR')])
+  assert.deepEqual([view.get().selected, store.undoLabel(), copy!.replaces], [[copy!.id], 'Copy transit route', [route('BR')]])
   assert.deepEqual(routesMeant(store.get(), { routes: 'all' }).map(({ key }) => key), [copy!.id, route('CX'), route('RL')])
   assert.deepEqual(leftOut(store.get(), layer()), { routes: ['BR'], stops: ['b1', 'b2', 'b3', 'b4', 'b5'] })
   store.undo()

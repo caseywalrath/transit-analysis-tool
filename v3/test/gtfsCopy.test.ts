@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { bandsOf, copyPlan, hoursOf, type Dates } from '../src/engines/gtfs/copy.ts'
+import { bandsOf, copyPlan, type Dates } from '../src/engines/gtfs/copy.ts'
 import { routePaths } from '../src/engines/gtfs/drawing.ts'
 import { feedFromTexts } from '../src/engines/gtfs/feed.ts'
 import { busiestDate, tripsOnDate } from '../src/engines/gtfs/trips.ts'
@@ -39,11 +39,6 @@ test('a long break is not slow service', () => {
   assert.deepEqual(bandsOf(at(6, 6.5, 7, 7.5, 8, 8.5, 9.1, 15.2, 15.7, 16.2, 16.7), PARTS).map(({ from, to }) => [from, to]), [[360, 550], [910, 1005]])
   assert.deepEqual(bandsOf(at(8.5, 9.5, 10.5, 15.5), PARTS), [{ from: 510, to: 635, everyMin: 60 }, { from: 930, to: 935, everyMin: 5 }])
   assert.equal(bandsOf(every(480, 1200, 120), PARTS).length, 1, 'every two hours is not a break')
-})
-test('hours are shown with the usual time between trips', () => {
-  const short = every(260, 366, 15)
-  assert.deepEqual(hoursOf([...every(340, 1410, 15), ...short], PARTS), [{ from: 260, to: 1410, everyMin: 15 }])
-  assert.deepEqual(hoursOf([...every(600, 840, 30), ...every(605, 840, 30)], PARTS), [{ from: 600, to: 820, everyMin: 14 }], 'pairs')
 })
 test('trips after midnight stay at the end of the day, and those far apart stay apart', () => {
   assert.deepEqual(bandsOf([1500 * 60], PARTS), [{ from: 1500, to: 1505, everyMin: 5 }])

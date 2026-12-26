@@ -1,7 +1,10 @@
 // How things are drawn when nothing was chosen for them.
+/** How much larger or smaller a text is than its size, at a zoom of the map. */
+export const textScale = ({ atZoom }: Pick<Look, 'atZoom'>, zoom: number): number => (atZoom === undefined ? 1 : 2 ** (zoom - atZoom))
+
 import type { ColorBy, Feature, Layer, Look, Project, TransitRoute } from './types.ts'
 
-export type FullLook = Required<Omit<Look, 'dash'>> & Pick<Look, 'dash'>
+export type FullLook = Required<Omit<Look, 'dash' | 'atZoom'>> & Pick<Look, 'dash' | 'atZoom'>
 
 const base = { opacity: 1, fill: 0.25, width: 3, size: 12, icon: 'dot' }
 const line = { ...base, color: '#dd6b20' }

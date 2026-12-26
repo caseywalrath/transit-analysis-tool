@@ -6,7 +6,9 @@ import { openSettings, view } from '../../view.ts'
 import { Button } from '../controls/Button.tsx'
 import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
+import { TipsContext } from '../controls/tips.ts'
 import { useProject, useView } from '../hooks.ts'
+import { settingsTips } from '../tips.ts'
 
 /** A section of Settings, folded until it is wanted. Reset is there only where something is not as usual, which shows what is. */
 export function SettingsSection({ id, children }: { id: SettingsId; children: ReactNode }) {
@@ -34,7 +36,7 @@ export function SettingsSection({ id, children }: { id: SettingsId; children: Re
         {canReset && <Button kind="quiet" onClick={() => store.edit(`Reset ${title.toLowerCase()}`, (draft) => resetSettings(draft, id))}>Reset</Button>}
       </>}
     >
-      {children}
+      <TipsContext.Provider value={settingsTips(id)}>{children}</TipsContext.Provider>
     </Section>
   )
 }

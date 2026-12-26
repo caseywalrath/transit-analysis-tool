@@ -1,40 +1,52 @@
 import { X } from 'lucide-react'
 import { useId, useLayoutEffect, useRef } from 'react'
-import type { ReactNode } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { IconButton } from './IconButton.tsx'
 
-interface DialogProps {
+export interface DialogProps {
   title: string
   onClose: () => void
   children?: ReactNode
   actions?: ReactNode
+  /** Where the details are, under the map for a table, or a small card over it for a question. */
+  place?: 'side' | 'bottom' | 'card'
 }
 
-/** A modal dialog. It is open for as long as it is mounted. */
-export function Dialog({ title, onClose, children, actions }: DialogProps) {
+/** A choice or an answer beside the map. The rest of the app stays in use. It is open for as long as it is mounted. */
+export function Dialog({ title, onClose, children, actions, place = 'card' }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
 
   useLayoutEffect(() => {
     const dialog = ref.current!
     const origin = document.activeElement as HTMLElement | null
-    dialog.showModal()
+    dialog.show()
     // Left alone, focus lands on the close button and its tooltip opens with the dialog.
     ;(dialog.querySelector<HTMLElement>('input, select, textarea') ?? dialog).focus()
     return () => {
+      const isIn = dialog.contains(document.activeElement)
       dialog.close()
-      origin?.focus()
+      // Someone who went on elsewhere is left there.
+      if (isIn) origin?.focus()
     }
   }, [])
 
-  return (
-    <dialog ref={ref} className="c-dialog" tabIndex={-1} aria-labelledby={id} onClose={onClose}>
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return
+    event.preventDefault()
+    event.stopPropagation()
+    onClose()
+  }
+  return createPortal(
+    <dialog ref={ref} className="c-dialog" data-place={place} tabIndex={-1} aria-labelledby={id} onKeyDown={onKeyDown}>
       <div className="c-dialog-head">
         <h2 id={id}>{title}</h2>
         <IconButton icon={X} label="Close" onClick={onClose} />
       </div>
       {children}
       {actions && <div className="c-dialog-actions">{actions}</div>}
-    </dialog>
+    </dialog>,
+    document.body,
   )
 }

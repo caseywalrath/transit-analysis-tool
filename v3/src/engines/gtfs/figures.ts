@@ -3,7 +3,8 @@ import { leastOf } from '../often.ts'
 import { lengthMi } from '../paths.ts'
 import { DAY_TYPES, type Band, type DayType } from '../schedule.ts'
 import { everyAt, type TransitLine } from '../transitLines.ts'
-import { bandsOf, hoursOf, waysIn, type Dates, type Way } from './copy.ts'
+import { averaged, wholeMinutes } from '../timeline.ts'
+import { bandsOf, minutesOf, waysIn, type Dates, type Way } from './copy.ts'
 import { shapePath, stopPath } from './drawing.ts'
 import type { Feed } from './feed.ts'
 import { routeServiceDay } from './service.ts'
@@ -11,7 +12,7 @@ import { filteredEntries, timesFor } from './trips.ts'
 
 type ByDay<T> = Record<DayType, T>
 export interface FeedRouteFigures {
-  /** When it runs and how often, in the direction with the most trips. */
+  /** When it runs and how often, averaged over its directions. */
   bands: ByDay<Band[]>
   /** Both ways. */
   trips: ByDay<number>
@@ -19,7 +20,7 @@ export interface FeedRouteFigures {
   every: ByDay<number | null>
   /** When the first and the last trip leave, in minutes. */
   span: ByDay<[first: number, last: number] | null>
-  /** Of a trip on the most used pattern. */
+  /** Of a trip on the most used pattern, averaged over its directions. */
   runMinutes: number
   miles: number
 }
@@ -54,13 +55,12 @@ export function routeFigures(feed: Feed, routeId: string, dates: Dates, parts: r
   const main = ways[0]?.[0]
   if (!main) return null
   const starts = byDay((day) => ways.map((way) => way.flatMap(({ days }) => days[day].map(({ start }) => start))))
-  const runs = DAY_TYPES.flatMap((day) => main.days[day]).filter(({ start, end }) => end > start)
   return {
-    bands: byDay((day) => hoursOf(starts[day].reduce((most, way) => (way.length > most.length ? way : most)), parts)),
+    bands: byDay((day) => wholeMinutes(averaged(starts[day].map((way) => bandsOf(way, parts))))),
     trips: byDay((day) => starts[day].flat().length),
     every: byDay((day) => leastOf(everyAt(linesIn(feed, routeId, ways, day, parts), parts).values())),
     span: byDay((day) => { const all = starts[day].flat(); return all.length ? [all.reduce((a, b) => Math.min(a, b)) / 60, all.reduce((a, b) => Math.max(a, b)) / 60] : null }),
-    runMinutes: runs.reduce((sum, { start, end }) => sum + end - start, 0) / Math.max(1, runs.length) / 60,
+    runMinutes: ways.reduce((sum, way) => sum + minutesOf(way[0]!), 0) / ways.length,
     miles: lengthMi(wayPath(feed, main)),
   }
 }

@@ -10,12 +10,12 @@ Your projects are saved in your browser, on your computer. The app goes online t
 
 ## Get started
 
-1. **Add some transit routes.** Click **Add**, then **Timetables**. You will see a list of the transit agencies in the area on your map. Click an agency to add its current timetable.
+1. **Add some transit routes.** Click **Add**, then **GTFS feed**. You will see a list of the transit agencies in the area on your map. Click an agency to add its current timetable.
 2. **Choose a route.** Click it on the map or in the list.
 3. **Run an analysis.** Choose **Analyze** and pick one. Most run right away. They use what you selected, or the entire network if you selected nothing that fits. Travel Times first asks what you want to know, and Travelshed and Area Profile ask when they have nothing to start from. In that panel, click things on the map to choose them, then choose **Run**.
 4. **Read the results.** They open on the right side of the screen. You can change the settings there, and the results will update. A few analyses take longer, and these wait until you click **Run**.
 
-You can also add your own files. Click **Add**, then **File**. The app opens GTFS timetables, saved projects, GeoJSON, KML, Shapefile, GeoPackage and CSV files.
+You can also add your own files. Click **Add**, then **Data file**. The app opens GTFS timetables, saved projects, GeoJSON, KML, Shapefile, GeoPackage and CSV files.
 
 ## Draw a new route
 
@@ -58,13 +58,25 @@ Select map cells or table rows in **Market Analysis** or **Travel Times** to see
 
 ### Service Levels
 
+The panel lists, for each class on the map, the miles of street, the residents and jobs near it, and the revenue hours and miles that run on it. **By hour** shows how many miles of street have service in each hour of the day, by class of frequency. **Table** has the streets, each transit route by itself, and the hours of the day. Choose an **Area** to leave out everything outside a study area.
+
+Each person counts once, in the best class near them. The walks are those of Transit Coverage, so with the same transit routes, day and time both have the same totals. Turn off **Residents and jobs** under **Analysis settings** when you do not need them, and the result is ready sooner.
+
+Revenue hours are those of Operating Cost for the chosen day, layover included. Each street has the share of a route's hours that its trips spend there. The class is judged in the time period of the map, but the hours are of the whole day. **Not at this time** has the hours on streets without service in that period.
+
 Choose **Measure** to map frequency, first or last trip, service span, hours with trips, daily trips, days of service or a frequency target. **Analysis settings** offers a day for daily measures and a time period for frequency and its target. Days of service checks all three representative days.
 
 A trip at **1:00 +1** runs at 1 AM the following calendar day. Trips at 11 PM and 1 AM span two hours. The **Hours with trips** measure counts each clock hour with at least one pass, including partial hours.
 
 Where trips run both ways on a street, the first trip, last trip, span and hours with trips are those of the worse direction. **Trips per day, both directions** adds the two.
 
-A **Frequency target** tests scheduled service in the time period named in the legend. It starts at the most frequent class of your standards, or at 15 minutes if you have none. The optional 10-minute **Supported frequency** tier in Market Analysis estimates service from density. Set both local thresholds under **Settings** to enable it. See [Adjustable settings](adjusting.md).
+A **Frequency target** tests scheduled service in the time period named in the legend. It starts at the most frequent class of your standards, or at 15 minutes if you have none. The optional 10-minute **Supported frequency** tier in Market Analysis estimates service from density. Set both local thresholds under **Settings** to enable it, or choose a published set under **Values from**. See [Adjustable settings](adjusting.md).
+
+### Timetable of a GTFS route
+
+Select a transit route of a feed, open **Table** and choose **Timetable**. Each row is a trip, and the times go from left to right along the route. Choose the day, the direction and the pattern above the table. The date is the one that the feed uses for that kind of day.
+
+The columns are the timepoints that the feed marks, with the first and the last stop. Choose **All stops** to see the rest. A feed that marks no timepoints always shows all stops. A blank cell means that the trip does not stop there, or that the feed has no time for it. **+1** marks a time on the next calendar day. The columns hold the time a trip leaves a stop, except at its last stop, where they hold the time it arrives. **Export** has the same rows and columns as a CSV file. Drawn transit routes have frequencies and no single trips, so they have no timetable.
 
 ## Study areas
 
@@ -74,11 +86,13 @@ With two or more study areas, select one and choose **Compare study areas**. The
 
 Each result keeps its own boundary. Change Area to move it, or choose **Duplicate to study area** to keep both. Turning the study area switch off returns the polygon to Features. If results depend on it, review the list and choose **Keep results and convert**. When you delete a study area that has results, the results stay by default. Their figures depend on the boundary, so it stays too, as a plain polygon. You can also move the results to another study area or delete them. Unlock locked results before you move or delete them.
 
-To keep the figures of a result as they are, right-click it and turn on **Locked**. It then no longer updates. If the project changes later, the result says so.
+To keep the figures of a result as they are, turn on **Locked** at the end of its details. It then no longer updates. If the project changes later, the result says so.
 
 Transit Coverage counts each location once under its best nearby headway. The cumulative view includes everyone in faster bands. A trip contributes to combined service at a shared stop when it leaves in a similar direction. Area Profile shows estimated counts beside survey percentages when available. Select a demographic row, then choose **Percent** or **Number** under **Map units**. A map value describes the entire census area even when only part of it appears on the map. Use the panel for the study area total.
 
 See [Geography](geography.md), [Map controls](map-interaction.md) and [Adjustable settings](adjusting.md).
+
+Every result has a link to its entry in the [guide to the analyses](analysis-guide.html), which says what you can decide with it and where it stops being reliable. Hover over an underlined name to read what it means.
 
 ### ADA Service Area
 
@@ -116,13 +130,13 @@ Start with **Break-even**. It says which share of the paratransit hours the agen
 
 ### Legend
 
-If several results or colored layers show on the map, the legend opens only the one you selected last. Click a title to open or close a part. Click a class of a result to show only that class.
+The map shows the legend of the result or layer that you selected last. To keep a legend while you select others, right-click its result or layer and turn on **Keep legend open**. The project remembers this choice. Click the x of a legend to close it. **Present**, images and prints have the legends that are open. Click a class of a result to show only that class.
 
 ## Compare a proposal with today's network
 
-Every transit route belongs to a network. It can be **Existing**, **Proposed**, or **Existing and proposed**. You can set this in the route's details. To change many routes at once, use the table.
+Every transit route belongs to a network. It can be **Existing**, **Proposed** or both. You can set this with the two boxes in the route's details. To change many routes at once, use the table.
 
-When you copy a route from a timetable, the app marks the copy as proposed and the original as existing.
+When you copy a route from a timetable, the app marks the copy as proposed and the original as existing. **Replaces**, in the details of the copy, says which timetable routes it stands in for. You can choose several, for example when one new route takes over two old ones. Several new routes can also replace the same old route. Comparisons then show the group as a whole and each of its routes. If one route replaces only part of another, copy the old route, shorten the copy and keep it in the proposed network.
 
 Once your two networks differ, you can choose what each result shows. Pick **Existing** or **Proposed** to see one network. Pick **Compare** to see what people gain and lose.
 
@@ -185,7 +199,7 @@ A few things to know:
 
 Version 2 is still available at https://caseywalrath.github.io/transit-analysis-tool/v2/. Your work there is safe, and version 3 does not change it. Share links made with version 2 still open in version 2.
 
-To bring a project over, save a session file in version 2. Then open the file in version 3 with **Add**, **File**. Your drawings and schedules will come across. You will need to run the analyses again.
+To bring a project over, save a session file in version 2. Then open the file in version 3 with **Add**, **Data file**. Your drawings and schedules will come across. You will need to run the analyses again.
 
 Version 3 does not have:
 
@@ -207,7 +221,7 @@ On a Mac, use Cmd instead of Ctrl.
 | R | Turn **Follow streets** on or off while you draw a line |
 | Enter | Finish a drawing |
 | Backspace | Remove the last point of a drawing |
-| Esc | Cancel a drawing, or clear the selection |
+| Esc | Cancel a drawing, go back from one hexagon to the whole result, or clear the selection |
 | Shift while drawing | Draw right angles |
 | Shift + click | Place several points |
 | Ctrl + drag | Bend part of a line |

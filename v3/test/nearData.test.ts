@@ -9,8 +9,12 @@ import { countIn } from '../src/data/near.ts'
 import { meets, rectangles, squareSource } from '../src/data/squares.ts'
 import { circle } from '../src/engines/areas.ts'
 import { squareKey, squaresForBoxes, type Box } from '../src/engines/prefetchGrid.ts'
-import { milesOf, nearKind, nearOf, remeasured, setNear, usesStreets } from '../src/project/near.ts'
-import type { LngLat, PointFeature } from '../src/project/types.ts'
+import { hasBuffer, milesOf, nearKind, nearOf, remeasured, setNear, usesStreets } from '../src/project/near.ts'
+import { ANALYSES } from '../src/analyses/index.ts'
+import type { DemandQuestion } from '../src/data/demand.ts'
+import { aroundOf } from '../src/project/around.ts'
+import { patternsOf } from '../src/project/transit.ts'
+import type { DemandResult, LngLat, NearRule, PointFeature } from '../src/project/types.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
 afterEach(() => mock.restoreAll())
@@ -187,6 +191,35 @@ test('a point follows the project until it has a distance of its own', () => {
   assert.equal('near' in project.features.site!, false)
   project.study.near.bus = { along: 'streets', miles: 1 }
   assert.equal(usesStreets(project), true)
+})
+test('a line has a distance as a point does, until a transit route follows it', () => {
+  const project = sampleProject()
+  project.features.trail = { type: 'line', id: 'trail', name: 'Trail', path: [[-105, 39.7], [-104.9, 39.7]] }
+  const { point } = project.study.near
+  const miles = (rule?: () => NearRule) => aroundOf(project, ['trail'], rule).paths.map((one) => one.miles)
+  assert.deepEqual([nearOf(project, 'trail'), hasBuffer(project, 'trail'), miles()], [point, true, [point.miles]])
+  setNear(project, 'trail', { along: 'straight', miles: 0.75 })
+  assert.deepEqual([miles(), miles(() => ({ along: 'straight', miles: 1 }))], [[0.75], [1]])
+  setNear(project, 'trail', { along: 'streets', minutes: 5 })
+  assert.equal(aroundOf(project, ['trail']).walks.length, 1)
+  assert.equal(usesStreets(project), true)
+  const route = project.transitRoutes.r15!
+  const drawing = patternsOf(route)[0]!.path.featureId
+  assert.equal(hasBuffer(project, drawing), false)
+})
+test('Market Analysis of points and lines starts from their buffers', () => {
+  const project = sampleProject()
+  project.features.trail = { type: 'line', id: 'trail', name: 'Trail', path: [[-105, 39.7], [-104.9, 39.7]], near: { along: 'straight', miles: 0.75 } }
+  const { start, ask } = ANALYSES.demand
+  const begun = start(project, ['trail'])!
+  assert.deepEqual(begun.inputs, { around: ['trail'], buffers: true })
+  const reach = (inputs: DemandResult['inputs']) => {
+    const asked = ask(project, { ...begun, inputs, id: 'd', name: 'D', kind: 'demand', inputsHash: null, output: null } as unknown as DemandResult) as DemandQuestion
+    return asked.around!.paths.map(({ miles }) => miles)
+  }
+  assert.deepEqual([reach(begun.inputs), reach({ around: ['trail'] })], [[0.75], [1]])
+  // A transit route has no buffer of its own.
+  assert.deepEqual(start(project, ['trail', 'r15'])!.inputs, { around: ['trail', 'r15'] })
 })
 test('a stop has the distance of what serves it', () => {
   const project = sampleProject()

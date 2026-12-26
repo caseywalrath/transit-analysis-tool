@@ -24,12 +24,15 @@ const everything = () =>
 
 /** One step back at a time: a file not added yet, the chosen point, the tool, the settings, the selection. */
 function escape(): void {
-  const { handle, tool, settingsOpen, linkOpen } = view.get()
+  const { handle, tool, settingsOpen, linkOpen, selected, shapes, boxing } = view.get()
   if (adding.get().step !== 'closed') stopAdding()
   else if (handle) view.set({ handle: null })
   else if (tool !== 'select') view.set({ tool: 'select' })
   else if (settingsOpen || linkOpen) view.set({ settingsOpen: false, linkOpen: false })
-  else select([])
+  // Back from a hexagon to the whole result.
+  else if (selected.length === 1 && shapes.length) view.set({ shapes: [] })
+  else if (selected.length) select([])
+  else if (boxing) view.set({ boxing: false })
 }
 function rename(): void {
   const { selected } = view.get()

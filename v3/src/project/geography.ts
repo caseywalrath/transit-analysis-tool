@@ -3,7 +3,7 @@ import { areaSqMi } from '../engines/areas.ts'
 import { joinAreas } from '../engines/clip.ts'
 import { HEXAGON_ACRES, ringOf } from '../engines/hexagons.ts'
 import { aroundOf, waysOf, type Around, type Ways } from './around.ts'
-import type { Demand, Id, NearRule, Overlap, Parts, Project, Study, Times } from './types.ts'
+import type { Demand, Id, NearRule, Overlap, Parts, Project, Result, Study, Times } from './types.ts'
 
 export const CELL_SIZES = [96, HEXAGON_ACRES, 320]
 interface Grid { kind: 'hex'; acres: number }
@@ -22,6 +22,19 @@ export function geographyOf(project: Project, geography?: Geography): GeographyA
   }
   const origins = features.flatMap((one) => one?.type === 'point' ? [{ name: one.name, around: aroundOf(project, [one.id], () => geography.rule) }] : [])
   return origins.length ? { kind: 'walk', origins, ways: waysOf(project, origins.map(({ around }) => around)) } : null
+}
+
+/** Hexagons in a study area from which a map takes noticeably long to work out and to draw. */
+const MANY = 10_000
+/** How many hexagons a map would divide its study area into when they are very many, and the smallest size that makes them fewer. */
+export function manyHexagons(project: Project, result: Result): { count: number; lighter: number | null } | null {
+  if (result.kind !== 'demand' && result.kind !== 'times') return null
+  const { areaId, geography } = result.inputs
+  const area = areaId ? project.features[areaId] : undefined
+  if (area?.type !== 'polygon' || (geography && geography.kind !== 'hex')) return null
+  const acres = areaSqMi(area.parts) * 640
+  const size = geography?.acres ?? HEXAGON_ACRES
+  return acres / size > MANY ? { count: Math.round(acres / size), lighter: CELL_SIZES.find((one) => one > size && acres / one <= MANY) ?? null } : null
 }
 
 export const zoneOf = (output: Demand | Times, id: number) => output.areas?.[id] ?? output.before?.areas?.[id]

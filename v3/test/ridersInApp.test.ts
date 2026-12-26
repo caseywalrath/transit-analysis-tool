@@ -13,7 +13,7 @@ import { exactly } from '../src/engines/ridership.ts'
 import { duplicateItems } from '../src/project/duplicate.ts'
 import { setRiders } from '../src/project/riders.ts'
 import { routeKey, setMembership } from '../src/project/routes.ts'
-import type { Project, Ridership, RidershipResult, RouteKey } from '../src/project/types.ts'
+import type { CostResult, Project, Ridership, RidershipResult, RouteKey } from '../src/project/types.ts'
 import { pairsMeant, setPair } from '../src/feeds.ts'
 import { countOf, ridersFor, ridersInAll } from '../src/ridership.ts'
 import { store } from '../src/session.ts'
@@ -152,10 +152,44 @@ test('a copy carries the riders of the one in a feed that it stands in for', asy
   const key = routeKey('feed', '15')
   own.layers.feed = { id: 'feed', name: 'Feed', visible: true, source: { kind: 'feed', fileId: 'none', riders: { routes: { 15: { weekday: 7000 } }, stops: {} } } } as unknown as Project['layers'][string]
   delete own.transitRoutes[broadway]!.riders
-  own.transitRoutes[broadway]!.replaces = key
+  own.transitRoutes[broadway]!.replaces = [key]
   assert.equal(countOf(own, broadway), 7000)
   setRiders(own, broadway, 'weekday', 8000)
   assert.equal(countOf(own, broadway), 8000)
+})
+
+test('several transit routes that stand in for one are estimated as a group, from all their trips', async () => {
+  const own = withCounts(networks())
+  // Broadway is split in two: a copy of it runs the same trips again.
+  const copy = 'broadway2'
+  own.transitRoutes[copy] = { ...structuredClone(own.transitRoutes[broadway]!), id: copy, name: 'Broadway local', number: '0L' }
+  delete own.transitRoutes[copy]!.riders
+  own.order.push(copy)
+  setMembership(own, broadway, 'existing')
+  own.transitRoutes.main = { ...structuredClone(own.transitRoutes[copy]!), id: 'main', name: 'Broadway main', number: '0M' }
+  own.order.push('main')
+  for (const id of [copy, 'main']) { setMembership(own, id, 'proposed'); own.transitRoutes[id]!.replaces = [broadway] }
+  const { result } = await answered(own)
+  const group = ridersFor(own, result).find((one) => one.group)!
+  assert.deepEqual([group.group, group.before], [{ existing: [broadway], proposed: [copy, 'main'] }, 9000])
+  assert.equal(group.is!.trips, group.was!.trips * 2)
+  assert.equal(Math.round(group.after!.middle), Math.round(9000 * 2 ** 0.65))
+  // Its members are listed, and count once in the total.
+  assert.deepEqual(ridersFor(own, result).filter((one) => one.isMember).map(({ after }) => after), [null, null])
+  assert.equal(ridersInAll(own, ridersFor(own, result))!.before, COUNTS.reduce((sum, [, riders]) => sum + riders, 0))
+  const [table] = resultTables(own, result)
+  const at = table!.rows.findIndex((_, i) => table!.columns.find(({ id }) => id === 'name')!.value(table!.rows[i]!) === '2 in place of 1')
+  const cells = (row: number) => ['number', 'was', 'status'].map((id) => table!.columns.find((column) => column.id === id)!.value(table!.rows[row]!))
+  assert.deepEqual(cells(at), ['0L + 0M', '0', 'Changed'])
+  // Costs add up, above the rows of the members.
+  const costing = { ...ANALYSES.cost.start(own, [])!, id: 'c', name: '', kind: 'cost', inputsHash: '', inputs: { routes: 'all', network: 'compare' } } as unknown as CostResult
+  const output = found(await cost(questionOf(own, costing) as Parameters<typeof cost>[0], tools)) as CostResult['output']
+  const [costs] = resultTables(own, { ...costing, output })
+  const hours = costs!.columns.filter(({ id }) => id === 'hoursexisting' || id === 'hoursproposed')
+  const from = costs!.rows.findIndex(({ id }) => id.startsWith('group|'))
+  const [whole, ...members] = costs!.rows.slice(from, from + 3).map((row) => hours.map(({ value }) => value(row) as number | null))
+  assert.deepEqual(whole, [0, 1].map((side) => members.reduce((sum, one) => sum + (one[side] ?? 0), 0)))
+  assert.equal(whole![1], whole![0]! * 2)
 })
 
 test('one network is estimated too, from its own counts', async () => {

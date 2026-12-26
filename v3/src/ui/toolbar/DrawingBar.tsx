@@ -1,8 +1,8 @@
-import { Circle, Hexagon, Pentagon, RectangleHorizontal, Square, Undo2, X } from 'lucide-react'
+import { Circle, Hexagon, MousePointer2, Pentagon, RectangleHorizontal, Square, SquareDashedMousePointer, Undo2, X } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 import { setDrawSettings, type PolygonShape } from '../../drawSettings.ts'
 import { streets } from '../../streets.ts'
-import { mapCommands } from '../../view.ts'
+import { mapCommands, view } from '../../view.ts'
 import { Button } from '../controls/Button.tsx'
 import { IconButton } from '../controls/IconButton.tsx'
 import { Notice } from '../controls/Notice.tsx'
@@ -14,6 +14,10 @@ import { useDrawSettings, useView } from '../hooks.ts'
 import { POINT_KINDS } from '../pointKinds.ts'
 import { warnings } from '../warnings.ts'
 
+const PICKS: { value: 'pointer' | 'box'; label: string; icon: typeof Circle; iconOnly: true }[] = [
+  { value: 'pointer', label: 'Pointer', icon: MousePointer2, iconOnly: true },
+  { value: 'box', label: 'Box', icon: SquareDashedMousePointer, iconOnly: true },
+]
 const SHAPES: { value: PolygonShape; label: string; icon: typeof Circle; iconOnly: true }[] = [
   { value: 'free', label: 'Freeform', icon: Pentagon, iconOnly: true },
   { value: 'rectangle', label: 'Rectangle', icon: RectangleHorizontal, iconOnly: true },
@@ -38,8 +42,14 @@ export function DrawingBar() {
     bar.current!.style.marginInlineStart = `${Math.max(0, shift)}px`
     return () => { bar.current?.style.removeProperty('margin-inline-start') }
   }, [tool])
+  const boxing = useView((current) => current.boxing)
   return (
     <>
+      {tool === 'select' && (
+        <div ref={bar} className="drawing-bar" role="group" aria-label="Selection">
+          <Segmented label="Select with" options={PICKS} value={boxing ? 'box' : 'pointer'} onChange={(pick) => view.set({ boxing: pick === 'box' })} />
+        </div>
+      )}
       {(drawing || tool === 'line' || tool === 'point' || tool === 'polygon') && (
         <div ref={bar} className="drawing-bar" role="group" aria-label="Drawing">
           {tool === 'point' && <Segmented label="Type" options={POINT_KINDS} value={next.point} onChange={(point) => setDrawSettings({ point })} />}

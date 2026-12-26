@@ -6,13 +6,14 @@ import { ringOf } from '../engines/hexagons.ts'
 import { classColors } from '../engines/palettes.ts'
 import { figureOf, SHADED_BY, type Unit } from '../engines/profile.ts'
 import { amount, DAY_NAMES, exactly, whole } from '../format.ts'
-import type { AnalysisKind, AreaProfileResult, DemandResult, LngLat, Parts, Result, ResultLook } from '../project/types.ts'
+import type { AnalysisKind, AreaProfileResult, DemandResult, LngLat, Parts, Result, ResultLook, StopFigures, StopsResult } from '../project/types.ts'
 import { asAnswered } from '../project/asAnswered.ts'
 import { CHANGED, demandPairs, equityPairs, isCompared, nearLabels, timesPairs } from '../project/changes.ts'
 import { mappedMicrotransit } from '../project/microtransit.ts'
 import { mappedParatransit } from '../project/paratransit.ts'
 import { reachOf } from '../project/reached.ts'
 import { HOW_OFTEN, shadeOf } from './shades.ts'
+import { spacingLabels, spacingOf, TRANSFERS, transfersOf } from './stopShades.ts'
 
 /** A color as it looks half transparent over another. */
 export function blend(color: string, opacity: number, under: string): string {
@@ -67,8 +68,10 @@ function usualLook(result: Pick<Looked, 'kind' | 'output'>) {
   return result.kind === 'demand' && (result as { shade?: string }).shade === 'supported' ? EVERY : own
 }
 /** Colors its map by another of its figures. Where classes of the last one ended means nothing for this one. */
-export function shadeBy(result: AreaProfileResult | DemandResult, shade: string): void {
-  result.shade = shade
+export function shadeBy(result: AreaProfileResult | DemandResult | StopsResult, shade: string): void {
+  if (result.kind !== 'stops') result.shade = shade
+  else if (shade === 'spacing' || shade === 'transfers') result.shade = shade
+  else delete result.shade
   if (result.look?.method !== 'manual') return
   const { method, breaks, ...look } = result.look
   if (Object.keys(look).length) result.look = look
@@ -158,6 +161,9 @@ function drawnOf(result: Result): DrawnResult {
     }
     case 'stops': {
       const found = result.output?.stops ?? []
+      const dotsBy = (classOf: (stop: StopFigures) => number | null) => found.map((stop) => ({ key: stop.key, at: classOf(stop), place: stop.at }))
+      if (result.shade === 'spacing') return { unit: 'Next stop', labels: spacingLabels(result.inputs), dots: dotsBy(({ next }) => spacingOf(next, result.inputs)) }
+      if (result.shade === 'transfers') return { unit: 'Other transit routes nearby', labels: TRANSFERS.map(({ label }) => label), dots: dotsBy(({ transfers }) => transfersOf(transfers)) }
       const { classOf, ...classes } = classesOf(result, found.map(({ trips }) => trips))
       return { unit: 'Trips per day', ...classes, dots: found.map(({ key, at, trips }) => ({ key, at: classOf(trips), place: at })) }
     }

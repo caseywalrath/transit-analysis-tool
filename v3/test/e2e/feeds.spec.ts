@@ -45,6 +45,28 @@ test('a feed is a layer with its transit routes, dates and hours, there again af
   await expect(details(page).getByRole('row', { name: /^Trips/ })).toHaveText(/Trips682/, READ)
 })
 
+test('the timetable of a transit route has a row for each trip, by day and direction', async ({ page }) => {
+  await openApp(page)
+  await addCity(page)
+  await openFeed(page)
+  await row(page, '1 Broadway').click()
+  await page.getByRole('button', { name: 'Table', exact: true }).click()
+  await page.getByRole('radio', { name: 'Timetable' }).click()
+  const area = page.getByRole('region', { name: 'Table' })
+  await expect(area.getByRole('columnheader')).toHaveText(['Broadway & 38th', 'Broadway & 17th', 'Broadway & Colfax', 'Broadway & 6th', 'Broadway & Alameda', 'Trip ID'], READ)
+  await expect(area.getByRole('row', { name: /6:00 AM.*6:06 AM.*6:08 AM.*6:14 AM.*6:20 AM/ })).toBeVisible()
+  await area.getByRole('combobox', { name: 'Direction' }).selectOption('To Broadway & 38th')
+  await expect(area.getByRole('columnheader').first()).toHaveText('Broadway & Alameda')
+  // The table and the map are about the same transit route.
+  await row(page, '2 Colfax').click()
+  await expect(area.getByRole('combobox', { name: 'Transit route' })).toHaveValue('CX')
+  await area.getByRole('combobox', { name: 'Transit route' }).selectOption('1 Broadway')
+  await expect(row(page, '1 Broadway')).toHaveAttribute('aria-selected', 'true')
+  await area.getByRole('combobox', { name: 'Day' }).selectOption('Sunday')
+  await expect(area).toContainText('No trips that day', READ)
+  await checkAccess(page)
+})
+
 test('transit routes of a feed are chosen, hidden and found in the list', async ({ page }) => {
   await openApp(page)
   await addCity(page)
@@ -102,7 +124,7 @@ test('a copy can be edited, stands in for the original, and one undo takes it aw
   await row(page, '1 Broadway').click()
   await details(page).getByRole('button', { name: 'Edit a copy' }).click()
   await expect(row(page, '1 Broadway').first()).toHaveAttribute('aria-selected', 'true')
-  await expect(details(page).getByRole('combobox', { name: 'Replaces' })).toHaveValue(/\/BR$/)
+  await expect(details(page).getByRole('button', { name: 'Replaces' })).toContainText('Broadway')
   await analyze(page, 'Operating Cost')
   await page.getByRole('button', { name: 'Table', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Table' }).getByRole('row', { name: /Broadway/ })).toHaveCount(1, READ)

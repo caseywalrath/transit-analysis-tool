@@ -123,3 +123,22 @@ export function combineKeys(current: readonly string[], hits: readonly string[],
   const drop = new Set(hits)
   return [...new Set(current)].filter((key) => !drop.has(key))
 }
+
+type Shape = { type: string; coordinates?: unknown; geometries?: readonly Shape[] }
+/** Whether a unit of a map is in a box: a point inside it, a line that touches it, an area whose middle is inside. */
+export function geometryHits(geometry: Shape, project: (at: XY) => XY, r: Rect): boolean {
+  const { type, coordinates } = geometry
+  switch (type) {
+    case 'Point': return pointInRect(project(coordinates as XY), r)
+    case 'MultiPoint': return (coordinates as XY[]).some((at) => pointInRect(project(at), r))
+    case 'LineString': return lineHits((coordinates as XY[]).map(project), r, 'touch')
+    case 'MultiLineString': return (coordinates as XY[][]).some((path) => lineHits(path.map(project), r, 'touch'))
+    case 'Polygon': case 'MultiPolygon': {
+      const outer = type === 'Polygon' ? (coordinates as XY[][])[0]! : (coordinates as XY[][][]).flatMap(([ring = []]) => ring)
+      const box = bboxOf(outer)
+      return !!box && pointInRect(project([(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2]), r)
+    }
+    case 'GeometryCollection': return (geometry.geometries ?? []).some((one) => geometryHits(one, project, r))
+    default: return false
+  }
+}

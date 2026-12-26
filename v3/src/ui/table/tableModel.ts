@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { timeLabel } from '../../format.ts'
 import { readNumber, showNumber } from '../controls/number.ts'
 
 /** What one cell holds. */
@@ -16,6 +17,8 @@ export interface Column<R> {
   isList?: boolean
   /** Numbers only. */
   decimals?: number
+  /** Minutes after midnight, shown and written as a time. */
+  isTime?: boolean
   /** Starting width in px. */
   width?: number
   edit?: { kind: 'text' } | { kind: 'number'; min?: number; max?: number; optional?: boolean } | { kind: 'choice'; options: { value: string; label: string }[] }
@@ -36,8 +39,9 @@ export type SortDirection = 'up' | 'down'
 export const canEditCell = <R>(column: Column<R>, row: R): boolean => column.edit !== undefined && (column.canEdit?.(row) ?? true)
 
 /** The words drawn for a value: a choice by its label, a number with separators. */
-export function cellText<R>({ edit, decimals }: Column<R>, value: Cell): string {
+export function cellText<R>({ edit, decimals, isTime }: Column<R>, value: Cell): string {
   if (value === null) return ''
+  if (isTime && typeof value === 'number') return `${timeLabel(Math.round(value))}${value >= 1440 ? ' +1' : ''}`
   if (edit?.kind === 'choice') return edit.options.find((option) => option.value === value)?.label ?? String(value)
   return typeof value === 'number' ? showNumber(value, decimals) : value
 }
@@ -77,8 +81,8 @@ export function filterRows<R>(rows: R[], columns: readonly Column<R>[], typed: R
   return tests.length ? rows.filter((row) => tests.every((test) => test(row))) : rows
 }
 
-/** A choice goes out as it reads, and comes back the same way. */
-const written = <R>(column: Column<R>, row: R): Cell => { const value = column.value(row); return column.edit?.kind === 'choice' ? cellText(column, value) : value }
+/** A choice and a time go out as they read. */
+const written = <R>(column: Column<R>, row: R): Cell => { const value = column.value(row); return column.edit?.kind === 'choice' || column.isTime ? cellText(column, value) : value }
 const matrix = <R>(columns: readonly Column<R>[], rows: readonly R[], header: boolean): Cell[][] => {
   const body = rows.map((row) => columns.map((column) => written(column, row)))
   return header ? [columns.map((column) => column.label), ...body] : body

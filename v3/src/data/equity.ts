@@ -24,7 +24,7 @@ import { aroundStops, openParts, type StopNears } from './transit.ts'
 
 /** Trips of a week that pass the same places. Where they end is none of them. */
 export interface WeekRun { trips: number; places: string[] }
-export interface DrawnRuns { id: Id; runs: WeekRun[]; paths: LngLat[][]; /** Hours from the first trip to the last on a weekday. */ span: number | null }
+export interface DrawnRuns { id: Id; runs: WeekRun[]; paths: LngLat[][]; /** Hours from the first trip to the last on a weekday. */ span: number | null; from?: number }
 export interface EquityQuestion {
   drawn: DrawnRuns[]
   /** What is near each place that drawn transit routes pass. */
@@ -41,7 +41,7 @@ interface Served { trips: Map<string, number>; boxes: Box[]; routes: Record<Rout
 async function served({ drawn, places, near, ways, cost }: EquityQuestion, pause: Tools['pause']): Promise<Served | null> {
   const arounds = new Map(Object.entries(places))
   const runs = drawn.flatMap((route) => route.runs)
-  const known: Record<RouteKey, Pick<RouteRuns, 'miles' | 'span'>> = Object.fromEntries(drawn.map(({ id, paths, span }) => [id, { miles: streetMiles(paths), span }]))
+  const known: Record<RouteKey, Pick<RouteRuns, 'miles' | 'span' | 'from'>> = Object.fromEntries(drawn.map(({ id, paths, span, from }) => [id, { miles: streetMiles(paths), span, ...(from !== undefined && { from }) }]))
   for (const { layerId, feed, dates, routeIds } of await openParts(cost.feeds, pause)) for (const id of routeIds) {
     await pause()
     const kind = kindOfMode(modeOfType(field(feed.routes.get(id)!, 'route_type'))) === 'rail' ? 'rail' : 'bus'
@@ -56,7 +56,8 @@ async function served({ drawn, places, near, ways, cost }: EquityQuestion, pause
       runs.push({ trips, places: passed.map((stop) => `${kind} ${stopKey(layerId, stop)}`) })
     }
     const starts = own.flatMap(({ days }) => days.weekday.map(({ start }) => start))
-    known[routeKey(layerId, id)] = { miles: streetMiles(own.map((way) => wayPath(feed, way))), span: starts.length ? (starts.reduce((a, b) => Math.max(a, b)) - starts.reduce((a, b) => Math.min(a, b))) / 3600 : null }
+    const [first, last] = [starts.reduce((a, b) => Math.min(a, b), Infinity), starts.reduce((a, b) => Math.max(a, b), -Infinity)]
+    known[routeKey(layerId, id)] = { miles: streetMiles(own.map((way) => wayPath(feed, way))), ...(starts.length ? { span: (last - first) / 3600, from: first / 3600 } : { span: null }) }
   }
   // Places that the same trips pass are measured as one, as along streets each takes a while.
   const passing = new Map<string, number[]>()
@@ -88,9 +89,9 @@ async function served({ drawn, places, near, ways, cost }: EquityQuestion, pause
   return {
     boxes, streetsFrom: measured.streetsFrom, far: measured.far,
     trips: new Map(blocks.flatMap(({ geoid }, i) => (counts[i] ? [[geoid, counts[i]!] as const] : []))),
-    routes: Object.fromEntries(Object.entries(known).map(([key, { miles, span }]) => {
+    routes: Object.fromEntries(Object.entries(known).map(([key, { miles, span, from }]) => {
       const { hours = 0, trips = 0 } = costs.routes[key]?.year ?? {}
-      return [key, { miles: Number(miles.toFixed(2)), hours, trips, span: span === null ? null : Number(span.toFixed(2)) }]
+      return [key, { miles: Number(miles.toFixed(2)), hours, trips, span: span === null ? null : Number(span.toFixed(2)), ...(from !== undefined && { from: Number(from.toFixed(2)) }) }]
     })),
   }
 }

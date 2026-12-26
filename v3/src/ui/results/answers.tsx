@@ -7,6 +7,7 @@ import type { Counts, Figure } from '../../engines/people.ts'
 import { canMapCount, FIGURES, figureOf, type Amount, type FigureKind } from '../../engines/profile.ts'
 import { shadeBy, shownResult } from '../../analyses/looks.ts'
 import { densityOf, frequencies, frequencyOf, HOW_OFTEN, minutesSupported, SHADES, shadeOf } from '../../analyses/shades.ts'
+import { farOf, spacingOf } from '../../analyses/stopShades.ts'
 import { withSpares } from '../../engines/cost.ts'
 import { EDGES, classOf as classOfEvery } from '../../engines/frequency.ts'
 import { accessDistribution, mappedAcres, togetherIn, zoneOf } from '../../project/geography.ts'
@@ -18,6 +19,7 @@ import { store } from '../../session.ts'
 import { select, view } from '../../view.ts'
 import { Strip } from '../controls/RampField.tsx'
 import { nextIndex } from '../controls/roving.ts'
+import { FigureName } from '../FigureName.tsx'
 import { Section } from '../controls/Section.tsx'
 import { costPerYear } from '../costWords.ts'
 import { useView } from '../hooks.ts'
@@ -32,12 +34,15 @@ import { timeLabel } from '../schedule/times.ts'
 import { levelsOf } from '../../project/serviceLevels.ts'
 import { ComparedTable, signed } from './ComparedTable.tsx'
 import { nameByKey, RATIOS, riddenBy } from './resultTable.ts'
+import { HoursChart } from './HoursChart.tsx'
 import { RidersChart, type Dot } from './RidersChart.tsx'
 import { routeShown, titleOf } from '../../feeds.ts'
 
 const count = (figure: Figure) => (figure.value === null ? '' : <Num margin={marginText(figure.margin)}>{whole(figure.value)}</Num>)
 
 const COUNTED = [{ key: 'residents', label: 'Residents' }, { key: 'jobs', label: 'Jobs' }] as const
+/** What runs along streets without trips in the hours asked about. */
+const IDLE = 'Not at this time'
 const lessOf = (from: Figure, taken: Figure | undefined): Figure => (!taken || from.value === null || taken.value === null ? from : { value: Math.max(0, from.value - taken.value), years: from.years, areas: from.areas })
 
 /** Who is in each part of a map of changes. */
@@ -119,7 +124,7 @@ function CoverageNow({ result, output: { near, whole: all, groups } }: { result:
         <Section title="Groups">
           {groups.map(({ id, near: own, whole: everyone }) => (
             <div key={id} className="headline headline-small">
-              <span>{figureOf(id).label}</span>
+              <span><FigureName label={figureOf(id).label} /></span>
               <span className="num">{everyone ? percent((own.at(-1)! / everyone) * 100) : whole(own.at(-1)!)}</span>
               {!!everyone && bar(own, everyone)}
             </div>
@@ -131,16 +136,28 @@ function CoverageNow({ result, output: { near, whole: all, groups } }: { result:
 }
 
 /** Miles of street in each class. With a street chosen, what runs there. */
-export function FrequencyAnswer({ project, result, output: { streets } }: { project: Project; result: FrequencyResult; output: Frequencies }) {
+/** Who is only near transit of this class and no better one. `best` has the classes from the best. */
+const nearOnly = (near: readonly Counts[], best: readonly number[], at: number): Counts => {
+  const rank = best.indexOf(at)
+  const [own, better] = [near[rank]!, near[rank - 1]]
+  return { residents: lessOf(own.residents, better?.residents), jobs: lessOf(own.jobs, better?.jobs) }
+}
+export function FrequencyAnswer({ project, result, output }: { project: Project; result: FrequencyResult; output: Frequencies }) {
+  const { streets, idle, oldIdle, byHour } = output
+  const people = output.people && 'near' in output.people ? output.people : null
   const isFrequency = (result.output?.metric ?? 'frequency') === 'frequency'
-  const { heading, text } = levelsOf(result)
+  const { heading, text, best, labels, at: classAt } = levelsOf(result)
   const classes = classesOn(result, usePaper())
   const { lines } = shownResult(result)
   const chosen = useChosen(result.id)
   const one = chosen.length === 1 ? streets[chosen[0]!] : undefined
   const miles = classes.map((_, at) => streets.reduce((sum, street, i) => sum + (lines[i]!.at === at ? street.miles : 0), 0))
   const isChange = isCompared(result)
-  const milesIn = (at: number, of: (street: Street) => number | null | undefined) => streets.reduce((sum, street) => { const every = of(street); return sum + (every != null && classOfEvery(every) === at ? street.miles : 0) }, 0)
+  /** Adds up something over the streets of a class, now or in the existing network. */
+  const sumIn = (at: number, isOld: boolean, of: (street: Street) => number | undefined) => streets.reduce((sum, street) => {
+    const own = isOld ? { ...street, every: street.before ?? null, level: street.oldLevel ?? null } : street
+    return sum + ((own.level ?? own.every) != null && classAt(own) === at ? of(street) ?? 0 : 0)
+  }, 0)
   const oneMile = (value: number) => value.toFixed(value < 100 ? 1 : 0)
   return (
     <>
@@ -154,22 +171,49 @@ export function FrequencyAnswer({ project, result, output: { streets } }: { proj
       )}
       <div className="c-section">
         <table className="figures">
-          <thead><tr><td /><th scope="col">Miles</th></tr></thead>
+          <thead><tr><td /><th scope="col">Miles</th>{!isChange && people && COUNTED.map(({ label }) => <th key={label} scope="col">{label}</th>)}</tr></thead>
           <tbody>
             {classes.map(({ label, color }, i) => (
               <tr key={label}>
                 <th scope="row"><span><Swatch color={color} />{label}</span></th>
                 <td className="num">{oneMile(miles[i]!)}</td>
+                {!isChange && people && COUNTED.map(({ key }) => <td key={key}>{count(nearOnly(people.near, best, i)[key])}</td>)}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {isFrequency && isChange && (
-        <Section title="Frequency">
-          <ComparedTable of="Miles" rows={HOW_OFTEN.map((label, at) => ({ label, before: milesIn(at, ({ before }) => before), after: milesIn(at, ({ every }) => every), text: oneMile }))} />
+      {isChange && (
+        <Section title={isFrequency ? 'Frequency' : heading}>
+          <ComparedTable of="Miles" rows={labels.map((label, at) => ({ label, before: sumIn(at, true, ({ miles: own }) => own), after: sumIn(at, false, ({ miles: own }) => own), text: oneMile }))} />
         </Section>
       )}
+      {isChange && people?.before && COUNTED.map(({ key, label: title }) => (
+        <Section key={key} title={title}>
+          <ComparedTable rows={labels.map((label, at) => ({ label, before: nearOnly(people.before!, best, at)[key].value, after: nearOnly(people.near, best, at)[key].value }))} />
+        </Section>
+      ))}
+      {idle && (
+        <Section title="Revenue service">
+          {isChange ? (
+            <ComparedTable of="Revenue hours" rows={[...labels.map((label, at) => ({ label, before: sumIn(at, true, ({ oldTrips }) => oldTrips?.hours), after: sumIn(at, false, ({ trips }) => trips?.hours), text: oneMile })), ...(idle.hours || oldIdle?.hours ? [{ label: IDLE, before: oldIdle?.hours ?? 0, after: idle.hours, text: oneMile }] : [])]} />
+          ) : (
+            <table className="figures">
+              <thead><tr><td /><th scope="col"><FigureName label="Revenue hours" /></th><th scope="col"><FigureName label="Revenue miles" /></th></tr></thead>
+              <tbody>
+                {[...classes.map(({ label, color }, i) => ({ label, color, hours: sumIn(i, false, ({ trips }) => trips?.hours), miles: sumIn(i, false, ({ trips }) => trips?.miles) })), ...(idle.hours || idle.miles ? [{ label: IDLE, color: undefined, ...idle }] : [])].map(({ label, color, hours, miles: own }) => (
+                  <tr key={label}>
+                    <th scope="row"><span><Swatch color={color} />{label}</span></th>
+                    <td className="num">{whole(hours)}</td>
+                    <td className="num">{whole(own)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Section>
+      )}
+      {isFrequency && !isChange && byHour && <Section title="By hour"><HoursChart byHour={byHour} classes={classes} /></Section>}
     </>
   )
 }
@@ -212,7 +256,7 @@ function ShadeRow({ figure, found, numerator, colors, isStop, onChoose }: { figu
   const tooltip = useTooltip(marginText(found.margin, (margin) => amount(figure.unit, margin)))
   return (
     <button {...tooltip} type="button" role="radio" aria-checked={colors !== null} tabIndex={isStop ? 0 : -1} className="shade" data-id={figure.id} onClick={onChoose}>
-      <span>{figure.label}</span>
+      <span><FigureName label={figure.label} inButton /></span>
       {colors && <Strip colors={colors} />}
       <span className="num">{numerator != null && whole(numerator) + " · "}{amount(figure.unit, found.value!)}</span>
     </button>
@@ -332,7 +376,7 @@ function DemandNow({ result, output: { hexagons, counts, overlaps } }: { result:
         <div role="radiogroup" aria-label="Map" onKeyDown={choosing(ids, color)}>
           {SHADES.map((shade) => (
             <button key={shade.id} type="button" role="radio" aria-checked={shade.id === shown.id} tabIndex={shade.id === shown.id ? 0 : -1} className="shade" data-id={shade.id} onClick={() => color(shade.id)}>
-              <span>{shade.label}</span>
+              <span><FigureName label={shade.label} inButton /></span>
               {shade.id === shown.id && <Strip colors={classes.map(({ color: one }) => one)} />}
               {shade.id === 'residents' ? <Num margin={margin}>{value(shade)}</Num> : <span className="num">{value(shade)}</span>}
             </button>
@@ -599,12 +643,16 @@ const WaitEnd = ({ project, end: { route, way } }: { project: Project; end: Tran
 const MOST_WAITS = 10
 export function StopsAnswer({ project, result, output: { stops, spacing, waits } }: { project: Project; result: StopsResult; output: StopsFound }) {
   const close = stops.filter(({ into }) => into).length
+  const far = stops.filter(({ next }) => spacingOf(next, result.inputs) === 2).length
+  const isKnown = stops.some(({ transfers }) => transfers !== undefined)
   return (
     <>
       <div className="c-section">
         <Value label="Stops">{whole(stops.length)}</Value>
         {spacing !== null && <Value label="Median spacing">{feet(spacing)}</Value>}
         <Value label={`Within ${feet(result.inputs.closeFt)}`}>{whole(close)}</Value>
+        <Value label={`Over ${feet(farOf(result.inputs))} apart`}>{whole(far)}</Value>
+        {isKnown && <Value label="No other transit route">{whole(stops.filter(({ transfers }) => transfers === 0).length)}</Value>}
       </div>
       {waits && waits.length > 0 && (
         <Section title="Transfers">

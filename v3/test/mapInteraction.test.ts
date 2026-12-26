@@ -10,7 +10,7 @@ test('a proposed replacement leaves the original in Existing', () => {
   const project = newProject()
   const feed = { id: 'a', source: { kind: 'feed', hiddenRouteIds: ['z'] } } as FeedLayer
   project.layers.a = feed
-  project.transitRoutes.b = { id: 'b', replaces: 'a/x' } as TransitRoute
+  project.transitRoutes.b = { id: 'b', replaces: ['a/x'] } as TransitRoute
   const routes = [{ id: 'x' }, { id: 'z' }]
   assert.deepEqual(feedView(project, feed, routes, 'existing').hidden, ['z'])
   assert.deepEqual(feedView(project, feed, routes, 'proposed').hidden, ['z', 'x'])

@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { drawSettings } from '../drawSettings.ts'
 import type { FeedFigures } from '../engines/gtfs/figures.ts'
 import { askFigures, feeds, readFeed, type OpenedFeed } from '../feeds.ts'
+import { reads } from '../layerData.ts'
 import { nearby } from '../nearby.ts'
 import { feedsIn, type FeedLayer } from '../project/routes.ts'
 import type { Project } from '../project/types.ts'
@@ -52,6 +53,8 @@ export function useAllFeeds(): FeedLayer[] {
   useFeeds()
   return all
 }
+/** Changes when the shapes of another layer were read. */
+export const useReads = () => useSyncExternalStore(reads.subscribe, () => reads.get().count)
 export const useDrawSettings = () => useSyncExternalStore(drawSettings.subscribe, drawSettings.get)
 export const useTheme = () => useSyncExternalStore(theme.subscribe, () => theme.get().theme)
 export const useUndoLabel = () => useSyncExternalStore(store.subscribe, store.undoLabel)

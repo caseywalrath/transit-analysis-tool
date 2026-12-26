@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { mock, test } from 'node:test'
 import { answerTo, denver, JOBS } from './fixtures/denver/servers.ts'
+import { USES } from '../src/analyses/usedBy.ts'
 import { ANALYSES, ON_THE_PAGE, questionOf } from '../src/analyses/index.ts'
 import type { Answer } from '../src/data/answering.ts'
 import { demand } from '../src/data/demand.ts'
@@ -245,6 +246,7 @@ test('the guide says which sections each analysis goes by', () => {
     reach: made('reach', { transit: { routes: 'all' } }, [place]), frequency: made('frequency', { time }),
   }
   const [said, found]: [Partial<Record<AnalysisKind, string>>, Partial<Record<AnalysisKind, string>>] = [{}, {}]
+  const named: Partial<Record<AnalysisKind, readonly SettingsId[]>> = {}
   for (const { kind } of RESULTS) {
     const result = fullest[kind] ?? made(kind, kind === 'commingling' ? { adaTrips: 10 } : {})
     const usual = JSON.stringify(questionOf(own, result))
@@ -258,6 +260,9 @@ test('the guide says which sections each analysis goes by', () => {
     const row = guide.split('\n').find((line) => line.startsWith(`| ${ANALYSES[kind].name} |`))
     said[kind] = row?.split('|')[3]?.trim()
     found[kind] = used.map((id) => SETTINGS[id].title).join(', ')
+    named[kind] = used
   }
+  // What the tooltips say.
+  assert.deepEqual(USES, named)
   assert.deepEqual(said, found)
 })

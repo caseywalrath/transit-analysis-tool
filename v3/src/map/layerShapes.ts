@@ -4,7 +4,7 @@ import type { ExpressionSpecification, LayerSpecification, Map as LibreMap, Poin
 import { matches, toExpression } from '../engines/gpkgFilter.ts'
 import { boundsOf, type LngLat } from '../engines/paths.ts'
 import { leftOut, openedFeed } from '../feeds.ts'
-import { knownData, layerData } from '../layerData.ts'
+import { hiddenShapes, knownData, layerData } from '../layerData.ts'
 import { classCount, classesBy, noDataOn } from '../project/colorBy.ts'
 import { feedView, NETWORK_COLORS, type NetworkView } from '../project/mapInteraction.ts'
 import { view, type Store } from '../view.ts'
@@ -70,7 +70,9 @@ export function paintingOf(layer: Layer, out = nothing, dark = false): LayerSpec
   const { color: plain, by, opacity, fill, width, size, dash } = layerLook(layer)
   const color = by ? colorRule(by, dark) : plain
   const chosen = toExpression(layer.filter)
-  const only = (...rules: ExpressionSpecification[]): ExpressionSpecification => (chosen ? ['all', ...rules, chosen as ExpressionSpecification] : rules[0]!)
+  const hidden = hiddenShapes(layer)
+  const more = [...(chosen ? [chosen as ExpressionSpecification] : []), ...(hidden.length ? [['!', ['in', ['id'], ['literal', hidden]]] as ExpressionSpecification] : [])]
+  const only = (...rules: ExpressionSpecification[]): ExpressionSpecification => (more.length ? ['all', ...rules, ...more] : rules[0]!)
   const { has } = layer.source as ShapesSource
   const source = nameOf(layer.id)
   const visibility = layer.hidden ? 'none' as const : 'visible' as const
@@ -173,15 +175,19 @@ export async function layerBounds(layer: Layer, shapes: readonly number[]): Prom
 
 /** The halo around chosen shapes of a layer. */
 export function shapeGlow(layer: Layer, shapes: readonly number[], project: Project, network: NetworkView): Drawn[] {
+  const { width, size } = layerLook(layer)
+  return shapesShown(layer, project, network, shapes).map(({ shape, geometry }) => draw(`${layer.id}:${shape}`, layer.id, geometry, { strong: true, width, size }))
+}
+/** Those of a layer that are on the map, or of only some of them. */
+export function shapesShown(layer: Layer, project: Project, network: NetworkView, shapes?: readonly number[]): { shape: number; geometry: Geometry }[] {
   if (layer.hidden) return []
+  let skipped: ReadonlySet<number | undefined> = new Set(hiddenShapes(layer))
   if (isFeed(layer)) {
     const feed = openedFeed(layer)
     const out = feedPaint(project, layer, network)
     if (!feed) return []
-    const skipped = new Set([...out.routes.map((id) => feed.routeAt.get(id)), ...out.stops.map((id) => feed.stopAt.get(id))])
-    shapes = shapes.filter((shape) => !skipped.has(shape))
+    skipped = new Set([...out.routes.map((id) => feed.routeAt.get(id)), ...out.stops.map((id) => feed.stopAt.get(id))])
   }
-  const { width, size } = layerLook(layer)
   const features = knownData(layer)?.features ?? []
-  return shapes.flatMap((shape) => (features[shape] && matches(features[shape].properties, layer.filter) ? [draw(`${layer.id}:${shape}`, layer.id, features[shape].geometry, { strong: true, width, size })] : []))
+  return (shapes ?? features.map((_, shape) => shape)).flatMap((shape) => (features[shape] && !skipped.has(shape) && matches(features[shape].properties, layer.filter) ? [{ shape, geometry: features[shape].geometry }] : []))
 }

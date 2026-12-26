@@ -1,8 +1,8 @@
 // The classes of transit routes in a project, and which one each is in. A class that nobody chose follows from its frequency.
-import { classFor, missedBy, type Missed, type Standard, type Weekday } from '../engines/standards.ts'
+import { classFor, forMode, missedBy, type Missed, type Standard, type Weekday } from '../engines/standards.ts'
 import { newId } from './create.ts'
 import { feedKey } from './routes.ts'
-import type { FeedSource, Id, Project, RouteKey } from './types.ts'
+import type { FeedSource, Id, Mode, Project, RouteKey } from './types.ts'
 
 /** To start from, in line with what agencies publish. */
 const USUAL: Omit<Standard, 'id'>[] = [
@@ -41,12 +41,12 @@ export function setStandard(draft: Project, key: RouteKey, standard: Id | null):
 }
 
 export interface Judged { standard: Standard; missed: Missed[] }
-/** Null without standards, or without a weekday to judge. */
-export function judge({ study, layers, transitRoutes }: Pick<Project, 'study' | 'layers' | 'transitRoutes'>, key: RouteKey, weekday: Weekday): Judged | null {
+/** Null without standards for its mode, or without a weekday to judge. A class that someone chose stands, whatever its modes. */
+export function judge({ study, layers, transitRoutes }: Pick<Project, 'study' | 'layers' | 'transitRoutes'>, key: RouteKey, weekday: Weekday, mode: Mode): Judged | null {
   const { standards = [] } = study
   const inFeed = feedKey(key)
   const source = inFeed && layers[inFeed.layerId]?.source
   const chosen = inFeed ? (source && source.kind === 'feed' ? source.standards?.[inFeed.id] : undefined) : transitRoutes[key]?.standard
-  const standard = standards.find(({ id }) => id === chosen) ?? classFor(standards, weekday.bands)
+  const standard = standards.find(({ id }) => id === chosen) ?? classFor(forMode(standards, mode), weekday.bands)
   return standard && { standard, missed: missedBy(standard, weekday) }
 }

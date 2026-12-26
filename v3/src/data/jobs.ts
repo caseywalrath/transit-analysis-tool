@@ -3,12 +3,15 @@
 import { gunzipSync } from 'fflate'
 import { keep, readKept } from './cache.ts'
 import { fetchBytes, fetchJson } from './fetchJson.ts'
+import { createShelf } from './shelf.ts'
 
 /** The address of this copy, from the worker's own. */
 const address = (name: string) => new URL(`../data/jobs/${name}`, location.href).href
 
 let years: Promise<Record<string, number>> | null = null
-const states = new Map<string, Promise<JobsByBlock>>()
+/** A row takes about 120 bytes with its number. */
+const sizeOf = (jobs: JobsByBlock) => 120 * jobs.size
+const states = createShelf<JobsByBlock>('jobs', sizeOf)
 
 function publishedYears(): Promise<Record<string, number>> {
   years ??= fetchJson(address('years.json')) as Promise<Record<string, number>>
@@ -52,24 +55,18 @@ export async function jobsByBlock(blocks: readonly string[]): Promise<ReadonlyMa
   return new Map(blocks.flatMap((geoid) => { const found = byState.get(geoid.slice(0, 2))?.get(geoid); return found?.jobs ? [[geoid, found.jobs]] : [] }))
 }
 
-const byLength = new Map<string, Promise<JobsByBlock>>()
+const byLength = createShelf<JobsByBlock>('jobsByArea', sizeOf)
 /** Jobs in whole census areas, all block groups or all tracts. Leaves out states without figures. */
 export async function jobsByArea(geoids: readonly string[]): Promise<JobsByBlock> {
   const known = await publishedYears()
   const length = geoids[0]?.length ?? 0
   const states = [...new Set(geoids.map((geoid) => geoid.slice(0, 2)))].filter((state) => known[state])
   const sums = new Map(await Promise.all(states.map(async (state) => {
-    const name = `${state}:${length}`
-    let adding = byLength.get(name)
-    if (!adding) {
-      byLength.set(name, adding = stateJobs(state).then((blocks) => {
-        const sum = new Map<string, Jobs>()
-        for (const [block, jobs] of blocks) sum.set(block.slice(0, length), added(jobs, sum.get(block.slice(0, length))))
-        return sum
-      }))
-      adding.catch(() => byLength.delete(name))
-    }
-    return [state, await adding] as const
+    return [state, await byLength.take(`${state}:${length}`, async () => {
+      const sum = new Map<string, Jobs>()
+      for (const [block, jobs] of await stateJobs(state)) sum.set(block.slice(0, length), added(jobs, sum.get(block.slice(0, length))))
+      return sum
+    })] as const
   })))
   return new Map(geoids.flatMap((geoid) => { const state = sums.get(geoid.slice(0, 2)); return state ? [[geoid, state.get(geoid) ?? NONE]] : [] }))
 }
@@ -84,14 +81,8 @@ async function stateFile(state: string): Promise<Uint8Array> {
   void keep(name, bytes)
   return bytes
 }
-function stateJobs(state: string): Promise<JobsByBlock> {
-  let reading = states.get(state)
-  if (!reading) {
-    states.set(state, reading = stateFile(state).then((bytes) => parseJobs(new TextDecoder().decode(gunzipSync(bytes)))))
-    reading.catch(() => states.delete(state))
-  }
-  return reading
-}
+const stateJobs = (state: string): Promise<JobsByBlock> =>
+  states.take(state, async () => parseJobs(new TextDecoder().decode(gunzipSync(await stateFile(state)))))
 
 /** Rows of block, jobs, then some of them by the names that the Census Bureau gives its columns. */
 export function parseJobs(text: string): Map<string, Jobs> {

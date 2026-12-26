@@ -1,5 +1,6 @@
 // What a page says about how its figures came about: what the result is about, each setting that is not as usual, and the sources.
 import { hasPeople, ON_THE_PAGE, peaksOf, questionOf } from '../../analyses/index.ts'
+import { farOf } from '../../analyses/stopShades.ts'
 import { openedFeed, routeShown, routesMeant, stopShown } from '../../feeds.ts'
 import { deadheadText, dollars, exactly, layoverText, whole } from '../../format.ts'
 import { creditsOf } from '../../legend.ts'
@@ -23,7 +24,7 @@ import { costFrom } from '../costWords.ts'
 import { showNumber } from '../controls/number.ts'
 import { DAY_NAMES } from '../days.ts'
 import { ADA_BASIS } from '../details/ada.ts'
-import { AROUND, assumedText, LEVELS, PARTIAL, ruleText } from '../details/words.ts'
+import { AROUND, assumedText, LEVELS, PARTIAL, ruleText, TRACT_RATE } from '../details/words.ts'
 import { agencySaid } from '../results/paratransitRows.ts'
 import { timeLabel } from '../schedule/times.ts'
 import { METRICS, TARGET } from '../../project/serviceLevels.ts'
@@ -58,13 +59,14 @@ export function askedOf(project: Project, of: Result): Said[] {
     add('Transit routes', chosen.routes === 'all' ? 'All' : names(project, chosen.routes))
   }
   const transit = (own: ReachByTransit, label: string) => { routes(own); day(own.day); add(label, period(own.from, own.to)) }
-  const area = ({ areaId, around }: { areaId?: Id; around?: Id[] }, none?: string) => add('Area', around ? `1 mi around ${names(project, around)}` : project.features[areaId ?? '']?.name ?? none)
+  const area = ({ areaId, around, buffers }: { areaId?: Id; around?: Id[]; buffers?: true }, none?: string) => add('Area', around ? `${buffers ? 'Buffers of' : '1 mi around'} ${names(project, around)}` : project.features[areaId ?? '']?.name ?? none)
   const near = (label: string, rule: NearRule) => add(label, ruleText(rule))
   const kinds = (chosen: RoutesChosen, own: Partial<Record<'bus' | 'rail', NearRule>> = {}) => {
     const used = new Set(routesMeant(project, chosen).map(({ mode }) => kindOfMode(mode)))
     if (used.has('bus')) near('Near bus stops', own.bus ?? study.near.bus)
     if (used.has('rail')) near('Near rail stations', own.rail ?? study.near.rail)
   }
+  const tractRate = (of: string) => add(of, study.census.level === 'blockGroup' && TRACT_RATE)
   switch (result.kind) {
     case 'adaArea': case 'paratransit': {
       const { inputs } = result
@@ -75,7 +77,8 @@ export function askedOf(project: Project, of: Result): Said[] {
       if (!inputs.basis) add('Peaks', peaksOf(study).map(({ from, to }) => period(from, to)).join(', '))
       add('Filled gaps', `Up to ${inputs.gapSqMi ?? USUAL_ADA.gapSqMi} sq mi`)
       area(inputs)
-      add('Break in service', `${inputs.breakMin ?? USUAL_ADA.breakMin} min`)
+      add('Out-of-service gap', `${inputs.breakMin ?? USUAL_ADA.breakMin} min, between trips`)
+      tractRate(result.kind === 'paratransit' ? 'Difficulty walking' : 'Disability')
       if (result.kind === 'paratransit') {
         const { growth, keepsRiders } = result.inputs
         add('Growth', !!growth && `${growth}% per year to ${countedTo(result.inputs, study)}`)
@@ -109,10 +112,11 @@ export function askedOf(project: Project, of: Result): Said[] {
       add('Around', names(project, ids))
       const rules = [...new Set(ids.filter((id) => project.features[id]?.type !== 'polygon').map((id) => {
         const route = routeShown(project, id)
-        return ruleText(own ?? (project.features[id]?.type === 'point' ? nearOf(project, id) : study.near[route ? kindOfMode(route.mode) : stopShown(project, id) ? 'bus' : 'point']))
+        return ruleText(own ?? (project.features[id] ? nearOf(project, id) : study.near[route ? kindOfMode(route.mode) : stopShown(project, id) ? 'bus' : 'point']))
       }))]
       add('Within', rules.join(', '))
       add('From', !!whole && 'Whole line')
+      tractRate('Disability, difficulty walking')
       break
     }
     case 'coverage': { const { inputs } = result; routes(inputs); area(inputs); day(inputs.day); time(inputs.time); kinds(inputs, inputs.near); break }
@@ -153,6 +157,8 @@ export function askedOf(project: Project, of: Result): Said[] {
       if (metric !== 'days') day(result.inputs.day)
       if (metric === 'frequency' || metric === 'standard') time(result.inputs.time)
       if (metric === 'standard') add('Target', `Every ${target} min or better`)
+      area(result.inputs)
+      if (result.inputs.people) kinds(result.inputs)
       break
     }
     case 'cost': {
@@ -167,7 +173,7 @@ export function askedOf(project: Project, of: Result): Said[] {
       break
     }
     case 'ridership': routes({ routes: result.inputs.routes }, true); kinds({ routes: result.inputs.routes, network: 'compare' }); add('Left out of similar', names(project, result.inputs.without ?? [])); break
-    case 'stops': { const { inputs } = result; routes(inputs); add('Stops', names(project, inputs.stops ?? [])); day(inputs.day); add('Combined within', `${inputs.closeFt} ft`); break }
+    case 'stops': { const { inputs } = result; routes(inputs); add('Stops', names(project, inputs.stops ?? [])); day(inputs.day); add('Combined within', `${inputs.closeFt} ft`); add('Far apart over', `${farOf(inputs)} ft`); break }
   }
   add('Residents and jobs', yearOf(project, result)?.toString())
   return said
@@ -189,12 +195,12 @@ function rowsOf(study: Study): Row[] {
     ...dayParts.map(({ name, from }, i): Row => ({ label: name, value: `From ${short(from)}`, reset: (draft, usual) => { draft.dayParts[i]!.from = usual.dayParts[i]!.from } })),
     { label: 'Census areas', value: LEVELS.find(({ value }) => value === census.level)!.label, reset: (draft, usual) => { draft.census.level = usual.census.level } },
     { label: 'Census year', value: String(census.year), reset: (draft, usual) => { draft.census.year = usual.census.year } },
-    { label: 'Partly inside', value: PARTIAL.find(({ value }) => value === census.partial)!.label, reset: (draft, usual) => { draft.census.partial = usual.census.partial } },
+    { label: 'Apportion by', value: PARTIAL.find(({ value }) => value === census.partial)!.label, reset: (draft, usual) => { draft.census.partial = usual.census.partial } },
     { label: 'Rate', value: `${dollars(cost.perHour)} per hour`, reset: (draft, usual) => { draft.cost.perHour = usual.cost.perHour } },
     { label: 'Rate covers', value: cost.hours === 'platform' ? 'Platform hours' : 'Revenue hours', reset: (draft, usual) => { draft.cost.hours = usual.cost.hours } },
     ...(cost.hours === 'platform' ? [{ label: 'Deadhead', value: deadheadText(cost), reset: (draft: Study, usual: Study) => { draft.cost.deadheadPercent = usual.cost.deadheadPercent } }] : []),
     { label: 'Layover', value: layoverText(cost), reset: (draft, usual) => { draft.cost.layover = usual.cost.layover } },
-    { label: 'Spare vehicles', value: percent(cost.sparePercent), onPage: ['cost'], reset: (draft, usual) => { draft.cost.sparePercent = usual.cost.sparePercent } },
+    { label: 'Spare ratio', value: percent(cost.sparePercent), onPage: ['cost'], reset: (draft, usual) => { draft.cost.sparePercent = usual.cost.sparePercent } },
     ...([['weekday', 'Weekdays'], ['saturday', 'Saturdays'], ['sunday', 'Sundays']] as const).map(([day, label]): Row => ({ label, value: `${cost.days[day]} per year`, saidBy: ['microtransit', 'commingling'], reset: (draft, usual) => { draft.cost.days[day] = usual.cost.days[day] } })),
     { label: 'Low-income', value: LOW_INCOME[study.lowIncome], onPage: pageOf('equity'), reset: (draft, usual) => { draft.lowIncome = usual.lowIncome } },
     { label: 'Limit', value: limitText(limit), onPage: pageOf('equity'), reset: policy((own) => { own.limit = { ...usualPolicy.limit } }) },

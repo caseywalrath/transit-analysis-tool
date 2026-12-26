@@ -7,6 +7,26 @@ export interface RoutePair { existing: string | null; proposed: string | null; /
 /** Someone's choice. Null is none: the other one is new, or is gone. */
 export interface ChosenPair { existing: string | null; proposed: string | null }
 
+/** Transit routes that stand in for each other together: more than one on either side. */
+export interface RouteGroup { existing: string[]; proposed: string[] }
+/** Those that are linked, each through the others. A plain pair is none. */
+export function groupsOf(links: readonly { existing: string; proposed: string }[]): RouteGroup[] {
+  const groups: RouteGroup[] = []
+  for (const { existing, proposed } of links) {
+    const touched = groups.filter((group) => group.existing.includes(existing) || group.proposed.includes(proposed))
+    const joined = touched[0] ?? { existing: [], proposed: [] }
+    if (!touched.length) groups.push(joined)
+    for (const other of touched.slice(1)) {
+      joined.existing.push(...other.existing)
+      joined.proposed.push(...other.proposed)
+      groups.splice(groups.indexOf(other), 1)
+    }
+    if (!joined.existing.includes(existing)) joined.existing.push(existing)
+    if (!joined.proposed.includes(proposed)) joined.proposed.push(proposed)
+  }
+  return groups.filter((group) => group.existing.length + group.proposed.length > 2)
+}
+
 const collator = new Intl.Collator('en-US', { numeric: true })
 /**
  * Pairs what someone chose, then the same transit route in both, then those whose number no other has, then whose name no other has.

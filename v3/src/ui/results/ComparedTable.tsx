@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react'
 import { percentChange } from '../../engines/routePairs.ts'
 import { percent, short } from '../../format.ts'
+import { FigureName } from '../FigureName.tsx'
 import { Num } from '../Num.tsx'
 
 export interface ComparedRow {
@@ -23,7 +24,7 @@ export function ComparedTable({ of = '', inPercent = false, first = 'Existing', 
           const [change, inShare] = [before === null || after === null ? undefined : signed(after - before, text), share === null ? undefined : signed(share, percent)]
           return (
             <tr key={label}>
-              <th scope="row">{label}</th>
+              <th scope="row"><FigureName label={label} /></th>
               <td className="num">{before === null ? '' : text(before)}</td>
               <td className="num">{after === null ? '' : text(after)}</td>
               <td>{change === undefined ? '' : inPercent ? <Num margin={change}>{inShare ?? ''}</Num> : <Num margin={inShare}>{change}</Num>}</td>

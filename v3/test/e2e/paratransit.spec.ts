@@ -57,8 +57,7 @@ for (const theme of ['light', 'dark'] as const) {
 
     // One that is locked keeps its estimate and says when Settings have moved on.
     await page.getByRole('dialog').getByRole('button', { name: 'Close' }).first().click()
-    await page.getByRole('button', { name: 'More', exact: true }).click()
-    await page.getByRole('menuitemcheckbox', { name: 'Locked' }).click()
+    await panel.getByRole('switch', { name: 'Locked' }).click()
     await page.evaluate(() => window.session.store.edit('Set trips', (draft) => { draft.study.paratransit = { trips: 200_000 } }))
     await expect(panel).toContainText('Locked. These figures are out of date.')
     await expect(panel.getByRole('row', { name: /^Trips 120,000/ })).toBeVisible()

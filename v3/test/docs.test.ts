@@ -4,6 +4,7 @@ import { existsSync, globSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { ANALYSES } from '../src/analyses/index.ts'
 
 const V3 = fileURLToPath(new URL('../', import.meta.url))
 const documents = [...globSync('docs/**/*.md', { cwd: V3 }).map((path) => path.replaceAll('\\', '/')), 'README.md', 'CLAUDE.md', 'CHANGELOG.md'].sort()
@@ -58,4 +59,10 @@ test('every document is in the index of its folder', () => {
   const [current, finished, plans] = ['docs/README.md', 'docs/archive/README.md', 'docs/plans/README.md'].map(linked)
   const lost = documents.filter((name) => name.startsWith('docs/') && !name.endsWith('README.md') && !(isRecord(name) ? finished : name.startsWith('docs/plans/') ? plans : current)!.has(name))
   assert.deepEqual(lost, [])
+})
+
+test('every analysis has an entry in the guide that its result links to', () => {
+  const guide = read(join(V3, 'docs/analysis-guide.html'))
+  const entries = [...guide.matchAll(/<section id="(\w+)"><h2>([^<]+)<\/h2>/g)].map(([, id, name]) => [id, name])
+  assert.deepEqual(entries.toSorted(), Object.entries(ANALYSES).map(([id, { name }]) => [id, name]).toSorted())
 })

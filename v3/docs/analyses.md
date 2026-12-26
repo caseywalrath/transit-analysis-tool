@@ -25,7 +25,7 @@ For every analysis, the question it asks is in `src/analyses/index.ts`, the colo
 
 `src/engines/people.ts`, `src/engines/apportion.ts`, `src/data/living.ts`, `src/data/census.ts`, `src/data/jobs.ts`
 
-- **Residents** come from the five-year survey by block group, shared out by where people lived in 2020, block by block. By land area and counted whole are choices in Settings, Census.
+- **Residents** come from the five-year survey by block group, shared out by where people lived in 2020, block by block. **Land area** and **Entire area** are choices under **Apportion by** in Settings, Census data.
 - **Households** and what the survey counts by household, such as vehicles, income and tenure, are shared out by the 2020 housing units of each block. A dormitory has residents but no homes. Version 2 shares them out by residents, so its counts differ slightly.
 - **People in poverty** are a part of all residents in every analysis, although the survey rates poverty for fewer people.
 - **Only counts are scaled.** Percentages and densities are those of the whole census area.
@@ -42,7 +42,7 @@ For every analysis, the question it asks is in `src/analyses/index.ts`, the colo
 - Residents, adjusted for vehicles at home, plus two for each job. The adjustment for homes with none, one or more vehicles is their share of commutes by transit over everyone's, in the same metropolitan region.
 - A ratio with a wide margin of error is pulled toward 1. Where nobody rides, there is no adjustment.
 - No weights to set, and classes that mean the same everywhere (5, 10, 20 and 40 per acre).
-- **Supported frequency** takes homes or jobs per acre, whichever supports more ([limits](adjusting.md#what-can-be-changed-now)). They are those of Rhode Island's transit agency, as compared with others in [another agency's standards](https://www.cdta.org/sites/default/files/CDTA%20TDP%202025%20Standards.pdf) (Table 1).
+- **Supported frequency** takes homes or jobs per acre, whichever supports more ([limits](adjusting.md#what-can-be-changed-now)). They are those of Rhode Island's transit agency, as compared with others in [another agency's standards](https://www.cdta.org/sites/default/files/CDTA%20TDP%202025%20Standards.pdf) (Table 1). Other published sets can be [chosen in Settings](adjusting.md#published-densities-to-start-from).
 
 ### Future years
 
@@ -67,7 +67,7 @@ For every analysis, the question it asks is in `src/analyses/index.ts`, the colo
 `src/engines/often.ts`, `src/engines/frequency.ts`
 
 - Measured at the stops: patterns that share a stop count together, and trips at the same minute once. A transit route has the frequency of its best served stops.
-- **Any time** is the best part of the day that lasts an hour or more with at least three trips.
+- **Best frequency of day** is the best part of the day that lasts an hour or more with at least three trips.
 - **At a time of day** it is the usual time between trips, or twice the average wait where they come in bunches or stop early.
 - Five classes everywhere: every 10 minutes or better, 15, 30, 60, less often.
 - **Several transit routes** at a stop count together when they leave it within 45 degrees of each other.
@@ -86,7 +86,7 @@ For every analysis, the question it asks is in `src/analyses/index.ts`, the colo
 - **Compare** shows existing, proposed and change side by side. The map has what is gained and lost, with what stays in gray.
 - Transit routes are paired by what they replace, then by number, then by name. A pair can be changed in the table.
 
-### Trips by transit
+### Transit trip assumptions
 
 `src/engines/raptor.ts`, `src/engines/trips.ts`. Used by Travelshed and Travel Times.
 
@@ -131,7 +131,7 @@ Other differences from 2.x are in [CHANGELOG.md](../CHANGELOG.md).
 
 - Percentages are of the study area, or of another polygon chosen in the result. Without one there are only counts.
 - A transit route that does not run that day covers nothing. One without a timetable counts as less often.
-- **Time** starts as midday. With **Any time**, the reference project gives 2.x's figures.
+- **Time** starts as midday. With **Best frequency of day**, the reference project gives 2.x's figures.
 - Pieces between classes that are thinner than 30 feet are counted but not drawn.
 
 **Code:** `coverage` in `src/data/answers.ts`, `src/engines/byTransit.ts`. **Tests:** `test/analyses.test.ts`, `test/compare.test.ts`, `test/e2e/results.spec.ts`.
@@ -140,7 +140,7 @@ Other differences from 2.x are in [CHANGELOG.md](../CHANGELOG.md).
 
 **Answers:** how far can people get from here?
 
-**Shows** residents, jobs and square miles within up to three times, on foot or also [by transit](#trips-by-transit), and the areas on the map. The table has the figures from each place.
+**Shows** residents, jobs and square miles within up to three times, on foot or also [by transit](#transit-trip-assumptions), and the areas on the map. The table has the figures from each place.
 
 - Several places make one area, each spot once.
 - By transit it includes those who could simply walk, which 2.x leaves out.
@@ -161,7 +161,7 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **Answers:** where is transit demand likely highest?
 
-**Shows** hexagons of 0.3 square miles on a fixed grid, cut at the boundary, and the residents and jobs in each class. It opens on supported frequency. Demand, residents, jobs or one group can be shown instead.
+**Shows** hexagons of 0.3 square miles on a fixed grid, cut at the boundary, and the residents and jobs in each class. It opens on supported frequency. Transit demand, residents, jobs or one group can be shown instead.
 
 - Each block's people and jobs go to the hexagon that holds its inside point. Only blocks inside the boundary count. Densities and classes are those of the whole hexagon ([geography](geography.md)). Hexagons without anybody are not drawn.
 - **Not near transit** counts only the blocks that a network does not reach, by Coverage's distances.
@@ -174,7 +174,7 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **Answers:** how many residents and jobs can someone get to on this transit route or line alone?
 
-**Shows** transit routes and lines ranked by residents and jobs within a time limit, with the frequency each runs and the one its homes and jobs support. The table adds demand, trips, directness, how much runs both ways, and speed.
+**Shows** transit routes and lines ranked by residents and jobs within a time limit, with the frequency each runs and the one its homes and jobs support. The table adds transit demand, trips, directness, how much runs both ways, and speed.
 
 - **Every transit route is taken to run the same,** every 15 minutes at 12 mph. So it says where a transit route goes, not how it runs. Agencies run more where more people ride, and more people ride where they run more. With the timetable in it, this would partly measure itself ([the test](archive/8a-after-studies.md#the-route-score-without-the-timetable)).
 - The time is the walk, half of the 15 minutes, the ride and the walk. Stops within 0.13 miles of each other are one place.
@@ -186,7 +186,7 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **Answers:** how long does it take between these places, to this place from everywhere, or how many jobs are within reach?
 
-**Shows** a grid of times between places, or hexagons with the median resident as the headline. [Trips by transit](#trips-by-transit) has the rules.
+**Shows** a grid of times between places, or hexagons with the median resident as the headline. [Transit trip assumptions](#transit-trip-assumptions) has the rules.
 
 - **To a place** counts back from arriving in the period, because people care when they get there.
 - **Jobs within reach** counts jobs up to a quarter mile from a stop, also beyond the edge of the map. It waits for **Run**.
@@ -199,16 +199,21 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **Answers:** how often does something come along each street?
 
-**Shows** each street once, colored by all trips that go the same way on it, with the miles in each class. The table has the streets with their transit routes.
+**Shows** each street once, colored by all trips that go the same way on it, with the miles, residents, jobs, revenue hours and revenue miles in each class, and the miles of street with service in each hour. The table has the streets with their transit routes, each transit route by itself, and the hours of the day.
 
 - The app treats parallel paths within 90 feet as one street and keeps buses and trains separate. Frequency adds trips going the same way, then uses the direction with more frequent service. A target includes trips exactly at the selected headway.
 - **First trip, last trip, span and hours with trips** are those of the worse direction where trips run both ways, because riders also need the way back. That is the later first trip, the earlier last trip, the shorter span and the fewer hours. The two do not have to be the same direction for each measure.
 - **Trips per day and days of service** combine both directions.
 - **Hours with trips** counts clock hours with at least one trip, so breaks in service matter.
 - **Frequency target** starts at the most frequent class of the project's standards, or at 15 minutes without any. The legend says which part of the day it tests.
+- **Residents and jobs** are near the stops of the transit routes, with the distances of Buffers, as in Transit Coverage. Each person counts once, in the best class. For frequency and a target, a stop has the class of the trips that leave it the same way. For any other measure, it has the best class of the streets of its route within 90 feet. If the census data cannot be loaded or the area is too large for it, the rest of the result still shows.
+- **Revenue hours** by class divide each route's revenue hours of the day, layover included, by how much of the running time of its trips is on each street. The sum over all classes is the total of Operating Cost for that day, unless an area leaves some out. Speed is taken as even along a trip, so a slow downtown street gets too few hours and a fast road too many. **Revenue miles** are trips times the length of their path. Days of service has neither, because its trips are of three days.
+- **By hour** takes the trips of one clock hour together, as on the map. A street counts in an hour when at least one trip passes in it.
+- **Each transit route by itself** goes by when its trips start. Its frequency is the average of both directions.
+- **An area** cuts streets to within about 130 feet of its edge.
 - A pass time uses the departure plus the share of the average trip duration corresponding to the distance traveled. Times after midnight stay with the original service day. A new weekend day replacing another day appears as Days shifted.
 
-**Code:** `src/engines/sharedStreets.ts`, `src/data/frequency.ts`. **Tests:** `test/serviceLevels.test.ts`, `test/e2e/resultPanel.spec.ts`, `test/frequency.test.ts`, `test/analyses.test.ts`, `test/e2e/demand.spec.ts`.
+**Code:** `src/engines/sharedStreets.ts`, `src/data/frequency.ts`, `src/data/serviceNear.ts`. **Tests:** `test/serviceLevels.test.ts`, `test/e2e/resultPanel.spec.ts`, `test/frequency.test.ts`, `test/analyses.test.ts`, `test/e2e/demand.spec.ts`.
 
 ## Operating Cost
 

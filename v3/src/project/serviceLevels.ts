@@ -50,5 +50,8 @@ export function serviceLevels({ metric = 'frequency', target = TARGET, time }: S
     return 2 - Math.sign(difference)
   }
   const heading = metric === 'frequency' ? 'Every (min)' : METRICS[metric] + (metric === 'span' ? ' (min)' : metric === 'standard' ? `, ${time ?? 'best of day'}` : '')
-  return { labels, changes, change, text, heading, at: (street: Street) => at(value(street) ?? Infinity) }
+  const isMore = metric === 'last' || metric === 'span' || metric === 'active' || metric === 'trips'
+  /** The classes from the best service to the least. */
+  const best = metric === 'days' ? [6, 2, 4, 5, 0, 1, 3] : isMore ? labels.map((_, i) => labels.length - 1 - i) : labels.map((_, i) => i)
+  return { labels, best, changes, change, text, heading, at: (street: Street) => at(value(street) ?? Infinity) }
 }

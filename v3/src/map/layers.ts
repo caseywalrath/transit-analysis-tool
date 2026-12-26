@@ -8,12 +8,19 @@ const DASHES: ExpressionSpecification = ['match', get('dash'), 'dashed', ['liter
 const GLOW = '#2f9bff'
 /** What is drawn on top of the map to work with. The map is light in either theme. */
 export const DRAFT = '#1477d4'
+const MEASURED = '#1a202c'
 const CLOSED = '#c0392b'
 const REACHED = '#8793a5'
 /** A drawing that was just finished glows a little more for a moment, and a new answer fades in (fades.ts). */
 const glowOpacity: ExpressionSpecification = ['+', ['case', get('strong'), 0.5, 0.25], ['*', 0.45, ['coalesce', ['feature-state', 'pulse'], 0]]]
 const seen = (opacity: ExpressionSpecification | number): ExpressionSpecification => ['*', opacity, ['coalesce', ['feature-state', 'seen'], 1]]
 const lineShape = { 'line-cap': ['match', get('dash'), 'dashed', 'butt', 'round'] as ExpressionSpecification, 'line-join': 'round' as const }
+
+/** The map draws no larger letters. */
+const LARGEST = 255
+/** Of a text that goes with the map, twice as large for each zoom. The map only works out sizes at the zooms named here, and what is between them. */
+const TEXT_SIZE = ['interpolate', ['exponential', 2], ['zoom'], ...Array.from({ length: 25 }, (_, zoom) =>
+  [zoom, ['case', ['has', 'atZoom'], ['min', LARGEST, ['*', get('size'), ['^', 2, ['-', zoom, get('atZoom')]]]], get('size')]]).flat()] as unknown as ExpressionSpecification
 
 const from = (source: SourceName) => ({ source })
 const isArea: ExpressionSpecification = ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]]
@@ -38,12 +45,16 @@ export const LAYERS: LayerSpecification[] = [
   { id: 'dot', type: 'circle', ...from('points'), filter: kindIs('dot'), layout: { 'circle-sort-key': get('sort') }, paint: { 'circle-radius': ['/', get('size'), 2], 'circle-color': get('color'), 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2, 'circle-opacity': get('opacity'), 'circle-stroke-opacity': get('opacity') } },
   { id: 'result-dot', type: 'circle', ...from('results'), filter: ['==', ['geometry-type'], 'Point'], layout: { 'circle-sort-key': get('sort') }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, ['*', get('size'), 0.2], 14, ['/', get('size'), 2]], 'circle-color': get('color'), 'circle-opacity': seen(get('fill')), 'circle-stroke-color': '#1f2937', 'circle-stroke-opacity': seen(['*', get('fill'), 0.7]), 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 9, 0.3, 14, 1] } },
   { id: 'icon', type: 'symbol', ...from('points'), filter: kindIs('icon'), layout: { 'symbol-sort-key': get('sort'), 'icon-image': get('icon'), 'icon-size': ['/', get('size'), 12], 'icon-anchor': get('anchor'), 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: { 'icon-opacity': get('opacity') } },
-  { id: 'text', type: 'symbol', ...from('texts'), layout: { 'symbol-sort-key': get('sort'), 'text-field': get('text'), 'text-font': ['Inter'], 'text-size': get('size'), 'text-max-width': 1000, 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': get('color'), 'text-halo-color': '#ffffff', 'text-halo-width': 1.6, 'text-opacity': get('opacity') } },
+  { id: 'text', type: 'symbol', ...from('texts'), layout: { 'symbol-sort-key': get('sort'), 'text-field': get('text'), 'text-font': ['Inter'], 'text-size': TEXT_SIZE, 'text-max-width': 1000, 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': get('color'), 'text-halo-color': '#ffffff', 'text-halo-width': 1.6, 'text-opacity': get('opacity') } },
   { id: 'preview-area', type: 'fill', ...from('preview'), filter: kindIs('polygon'), paint: { 'fill-color': DRAFT, 'fill-opacity': 0.12 } },
   { id: 'preview-line', type: 'line', ...from('preview'), filter: kindIs('polygon', 'line'), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': DRAFT, 'line-width': 2 } },
   { id: 'preview-point', type: 'circle', ...from('preview'), filter: kindIs('point'), paint: { 'circle-radius': 4, 'circle-color': DRAFT, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5 } },
   { id: 'draft-area', type: 'fill', ...from('draft'), filter: kindIs('area'), paint: { 'fill-color': DRAFT, 'fill-opacity': 0.12 } },
   { id: 'draft-line', type: 'line', ...from('draft'), filter: kindIs('line'), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': DRAFT, 'line-width': 3 } },
+  // What is measured is nothing that stays, so it looks like no line that does: dark dashes with a tick at each corner.
+  { id: 'measure-under', type: 'line', ...from('draft'), filter: kindIs('measured'), paint: { 'line-color': '#ffffff', 'line-opacity': 0.85, 'line-width': 5 } },
+  { id: 'measure-line', type: 'line', ...from('draft'), filter: kindIs('measured'), paint: { 'line-color': MEASURED, 'line-width': 2, 'line-dasharray': [3, 2] } },
+  { id: 'measure-tick', type: 'symbol', ...from('draft'), filter: kindIs('tick'), layout: { 'text-field': '|', 'text-font': ['Inter'], 'text-size': 18, 'text-rotate': get('turn'), 'text-rotation-alignment': 'map', 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': MEASURED, 'text-halo-color': '#ffffff', 'text-halo-width': 2 } },
   { id: 'draft-next', type: 'line', ...from('draft'), filter: kindIs('next'), paint: { 'line-color': DRAFT, 'line-width': 2, 'line-dasharray': [2, 2] } },
   { id: 'draft-corner', type: 'circle', ...from('draft'), filter: kindIs('corner'), paint: { 'circle-radius': 4, 'circle-color': '#ffffff', 'circle-stroke-color': DRAFT, 'circle-stroke-width': 2 } },
   { id: 'draft-length', type: 'symbol', ...from('draft'), filter: kindIs('length'), layout: { 'symbol-placement': 'line-center', 'text-field': get('text'), 'text-font': ['Inter'], 'text-size': 12, 'text-offset': [0, -0.8] }, paint: { 'text-color': '#1a202c', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } },

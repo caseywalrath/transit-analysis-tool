@@ -54,6 +54,7 @@ const field = (page: Page, name: string) => details(page).getByRole('combobox', 
 const value = (page: Page, label: string) => details(page).locator('.c-row', { hasText: label }).locator('.num').last()
 const more = async (page: Page, name: string) => {
   await details(page).getByRole('button', { name: 'More', exact: true }).click()
+  if (/pattern|line/.test(name)) await page.getByRole('menuitem', { name: 'Edit path' }).click()
   await page.getByRole('menuitem', { name }).click()
 }
 const undo = (page: Page) => page.keyboard.press('Control+z')
@@ -104,6 +105,7 @@ test('one transit route goes along streets, straight, and along streets again', 
   await page.waitForTimeout(400)
   const { x, y } = await at(page, p(-4, 1))
   await page.mouse.click(x, y, { button: 'right' })
+  await page.getByRole('menuitem', { name: 'Edit path' }).click()
   await page.getByRole('menuitemcheckbox', { name: 'Follow streets', checked: false }).click()
   await expect.poll(drawing).not.toHaveProperty('straight')
   await undo(page)
@@ -188,6 +190,7 @@ test('a transit route is split into two', async ({ page }) => {
   await page.waitForTimeout(400)
   const { x, y } = await at(page, p(-3, 1))
   await page.mouse.click(x, y, { button: 'right' })
+  await page.getByRole('menuitem', { name: 'Edit path' }).click()
   await page.getByRole('menuitem', { name: 'Split here' }).click()
   const routes = async () => Object.values((await project(page)).transitRoutes).filter(({ name }) => /^Line/.test(name)).map(({ name }) => name).sort()
   await expect.poll(routes).toEqual(['Line 1', 'Line 2'])
@@ -220,7 +223,7 @@ test('a short turn, a separate way back, and one direction at a time', async ({ 
   await expect(field(page, 'Pattern')).toHaveCount(0)
   await expect(value(page, 'Cost per year')).toHaveText(before!)
 
-  await field(page, 'Directions').selectOption({ label: 'Separate paths' })
+  await field(page, 'Directions').selectOption({ label: 'Both ways, different paths' })
   await expect(value(page, 'Cost per year')).toHaveText(before!)
   await details(page).getByRole('radio', { name: 'Westbound' }).click()
   await details(page).getByRole('textbox', { name: 'Direction' }).fill('Inbound')
@@ -230,8 +233,9 @@ test('a short turn, a separate way back, and one direction at a time', async ({ 
   await details(page).getByRole('button', { name: /every 15/i }).first().click()
   await page.getByRole('textbox', { name: 'Every' }).fill('30')
   await page.keyboard.press('Enter')
-  await expect.poll(async () => (await route(page)).directions[1]!.patterns[0]!.schedule?.weekday[0]!.everyMin).toBe(30)
-  expect((await route(page)).schedule.weekday[0]!.everyMin).toBe(15)
+  // The timeline is that of both directions, whichever is chosen.
+  await expect.poll(async () => (await route(page)).schedule.weekday[0]!.everyMin).toBe(30)
+  expect((await route(page)).directions[1]!.patterns[0]!.schedule).toBeUndefined()
   await field(page, 'Directions').selectOption({ label: 'One way' })
   await expect(details(page).getByRole('radio', { name: 'Eastbound' })).toHaveCount(0)
   await expect.poll(async () => (await route(page)).directions.length).toBe(1)
@@ -277,7 +281,7 @@ for (const theme of ['light', 'dark'] as const) {
     await details(page).getByRole('radio', { name: 'Westbound' }).click()
     await checkAccess(page)
     await page.getByRole('button', { name: 'Settings' }).click()
-    for (const name of ['Trips by transit', 'Supported frequency', 'Ridership elasticity', 'Cost']) await details(page).getByRole('button', { name }).click()
+    for (const name of ['Transit trip assumptions', 'Supported frequency', 'Ridership elasticity', 'Cost']) await details(page).getByRole('button', { name }).click()
     await details(page).getByRole('textbox', { name: 'Every 15 min, jobs per acre' }).fill('20')
     await checkAccess(page)
   })

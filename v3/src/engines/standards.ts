@@ -11,6 +11,8 @@ export interface Standard {
   to: number
   /** Riders per revenue hour. Null when it does not matter. */
   perHour: number | null
+  /** The modes it is for. All of them without any. */
+  modes?: string[]
 }
 /** What a transit route does on a weekday. */
 export interface Weekday { bands: readonly Band[]; /** Where they are counted. */ riders?: number; hours: number }
@@ -23,6 +25,8 @@ const SLACK = 1.1
 /** A period that only touches the hours of a standard is not judged by it. */
 const OVERLAP = 30
 
+/** Those that a transit route of a mode can be placed in. */
+export const forMode = <S extends Standard>(standards: readonly S[], mode: string): S[] => standards.filter(({ modes }) => !modes?.length || modes.includes(mode))
 /** The most demanding class whose frequency it has at midday, else the least demanding. Null without a weekday to judge. */
 export function classFor<S extends Standard>(standards: readonly S[], bands: readonly Band[]): S | null {
   if (!bands.length || !standards.length) return null

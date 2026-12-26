@@ -24,6 +24,10 @@ export function pickRow(map: LibreMap, at: Point, reach: number, id: Id): number
   return found ? found.properties.shape as number : null
 }
 
+/** What clicking a unit of a result or layer chooses: first all of it, then the unit, and that one again goes back to all of it. */
+export const deeper = (isSelected: boolean, shapes: readonly number[], unit: number): number[] =>
+  (!isSelected || (shapes.length === 1 && shapes[0] === unit) ? [] : [unit])
+
 /** The first of these, or on another click at the same spot the one after what is selected. */
 export const nextOf = (found: readonly Id[], selected: Id | undefined, again: boolean): Id | null =>
   found[again && selected ? (found.indexOf(selected) + 1) % found.length : 0] ?? null

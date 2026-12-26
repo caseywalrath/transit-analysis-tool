@@ -4,6 +4,74 @@ This page lists what has changed in version 3.
 
 ## Unreleased
 
+### Schedules, pop-ups and warnings
+
+- The details of a transit route show one schedule timeline for each kind of day. It combines all directions and averages their trips per hour, so a copied route no longer reads "Mixed". If you edit the timeline, each direction and pattern keeps its part of the trips. You can no longer give each direction its own schedule in the panel. Existing ones are kept until you edit that day.
+- A route with several patterns starts at **All patterns**. Choose one to see or change its own timeline.
+- Frequencies are whole minutes everywhere. The number of trips in a copied route stays exact.
+- The timetable of a feed's route now shows the average of both directions, in the panel, the table and print. Before, it showed the direction with the most trips. The run time in the panel is now the same average that a copy uses.
+- Nothing freezes the screen anymore. **Add study area**, **Method and sources**, **GTFS** export settings and the questions about deleting or converting a study area open beside the map. **Compare study areas** opens under it. You can choose existing polygons for a study area on the map.
+- **With a disability** and **Difficulty walking** have a yellow warning icon when the project uses block groups, because the census publishes them only for tracts. Method and print say so too.
+- **Break in service** is now **Out-of-service gap**. It works as before: it applies only when trips resume later.
+
+### The map
+
+- The first click on a result, layer or timetable selects all of it. The next click selects the hexagon, census area or transit route under the pointer. Click it again or press Esc to go back.
+- A small bar under **Select** has a pointer and a box. With a result selected, the box picks the hexagons or census areas inside it and the panel adds up their figures.
+- Only the legend of the result or layer selected last shows. **Keep legend open** in the right-click menu keeps others, and an x closes one. Projects from before open with every legend kept open.
+- Double-click a row in the list to zoom to it. Use F2, the right-click menu or the details panel to rename.
+- Text on the map has **Scale with map**, which makes it grow and shrink as you zoom.
+- Project files are now version 16. The app before this one cannot open them.
+
+### The list, panels and menus
+
+- **Network** is now two boxes, **Existing** and **Proposed**, and **ADA paratransit** is a switch. Both also work for several transit routes of a feed at once.
+- The table has an **All routes** tab with the drawn transit routes and those of every feed. Mode, network and ADA paratransit can be edited there.
+- A GTFS feed has a **Timetable** tab in the table. Each row is a trip of one transit route, with its times at the timepoints across the top. Choose the day, direction and pattern, or show all stops. **Export** saves it as a CSV file.
+- The list always shows its five headings, each with a + to add something.
+- Layers from OpenStreetMap open in the list. Each named place can be found, selected and hidden.
+- The right-click menu is shorter. The analyses are under **Analyze**, and changes to a line are under **Edit path**. **Locked** and **Selectable** are now in the details panel, and **Group**, **Refresh** and **Duplicate to study area** are in its ⋯ menu.
+
+### Thresholds, standards and buffers
+
+- **Supported frequency** has **Values from**, with published densities to choose from: the Rhode Island standards that the app has always used, the Rhode Island market review and the Fort Worth market study. A button fills in the 10-minute tier with 21 households or 25 jobs per acre. Existing projects keep their numbers.
+- A class of **Standards** can be limited to some modes, such as BRT. A transit route starts in a class for its own mode.
+- A line that is not a transit route has a **Buffer**, as a point does, with residents, jobs and area. It starts at the project's distance for points, which Area Profile already used for lines.
+- Market Analysis of points and lines starts from their buffers instead of 1 mile. **Within 1 mi of** is still there, and existing results do not change.
+- **Replaces** can hold several timetable routes, and several routes can replace the same one. Operating Cost and Service Equity then compare the group as a whole, in a row above its routes. Ridership Forecast estimates the group as one route. Before, only the first new route was compared with the old one and the others counted as new.
+- How a distance is measured is now three icons: straight-line miles, walking miles and walking minutes. The unit is beside the number.
+
+### Service Levels and Stop Analysis
+
+- **Service Levels** lists the residents and jobs near each class, and the revenue hours and miles that run on its streets. Each person counts once, in the best class near them.
+- **By hour** in Service Levels is a chart of the miles of street with service in each hour of the day, by class of frequency.
+- The table of Service Levels has two more tabs. **Transit routes** has the frequency, first and last trip, span, trips, revenue hours and revenue miles of each route. **By hour** has the numbers of the chart.
+- Service Levels can be limited to an **Area**, such as a study area. New results start with the current study area.
+- **Color by** in Stop Analysis shows trips, spacing or transfers on the map. Spacing marks stops that are close to the next one or far apart, and you can set both distances. Transfers counts the other transit routes within the walk to transfer.
+
+### Memory and speed
+
+- The app keeps feeds, jobs files and census tables open for calculations up to a size in megabytes, which is lower on devices with little memory. Before, it kept three feeds whatever their size, and every jobs file and census table. What was used longest ago goes first and is read again from the browser when it is needed.
+- About 20 seconds after you remove a layer or feed, the app gives its memory back. **Undo** still brings it back.
+- A tab in the background finishes the calculation it is on and any that you started with **Run**. Other results wait until you return to the tab.
+- A map with more than about 10,000 hexagons in its area waits for **Run**. The panel says how many hexagons there are and offers a larger size. Nothing covers the screen.
+
+### Tooltips and guide
+
+- Hover over the name of a setting to read what it does and which analyses use it. The same works for the inputs of a result that need a word, such as **Cell size** and **Apportion by**.
+- Every result links to a new guide to the analyses. It has an entry for each one, with what you can decide with it and where it stops being reliable.
+- **Demand** in Market Analysis is now **Transit demand**.
+
+### Names and display
+
+- **Allocation** and **Partly inside** are both called **Apportion by**, with the choices **Residents**, **Land area** and **Entire area**.
+- In **Add**, Timetables is now **GTFS feed**, File is **Data file** and Places is **OpenStreetMap data**. In the list, Results is now **Analyses**.
+- In Settings, Near is now **Buffers**, Trips by transit is **Transit trip assumptions**, Parts of the day is **Service bands**, Census is **Census data** and Spare vehicles is **Spare ratio**.
+- A transit route runs **One way**, **Both ways, same path** or **Both ways, different paths**.
+- An analysis without an area is **Everywhere** instead of Unbounded.
+- The left panel slides in and out, as the right one does.
+- A measurement is a dark dashed line with a tick at each corner, so it does not look like a line that you draw.
+
 ### Study areas
 
 - A project can have several study areas. Results are listed under their area, and each one keeps its own boundary. You can copy a result to another area.

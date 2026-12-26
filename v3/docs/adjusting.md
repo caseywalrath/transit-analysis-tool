@@ -22,27 +22,42 @@ When you change a setting, every result that uses it updates, unless the result 
 
 In Supported frequency, enter both local density thresholds above their 15-minute counterparts. Either density then qualifies a location for service every ten minutes or better. Clear either value to disable this optional tier. No new threshold is assumed for existing projects.
 
+The button **Use 21 households, 25 jobs** fills in both. The numbers come from the [Fort Worth market study](https://www.fortworthtexas.gov/files/assets/public/tpw/documents/tmfw-3-market.pdf), which asks for 45 residents or 25 jobs per acre. The [Rhode Island market review](https://www.ripta.com/wp-content/uploads/2020/12/ripta_market_review_v7.pdf) is close, at 47 residents or 24 jobs.
+
+## Published densities to start from
+
+**Values from**, at the top of Supported frequency, replaces all the densities with those of a published source. The numbers stay editable, and the field then says **Your own**. Changing them updates every result that uses them.
+
+| Values from | Every 10 min | Every 15 min | Every 30 min | Every 60 min |
+|---|---|---|---|---|
+| Rhode Island standards, the usual one | None | 12 / 13 | 6 / 8 | 3 / 4 |
+| Rhode Island, 10-minute tier added | 21 / 25 | 12 / 13 | 6 / 8 | 3 / 4 |
+| [Rhode Island market review](https://www.ripta.com/wp-content/uploads/2020/12/ripta_market_review_v7.pdf) | 21 / 24 | 14 / 16 | 7 / 8 | 4 / 4 |
+| [Fort Worth market study](https://www.fortworthtexas.gov/files/assets/public/tpw/documents/tmfw-3-market.pdf) | 21 / 25 | 14 / 15 | 7 / 10 | 5 / 5 |
+
+Each cell gives households, then jobs, per acre. The two market studies count residents, not households. Their residents are divided by 2.2 per household and rounded, so 31 residents become 14 households. They give ranges, and the low end is used. These are the studies' own planning values. None of them was measured in your area, so check the original document before you quote one.
+
 ## What can be changed now
 
 This table shows what you can change for each analysis. Inputs are in the result panel. Settings apply to the whole project.
 
 | Analysis | Inputs, in the result | Sections of Settings that it uses |
 |---|---|---|
-| Area Profile | Places, transit routes, distance, stops or the whole line, future year | Near, Walking, Census |
-| Transit Coverage | Area, transit routes, network, distances, day, time, future year | Near, Walking, Parts of the day, Census |
-| Travelshed | Places, times, on foot or by transit, transit routes, network, day, time of leaving, future year | Walking, Trips by transit, Census |
-| Travel Times | Kind of times, places, area, time limit, transit routes, network, day, time of leaving, future year | Walking, Trips by transit, Census |
-| Market Analysis | Area, what to leave out, frequency that counts, day, time, future year, figure and colors | Near, Walking, Parts of the day, Census, Supported frequency |
-| Route Access | Transit routes, lines, time limit, day, future year | Near, Walking, Parts of the day, Census, Supported frequency |
-| Service Levels | Transit routes, network, measure, target, day, time | Parts of the day |
-| Operating Cost | Transit routes, network; a rate of its own on any transit route | Parts of the day, Cost |
-| Stop Analysis | Transit routes, stops, day, distance that makes two stops one | Walking, Trips by transit, Parts of the day |
-| Ridership Forecast | Transit routes, similar transit routes to leave out, future year | Near, Walking, Parts of the day, Census, Ridership elasticity, Cost |
-| ADA Service Area | Transit routes and which are exempt, network, distance, basis, size of the gaps that are filled, area, break in service, future year | Parts of the day, Census |
-| Paratransit | Transit routes, network, distance, basis, size of the gaps that are filled, area, break in service, growth per year, year, whether current riders are kept, future year | Parts of the day, Census, Paratransit, Paratransit demand |
-| Microtransit | Zones, hours for each type of day, average wait, hub, rate per hour, minimum vehicles in service, future year | Census, Cost, Microtransit demand, Demand-response vehicles |
-| Commingling | Zone, hours for each type of day, average wait, weekday ADA trips in the zone, hub, rate per hour, minimum vehicles in service, future year | Parts of the day, Census, Cost, Paratransit, Microtransit demand, Demand-response vehicles, Commingling |
-| Service Equity | Transit routes, network, future year | Near, Walking, Parts of the day, Census, Cost, Service equity, Major changes |
+| Area Profile | Places, transit routes, distance, stops or the whole line, future year | Buffers, Walking, Census data |
+| Transit Coverage | Area, transit routes, network, distances, day, time, future year | Buffers, Walking, Service bands, Census data |
+| Travelshed | Places, times, on foot or by transit, transit routes, network, day, time of leaving, future year | Walking, Transit trip assumptions, Census data |
+| Travel Times | Kind of times, places, area, time limit, transit routes, network, day, time of leaving, future year | Walking, Transit trip assumptions, Census data |
+| Market Analysis | Area or the buffers of points and lines, geography (hexagons of 96, 192 or 320 acres, block groups, tracts, polygons or walksheds), what to leave out, frequency that counts, day, time, future year, figure and colors | Buffers, Walking, Service bands, Census data, Supported frequency |
+| Route Access | Transit routes, lines, time limit, day, future year | Buffers, Walking, Service bands, Census data, Supported frequency |
+| Service Levels | Transit routes, network, measure, target, area, day, time, whether residents and jobs are counted | Buffers, Walking, Service bands, Census data, Cost |
+| Operating Cost | Transit routes, network; a rate of its own on any transit route | Service bands, Cost |
+| Stop Analysis | Transit routes, stops, day, distance that makes two stops one, distance that is far apart, figure on the map | Walking, Transit trip assumptions, Service bands |
+| Ridership Forecast | Transit routes, similar transit routes to leave out, future year | Buffers, Walking, Service bands, Census data, Ridership elasticity, Cost |
+| ADA Service Area | Transit routes and which are exempt, network, distance, basis, size of the gaps that are filled, area, out-of-service gap, future year | Service bands, Census data |
+| Paratransit | Transit routes, network, distance, basis, size of the gaps that are filled, area, out-of-service gap, growth per year, year, whether current riders are kept, future year | Service bands, Census data, Paratransit, Paratransit demand |
+| Microtransit | Zones, hours for each type of day, average wait, hub, rate per hour, minimum vehicles in service, future year | Census data, Cost, Microtransit demand, Demand-response vehicles |
+| Commingling | Zone, hours for each type of day, average wait, weekday ADA trips in the zone, hub, rate per hour, minimum vehicles in service, future year | Service bands, Census data, Cost, Paratransit, Microtransit demand, Demand-response vehicles, Commingling |
+| Service Equity | Transit routes, network, future year | Buffers, Walking, Service bands, Census data, Cost, Service equity, Major changes |
 
 The Walking settings apply whenever a distance is measured along streets.
 
@@ -52,9 +67,9 @@ These are the assumptions behind the methods, with their usual values:
 
 | Section | Number | Usual value | Source |
 |---|---|---|---|
-| Trips by transit | Walk to a stop | 0.5 mi. For trips between places, this applies at both ends | Version 2 |
+| Transit trip assumptions | Walk to a stop | 0.5 mi. For trips between places, this applies at both ends | Version 2 |
 | | Walk from a stop | 0.25 mi. This applies to Travelshed and to jobs within reach | Version 2 |
-| | Walk to transfer | 0.25 mi | Version 2 |
+| | Walk to transfer | 0.25 mi. In Stop Analysis, this is how near another transit route has to stop to count | Version 2 |
 | | Transfer time | 2 min, or the walking time if that is longer. This applies to Travelshed, Travel Times and Stop Analysis | Version 2 uses it for stops. The project lead chose it for all three |
 | | Transfers | 2 | Version 2 |
 | Supported frequency | Every 15 min, Every 30 min, Every 60 min | 12, 6 and 3 households or 13, 8 and 4 jobs per acre | [Demand per acre](analyses.md#demand-per-acre) |
@@ -97,7 +112,8 @@ These numbers cannot be changed in the app. A developer can make one adjustable 
 | Frequencies that an area can support | 15, 30, 60 min | You can change the density that each one needs, but not the frequencies | `SUPPORTED` in `engines/demand.ts` |
 | How much a class break can be rounded | 5% of the variance | You can type your own class breaks. The method and number of classes are in Look | `ROUND_LOSS` in `engines/classBreaks.ts` |
 | When an analysis waits for Run | 5 seconds | After about this long, most people would rather finish choosing first | `WAIT_MS` in `src/results.ts` |
-| Size of a hexagon | 192 acres | Smaller hexagons would suggest more detail than census blocks can give | `HEXAGON_SQ_MI` in `engines/hexagons.ts` |
+| When a map of hexagons waits for Run | More than 10,000 in its area | The app then offers the next size of hexagon that is below this. It stops waiting once the analysis has turned out to be quick | `MANY` in `src/project/geography.ts` |
+| Memory for feeds, jobs files and census tables that stay open | 500 MB with 8 GB of memory or more, 250 MB with 4 GB, 120 MB with less, 300 MB if the browser does not say | A browser stops a tab that takes too much. These numbers are our own choice and were not tested on small devices | `roomFor` in `src/data/shelf.ts` |
 | Travel time | Median for the period | The app also calculates the best and worst times. Showing them would be a small change | `engines/raptor.ts` |
 | Longest trip | 2 hours | | `LONGEST` in `data/times.ts` |
 | Walking distance to a stop, where it is estimated | 1.3 times the straight line | The same value is used for every estimated walk | `DETOUR` in `engines/paths.ts` |
@@ -106,7 +122,7 @@ These numbers cannot be changed in the app. A developer can make one adjustable 
 | Longest wait that still counts as layover | 60 min | This matches version 2. After a longer wait, the bus counts as out of service. This affects hours, cost and the number of vehicles | `maxBlockGapMin` in `engines/gtfs/service.ts` |
 | Distance of an ADA corridor | ¾ mile. You can raise it to 1½ miles | The rule sets both numbers ([49 CFR 37.131](https://www.ecfr.gov/current/title-49/section-37.131)). It is an input of the result | `USUAL_ADA`, `MOST_ADA_MILES` in `engines/serviceHours.ts` |
 | Gaps between ADA corridors that are filled | 1 square mile or less | The rule asks to serve small surrounded areas, without a size. The project lead chose 1 square mile (decision D4). It is an input of the result | `USUAL_ADA` in `engines/serviceHours.ts` |
-| Break in service | 120 min | A transit route with no trip for longer than this is out of service. No rule sets a number. It is an input of the result | `USUAL_ADA` in `engines/serviceHours.ts` |
+| Out-of-service gap | 120 min | Between two trips, a transit route with no trip for longer than this is out of service, as commuter routes are at midday. It does not apply after the last trip. No rule sets a number. It is an input of the result | `USUAL_ADA` in `engines/serviceHours.ts` |
 | Distance of a paratransit scenario | Up to 3 miles | Some agencies serve more than the rule asks. This is the longest distance in the [Buffalo study](methods/paratransit.md#check-against-a-published-study). It is an input of the result | `MOST_PARATRANSIT_MILES` in `src/project/paratransit.ts` |
 | National figures for paratransit | 1.9 trips per revenue hour, $115 per revenue hour, 1,921 revenue hours per vehicle | They are medians for 2025. They only stand in for figures that you have not typed in Settings | `NATIONAL` in `engines/paratransit.ts` |
 | Longest wait for an on-demand vehicle | 1⅔ times the average wait, and at least 25 min | The simulation was compared with zones in operation with this rule. You choose the average wait in the result | `longestWaitOf` in `engines/dispatch.ts` |

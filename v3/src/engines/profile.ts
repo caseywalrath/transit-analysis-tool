@@ -84,6 +84,9 @@ export function canMapCount(output: { total: Profile; areas: readonly { values: 
 export const PROFILE_COUNTS = FIGURES.filter(figure => figure.unit === 'percent').map(figure => ({
   ...figure, id: figure.id + 'Count', label: figure.label + ' (number)', unit: 'count' as const,
 }))
+/** Whether a figure of this name is known only for census tracts. */
+export const isTractOnly = (label: string): boolean => TRACT_ONLY.has(label.replace(/ \((number|%)\)$/, ''))
+const TRACT_ONLY = new Set(shares.flatMap(({ label, tracts }) => (tracts ? [label] : [])))
 export const figureOf = (id: string): FigureKind => PROFILE_COUNTS.find(one => one.id === id) ?? FIGURES.find((one) => one.id === id) ?? FIGURES[0]!
 /** The three headline totals use density so that large census areas do not dominate the map. */
 export const SHADED_BY: Readonly<Record<string, string>> = { residents: 'residentDensity', jobs: 'jobDensity', households: 'householdDensity' }

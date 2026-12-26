@@ -1,7 +1,9 @@
-// The transit routes of a feed, as rows under it.
+// The transit routes of a feed and the named places of a layer from OpenStreetMap, as rows under it.
 import { openedFeed, routeShown, titleOf } from '../../feeds.ts'
-import type { FeedRouteItem, Row, Section } from '../../project/list.ts'
-import { feedKey, isFeed, replacedIn, routeKey, type FeedLayer } from '../../project/routes.ts'
+import { namedPlaces } from '../../layerData.ts'
+import type { FeedRouteItem, PlaceItem, Row, Section } from '../../project/list.ts'
+import { layerLook } from '../../project/looks.ts'
+import { feedKey, isFeed, isShapes, replacedIn, routeKey, type FeedLayer, type ShapesLayer } from '../../project/routes.ts'
 import type { Project } from '../../project/types.ts'
 
 function itemsOf(project: Project, layer: FeedLayer): FeedRouteItem[] {
@@ -24,13 +26,31 @@ function rowsOf(project: Project, layer: FeedLayer): Row[] {
   return rows
 }
 
-/** The sections, with the transit routes of every feed that is open as its members. */
-export const withFeedRoutes = (project: Project, sections: readonly Section[]): Section[] =>
+const BETWEEN = '|'
+const placeRows = new WeakMap<ShapesLayer, { from: unknown; rows: Row[] }>()
+function placesOf(layer: ShapesLayer): Row[] {
+  const from = namedPlaces(layer) ?? []
+  const last = placeRows.get(layer)
+  if (last?.from === from) return last.rows
+  const hidden = new Set(layer.source.hiddenPlaces)
+  const { color } = layerLook(layer)
+  const rows = from.map(({ name, shapes, isLine }): Row => {
+    const id = layer.id + BETWEEN + name
+    return { id, kind: 'place', item: { id, name, shapes, isLine, color, hidden: hidden.has(name) } satisfies PlaceItem }
+  })
+  placeRows.set(layer, { from, rows })
+  return rows
+}
+
+/** The sections, with the parts of every layer that has some and is open as its members. */
+export const withParts = (project: Project, sections: readonly Section[]): Section[] =>
   sections.map(({ id, rows }) => ({
     id,
     rows: rows.map((row) => {
       const layer = project.layers[row.id]
-      return isFeed(layer) && openedFeed(layer) ? { ...row, members: rowsOf(project, layer) } : row
+      if (isFeed(layer)) return openedFeed(layer) ? { ...row, members: rowsOf(project, layer) } : row
+      const members = isShapes(layer) ? placesOf(layer) : []
+      return members.length ? { ...row, members } : row
     }),
   }))
 
@@ -43,10 +63,32 @@ export function searchFeeds(project: Project, layers: readonly FeedLayer[], text
   return [...found.filter(starts), ...found.filter((row) => !starts(row))]
 }
 
-/** How to select one: its feed, and its place in it. */
-export function placeOf(project: Project, key: string): { layer: FeedLayer; routeId: string; shape: number } | null {
+/** The named places whose name contains the text. */
+export function searchParts(project: Project, text: string): Row[] {
+  const wanted = text.trim().toLowerCase()
+  if (!wanted) return []
+  const found = project.order.flatMap((id) => { const layer = project.layers[id]; return isShapes(layer) ? placesOf(layer) : [] }).filter(({ item }) => item.name.toLowerCase().includes(wanted))
+  const starts = ({ item }: Row) => item.name.toLowerCase().startsWith(wanted)
+  return [...found.filter(starts), ...found.filter((row) => !starts(row))]
+}
+
+/** How to select a part: its layer, and its shapes there. */
+export function placeOf(project: Project, key: string): { layer: FeedLayer | ShapesLayer; part: string; shapes: readonly number[] } | null {
   const inFeed = feedKey(key)
-  const layer = inFeed ? project.layers[inFeed.layerId] : undefined
-  const shape = inFeed && isFeed(layer) ? openedFeed(layer)?.routeAt.get(inFeed.id) : undefined
-  return isFeed(layer) && shape !== undefined ? { layer, routeId: inFeed!.id, shape } : null
+  const feed = inFeed ? project.layers[inFeed.layerId] : undefined
+  const shape = inFeed && isFeed(feed) ? openedFeed(feed)?.routeAt.get(inFeed.id) : undefined
+  if (isFeed(feed) && shape !== undefined) return { layer: feed, part: inFeed!.id, shapes: [shape] }
+  const at = key.indexOf(BETWEEN)
+  const layer = at < 0 ? undefined : project.layers[key.slice(0, at)]
+  const part = key.slice(at + 1)
+  const found = isShapes(layer) ? namedPlaces(layer)?.find(({ name }) => name === part) : undefined
+  return isShapes(layer) && found ? { layer, part, shapes: found.shapes } : null
+}
+/** The keys of the parts of a layer that are chosen: those with any of the shapes. */
+export function partsChosen(project: Project, layerId: string, shapes: readonly number[]): string[] {
+  const layer = project.layers[layerId]
+  if (!shapes.length) return []
+  if (isFeed(layer)) return shapes.flatMap((at) => { const route = openedFeed(layer)?.routes[at]; return route ? [routeKey(layerId, route.id)] : [] })
+  const chosen = new Set(shapes)
+  return isShapes(layer) ? placesOf(layer).filter(({ item }) => (item as PlaceItem).shapes.some((shape) => chosen.has(shape))).map(({ id }) => id) : []
 }
