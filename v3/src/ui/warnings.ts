@@ -125,6 +125,7 @@ const PROBLEMS: Record<ResultProblem, { text: string; fixes: readonly Fix[] }> =
   crashed: { text: 'Calculation failed', fixes: ['copyDetails'] },
   updated: { text: warnings.updated, fixes: ['reload'] },
 }
+export const problemText = (problem: ResultProblem): string => PROBLEMS[problem].text
 /** The counts that a result's figures are part of. */
 export function countsOf({ kind, output }: Result): Counts | null {
   if (!output) return null

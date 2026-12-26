@@ -10,7 +10,7 @@ import { accessRatio, judged } from '../../engines/serviceEquity.ts'
 import { pairsMeant, routeShown, routesMeant, setPair, stopShown, titleOf } from '../../feeds.ts'
 import { togetherIn, zoneOf } from '../../project/geography.ts'
 import { asAnswered } from '../../project/asAnswered.ts'
-import { demandPairs, equityPairs, isCompared, nearLabels, timesPairs } from '../../project/changes.ts'
+import { CHANGED, demandPairs, equityPairs, isCompared, nearLabels, timesPairs } from '../../project/changes.ts'
 import { levelsOf } from '../../project/serviceLevels.ts'
 import { changeOf, GROUP_NAMES, limitText, majorText, policyOf } from '../../project/equity.ts'
 import { itemOf, nameOf } from '../../project/items.ts'
@@ -20,6 +20,8 @@ import { hasTwoNetworks } from '../../project/routes.ts'
 import { countOf, ridersFor, ridersInAll, roughly, SCENARIOS, type RiderEstimate } from '../../ridership.ts'
 import { store } from '../../session.ts'
 import { costColumn } from '../costWords.ts'
+import type { AdaMoment } from '../../data/adaArea.ts'
+import type { TimesByDay } from '../../timeline.ts'
 import { DAY_NAMES, DAYS } from '../days.ts'
 import { ADA_OPTIONS } from '../details/ada.ts'
 import { timeLabel } from '../schedule/times.ts'
@@ -155,6 +157,25 @@ function adaTable(project: Project, label: string, { routes }: AdaArea): ResultT
       size('sqMi', 'Area (sq mi)', (one) => one.sqMi, 1, 110),
       size('alone', 'Only this transit route (sq mi)', ({ alone }) => alone?.sqMi, 2, 210),
       size('aloneResidents', 'Only this transit route (residents)', ({ alone }) => alone?.residents, 0, 230),
+    ],
+  }
+}
+
+/** Every stretch of the days worked out so far, with what is in service in it. */
+function byTimeTable(days: TimesByDay, { sqMi: extent, before }: AdaArea, isAll: boolean): ResultTable {
+  const steps = DAY_TYPES.flatMap((day) => days[day]?.steps.map((step) => ({ day, ...step })) ?? [])
+  const of = (id: string, label: string, value: (one: (typeof steps)[number]) => Cell, more: Partial<Column<Line>> = {}): Column<Line> => ({ id, label, value: (row) => value(steps[Number(row.id)]!), ...more })
+  const both = (id: string, label: string, value: (one: AdaMoment) => number | null, digits = 0, width = 170) => (before
+    ? beforeAfter(id, label, (row, side) => value(steps[Number(row.id)]![side === 'after' ? 'now' : 'before']!), digits, width)
+    : [of(id, label, ({ now }) => round(value(now), digits), { decimals: digits, width: 120 })])
+  return {
+    label: 'By time', rows: steps.map((_, i) => ({ id: String(i) })), more: [],
+    columns: [
+      of('day', 'Day', ({ day }) => DAY_NAMES[day], { width: 100 }), of('from', 'From', ({ from }) => timeLabel(from), { width: 90 }), of('to', 'To', ({ to }) => timeLabel(to), { width: 90 }),
+      ...both('routes', 'Transit routes', ({ routes }) => routes),
+      ...both('sqMi', 'Area (sq mi)', ({ sqMi }) => sqMi, 1),
+      ...(before ? CHANGED.adaArea.map((label, i) => of(`change${i}`, `${label} (sq mi)`, ({ changedSqMi }) => round(changedSqMi?.[i], 1), { decimals: 1, width: 120 })) : [of('share', isAll ? 'Share of all service hours (%)' : 'Share of peak extent (%)', ({ now }) => (extent ? round((100 * now.sqMi) / extent, 1) : null), { decimals: 1, width: 180 })]),
+      ...both('residents', 'Residents', ({ residents }) => residents),
     ],
   }
 }
@@ -608,12 +629,15 @@ function bearersMap({ output }: EquityResult): ResultTable {
   }
 }
 
-/** None until there is an answer. */
-export function resultTables(project: Project, inProject: Result): ResultTable[] {
+/** None until there is an answer. `times` are those of the timeline, while it shows. */
+export function resultTables(project: Project, inProject: Result, times: TimesByDay | null = null): ResultTable[] {
   const result = asAnswered(inProject)
   if (!result.output) return []
   switch (result.kind) {
-    case 'adaArea': return isCompared(result) ? [adaTable(project, 'Proposed', result.output), adaTable(project, 'Existing', result.output.before!)] : [adaTable(project, 'Transit routes', result.output)]
+    case 'adaArea': return [
+      ...(isCompared(result) ? [adaTable(project, 'Proposed', result.output), adaTable(project, 'Existing', result.output.before!)] : [adaTable(project, 'Transit routes', result.output)]),
+      ...(times ? [byTimeTable(times, result.output, result.inputs.basis === 'all')] : []),
+    ]
     case 'coverage': return isCompared(result) ? [coverageChange(project, result), groupsChange(result)] : [coverageTable(project, result), groupsTable(result)]
     case 'equity': return [runsTable(project, result), bearersTable(project, result), bearersMap(result)]
     case 'frequency': return [frequencyTable(project, result)]

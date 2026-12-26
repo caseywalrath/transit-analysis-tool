@@ -12,11 +12,11 @@ This page lists what has changed in version 3.
 
 ### Analyses
 
-- **Analyze** groups the analyses by Population and Equity, Access, Demand, Operations and Demand Response. Some have new names: Travelshed, Route Access, Transit Demand, Service Levels, Ridership Forecast and Stop Analysis.
+- **Analyze** groups the analyses by Population and Equity, Access, Market and Ridership, Operations and Demand Response. Some have new names: Travelshed, Route Access, Market Analysis, Service Levels, Ridership Forecast and Stop Analysis.
 - An analysis from the **Analyze** menu runs right away, from your selection or the entire network. Travel Times asks what you want to know first. Travelshed asks if no point or stop is selected. Area Profile asks if you have no selection and no study area.
 - Right-click something and choose Travel Times to calculate it right away.
 - Settings and appearance are folded below the answer. A line shows the main settings while they are closed.
-- Transit Demand and Travel Times can use hexagons, census areas or your own polygons. Transit Demand can also use walksheds.
+- Market Analysis and Travel Times can use hexagons, census areas or your own polygons. Market Analysis can also use walksheds.
 - Area Profile maps percentages or estimated numbers, and exports both.
 - Transit Coverage shows totals by frequency or cumulative.
 - Service Levels adds first and last trip, span, hours with trips, trips per day, days of service and a frequency target. Where trips run both ways, it uses the worse direction for first trip, last trip, span and hours with trips.
@@ -29,15 +29,17 @@ This page lists what has changed in version 3.
 - **ADA Service Area** is a new analysis. It shows where the fixed-route network requires complementary paratransit, with square miles, residents, residents with a disability, residents 65 and over, and jobs.
 - The area covers every transit route that runs in the weekday peaks. You can use all service hours instead. Compare shows what a proposed network gains and loses.
 - Each transit route shows the area and residents that only it covers.
+- A timeline shows the area in service at any time of a weekday, Saturday or Sunday, with its residents and jobs and its share of the peak extent. In Compare, it shows what is gained, kept and lost at that time. It also works in Present, and a print says the day and time.
+- The table **By time** lists the area, residents and transit routes for every part of the day. Shape exports have an area for each of them.
 - **ADA paratransit** is a new property of transit routes, drawn or in a timetable. Commuter rail starts as exempt, and all others start as required. You can change it in the result, in the details of a transit route or in the table.
 - Two color ramps are new: magenta and gold.
 - Project files have a new version. Version 3 can still open older files, but an older copy of the app cannot open a file saved now.
 
 ### Numbers that change
 
-- **Transit Demand and Travel Times count only people and jobs inside the study area.** Before, hexagons at the edge also counted people outside it. Totals are lower and now match the study area.
-- **People in poverty are now counted the same way everywhere.** Transit Demand, Service Equity and Travel Times counted slightly too many in areas with dormitories. They now match Area Profile and Transit Coverage.
-- **Households in Area Profile and Transit Coverage** are now placed by where homes are, as in Transit Demand. This also applies to vehicles, income, housing and other figures about households. The counts change slightly where the boundary cuts through a census area.
+- **Market Analysis and Travel Times count only people and jobs inside the study area.** Before, hexagons at the edge also counted people outside it. Totals are lower and now match the study area.
+- **People in poverty are now counted the same way everywhere.** Market Analysis, Service Equity and Travel Times counted slightly too many in areas with dormitories. They now match Area Profile and Transit Coverage.
+- **Households in Area Profile and Transit Coverage** are now placed by where homes are, as in Market Analysis. This also applies to vehicles, income, housing and other figures about households. The counts change slightly where the boundary cuts through a census area.
 - Results are calculated again when you open a project. A locked result keeps its figures, because it no longer updates.
 
 ### Map

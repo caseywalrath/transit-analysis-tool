@@ -32,7 +32,7 @@ This table shows what you can change for each analysis. Inputs are in the result
 | Transit Coverage | Area, transit routes, network, distances, day, time, future year | Near, Walking, Parts of the day, Census |
 | Travelshed | Places, times, on foot or by transit, transit routes, network, day, time of leaving, future year | Walking, Trips by transit, Census |
 | Travel Times | Kind of times, places, area, time limit, transit routes, network, day, time of leaving, future year | Walking, Trips by transit, Census |
-| Transit Demand | Area, what to leave out, frequency that counts, day, time, future year, figure and colors | Near, Walking, Parts of the day, Census, Supported frequency |
+| Market Analysis | Area, what to leave out, frequency that counts, day, time, future year, figure and colors | Near, Walking, Parts of the day, Census, Supported frequency |
 | Route Access | Transit routes, lines, time limit, day, future year | Near, Walking, Parts of the day, Census, Supported frequency |
 | Service Levels | Transit routes, network, measure, target, day, time | Parts of the day |
 | Operating Cost | Transit routes, network; a rate of its own on any transit route | Parts of the day, Cost |
@@ -88,6 +88,7 @@ These numbers cannot be changed in the app. A developer can make one adjustable 
 | Weekday peaks of ADA Service Area | The parts of the day that contain 7:30 AM and 4:30 PM | You can change the parts of the day in Settings | `PEAK_TIMES` in `src/analyses/index.ts` |
 | Peak only | Up to 60 min before or after a peak | A trip that starts in a peak often ends after it | `PEAK_SLACK_MIN` in `engines/serviceHours.ts` |
 | Detail of an ADA corridor | 25 ft along the path, 10 ft at the edge | This is far less than the width of a corridor, and it makes the calculation faster | `PATH_FT`, `EDGE_FT` in `engines/serviceArea.ts` |
+| Detail of the area at a time of day | 30 ft at the edge, on the map and in exports | The figures use the exact area. The simpler shape keeps the map smooth while you drag the timeline | `DRAWN_FT` in `src/data/adaArea.ts` |
 | Transfers in Stops and route sheets | Stops up to 660 ft apart, and waits up to 2 hours | | `CLOSE_FT` in `engines/transfers.ts`, `engines/gtfs/waits.ts` |
 
 Two of these are the most likely to become adjustable. One is a separate hourly rate for each mode. Today, timetable routes share one rate, and drawn routes can each have their own. The other is the classes of frequency.

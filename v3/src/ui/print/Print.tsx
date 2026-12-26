@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import { createPortal } from 'react-dom'
 import { baseMapFor, paperOf } from '../../baseMaps.ts'
 import { dollars, whole } from '../../format.ts'
-import { legendOf, type LegendPart } from '../../legend.ts'
+import { legendOf, momentText, type LegendPart } from '../../legend.ts'
 import { asAnswered } from '../../project/asAnswered.ts'
 import type { Project, Result } from '../../project/types.ts'
 import { titleOf } from '../../feeds.ts'
@@ -18,6 +18,7 @@ import { Badge } from '../list/Mark.tsx'
 import { answerOf } from '../results/ResultDetails.tsx'
 import { Bar, Hours } from '../schedule/bars.tsx'
 import { timeLabel } from '../schedule/times.ts'
+import { shownMoment } from '../../timeline.ts'
 import { view } from '../../view.ts'
 import { warnings } from '../warnings.ts'
 import { donePrinting, printing, stopPrinting, type Page } from './printing.ts'
@@ -45,7 +46,8 @@ function MapPage({ project, picture, results }: { project: Project; picture: str
   const one = only && !others.length ? only : null
   const paper = paperOf(baseMapFor(view.get().baseMap, 'light'))
   const answer = one && <div className="answer"><Paper value={paper}>{answerOf(project, asAnswered(one))}</Paper></div>
-  const [parts, setParts] = useState(() => legendOf(project, paper, view.get().network))
+  const [parts, setParts] = useState(() => legendOf(project, paper, view.get().network, shownMoment(project)))
+  const [moment] = useState(() => { const found = shownMoment(project); return found?.step && found.result.id === one?.id ? found : null })
   const [isLong, setIsLong] = useState(false)
   const side = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -73,7 +75,7 @@ function MapPage({ project, picture, results }: { project: Project; picture: str
           </div>
         </div>
         <footer>
-          {one && <Rows title="Method" rows={askedOf(project, one)} />}
+          {one && <Rows title="Method" rows={[...askedOf(project, one), ...(moment ? [['In service', momentText(moment)] as Said] : [])]} />}
           <Rows title="Adjusted" rows={uniqueRows(results.flatMap((result) => adjustedFor(project, result)))} />
           <Sources names={sourcesOf(project, results)} />
         </footer>

@@ -5,7 +5,7 @@ import { futureOf } from './project/forecast.ts'
 import { membersOf } from './project/items.ts'
 import { feedKey, feedsIn, networkMeant, routeKey, routesOf } from './project/routes.ts'
 import { parentArea } from './project/studyAreas.ts'
-import type { FutureYear, Id, Project, Result, RoutesChosen } from './project/types.ts'
+import type { AnalysisKind, FutureYear, Id, Project, Result, RoutesChosen } from './project/types.ts'
 
 type About = Pick<Result, 'kind' | 'inputs'>
 /** More numbers than this hide the name of the analysis. */
@@ -57,35 +57,39 @@ const SMALL = new Set(['and', 'of'])
 const titled = (text: string) => text.split(' ').map((word) => (SMALL.has(word) ? word : word[0]!.toUpperCase() + word.slice(1))).join(' ')
 /** The year that its residents and jobs are for, unless that is today. */
 export const yearOf = (project: Project, about: About): number | undefined => (hasPeople(about) ? futureOf(project, (about.inputs as { future?: FutureYear | null }).future)?.year : undefined)
-const plainName = (project: Project, about: About) => {
-  const [subject, name, chosen] = [subjectOf(project, about), titled(ANALYSES[about.kind].name), routesOf(about)]
+/** What an analysis was called before. Results in saved projects still have that name. */
+const FORMER: Partial<Record<AnalysisKind, string>> = { demand: 'Transit Demand' }
+const formerIn = ({ kind, name }: Result): string | undefined => (FORMER[kind] && name.includes(FORMER[kind]) ? FORMER[kind] : undefined)
+const plainName = (project: Project, about: About, called = titled(ANALYSES[about.kind].name)) => {
+  const [subject, name, chosen] = [subjectOf(project, about), called, routesOf(about)]
   const network = chosen && networkMeant(project, chosen.network)
   const title = network === 'compare' && about.kind !== 'equity' ? `${name} Change` : network === 'existing' && chosen!.network && chosen!.routes === 'all' ? `Existing ${name}` : name
   // The stops of a stop are itself.
   return about.kind === 'stops' && /\bStops$/.test(subject) ? subject : [subject, title].filter(Boolean).join(' ')
 }
-const usualName = (project: Project, about: About) => {
-  const [name, year] = [plainName(project, about), yearOf(project, about)]
+const usualName = (project: Project, about: About, called?: string) => {
+  const [name, year] = [plainName(project, about, called), yearOf(project, about)]
   return year ? `${name}, ${year}` : name
 }
 /** Its usual name when that has the wrong year, or none: the year can change in the settings, or go with its layer. */
 export function nameWithYear(project: Project, result: Result): string | null {
   const year = yearOf(project, result)
   if (!year && !/, \d{4}( \d+)?$/.test(result.name)) return null
-  const name = plainName(project, result)
+  const called = formerIn(result)
+  const name = plainName(project, result, called)
   const [ending, was] = result.name.startsWith(name) ? /^(?:, (\d{4}))?(?: \d+)?$/.exec(result.name.slice(name.length)) ?? [] : []
-  return ending === undefined || was === (year && String(year)) ? null : newName(project, result, result.id)
+  return ending === undefined || was === (year && String(year)) ? null : newName(project, result, result.id, called)
 }
 /** The usual name, with a number after it if another result has it. */
-export function newName(project: Project, about: About, id: Id): string {
+export function newName(project: Project, about: About, id: Id, called?: string): string {
   const taken = new Set(Object.values(project.results).filter((one) => one.id !== id).map(({ name }) => name))
-  const name = usualName(project, about)
+  const name = usualName(project, about, called)
   let own = name
   for (let n = 2; taken.has(own); n++) own = `${name} ${n}`
   return own
 }
 /** Whether a result still has its usual name, so that it follows what the result is about. */
 export function hasUsualName(project: Project, result: Result): boolean {
-  const name = usualName(project, result)
+  const name = usualName(project, result, formerIn(result))
   return result.name === name || (result.name.startsWith(`${name} `) && /^\d+$/.test(result.name.slice(name.length + 1)))
 }

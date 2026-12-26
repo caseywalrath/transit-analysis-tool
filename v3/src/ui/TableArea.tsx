@@ -13,6 +13,7 @@ import type { AdaStatus, DayType, Feature, Id, Membership, Mode, Project, Transi
 import { shortName } from '../resultNames.ts'
 import { store } from '../session.ts'
 import { readValue, writeValue } from '../storage.ts'
+import { timeline } from '../timeline.ts'
 import { select, view, type View } from '../view.ts'
 import { leaveDrawing } from './actions.ts'
 import { IconButton } from './controls/IconButton.tsx'
@@ -27,7 +28,7 @@ import { MODES } from './details/modes.ts'
 import { ADA_OPTIONS } from './details/ada.ts'
 import { NETWORK_OPTIONS } from './details/networks.ts'
 import { FeedFailed, FeedMissing } from './FeedFailed.tsx'
-import { useAllFeeds, useFeeds, useFigures, useProject, useView } from './hooks.ts'
+import { useAllFeeds, useFeeds, useFigures, useProject, useStore, useView } from './hooks.ts'
 import { resultTables, type Line } from './results/resultTable.ts'
 import { DataTable, type CellChange, type Column } from './table/DataTable.tsx'
 import { classColumns, feedRoutesTable, feedStopsTable, withRiders, type FeedRow, type Writable, type Write } from './table/feedTable.ts'
@@ -189,7 +190,9 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
   const { failed } = useFeeds()
   const hasFailed = !!feed && failed[feed.source.fileId]
   const opened = feed ? openedFeed(feed) : null
-  const tables = useMemo(() => (result && isOpen ? resultTables(project, result) : []), [project, result, isOpen, feeds.map((one) => openedFeed(one)).filter(Boolean).length])
+  const { id: timed, days } = useStore(timeline)
+  const times = timed && timed === resultId ? days : null
+  const tables = useMemo(() => (result && isOpen ? resultTables(project, result, times) : []), [project, result, times, isOpen, feeds.map((one) => openedFeed(one)).filter(Boolean).length])
   const part = useView((current) => current.feedPart)
   const which = useView((current) => current.resultPart)
   const goTo = useView((current) => current.tableColumn)

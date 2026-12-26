@@ -18,7 +18,7 @@ const ANSWERED = { timeout: 15000 }
 
 test('the demand map shows one figure at a time, and can leave out what transit is near', async ({ page }) => {
   await openDenver(page)
-  await analyze(page, 'Transit Demand')
+  await analyze(page, 'Market Analysis')
   const figure = (name: string) => details(page).getByRole('radio', { name: new RegExp(`^${name}`) })
   await expect(figure('Supported frequency')).toBeChecked(ANSWERED)
   await expect(legend(page)).toContainText('Supported frequency')
@@ -122,7 +122,7 @@ test('the Method of every analysis leads to what it goes by', async ({ page }) =
   const SHOWN: [name: string, values: string[]][] = [
     ['Area Profile', ['2020–2024']],
     ['Transit Coverage', ['9:00 AM to 3:00 PM']],
-    ['Transit Demand', ['12 households or 13 jobs per acre']],
+    ['Market Analysis', ['12 households or 13 jobs per acre']],
     ['Route Access', ['0.25 mi straight', '3.1 mph']],
     ['Service Levels', ['9:00 AM to 3:00 PM']],
     ['Operating Cost', ['$200 per revenue hour', 'Weekdays 255, Saturdays 52, Sundays 58']],
@@ -175,7 +175,7 @@ test('a file with residents by year becomes a forecast that the demand map can u
   await chooseToAdd(page, { name: 'zones.geojson', mimeType: 'application/geo+json', buffer: Buffer.from(JSON.stringify({ type: 'FeatureCollection', features: zones })) })
   await details(page).getByRole('button', { name: 'Add', exact: true }).click()
   await expect(details(page).getByRole('heading', { name: 'Forecast' })).toBeVisible()
-  await analyze(page, 'Transit Demand')
+  await analyze(page, 'Market Analysis')
   await expect(details(page).getByRole('radio', { name: 'Residents 675,547' })).toBeVisible(ANSWERED)
   await details(page).getByRole('button', { name: 'Analysis settings' }).click()
   await details(page).getByRole('combobox', { name: 'Forecast', exact: true }).selectOption('2050')
@@ -295,7 +295,7 @@ for (const theme of ['light', 'dark'] as const) {
     await useTheme(page, theme)
     await openDenver(page)
     await stubCatalog(page)
-    await analyze(page, 'Transit Demand')
+    await analyze(page, 'Market Analysis')
     await expect(details(page).getByRole('radio').first()).toBeVisible(ANSWERED)
     await checkAccess(page)
     await analyze(page, 'Route Access')

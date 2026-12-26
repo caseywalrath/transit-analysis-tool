@@ -47,3 +47,15 @@ export const PEAK_SLACK_MIN = 60
 /** Whether it runs on weekdays only around the peaks, as commuter buses do. */
 export const isPeakOnly = (runs: RunsByDay | null, peaks: readonly Run[]): boolean =>
   peaks.length > 1 && !!runs?.weekday.length && runs.weekday.every((run) => peaks.some((peak) => overlap(run, peak) && run.from >= peak.from - PEAK_SLACK_MIN && run.to <= peak.to + PEAK_SLACK_MIN))
+
+/** A stretch of a day in which the same corridors are in service, by their places. */
+export interface Stretch extends Run { running: number[] }
+/** The whole day in stretches. There can be some without service. */
+export function inServiceBy(corridors: readonly Timed[], day: DayType): Stretch[] {
+  const turns = new Set([DAY_START, DAY_END, ...corridors.flatMap(({ runs }) => runs?.[day].flatMap(({ from, to }) => [from, to]) ?? [])])
+  const times = [...turns].sort((a, b) => a - b)
+  return times.slice(0, -1).map((from, i): Stretch => {
+    const stretch = { from, to: times[i + 1]! }
+    return { ...stretch, running: corridors.flatMap((one, at) => (runsIn(one, day, [stretch]) ? [at] : [])) }
+  })
+}

@@ -1,17 +1,17 @@
 # Reporting geography
 
-Transit Demand and Travel Times maps use the selected area as the study boundary. **Geography** chooses how to divide the map. Travel Times between places uses the selected pairs directly.
+Market Analysis and Travel Times maps use the selected area as the study boundary. **Geography** chooses how to divide the map. Travel Times between places uses the selected pairs directly.
 
 - **Hexagons** use whole cells of 96, 192 (default) or 320 acres. A cell at the edge is cut at the boundary and counts only the people and jobs inside it. The totals therefore match the study area.
 - **Census areas** use tracts or block groups clipped to the boundary. Whole census areas include all intersecting areas in full.
 - **Polygons** use project polygons clipped to the boundary.
-- **Walksheds** in Transit Demand use project points or drawn stops and a distance or time. The standard walking controls also allow straight-line buffers.
+- **Walksheds** in Market Analysis use project points or drawn stops and a distance or time. The standard walking controls also allow straight-line buffers.
 
 Polygons and walksheds may overlap. Each one keeps all of its own land, people and jobs, whatever order you chose them in. Totals count shared land once, so they can be smaller than the sum of the rows. The result says when areas overlap.
 
 Densities use acres of land, parks and water. A hexagon or census area that the boundary cuts keeps the density and supported frequency of the whole hexagon or census area. Its color then does not depend on where the boundary falls.
 
-Census blocks place residents and households by their 2020 distribution and jobs by workplace block. By land area spreads survey counts uniformly across each source census area. Jobs remain at workplace blocks. This option applies to Transit Demand polygons, census areas and walksheds without a forecast or service filter. Service filters and forecasts require block locations and use the block method.
+Census blocks place residents and households by their 2020 distribution and jobs by workplace block. By land area spreads survey counts uniformly across each source census area. Jobs remain at workplace blocks. This option applies to Market Analysis polygons, census areas and walksheds without a forecast or service filter. Service filters and forecasts require block locations and use the block method.
 
 Area Profile draws the portion of each census area inside the boundary. Its colors and exported demographic fields refer to the whole source geography. The panel uses the analysis boundary. Adding the map counts can overstate the population inside it.
 

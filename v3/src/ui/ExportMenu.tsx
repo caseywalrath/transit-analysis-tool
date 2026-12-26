@@ -11,6 +11,7 @@ import { itemOf, nameOf, visibleIds } from '../project/items.ts'
 import { isFeed, isShapes } from '../project/routes.ts'
 import { feedShapesOut, hasShapes, layerShapesOut, shapesOut } from '../project/shapesOut.ts'
 import type { FeedDetails, Id, Project, TransitRoute } from '../project/types.ts'
+import { stepsOut } from '../timeline.ts'
 import { library, store } from '../session.ts'
 import { mapCommands, view } from '../view.ts'
 import { run } from '../worker/run.ts'
@@ -55,6 +56,7 @@ async function saveShapes(format: ShapeFormat, ending: string): Promise<void> {
   const shapes: FileShape[] = shapesOut(project, selected.length ? selected : project.order.filter((id) => visible.has(id)), {
     route: (key) => { const route = routeShown(project, key); return route ? route.number || route.name : '' }, stop: (key) => stopShown(project, key)?.name ?? '',
   })
+  shapes.push(...selected.flatMap(stepsOut))
   for (const id of selected) {
     const layer = project.layers[id]
     if (!layer) continue

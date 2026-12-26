@@ -175,11 +175,13 @@ test('years go with their layer, and names follow', () => {
   own.results.map = result
   own.order.unshift('map')
   result.name = newName(own, result, 'map')
-  assert.equal(result.name, 'East Denver study area Transit Demand, 2050')
+  assert.equal(result.name, 'East Denver study area Market Analysis, 2050')
   renameYear(own, layerId, 1, 2045)
-  assert.deepEqual([own.study.future.year, nameWithYear(own, result)], [2045, 'East Denver study area Transit Demand, 2045'])
+  assert.deepEqual([own.study.future.year, nameWithYear(own, result)], [2045, 'East Denver study area Market Analysis, 2045'])
+  // One that was saved when the analysis had another name keeps that.
+  assert.equal(nameWithYear(own, { ...result, name: 'East Denver study area Transit Demand, 2050 2' }), 'East Denver study area Transit Demand, 2045')
   result.inputs.future = null
-  assert.equal(nameWithYear(own, result), 'East Denver study area Transit Demand', 'one result can be of today')
+  assert.equal(nameWithYear(own, result), 'East Denver study area Market Analysis', 'one result can be of today')
   result.inputs.future = { layerId, year: 2045 }
   result.name = 'Mine'
   assert.equal(nameWithYear(own, result), null)

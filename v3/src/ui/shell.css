@@ -127,9 +127,9 @@ button.row:active{background:var(--soft)}
 .float .c-icon-button:focus-visible{outline-offset:-3px}
 .map-north svg{rotate:var(--bearing)}
 .map-zoom .c-icon-button+.c-icon-button{border-top-color:var(--rule)}
-.map-controls{position:absolute;z-index:1;right:calc(var(--details) + var(--sp-12));bottom:calc(var(--table-height) + var(--sp-24));display:flex;flex-direction:column;gap:var(--sp-8);transition:right var(--t-slow) var(--ease-out),bottom var(--t-slow) var(--ease-out)}
+.map-controls{position:absolute;z-index:1;right:calc(var(--details) + var(--sp-12));bottom:calc(var(--floor) + var(--sp-24));display:flex;flex-direction:column;gap:var(--sp-8);transition:right var(--t-slow) var(--ease-out),bottom var(--t-slow) var(--ease-out)}
 /* They follow the hand while the table is being resized. */
-.stage:has(.table-resize:active) :is(.map-controls,.legend){transition:none}
+.stage:has(.table-resize:active) :is(.map-controls,.legend,.timeline){transition:none}
 /* The toolbar in the middle of what the details leave free, also before they open, so that it stays where it is.
    What is under it starts at its left edge and may be wider. */
 .toolbars{position:absolute;z-index:3;top:var(--sp-12);left:var(--sp-12);right:calc(var(--beside) + var(--sp-12));display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);justify-items:start;gap:var(--sp-8) 0;pointer-events:none}
@@ -306,10 +306,12 @@ button.shade:hover{background:var(--hover)}
 .figures+.link{margin-top:var(--sp-8)}
 .figures+.figures{margin-top:var(--sp-12)}
 .compared thead td{white-space:normal}
+.figures.timed :is(td,thead th+th,thead td+th){padding-left:var(--sp-8)}
+.timed thead th{white-space:nowrap}
 .scenarios strong{font-weight:var(--fw-600)}
 .verdict{padding:0 var(--sp-8);border-radius:var(--r-control);background:var(--soft);font-size:var(--fs-12);line-height:20px;white-space:nowrap}
 .verdict[data-over]{background:var(--warn-soft);color:var(--warn);font-weight:var(--fw-600)}
-.legend{position:absolute;z-index:1;transition:bottom var(--t-slow) var(--ease-out);left:var(--sp-12);bottom:calc(var(--table-height) + 40px);max-width:220px;max-height:calc(100% - var(--table-height) - 180px);padding:var(--sp-8) var(--sp-12);overflow:auto;font-size:var(--fs-12)}
+.legend{position:absolute;z-index:1;transition:bottom var(--t-slow) var(--ease-out);left:var(--sp-12);bottom:calc(var(--floor) + 40px);max-width:250px;max-height:calc(100% - var(--floor) - 180px);padding:var(--sp-8) var(--sp-12);overflow:auto;font-size:var(--fs-12)}
 .legend-part+.legend-part{margin-top:var(--sp-8);padding-top:var(--sp-8);border-top:1px solid var(--rule)}
 .legend h2{overflow-wrap:anywhere}
 .legend-fold{display:flex;align-items:center;gap:var(--sp-4);width:calc(100% + 2 * var(--sp-4));min-height:24px;margin-inline:calc(-1 * var(--sp-4));padding:0 var(--sp-4);border:0;border-radius:var(--r-control);background:none;font-weight:inherit;text-align:start;cursor:pointer}
@@ -326,20 +328,43 @@ button.legend-row:hover{background:var(--hover)}
 .legend-row[data-off]{opacity:.45}
 .legend-row .num{min-width:0;overflow-wrap:anywhere}
 
+/* Along the bottom of the map, over the bar of the table. */
+.timeline{position:absolute;z-index:1;left:var(--sp-12);right:calc(var(--details) + var(--sp-12));bottom:calc(var(--table-height) + var(--sp-12));gap:var(--sp-8);max-width:960px;margin-inline:auto;padding:var(--sp-12) var(--sp-16) var(--sp-8);overflow:visible;transition:right var(--t-slow) var(--ease-out),bottom var(--t-slow) var(--ease-out)}
+.timeline-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-4) var(--sp-16)}
+.timeline-head .c-segmented{flex:none}
+.timeline-head strong{min-width:96px;font-size:var(--fs-22);font-weight:var(--fw-600);line-height:30px;white-space:nowrap}
+.timeline-figures{display:flex;gap:var(--sp-16);margin-left:auto;white-space:nowrap}
+.timeline-figures small{margin-left:var(--sp-4);color:var(--muted);font-size:var(--fs-12)}
+.timeline[data-stale] .timeline-figures{opacity:.5}
+.timeline-track{position:relative;height:64px}
+.timeline-chart{position:absolute;inset:0;overflow:hidden;border-radius:var(--r-control);background:var(--panel);color:var(--ink-2);font-size:var(--fs-11);line-height:14px}
+.timeline-chart svg{position:absolute;inset:0;width:100%;height:100%}
+.timeline-peak{position:absolute;inset-block:0;padding:2px var(--sp-4);background:var(--soft);white-space:nowrap}
+.timeline-extent{position:absolute;inset-inline:0;height:14px;margin-top:-14px;padding-inline:var(--sp-4);border-bottom:1.5px dashed var(--ink-2);text-align:right}
+/* Wider than the track by half a thumb on each side, so that the pointer and the handle are at the same time. */
+.timeline-track input{position:absolute;inset-block:0;left:-8px;width:calc(100% + 16px);height:100%;margin:0;opacity:0;cursor:ew-resize}
+.timeline-track input::-webkit-slider-thumb{width:16px;height:64px}
+.timeline-track input::-moz-range-thumb{width:16px;height:64px;border:0}
+.timeline-grip{position:absolute;inset-block:-4px;width:2px;margin-left:-1px;background:var(--navy);pointer-events:none}
+.timeline-grip::after{content:"";position:absolute;top:50%;left:50%;width:14px;height:22px;border:2px solid var(--raised);border-radius:var(--r-control);background:var(--navy);box-shadow:var(--shadow-1);translate:-50% -50%}
+input:focus-visible+.timeline-grip::after{outline:2px solid var(--focus);outline-offset:1px}
+.timeline .c-progress{position:absolute;left:var(--r-float);right:var(--r-float);bottom:0}
+@media (max-width:859px){.timeline-figures{margin-left:0}}
+
 /* Presenting: only the map, its title, its legend, north, scale and credits. */
 .app[data-presenting]>.header,.app[data-presenting] :is(.side,.list-handle,.toolbars,.details,.table-area,.map-controls){display:none}
 .app[data-presenting] .stage{--details:0px}
 .present-title{position:absolute;z-index:1;top:var(--sp-12);left:var(--sp-12);max-width:calc(100% - 96px);padding:var(--sp-8) var(--sp-16);font-size:var(--fs-22);line-height:1.2;overflow-wrap:anywhere}
 .present-exit{position:absolute;z-index:3;top:var(--sp-12);right:var(--sp-12);transition:opacity .3s}
 .present-exit[data-rests]:not(:hover,:focus-visible){opacity:0}
-.present-sources{position:absolute;z-index:1;right:56px;bottom:var(--sp-24);max-width:50%;margin-bottom:var(--sp-8);padding:0 var(--sp-4);background:color-mix(in srgb,var(--surface) 85%,transparent);color:var(--ink-2);font-size:var(--fs-11);text-align:end}
-.present-north{position:absolute;z-index:1;right:var(--sp-16);bottom:var(--sp-16);pointer-events:none;font-size:var(--fs-11);font-weight:var(--fw-600)}
+.present-sources{position:absolute;z-index:1;right:56px;bottom:calc(var(--floor) + var(--sp-24));max-width:50%;margin-bottom:var(--sp-8);padding:0 var(--sp-4);background:color-mix(in srgb,var(--surface) 85%,transparent);color:var(--ink-2);font-size:var(--fs-11);text-align:end}
+.present-north{position:absolute;z-index:1;right:var(--sp-16);bottom:calc(var(--floor) + var(--sp-16));pointer-events:none;font-size:var(--fs-11);font-weight:var(--fw-600)}
 .present-north :is(path,text){fill:var(--ink);stroke:var(--surface);stroke-width:4;stroke-linejoin:round;paint-order:stroke}
-.app[data-presenting] .legend{bottom:44px;max-height:calc(100% - 130px);max-width:280px;font-size:var(--fs-14)}
+.app[data-presenting] .legend{bottom:calc(var(--floor) + 44px);max-height:calc(100% - var(--floor) - 130px);max-width:280px;font-size:var(--fs-14)}
 /* The credits take two rows here, the sources one or two above them. */
 @media (max-width:559px){
-  .present-sources{left:var(--sp-12);bottom:44px;max-width:none;margin:0;text-align:start}
-  .app[data-presenting] .legend{bottom:84px}
+  .present-sources{left:var(--sp-12);bottom:calc(var(--floor) + 44px);max-width:none;margin:0;text-align:start}
+  .app[data-presenting] .legend{bottom:calc(var(--floor) + 84px)}
 }
 
 .tree-section .heading,.area-search{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-8)}

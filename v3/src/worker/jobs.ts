@@ -1,5 +1,5 @@
 // Everything that runs in the background, by name.
-import { adaArea } from '../data/adaArea.ts'
+import { adaArea, adaTimes } from '../data/adaArea.ts'
 import { countIn, findArea } from '../data/near.ts'
 import { areaProfile, coverage, fetchAhead, reach } from '../data/answers.ts'
 import { downloadTimetable, timetableEnd, timetablesNear } from '../data/catalog.ts'
@@ -16,5 +16,5 @@ import { stops } from '../data/stops.ts'
 import { times } from '../data/times.ts'
 import { writeFile } from '../data/writeFile.ts'
 
-export const jobs = { openFiles, readFeed, feedFigures, copyRoute, writeFile, findPlaces, timetablesNear, timetableEnd, downloadTimetable, findArea, countIn, fetchAhead, adaArea, areaProfile, coverage, reach, equity, demand, routeReach, times, frequency, cost, ridership, stops }
+export const jobs = { openFiles, readFeed, feedFigures, copyRoute, writeFile, findPlaces, timetablesNear, timetableEnd, downloadTimetable, findArea, countIn, fetchAhead, adaArea, adaTimes, areaProfile, coverage, reach, equity, demand, routeReach, times, frequency, cost, ridership, stops }
 export type Jobs = typeof jobs

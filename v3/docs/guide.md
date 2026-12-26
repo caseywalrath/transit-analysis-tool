@@ -32,7 +32,7 @@ There are two ways to propose a route.
 | How many people live or work near transit, and how frequent is it? | Transit Coverage | Transit routes with stops |
 | How far can people travel from here? | Travelshed | A point or stop. Add transit routes to include trips by transit |
 | Who gains or loses transit service? | Service Equity | Transit routes. To study a change, you need both existing and proposed routes |
-| Where is there demand for transit? | Transit Demand | A study area, or something on the map |
+| Where is there demand for transit? | Market Analysis | A study area, or something on the map |
 | How many people and jobs does each route connect? | Route Access | Transit routes, or lines without a schedule |
 | How long do trips take? | Travel Times | Transit routes and places |
 | How often does transit run on each street? | Service Levels | Transit routes with schedules |
@@ -45,13 +45,13 @@ To see a short description of an analysis, point to its name in the **Analyze** 
 
 ### Reading a result
 
-The top of the panel shows what you selected. You can change the area, routes, places or measure there. In Transit Demand, **Service filter** changes which places count. Click a figure in the answer to color the map by it.
+The top of the panel shows what you selected. You can change the area, routes, places or measure there. In Market Analysis, **Service filter** changes which places count. Click a figure in the answer to color the map by it.
 
 The answer and its breakdown come next. Below them, open **Analysis settings** for calculation choices such as day, time, cell size or allocation. While it is closed, a line under it shows the main choices. Open **Appearance** for map colors, breaks and opacity. Each section opens separately. **Reset** appears inside an open section when a reset is available. **Method and sources** explains the figures.
 
 ### Geographic summaries
 
-Select map cells or table rows in **Transit Demand** or **Travel Times** to see their combined mapped area. Travel Times also shows the travel time or jobs within reach for at least 10%, 50% and 90% of residents. Clear the selection to see all origins. The map legend and headline figures continue to describe the whole result. See [Reporting geography](geography.md) for how the thresholds work.
+Select map cells or table rows in **Market Analysis** or **Travel Times** to see their combined mapped area. Travel Times also shows the travel time or jobs within reach for at least 10%, 50% and 90% of residents. Clear the selection to see all origins. The map legend and headline figures continue to describe the whole result. See [Reporting geography](geography.md) for how the thresholds work.
 
 ### Service Levels
 
@@ -61,7 +61,7 @@ A trip at **1:00 +1** runs at 1 AM the following calendar day. Trips at 11 PM an
 
 Where trips run both ways on a street, the first trip, last trip, span and hours with trips are those of the worse direction. **Trips per day, both directions** adds the two.
 
-A **Frequency target** tests scheduled service in the time period named in the legend. It starts at the most frequent class of your standards, or at 15 minutes if you have none. The optional 10-minute **Supported frequency** tier in Transit Demand estimates service from density. Set both local thresholds under **Settings** to enable it. See [Adjustable settings](adjusting.md).
+A **Frequency target** tests scheduled service in the time period named in the legend. It starts at the most frequent class of your standards, or at 15 minutes if you have none. The optional 10-minute **Supported frequency** tier in Market Analysis estimates service from density. Set both local thresholds under **Settings** to enable it. See [Adjustable settings](adjusting.md).
 
 ## Study areas
 
@@ -82,6 +82,8 @@ See [Geography](geography.md), [Map controls](map-interaction.md) and [Adjustabl
 The map shows the area within ¾ mile of the transit routes that run in the weekday peaks. Clear the checkbox beside a transit route to mark it exempt from the ADA paratransit requirement, for example a commuter bus. This changes the transit route itself, so every result uses it. You can also set **ADA paratransit** in the details of a transit route or in the table.
 
 **Only this transit route** shows the area and residents that would no longer be covered without that route. **Filled gaps** are small places that corridors surround. Under **Analysis settings**, you can change the size of the gaps, use all service hours instead of the peaks, or limit the area to a polygon such as your jurisdiction. The result is a planning measurement. It does not determine whether an agency complies with the ADA.
+
+**The timeline** at the bottom of the map shows the area in service at any time of day. Choose Weekday, Saturday or Sunday, and drag the handle. The peak extent stays on the map as a light area with an outline. The panel shows the figures for the chosen time and their share of the peak extent. With the keyboard, Left and Right move 15 minutes, Page Up and Page Down move an hour, and Home and End go to the first and last service. The timeline also works in **Present**. A print says the day and time. For a large timetable, a day can take several seconds to appear.
 
 ### Service Equity screening
 

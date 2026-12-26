@@ -8,6 +8,7 @@ import type { Project } from '../project/types.ts'
 import { results } from '../results.ts'
 import { autosave, store } from '../session.ts'
 import { theme } from '../theme.ts'
+import { shownMoment, timeline, type Shown } from '../timeline.ts'
 import { view, type Store, type View } from '../view.ts'
 import { updated } from '../worker/run.ts'
 
@@ -18,6 +19,13 @@ export const useSaveStatus = () => useSyncExternalStore(autosave.subscribe, auto
 export const useView = <T>(pick: (current: View) => T): T => useSyncExternalStore(view.subscribe, () => pick(view.get()))
 /** Follows one of the small stores. */
 export const useStore = <T>(of: Store<T>): T => useSyncExternalStore(of.subscribe, of.get)
+/** What the timeline of an ADA service area is at. Null while it does not show. */
+export function useMoment(): Shown | null {
+  useStore(timeline)
+  useView(({ moment }) => moment)
+  useView(({ tool }) => tool)
+  return shownMoment(useProject((project) => project))
+}
 export const useNearby = () => useSyncExternalStore(nearby.subscribe, nearby.get)
 export const useResults = () => useSyncExternalStore(results.subscribe, results.get)
 /** Whether the page has to be loaded again to work out anything. */

@@ -1,16 +1,19 @@
 import { resultHidden } from './project/studyAreas.ts'
 // What the colors on the map mean. The legend on the map and the one in a picture are the same.
-import { blend, isDrawn, resultLook, shownResult } from './analyses/looks.ts'
+import { blend, FAINT, isDrawn, resultLook, shownResult } from './analyses/looks.ts'
 import type { Counts, Figure } from './engines/people.ts'
 import { isDarkPaper } from './baseMaps.ts'
 import { openedFeed } from './feeds.ts'
+import { asAnswered } from './project/asAnswered.ts'
 import { classesBy } from './project/colorBy.ts'
 import { layerLook } from './project/looks.ts'
 import { NETWORK_COLORS, type NetworkView } from './project/mapInteraction.ts'
 import { hasRoutes, isFeed, type FeedLayer } from './project/routes.ts'
 import { ridersOf } from './project/riders.ts'
 import type { Project, Result, ShapesSource } from './project/types.ts'
+import { DAY_NAMES, timeLabel } from './format.ts'
 import { SOURCES } from './sources.ts'
+import type { Shown } from './timeline.ts'
 
 export interface LegendPart {
   key: string
@@ -20,7 +23,7 @@ export interface LegendPart {
   /** Whether showing only one of its classes is possible. */
   isResult?: boolean
   /** Colors as they look on the map. */
-  rows: { label: string; color: string; /** Of the colors in a feed, those used most, instead of one. */ colors?: string[] }[]
+  rows: { label: string; color: string; /** Of the colors in a feed, those used most, instead of one. */ colors?: string[]; /** Is not one that can show alone. */ isPlain?: boolean }[]
 }
 
 const shownIn = (project: Project): Result[] => project.order.flatMap((id) => (project.results[id]?.output && !resultHidden(project, project.results[id]) ? [project.results[id]] : []))
@@ -30,16 +33,33 @@ export function classesOn(result: Result, paper: string): { label: string; color
   const { opacity } = resultLook(result)
   return shownResult(result, isDarkPaper(paper)).classes.map(({ label, color }) => ({ label, color: blend(color, opacity, paper) }))
 }
+/** "Weekday, 7:30 AM". */
+export const momentText = ({ day, at }: Pick<Shown, 'day' | 'at'>): string => `${DAY_NAMES[day]}, ${timeLabel(at)}`
+/** The peak extent as it looks under what is in service, and what is in service over it. */
+export function momentColors(result: Result, paper: string): { under: string[]; now: string[] } {
+  const { opacity } = resultLook(result)
+  const { classes } = shownResult(result, isDarkPaper(paper))
+  const under = classes.map(({ color }) => blend(color, opacity * FAINT, paper))
+  return { under, now: classes.map(({ color }, i) => blend(color, opacity, under[i]!)) }
+}
+/** The rows of an ADA service area while its timeline shows. */
+function rowsAt(moment: Shown, paper: string): Pick<LegendPart, 'unit' | 'rows'> {
+  const { classes } = shownResult(moment.result)
+  const { under, now } = momentColors(moment.result, paper)
+  // In the order of the classes, so that each can show alone.
+  if (moment.result.output!.changed) return { unit: `In service, ${momentText(moment)}`, rows: [...classes.map(({ label }, i) => ({ label, color: now[i]! })), { label: asAnswered(moment.result).inputs.basis === 'all' ? 'All service hours' : 'Peak extent', color: under[0]!, colors: under, isPlain: true }] }
+  return { unit: '', rows: [...classes.map(({ label }, i) => ({ label, color: under[i]! })), { label: `In service, ${momentText(moment)}`, color: now[0]! }] }
+}
 /** What the colors of a map of changes say. It goes by which networks a transit route is in, and by nothing else about it. */
 const CHANGES: LegendPart = {
   key: 'changes', title: 'Routes removed and added', unit: 'Frequency and alignment not compared',
   rows: [{ label: 'Removed', color: NETWORK_COLORS.existing }, { label: 'Added', color: NETWORK_COLORS.proposed }, { label: 'In both networks', color: NETWORK_COLORS.both }],
 }
-/** The transit routes, when their colors are those of changes, then the results and layers that show, in the order of the list. */
-export function legendOf(project: Project, paper: string, network: NetworkView = 'all'): LegendPart[] {
+/** `moment` is what the timeline is at. The transit routes, when their colors are those of changes, then the results and layers that show, in the order of the list. */
+export function legendOf(project: Project, paper: string, network: NetworkView = 'all', moment: Shown | null = null): LegendPart[] {
   const results = shownIn(project).filter(isDrawn).map((result): LegendPart => {
     const { unit } = shownResult(result)
-    return { key: result.id, title: result.name, isResult: true, unit: result.kind === 'stops' && result.output!.stops.some(({ key }) => ridersOf(project, key)) ? `${unit}, sized by riders` : unit, rows: classesOn(result, paper) }
+    return { key: result.id, title: result.name, isResult: true, unit: result.kind === 'stops' && result.output!.stops.some(({ key }) => ridersOf(project, key)) ? `${unit}, sized by riders` : unit, rows: classesOn(result, paper), ...(moment?.step && moment.result.id === result.id && rowsAt(moment, paper)) }
   })
   const parts = [...(network === 'changes' && hasRoutes(project) ? [CHANGES] : []), ...results]
   const layers = project.order.flatMap((id) => (project.layers[id] && !project.layers[id].hidden ? [project.layers[id]] : []))

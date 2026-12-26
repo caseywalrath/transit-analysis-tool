@@ -3,60 +3,79 @@ import { Check } from 'lucide-react'
 import { useState } from 'react'
 import { figureOf } from '../../engines/profile.ts'
 import { routesMeant, type RouteShown } from '../../feeds.ts'
-import { short, whole } from '../../format.ts'
-import { classesOn } from '../../legend.ts'
+import { oneMile as size, percent, short, timeLabel, whole } from '../../format.ts'
+import { classesOn, momentText } from '../../legend.ts'
 import { adaOf, setAda } from '../../project/ada.ts'
 import { isCompared } from '../../project/changes.ts'
 import { membershipOf } from '../../project/routes.ts'
 import type { AdaArea, AdaAreaResult, AdaRoute, AdaStatus, Project, RouteKey } from '../../project/types.ts'
 import { isFrozen } from '../../results.ts'
 import { store } from '../../session.ts'
+import type { Shown } from '../../timeline.ts'
 import { Section } from '../controls/Section.tsx'
 import { ADA_BASIS } from '../details/ada.ts'
+import { useMoment } from '../hooks.ts'
 import { Swatch, usePaper } from '../Legend.tsx'
 import { Badge } from '../list/Mark.tsx'
 import { marginText, Num } from '../Num.tsx'
 import { ComparedTable, type ComparedRow } from './ComparedTable.tsx'
 
-/** Square miles in a column of square miles. */
-const size = (value: number) => (value < 0.05 && value > 0 ? '< 0.1' : value.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }))
-
 export function AdaAnswer({ project, result, output }: { project: Project; result: AdaAreaResult; output: AdaArea }) {
   const { before } = output
+  const found = useMoment()
+  // Also on paper, where what is printed is another project than the one that is open.
+  const moment = found?.step && found.result.id === result.id ? found : null
   // Those of the answer, also when they are in no network by now.
   const shown = routesMeant(project, { routes: Object.keys({ ...output.routes, ...before?.routes }) })
   // One that is in both networks is listed once, with what it adds to the proposed one.
   const [routes, olds] = [shown.filter(({ key }) => key in output.routes), shown.filter(({ key }) => !(key in output.routes))]
   return (
     <>
-      {before && isCompared(result) ? <Change result={result} output={output} before={before} /> : <Now result={result} output={output} />}
+      {before && isCompared(result) ? <Change result={result} output={output} before={before} moment={moment} /> : <Now result={result} output={output} moment={moment} />}
       {routes.length > 0 && <RouteList key={`${result.id} now`} title={before ? 'Proposed transit routes' : 'Transit routes'} project={project} routes={routes} found={output.routes} isFixed={isFrozen(result)} />}
       {olds.length > 0 && <RouteList key={`${result.id} before`} title="Existing transit routes" project={project} routes={olds} found={before!.routes} isFixed={isFrozen(result)} />}
     </>
   )
 }
 
-function Now({ result, output: { sqMi, gapsSqMi, counts: { residents, jobs }, groups } }: { result: AdaAreaResult; output: AdaArea }) {
-  const rows = [
-    { label: 'Square miles', text: size(sqMi) },
-    ...(gapsSqMi ? [{ label: 'Filled gaps, included', text: size(gapsSqMi) }] : []),
-    ...(residents.value === null ? [] : [{ label: 'Residents', text: whole(residents.value), margin: marginText(residents.margin) }]),
-    ...groups.flatMap(({ id, value }) => (value === null || residents.value === null ? [] : [{ label: figureOf(id).label, text: whole(value) }])),
-    ...(jobs.value === null ? [] : [{ label: 'Jobs', text: whole(jobs.value) }]),
+interface Row { label: string; text: string; margin?: string | undefined; /** The figure and the same one at the time of the timeline. */ value: number; at?: number | null | undefined; write?: (value: number) => string }
+/** Beside the figures of the answer, those of the time that the timeline is at and how much of the answer they are. */
+function Now({ result, output: { sqMi, gapsSqMi, counts: { residents, jobs }, groups }, moment }: { result: AdaAreaResult; output: AdaArea; moment: Shown | null }) {
+  const now = moment?.step?.now
+  const rows: Row[] = [
+    { label: 'Square miles', text: size(sqMi), value: sqMi, at: now?.sqMi, write: size },
+    ...(gapsSqMi ? [{ label: 'Filled gaps, included', text: size(gapsSqMi), value: gapsSqMi }] : []),
+    ...(residents.value === null ? [] : [{ label: 'Residents', text: whole(residents.value), margin: marginText(residents.margin), value: residents.value, at: now?.residents }]),
+    ...groups.flatMap(({ id, value }, i) => (value === null || residents.value === null ? [] : [{ label: figureOf(id).label, text: whole(value), value, at: now?.groups[i] }])),
+    ...(jobs.value === null ? [] : [{ label: 'Jobs', text: whole(jobs.value), value: jobs.value, at: now?.jobs }]),
   ]
   return (
     <div className="c-section">
-      <table className="figures">
-        <thead><tr><td /><th scope="col">{result.inputs.basis === 'all' ? ADA_BASIS.all : 'Peak extent'}</th></tr></thead>
+      <table className="figures timed">
+        <thead><tr><td /><th scope="col">{result.inputs.basis === 'all' ? ADA_BASIS.all : 'Peak extent'}</th>{moment && <><th scope="col">{timeLabel(moment.at)}</th><th scope="col">Share</th></>}</tr></thead>
         <tbody>
-          {rows.map(({ label, text, margin }: { label: string; text: string; margin?: string | undefined }) => <tr key={label}><th scope="row">{label}</th><td><Num {...(margin && { margin })}>{text}</Num></td></tr>)}
+          {rows.map(({ label, text, margin, value, at, write = whole }) => (
+            <tr key={label}>
+              <th scope="row">{label}</th><td><Num {...(margin && { margin })}>{text}</Num></td>
+              {moment && <><td className="num">{at == null ? '' : write(at)}</td><td className="num">{at == null || !value ? '' : percent((100 * at) / value)}</td></>}
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
   )
 }
 
-function Change({ result, output, before }: { result: AdaAreaResult; output: AdaArea; before: AdaArea }) {
+function Change({ result, output, before, moment }: { result: AdaAreaResult; output: AdaArea; before: AdaArea; moment: Shown | null }) {
+  const of = result.inputs.basis === 'all' ? ADA_BASIS.all : 'Peak extent'
+  const { now, before: was } = moment?.step ?? {}
+  const then: ComparedRow[] = now && was ? [
+    { label: 'Square miles', before: was.sqMi, after: now.sqMi, text: size },
+    { label: 'Residents', before: was.residents, after: now.residents },
+    ...output.groups.map(({ id }, i) => ({ label: figureOf(id).label, before: was.groups[i] ?? null, after: now.groups[i] ?? null })),
+    { label: 'Jobs', before: was.jobs, after: now.jobs },
+  ] : []
+  const isKnown = (row: ComparedRow) => row.before !== null || row.after !== null
   const classes = classesOn(result, usePaper())
   const rows: ComparedRow[] = [
     { label: 'Square miles', before: before.sqMi, after: output.sqMi, text: size },
@@ -67,10 +86,11 @@ function Change({ result, output, before }: { result: AdaAreaResult; output: Ada
   ]
   return (
     <>
-      <div className="c-section"><ComparedTable of={result.inputs.basis === 'all' ? ADA_BASIS.all : 'Peak extent'} rows={rows.filter((row) => row.before !== null || row.after !== null)} /></div>
+      <div className="c-section"><ComparedTable of={of} rows={rows.filter(isKnown)} /></div>
+      {then.length > 0 && <div className="c-section"><ComparedTable of={momentText(moment!)} rows={then.filter(isKnown)} /></div>}
       <Section title="Change in area">
         <table className="figures">
-          <thead><tr><td /><th scope="col">Sq mi</th><th scope="col">Residents</th><th scope="col">Jobs</th></tr></thead>
+          <thead><tr><td>{of}</td><th scope="col">Sq mi</th><th scope="col">Residents</th><th scope="col">Jobs</th></tr></thead>
           <tbody>
             {output.changed!.map(({ sqMi, residents, jobs }, i) => (
               <tr key={classes[i]!.label}>

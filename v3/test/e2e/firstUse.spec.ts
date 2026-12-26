@@ -10,7 +10,7 @@ const ANSWERED = { timeout: 15000 }
 
 test('what is chosen on the map is what every analysis is about', async ({ page }) => {
   await openDenver(page)
-  for (const name of ['Transit Demand', 'Travel Times']) {
+  for (const name of ['Market Analysis', 'Travel Times']) {
     await page.getByRole('treeitem', { name: /Colfax$/ }).first().click()
     await analyze(page, name)
     const area = details(page).getByRole('combobox', { name: 'Area' })
