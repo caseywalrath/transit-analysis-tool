@@ -163,7 +163,10 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
     Time: TIME,
   },
   frequency: { Target: 'A street meets the target when trips come at least this often.', Time: TIME },
-  stops: { 'Combine within': 'Two stops closer than this are listed as candidates to combine.' },
+  stops: { 'Combine within': 'Two stops closer than this are listed as candidates to combine. The map calls them close when it is colored by spacing.',
+    'Far apart over': 'Stops farther than this from the next one, in a straight line, count as far apart. A quarter mile is a starting point, not a standard.',
+    'Color by': 'Spacing is the distance to the closest next stop. Transfers counts the other transit routes of this result within the walk to transfer in Settings.',
+  },
   adaArea: AREA_RULES,
   paratransit: {
     ...AREA_RULES,

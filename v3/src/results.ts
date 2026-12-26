@@ -247,7 +247,7 @@ export function stopResult(id: Id): void {
 export const crashDetails = (id: Id): string => given.get(id)?.details ?? ''
 
 /** What people set and then want again: distances and limits, but not what a result is about. */
-const KEPT = ['near', 'whole', 'minutes', 'transit', 'time', 'closeFt', 'future', 'basis', 'miles', 'gapSqMi', 'breakMin', 'growth', 'year', 'keepsRiders', 'hours', 'waitMin', 'perHour', 'leastVehicles']
+const KEPT = ['near', 'whole', 'minutes', 'transit', 'time', 'closeFt', 'farFt', 'future', 'basis', 'miles', 'gapSqMi', 'breakMin', 'growth', 'year', 'keepsRiders', 'hours', 'waitMin', 'perHour', 'leastVehicles']
 /** Of the last one like it, so that a quick answer is seldom to the wrong question. */
 function lastUsed(project: Project, kind: AnalysisKind, begun: object): object {
   const last = project.order.find((id) => project.results[id]?.kind === kind)

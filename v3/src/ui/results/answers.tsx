@@ -7,6 +7,7 @@ import type { Counts, Figure } from '../../engines/people.ts'
 import { canMapCount, FIGURES, figureOf, type Amount, type FigureKind } from '../../engines/profile.ts'
 import { shadeBy, shownResult } from '../../analyses/looks.ts'
 import { densityOf, frequencies, frequencyOf, HOW_OFTEN, minutesSupported, SHADES, shadeOf } from '../../analyses/shades.ts'
+import { farOf, spacingOf } from '../../analyses/stopShades.ts'
 import { withSpares } from '../../engines/cost.ts'
 import { EDGES, classOf as classOfEvery } from '../../engines/frequency.ts'
 import { accessDistribution, mappedAcres, togetherIn, zoneOf } from '../../project/geography.ts'
@@ -600,12 +601,16 @@ const WaitEnd = ({ project, end: { route, way } }: { project: Project; end: Tran
 const MOST_WAITS = 10
 export function StopsAnswer({ project, result, output: { stops, spacing, waits } }: { project: Project; result: StopsResult; output: StopsFound }) {
   const close = stops.filter(({ into }) => into).length
+  const far = stops.filter(({ next }) => spacingOf(next, result.inputs) === 2).length
+  const isKnown = stops.some(({ transfers }) => transfers !== undefined)
   return (
     <>
       <div className="c-section">
         <Value label="Stops">{whole(stops.length)}</Value>
         {spacing !== null && <Value label="Median spacing">{feet(spacing)}</Value>}
         <Value label={`Within ${feet(result.inputs.closeFt)}`}>{whole(close)}</Value>
+        <Value label={`Over ${feet(farOf(result.inputs))} apart`}>{whole(far)}</Value>
+        {isKnown && <Value label="No other transit route">{whole(stops.filter(({ transfers }) => transfers === 0).length)}</Value>}
       </div>
       {waits && waits.length > 0 && (
         <Section title="Transfers">

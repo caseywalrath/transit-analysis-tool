@@ -77,7 +77,7 @@ export type AssumptionGroupId = 'riding' | 'supported' | 'elasticity' | 'paratra
 export const GROUPS: Readonly<Record<AssumptionGroupId, AssumptionGroup>> = {
   riding: {
     title: 'Transit trip assumptions', in: ['reach', 'times'],
-    rows: [{ label: 'Walk to a stop', ids: ['walkToStop'] }, { label: 'Walk from a stop', ids: ['walkFromStop'] }, { label: 'Walk to transfer', ids: ['walkBetweenStops'] }, { label: 'Transfer time', ids: ['transferTime'], also: ['stops'] }, { label: 'Transfers', ids: ['transfers'] }],
+    rows: [{ label: 'Walk to a stop', ids: ['walkToStop'] }, { label: 'Walk from a stop', ids: ['walkFromStop'] }, { label: 'Walk to transfer', ids: ['walkBetweenStops'], also: ['stops'] }, { label: 'Transfer time', ids: ['transferTime'], also: ['stops'] }, { label: 'Transfers', ids: ['transfers'] }],
   },
   supported: {
     title: 'Supported frequency', in: ['demand', 'routeReach'], columns: ['Households per acre', 'Jobs per acre'], order: 'down',

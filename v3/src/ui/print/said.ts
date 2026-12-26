@@ -1,5 +1,6 @@
 // What a page says about how its figures came about: what the result is about, each setting that is not as usual, and the sources.
 import { hasPeople, ON_THE_PAGE, peaksOf, questionOf } from '../../analyses/index.ts'
+import { farOf } from '../../analyses/stopShades.ts'
 import { openedFeed, routeShown, routesMeant, stopShown } from '../../feeds.ts'
 import { deadheadText, dollars, exactly, layoverText, whole } from '../../format.ts'
 import { creditsOf } from '../../legend.ts'
@@ -170,7 +171,7 @@ export function askedOf(project: Project, of: Result): Said[] {
       break
     }
     case 'ridership': routes({ routes: result.inputs.routes }, true); kinds({ routes: result.inputs.routes, network: 'compare' }); add('Left out of similar', names(project, result.inputs.without ?? [])); break
-    case 'stops': { const { inputs } = result; routes(inputs); add('Stops', names(project, inputs.stops ?? [])); day(inputs.day); add('Combined within', `${inputs.closeFt} ft`); break }
+    case 'stops': { const { inputs } = result; routes(inputs); add('Stops', names(project, inputs.stops ?? [])); day(inputs.day); add('Combined within', `${inputs.closeFt} ft`); add('Far apart over', `${farOf(inputs)} ft`); break }
   }
   add('Residents and jobs', yearOf(project, result)?.toString())
   return said

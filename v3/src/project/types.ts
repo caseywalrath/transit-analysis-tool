@@ -804,7 +804,13 @@ export interface StopsResult extends Answered<RoutesOfOne & {
   day?: DayType
   /** Neighbors closer than this many feet are close enough to combine. */
   closeFt: number
-}, StopsFound> { kind: 'stops' }
+  /** Farther apart than this is far, when it is not the usual. */
+  farFt?: number
+}, StopsFound> {
+  kind: 'stops'
+  /** What the map is colored by. Trips without it. */
+  shade?: 'spacing' | 'transfers'
+}
 export interface StopsFound {
   stops: StopFigures[]
   /** The middle distance from a stop to the next, in feet. */
@@ -823,6 +829,8 @@ export interface StopFigures {
   next: number | null
   /** The neighbor it could be combined with. */
   into?: StopKey
+  /** Other transit routes of the result within a short walk. */
+  transfers?: number
 }
 /** From arriving on one transit route to leaving on another, in minutes. */
 export interface TransferWait {

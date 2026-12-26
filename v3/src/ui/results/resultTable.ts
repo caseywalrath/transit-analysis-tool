@@ -1,5 +1,6 @@
 // The rows and columns behind a result.
 import { densityOf, frequencies, frequencyOf, minutesSupported, SHADES } from '../../analyses/shades.ts'
+import { SPACINGS, spacingOf } from '../../analyses/stopShades.ts'
 import { EDGES } from '../../engines/frequency.ts'
 import { DAY_TYPES } from '../../engines/schedule.ts'
 import { middleOf } from '../../engines/hexagons.ts'
@@ -563,6 +564,8 @@ function stopsTable(project: Project, result: StopsResult): ResultTable {
       of('every', 'Every (min)', ({ every }) => round(every), { decimals: 0 }),
       ...(riders ? [of('riders', 'Riders', ({ key }) => ridersOf(project, key)?.[day] ?? null, { decimals: 0 })] : []),
       of('next', 'Next stop (ft)', ({ next }) => next, { decimals: 0 }),
+      of('spacing', 'Spacing', ({ next }) => SPACINGS[spacingOf(next, result.inputs) ?? -1] ?? '', { width: 100 }),
+      ...(result.output!.stops.some(({ transfers }) => transfers !== undefined) ? [of('transfers', 'Other transit routes nearby', ({ transfers }) => transfers ?? null, { decimals: 0, width: 200 })] : []),
       of('into', 'Combine with', ({ into }) => (into ? nameByKey(project, into) : ''), { width: 220 }),
     ],
     rows: [...found.keys()].map((id) => ({ id })),

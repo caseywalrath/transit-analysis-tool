@@ -51,7 +51,7 @@ This table shows what you can change for each analysis. Inputs are in the result
 | Route Access | Transit routes, lines, time limit, day, future year | Buffers, Walking, Service bands, Census data, Supported frequency |
 | Service Levels | Transit routes, network, measure, target, day, time | Service bands |
 | Operating Cost | Transit routes, network; a rate of its own on any transit route | Service bands, Cost |
-| Stop Analysis | Transit routes, stops, day, distance that makes two stops one | Walking, Transit trip assumptions, Service bands |
+| Stop Analysis | Transit routes, stops, day, distance that makes two stops one, distance that is far apart, figure on the map | Walking, Transit trip assumptions, Service bands |
 | Ridership Forecast | Transit routes, similar transit routes to leave out, future year | Buffers, Walking, Service bands, Census data, Ridership elasticity, Cost |
 | ADA Service Area | Transit routes and which are exempt, network, distance, basis, size of the gaps that are filled, area, out-of-service gap, future year | Service bands, Census data |
 | Paratransit | Transit routes, network, distance, basis, size of the gaps that are filled, area, out-of-service gap, growth per year, year, whether current riders are kept, future year | Service bands, Census data, Paratransit, Paratransit demand |
@@ -69,7 +69,7 @@ These are the assumptions behind the methods, with their usual values:
 |---|---|---|---|
 | Transit trip assumptions | Walk to a stop | 0.5 mi. For trips between places, this applies at both ends | Version 2 |
 | | Walk from a stop | 0.25 mi. This applies to Travelshed and to jobs within reach | Version 2 |
-| | Walk to transfer | 0.25 mi | Version 2 |
+| | Walk to transfer | 0.25 mi. In Stop Analysis, this is how near another transit route has to stop to count | Version 2 |
 | | Transfer time | 2 min, or the walking time if that is longer. This applies to Travelshed, Travel Times and Stop Analysis | Version 2 uses it for stops. The project lead chose it for all three |
 | | Transfers | 2 | Version 2 |
 | Supported frequency | Every 15 min, Every 30 min, Every 60 min | 12, 6 and 3 households or 13, 8 and 4 jobs per acre | [Demand per acre](analyses.md#demand-per-acre) |

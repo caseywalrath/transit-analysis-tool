@@ -3,8 +3,8 @@ import { buildNetwork } from '../engines/gtfs/network.ts'
 import { dominantPattern } from '../engines/gtfs/patterns.ts'
 import { stopPath } from '../engines/gtfs/drawing.ts'
 import { waitsAt } from '../engines/gtfs/waits.ts'
-import { distFt } from '../engines/paths.ts'
-import { CLOSE_FT } from '../engines/transfers.ts'
+import { distFt, FT_PER_MI } from '../engines/paths.ts'
+import { CLOSE_FT, transfersAt } from '../engines/transfers.ts'
 import { stopRows, type TransitLine } from '../engines/transitLines.ts'
 import { feedKey, routeKey, type FeedPart } from '../project/routes.ts'
 import { wayOf } from '../project/transit.ts'
@@ -24,9 +24,11 @@ export interface StopsQuestion {
   mph: number
   /** The least time of a transfer, in minutes. */
   transferMin: number
+  /** How far riders walk to change, in miles. */
+  transferMi: number
 }
 
-export const stops = answering(async ({ drawn, feeds, day, parts, closeFt, only, mph, transferMin }: StopsQuestion, pause): Promise<StopsFound> => {
+export const stops = answering(async ({ drawn, feeds, day, parts, closeFt, only, mph, transferMin, transferMi }: StopsQuestion, pause): Promise<StopsFound> => {
   const opened = await openParts(feeds, pause)
   const { lines, places } = await linesOfFeeds(opened, day, parts, pause)
   const own = new Map(drawn.stops.map(({ id, at }) => [id, at]))
@@ -37,9 +39,14 @@ export const stops = answering(async ({ drawn, feeds, day, parts, closeFt, only,
     isStation: (key) => places.get(key)?.isStation ?? false,
   })
   await pause()
+  const byStop = new Map<StopKey, Set<string>>()
+  for (const { route, stops: passed } of [...drawn.lines, ...lines]) for (const stop of passed) { const some = byStop.get(stop); if (some) some.add(route); else byStop.set(stop, new Set([route])) }
+  const served = [...byStop].flatMap(([key, routes]) => { const at = placeOf(key); return at ? [{ key, at, routes: [...routes] }] : [] })
+  const others = transfersAt(served, transferMi * FT_PER_MI)
+  const transfers = new Map(served.map(({ key }, i) => [key, others[i]!]))
   return {
     spacing: found.spacing === null ? null : Math.round(found.spacing),
-    stops: found.stops.map(({ id: key, routes, trips, every, next, into }) => ({ key, at: placeOf(key)!, routes, trips, every, next: next === null ? null : Math.round(next), ...(into && { into }) })),
+    stops: found.stops.map(({ id: key, routes, trips, every, next, into }) => ({ key, at: placeOf(key)!, routes, trips, every, next: next === null ? null : Math.round(next), transfers: transfers.get(key) ?? 0, ...(into && { into }) })),
     waits: only && waitsAround(opened, only, day, mph, transferMin),
   }
 })

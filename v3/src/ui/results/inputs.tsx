@@ -4,6 +4,7 @@ import { isPlace, isStop, middayOf } from '../../analyses/index.ts'
 import { MOST_ADA_MILES, USUAL_ADA } from '../../engines/serviceHours.ts'
 import { canMapCount } from '../../engines/profile.ts'
 import { shadeBy } from '../../analyses/looks.ts'
+import { FAR_FT, farOf, STOP_SHADES } from '../../analyses/stopShades.ts'
 import { Segmented } from '../controls/Segmented.tsx'
 import { METRICS, TARGET, targetFor } from '../../project/serviceLevels.ts'
 import { dollars, layoverText } from '../../format.ts'
@@ -418,16 +419,27 @@ export function StopsSubject({ result }: { result: StopsResult }) {
         if (next === 'all') delete inputs.stops
         else inputs.stops = withUnlisted(project, sections, stops ?? [], next)
       })} />
+      <StopShadeField result={result} />
     </>
   )
+}
+/** What the map of stops is colored by. */
+function StopShadeField({ result }: { result: StopsResult }) {
+  return <SelectField label="Color by" value={result.shade ?? 'trips'} options={[...STOP_SHADES]} onChange={(value) => edit('Color map', result, (own) => shadeBy(own, value))} />
 }
 export function StopsInputs({ result }: { result: StopsResult }) {
   const { day } = result.inputs
   const close = useField<number | null>('Set combine within', [result.id], ({ results }, id) => (results[id] as StopsResult).inputs.closeFt, ({ results }, id, value) => { if (value) (results[id] as StopsResult).inputs.closeFt = value })
+  const far = useField<number | null>('Set far apart', [result.id], ({ results }, id) => farOf((results[id] as StopsResult).inputs), ({ results }, id, value) => {
+    const { inputs } = results[id] as StopsResult
+    if (value === FAR_FT) delete inputs.farFt
+    else if (value) inputs.farFt = value
+  })
   return (
-    <Inputs result={result} onReset={!!day && (() => edit('Reset inputs', result, ({ inputs }) => { delete inputs.day }))}>
+    <Inputs result={result} onReset={(!!day || result.inputs.farFt !== undefined) && (() => edit('Reset inputs', result, ({ inputs }) => { delete inputs.day; delete inputs.farFt }))}>
       <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />
       <AmountField label="Combine within" numberLabel="Combine within feet" unit="ft" min={50} max={5280} from={100} to={1200} step={50} decimals={0} {...close} />
+      <AmountField label="Far apart over" numberLabel="Far apart over feet" unit="ft" min={result.inputs.closeFt} max={10560} from={600} to={5280} step={100} decimals={0} {...far} />
     </Inputs>
   )
 }
