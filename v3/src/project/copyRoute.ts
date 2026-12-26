@@ -42,7 +42,7 @@ export function addCopy(draft: Project, { id: layerId, source }: FeedLayer, rout
   const id = newId()
   draft.transitRoutes[id] = {
     id, number, name, mode, color: route.color ?? ROUTE_COLORS[0].value, schedule, directions, speedMph: speed || SPEEDS[mode],
-    replaces: routeKey(layerId, route.id), ...(riders && { riders: { ...riders } }), ...(source.standards?.[route.id] && { standard: source.standards[route.id] }),
+    replaces: routeKey(layerId, route.id), ...(riders && { riders: { ...riders } }), ...(source.standards?.[route.id] && { standard: source.standards[route.id] }), ...(source.ada?.[route.id] && { ada: source.ada[route.id] }),
   }
   if (linked) {
     const shapes = Object.fromEntries(directions.flatMap(({ patterns }, i) => patterns.map((pattern, n) => [pattern.id, [...plan.directions[i]![n]!.shapeIds]])))

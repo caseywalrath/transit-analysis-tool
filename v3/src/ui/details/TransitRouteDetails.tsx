@@ -6,8 +6,9 @@ import {
   choicesIn, costOf, directionName, milesOf, patternName, patternsIn, patternsOf, runMinutesOf, scheduleOf, scopeIn, setMode, setRange, setRunMinutes,
   setSchedule, setSpeed, setWays, speedOf, stopsOf, strayStops, unlinkStops, waysOf, WHOLE, type Scope, type Ways,
 } from '../../project/transit.ts'
+import { adaOf, setAda } from '../../project/ada.ts'
 import { feedsIn, routeKey, setMembership } from '../../project/routes.ts'
-import type { Id, Membership, Mode, Project, RouteKey, Schedule, TransitRoute } from '../../project/types.ts'
+import type { AdaStatus, Id, Membership, Mode, Project, RouteKey, Schedule, TransitRoute } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { placeStops, setScope } from '../actions.ts'
 import { MenuButton, type MenuItem } from '../controls/Menu.tsx'
@@ -26,6 +27,7 @@ import { mixSchedules } from '../schedule/mix.ts'
 import { ScheduleField } from '../schedule/ScheduleField.tsx'
 import { warnings } from '../warnings.ts'
 import { MODES } from './modes.ts'
+import { ADA_OPTIONS } from './ada.ts'
 import { NETWORK_OPTIONS } from './networks.ts'
 import { useField } from './useField.ts'
 import { Value } from './Value.tsx'
@@ -158,6 +160,10 @@ function NetworkRow({ ids }: { ids: readonly Id[] }) {
   const network = useField<Membership>('Set network', ids, ({ transitRoutes }, id) => transitRoutes[id]!.network ?? 'proposed', setMembership)
   return <SelectField label="Network" options={NETWORK_OPTIONS} {...network} />
 }
+function AdaRow({ ids }: { ids: readonly Id[] }) {
+  const ada = useField<AdaStatus>('Set ADA paratransit', ids, (project, id) => adaOf(project, id, project.transitRoutes[id]!.mode), (draft, id, value) => setAda(draft, id, draft.transitRoutes[id]!.mode, value))
+  return <SelectField label="ADA paratransit" options={ADA_OPTIONS} {...ada} />
+}
 /** The transit route of a feed that it stands in for. */
 function ReplacesRow({ project, route }: Omit<Routed, 'scope'>) {
   useAllFeeds()
@@ -203,6 +209,7 @@ export function TransitRouteDetails({ id }: { id: Id }) {
         <WaysRow ids={ids} />
         <StopsRow project={project} route={route} />
         <NetworkRow ids={ids} />
+        <AdaRow ids={ids} />
         <ReplacesRow project={project} route={route} />
       </div>
       <Section title="Schedule">
@@ -224,6 +231,7 @@ export function TransitRoutesDetails({ ids }: Ids) {
         <SpeedRow ids={ids} />
         <WaysRow ids={ids} />
         <NetworkRow ids={ids} />
+        <AdaRow ids={ids} />
       </div>
       <Section title="Schedule">
         <ScheduleRow ids={ids} scope={WHOLE} />

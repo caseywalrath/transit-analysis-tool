@@ -61,7 +61,7 @@ const drawRoute = remember((route: TransitRoute, sort: number, changes: boolean,
 const drawResult = remember((result: Result, sort: number, dark: boolean): Drawn[] => {
   const { classes, shapes, lines } = shownResult(result, dark)
   const { opacity } = resultLook(result)
-  const isMosaic = result.kind !== 'coverage' && result.kind !== 'reach'
+  const isMosaic = !['adaArea', 'coverage', 'reach'].includes(result.kind)
   const colorOf = (at: number | null) => (at === null ? noDataOn(dark) : classes[at]!.color)
   return [
     ...shapes.map(({ key, at, parts }, shape) =>

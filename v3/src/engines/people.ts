@@ -2,7 +2,7 @@
 // Follows js/core/census.js; test/near.test.ts checks it against what the current app recorded.
 import { blockWeightedFractions } from './apportion.ts'
 import { areaSqMi } from './areas.ts'
-import { pointInRing } from './boxHits.ts'
+import { pointInRing, ringTest } from './boxHits.ts'
 import { joinAreas, sharedBy } from './clip.ts'
 import { boundsOf, type LngLat } from './paths.ts'
 
@@ -56,11 +56,11 @@ export function blocksInside<One extends Block>(parts: Parts, blocks: readonly O
   const isInside = new Uint8Array(blocks.length)
   const near = cellsOf(blocks)
   for (const rings of parts) {
-    const [outer, ...holes] = rings
-    const [[west, south], [east, north]] = boundsOf(outer!)!
+    const [[west, south], [east, north]] = boundsOf(rings[0]!)!
+    const [isIn, ...inHoles] = rings.map(ringTest)
     const look = (i: number) => {
       const { at } = blocks[i]!
-      if (!isInside[i] && at[0] >= west && at[0] <= east && at[1] >= south && at[1] <= north && pointInRing(at, outer!) && !holes.some((hole) => pointInRing(at, hole))) isInside[i] = 1
+      if (!isInside[i] && at[0] >= west && at[0] <= east && at[1] >= south && at[1] <= north && isIn!(at) && !inHoles.some((test) => test(at))) isInside[i] = 1
     }
     const [columns, rows] = [cellOf(east) - cellOf(west) + 1, cellOf(north) - cellOf(south) + 1]
     if (columns * rows > near.size) for (let i = 0; i < blocks.length; i++) look(i)

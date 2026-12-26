@@ -2,11 +2,11 @@
 
 What each analysis counts, by which rules, and where that is in the code. Read the [shared rules](#shared-rules) and the one section you need. Inputs and settings of each are in [Adjusting the analyses](adjusting.md#what-can-be-changed-now), and are not repeated here.
 
-| Population and Equity | Access | Demand | Operations |
-|---|---|---|---|
-| [Area Profile](#area-profile) | [Travelshed](#travelshed) | [Transit Demand](#transit-demand) | [Service Levels](#service-levels) |
-| [Transit Coverage](#transit-coverage) | [Route Access](#route-access) | [Ridership Forecast](#ridership-forecast) | [Operating Cost](#operating-cost) |
-| [Service Equity](#service-equity) | [Travel Times](#travel-times) | | [Stop Analysis](#stop-analysis) |
+| Population and Equity | Access | Demand | Operations | Demand Response |
+|---|---|---|---|---|
+| [Area Profile](#area-profile) | [Travelshed](#travelshed) | [Transit Demand](#transit-demand) | [Service Levels](#service-levels) | [ADA Service Area](#ada-service-area) |
+| [Transit Coverage](#transit-coverage) | [Route Access](#route-access) | [Ridership Forecast](#ridership-forecast) | [Operating Cost](#operating-cost) | |
+| [Service Equity](#service-equity) | [Travel Times](#travel-times) | | [Stop Analysis](#stop-analysis) | |
 
 For every analysis, the question it asks is in `src/analyses/index.ts`, the colors and classes in `src/analyses/looks.ts`, its panel and table in `src/ui/results/`. The files below are what is special to it.
 
@@ -258,3 +258,27 @@ The method, what agencies do, and the federal position: [Service equity: method]
 - Compare is not offered: it has one network at a time.
 
 **Code:** `src/engines/transfers.ts`, `src/data/stops.ts`, `src/engines/stopPlacing.ts` (placing them on a drawing). **Tests:** `test/timetables.test.ts`, `test/gtfsNetwork.test.ts` (waits), `test/stopPlacing.test.ts`, `test/e2e/feeds.spec.ts`.
+
+## ADA Service Area
+
+**Answers:** where does the fixed-route network require complementary paratransit, and who lives there?
+
+**Shows** square miles, residents, residents with a disability, residents 65 and over, and jobs. The map shows the area and the gaps that were filled. For each transit route, the panel has a checkbox for **ADA paratransit** and what only that transit route adds. **Compare** shows what is gained, kept and lost. The table also has the first and last time in service on each type of day.
+
+The rule is [49 CFR 37.131](https://www.ecfr.gov/current/title-49/section-37.131). The exemptions are in [37.121](https://www.ecfr.gov/current/title-49/section-37.121). The [plan](plans/demand-response.md#ada-service-area) explains how each part of the rule is followed.
+
+- **Corridors.** A bus route has ¾ mile on each side of its whole path, and a round end. In a timetable, trips that take another street count too, during the hours when they run. A rail line has a circle of ¾ mile around each station. Ferries and gondolas are treated as rail. The distance can be raised to 1½ miles.
+- **Classification.** Commuter rail starts as exempt. Every other transit route starts as required, until someone changes it. The choice belongs to the transit route, so every result uses the same one.
+- **Peak extent.** It is every corridor in service at any time in the weekday AM or PM peak. The peaks are the parts of the day in Settings that contain 7:30 AM and 4:30 PM. **All service hours** covers all three types of day instead. A warning names transit routes that run only outside the peaks.
+- **In service.** A pattern is in service from its first departure to its last arrival, rounded outward to 15 minutes. A break longer than 120 minutes ends a stretch of service. Each pattern counts by itself, so a branch counts only when it runs.
+- **Without a schedule,** a drawn transit route counts at all times, and a warning names it.
+- **Gaps** that corridors surround are filled up to 1 square mile. They are part of all figures and also have a figure of their own.
+- **Only this transit route** is what the area would lose without it. The gaps are filled again before the difference is taken. The figures of several transit routes do not add up, because corridors overlap.
+- **Peak only** marks a transit route whose weekday trips all fall within an hour of the peaks. It helps to find commuter buses, which the rule exempts. A timetable does not identify them.
+- **Residents with a disability and residents 65 and over** come from the census rates of the residents inside. They are not the number of people who are eligible for paratransit.
+
+**Where it stops being valid.** It is a planning measurement and does not determine whether an agency complies. An agency's plan may define its core area, its stations or its boundaries differently. Section 8.4 of FTA Circular 4710.1 was not checked, because FTA's site did not provide the file. Distances are straight lines over water, highways and parks. Trips that are not in the timetable, such as school extras, have no corridor.
+
+**Speed.** Paths are simplified to within 25 feet and edges to within 10 feet. For the timetable of Denver's RTD, with 131 transit routes, this changes the area by 0.03%. The first answer took 8 seconds and an answer after a change took 5, plus the download of census data. What each transit route adds was compared with joining all the others from the start. For all 131, the difference was at most 0.002 square miles.
+
+**Code:** `src/data/adaArea.ts`, `src/engines/serviceArea.ts`, `src/engines/serviceHours.ts`, `src/project/ada.ts`, `src/ui/results/AdaAnswer.tsx`. **Tests:** `test/adaArea.test.ts`, `test/serviceArea.test.ts`, `test/ada.test.ts`, `test/timetables.test.ts`, `test/e2e/adaArea.spec.ts`.

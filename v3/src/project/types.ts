@@ -13,6 +13,7 @@ import type { LngLat } from '../engines/paths.ts'
 import type { Profile } from '../engines/profile.ts'
 import type { MajorChange } from '../engines/routePairs.ts'
 import type { Band, DayType, Schedule } from '../engines/schedule.ts'
+import type { RunsByDay } from '../engines/serviceHours.ts'
 import type { AllDay } from '../engines/sharedStreets.ts'
 import type { EquityLimit, EquitySums } from '../engines/serviceEquity.ts'
 import type { Standard } from '../engines/standards.ts'
@@ -25,7 +26,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 11
+  version: 12
   id: Id
   name: string
   study: Study
@@ -148,6 +149,8 @@ export type RouteKey = string
 /** A stop: the id of a point, or that of a feed's layer, a hash, and its id in the feed. */
 export type StopKey = string
 
+/** Whether federal rules ask for paratransit along a transit route. */
+export type AdaStatus = 'required' | 'exempt'
 export type Mode = 'bus' | 'brt' | 'lightRail' | 'streetcar' | 'subway' | 'commuterRail' | 'ferry' | 'gondola'
 
 /** The thing riders use, as opposed to the lines it follows, which are drawings. */
@@ -167,6 +170,8 @@ export interface TransitRoute extends Listed {
   riders?: Riders
   /** The class it is in, when someone chose it. */
   standard?: Id
+  /** Only when it differs from what is usual for its mode. */
+  ada?: AdaStatus
   /** The feed's transit route that this one stands in for, in the networks it is in. */
   replaces?: RouteKey
   /** Of a copy from the costing tool: how it was, so that what was changed here can be sent there. */
@@ -275,6 +280,8 @@ export interface FeedSource {
   riders?: { routes: Record<string, Riders>; stops: Record<string, Riders> }
   /** The classes that someone chose, by transit route. */
   standards?: Record<string, Id>
+  /** By transit route, only what differs from what is usual for its mode. */
+  ada?: Record<string, AdaStatus>
   /** Which one it is in the public catalog, and the address of its terms. */
   from?: { id: string; license?: string }
 }
@@ -287,7 +294,7 @@ export interface FileRef {
 }
 
 /** One analysis: what was asked, and the last answer. */
-export type Result = AreaProfileResult | CoverageResult | ReachResult | EquityResult | DemandResult | RouteReachResult | TimesResult | FrequencyResult | CostResult | RidershipResult | StopsResult
+export type Result = AdaAreaResult | AreaProfileResult | CoverageResult | ReachResult | EquityResult | DemandResult | RouteReachResult | TimesResult | FrequencyResult | CostResult | RidershipResult | StopsResult
 export type AnalysisKind = Result['kind']
 export type ResultOf<K extends AnalysisKind> = Extract<Result, { kind: K }>
 
@@ -302,7 +309,7 @@ interface Answered<Inputs, Output> extends Listed {
   said?: Said
   look?: ResultLook
 }
-export interface Said { measure?: TimesMeasure; minutes?: number; under?: boolean }
+export interface Said { basis?: 'all' | undefined; measure?: TimesMeasure; minutes?: number; under?: boolean }
 export interface ResultLook extends Classing {
   /** Where classes end that were typed, from the least. */
   breaks?: number[] | undefined
@@ -371,6 +378,48 @@ export interface Coverage extends Walked, Compared<Coverage> {
   groups: { id: string; near: number[]; whole: number | null }[]
   /** `alone` are the residents near no other of them. `every` is null when it does not run that day. */
   routes: Record<RouteKey, { every: number | null; residents: Figure; jobs: Figure; alone: number | null }>
+}
+
+/** Without `basis` it is what weekday peak service requires, otherwise that of all service hours. The rest is saved only when it is not as usual: see engines/serviceHours.ts. */
+export interface AdaAreaResult extends Answered<InYear & RoutesChosen & {
+  basis?: 'all'
+  /** On each side of a bus route, and around a rail station. */
+  miles?: number
+  /** Gaps between corridors up to this size are filled. */
+  gapSqMi?: number
+  /** Minutes without a trip after which a transit route is out of service. */
+  breakMin?: number
+  /** The area is limited to it. */
+  areaId?: Id
+}, AdaArea> { kind: 'adaArea' }
+export type AdaGroup = 'disability' | 'over64'
+export interface AdaArea extends Compared<AdaArea> {
+  /** All that is required, with the gaps filled. Empty where two networks are compared. */
+  parts: Parts
+  /** What of that was filled. */
+  gaps: Parts
+  sqMi: number
+  gapsSqMi: number
+  counts: Counts
+  /** Null where the survey has no figure. */
+  groups: { id: AdaGroup; value: number | null }[]
+  routes: Record<RouteKey, AdaRoute>
+  /** Transit routes with a requirement that are in service only at other times than the area is for. */
+  outside: RouteKey[]
+  /** Those that are without a path or a station, so they have no corridor. */
+  bare: RouteKey[]
+  /** What two networks do not share, and what they do. In the order of `CHANGED.adaArea`. */
+  changed?: ({ parts: Parts; sqMi: number } & Counts)[]
+}
+export interface AdaRoute {
+  ada: AdaStatus
+  /** Of its own corridor, when the area is for. */
+  sqMi: number
+  /** What the area would lose without it. Null for those that are exempt. */
+  alone: { sqMi: number; residents: number | null } | null
+  /** When it is in service. Null without a schedule. */
+  runs: RunsByDay | null
+  peakOnly: boolean
 }
 
 export interface ReachResult extends Answered<InYear & {

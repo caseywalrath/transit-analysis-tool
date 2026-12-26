@@ -50,6 +50,8 @@ export const NEW_PALETTES: Readonly<Record<string, Palette>> = {
   slate: { label: 'Slate', family: 'sequential', colors5: ['#edf2f7','#bdcddd','#849db3','#506981','#243853'] },
   cyan: { label: 'Cyan', family: 'sequential', colors5: ['#e1faff','#9ce5f5','#44b8d4','#007f9e','#034557'] },
   burgundy: { label: 'Burgundy', family: 'sequential', colors5: ['#ffe9ed','#edb4c2','#d87794','#ad365c','#661438'] },
+  magenta: { label: 'Magenta', family: 'sequential', colors5: ['#fde7f6','#efb1dc','#d672b9','#b0308f','#63104f'] },
+  gold: { label: 'Gold', family: 'sequential', colors5: ['#fbf0cf','#ecd182','#cfa53a','#8a6500','#4d3700'] },
 }
 /**
  * The same palettes for a dark base map, from the least to the most like the others. On dark ground the lightest color stands
@@ -77,6 +79,8 @@ export const ON_DARK: Readonly<Record<string, readonly string[]>> = {
   slate: ['#394e6b', '#556f87', '#7493af', '#9ebbd5', '#c2dbf1'],
   cyan: ['#1a5567', '#007895', '#219fba', '#63c8dd', '#97e5fb'],
   burgundy: ['#802d4d', '#b13a5f', '#d96088', '#ff90b0', '#ffc6d4'],
+  magenta: ['#7f2f70', '#a03d8c', '#c65db1', '#ec8fd6', '#ffc6ef'],
+  gold: ['#61480e', '#846419', '#a98527', '#d6b04a', '#f6dc90'],
 }
 const paletteOf = (id: string): Palette | undefined => PALETTES[id] ?? NEW_PALETTES[id]
 

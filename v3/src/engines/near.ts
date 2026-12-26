@@ -1,7 +1,7 @@
 // Everywhere within a walk of some places, and within some miles of a path in a straight line.
 import { buffer } from '@turf/buffer'
-import { lineString } from '@turf/helpers'
-import type { MultiPolygon, Polygon } from 'geojson'
+import { lineString, multiPolygon } from '@turf/helpers'
+import type { Feature, MultiPolygon, Polygon } from 'geojson'
 import { samplesOf, walkedStreets, walkFrom, type Delays, type Streets, type Walked } from './streets.ts'
 import type { LngLat } from './paths.ts'
 import { sampleStep, traceArea } from './walkShape.ts'
@@ -23,7 +23,13 @@ export function walkArea(streets: Streets, places: readonly LngLat[], miles: num
   }
 }
 
-export function aroundPath(path: readonly LngLat[], miles: number): LngLat[][][] {
-  const shape = buffer(lineString(path as LngLat[]), miles, { units: 'miles', steps: 64 })?.geometry as Polygon | MultiPolygon | undefined
-  return (!shape ? [] : shape.type === 'Polygon' ? [shape.coordinates] : shape.coordinates) as LngLat[][][]
+/** `steps` are the sides of a quarter circle. */
+export function aroundPath(path: readonly LngLat[], miles: number, steps = 64): LngLat[][][] {
+  return grown(lineString(path as LngLat[]), miles, steps)
+}
+/** Areas with a strip around them. */
+export const aroundArea = (parts: LngLat[][][], miles: number): LngLat[][][] => grown(multiPolygon(parts), miles, 2)
+const grown = (shape: Parameters<typeof buffer>[0], miles: number, steps: number): LngLat[][][] => {
+  const found = (buffer(shape, miles, { units: 'miles', steps }) as Feature<Polygon | MultiPolygon> | undefined)?.geometry
+  return (!found ? [] : found.type === 'Polygon' ? [found.coordinates] : found.coordinates) as LngLat[][][]
 }

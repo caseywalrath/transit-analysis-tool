@@ -29,6 +29,10 @@
 .print :is(table,.shade,.headline,.legend-row,.street-route,figure,.c-section:has(>.link[data-more])){break-inside:avoid}
 .print :is(.c-section-head,thead){break-after:avoid}
 .print .answer .c-section{padding:0 0 var(--sp-12)}
+/* It goes over as many columns as it takes. */
+.print .ada-routes{max-height:none;margin:0;padding:0;overflow:visible}
+.print .ada-routes table{break-inside:auto}
+.print .ada-routes tr{break-inside:avoid}
 .print .legend-part{font-size:var(--fs-12)}
 /* What can only be pressed says nothing on paper, except how many more there are. */
 .print .link{font-size:0;text-decoration:none}

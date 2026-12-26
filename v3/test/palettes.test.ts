@@ -11,8 +11,8 @@ test('an unknown palette belongs to no family, so a restricted layer refuses it'
 test('the new palettes come first, and work like the others', () => {
   const all = listAll()
   assert.deepEqual(all.slice(0, 3).map(({ id }) => id), ['teal', 'oranges', 'change'])
-  assert.deepEqual(all.slice(3, 7).map(({ id }) => id), ['indigo', 'slate', 'cyan', 'burgundy'])
-  assert.equal(all.length, list().length + 7)
+  assert.deepEqual(all.slice(3, 9).map(({ id }) => id), ['indigo', 'slate', 'cyan', 'burgundy', 'magenta', 'gold'])
+  assert.equal(all.length, list().length + 9)
   for (const { id } of all) {
     const colors = rampColors(id, 5)!
     assert.equal(new Set(colors).size, 5, id)

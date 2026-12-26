@@ -2,14 +2,16 @@
 import type { OpenedFeed } from '../../feeds.ts'
 import type { FeedFigures } from '../../engines/gtfs/figures.ts'
 import type { Weekday } from '../../engines/standards.ts'
+import { adaOf, setAda } from '../../project/ada.ts'
 import { linkedCosts } from '../../project/costing.ts'
 import { membershipOf, replacedIn, routeKey, setMembership, stopKey, type FeedLayer } from '../../project/routes.ts'
 import { ridersOf, setRiders } from '../../project/riders.ts'
-import type { Membership, Project } from '../../project/types.ts'
+import type { AdaStatus, Membership, Project } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { judge, setStandard } from '../../project/standards.ts'
 import { DAYS } from '../days.ts'
 import { MODES } from '../details/modes.ts'
+import { ADA_OPTIONS } from '../details/ada.ts'
 import { NETWORK_OPTIONS } from '../details/networks.ts'
 import type { Cell, Column } from './tableModel.ts'
 
@@ -54,6 +56,7 @@ export function feedRoutesTable(project: Project, layer: FeedLayer, feed: Opened
   const linked = linkedCosts(project, [layer.id]).linked?.[layer.id]
   const replaced = new Set(replacedIn(project, layer.id))
   const setNetwork: Write = (draft, id, value) => { if (!replaced.has(id)) setMembership(draft, routeKey(layer.id, id), value as Membership) }
+  const writeAda: Write = (draft, id, value) => { const at = feed.routeAt.get(id); if (at !== undefined) setAda(draft, routeKey(layer.id, id), feed.routes[at]!.mode, value as AdaStatus) }
   const rows = feed.routes.map(({ id }, at) => ({ id, key: routeKey(layer.id, id), at }))
   return {
     rows,
@@ -65,6 +68,11 @@ export function feedRoutesTable(project: Project, layer: FeedLayer, feed: Opened
         id: 'network', label: 'Network', width: 170, value: ({ key }) => membershipOf(project, key), edit: { kind: 'choice', options: NETWORK_OPTIONS }, write: setNetwork,
         // One that is replaced is where its copies are not.
         canEdit: ({ id }) => !replaced.has(id), onEdit: (some, value) => store.edit('Set network', (draft) => { for (const { id } of some) setNetwork(draft, id, value) }),
+      },
+      {
+        id: 'ada', label: 'ADA paratransit', width: 140, value: ({ key, at }) => adaOf(project, key, feed.routes[at]!.mode), edit: { kind: 'choice', options: ADA_OPTIONS }, write: writeAda,
+        // One whose copies are in every network counts nowhere.
+        canEdit: ({ key }) => membershipOf(project, key) !== null, onEdit: (some, value) => store.edit('Set ADA paratransit', (draft) => { for (const { id } of some) writeAda(draft, id, value) }),
       },
     ], [
       ...DAYS.map(({ value: day, label }): Column<FeedRow> => ({ id: `${day}Trips`, label: `${label} trips`, decimals: 0, value: ({ id }) => of(id)?.trips[day] ?? null })),

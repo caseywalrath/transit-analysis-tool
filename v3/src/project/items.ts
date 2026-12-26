@@ -72,6 +72,7 @@ function placesOf({ kind, output }: Result): LngLat[] {
   if (!output) return []
   const edges = (parts: Parts) => parts.flatMap(([outer = []]) => outer)
   switch (kind) {
+    case 'adaArea': return edges([...output.parts, ...output.changed?.flatMap(({ parts }) => parts) ?? []])
     case 'coverage': return edges(output.parts.flat())
     case 'reach': return output.times.flatMap(({ parts }) => edges(parts))
     case 'areaProfile': return output.areas.flatMap(({ parts }) => edges(parts))

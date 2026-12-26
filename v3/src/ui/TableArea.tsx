@@ -3,12 +3,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { openedFeed } from '../feeds.ts'
 import { hoursOf, everyOf } from '../project/network.ts'
+import { adaOf, setAda } from '../project/ada.ts'
 import { feedsIn, isFeed, isShapes, setMembership } from '../project/routes.ts'
 import { rename } from '../project/arrange.ts'
 import { typeOf, usedBy } from '../project/items.ts'
 import { layerLook } from '../project/looks.ts'
 import { costOf, milesOf, patternsOf, setMode, setSpeed, speedOf } from '../project/transit.ts'
-import type { DayType, Feature, Id, Membership, Mode, Project, TransitRoute } from '../project/types.ts'
+import type { AdaStatus, DayType, Feature, Id, Membership, Mode, Project, TransitRoute } from '../project/types.ts'
 import { shortName } from '../resultNames.ts'
 import { store } from '../session.ts'
 import { readValue, writeValue } from '../storage.ts'
@@ -23,6 +24,7 @@ import { Tabs } from './controls/Tabs.tsx'
 import { costColumn } from './costWords.ts'
 import { DAYS } from './days.ts'
 import { MODES } from './details/modes.ts'
+import { ADA_OPTIONS } from './details/ada.ts'
 import { NETWORK_OPTIONS } from './details/networks.ts'
 import { FeedFailed, FeedMissing } from './FeedFailed.tsx'
 import { useAllFeeds, useFeeds, useFigures, useProject, useView } from './hooks.ts'
@@ -66,6 +68,10 @@ export function tableRows(project: Project): Record<TableKind, Thing[]> {
 
 type TableColumn = Writable<Thing>
 
+const writeAda: Write = (draft, id, value) => {
+  const found = draft.transitRoutes[id]
+  if (found) setAda(draft, id, found.mode, value as AdaStatus)
+}
 const writeName: Write = (draft, id, value) => rename(draft, id, String(value ?? ''))
 
 function columnsFor(project: Project, kind: TableKind): TableColumn[] {
@@ -97,6 +103,12 @@ function columnsFor(project: Project, kind: TableKind): TableColumn[] {
         id: 'network', label: 'Network', value: (thing) => route(thing).network ?? 'proposed', width: 170, edit: { kind: 'choice', options: NETWORK_OPTIONS },
         write: (draft, id, value) => setMembership(draft, id, value as Membership),
       }),
+      {
+        ...editable({
+          id: 'ada', label: 'ADA paratransit', value: (thing) => adaOf(project, thing.id, route(thing).mode), width: 140, edit: { kind: 'choice', options: ADA_OPTIONS }, write: writeAda,
+        }),
+        onEdit: (rows, value) => store.edit('Set ADA paratransit', (draft) => { for (const { id } of rows) writeAda(draft, id, value) }),
+      },
     ], [
       number('length', 'Length (mi)', (one) => round(milesOf(project, patternsOf(one)[0]!), 2), undefined, 2),
       editable({

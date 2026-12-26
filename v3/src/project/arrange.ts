@@ -100,7 +100,7 @@ function clearResults(draft: Project, gone: Set<Id>): void {
 export function replaceInResults(draft: Project, old: readonly Id[], instead: readonly Id[]): void {
   const gone = new Set(old)
   for (const { kind, inputs } of Object.values(draft.results)) {
-    if (kind === 'coverage' || kind === 'demand' || kind === 'times') {
+    if (kind === 'adaArea' || kind === 'coverage' || kind === 'demand' || kind === 'times') {
       const area = instead.find((id) => draft.features[id]?.type === 'polygon')
       if (area && inputs.areaId && gone.has(inputs.areaId)) inputs.areaId = area
     }

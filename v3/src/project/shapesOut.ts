@@ -84,6 +84,7 @@ type Shape = (parts: Parts, fields: Record<string, FieldValue | undefined>) => F
 /** What changed between two networks. */
 function fromChange(result: Result, shape: Shape, figures: (counts: Counts) => Record<string, number | undefined>, route: Names['route'], name: string): FileShape[] {
   switch (result.kind) {
+    case 'adaArea': return result.output!.changed!.flatMap(({ parts, sqMi, ...counts }, at) => shape(parts, { change: CHANGED.adaArea[at], sq_miles: round(sqMi, 4), ...figures(counts) }))
     case 'coverage': return result.output!.parts.flatMap((parts, at) => shape(parts, { change: CHANGED.coverage[at], ...figures(result.output!.changed![at]!) }))
     case 'reach': return result.output!.changed!.flatMap(({ parts, ...counts }, at) => shape(parts, { change: CHANGED.reach[at], ...figures(counts) }))
     case 'frequency': {
@@ -116,6 +117,11 @@ function fromResult(project: Project, inProject: Result, { route, stop }: Names)
   const shape = (parts: Parts, fields: Record<string, FieldValue | undefined>): FileShape[] => (parts.length ? [{ geometry: { type: 'polygon', parts }, name, fields: known({ type: 'Result', ...fields }) }] : [])
   if (isCompared(result)) return fromChange(result, shape, figures, route, name)
   switch (result.kind) {
+    // The gaps are part of the area, and a shape of their own.
+    case 'adaArea': {
+      const { parts, gaps, sqMi, gapsSqMi, counts } = result.output!
+      return [...shape(parts, { part: result.inputs.basis === 'all' ? 'all service hours' : 'peak extent', sq_miles: round(sqMi, 4), ...figures(counts) }), ...shape(gaps, { part: 'filled gaps', sq_miles: round(gapsSqMi, 4) })]
+    }
     // The figures are of everywhere near transit at least as frequent, though only what a more frequent class leaves is drawn.
     case 'coverage': return result.output!.parts.flatMap((parts, at) => shape(parts, { near: at < EDGES.length ? `Every ${EDGES[at]} min or better` : 'Any', ...figures(result.output!.near[at]!) }))
     case 'frequency': {

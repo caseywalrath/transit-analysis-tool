@@ -1,5 +1,6 @@
 // The analyses: what each is called, what it starts with, and the question that its answer depends on.
 import type { Both } from '../data/answering.ts'
+import type { AdaQuestion } from '../data/adaArea.ts'
 import type { CoverageQuestion, ProfileQuestion, ReachQuestion } from '../data/answers.ts'
 import type { CostQuestion } from '../data/costs.ts'
 import type { DemandQuestion, FieldAsked } from '../data/demand.ts'
@@ -12,9 +13,11 @@ import type { TimesQuestion } from '../data/times.ts'
 import type { DrawnRoute, OftenAsked, StopNears } from '../data/transit.ts'
 import { startsOf, type DrawnPattern } from '../engines/gtfs/drawn.ts'
 import { partsAsHours, type Hours } from '../engines/frequency.ts'
+import { runsOf as serviceRuns, USUAL_ADA } from '../engines/serviceHours.ts'
 import { FT_PER_MI, lengthMi } from '../engines/paths.ts'
 import { bandsOn, DAY_TYPES, DAYS_A_WEEK, tripsOn } from '../engines/schedule.ts'
 import { pointAlong } from '../engines/stopPlacing.ts'
+import { adaOf } from '../project/ada.ts'
 import { limitsOf, ridingOf } from '../project/assumptions.ts'
 import { aroundOf, aroundRoute, delaysOf, stopIdsOf, usualRule, walkedWays, waysOf, type Around, type RuleFor, type Ways } from '../project/around.ts'
 import { linkedCosts } from '../project/costing.ts'
@@ -26,10 +29,10 @@ import { countedIn } from '../project/riders.ts'
 import type { SettingsId } from '../project/settings.ts'
 import { drawnParts, everyOf, hasStops, linesOf, partsOf, patternOut, runsOf } from '../project/network.ts'
 import { chosenIn, chosenRoutes, feedKey, hasRoutes, hasTwoNetworks, isFeed, isInNetwork, isThere, membershipOf, networkMeant, NETWORKS, stopsIn, type Chosen } from '../project/routes.ts'
-import { costRouteOf, drawingsOf, isClosed, patternsOf, scheduleOf, speedOf, stopsOf, tripPath } from '../project/transit.ts'
+import { costRouteOf, drawingsOf, isClosed, patternsOf, runMinutesOf, scheduleOf, speedOf, stopsOf, tripPath } from '../project/transit.ts'
 import type { AnalysisKind, DayType, Feature, Id, LngLat, NearRule, Project, Result, ResultOf, RouteChoice, RoutesChosen, RoutesOfOne, Study, TimesMeasure, TransitRoute } from '../project/types.ts'
 
-interface Questions { areaProfile: ProfileQuestion; coverage: CoverageQuestion; reach: ReachQuestion; equity: EquityQuestion; demand: DemandQuestion; routeReach: RouteReachQuestion; times: TimesQuestion; frequency: FrequencyQuestion; cost: CostQuestion; ridership: RidershipQuestion; stops: StopsQuestion }
+interface Questions { adaArea: AdaQuestion; areaProfile: ProfileQuestion; coverage: CoverageQuestion; reach: ReachQuestion; equity: EquityQuestion; demand: DemandQuestion; routeReach: RouteReachQuestion; times: TimesQuestion; frequency: FrequencyQuestion; cost: CostQuestion; ridership: RidershipQuestion; stops: StopsQuestion }
 type Start<K extends AnalysisKind> = Omit<ResultOf<K>, 'id' | 'name' | 'kind' | 'inputsHash' | 'output'>
 export interface Analysis<K extends AnalysisKind> {
   name: string
@@ -105,6 +108,13 @@ const areaProfile: Analysis<'areaProfile'> = {
 
 /** The part of the day at noon, when the frequency is what a transit route runs without a rush. */
 export const middayOf = ({ dayParts }: Pick<Study, 'dayParts'>): string => dayParts.findLast(({ from }) => from <= 720)!.name
+/** When the parts of the day with the morning and the evening rush are. One part can hold both. */
+export function peaksOf(study: Pick<Study, 'dayParts'>): Hours[] {
+  const parts = partsAsHours(partsOf(study))
+  return parts.filter((part) => PEAK_TIMES.some((at) => at >= part.from && at < part.to))
+}
+/** 7:30 a.m. and 4:30 p.m., which the usual peaks are around. */
+const PEAK_TIMES = [450, 990]
 /** A part of the day by its name. Null for any time. */
 export function hoursOf(study: Study, time: string | undefined): Hours | null {
   const at = study.dayParts.findIndex(({ name }) => name === time)
@@ -145,6 +155,36 @@ const coverage: Analysis<'coverage'> = {
     }))
   },
 }
+
+const adaArea: Analysis<'adaArea'> = {
+  name: 'ADA Service Area',
+  // The study area is often smaller than the network, so it does not limit this one until someone says so.
+  start: (project, selected) => (hasRoutes(project) ? { inputs: routesFrom(project, selected) } : null),
+  ask(project, { inputs: { routes, network, basis, miles, gapSqMi, breakMin = USUAL_ADA.breakMin, areaId, future } }) {
+    const area = areaId ? project.features[areaId] : undefined
+    const peaks = peaksOf(project.study)
+    const stationsOf = (ids: readonly Id[]) => ids.flatMap((id): LngLat[] => { const point = project.features[id]; return point?.type === 'point' ? [point.at] : [] })
+    return perNetwork(project, { routes, ...(network && { network }) }, ({ drawn, feeds }): AdaQuestion => ({
+      drawn: drawn.map((route) => {
+        const patterns = patternsOf(route)
+        return {
+          id: route.id, ada: adaOf(project, route.id, route.mode), kind: kindOfMode(route.mode) === 'bus' ? 'bus' : 'rail',
+          isUntimed: patterns.every((pattern) => DAY_TYPES.every((day) => !bandsOn(scheduleOf(route, pattern), day).length)),
+          patterns: patterns.map((pattern) => {
+            const minutes = runMinutesOf(project, route, pattern)
+            const runs = (day: DayType) => serviceRuns(startsOf(bandsOn(scheduleOf(route, pattern), day)).map((start) => ({ start, end: start + minutes })), breakMin)
+            return { path: [...tripPath(project, pattern)], stations: stationsOf(stopsOf(project, pattern)), runs: { weekday: runs('weekday'), saturday: runs('saturday'), sunday: runs('sunday') } }
+          }),
+        }
+      }),
+      feeds, ada: Object.fromEntries(feeds.flatMap(({ layerId }) => { const layer = project.layers[layerId]; return isFeed(layer) && layer.source.ada ? [[layerId, sorted(layer.source.ada)]] : [] })),
+      hours: basis === 'all' ? null : peaks, peaks, miles: miles ?? USUAL_ADA.miles, gapSqMi: gapSqMi ?? USUAL_ADA.gapSqMi, breakMin,
+      area: area?.type === 'polygon' ? area.parts : null, census: censusFor(project, future),
+    }))
+  },
+}
+/** The same whichever was set first, so that it is the same question. */
+const sorted = <T,>(record: Record<string, T>): Record<string, T> => Object.fromEntries(Object.entries(record).sort(([a], [b]) => (a < b ? -1 : 1)))
 
 const reach: Analysis<'reach'> = {
   name: 'Travelshed',
@@ -413,7 +453,7 @@ const stops: Analysis<'stops'> = {
   },
 }
 
-export const ANALYSES: { [K in AnalysisKind]: Analysis<K> } = { areaProfile, coverage, reach, equity, demand, routeReach, times, frequency, cost, ridership, stops }
+export const ANALYSES: { [K in AnalysisKind]: Analysis<K> } = { adaArea, areaProfile, coverage, reach, equity, demand, routeReach, times, frequency, cost, ridership, stops }
 /** Settings that a result goes by without asking again, since the page works that part out from the answer. */
 export const ON_THE_PAGE: Partial<Record<AnalysisKind, readonly SettingsId[]>> = { equity: ['equity', 'major'], ridership: ['elasticity'] }
 /** Whether residents and jobs are part of its answer. */
@@ -424,6 +464,7 @@ export const HEADINGS: { heading: string; kinds: AnalysisKind[] }[] = [
   { heading: 'Access', kinds: ['reach', 'routeReach', 'times'] },
   { heading: 'Demand', kinds: ['demand', 'ridership'] },
   { heading: 'Operations', kinds: ['frequency', 'cost', 'stops'] },
+  { heading: 'Demand Response', kinds: ['adaArea'] },
 ]
 /** The question of any result. */
 export const questionOf = <K extends AnalysisKind>(project: Project, result: ResultOf<K>): Questions[K] | Both<Questions[K]> | null => (ANALYSES[result.kind as K] as Analysis<K>).ask(project, result)

@@ -1,11 +1,12 @@
 // What a page says about how its figures came about: what the result is about, each setting that is not as usual, and the sources.
-import { hasPeople, ON_THE_PAGE, questionOf } from '../../analyses/index.ts'
+import { hasPeople, ON_THE_PAGE, peaksOf, questionOf } from '../../analyses/index.ts'
 import { openedFeed, routeShown, routesMeant, stopShown } from '../../feeds.ts'
 import { deadheadText, dollars, exactly, layoverText } from '../../format.ts'
 import { creditsOf } from '../../legend.ts'
 import { ASSUMPTIONS, assumed, assume, GROUPS, type AssumptionGroupId } from '../../project/assumptions.ts'
 import { asAnswered } from '../../project/asAnswered.ts'
 import { defaultStudy } from '../../project/create.ts'
+import { USUAL_ADA } from '../../engines/serviceHours.ts'
 import { HEXAGON_ACRES } from '../../engines/hexagons.ts'
 import { limitText, LOW_INCOME, policyOf, RULE_NAMES, setPolicy } from '../../project/equity.ts'
 import { linkedSide } from '../../project/costing.ts'
@@ -17,6 +18,7 @@ import { yearOf } from '../../resultNames.ts'
 import { SOURCES } from '../../sources.ts'
 import { costFrom } from '../costWords.ts'
 import { DAY_NAMES } from '../days.ts'
+import { ADA_BASIS } from '../details/ada.ts'
 import { AROUND, assumedText, LEVELS, PARTIAL, ruleText } from '../details/words.ts'
 import { timeLabel } from '../schedule/times.ts'
 import { METRICS, TARGET } from '../../project/serviceLevels.ts'
@@ -59,6 +61,17 @@ export function askedOf(project: Project, of: Result): Said[] {
     if (used.has('rail')) near('Near rail stations', own.rail ?? study.near.rail)
   }
   switch (result.kind) {
+    case 'adaArea': {
+      const { inputs } = result
+      routes(inputs)
+      add('Distance', `${inputs.miles ?? USUAL_ADA.miles} mi`)
+      add('Basis', ADA_BASIS[inputs.basis ?? 'peak'])
+      if (!inputs.basis) add('Peaks', peaksOf(study).map(({ from, to }) => period(from, to)).join(', '))
+      add('Filled gaps', `Up to ${inputs.gapSqMi ?? USUAL_ADA.gapSqMi} sq mi`)
+      area(inputs)
+      add('Break in service', `${inputs.breakMin ?? USUAL_ADA.breakMin} min`)
+      break
+    }
     case 'areaProfile': {
       const { ids, near: own, whole } = result.inputs
       add('Around', names(project, ids))
@@ -163,7 +176,7 @@ function rowsOf(study: Study): Row[] {
 }
 /** Of what a result is asked, those in its folded settings. */
 const FOLDED: Partial<Record<AnalysisKind, readonly string[]>> = {
-  areaProfile: ['Within', 'From'], coverage: ['Day', 'Time', 'Near bus stops', 'Near rail stations'], reach: ['Day', 'Leaving'], equity: ['Low-income', 'Limit'],
+  adaArea: ['Basis', 'Filled gaps', 'Area'], areaProfile: ['Within', 'From'], coverage: ['Day', 'Time', 'Near bus stops', 'Near rail stations'], reach: ['Day', 'Leaving'], equity: ['Low-income', 'Limit'],
   demand: ['Frequency', 'Day', 'Time'], routeReach: ['Day'], times: ['Day', 'Leaving', 'Arriving'], frequency: ['Day', 'Time'], stops: ['Day', 'Combine within'],
 }
 /** How large the places of a map are, where that is one of its settings. */
@@ -183,7 +196,7 @@ export function settingsText(project: Project, result: Result): string {
   const own = (FOLDED[result.kind] ?? []).flatMap((label) => {
     const value = said.get(label)
     // Which hours a part of the day has is in its field.
-    return value ? [label === 'Time' ? value.split(',')[0]! : label === 'Near bus stops' ? `bus ${value}` : label === 'Near rail stations' ? `rail ${value}` : value] : []
+    return value ? [label === 'Time' ? value.split(',')[0]! : label === 'Near bus stops' ? `bus ${value}` : label === 'Near rail stations' ? `rail ${value}` : label === 'Filled gaps' ? `gaps ${value.toLowerCase()}` : value] : []
   })
   const year = yearOf(project, result)
   return [...cellsOf(result), ...own, ...(year ? [String(year)] : [])].join(', ')
@@ -221,7 +234,7 @@ export function sourcesOf(project: Project, results: readonly Result[]): string[
     const chosen = routesOf(result)
     if (!chosen) continue
     const layers = new Set(routesMeant(project, result.kind === 'ridership' ? { ...chosen, network: 'compare' } : chosen).flatMap(({ key }) => { const cut = key.indexOf('/'); return cut > 0 ? [key.slice(0, cut)] : [] }))
-    found.push(...timetables(project, layers, (about as { day?: DayType } | undefined)?.day ?? project.study.day))
+    found.push(...timetables(project, layers, result.kind === 'adaArea' ? 'weekday' : (about as { day?: DayType } | undefined)?.day ?? project.study.day))
   }
   return [...new Set(found)]
 }

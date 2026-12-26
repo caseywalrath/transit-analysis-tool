@@ -2,6 +2,7 @@
 // has taken a copy, the original shows again with the changes in it.
 import { hashOf } from '../engines/hash.ts'
 import { distFt } from '../engines/paths.ts'
+import { adaOf, setAda } from './ada.ts'
 import { removeItems, renameRoute } from './arrange.ts'
 import { SIDES, type AppliedRoute, type SentName, type SentPattern, type SentRoute, type SentSide } from './costingRecord.ts'
 import { canRun } from './gtfsOut.ts'
@@ -112,8 +113,8 @@ export const isAnyChanged = (changes: Changes): boolean => SIDES.some((name) => 
 /** A stop this close to one of the feed is the same one. */
 const SAME_FT = 50
 /**
- * After an update, which has the feeds with what the costing tool took. The original shows again in place of its copy, with the counts, class
- * and network that this app keeps. One whose schedule was changed here stays, and goes by how it is now. `stops` are those of each feed.
+ * After an update, which has the feeds with what the costing tool took. The original shows again in place of its copy, with the counts, class,
+ * ADA paratransit and network that this app keeps. One whose schedule was changed here stays, and goes by how it is now. `stops` are those of each feed.
  */
 export function takeApplied(draft: Project, applied: readonly AppliedRoute[], records: Partial<Record<NetworkName, StopRecords | undefined>>, stops: Record<Id, readonly { id: string; at: LngLat }[]>): void {
   const { costing: pair } = draft
@@ -145,6 +146,7 @@ export function takeApplied(draft: Project, applied: readonly AppliedRoute[], re
     }
     if (!Object.keys(riders.routes).length && !Object.keys(riders.stops).length) delete layer.source.riders
     if (own.standard) (layer.source.standards ??= {})[routeId] = own.standard
+    setAda(draft, key, own.mode, adaOf(draft, own.id, own.mode))
     // Where the pair has both sides, each layer is one of the networks.
     if (!own.copied && !(pair.existing && pair.proposed)) setMembership(draft, key, own.network ?? 'proposed')
     renameRoute(draft, from, key)

@@ -1,6 +1,7 @@
 // The rows and columns behind a result.
 import { densityOf, frequencies, frequencyOf, minutesSupported, SHADES } from '../../analyses/shades.ts'
 import { EDGES } from '../../engines/frequency.ts'
+import { DAY_TYPES } from '../../engines/schedule.ts'
 import { middleOf } from '../../engines/hexagons.ts'
 import type { Figure } from '../../engines/people.ts'
 import { FIGURES, figureOf, type FigureKind, type Profile } from '../../engines/profile.ts'
@@ -14,12 +15,13 @@ import { levelsOf } from '../../project/serviceLevels.ts'
 import { changeOf, GROUP_NAMES, limitText, majorText, policyOf } from '../../project/equity.ts'
 import { itemOf, nameOf } from '../../project/items.ts'
 import { riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
-import type { AreaProfileResult, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FrequencyResult, Id, LngLat, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RoutesChosen, StopsResult, TimesResult } from '../../project/types.ts'
+import type { AdaArea, AdaRoute, AreaProfileResult, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FrequencyResult, Id, LngLat, NetworkChoice, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RoutesChosen, StopsResult, TimesResult } from '../../project/types.ts'
 import { hasTwoNetworks } from '../../project/routes.ts'
 import { countOf, ridersFor, ridersInAll, roughly, SCENARIOS, type RiderEstimate } from '../../ridership.ts'
 import { store } from '../../session.ts'
 import { costColumn } from '../costWords.ts'
-import { DAYS } from '../days.ts'
+import { DAY_NAMES, DAYS } from '../days.ts'
+import { ADA_OPTIONS } from '../details/ada.ts'
 import { timeLabel } from '../schedule/times.ts'
 import type { Cell, Column } from '../table/tableModel.ts'
 
@@ -131,6 +133,29 @@ function groupsChange({ output }: CoverageResult): ResultTable {
       ...output!.near.flatMap((_, at) => beforeAfter(`near${at}`, at < last ? `Every ${EDGES[at]} min or better` : 'Near', ({ id }, side) => all[Number(id)]![side][at] ?? null, 0, at < last ? 230 : 130)),
     ],
     more: [],
+  }
+}
+
+/** Each transit route, with when it is in service and what the area would lose without it. */
+function adaTable(project: Project, label: string, { routes }: AdaArea): ResultTable {
+  const { columns, rows } = routeRows(project, { routes: Object.keys(routes) }, routes)
+  const text = (id: string, name: string, value: (one: AdaRoute) => Cell, width: number): Column<Line> => ({ id, label: name, width, value: (row) => value(routes[row.id]!) })
+  const size = (id: string, name: string, value: (one: AdaRoute) => number | null | undefined, decimals: number, width: number): Column<Line> => ({ id, label: name, width, decimals, value: (row) => round(value(routes[row.id]!), decimals) })
+  const time = (minutes: number | undefined) => (minutes === undefined ? null : timeLabel(minutes))
+  return {
+    label, rows, more: [],
+    columns: [
+      ...columns,
+      text('ada', 'ADA paratransit', ({ ada }) => ADA_OPTIONS.find(({ value }) => value === ada)!.label, 140),
+      text('peakOnly', 'Peak only', ({ peakOnly }) => (peakOnly ? 'Yes' : ''), 90),
+      ...DAY_TYPES.flatMap((day) => [
+        text(`${day}First`, `${DAY_NAMES[day]} first`, ({ runs }) => time(runs?.[day][0]?.from), 130),
+        text(`${day}Last`, `${DAY_NAMES[day]} last`, ({ runs }) => time(runs?.[day].at(-1)?.to), 130),
+      ]),
+      size('sqMi', 'Area (sq mi)', (one) => one.sqMi, 1, 110),
+      size('alone', 'Only this transit route (sq mi)', ({ alone }) => alone?.sqMi, 2, 210),
+      size('aloneResidents', 'Only this transit route (residents)', ({ alone }) => alone?.residents, 0, 230),
+    ],
   }
 }
 
@@ -588,6 +613,7 @@ export function resultTables(project: Project, inProject: Result): ResultTable[]
   const result = asAnswered(inProject)
   if (!result.output) return []
   switch (result.kind) {
+    case 'adaArea': return isCompared(result) ? [adaTable(project, 'Proposed', result.output), adaTable(project, 'Existing', result.output.before!)] : [adaTable(project, 'Transit routes', result.output)]
     case 'coverage': return isCompared(result) ? [coverageChange(project, result), groupsChange(result)] : [coverageTable(project, result), groupsTable(result)]
     case 'equity': return [runsTable(project, result), bearersTable(project, result), bearersMap(result)]
     case 'frequency': return [frequencyTable(project, result)]

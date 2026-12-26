@@ -39,6 +39,7 @@ There are two ways to propose a route.
 | What does it take to run these routes? | Operating Cost | Transit routes with schedules |
 | How would ridership change? | Ridership Forecast | Weekday ridership for some of your routes |
 | What happens at each stop? | Stop Analysis | Transit routes with stops |
+| Where does the ADA require paratransit, and who lives there? | ADA Service Area | Transit routes. Rail lines need stations |
 
 To see a short description of an analysis, point to its name in the **Analyze** menu.
 
@@ -75,6 +76,12 @@ To keep the figures of a result as they are, right-click it and turn on **Locked
 Transit Coverage counts each location once under its best nearby headway. The cumulative view includes everyone in faster bands. A trip contributes to combined service at a shared stop when it leaves in a similar direction. Area Profile shows estimated counts beside survey percentages when available. Select a demographic row, then choose **Percent** or **Number** under **Map units**. A map value describes the entire census area even when only part of it appears on the map. Use the panel for the study area total.
 
 See [Geography](geography.md), [Map controls](map-interaction.md) and [Adjustable settings](adjusting.md).
+
+### ADA Service Area
+
+The map shows the area within ¾ mile of the transit routes that run in the weekday peaks. Clear the checkbox beside a transit route to mark it exempt from the ADA paratransit requirement, for example a commuter bus. This changes the transit route itself, so every result uses it. You can also set **ADA paratransit** in the details of a transit route or in the table.
+
+**Only this transit route** shows the area and residents that would no longer be covered without that route. **Filled gaps** are small places that corridors surround. Under **Analysis settings**, you can change the size of the gaps, use all service hours instead of the peaks, or limit the area to a polygon such as your jurisdiction. The result is a planning measurement. It does not determine whether an agency complies with the ADA.
 
 ### Service Equity screening
 

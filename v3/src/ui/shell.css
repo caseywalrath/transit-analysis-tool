@@ -270,6 +270,11 @@ button.shade:hover{background:var(--hover)}
 .ranked-name{display:flex;align-items:center;gap:var(--sp-8);width:100%;min-height:28px;padding:0;border:0;background:none;text-align:start;cursor:pointer}
 .ranked th[scope="row"]{width:100%;max-width:0}
 .ranked th>span>:last-child:not(:first-child),.ranked-name>:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* As long as there are transit routes, so it scrolls by itself. */
+.ada-routes{max-height:420px;margin-inline:calc(-1 * var(--sp-4));padding-inline:var(--sp-4);overflow-y:auto}
+.ranked-name[aria-checked="true"] .c-pick-box{border-color:var(--navy-fill);background:var(--navy-fill)}
+.ranked-name:disabled{cursor:default}
+.ranked-name small{display:block;margin-block:-3px var(--sp-4);color:var(--muted);font-size:var(--fs-12)}
 .ranked thead th{white-space:nowrap}
 .ranked tr[aria-selected="true"]{background:var(--soft)}
 .ranked tbody tr:has(button:hover):not([aria-selected="true"]){background:var(--hover)}

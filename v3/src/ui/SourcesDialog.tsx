@@ -4,7 +4,7 @@ import { EVEN } from '../engines/connections.ts'
 import { PER_JOB } from '../engines/demand.ts'
 import { PEERS } from '../engines/ridership.ts'
 import { CLOSE_FT } from '../engines/transfers.ts'
-import { hasPeople, hoursOf, middayOf } from '../analyses/index.ts'
+import { hasPeople, hoursOf, middayOf, peaksOf } from '../analyses/index.ts'
 import { METRICS, TARGET } from '../project/serviceLevels.ts'
 import { HEXAGON_ACRES } from '../engines/hexagons.ts'
 import type { Counts, Figure } from '../engines/people.ts'
@@ -60,6 +60,21 @@ function MethodSection({ result }: { result: Result }) {
           <Together stop time={result.inputs.time} />
           <Value label="Counted once">Places near several transit routes</Value>
           <Value label="Groups">Whole census areas</Value>
+        </>
+      )}
+      {result.kind === 'adaArea' && (
+        <>
+          <Row label="Rule"><Link name="49 CFR 37.131" link="https://www.ecfr.gov/current/title-49/section-37.131" /></Row>
+          <Value label="Bus corridors">Both sides of the whole path</Value>
+          <Value label="Rail corridors">Circles around stations</Value>
+          <Value label="Distance">Straight line, water and highways included</Value>
+          {!result.inputs.basis && <Value label="Peak extent">In service at either weekday peak</Value>}
+          {!result.inputs.basis && peaksOf(project.study).map(({ from }) => <PartRow key={from} name={project.study.dayParts.findLast((part) => part.from === from)!.name} />)}
+          <Value label="In service">First departure to last arrival</Value>
+          <Value label="Only this transit route">Lost without it, gaps filled again</Value>
+          <Value label="Disability and age">Census rates of the residents inside</Value>
+          <Value label="Paratransit eligibility">Not measured</Value>
+          <Value label="ADA compliance">Not determined</Value>
         </>
       )}
       {result.kind === 'frequency' && (
