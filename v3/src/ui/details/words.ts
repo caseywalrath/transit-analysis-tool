@@ -15,9 +15,9 @@ export const LEVELS: { value: Census['level']; label: string }[] = [
   { value: 'tract', label: 'Tracts' },
 ]
 export const PARTIAL: { value: Census['partial']; label: string }[] = [
-  { value: 'residents', label: 'By residents' },
-  { value: 'land', label: 'By land area' },
-  { value: 'whole', label: 'Counted whole' },
+  { value: 'residents', label: 'Residents' },
+  { value: 'land', label: 'Land area' },
+  { value: 'whole', label: 'Entire area' },
 ]
 
 export const MEASURES: { value: Measure; label: string }[] = [

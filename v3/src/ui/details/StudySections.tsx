@@ -61,7 +61,7 @@ export function CensusSection() {
     <SettingsSection id="census">
       <SelectField label="Areas" options={LEVELS} value={level.value} onChange={level.onChange} />
       <SelectField label="Year" options={YEARS} value={year.value} onChange={year.onChange} />
-      <SelectField label="Partly inside" options={PARTIAL} value={partial.value} onChange={partial.onChange} />
+      <SelectField label="Apportion by" options={PARTIAL} value={partial.value} onChange={partial.onChange} />
       <ForecastField value={future} onChange={(value) => store.edit('Set forecast', ({ study }) => { study.future = value })} />
     </SettingsSection>
   )

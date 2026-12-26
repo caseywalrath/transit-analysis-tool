@@ -19,7 +19,7 @@ import { adding, chooseSet, choosePlace, chosenOf, columnsOf, countOf, finishAdd
 
 export const useAdding = <T,>(pick: (state: Adding) => T): T => useSyncExternalStore(adding.subscribe, () => pick(adding.get()))
 
-const TITLES: Partial<Record<Adding['step'], string>> = { places: 'Places', timetables: 'Timetables' }
+const TITLES: Partial<Record<Adding['step'], string>> = { places: 'OpenStreetMap data', timetables: 'GTFS feeds' }
 const KINDS: Record<Adding['as'], string> = { features: 'Features', layer: 'Layer', riders: 'Riders' }
 
 const option = (column: string) => ({ value: column, label: column })

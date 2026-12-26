@@ -21,7 +21,7 @@ import { TimeField } from '../schedule/TimeField.tsx'
 import { timeLabel } from '../schedule/times.ts'
 
 import { isStudyArea } from '../../project/studyAreas.ts'
-const TITLES = { studyAreas: 'Study areas', results: 'Results', transitRoutes: 'Transit routes', features: 'Features', layers: 'Layers' }
+const TITLES = { studyAreas: 'Study areas', results: 'Analyses', transitRoutes: 'Transit routes', features: 'Features', layers: 'Layers' }
 /** The things of the list that pass, in its sections and groups. */
 export function optionsOf(project: Project, test: (id: Id) => boolean): { title: string; options: PickerOption[] }[] {
   const option = ({ id, kind, item }: ListRow, isMember: boolean): PickerOption => ({ id, label: nameOf(item), mark: <Mark kind={kind} item={item} />, isMember })

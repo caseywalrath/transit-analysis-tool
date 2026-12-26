@@ -18,7 +18,7 @@ import { placeOf, withFeedRoutes } from './feedRows.ts'
 import { ListRow } from './ListRow.tsx'
 import { dropAt, idsOf, movingWith, stepMove, visibleRows, type Drop, type VisibleRow } from './moves.ts'
 
-const TITLES: Record<SectionId, string> = { studyAreas: 'Study areas', results: 'Results', transitRoutes: 'Transit routes', features: 'Features', layers: 'Layers' }
+const TITLES: Record<SectionId, string> = { studyAreas: 'Study areas', results: 'Analyses', transitRoutes: 'Transit routes', features: 'Features', layers: 'Layers' }
 /** How close to the list's top or bottom a drag starts scrolling it. */
 const EDGE = 28
 

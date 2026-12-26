@@ -220,7 +220,7 @@ test('a short turn, a separate way back, and one direction at a time', async ({ 
   await expect(field(page, 'Pattern')).toHaveCount(0)
   await expect(value(page, 'Cost per year')).toHaveText(before!)
 
-  await field(page, 'Directions').selectOption({ label: 'Separate paths' })
+  await field(page, 'Directions').selectOption({ label: 'Both ways, different paths' })
   await expect(value(page, 'Cost per year')).toHaveText(before!)
   await details(page).getByRole('radio', { name: 'Westbound' }).click()
   await details(page).getByRole('textbox', { name: 'Direction' }).fill('Inbound')
@@ -278,7 +278,7 @@ for (const theme of ['light', 'dark'] as const) {
     await details(page).getByRole('radio', { name: 'Westbound' }).click()
     await checkAccess(page)
     await page.getByRole('button', { name: 'Settings' }).click()
-    for (const name of ['Trips by transit', 'Supported frequency', 'Ridership elasticity', 'Cost']) await details(page).getByRole('button', { name }).click()
+    for (const name of ['Transit trip assumptions', 'Supported frequency', 'Ridership elasticity', 'Cost']) await details(page).getByRole('button', { name }).click()
     await details(page).getByRole('textbox', { name: 'Every 15 min, jobs per acre' }).fill('20')
     await checkAccess(page)
   })

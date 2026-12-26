@@ -129,7 +129,7 @@ export function AdaRules({ result }: { result: AdaLike }) {
     <TipsContext.Provider value={ADA_TIPS}>
       <SelectField label="Basis" value={result.inputs.basis ?? 'peak'} options={BASES} onChange={(value) => edit('Set basis', result, ({ inputs }) => { if (value === 'all') inputs.basis = value; else delete inputs.basis })} />
       <NumberField label="Fill gaps to" unit="sq mi" min={0} max={25} step={0.25} decimals={2} {...gaps} />
-      <AreaField label="Within" inputs={result.inputs} none="Unbounded" onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />
+      <AreaField label="Within" inputs={result.inputs} none="Everywhere" onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />
       <NumberField label="Out-of-service gap" unit="min" min={15} max={720} step={15} decimals={0} {...pause} />
     </TipsContext.Provider>
   )
@@ -139,7 +139,7 @@ const KINDS = [{ kind: 'bus', label: 'Bus stops' }, { kind: 'rail', label: 'Rail
 export const CoverageSubject = ({ result }: { result: CoverageResult }) => (
   <>
     <RoutesFields result={result} of={ownRoutes} />
-    <AreaField inputs={result.inputs} none="Unbounded" onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />
+    <AreaField inputs={result.inputs} none="Everywhere" onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />
   </>
 )
 export function CoverageInputs({ result }: { result: CoverageResult }) {

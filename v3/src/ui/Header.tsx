@@ -37,9 +37,9 @@ const toggleSettings = () => {
 
 const ADD: MenuItem[] = [
   { label: 'Study area', icon: SquareDashed, onSelect: addArea },
-  { label: 'File', icon: FileUp, onSelect: chooseFiles },
-  { label: 'Timetables', icon: BusFront, about: 'From transit agencies here', onSelect: () => openPanel('timetables') },
-  { label: 'Places', icon: MapPin, about: 'From OpenStreetMap', onSelect: () => openPanel('places') },
+  { label: 'Data file', icon: FileUp, onSelect: chooseFiles },
+  { label: 'GTFS feed', icon: BusFront, about: 'From transit agencies here', onSelect: () => openPanel('timetables') },
+  { label: 'OpenStreetMap data', icon: MapPin, about: 'Places, routes and areas nearby', onSelect: () => openPanel('places') },
 ]
 
 export function Header() {

@@ -25,7 +25,7 @@ For every analysis, the question it asks is in `src/analyses/index.ts`, the colo
 
 `src/engines/people.ts`, `src/engines/apportion.ts`, `src/data/living.ts`, `src/data/census.ts`, `src/data/jobs.ts`
 
-- **Residents** come from the five-year survey by block group, shared out by where people lived in 2020, block by block. By land area and counted whole are choices in Settings, Census.
+- **Residents** come from the five-year survey by block group, shared out by where people lived in 2020, block by block. **Land area** and **Entire area** are choices under **Apportion by** in Settings, Census data.
 - **Households** and what the survey counts by household, such as vehicles, income and tenure, are shared out by the 2020 housing units of each block. A dormitory has residents but no homes. Version 2 shares them out by residents, so its counts differ slightly.
 - **People in poverty** are a part of all residents in every analysis, although the survey rates poverty for fewer people.
 - **Only counts are scaled.** Percentages and densities are those of the whole census area.
@@ -86,7 +86,7 @@ For every analysis, the question it asks is in `src/analyses/index.ts`, the colo
 - **Compare** shows existing, proposed and change side by side. The map has what is gained and lost, with what stays in gray.
 - Transit routes are paired by what they replace, then by number, then by name. A pair can be changed in the table.
 
-### Trips by transit
+### Transit trip assumptions
 
 `src/engines/raptor.ts`, `src/engines/trips.ts`. Used by Travelshed and Travel Times.
 
@@ -140,7 +140,7 @@ Other differences from 2.x are in [CHANGELOG.md](../CHANGELOG.md).
 
 **Answers:** how far can people get from here?
 
-**Shows** residents, jobs and square miles within up to three times, on foot or also [by transit](#trips-by-transit), and the areas on the map. The table has the figures from each place.
+**Shows** residents, jobs and square miles within up to three times, on foot or also [by transit](#transit-trip-assumptions), and the areas on the map. The table has the figures from each place.
 
 - Several places make one area, each spot once.
 - By transit it includes those who could simply walk, which 2.x leaves out.
@@ -186,7 +186,7 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **Answers:** how long does it take between these places, to this place from everywhere, or how many jobs are within reach?
 
-**Shows** a grid of times between places, or hexagons with the median resident as the headline. [Trips by transit](#trips-by-transit) has the rules.
+**Shows** a grid of times between places, or hexagons with the median resident as the headline. [Transit trip assumptions](#transit-trip-assumptions) has the rules.
 
 - **To a place** counts back from arriving in the period, because people care when they get there.
 - **Jobs within reach** counts jobs up to a quarter mile from a stop, also beyond the edge of the map. It waits for **Run**.

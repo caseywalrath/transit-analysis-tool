@@ -44,7 +44,7 @@ export function GeographySettings({ result }: { result: Mapped }) {
   const project = useProject((one) => one)
   const geo: Geography = result.inputs.geography ?? { kind: 'hex', acres: HEXAGON_ACRES }
   const land = result.kind === 'demand' && !result.inputs.without && !censusFor(project, result.inputs.future).future
-  const options = [{ value: 'blocks', label: 'Census blocks' }, ...(land ? [{ value: 'land', label: 'By land area' }] : []), ...(geo.kind === 'census' ? [{ value: 'whole', label: 'Whole census areas' }] : [])]
+  const options = [{ value: 'blocks', label: 'Residents' }, ...(land ? [{ value: 'land', label: 'Land area' }] : []), ...(geo.kind === 'census' ? [{ value: 'whole', label: 'Entire area' }] : [])]
   const change = geographyChange(result, geo)
   return <>
     {geo.kind === 'hex' && <SelectField label="Cell size" value={String(geo.acres)} options={CELL_SIZES.map((size) => ({ value: String(size), label: size + ' acres' }))} onChange={(value) => change({ ...geo, acres: Number(value) })} />}
@@ -56,7 +56,7 @@ export function GeographySettings({ result }: { result: Mapped }) {
       const own = (results[id] as Mapped).inputs.geography
       if (own?.kind === 'walk') own.rule = rule
     }} />}
-    {geo.kind !== 'hex' && options.length > 1 && <SelectField label="Allocation" value={options.find(({ value }) => value === result.inputs.allocation)?.value ?? 'blocks'} options={options} onChange={(value) => edit('Set allocation', result, ({ inputs }) => {
+    {geo.kind !== 'hex' && options.length > 1 && <SelectField label="Apportion by" value={options.find(({ value }) => value === result.inputs.allocation)?.value ?? 'blocks'} options={options} onChange={(value) => edit('Set allocation', result, ({ inputs }) => {
       if (value === 'land' || value === 'whole') inputs.allocation = value
       else delete inputs.allocation
     })} />}

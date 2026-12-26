@@ -10,12 +10,12 @@ Your projects are saved in your browser, on your computer. The app goes online t
 
 ## Get started
 
-1. **Add some transit routes.** Click **Add**, then **Timetables**. You will see a list of the transit agencies in the area on your map. Click an agency to add its current timetable.
+1. **Add some transit routes.** Click **Add**, then **GTFS feed**. You will see a list of the transit agencies in the area on your map. Click an agency to add its current timetable.
 2. **Choose a route.** Click it on the map or in the list.
 3. **Run an analysis.** Choose **Analyze** and pick one. Most run right away. They use what you selected, or the entire network if you selected nothing that fits. Travel Times first asks what you want to know, and Travelshed and Area Profile ask when they have nothing to start from. In that panel, click things on the map to choose them, then choose **Run**.
 4. **Read the results.** They open on the right side of the screen. You can change the settings there, and the results will update. A few analyses take longer, and these wait until you click **Run**.
 
-You can also add your own files. Click **Add**, then **File**. The app opens GTFS timetables, saved projects, GeoJSON, KML, Shapefile, GeoPackage and CSV files.
+You can also add your own files. Click **Add**, then **Data file**. The app opens GTFS timetables, saved projects, GeoJSON, KML, Shapefile, GeoPackage and CSV files.
 
 ## Draw a new route
 
@@ -185,7 +185,7 @@ A few things to know:
 
 Version 2 is still available at https://caseywalrath.github.io/transit-analysis-tool/v2/. Your work there is safe, and version 3 does not change it. Share links made with version 2 still open in version 2.
 
-To bring a project over, save a session file in version 2. Then open the file in version 3 with **Add**, **File**. Your drawings and schedules will come across. You will need to run the analyses again.
+To bring a project over, save a session file in version 2. Then open the file in version 3 with **Add**, **Data file**. Your drawings and schedules will come across. You will need to run the analyses again.
 
 Version 3 does not have:
 

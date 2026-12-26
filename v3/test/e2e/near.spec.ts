@@ -5,7 +5,7 @@ import { checkAccess, expect, openApp, OVERTURE, stub, STREET_SERVERS, test, use
 
 const CAPITOL: [number, number] = [-104.9805, 39.7385]
 const details = (page: Page) => page.getByRole('complementary', { name: 'Details' })
-const near = (page: Page) => details(page).getByRole('region', { name: 'Near' })
+const near = (page: Page) => details(page).getByRole('region', { name: 'Buffer' })
 const value = (page: Page, label: string) => near(page).locator('.c-row').filter({ has: page.getByText(label, { exact: true }) }).locator('.num')
 const project = (page: Page) => page.evaluate(() => (window as never as { session: { store: { get: () => unknown } } }).session.store.get()) as Promise<Project>
 const residents = async (page: Page) => (await value(page, 'Residents').textContent())!.split(' ')[0]!
@@ -102,8 +102,8 @@ test('settings of the project change the figures, in one undo step each', async 
   await expect(value(page, 'Residents')).toHaveText('3,790')
   const openSettings = () => page.getByRole('button', { name: 'Settings' }).click()
   await openSettings()
-  await details(page).getByRole('button', { name: 'Census' }).click()
-  await details(page).getByLabel('Partly inside').selectOption({ label: 'Counted whole' })
+  await details(page).getByRole('button', { name: 'Census data' }).click()
+  await details(page).getByLabel('Apportion by').selectOption({ label: 'Entire area' })
   await details(page).getByLabel('Areas').selectOption({ label: 'Tracts' })
   await checkAccess(page)
   // The point is still selected under them.
@@ -114,7 +114,7 @@ test('settings of the project change the figures, in one undo step each', async 
   await page.keyboard.press('Control+z')
   await expect(value(page, 'Residents')).toHaveText('3,790')
   await openSettings()
-  await details(page).getByRole('button', { name: 'Near' }).click()
+  await details(page).getByRole('button', { name: 'Buffers' }).click()
   await details(page).getByLabel('Points measured').selectOption({ label: 'min walking' })
   await expect(details(page).getByLabel('Points distance')).toHaveValue('15')
 })
@@ -243,7 +243,7 @@ test('where figures come from is at the end of the panel, and margins of error s
   await checkAccess(page)
   await sources.getByRole('button', { name: 'By residents' }).click()
   await expect(sources).toHaveCount(0)
-  await expect(details(page).getByLabel('Partly inside')).toBeVisible()
+  await expect(details(page).getByLabel('Apportion by')).toBeVisible()
 })
 
 test('the map moves in when the area around a chosen point is too small to see', async ({ page }) => {

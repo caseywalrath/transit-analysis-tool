@@ -58,14 +58,14 @@ export const SourcesLink = () => (
 export function NearSection({ ids }: { ids: readonly Id[] }) {
   const around = useNearby()
   const within = <RuleRow label="Within" ids={ids} get={nearOf} set={setNear} />
-  if (ids.length > MOST_TOGETHER) return <Section title="Near">{within}</Section>
+  if (ids.length > MOST_TOGETHER) return <Section title="Buffer">{within}</Section>
   const { parts, counts, problem, isWaiting } = around.ids.join() === ids.join() ? around : { parts: null, counts: null, problem: null, isWaiting: false }
   // Without an area there is nothing to count. The rows are there from the start, so that nothing moves when figures arrive.
   const future = useProject((project) => project.study.future)
   const ahead = future ? `, ${future.year}` : ''
   const isCounting = counts === null && problem !== 'failed'
   return (
-    <Section title="Near">
+    <Section title="Buffer">
       {within}
       <Count label={`Residents${ahead}`} figure={counts?.residents} isWaiting={isCounting} />
       <Count label={`Jobs${ahead}`} figure={counts?.jobs} isWaiting={isCounting} />

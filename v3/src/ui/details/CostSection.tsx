@@ -41,7 +41,7 @@ export function CostSection() {
       {typeof linked?.layoverPercent === 'number'
         ? <Value label="Layover">{layoverText({ layover: { percent: linked.layoverPercent } })}</Value>
         : <Amount label="Layover" unit="% of revenue hours" max={90} get={({ layover }) => oneDecimal(layover.percent)} set={(draft, value) => { draft.layover = { percent: oneDecimal(value) } }} />}
-      <Amount label="Spare vehicles" unit="%" max={100} get={({ sparePercent }) => sparePercent} set={(draft, value) => { draft.sparePercent = value }} />
+      <Amount label="Spare ratio" unit="%" max={100} get={({ sparePercent }) => sparePercent} set={(draft, value) => { draft.sparePercent = value }} />
       {DAYS.map(({ day, label }) => (linked ? <Value key={day} label={label}>{`${showNumber(linked.days[day])} per year`}</Value> : <Amount key={day} label={label} unit="per year" max={366} get={({ days }) => days[day]} set={(draft, value) => { draft.days[day] = value }} />))}
     </SettingsSection>
   )

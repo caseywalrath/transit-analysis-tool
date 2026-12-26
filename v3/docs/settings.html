@@ -20,20 +20,20 @@ header { padding: var(--sp-16) }
 <main>
 <header><h1>Settings guide</h1>
 <p>These settings apply throughout the project. Change a value in Settings, then run any results that are waiting. Reset restores the defaults for one section. Undo reverses the last edit.</p></header>
-<section id="near"><h2>Near</h2>
+<section id="near"><h2>Buffers</h2>
 <p><b>Points, bus stops and rail stations.</b> The starting distances are half a mile for points and rail stations and a quarter mile for bus stops. These are catchment assumptions. A straight line can cross a river or freeway even when a person cannot.</p>
 <p>Choose street distance or walking time where access depends on crossings. Use a result’s own distance control to test a different catchment without changing the project.</p></section>
 <section id="walking"><h2>Walking</h2>
 <p><b>Speed.</b> At the starting pace of 3.1 mph, half a mile takes about ten minutes. Lower the speed to represent slower walkers.</p>
 <p><b>Major and minor crossings.</b> Both delays start at zero. Enter typical seconds of delay per crossing when you have local observations. Reset keeps street closures drawn on the map.</p></section>
-<section id="riding"><h2>Trips by transit</h2>
+<section id="riding"><h2>Transit trip assumptions</h2>
 <p><b>Walk to a stop, from a stop and to transfer.</b> The initial limits are 0.5, 0.25 and 0.25 miles respectively. Longer walks allow more stops to qualify. Shorten the transfer walk if stops are difficult to reach from one another.</p>
 <p><b>Transfer time and transfers.</b> Start with two minutes and up to two transfers. Increase the time if riders routinely miss tight connections. Reduce the transfer limit to test simpler trips.</p></section>
-<section id="dayParts"><h2>Parts of the day</h2>
+<section id="dayParts"><h2>Service bands</h2>
 <p>Each time starts a period and ends the previous one. Early starts at midnight. AM peak begins at 6 AM, Midday at 9 AM, PM peak at 3 PM, Evening at 6 PM and Night at 9 PM. Align these times with your schedule changes so a period does not mix peak and off-peak service.</p></section>
-<section id="census"><h2>Census</h2>
+<section id="census"><h2>Census data</h2>
 <p><b>Areas and year.</b> Block groups give finer detail. Tracts cover more people and can give more stable estimates. New projects start with 2024 block groups. Use the same year and geography when comparing alternatives.</p>
-<p><b>Partly inside.</b> By residents uses the population distribution to estimate the share inside a boundary. By land area assumes an even distribution. Counted whole includes all of an intersecting area and can overstate a narrow corridor’s population. Some analyses require block locations.</p></section>
+<p><b>Apportion by.</b> Residents uses the population distribution to estimate the share inside a boundary. Land area assumes an even distribution. Entire area includes all of an intersecting area and can overstate a narrow corridor’s population. Some analyses require block locations.</p></section>
 <section id="supported"><h2>Supported frequency</h2>
 <p>These thresholds estimate how often an area could support transit based on density. They come from Rhode Island transit planning benchmarks. A location qualifies for the most frequent row it meets in either column.</p>
 <p><b>Households or jobs per acre.</b> The 15-minute row starts at 12 households or 13 jobs, the 30-minute row at 6 or 8, and the 60-minute row at 3 or 4. Compare local densities with service on productive routes before replacing these values.</p>
@@ -43,7 +43,7 @@ header { padding: var(--sp-16) }
 <p><b>Trips and demand nearby.</b> Both start at 0.30, 0.65 and 1.00 for low, typical and high response. <b>Minutes per mile</b> starts at −0.20, −0.40 and −0.60 because slower service tends to attract fewer riders. Use observed changes on similar routes to refine the range.</p></section>
 <section id="cost"><h2>Cost</h2>
 <p><b>Rate per hour and rate covers.</b> Replace the starting $200 per revenue hour with the local rate and match its basis. A platform rate includes time outside passenger service.</p>
-<p><b>Layover, deadhead and spare vehicles.</b> Layover starts at 13% of revenue hours. Deadhead starts at 12% of platform hours. Check both against vehicle schedules. The starting 15% spare allowance adds reserve vehicles to the peak need.</p>
+<p><b>Layover, deadhead and spare ratio.</b> Layover starts at 13% of revenue hours. Deadhead starts at 12% of platform hours. Check both against vehicle schedules. The starting 15% spare allowance adds reserve vehicles to the peak need.</p>
 <p><b>Days per year.</b> The starting calendar uses 255 weekdays, 52 Saturdays and 58 Sundays. Count holidays under the schedule they actually use. In linked projects, change values controlled by the costing tool there.</p></section>
 <section id="standards"><h2>Standards</h2>
 <p>Add standards starts with Frequent (15 minutes, 6 AM to 10 PM, 25 riders per revenue hour), Local (30 minutes, 6 AM to 9 PM, 15 riders) and Community (60 minutes, 6 AM to 7 PM, 8 riders). These are examples for three service roles.</p>

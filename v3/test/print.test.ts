@@ -50,7 +50,7 @@ test('a setting that is not as usual is named with the results that go by it, an
   const now = Object.fromEntries(kinds.map((kind) => [kind, adjusted(own, kind)])) as Record<AnalysisKind, Record<string, string>>
   /** What someone who did not set it up like this has to know. */
   const news = (kind: AnalysisKind) => Object.keys(now[kind]).filter((label) => now[kind][label] !== before[kind]![label]).sort()
-  assert.deepEqual(news('cost'), ['Layover', 'Spare vehicles'])
+  assert.deepEqual(news('cost'), ['Layover', 'Spare ratio'])
   assert.equal(now.cost.Layover, '20% of revenue hours')
   assert.deepEqual(news('frequency'), [])
   assert.ok(news('coverage').includes('Near bus stops') && !news('coverage').includes('Layover'))

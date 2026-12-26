@@ -5,7 +5,7 @@ import type { Map as LibreMap, MapMouseEvent } from 'maplibre-gl'
 import { wayBetween } from '../../data/streetRouting.ts'
 import { directionOf, square, squareWith, type Figure } from '../../engines/arcs.ts'
 import { areaSqMi } from '../../engines/areas.ts'
-import { distMi, lengthMi } from '../../engines/paths.ts'
+import { bearing, distMi, lengthMi } from '../../engines/paths.ts'
 import { miles } from '../../format.ts'
 import { drawSettings } from '../../drawSettings.ts'
 import { addFeature, nextName } from '../../project/add.ts'
@@ -35,6 +35,13 @@ interface Draft {
 }
 type Aim = Pick<Press, 'point' | 'lngLat' | 'shift' | 'alt'>
 const aimOf = ({ point, lngLat, originalEvent }: MapMouseEvent): Aim => ({ point, lngLat, shift: originalEvent.shiftKey, alt: originalEvent.altKey })
+/** How far a tick across a path is turned at one of its corners, in degrees: halfway between the ways it comes and goes. */
+function acrossAt(path: readonly LngLat[], at: number): number {
+  const [before, after] = [path[at - 1], path[at + 1]]
+  const [comes, goes] = [before && bearing(before, path[at]!), after && bearing(path[at]!, after)]
+  const way = comes == null || goes == null ? comes ?? goes ?? 90 : comes + ((goes - comes + 540) % 360 - 180) / 2
+  return way + 90
+}
 const isDrawn = (tool: Tool): tool is Drawing['tool'] => tool !== 'select' && tool !== 'point' && tool !== 'text'
 
 export function drawTool(tools: MapTools): () => void {
@@ -62,10 +69,10 @@ export function drawTool(tools: MapTools): () => void {
     const total = [...path, ...(next?.slice(1) ?? [])]
     const items: Drawn[] = []
     if (outline) items.push(draw('area', '', { type: 'Polygon', coordinates: [outline] }, { kind: 'area' }))
-    if (path.length > 1) items.push(draw('line', '', { type: 'LineString', coordinates: path }, { kind: 'line' }))
-    if (next) items.push(draw('next', '', { type: 'LineString', coordinates: next }, { kind: 'next' }))
+    if (path.length > 1) items.push(draw('line', '', { type: 'LineString', coordinates: path }, { kind: draft.tool === 'measure' ? 'measured' : 'line' }))
+    if (next) items.push(draw('next', '', { type: 'LineString', coordinates: next }, { kind: draft.tool === 'measure' ? 'measured' : 'next' }))
     const corners = draft.legs ? draft.legs.waypoints.map((position) => path[position]!) : points
-    corners.forEach((at, i) => items.push(draw(`corner${i}`, '', { type: 'Point', coordinates: at }, { kind: 'corner' })))
+    corners.forEach((at, i) => items.push(draw(`corner${i}`, '', { type: 'Point', coordinates: at }, draft!.tool === 'measure' ? { kind: 'tick', turn: acrossAt(total, i) } : { kind: 'corner' })))
     // The length of the only one is the total.
     if (draft.tool === 'measure' && points.length + (next ? 1 : 0) > 2) {
       path.slice(1).forEach((to, i) => {

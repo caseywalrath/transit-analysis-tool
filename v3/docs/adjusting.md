@@ -28,21 +28,21 @@ This table shows what you can change for each analysis. Inputs are in the result
 
 | Analysis | Inputs, in the result | Sections of Settings that it uses |
 |---|---|---|
-| Area Profile | Places, transit routes, distance, stops or the whole line, future year | Near, Walking, Census |
-| Transit Coverage | Area, transit routes, network, distances, day, time, future year | Near, Walking, Parts of the day, Census |
-| Travelshed | Places, times, on foot or by transit, transit routes, network, day, time of leaving, future year | Walking, Trips by transit, Census |
-| Travel Times | Kind of times, places, area, time limit, transit routes, network, day, time of leaving, future year | Walking, Trips by transit, Census |
-| Market Analysis | Area, geography (hexagons of 96, 192 or 320 acres, block groups, tracts, polygons or walksheds), what to leave out, frequency that counts, day, time, future year, figure and colors | Near, Walking, Parts of the day, Census, Supported frequency |
-| Route Access | Transit routes, lines, time limit, day, future year | Near, Walking, Parts of the day, Census, Supported frequency |
-| Service Levels | Transit routes, network, measure, target, day, time | Parts of the day |
-| Operating Cost | Transit routes, network; a rate of its own on any transit route | Parts of the day, Cost |
-| Stop Analysis | Transit routes, stops, day, distance that makes two stops one | Walking, Trips by transit, Parts of the day |
-| Ridership Forecast | Transit routes, similar transit routes to leave out, future year | Near, Walking, Parts of the day, Census, Ridership elasticity, Cost |
-| ADA Service Area | Transit routes and which are exempt, network, distance, basis, size of the gaps that are filled, area, out-of-service gap, future year | Parts of the day, Census |
-| Paratransit | Transit routes, network, distance, basis, size of the gaps that are filled, area, out-of-service gap, growth per year, year, whether current riders are kept, future year | Parts of the day, Census, Paratransit, Paratransit demand |
-| Microtransit | Zones, hours for each type of day, average wait, hub, rate per hour, minimum vehicles in service, future year | Census, Cost, Microtransit demand, Demand-response vehicles |
-| Commingling | Zone, hours for each type of day, average wait, weekday ADA trips in the zone, hub, rate per hour, minimum vehicles in service, future year | Parts of the day, Census, Cost, Paratransit, Microtransit demand, Demand-response vehicles, Commingling |
-| Service Equity | Transit routes, network, future year | Near, Walking, Parts of the day, Census, Cost, Service equity, Major changes |
+| Area Profile | Places, transit routes, distance, stops or the whole line, future year | Buffers, Walking, Census data |
+| Transit Coverage | Area, transit routes, network, distances, day, time, future year | Buffers, Walking, Service bands, Census data |
+| Travelshed | Places, times, on foot or by transit, transit routes, network, day, time of leaving, future year | Walking, Transit trip assumptions, Census data |
+| Travel Times | Kind of times, places, area, time limit, transit routes, network, day, time of leaving, future year | Walking, Transit trip assumptions, Census data |
+| Market Analysis | Area, geography (hexagons of 96, 192 or 320 acres, block groups, tracts, polygons or walksheds), what to leave out, frequency that counts, day, time, future year, figure and colors | Buffers, Walking, Service bands, Census data, Supported frequency |
+| Route Access | Transit routes, lines, time limit, day, future year | Buffers, Walking, Service bands, Census data, Supported frequency |
+| Service Levels | Transit routes, network, measure, target, day, time | Service bands |
+| Operating Cost | Transit routes, network; a rate of its own on any transit route | Service bands, Cost |
+| Stop Analysis | Transit routes, stops, day, distance that makes two stops one | Walking, Transit trip assumptions, Service bands |
+| Ridership Forecast | Transit routes, similar transit routes to leave out, future year | Buffers, Walking, Service bands, Census data, Ridership elasticity, Cost |
+| ADA Service Area | Transit routes and which are exempt, network, distance, basis, size of the gaps that are filled, area, out-of-service gap, future year | Service bands, Census data |
+| Paratransit | Transit routes, network, distance, basis, size of the gaps that are filled, area, out-of-service gap, growth per year, year, whether current riders are kept, future year | Service bands, Census data, Paratransit, Paratransit demand |
+| Microtransit | Zones, hours for each type of day, average wait, hub, rate per hour, minimum vehicles in service, future year | Census data, Cost, Microtransit demand, Demand-response vehicles |
+| Commingling | Zone, hours for each type of day, average wait, weekday ADA trips in the zone, hub, rate per hour, minimum vehicles in service, future year | Service bands, Census data, Cost, Paratransit, Microtransit demand, Demand-response vehicles, Commingling |
+| Service Equity | Transit routes, network, future year | Buffers, Walking, Service bands, Census data, Cost, Service equity, Major changes |
 
 The Walking settings apply whenever a distance is measured along streets.
 
@@ -52,7 +52,7 @@ These are the assumptions behind the methods, with their usual values:
 
 | Section | Number | Usual value | Source |
 |---|---|---|---|
-| Trips by transit | Walk to a stop | 0.5 mi. For trips between places, this applies at both ends | Version 2 |
+| Transit trip assumptions | Walk to a stop | 0.5 mi. For trips between places, this applies at both ends | Version 2 |
 | | Walk from a stop | 0.25 mi. This applies to Travelshed and to jobs within reach | Version 2 |
 | | Walk to transfer | 0.25 mi | Version 2 |
 | | Transfer time | 2 min, or the walking time if that is longer. This applies to Travelshed, Travel Times and Stop Analysis | Version 2 uses it for stops. The project lead chose it for all three |

@@ -13,7 +13,9 @@
 .header-end{margin-left:auto;display:flex;align-items:center;gap:var(--sp-8)}
 .unsaved{padding:var(--sp-4) var(--sp-8);border-radius:var(--r-control);background:var(--warn-soft);color:var(--warn);font-size:var(--fs-12);font-weight:var(--fw-500)}
 .workspace{flex:1;min-height:0;display:flex;position:relative}
-.side{flex:none;width:var(--left);display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--rule);background:var(--surface)}
+.side{flex:none;width:var(--left);display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--rule);background:var(--surface);transition:translate var(--t-slow) var(--ease-out),opacity var(--t-slow) var(--ease-out),display var(--t-slow) allow-discrete}
+/* On its way out it lies over the map, which already has its full width. */
+.side[hidden]{position:absolute;z-index:4;top:0;bottom:0;left:0;translate:-24px 0;opacity:0;pointer-events:none}
 .stage{flex:1;min-width:0;position:relative;--details:0px;--beside:var(--right)}
 .stage[data-details],body:has(>.c-dialog[data-place="side"]) .stage{--details:var(--right)}
 .map{position:absolute;inset:0;background:var(--panel)}
@@ -26,6 +28,7 @@
 
 .details{position:absolute;z-index:2;top:0;bottom:0;right:0;width:var(--right);max-width:100%;display:flex;flex-direction:column;border-left:1px solid var(--rule);background:var(--surface);transition:translate var(--t-slow) var(--ease-out),opacity var(--t-slow) var(--ease-out)}
 @starting-style{
+  .side{translate:-24px 0;opacity:0}
   .details{translate:24px 0;opacity:0}
   .table-holder{translate:0 16px;opacity:0}
 }
@@ -51,7 +54,7 @@
 .sources .c-row+.c-row{margin-top:0}
 .row-main{flex:1;min-width:0;display:flex;align-items:center;gap:var(--sp-8);height:100%;padding:0;border:0;background:none;text-align:start;cursor:pointer}
 .by-day{table-layout:fixed}
-.by-day td:first-child,.by-day tbody th{width:52px}
+.by-day td:first-child,.by-day tbody th{width:62px}
 .by-day td{padding-left:var(--sp-8)}
 .by-day tr:has(.c-field) td{padding-block:var(--sp-4)}
 .by-day .c-number{padding-inline:var(--sp-4)}

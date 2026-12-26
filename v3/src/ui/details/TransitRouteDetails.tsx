@@ -50,8 +50,8 @@ function SpeedRow({ ids }: Ids) {
 }
 const WAYS: { value: Ways; label: string }[] = [
   { value: 'one', label: 'One way' },
-  { value: 'both', label: 'Both ways' },
-  { value: 'separate', label: 'Separate paths' },
+  { value: 'both', label: 'Both ways, same path' },
+  { value: 'separate', label: 'Both ways, different paths' },
 ]
 function WaysRow({ ids }: Ids) {
   const ways = useField<Ways>('Set directions', ids, (project, id) => waysOf(project.transitRoutes[id]!), setWays)

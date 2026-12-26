@@ -14,6 +14,16 @@ This page lists what has changed in version 3.
 - **With a disability** and **Difficulty walking** have a yellow warning icon when the project uses block groups, because the census publishes them only for tracts. Method and print say so too.
 - **Break in service** is now **Out-of-service gap**. It works as before: it applies only when trips resume later.
 
+### Names and display
+
+- **Allocation** and **Partly inside** are both called **Apportion by**, with the choices **Residents**, **Land area** and **Entire area**.
+- In **Add**, Timetables is now **GTFS feed**, File is **Data file** and Places is **OpenStreetMap data**. In the list, Results is now **Analyses**.
+- In Settings, Near is now **Buffers**, Trips by transit is **Transit trip assumptions**, Parts of the day is **Service bands**, Census is **Census data** and Spare vehicles is **Spare ratio**.
+- A transit route runs **One way**, **Both ways, same path** or **Both ways, different paths**.
+- An analysis without an area is **Everywhere** instead of Unbounded.
+- The left panel slides in and out, as the right one does.
+- A measurement is a dark dashed line with a tick at each corner, so it does not look like a line that you draw.
+
 ### Study areas
 
 - A project can have several study areas. Results are listed under their area, and each one keeps its own boundary. You can copy a result to another area.

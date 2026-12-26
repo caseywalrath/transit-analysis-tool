@@ -16,13 +16,13 @@ const group = (id: AssumptionGroupId) => ({ title: GROUPS[id].title, reset: rese
 
 /** Without `reset`: those start with nothing, and each part has its own way out. */
 export const SETTINGS: Readonly<Record<SettingsId, { title: string; reset?: Reset }>> = {
-  near: { title: 'Near', reset: ({ study }, { near }) => { study.near = near } },
+  near: { title: 'Buffers', reset: ({ study }, { near }) => { study.near = near } },
   // Closed streets are drawn on the map.
   walking: { title: 'Walking', reset: ({ study }, { walking }) => { study.walking = { ...walking, closedStreets: study.walking.closedStreets } } },
   riding: group('riding'),
-  dayParts: { title: 'Parts of the day', reset: ({ study }, { dayParts }) => { study.dayParts = dayParts } },
+  dayParts: { title: 'Service bands', reset: ({ study }, { dayParts }) => { study.dayParts = dayParts } },
   // The forecast is a layer that someone added.
-  census: { title: 'Census', reset: ({ study }, { census }) => { study.census = census } },
+  census: { title: 'Census data', reset: ({ study }, { census }) => { study.census = census } },
   supported: group('supported'),
   elasticity: group('elasticity'),
   // What the costing tool decides stays.

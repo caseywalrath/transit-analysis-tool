@@ -65,7 +65,7 @@ The user can always see and use the map, the list and the menus.
 | **Direction** | Eastbound, Inbound and so on, within a transit route |
 | **Pattern** | One path that trips follow. Shown only when a direction has more than one |
 | **Stop** | A point where a transit route stops |
-| **Near** | How far around a point or stop counts, and who is there |
+| **Buffer** | How far around a point, stop or line counts, and who is there |
 | **Study area** | A project polygon that groups results calculated inside it |
 | **Frequency, Hours** | How often, and from when to when. "Headway" only in tables and exports |
 | **Network** | **Existing** or **Proposed**. Each transit route is in one or both |
@@ -130,7 +130,7 @@ Movement shows where something came from or that it changed. It never delays any
 
 ### List
 
-- Study areas, Results, Transit routes, Features, Layers, in that order.
+- Study areas, Analyses, Transit routes, Features, Layers, in that order.
 - Click selects, double-click renames, drag reorders or moves into a group, right-click or ⋯ gives the same menu as on the map.
 - **Groups** are one level deep and can mix transit routes and features. One with any transit route is under Transit routes. Selecting a group selects its members.
 - **Left out:** drawings and stops that belong to a transit route. The transit route stands for them. Search, the map and the table still reach them.
@@ -148,7 +148,7 @@ Several selected things show the fields they share, with "Mixed" where they diff
 | Selected | Shows |
 |---|---|
 | **Transit route** | Number, name, color, mode, network, schedule, directions, stops, length, vehicles, cost per year, look |
-| **Point or stop** | Name. Near: distance, residents, jobs, area. A stop has its code and the transit routes that use it |
+| **Point or stop** | Name. Buffer: distance, residents, jobs, area. A stop has its code and the transit routes that use it |
 | **Several points or stops** | One area around all of them, nobody counted twice |
 | **Line** | Name, length, **Transit route** (None, New, or an existing one), look |
 | **Study area** | Polygon details, residents, jobs, densities, boundary visibility and Compare study areas when several exist |
@@ -193,7 +193,7 @@ A bar at the bottom edge always shows its tabs. It follows what is selected: tra
 
 **Transit routes and stops**
 - Any line can be given a transit route in its details. A drawing named "15 Colfax" becomes number 15, Colfax. Added to an existing transit route, one whose ends lie within half a mile of the main path's becomes the way back, and any other a pattern. **Change to line** goes the other way.
-- **Directions** are One way, Both ways or Separate paths. A path that ends within 300 ft of its start is a loop and starts out one way. Directions are named after the path until renamed.
+- **Directions** are One way; Both ways, same path; or Both ways, different paths. A path that ends within 300 ft of its start is a loop and starts out one way. Directions are named after the path until renamed.
 - A new schedule runs weekdays, 6 a.m. to 10 p.m., every 30 minutes. The transit route's schedule is its main pattern's; others keep one only where it differs.
 - **Speed and run time** are one thing seen two ways. Typing one changes the other.
 - **Stops** are placed at cross streets or at a spacing, and named after the cross street. At a spacing, one moves to a cross street within 40% of it. A stop within 100 ft is used again.
@@ -201,7 +201,7 @@ A bar at the bottom edge always shows its tabs. It follows what is selected: tra
 
 ## Adding and taking out
 
-- **Add** has **File** (the computer's file chooser), **Timetables** (agencies around what the map shows) and **Places**. Dropping a file anywhere does the same as File.
+- **Add** has **Study area**, **Data file** (the computer's file chooser), **GTFS feed** (agencies around what the map shows) and **OpenStreetMap data**. Dropping a file anywhere does the same as Data file.
 - **A file is recognized by what is in it,** not by its extension. The app asks only what it cannot work out, and shows the shapes on the map before adding them. A file with several layers has a switch for each.
 - **Drawings or a layer:** up to 100 shapes become drawings and more become a layer. This can be changed up to 1,000. A layer keeps every column, a drawing its name and color.
 - **Adding never replaces anything** and is one step to undo. Opening a project or a 2.x session always opens another project.

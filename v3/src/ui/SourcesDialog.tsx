@@ -210,7 +210,7 @@ function MethodSection({ result }: { result: Result }) {
           {isIn(result.inputs.routes, false) && <Value label="Vehicles, drawn">{VEHICLES.drawn}</Value>}
           {isIn(result.inputs.routes, true) && <Value label="Vehicles, feeds">{VEHICLES.feed}</Value>}
           <RateRows result={result} />
-          <SettingsRow label="Spare vehicles" section="cost">{`${showNumber(cost.sparePercent)}%`}</SettingsRow>
+          <SettingsRow label="Spare ratio" section="cost">{`${showNumber(cost.sparePercent)}%`}</SettingsRow>
           <SettingsRow label="Days per year" section="cost">{DAYS.map(({ value, label }) => `${label}s ${cost.days[value]}`).join(', ')}</SettingsRow>
           {cost.hours === 'platform' && <SettingsRow label="Deadhead" section="cost">{deadheadText(cost)}</SettingsRow>}
           <PartRow name={middayOf(project.study)} />
@@ -335,7 +335,7 @@ export function SourcesDialog() {
           <Row label="Source"><Link {...SOURCES.residents} /></Row>
           <SettingsRow label="Years" section="census">{`${year - 4}–${year}`}</SettingsRow>
           <SettingsRow label="Areas" section="census">{countOf(residents, labelOf(LEVELS, level).toLowerCase())}</SettingsRow>
-          {!(result && BY_BLOCK.includes(result.kind)) && <SettingsRow label="Partly inside" section="census">{labelOf(PARTIAL, partial)}</SettingsRow>}
+          {!(result && BY_BLOCK.includes(result.kind)) && <SettingsRow label="Apportion by" section="census">{labelOf(PARTIAL, partial)}</SettingsRow>}
           {!isAhead && <Value label="Margin of error">{margin ? `± ${whole(margin)}, 90% confidence` : '90% confidence'}</Value>}
         </Section>
         <Section title="Jobs">
