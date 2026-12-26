@@ -267,7 +267,17 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **The timeline** along the bottom of the map shows the area in service at any time of a weekday, Saturday or Sunday. The panel has the figures for that time beside those of the peak extent. The table **By time** has every stretch of the days that are ready. A shape export also has the area for every stretch of the day that the timeline shows.
 
-The rule is [49 CFR 37.131](https://www.ecfr.gov/current/title-49/section-37.131). The exemptions are in [37.121](https://www.ecfr.gov/current/title-49/section-37.121). The [plan](plans/demand-response.md#ada-service-area) explains how each part of the rule is followed.
+The rule is [49 CFR 37.131](https://www.ecfr.gov/current/title-49/section-37.131). The exemptions are in [37.121](https://www.ecfr.gov/current/title-49/section-37.121). The app follows each part of the rule in this way:
+
+| The rule | In the app |
+|---|---|
+| Bus: ¾ mile on each side of a fixed route, and around its ends | A corridor around the whole path, and not circles around stops |
+| Rail: ¾ mile around each station | Circles around the stations in service |
+| Small areas that corridors surround are served too | Gaps are filled up to a size that you can change. The rule gives no size |
+| An agency may widen a corridor to 1½ miles outside its core area | **Distance** can be raised for the whole result |
+| No service where the agency has no legal authority | **Within** limits the area to a study area, such as a jurisdiction |
+| Commuter bus, commuter rail and intercity rail are exempt | You mark each transit route as required or exempt |
+| The same days and hours as the fixed route | The timeline. FTA says that a corridor needs no paratransit while its route is [not running](https://www.transit.dot.gov/faq/civil-rights-ada/how-are-operating-hours-complementary-paratransit-service-determined) |
 
 - **Corridors.** A bus route has ¾ mile on each side of its whole path, and a round end. In a timetable, trips that take another street count too, during the hours when they run. A rail line has a circle of ¾ mile around each station. Ferries and gondolas are treated as rail. The distance can be raised to 1½ miles.
 - **Classification.** Commuter rail starts as exempt. Every other transit route starts as required, until someone changes it. The choice belongs to the transit route, so every result uses the same one.

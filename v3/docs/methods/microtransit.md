@@ -4,7 +4,7 @@ This analysis estimates what an on-demand zone would take: weekday trips, vehicl
 
 **The number of trips is the weakest part.** Zones in operation differ by a factor of three in trips per person, and the app cannot tell why. If your agency has a zone in operation, use its own rate. You can change it in **Settings**, under **Microtransit demand**.
 
-The method and its starting numbers were approved with the [plan](../plans/demand-response.md#decisions-for-the-lead) in December 2026.
+The method and its starting numbers were approved with the [plan](../archive/12-demand-response.md#decisions-for-the-lead) in December 2026.
 
 ## The calculation
 

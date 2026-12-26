@@ -78,7 +78,7 @@ The lead approved a polish pass the same day, with these rules:
 
 ### Paratransit and microtransit
 
-On December 25, 2026, the lead asked for a design of new analyses for paratransit and microtransit, with these rules. The [plan](plans/demand-response.md) lists what is still open.
+On December 25, 2026, the lead asked for a design of new analyses for paratransit and microtransit, with these rules. The [finished plan](archive/12-demand-response.md) has the questions D1 to D8 that the lead answered.
 
 | Subject | Decision |
 |---|---|

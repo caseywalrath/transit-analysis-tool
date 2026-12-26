@@ -9,7 +9,7 @@ It gives vehicles, hours and cost for both, the change in cost, and the share of
 
 **The answer can be that nothing is saved.** Published results are few and mixed. Use the break-even to talk with someone who schedules your paratransit. Do not use the change in cost alone.
 
-The method was approved with the [plan](../plans/demand-response.md#decisions-for-the-lead) in December 2026.
+The method was approved with the [plan](../archive/12-demand-response.md#decisions-for-the-lead) in December 2026.
 
 ## ADA trips inside the zone
 

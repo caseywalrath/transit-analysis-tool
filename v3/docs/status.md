@@ -1,8 +1,8 @@
 # Status
 
-This page lists what is unfinished, waiting or untested in version 3. It was last checked on December 25, 2026.
+This page lists what is unfinished, waiting or untested in version 3. It was last checked on December 26, 2026.
 
-Everything that was planned has been built, from phase 0 to phase 11. The [archive](archive/README.md) describes each phase. The version number is `3.0.0`. Version 3 is at the main address, and version 2 is at `/v2/`.
+Everything that was planned has been built, from phase 0 to phase 12. The [archive](archive/README.md) describes each phase. The version number is `3.0.0`. Version 3 is at the main address, and version 2 is at `/v2/`.
 
 ## Left to do for the move
 
@@ -10,6 +10,10 @@ The [plan](plans/switch-to-main-address.md) has the details.
 
 - Make the `v3.0.0` release on GitHub.
 - Change the address that the costing tool opens. Until then, its links go through the old address and still work.
+
+## Waiting for the lead's test
+
+The four **Demand Response** analyses are built. ADA Service Area and its timeline are published. **Paratransit**, **Microtransit** and **Commingling** are finished but not published. They need a test with an agency whose trips, hours, cost and zones are known. The [plan](archive/12-demand-response.md) is in the archive.
 
 ## FTA Small Starts
 
@@ -39,6 +43,10 @@ Nothing checks the outside data sources on a schedule. If a source changes, the 
 - **Ridership Forecast.** The estimate for a new route depends too much on its frequency. Do not use it to choose between frequencies. The ridership method [explains why](methods/ridership.md#frequency-of-a-new-transit-route).
 - **Service Equity.** The federal rules were last checked on December 24, 2026. Check [where they stand](methods/service-equity.md#where-the-federal-rules-stand) before each release.
 - **Route Access.** This analysis does not count transfers. A route that feeds a rail line will look weaker than it is.
+- **Paratransit.** The app does not know where riders travel. For a smaller service area, only the Low case came close to a [published plan](methods/paratransit.md#comparison-with-other-agencies-plans).
+- **Microtransit.** The number of trips is the least certain part, because zones in operation differ by a factor of three. Waits in operation were about 4 minutes longer than simulated ones.
+- **Commingling.** We found no zone with published figures for separate and shared operation, so the result as a whole could not be tested.
+- **ADA Service Area.** Section 8.4 of FTA Circular 4710.1 was not read, because FTA's site refused the file.
 - **Residents.** The app places residents using the 2020 census. Homes built since then are missing from their census block.
 
 ## Risks to keep in mind
@@ -53,8 +61,6 @@ Nothing checks the outside data sources on a schedule. If a source changes, the 
 | One of the two linked tools may be published with a newer format than the other can read | Every shared record has a version number. The tool that reads a new format is published first |
 
 ## To add next
-
-**Paratransit and microtransit.** The six phases of the [plan](plans/demand-response.md) that build something are done: ADA Service Area, its timeline, Paratransit, the vehicle simulation, Microtransit and Commingling. They wait for the lead's test. Only the first two are published.
 
 **Service Levels and Stop Analysis for one study area.** Both still cover the whole network.
 

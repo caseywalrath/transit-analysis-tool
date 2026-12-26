@@ -6,7 +6,7 @@ The app starts with what the agency counts today. It then adjusts those figures 
 
 **The analysis does not know where riders travel.** A large dialysis clinic or medical center in the new area can matter more than all of its residents. In a sample week of 2023, eight work and day programs made 41% of the paratransit trips in [Buffalo](https://nfta.com/sites/default/files/2025-05/paratransit-study-final-report-section-two.pdf). Ask the agency about such places before you use an estimate.
 
-The method and its starting numbers were approved on December 25, 2026 (decisions D6 to D8 of the [plan](../plans/demand-response.md#decisions-for-the-lead)). You can change the numbers in **Settings**, under **Paratransit** and **Paratransit demand**.
+The method and its starting numbers were approved on December 25, 2026 (decisions D6 to D8 of the [plan](../archive/12-demand-response.md#decisions-for-the-lead)). You can change the numbers in **Settings**, under **Paratransit** and **Paratransit demand**.
 
 ## What the agency supplies
 
