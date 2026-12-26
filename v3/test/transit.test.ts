@@ -5,6 +5,7 @@ import { addFeature } from '../src/project/add.ts'
 import { removeItems } from '../src/project/arrange.ts'
 import { brokenLinks } from '../src/project/check.ts'
 import { createProjectStore } from '../src/project/store.ts'
+import { setRunTime } from '../src/project/timeline.ts'
 import * as transit from '../src/project/transit.ts'
 import type { Id, PointFeature, Project, RouteFeature } from '../src/project/types.ts'
 import { sampleProject } from './fixtures/sample.ts'
@@ -111,23 +112,18 @@ test('one way drops the way back and what only it used', () => {
 
 const peak = { weekday: [{ from: 360, to: 540, everyMin: 10 }], saturday: 'none', sunday: 'none' } as const
 const schedule = () => JSON.parse(JSON.stringify(peak))
-test('a schedule is set for one direction, or for all of them at once', () => {
-  const one = after((draft) => transit.setSchedule(draft, 'r15', { direction: 0, pattern: 0 }, schedule()))
+test('schedules change for some patterns, and the main one has that of the transit route', () => {
+  const one = after((draft) => { const route = draft.transitRoutes.r15!; transit.setSchedules(route, [transit.patternsOf(route)[0]!], schedule) })
   const route = one.transitRoutes.r15!
-  assert.deepEqual(transit.patternsOf(route).map((pattern) => transit.scheduleOf(route, pattern).weekday), [peak.weekday, sampleProject().transitRoutes.r15!.schedule.weekday])
-  const all = after((draft) => transit.setSchedule(draft, 'r15', transit.WHOLE, schedule()), one)
-  assert.deepEqual([all.transitRoutes.r15!.schedule, ...transit.patternsOf(all.transitRoutes.r15!).map((pattern) => pattern.schedule)], [peak, undefined, undefined])
-  // One day changes, and each direction keeps its own other days.
-  const saturday = after((draft) => transit.setSchedule(draft, 'r15', transit.WHOLE, { saturday: [] }), one).transitRoutes.r15!
-  assert.deepEqual(transit.patternsOf(saturday).map((pattern) => transit.scheduleOf(saturday, pattern)), transit.patternsOf(route).map((pattern) => ({ ...transit.scheduleOf(route, pattern), saturday: [] })))
+  assert.deepEqual([route.schedule.weekday, transit.scheduleOf(route, transit.patternsOf(route)[1]!).weekday], [peak.weekday, sampleProject().transitRoutes.r15!.schedule.weekday])
+  const all = after((draft) => { const both = draft.transitRoutes.r15!; transit.setSchedules(both, transit.patternsOf(both), schedule) }, one).transitRoutes.r15!
+  assert.deepEqual([all.schedule, ...transit.patternsOf(all).map((pattern) => pattern.schedule)], [peak, undefined, undefined])
 })
 test('a run time replaces the speed until the speed is set again', () => {
-  const timed = after((draft) => transit.setRunMinutes(draft, 'r15', { direction: 1, pattern: 0 }, 40))
+  const timed = after((draft) => setRunTime(draft, 'r15', { direction: 1, pattern: 0 }, 40))
   const minutes = (project: Project) => transit.patternsOf(project.transitRoutes.r15!).map((pattern) => Math.round(transit.runMinutesOf(project, project.transitRoutes.r15!, pattern)))
   assert.deepEqual(minutes(timed), [23, 40])
-  const both = after((draft) => transit.setRunMinutes(draft, 'r15', transit.WHOLE, 27), timed)
-  assert.equal(Math.round(transit.speedOf(both, both.transitRoutes.r15!)), 10)
-  assert.deepEqual(minutes(after((draft) => transit.setSpeed(draft, 'r15', 12), both)), [23, 23])
+  assert.deepEqual(minutes(after((draft) => transit.setSpeed(draft, 'r15', 12), timed)), [23, 23])
 })
 test('a point that is no longer a stop leaves its transit routes', () => {
   const project = after((draft) => transit.setRole(draft, 's-broadway', null))
@@ -143,7 +139,7 @@ test('a pattern is named by its first and last stop, and a click finds its drawi
   const moved = { ...project, features: { ...project.features, [back!]: { ...project.features[back!]!, path: [[-104.9403, 39.7415], [-105.0251, 39.7415]] } as RouteFeature } }
   assert.deepEqual([transit.drawingAt(moved, route, [-104.98, 39.7403]), transit.drawingAt(moved, route, [-104.98, 39.7414])], [out, back])
   const narrow = { direction: 1, pattern: 3 } as const
-  assert.deepEqual([transit.scopeIn(route, narrow), transit.scopeIn({ ...route, directions: [route.directions[0]!] }, narrow)], [{ direction: 1, pattern: 0 }, transit.WHOLE])
+  assert.deepEqual([transit.scopeIn(route, narrow), transit.scopeIn({ ...route, directions: [route.directions[0]!] }, narrow)], [{ direction: 1, pattern: 0 }, { direction: null, pattern: 0 }])
 })
 test('a speed nobody changed goes with the mode', () => {
   const rail = after((draft) => {
@@ -202,9 +198,10 @@ test('stops the path no longer passes are found', () => {
 
 test('the way back keeps its own schedule and name when it gets its own path', () => {
   const project = after((draft) => {
-    transit.setSchedule(draft, 'r15', { direction: 1, pattern: 0 }, schedule())
-    transit.setRunMinutes(draft, 'r15', { direction: 1, pattern: 0 }, 45)
-    draft.transitRoutes.r15!.directions[1]!.name = 'Inbound'
+    const route = draft.transitRoutes.r15!
+    transit.setSchedules(route, [transit.patternsOf(route)[1]!], schedule)
+    setRunTime(draft, 'r15', { direction: 1, pattern: 0 }, 45)
+    route.directions[1]!.name = 'Inbound'
   })
   const cost = transit.costOf(project, project.transitRoutes.r15!).perYear.cost
   const separate = after((draft) => transit.setWays(draft, 'r15', 'separate'), project)

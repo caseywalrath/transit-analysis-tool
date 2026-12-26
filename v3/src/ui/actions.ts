@@ -230,7 +230,7 @@ const transitMenu = (project: Project, ids: readonly Id[]): (MenuItem | false)[]
       store.edit('Add pattern', (draft) => { index = addPattern(draft, route.id, direction) })
       setScope({ direction, pattern: index })
     } },
-    pattern > 0 && { label: 'Delete pattern', icon: ListX, onSelect: () => {
+    !!pattern && { label: 'Delete pattern', icon: ListX, onSelect: () => {
       store.edit('Delete pattern', (draft) => removePattern(draft, route.id, { direction, pattern }))
       setScope(WHOLE)
     } },

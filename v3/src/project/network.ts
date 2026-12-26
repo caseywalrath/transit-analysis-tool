@@ -1,9 +1,9 @@
 // Drawn transit routes as what runs on a day, ready for the worker. A feed's are made there, since only the worker holds feeds.
 import { startsOf, type DrawnPattern } from '../engines/gtfs/drawn.ts'
 import type { DrawnPart } from '../engines/gtfs/network.ts'
-import { leastOf, oftenOf, togetherOf } from '../engines/often.ts'
+import { leastOf, oftenOf } from '../engines/often.ts'
 import { FT_PER_MI, lengthMi } from '../engines/paths.ts'
-import { bandsOn, tripsOn, type Band } from '../engines/schedule.ts'
+import { bandsOn, tripsOn } from '../engines/schedule.ts'
 import type { StreetRun } from '../engines/sharedStreets.ts'
 import { along } from '../engines/stopPlacing.ts'
 import { everyAt, type TransitLine } from '../engines/transitLines.ts'
@@ -27,14 +27,6 @@ export function everyOf(project: Pick<Project, 'features' | 'study'>, route: Tra
   const found = [...everyAt(lines, partsOf(project.study)).values()]
   // Without stops there is only the frequency of each pattern.
   return leastOf(found.length ? found : lines.flatMap(({ bands }) => oftenOf(bands) ?? []))
-}
-
-/** When it runs, in the direction with the most trips. */
-export function hoursOf(project: Pick<Project, 'features' | 'study'>, route: TransitRoute, day: DayType): readonly Band[] {
-  const ways = route.directions.map(({ patterns }) => patterns.map((pattern) => ({ bands: bandsOn(scheduleOf(route, pattern), day) })).filter(({ bands }) => tripsOn(bands)))
-  const tripsIn = (way: { bands: readonly Band[] }[]) => way.reduce((sum, { bands }) => sum + tripsOn(bands), 0)
-  const most = ways.reduce((best, one) => (tripsIn(one) > tripsIn(best) ? one : best))
-  return most.length ? togetherOf(most, partsOf(project.study)) : []
 }
 
 /** One pattern with where along its path each stop is, for making trips. Only the bands of `days` are filled in. */

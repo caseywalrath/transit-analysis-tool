@@ -128,20 +128,6 @@ export function runsOf(departures: readonly number[], parts: readonly number[]):
 export const bandsOf = (departures: readonly number[], parts: readonly number[]): Band[] =>
   runsOf(departures, parts).map((run) => evenBand(run) ?? ({ from: run.from, to: run.to, everyMin: everyFor(run.to - run.from, run.times.length, apart(run)) }))
 
-/** The same to look at rather than to run: the usual time between trips, to the minute. */
-export const hoursOf = (departures: readonly number[], parts: readonly number[]): Band[] =>
-  runsOf(departures, parts).map((run): Band => {
-    const mean = (run.times.at(-1)! - run.times[0]!) / (run.times.length - 1)
-    const middle = apart(run)
-    // A few extra trips do not change a timetable's frequency. Trips that come in pairs have no usual time between them.
-    return { from: run.from, to: run.to, everyMin: run.times.length < 2 ? run.to - run.from : Math.max(1, Math.round(Math.abs(middle - mean) <= ALIKE * mean ? middle : mean)) }
-  }).reduce<Band[]>((bands, band) => {
-    const last = bands.at(-1)
-    if (last && last.to === band.from && last.everyMin === band.everyMin) last.to = band.to
-    else bands.push(band)
-    return bands
-  }, [])
-
 export type Dates = Record<DayType, string | null>
 export interface CopiedPattern {
   /** Position in the plan's drawings. */
@@ -202,7 +188,7 @@ export function waysIn(feed: Feed, routeId: string, dates: Dates): Way[][] {
 }
 
 /** What its trips take on average over a week, so that a year's hours come out like the timetable's. */
-const minutesOf = ({ days }: Way) => {
+export const minutesOf = ({ days }: Way) => {
   let [seconds, trips] = [0, 0]
   for (const day of DAY_TYPES) for (const { start, end: last } of days[day]) if (last > start) {
     seconds += (last - start) * DAYS_A_WEEK[day]

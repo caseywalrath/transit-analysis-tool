@@ -2,6 +2,7 @@
 import { bandsOf, runsOf } from './gtfs/copy.ts'
 import { startsOf } from './gtfs/drawn.ts'
 import { tripsIn, type Band } from './schedule.ts'
+import { stacked } from './timeline.ts'
 
 /** Fewer trips than this are no frequency, and neither are a few in quick succession, as after school. */
 const LASTING = { trips: 3, minutes: 60 }
@@ -57,4 +58,4 @@ export function oftenAt(lines: readonly Line[], parts: readonly number[]): Map<s
 const startsIn = ({ bands, starts = startsOf(bands) }: Pick<Line, 'bands' | 'starts'>) => starts
 /** Several schedules as one. */
 export const togetherOf = (all: readonly Pick<Line, 'bands' | 'starts'>[], parts: readonly number[]): readonly Band[] =>
-  (all.length === 1 ? all[0]!.bands : bandsOf(all.flatMap(startsIn).map((minutes) => minutes * 60), parts))
+  (all.length === 1 ? all[0]!.bands : (all.every(({ starts }) => !starts) && stacked(all.map(({ bands }) => bands))) || bandsOf(all.flatMap(startsIn).map((minutes) => minutes * 60), parts))

@@ -3,16 +3,16 @@ import { useState } from 'react'
 import { openedFeed, titleOf } from '../../feeds.ts'
 import { dollars, miles } from '../../format.ts'
 import {
-  choicesIn, costOf, directionName, milesOf, patternName, patternsIn, patternsOf, runMinutesOf, scheduleOf, scopeIn, setMode, setRange, setRunMinutes,
-  setSchedule, setSpeed, setWays, speedOf, stopsOf, strayStops, unlinkStops, waysOf, WHOLE, type Scope, type Ways,
+  choicesIn, costOf, directionName, milesOf, patternName, patternsIn, patternsOf, scopeIn, setMode, setRange, setSpeed, setWays, speedOf, stopsOf, strayStops,
+  unlinkStops, waysOf, type Scope, type Ways,
 } from '../../project/transit.ts'
 import { adaOf, setAda } from '../../project/ada.ts'
+import { copyDay, runTimeOf, setRunTime, setTimeline, timelineOf } from '../../project/timeline.ts'
 import { feedsIn, routeKey, setMembership } from '../../project/routes.ts'
-import type { AdaStatus, Id, Membership, Mode, Project, RouteKey, Schedule, TransitRoute } from '../../project/types.ts'
+import type { AdaStatus, DayType, Id, Membership, Mode, Project, RouteKey, Schedule, TransitRoute } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { placeStops, setScope } from '../actions.ts'
 import { MenuButton, type MenuItem } from '../controls/Menu.tsx'
-import { MIXED, type Mixed } from '../controls/mixed.ts'
 import { Notice } from '../controls/Notice.tsx'
 import { NumberField } from '../controls/NumberField.tsx'
 import { Progress } from '../controls/Progress.tsx'
@@ -58,72 +58,73 @@ function WaysRow({ ids }: Ids) {
   return <SelectField label="Directions" options={WAYS} {...ways} />
 }
 
-/** The schedule of one part of a transit route, or of several transit routes at once. */
-function ScheduleRow({ ids, scope }: Ids & { scope: Scope }) {
+/** One timeline for each kind of day, averaged over the directions, of a transit route or of several at once. */
+function ScheduleRow({ ids, pattern }: Ids & { pattern: Scope['pattern'] }) {
   const project = useProject((current) => current)
-  const schedules = ids.flatMap((id) => {
-    const route = project.transitRoutes[id]!
-    return patternsIn(route, scopeIn(route, scope)).map((pattern) => scheduleOf(route, pattern))
-  })
-  const schedule = useField<Partial<Schedule>>('Set schedule', ids, () => schedules[0]!, (draft, id, change) => setSchedule(draft, id, scope, change))
-  return <ScheduleField {...schedule} value={mixSchedules(schedules)} />
+  const schedules = ids.map((id) => timelineOf(project, project.transitRoutes[id]!, pattern))
+  const schedule = useField<Partial<Schedule>>('Set schedule', ids, () => schedules[0]!, (draft, id, change) => setTimeline(draft, id, pattern, change))
+  const copyTo = (from: DayType, to: DayType) => store.edit('Set schedule', (draft) => { for (const id of ids) copyDay(draft, id, pattern, from, to) })
+  return <ScheduleField {...schedule} value={mixSchedules(schedules)} onCopy={copyTo} />
 }
 
-function ScopeRows({ project, route, scope }: Routed) {
-  const back = route.directions[1]
+/** Which of its patterns the timeline and the rows below are about, where a direction has several. */
+function PatternRows({ project, route, scope }: Routed) {
+  const patterns = choicesIn(route, scope.direction)
+  if (patterns.length < 2) return null
+  const pattern = scope.pattern === null ? null : patterns[scope.pattern]!
+  // In the order of travel, of the whole path even when this pattern covers part of it.
+  const stops = () => {
+    const { from: _, to: __, ...path } = pattern!.path
+    return stopsOf(project, { ...pattern!, path }).map((id) => ({ value: id, label: project.features[id]!.name }))
+  }
+  const range = (end: 'from' | 'to', label: string, everything: string) => (
+    <SelectField
+      label={label}
+      options={[{ value: '', label: everything }, ...stops()]}
+      value={pattern!.path[end] ?? ''}
+      onChange={(id) => store.edit('Set pattern', (draft) => setRange(draft, route.id, scope, end, id || null))}
+    />
+  )
+  return (
+    <>
+      <SelectField
+        label="Pattern"
+        options={[{ value: '', label: 'All patterns' }, ...patterns.map((one, i) => ({ value: String(i), label: patternName(project, one, i) }))]}
+        value={scope.pattern === null ? '' : String(scope.pattern)}
+        onChange={(value) => setScope({ ...scope, pattern: value ? Number(value) : null })}
+      />
+      {pattern && range('from', 'From', 'Start')}
+      {pattern && range('to', 'To', 'End')}
+    </>
+  )
+}
+/** What each direction has of its own: a name, a run time and a length. */
+function DirectionRows({ project, route, scope }: Routed) {
   const chosen = scope.direction === null ? null : route.directions[scope.direction]!
   const name = useField('Rename direction', [route.id], () => (chosen ? directionName(project, chosen) : ''), (draft, id, value) => {
     const direction = draft.transitRoutes[id]!.directions[scope.direction ?? 0]!
     if (value.trim()) direction.name = value
     else delete direction.name
   })
-  const patterns = choicesIn(route, scope.direction)
-  const pattern = patterns[scope.pattern]!
-  // In the order of travel, of the whole path even when this pattern covers part of it.
-  const { from: _, to: __, ...path } = pattern.path
-  const stops = stopsOf(project, { ...pattern, path }).map((id) => ({ value: id, label: project.features[id]!.name }))
-  const range = (end: 'from' | 'to', label: string, everything: string) => (
-    <SelectField
-      label={label}
-      options={[{ value: '', label: everything }, ...stops]}
-      value={pattern.path[end] ?? ''}
-      onChange={(id) => store.edit('Set pattern', (draft) => setRange(draft, route.id, scope, end, id || null))}
-    />
-  )
+  if (!route.directions[1]) return null
   return (
     <>
-      {back && (
-        <div className="c-field">
-          <Segmented
-            label="Direction"
-            options={[{ value: 'both', label: 'Both' }, ...route.directions.map((direction) => ({ value: String(direction.id), label: directionName(project, direction) }))]}
-            value={scope.direction === null ? 'both' : String(scope.direction)}
-            onChange={(value) => setScope({ ...scope, direction: value === 'both' ? null : (Number(value) as 0 | 1) })}
-          />
-        </div>
-      )}
+      <div className="c-field">
+        <Segmented
+          label="Direction"
+          options={[{ value: 'both', label: 'Both' }, ...route.directions.map((direction) => ({ value: String(direction.id), label: directionName(project, direction) }))]}
+          value={scope.direction === null ? 'both' : String(scope.direction)}
+          onChange={(value) => setScope({ ...scope, direction: value === 'both' ? null : (Number(value) as 0 | 1) })}
+        />
+      </div>
       {chosen && <TextField key={scope.direction} label="Direction" {...name} />}
-      {patterns.length > 1 && (
-        <>
-          <SelectField
-            label="Pattern"
-            options={patterns.map((one, i) => ({ value: String(i), label: patternName(project, one, i) }))}
-            value={String(scope.pattern)}
-            onChange={(value) => setScope({ ...scope, pattern: Number(value) })}
-          />
-          {range('from', 'From', 'Start')}
-          {range('to', 'To', 'End')}
-        </>
-      )}
     </>
   )
 }
 
-function RunTimeRow({ project, route, scope }: Routed) {
-  const patterns = patternsIn(route, scope)
-  const times = patterns.map((pattern) => tenth(runMinutesOf(project, route, pattern)))
-  const time = useField<number | null>('Set run time', [route.id], () => times[0]!, (draft, id, value) => setRunMinutes(draft, id, scope, value))
-  return <NumberField label="Run time" unit="min" min={0.1} max={600} decimals={1} optional {...time} value={times.every((one) => one === times[0]) ? times[0]! : MIXED} />
+function RunTimeRow({ route, scope }: Routed) {
+  const time = useField<number | null>('Set run time', [route.id], (current, id) => tenth(runTimeOf(current, current.transitRoutes[id]!, scope)), (draft, id, value) => setRunTime(draft, id, scope, value))
+  return <NumberField label="Run time" unit="min" min={0.1} max={600} decimals={1} optional {...time} />
 }
 
 const SPACINGS: { label: string; every: number | 'crossings' }[] = [
@@ -185,7 +186,7 @@ function Totals({ project, route, scope }: Routed) {
   const cost = costOf(project, route)
   return (
     <div className="c-section">
-      <Value label="Length">{each(patternsIn(route, scope).map((pattern) => miles(milesOf(project, pattern))))}</Value>
+      <Value label="Length">{each(patternsIn(route, { ...scope, pattern: scope.pattern ?? 0 }).map((pattern) => miles(milesOf(project, pattern))))}</Value>
       <Value label="Vehicles">{String(cost.vehicles)}</Value>
       <Value label={costPerYear(project)}>{dollars(cost.perYear.cost)}</Value>
     </div>
@@ -213,8 +214,9 @@ export function TransitRouteDetails({ id }: { id: Id }) {
         <ReplacesRow project={project} route={route} />
       </div>
       <Section title="Schedule">
-        <ScopeRows {...routed} />
-        <ScheduleRow ids={ids} scope={scope} />
+        <PatternRows {...routed} />
+        <ScheduleRow ids={ids} pattern={scope.pattern} />
+        <DirectionRows {...routed} />
         <RunTimeRow {...routed} />
       </Section>
       <Totals {...routed} />
@@ -234,7 +236,7 @@ export function TransitRoutesDetails({ ids }: Ids) {
         <AdaRow ids={ids} />
       </div>
       <Section title="Schedule">
-        <ScheduleRow ids={ids} scope={WHOLE} />
+        <ScheduleRow ids={ids} pattern={null} />
       </Section>
     </>
   )

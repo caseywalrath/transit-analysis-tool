@@ -14,9 +14,9 @@ import { findUsage, itemOf } from './items.ts'
 import { isPath, reversedPath, type PathFeature } from './shape.ts'
 import type { Direction, Id, Mode, Pattern, PointFeature, Project, Schedule, TransitRoute } from './types.ts'
 
-/** Which part of a transit route is being looked at or changed: one direction or both, and which of its patterns. */
-export interface Scope { direction: 0 | 1 | null; pattern: number }
-export const WHOLE: Scope = { direction: null, pattern: 0 }
+/** Which part of a transit route is being looked at or changed: one direction or both, and one of its patterns or all. */
+export interface Scope { direction: 0 | 1 | null; pattern: number | null }
+export const WHOLE: Scope = { direction: null, pattern: null }
 /** One way, both ways along one drawing, or each way along its own. */
 export type Ways = 'one' | 'both' | 'separate'
 
@@ -74,13 +74,13 @@ export function stopsOf(project: Pick<Project, 'features'>, pattern: Pattern): I
 }
 export const patternsOf = (route: TransitRoute): Pattern[] => route.directions.flatMap(({ patterns }) => patterns)
 export const patternsIn = (route: TransitRoute, { direction, pattern }: Scope): Pattern[] =>
-  route.directions.filter(({ id }) => direction === null || id === direction).flatMap(({ patterns }) => patterns[pattern] ?? [])
+  route.directions.filter(({ id }) => direction === null || id === direction).flatMap(({ patterns }) => (pattern === null ? patterns : patterns[pattern] ?? []))
 export const scheduleOf = (route: TransitRoute, pattern: Pattern): Schedule => pattern.schedule ?? route.schedule
 /** The drawings a transit route follows, each once. */
 export const drawingsOf = (route: TransitRoute): Id[] => [...new Set(patternsOf(route).map(({ path }) => path.featureId))]
 /** The same scope, or the nearest there still is after a direction or pattern went away. */
 export const scopeIn = (route: TransitRoute, { direction, pattern }: Scope): Scope =>
-  ({ direction: route.directions.length > 1 ? direction : null, pattern: Math.min(pattern, choicesIn(route, route.directions.length > 1 ? direction : null).length - 1) })
+  ({ direction: route.directions.length > 1 ? direction : null, pattern: pattern === null ? null : Math.min(pattern, choicesIn(route, route.directions.length > 1 ? direction : null).length - 1) })
 /** The patterns to choose from: those of a direction, or of the one with the most. */
 export const choicesIn = ({ directions }: TransitRoute, direction: Scope['direction']): Pattern[] =>
   (direction === null ? directions.reduce((most, one) => (one.patterns.length > most.patterns.length ? one : most)) : directions[direction]!).patterns
@@ -300,7 +300,7 @@ export function addPattern(draft: Project, routeId: Id, direction: Scope['direct
 }
 export function removePattern(draft: Project, routeId: Id, { direction, pattern }: Scope): void {
   const route = draft.transitRoutes[routeId]
-  if (!route) return
+  if (!route || pattern === null) return
   const before = findUsage(draft.transitRoutes)
   for (const { id, patterns } of route.directions) if (patterns.length > 1 && (direction === null || id === direction)) patterns.splice(pattern, 1)
   tidy(draft, before)
@@ -310,11 +310,11 @@ export function setRange(draft: Project, routeId: Id, scope: Scope, end: 'from' 
   const route = draft.transitRoutes[routeId]
   if (!route) return
   for (const { id, patterns } of route.directions) {
-    const path = patterns[scope.pattern]?.path
+    const path = patterns[scope.pattern ?? 0]?.path
     if (!path || (scope.direction !== null && scope.direction !== id)) continue
     const key = scope.direction === null && id === 1 ? (end === 'from' ? 'to' : 'from') : end
     if (!stopId) delete path[key]
-    else path[key] = nearestStop(draft, patterns[scope.pattern]!.stopIds, stopId) ?? path[key]
+    else path[key] = nearestStop(draft, patterns[scope.pattern ?? 0]!.stopIds, stopId) ?? path[key]
     if (!path[key]) delete path[key]
   }
 }
@@ -327,12 +327,9 @@ function nearestStop({ features }: Project, among: readonly Id[], id: Id): Id | 
   }
   return among.reduce<Id | undefined>((best, one) => (best === undefined || away(one) < away(best) ? one : best), undefined)
 }
-/** Changes some days of the schedule of what is in scope. The transit route's own schedule is the main pattern's; others keep one only where it differs. */
-export function setSchedule(draft: Project, routeId: Id, scope: Scope, change: Partial<Schedule>): void {
-  const route = draft.transitRoutes[routeId]
-  if (!route) return
-  const chosen = patternsIn(route, scope)
-  const next = patternsOf(route).map((pattern) => ({ pattern, schedule: copy({ ...scheduleOf(route, pattern), ...(chosen.includes(pattern) && change) }) }))
+/** Changes the schedules of some patterns. The transit route's own schedule is the main pattern's; others keep one only where it differs. */
+export function setSchedules(route: TransitRoute, chosen: readonly Pattern[], change: (schedule: Schedule, pattern: Pattern) => Schedule): void {
+  const next = patternsOf(route).map((pattern) => ({ pattern, schedule: copy(chosen.includes(pattern) ? change(scheduleOf(route, pattern), pattern) : scheduleOf(route, pattern)) }))
   route.schedule = next[0]!.schedule
   for (const { pattern, schedule } of next) {
     if (JSON.stringify(schedule) === JSON.stringify(next[0]!.schedule)) delete pattern.schedule
@@ -345,14 +342,6 @@ export function setSpeed(draft: Project, routeId: Id, mph: number): void {
   if (!route) return
   route.speedMph = mph
   for (const pattern of patternsOf(route)) delete pattern.runMinutes
-}
-/** Null goes back to the time that follows from the speed. */
-export function setRunMinutes(draft: Project, routeId: Id, scope: Scope, minutes: number | null): void {
-  const route = draft.transitRoutes[routeId]
-  if (route) for (const pattern of patternsIn(route, scope)) {
-    if (minutes) pattern.runMinutes = minutes
-    else delete pattern.runMinutes
-  }
 }
 export function setMode(draft: Project, routeId: Id, mode: Mode): void {
   const route = draft.transitRoutes[routeId]

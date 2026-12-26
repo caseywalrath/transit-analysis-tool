@@ -230,8 +230,9 @@ test('a short turn, a separate way back, and one direction at a time', async ({ 
   await details(page).getByRole('button', { name: /every 15/i }).first().click()
   await page.getByRole('textbox', { name: 'Every' }).fill('30')
   await page.keyboard.press('Enter')
-  await expect.poll(async () => (await route(page)).directions[1]!.patterns[0]!.schedule?.weekday[0]!.everyMin).toBe(30)
-  expect((await route(page)).schedule.weekday[0]!.everyMin).toBe(15)
+  // The timeline is that of both directions, whichever is chosen.
+  await expect.poll(async () => (await route(page)).schedule.weekday[0]!.everyMin).toBe(30)
+  expect((await route(page)).directions[1]!.patterns[0]!.schedule).toBeUndefined()
   await field(page, 'Directions').selectOption({ label: 'One way' })
   await expect(details(page).getByRole('radio', { name: 'Eastbound' })).toHaveCount(0)
   await expect.poll(async () => (await route(page)).directions.length).toBe(1)

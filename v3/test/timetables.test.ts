@@ -34,9 +34,11 @@ import { brokenLinks } from '../src/project/check.ts'
 import { addCopy } from '../src/project/copyRoute.ts'
 import { assume, type AssumptionId } from '../src/project/assumptions.ts'
 import { newProject } from '../src/project/create.ts'
+import { wholeMinutes } from '../src/engines/timeline.ts'
 import { canRun, feedOut } from '../src/project/gtfsOut.ts'
+import { hoursOf } from '../src/project/timeline.ts'
 import { modeOfType } from '../src/project/modes.ts'
-import { everyOf, hoursOf, partsOf } from '../src/project/network.ts'
+import { everyOf, partsOf } from '../src/project/network.ts'
 import { setRiders } from '../src/project/riders.ts'
 import { isFeed, routeKey, stopKey, type FeedLayer } from '../src/project/routes.ts'
 import type { AnalysisKind, Id, Project, ResultOf } from '../src/project/types.ts'
@@ -111,7 +113,7 @@ test('a copy has the timetable\'s trips, times and stops, and stands in for the 
     const route = project.transitRoutes[await copyOf(project, id)]!
     for (const day of DAY_TYPES) assert.equal(route.directions.flatMap(({ patterns }) => patterns).reduce((sum, { schedule = route.schedule }) => sum + tripsOn(bandsOn(schedule, day)), 0), TRIPS[id as 'BR'][day], `${id} ${day}`)
     assert.equal(route.replaces, key(id))
-    for (const day of DAY_TYPES) assert.deepEqual([everyOf(project, route, day), hoursOf(project, route, day)], [routes[id]!.every[day], routes[id]!.bands[day]])
+    for (const day of DAY_TYPES) assert.deepEqual([everyOf(project, route, day), wholeMinutes(hoursOf(project, route, day))], [routes[id]!.every[day], routes[id]!.bands[day]])
   }
   assert.deepEqual(brokenLinks(project), [])
   const copied = await answer(project, 'cost')

@@ -75,8 +75,8 @@ test('a block opens its popover, and the fields edit the period', async ({ page 
   await expect(every).toBeFocused()
   expect(await every.evaluate((input: HTMLInputElement) => input.value.slice(input.selectionStart!, input.selectionEnd!))).toBe('30')
   await expect(blocks(demo).nth(2)).toHaveAttribute('data-chosen', 'true')
-  await page.keyboard.type('12.5')
-  expect((await stored(demo)).weekday[2].everyMin).toBe(12.5)
+  await page.keyboard.type('12.4')
+  expect((await stored(demo)).weekday[2].everyMin).toBe(12)
   // From gives way to its neighbor; unreadable text goes back.
   await form.getByLabel('From').fill('10')
   await form.getByLabel('From').press('Enter')

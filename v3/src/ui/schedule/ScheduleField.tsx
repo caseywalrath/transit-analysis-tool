@@ -1,7 +1,8 @@
 import { Ellipsis, Plus } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
-import { addBand, DAY_END, DAY_START, DAY_TYPES, moveEdge, removeBand, setEvery, splitBand, STEP } from '../../engines/schedule.ts'
+import { addBand, DAY_END, DAY_START, DAY_TYPES, moveEdge, removeBand, setEvery, splitBand, STEP, tripsIn } from '../../engines/schedule.ts'
+import { wholeMinutes } from '../../engines/timeline.ts'
 import type { Band, DayType, Schedule } from '../../engines/schedule.ts'
 import { Button } from '../controls/Button.tsx'
 import { IconButton } from '../controls/IconButton.tsx'
@@ -85,8 +86,9 @@ interface BlockProps {
 }
 
 function Block({ band, width, chosen, disabled, tabIndex, onFocus, onPress, onKeyDown }: BlockProps) {
-  const text = blockText(band.everyMin, width)
-  const name = periodLabel(band)
+  const [whole] = wholeMinutes([band]) as [Band]
+  const text = blockText(whole.everyMin, width)
+  const name = tripsIn(band) === 1 ? periodLabel(band) : periodLabel(whole)
   const tooltip = useTooltip(text ? undefined : name)
   return (
     <button
@@ -94,7 +96,7 @@ function Block({ band, width, chosen, disabled, tabIndex, onFocus, onPress, onKe
       type="button"
       className="sch-block"
       style={span(band)}
-      data-step={shade(band)}
+      data-step={shade(whole)}
       data-chosen={chosen || undefined}
       data-thin={width < 8 || undefined}
       aria-label={name}
@@ -138,7 +140,7 @@ function PeriodForm({ band, onMove, onEvery, onSplit, onDelete, ...editing }: Pe
     <div ref={form}>
       <TimeField label="From" value={band.from} onChange={(minutes) => onMove('from', minutes)} />
       <TimeField label="To" value={band.to} onChange={(minutes) => onMove('to', minutes)} />
-      <NumberField label="Every" unit="min" value={band.everyMin} min={1} max={240} onChange={(every) => onEvery(every!)} {...editing} />
+      <NumberField label="Every" unit="min" value={Math.round(band.everyMin)} min={1} max={240} decimals={0} onChange={(every) => onEvery(every!)} {...editing} />
       <div className="sch-actions">
         <Button kind="quiet" disabled={band.to - band.from < 2 * STEP} onClick={onSplit}>
           Split
@@ -164,10 +166,12 @@ interface ScheduleFieldProps extends Editing {
   value: MixedSchedule
   /** Only the days that changed, so each transit route keeps its own others. */
   onChange: (next: Partial<Schedule>) => void
+  /** Copies a day where there is more to it than the timeline shows. */
+  onCopy?: (from: DayType, to: DayType) => void
 }
 
 /** When a transit route runs and how often, as periods on a bar for each kind of day. */
-export function ScheduleField({ value, onChange, onStart, onEnd, onCancel }: ScheduleFieldProps) {
+export function ScheduleField({ value, onChange, onCopy, onStart, onEnd, onCancel }: ScheduleFieldProps) {
   const [day, setDay] = useState<DayType>('weekday')
   const [chosen, setChosen] = useState<Chosen | null>(null)
   const [anchor, setAnchor] = useState<{ id: number; rect: DOMRect } | null>(null)
@@ -315,7 +319,7 @@ export function ScheduleField({ value, onChange, onStart, onEnd, onCancel }: Sch
   }
 
   const menu: MenuItem[] = [
-    ...DAY_TYPES.filter((target) => target !== day).map((target) => ({ label: `Copy to ${DAY_NAMES[target]}`, disabled: mixed, onSelect: () => store(target, bands) })),
+    ...DAY_TYPES.filter((target) => target !== day).map((target) => ({ label: `Copy to ${DAY_NAMES[target]}`, disabled: mixed, onSelect: () => (onCopy ? onCopy(day, target) : store(target, bands)) })),
     'line',
     { label: 'Clear', onSelect: () => store(day, []) },
   ]
@@ -336,7 +340,7 @@ export function ScheduleField({ value, onChange, onStart, onEnd, onCancel }: Sch
           label="Same as Saturday"
           checked={follows}
           // Saturdays that differ cannot be copied from here, so Sunday is left empty.
-          onChange={(on) => onChange({ sunday: on ? 'saturday' : value.saturday === MIXED ? 'none' : value.saturday })}
+          onChange={(on) => (onCopy && !on ? onCopy('saturday', 'sunday') : onChange({ sunday: on ? 'saturday' : value.saturday === MIXED ? 'none' : value.saturday }))}
         />
       )}
       <div className="sch-grid">
