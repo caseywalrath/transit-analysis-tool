@@ -24,10 +24,30 @@ export const sharedBy = (first: Parts, ...others: Parts[]): Parts => ([first, ..
 /** An area less another. */
 export const without = (parts: Parts, other: Parts): Parts => (!parts.length || !other.length ? parts : cut('difference', parts, [other]))
 
+/** What of an area lies in a box, far quicker than `sharedBy`. What it cuts apart stays joined along the edge of the box, without any width. */
+export function inBox(parts: Parts, [[west, south], [east, north]]: readonly [LngLat, LngLat]): Parts {
+  const sides: [axis: 0 | 1, at: number, way: 1 | -1][] = [[0, west, 1], [0, east, -1], [1, south, 1], [1, north, -1]]
+  const cutRing = (whole: LngLat[]): LngLat[] => sides.reduce((ring, [axis, at, way]) => {
+    const isIn = (one: LngLat) => (one[axis] - at) * way >= 0
+    if (ring.every(isIn)) return ring
+    const kept = ring.slice(1).flatMap((b, i): LngLat[] => {
+      const a = ring[i]!
+      if (isIn(a) === isIn(b)) return isIn(b) ? [b] : []
+      const share = (at - a[axis]) / (b[axis] - a[axis])
+      const met: LngLat = axis ? [a[0] + share * (b[0] - a[0]), at] : [at, a[1] + share * (b[1] - a[1])]
+      return isIn(b) ? [met, b] : [met]
+    })
+    return kept.length ? [kept.at(-1)!, ...kept] : []
+  }, whole)
+  return parts.flatMap((rings) => { const own = rings.map(cutRing); return own[0]!.length > 3 ? [own.filter((ring) => ring.length > 3)] : [] })
+}
+
 /** The same area with places to the nearest yard, for keeping. */
 export const rounded = (parts: readonly LngLat[][][]): Parts => to(1e5, parts)
+/** With places to the nearest few inches, which joins quicker and more surely than with all their digits. */
+export const fine = (parts: readonly LngLat[][][]): Parts => to(1e6, parts)
 /** Joins what `beyond` has left of several areas. Its places are so fine that edges which should meet cross again and again, which the fast library takes long to give up on. */
-export const joinLeft = (parts: readonly LngLat[][][]): Parts => joinAreas(to(1e6, parts))
+export const joinLeft = (parts: readonly LngLat[][][]): Parts => joinAreas(fine(parts))
 function to(places: number, parts: readonly LngLat[][][]): Parts {
   const round = (value: number) => Math.round(value * places) / places
   const ringOf = (ring: readonly LngLat[]) => ring.map(([lng, lat]): LngLat => [round(lng), round(lat)]).filter((at, i, all) => !i || String(at) !== String(all[i - 1]))

@@ -59,6 +59,29 @@ export function pointInRing([x, y]: XY, ring: readonly XY[]): boolean {
   return inside
 }
 
+/** The same for many places and a long ring: each looks only at the edges beside it. */
+export function ringTest(ring: readonly XY[]): (at: XY) => boolean {
+  if (ring.length < SHORT) return (at) => pointInRing(at, ring)
+  const [south, north] = ring.reduce(([low, high], [, y]) => [Math.min(low, y), Math.max(high, y)], [Infinity, -Infinity])
+  const bands: number[][] = Array.from({ length: ring.length >> 2 }, () => [])
+  const bandOf = (y: number) => Math.min(bands.length - 1, Math.floor(((y - south) / (north - south || 1)) * bands.length))
+  ring.forEach(([, y], i) => {
+    const ends = [bandOf(y), bandOf(ring.at(i - 1)![1])]
+    for (let band = Math.min(...ends); band <= Math.max(...ends); band++) bands[band]!.push(i)
+  })
+  return ([x, y]) => {
+    if (!(y >= south && y <= north)) return false
+    let inside = false
+    for (const i of bands[bandOf(y)]!) {
+      const [xi, yi] = ring[i]!
+      const [xj, yj] = ring.at(i - 1)!
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
+    }
+    return inside
+  }
+}
+const SHORT = 32
+
 export function bboxOf(points: readonly XY[]): Rect | null {
   if (!points.length) return null
   const box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity }

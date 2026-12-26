@@ -5,6 +5,7 @@ import { routesAtStop, routeShown, thingAt, type OpenedFeed } from '../../feeds.
 import type { FeedRoute, FeedStop } from '../../data/feeds.ts'
 import type { FeedFigures } from '../../engines/gtfs/figures.ts'
 import { dashed, miles, whole } from '../../format.ts'
+import { adaOf, setAda } from '../../project/ada.ts'
 import { feedKey, membershipOf, routeKey, setFeedNetwork, setMembership, stopKey, type FeedLayer } from '../../project/routes.ts'
 import type { DayType, FeedSource } from '../../project/types.ts'
 import { store } from '../../session.ts'
@@ -27,6 +28,7 @@ import { Badge } from '../list/Mark.tsx'
 import { Bar, Hours } from '../schedule/bars.tsx'
 import { FEED_PROBLEMS, feedWarnings, warnings } from '../warnings.ts'
 import { DayTable, ridersRow } from './DayTable.tsx'
+import { ADA_OPTIONS } from './ada.ts'
 import { NETWORK_OPTIONS } from './networks.ts'
 import { LookSection } from './LookSection.tsx'
 import { Value } from './Value.tsx'
@@ -140,6 +142,7 @@ function OneRoute({ layer, feed, figures, route }: Shown & { route: FeedRoute })
         {instead.length > 0
           ? <Value label="Network">{NETWORK_OPTIONS.find(({ value }) => value === membershipOf(project, key))?.label ?? 'None'}</Value>
           : <SelectField label="Network" options={NETWORK_OPTIONS} value={membershipOf(project, key)!} onChange={(value) => store.edit('Set network', (draft) => setMembership(draft, key, value))} />}
+        {membershipOf(project, key) && <SelectField label="ADA paratransit" options={ADA_OPTIONS} value={adaOf(project, key, route.mode)} onChange={(value) => store.edit('Set ADA paratransit', (draft) => setAda(draft, key, route.mode, value))} />}
         <CopyButton layerId={layer.id} routeId={route.id} />
       </div>
       {instead.length > 0 && (

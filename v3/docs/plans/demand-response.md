@@ -1,6 +1,6 @@
 # Paratransit and microtransit
 
-> **Status:** Design for the lead's review, December 25, 2026. Nothing is built. Work starts with Phase 1 when the lead approves it and answers the [open decisions](#decisions-for-the-lead).
+> **Status:** Phase 1, ADA Service Area, is built and waits for the lead's test (December 26, 2026). The lead approved Phase 1 with the recommended answers to D1 to D5. Phases 2 to 7 are not built. D6 to D8 are [open](#decisions-for-the-lead).
 
 This plan adds four analyses to version 3: **ADA Service Area**, **Paratransit**, **Microtransit** and **Commingling**. Part 1 is the design. Part 2 has the phases and the task cards. The [mockup](https://claude.ai/artifact/3c2TGd9GTvf79v5H59biiR) shows the service timeline working on a made-up network, and the four result panels side by side. It is private to the lead.
 
@@ -34,7 +34,7 @@ These come from the lead's message of December 25, 2026. They are also in [Decis
 
 ### Decisions for the lead
 
-Each has a recommendation, and the design below assumes it. The phase says when the answer is needed.
+Each has a recommendation, and the design below assumes it. The phase says when the answer is needed. D1 to D5 were approved as recommended with Phase 1.
 
 | # | Question | Recommendation | What it changes in use | Needed for |
 |---|---|---|---|---|
@@ -497,15 +497,16 @@ interface AdaInputs extends RoutesChosen { miles?: number; basis?: 'all'; gapSqM
 interface AdaArea extends Compared<AdaArea> {
   parts: Parts; gaps: Parts; sqMi: number; gapsSqMi: number
   counts: Counts; groups: { id: 'disability' | 'over64'; value: number | null }[]
-  routes: Record<RouteKey, { ada: AdaStatus; sqMi: number; alone: { sqMi: number; residents: number } | null; runs: Corridor['runs']; peakOnly: boolean }>
-  outside: RouteKey[]
+  routes: Record<RouteKey, { ada: AdaStatus; sqMi: number; alone: { sqMi: number; residents: number | null } | null; runs: Corridor['runs']; peakOnly: boolean }>
+  outside: RouteKey[]  // in service only when the area does not count it
+  bare: RouteKey[]     // no path or no station, so no corridor
   changed?: ({ parts: Parts; sqMi: number } & Counts)[]   // gained, kept, lost
 }
 ```
 
-  The usual values are 0.75, weekday peak, 1 and 120. They are constants beside the engine and are saved only when changed. Exempt routes are in `routes`, with `alone: null`, so that they can be switched back on. `alone` is worked out with the gaps filled, as the area is. Joining all routes but one, for each route, is slow from the start. Halving helps here too: join one half of the routes, add the other half to it, and repeat inside each half. The peaks come from one function, `peaksOf(study)`, beside `middayOf`.
+  The usual values are 0.75, weekday peak, 1 and 120. They are constants beside the engine and are saved only when changed. Exempt routes are in `routes`, with `alone: null`, so that they can be switched back on. `alone` is worked out with the gaps filled, as the area is. Joining all routes but one, for each route, is slow. Instead, `overlay` in `engines/serviceArea.ts` joins the routes two at a time and keeps what more than one covers. What is covered once belongs to one route. `lostWithout` then fills the gaps again near that route only. The peaks come from one function, `peaksOf(study)`, beside `middayOf`.
 - **Edge cases:** (1) All routes exempt: an empty area with zeros, not an error. (2) A timetable without a Saturday. (3) A part of the day that spans both 7:30 a.m. and 4:30 p.m. gives one peak. (4) `areaId` was deleted: `brokenLinks` clears it, and the result covers the whole network again. (5) The same route in a timetable and as its copy counts once in each network.
-- **Done when:** tests on the made-up Denver project check that the area equals the engine's, that Compare's gained, kept and lost add up to each network, that exempting a route takes away exactly its `alone` area, and that 1½ miles contains ¾ mile. With a public timetable of over 100 routes, the first answer takes under 5 seconds. Record the time.
+- **Done when:** tests on the made-up Denver project check that the area equals the engine's, that Compare's gained, kept and lost add up to each network, that exempting a route takes away exactly its `alone` area, and that 1½ miles contains ¾ mile. With a public timetable of over 100 routes, the first answer takes under 5 seconds. Record the time. **Measured:** 8 seconds the first time and 5 after a change, for 131 routes (Denver's RTD) without the census download. The goal was not reached for the first answer.
 
 ### 1.6 [Opus] Panel, map and words
 
@@ -774,8 +775,8 @@ export function commingled(asked: ComminglingAsked): ComminglingFound
 
 | Risk | What limits it |
 |---|---|
-| FTA Circular 4710.1 was not read beyond its table of contents. The design rests on the regulation and an FTA answer page | Opus reads the sections before card 1.1 |
-| How ferries and gondolas count under the rule was not settled | They start as Required with circles around their docks, and can be exempted. The Circular is read first |
+| FTA Circular 4710.1 was not read beyond its table of contents. FTA's site refused the file again in Phase 1. The design rests on the regulation, an FTA answer page and National RTAP's summary of the rule | Someone with access reads Section 8.4 and compares it with [the rule as followed](#the-federal-rule-and-how-the-app-follows-it) |
+| How ferries and gondolas count under the rule was not settled | They start as Required with circles around their docks, and can be exempted. The Circular may say more |
 | A timetable with many pattern variants could make the timeline slow | Patterns with the same path are one corridor. Phase 2 measures with a large timetable |
 | Joining many corridors can fail in the geometry library | `joinAreas` already retries with rounded places and has an exact fallback, which is slow. The job says if it was used |
 | The response to new area and the hours saved by commingling rest on little evidence | Both show as ranges, are adjustable, and are named in Method |
@@ -788,3 +789,4 @@ export function commingled(asked: ComminglingAsked): ComminglingFound
 | Date | Phase | Who did what, what differs, what the next phase needs |
 |---|---|---|
 | December 25, 2026 | Design | Three design passes, the mockup, and trials of the area joins and the simulation. No code of the app was changed |
+| December 26, 2026 | Phase 1 | Opus did all cards, the Sonnet cards too, since they were small. Service hours are in `engines/serviceHours.ts`, apart from the shapes, because the page needs them too. Peak only allows 60 minutes before and after a peak. A timetable route can be classified even when a copy replaces it in the proposed network, because it still runs in the existing one. Phase 2 can use `runsIn`, the corridors in `data/adaArea.ts`, which stay in memory between answers, and `overlay` |

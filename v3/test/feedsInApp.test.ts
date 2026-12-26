@@ -53,9 +53,9 @@ test('the tables of a feed have what runs, and riders next to the names once the
   await askFigures(store.get(), layer())
   const { found } = feeds.get().figures.city!
   const [routes, stops] = [feedRoutesTable, feedStopsTable].map((tableOf) => () => { const { columns, rows } = tableOf(store.get(), layer(), feed, found); return lines(toCSV(columns, rows)) }) as [() => string[], () => string[]]
-  assert.deepEqual(routes().slice(0, 2), ['Number,Name,Mode,Network,Weekday trips,Saturday trips,Sunday trips,Weekday every (min),Run time (min),Length (mi),Weekday boardings/day,Saturday boardings/day,Sunday boardings/day', '1,Broadway,Bus,Existing and proposed,68,24,0,15,20,3.38,,,'])
+  assert.deepEqual(routes().slice(0, 2), ['Number,Name,Mode,Network,ADA paratransit,Weekday trips,Saturday trips,Sunday trips,Weekday every (min),Run time (min),Length (mi),Weekday boardings/day,Saturday boardings/day,Sunday boardings/day', '1,Broadway,Bus,Existing and proposed,Required,68,24,0,15,20,3.38,,,'])
   assert.deepEqual(await riders('Route,Weekday,Saturday\n1,"9,000",4000\nR,12000,\n'), [])
-  assert.deepEqual(routes().map((line) => line.split(',').slice(0, 7).join()), ['Number,Name,Mode,Network,Weekday boardings/day,Saturday boardings/day,Sunday boardings/day', '1,Broadway,Bus,Existing and proposed,9000,4000,', '2,Colfax,Bus,Existing and proposed,,,', 'R,Rail,Light rail,Existing and proposed,12000,,'])
+  assert.deepEqual(routes().map((line) => line.split(',').slice(0, 8).join()), ['Number,Name,Mode,Network,ADA paratransit,Weekday boardings/day,Saturday boardings/day,Sunday boardings/day', '1,Broadway,Bus,Existing and proposed,Required,9000,4000,', '2,Colfax,Bus,Existing and proposed,Required,,,', 'R,Rail,Light rail,Existing and proposed,Required,12000,,'])
   assert.equal(stops().find((line) => line.startsWith('Broadway & Colfax')), 'Broadway & Colfax,103,1,68,24,0,,,')
 })
 

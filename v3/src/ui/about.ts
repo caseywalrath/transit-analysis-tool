@@ -2,6 +2,7 @@
 import type { AnalysisKind } from '../project/types.ts'
 
 export const ABOUT: Record<AnalysisKind, string> = {
+  adaArea: 'Where does the ADA require complementary paratransit, and who lives there?',
   areaProfile: 'Who lives and works here?',
   coverage: 'How many residents and jobs are near transit, by frequency?',
   reach: 'How far can someone get from these places in a given time?',

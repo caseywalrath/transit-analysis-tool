@@ -52,13 +52,12 @@ export interface ReachQuestion {
   census: CensusAsked
 }
 
-const nobody = (...years: number[]): Figure => ({ value: 0, years, areas: 0 })
+export const nobody = (...years: number[]): Figure => ({ value: 0, years, areas: 0 })
 
-/** The census around some areas, and how to count in any part of it. */
-async function fieldOf(parts: Parts, census: CensusAsked, pause: Tools['pause']) {
+/** The census around some areas, and how to count in any part of it. `boxes` are for one long area, most of whose surroundings are not near it. */
+export async function fieldOf(parts: Parts, census: CensusAsked, pause: Tools['pause'], boxes: readonly Box[] = parts.map(([outer]) => boxOf(outer!))) {
   const { level, year, partial } = census
-  const boxes = parts.map(([outer]): Box => boxOf(outer!))
-  if (squaresForBoxes(boxes, 0.05).length > MOST_SQUARES) throw new CannotAnswer('tooLarge')
+  if (squaresForBoxes([...boxes], 0.05).length > MOST_SQUARES) throw new CannotAnswer('tooLarge')
   const [areas, blocks] = await Promise.all([areasNear[level](boxes, pause), blocksNear(boxes, pause)])
   await pause()
   const [residents, growth] = await Promise.all([
@@ -138,8 +137,8 @@ const tidyShades = (shades: Record<string, number | null>) => Object.fromEntries
 /** Residents and households of these kinds, by their figures in the area profile. */
 const GROUPS = ['minority', 'poverty', 'noVehicle', 'over64', 'under18']
 /** What is of each class or a better one, with the census blocks counted there, for comparing. */
-interface Upto { parts: Parts; blocks: ReadonlySet<string> }
-const idsOf = (blocks: readonly Block[]): ReadonlySet<string> => new Set(blocks.map(({ geoid }) => geoid))
+export interface Upto { parts: Parts; blocks: ReadonlySet<string> }
+export const idsOf = (blocks: readonly Block[]): ReadonlySet<string> => new Set(blocks.map(({ geoid }) => geoid))
 interface Covered { answer: Omit<Coverage, 'parts'>; classes: Upto[] }
 async function covered({ transit, area, ways, census }: CoverageQuestion, pause: Tools['pause']): Promise<Covered | null> {
   const routes = await routeArounds(transit, EDGES, pause)
@@ -203,11 +202,11 @@ export const coverage = comparing(covered, async ({ answer, classes }, before, {
   return { ...answer, parts: changed.map(({ parts }) => parts), changed: changed.map(({ parts: _, ...counts }) => counts), before: { ...before.answer, parts: [] } }
 })
 /** What changed between two sets of areas, and who is there. */
-async function changedIn(before: readonly Upto[], after: readonly Upto[], census: CensusAsked, within: Parts | undefined, pause: Tools['pause']): Promise<({ parts: Parts } & Counts)[]> {
+export async function changedIn(before: readonly Upto[], after: readonly Upto[], census: CensusAsked, within: Parts | undefined, pause: Tools['pause'], boxes?: readonly Box[]): Promise<({ parts: Parts } & Counts)[]> {
   await pause()
   const partsOf = (some: readonly Upto[]) => some.map(({ parts }) => parts)
   const all = changedAreas(partsOf(before), partsOf(after))
-  const field = await fieldOf(within ?? [before, after].flatMap((some) => some.at(-1)!.parts), census, pause)
+  const field = await fieldOf(within ?? [before, after].flatMap((some) => some.at(-1)!.parts), census, pause, boxes)
   // By block, since what is drawn leaves out slivers where people may live.
   const insides = CHANGES.map((): Block[] => [])
   for (const block of field.blocks) {

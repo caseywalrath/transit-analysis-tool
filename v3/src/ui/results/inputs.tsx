@@ -1,6 +1,7 @@
 // What each analysis is about, which comes first, and how it is worked out. Everything else comes from the project's settings.
 import { useRef, useState, type ReactNode } from 'react'
 import { isPlace, isStop, middayOf } from '../../analyses/index.ts'
+import { MOST_ADA_MILES, USUAL_ADA } from '../../engines/serviceHours.ts'
 import { canMapCount } from '../../engines/profile.ts'
 import { shadeBy } from '../../analyses/looks.ts'
 import { Segmented } from '../controls/Segmented.tsx'
@@ -13,7 +14,7 @@ import { yearsAhead } from '../../project/forecast.ts'
 import { kindOfMode, nearOf } from '../../project/near.ts'
 import { hasStops } from '../../project/network.ts'
 import { feedKey, hasRoutes, networkMeant } from '../../project/routes.ts'
-import type { AreaProfileResult, CostResult, CoverageResult, DemandResult, EquityResult, FrequencyResult, Id, NearRule, Project, ReachResult, Result, RidershipResult, RouteReachResult, StopsResult, TimesMeasure, TimesResult } from '../../project/types.ts'
+import type { AdaAreaResult, AreaProfileResult, CostResult, CoverageResult, DemandResult, EquityResult, FrequencyResult, Id, NearRule, Project, ReachResult, Result, RidershipResult, RouteReachResult, StopsResult, TimesMeasure, TimesResult } from '../../project/types.ts'
 import { isFrozen } from '../../results.ts'
 import { store } from '../../session.ts'
 import { AmountField } from '../controls/AmountField.tsx'
@@ -23,6 +24,7 @@ import { Picker } from '../controls/Picker.tsx'
 import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
+import { ADA_BASIS } from '../details/ada.ts'
 import { RuleRow } from '../details/NearSection.tsx'
 import { SettingsRow } from '../details/SettingsSection.tsx'
 import { Value } from '../details/Value.tsx'
@@ -83,6 +85,40 @@ export function ProfileInputs({ result }: { result: AreaProfileResult }) {
           set={(draft, _, rule) => { (draft.results[result.id] as AreaProfileResult).inputs.near = rule }}
         />
       )}
+      <YearField result={result} />
+    </Inputs>
+  )
+}
+
+type AdaNumber = 'miles' | 'gapSqMi' | 'breakMin'
+/** One of its numbers. Only one that is not the usual is saved. */
+const useAdaNumber = (label: string, { id }: AdaAreaResult, name: AdaNumber) =>
+  useField<number | null>(label, [id], (project) => (project.results[id] as AdaAreaResult | undefined)?.inputs[name] ?? USUAL_ADA[name], (draft, _, value) => {
+    const { inputs } = draft.results[id] as AdaAreaResult
+    if (value === USUAL_ADA[name]) delete inputs[name]
+    else if (value !== null) inputs[name] = value
+  })
+export function AdaSubject({ result }: { result: AdaAreaResult }) {
+  const miles = useAdaNumber('Set distance', result, 'miles')
+  return (
+    <>
+      <RoutesFields result={result} of={ownRoutes} />
+      <NumberField label="Distance" unit="mi" min={USUAL_ADA.miles} max={MOST_ADA_MILES} step={0.25} decimals={2} {...miles} />
+    </>
+  )
+}
+const BASES = (Object.keys(ADA_BASIS) as (keyof typeof ADA_BASIS)[]).map((value) => ({ value, label: ADA_BASIS[value] }))
+export function AdaInputs({ result }: { result: AdaAreaResult }) {
+  const { basis, gapSqMi, breakMin, areaId } = result.inputs
+  const gaps = useAdaNumber('Set gaps', result, 'gapSqMi')
+  const pause = useAdaNumber('Set break in service', result, 'breakMin')
+  const isChanged = !!(basis || areaId) || gapSqMi !== undefined || breakMin !== undefined
+  return (
+    <Inputs result={result} onReset={isChanged && (() => edit('Reset inputs', result, ({ inputs }) => { delete inputs.basis; delete inputs.areaId; delete inputs.gapSqMi; delete inputs.breakMin }))}>
+      <SelectField label="Basis" value={basis ?? 'peak'} options={BASES} onChange={(value) => edit('Set basis', result, ({ inputs }) => { if (value === 'all') inputs.basis = value; else delete inputs.basis })} />
+      <NumberField label="Fill gaps to" unit="sq mi" min={0} max={25} step={0.25} decimals={2} {...gaps} />
+      <AreaField label="Within" inputs={result.inputs} none="Unbounded" onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />
+      <NumberField label="Break in service" unit="min" min={15} max={720} step={15} decimals={0} {...pause} />
       <YearField result={result} />
     </Inputs>
   )

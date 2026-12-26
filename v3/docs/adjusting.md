@@ -38,6 +38,7 @@ This table shows what you can change for each analysis. Inputs are in the result
 | Operating Cost | Transit routes, network; a rate of its own on any transit route | Parts of the day, Cost |
 | Stop Analysis | Transit routes, stops, day, distance that makes two stops one | Walking, Trips by transit, Parts of the day |
 | Ridership Forecast | Transit routes, similar transit routes to leave out, future year | Near, Walking, Parts of the day, Census, Ridership elasticity, Cost |
+| ADA Service Area | Transit routes and which are exempt, network, distance, basis, size of the gaps that are filled, area, break in service, future year | Parts of the day, Census |
 | Service Equity | Transit routes, network, future year | Near, Walking, Parts of the day, Census, Cost, Service equity, Major changes |
 
 The Walking settings apply whenever a distance is measured along streets.
@@ -81,6 +82,12 @@ These numbers cannot be changed in the app. A developer can make one adjustable 
 | Shape of a walking area | Grid size, holes, distance from streets | This matches version 2 | `engines/walkShape.ts` |
 | How close two routes must be to count as on the same street | 90 ft | This is about the width of a street | `BESIDE_FT` in `engines/sharedStreets.ts` |
 | Longest wait that still counts as layover | 60 min | This matches version 2. After a longer wait, the bus counts as out of service. This affects hours, cost and the number of vehicles | `maxBlockGapMin` in `engines/gtfs/service.ts` |
+| Distance of an ADA corridor | ¾ mile. You can raise it to 1½ miles | The rule sets both numbers ([49 CFR 37.131](https://www.ecfr.gov/current/title-49/section-37.131)). It is an input of the result | `USUAL_ADA`, `MOST_ADA_MILES` in `engines/serviceHours.ts` |
+| Gaps between ADA corridors that are filled | 1 square mile or less | The rule asks to serve small surrounded areas, without a size. The project lead chose 1 square mile (decision D4). It is an input of the result | `USUAL_ADA` in `engines/serviceHours.ts` |
+| Break in service | 120 min | A transit route with no trip for longer than this is out of service. No rule sets a number. It is an input of the result | `USUAL_ADA` in `engines/serviceHours.ts` |
+| Weekday peaks of ADA Service Area | The parts of the day that contain 7:30 AM and 4:30 PM | You can change the parts of the day in Settings | `PEAK_TIMES` in `src/analyses/index.ts` |
+| Peak only | Up to 60 min before or after a peak | A trip that starts in a peak often ends after it | `PEAK_SLACK_MIN` in `engines/serviceHours.ts` |
+| Detail of an ADA corridor | 25 ft along the path, 10 ft at the edge | This is far less than the width of a corridor, and it makes the calculation faster | `PATH_FT`, `EDGE_FT` in `engines/serviceArea.ts` |
 | Transfers in Stops and route sheets | Stops up to 660 ft apart, and waits up to 2 hours | | `CLOSE_FT` in `engines/transfers.ts`, `engines/gtfs/waits.ts` |
 
 Two of these are the most likely to become adjustable. One is a separate hourly rate for each mode. Today, timetable routes share one rate, and drawn routes can each have their own. The other is the classes of frequency.

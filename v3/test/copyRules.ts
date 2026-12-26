@@ -19,6 +19,8 @@ const VALUE = '0'
 const SHOWN_NAMES = new Set(['label', 'title', 'name', 'text', 'heading', 'placeholder', 'unit', 'message', 'shortcut', 'alt', 'aria-label', 'ariaLabel'])
 
 const BANNED = /\b(?:CDI|TPI|MSC|LODES|ACS|GEOID|isochrones?|travelsheds?|walksheds?|service\s+areas?)\b/i
+// The name that the rule gives to what is around transit routes.
+const ADA = /ADA service area/gi
 const SERVICE_OK = new Set(['Service and cost', 'Service equity', 'Service Equity', 'Service Levels', 'Service filter', 'Service change screening'])
 const INSTRUCTION_START = /^(?:click |select a|choose a|drag |drop |use this|press |tip:|note:)/i
 // Matched in any case: a lower-case "you can" mid-sentence is as much an instruction as the capitalized form.
@@ -26,7 +28,7 @@ const INSTRUCTION_ANYWHERE = /successfully|you can/i
 
 const normalize = (text: string) => text.replace(/\s+/g, ' ').trim()
 
-const bannedTerm = (text: string) => (BANNED.test(text) && text !== 'Travelshed' && text !== 'Walksheds') || /\bServices\b/.test(text) || (/\bService\b/.test(text) && !SERVICE_OK.has(text))
+const bannedTerm = (all: string) => { const text = all.replace(ADA, ''); return (BANNED.test(text) && text !== 'Travelshed' && text !== 'Walksheds') || /\bServices\b/.test(text) || (/\bService\b/.test(text) && !SERVICE_OK.has(text)) }
 
 function problemsIn(text: string): string[] {
   if (!/\p{L}/u.test(text)) return []

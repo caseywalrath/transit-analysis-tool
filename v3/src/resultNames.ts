@@ -39,7 +39,7 @@ function subjectOf(project: Project, about: About): string {
   const place = ({ areaId, around }: { areaId?: Id; around?: Id[] }) => (around ? nameOfAll(project, around) : area(areaId))
   switch (kind) {
     case 'areaProfile': case 'reach': return nameOfAll(project, inputs.ids)
-    case 'coverage': return inputs.routes === 'all' ? area(inputs.areaId) : namesOf(project, inputs)
+    case 'adaArea': case 'coverage': return inputs.routes === 'all' ? area(inputs.areaId) : namesOf(project, inputs)
     case 'cost': case 'frequency': case 'equity': return inputs.routes === 'all' ? '' : namesOf(project, inputs)
     case 'ridership': return inputs.routes === 'all' ? '' : namesOf(project, { routes: inputs.routes, network: 'compare' })
     case 'demand': return place(inputs)

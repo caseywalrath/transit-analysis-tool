@@ -189,6 +189,10 @@ test('project files of every version open with all they held', async () => {
       assert.deepEqual(Object.values(project.layers).map(({ look }) => look?.by).find((by) => by?.edges), { column: 'width', numbers: true, edges: [0, 10, 20, 30, 40, 50], method: 'quantile' }, name)
       assert.deepEqual([project.study.pairs, project.transitRoutes.r0!.network, ridingOf(project.study).transferMin], [{ r15: 'r0' }, 'existing', 4], name)
     }
+    if (name.startsWith('version-11')) {
+      const { uptown } = project.features
+      assert.deepEqual([uptown?.type === 'polygon' && uptown.studyArea, Object.values(project.results).filter(({ output }) => output).length], [true, 8], name)
+    }
     const { source } = project.layers['parks-layer']!
     const data = JSON.parse(new TextDecoder().decode(files.find(({ id }) => id === source.fileId)!.bytes)) as GeoJSON.FeatureCollection
     assert.equal(data.features[0]!.properties![(source as ShapesSource).nameColumn!], 'Civic Center Park', name)

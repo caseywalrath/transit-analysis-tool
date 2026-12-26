@@ -33,6 +33,7 @@ export interface ShownResult {
 
 export { noDataOn } from '../project/colorBy.ts'
 const DEFAULTS: Record<AnalysisKind, Required<Pick<ResultLook, 'ramp' | 'reverse' | 'opacity'>>> = {
+  adaArea: { ramp: 'magenta', reverse: false, opacity: 0.5 },
   areaProfile: { ramp: 'blues', reverse: false, opacity: 0.65 },
   coverage: { ramp: 'teal', reverse: true, opacity: 0.6 },
   frequency: { ramp: 'cyan', reverse: true, opacity: 1 },
@@ -69,7 +70,7 @@ export const isDrawn = (result: Pick<Result, 'kind' | 'inputs'>): boolean => {
   return kind !== 'cost' && kind !== 'ridership' && !(kind === 'times' && inputs.measure === 'between')
 }
 /** Whether it colors a whole area, so that another one over it would mix with it. */
-export const isFilled = (result: Pick<Result, 'kind' | 'inputs'>): boolean => isDrawn(result) && ['areaProfile', 'demand', 'equity', 'times'].includes(result.kind)
+export const isFilled = (result: Pick<Result, 'kind' | 'inputs'>): boolean => isDrawn(result) && ['adaArea', 'areaProfile', 'demand', 'equity', 'times'].includes(result.kind)
 /** Whether each of its shapes is a row of its table, so that they can be chosen one by one. */
 export const hasRows = ({ kind }: Pick<Result, 'kind'>): boolean => kind === 'demand' || kind === 'equity' || kind === 'routeReach' || kind === 'times' || kind === 'frequency' || kind === 'stops'
 export const resultLook = (result: Looked) => ({ ...usualLook(result), ...result.look })
@@ -99,6 +100,7 @@ interface DrawnResult extends Partial<Pick<ShownResult, 'shapes' | 'dots' | 'lin
 /** What changed between two networks. */
 function changedOf(result: Result): DrawnResult | null {
   switch (result.kind) {
+    case 'adaArea': return { unit: '', labels: CHANGED.adaArea, shapes: result.output!.changed!.map(({ parts }, at) => ({ key: String(at), at, parts })) }
     case 'coverage': return { unit: '', labels: CHANGED.coverage, shapes: result.output!.parts.map((parts, at) => ({ key: String(at), at, parts })) }
     case 'reach': return { unit: '', labels: CHANGED.reach, shapes: result.output!.changed!.map(({ parts }, at) => ({ key: String(at), at, parts })) }
     case 'frequency': {
@@ -118,6 +120,11 @@ function drawnOf(result: Result): DrawnResult {
   const changed = isCompared(result) ? changedOf(result) : null
   if (changed) return changed
   switch (result.kind) {
+    case 'adaArea': {
+      const { parts, gaps } = result.output ?? { parts: [], gaps: [] }
+      // The gaps are drawn over the area that they are part of.
+      return { unit: '', labels: [result.inputs.basis === 'all' ? 'All service hours' : 'Peak extent', ...(gaps.length ? ['Filled gaps'] : [])], shapes: [{ key: '0', at: 0, parts }, { key: '1', at: 1, parts: gaps }] }
+    }
     case 'coverage': return { unit: '', labels: HOW_OFTEN, shapes: result.output?.parts.map((parts, at) => ({ key: String(at), at, parts })) ?? [] }
     case 'frequency': {
       const { heading, labels, at } = levelsOf(result)

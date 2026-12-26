@@ -1,0 +1,32 @@
+// Which transit routes carry the requirement of ADA complementary paratransit (49 CFR 37.121 and 37.131).
+import { feedKey, isFeed } from './routes.ts'
+import type { AdaStatus, Mode, Project, RouteKey } from './types.ts'
+
+/** The rule exempts commuter rail, intercity rail and commuter bus. Of those, only commuter rail is a mode here. */
+export const usualAda = (mode: Mode): AdaStatus => (mode === 'commuterRail' ? 'exempt' : 'required')
+
+export function adaOf({ transitRoutes, layers }: Pick<Project, 'transitRoutes' | 'layers'>, key: RouteKey, mode: Mode): AdaStatus {
+  const inFeed = feedKey(key)
+  const layer = inFeed && layers[inFeed.layerId]
+  const own = !inFeed ? transitRoutes[key]?.ada : layer && isFeed(layer) ? layer.source.ada?.[inFeed.id] : undefined
+  return own ?? usualAda(mode)
+}
+
+/** Only what differs from the usual is saved. */
+export function setAda(draft: Project, key: RouteKey, mode: Mode, status: AdaStatus): void {
+  const isUsual = status === usualAda(mode)
+  const inFeed = feedKey(key)
+  if (!inFeed) {
+    const route = draft.transitRoutes[key]
+    if (!route) return
+    if (isUsual) delete route.ada
+    else route.ada = status
+    return
+  }
+  const layer = draft.layers[inFeed.layerId]
+  if (!isFeed(layer)) return
+  const { [inFeed.id]: _, ...others } = layer.source.ada ?? {}
+  const next = isUsual ? others : { ...others, [inFeed.id]: status }
+  if (Object.keys(next).length) layer.source.ada = next
+  else delete layer.source.ada
+}

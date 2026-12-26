@@ -54,7 +54,7 @@ Nothing checks the outside data sources on a schedule. If a source changes, the 
 
 ## To add next
 
-**Paratransit and microtransit.** The [design](plans/demand-response.md) is waiting for the lead's review. Nothing is built.
+**Paratransit and microtransit.** Phase 1 of the [plan](plans/demand-response.md), ADA Service Area, is built and waits for the lead's test. The service timeline is next.
 
 **Service Levels and Stop Analysis for one study area.** Both still cover the whole network.
 

@@ -124,6 +124,19 @@ export function groupsInside(inside: Inside, survey: Survey, ids: readonly strin
   const read = reader(survey)
   return ids.map((id) => sumOf(inside, read, shares.find((share) => share.id === id)!.part)?.value ?? null)
 }
+/** The cells to ask the survey for to count such groups, by census area and by tract. */
+export const groupCells = (ids: readonly string[]): { areas: string[]; tracts: string[] } => {
+  const byTract = new Set(shares.filter(({ tracts }) => tracts).map(({ id }) => id))
+  return { areas: [RESIDENTS, ...shareCells(ids.filter((id) => !byTract.has(id)))], tracts: shareCells(ids.filter((id) => byTract.has(id))) }
+}
+/** The same with those that are known only for tracts, by the rate of the tract, as an area profile has them. */
+export function groupsByRate(inside: Inside, { areas, tracts }: Surveys, ids: readonly string[]): (number | null)[] {
+  const [read, readTract] = [reader(areas), reader(tracts)]
+  return ids.map((id) => {
+    const share = shares.find((one) => one.id === id)!
+    return (share.tracts ? byRate(inside, read, readTract, share) : sumOf(inside, read, share.part))?.value ?? null
+  })
+}
 const tractOf = (geoid: string) => geoid.slice(0, 11)
 
 /** The sum of some cells over census areas by the share of each that counts, with its margin of error as in people.ts. Null when there is nothing to add. */

@@ -12,7 +12,7 @@ This page lists what has changed in version 3.
 
 ### Analyses
 
-- **Analyze** groups the eleven analyses by Population and Equity, Access, Demand and Operations. Some have new names: Travelshed, Route Access, Transit Demand, Service Levels, Ridership Forecast and Stop Analysis.
+- **Analyze** groups the analyses by Population and Equity, Access, Demand, Operations, and Paratransit and Microtransit. Some have new names: Travelshed, Route Access, Transit Demand, Service Levels, Ridership Forecast and Stop Analysis.
 - An analysis from the **Analyze** menu runs right away, from your selection or the entire network. Travel Times asks what you want to know first. Travelshed asks if no point or stop is selected. Area Profile asks if you have no selection and no study area.
 - Right-click something and choose Travel Times to calculate it right away.
 - Settings and appearance are folded below the answer. A line shows the main settings while they are closed.
@@ -23,6 +23,15 @@ This page lists what has changed in version 3.
 - Travel Times shows how many minutes, or how many jobs, at least 10%, 50% and 90% of residents have.
 - Service Equity summarizes the change for each group and for other residents beside the project's limit.
 - Supported frequency can include a 10-minute level. You enter its limits yourself.
+
+### ADA Service Area
+
+- **ADA Service Area** is a new analysis. It shows where the fixed-route network requires complementary paratransit, with square miles, residents, residents with a disability, residents 65 and over, and jobs.
+- The area covers every transit route that runs in the weekday peaks. You can use all service hours instead. Compare shows what a proposed network gains and loses.
+- Each transit route shows the area and residents that only it covers.
+- **ADA paratransit** is a new property of transit routes, drawn or in a timetable. Commuter rail starts as exempt, and all others start as required. You can change it in the result, in the details of a transit route or in the table.
+- Two color ramps are new: magenta and gold.
+- Project files have a new version. Version 3 can still open older files, but an older copy of the app cannot open a file saved now.
 
 ### Numbers that change
 

@@ -11,7 +11,7 @@ import type { RouteGap } from '../project/costingRecord.ts'
 import { hasOverlaps } from '../project/geography.ts'
 import { itemOf, nameOf } from '../project/items.ts'
 import { countedIn } from '../project/riders.ts'
-import type { DemandResult, FeedSource, Project, Result, TimesResult, TransitRoute } from '../project/types.ts'
+import type { AdaArea, AdaAreaResult, DemandResult, FeedSource, Project, Result, RouteKey, TimesResult, TransitRoute } from '../project/types.ts'
 import type { ResultProblem } from '../results.ts'
 import { ridersFor, type Doubt, type RiderEstimate } from '../ridership.ts'
 
@@ -131,7 +131,7 @@ export function countsOf({ kind, output }: Result): Counts | null {
   switch (kind) {
     case 'coverage': return output.whole ?? output.near.at(-1)!
     case 'reach': return output.times.at(-1) ?? null
-    case 'areaProfile': case 'demand': case 'routeReach': case 'ridership': case 'times': return output.counts
+    case 'adaArea': case 'areaProfile': case 'demand': case 'routeReach': case 'ridership': case 'times': return output.counts
     case 'equity': return { residents: output.residents, jobs: { value: 0, years: [], areas: 0 } }
     default: return null
   }
@@ -163,6 +163,20 @@ function geographyProblems({ inputs: { geography }, output }: DemandResult | Tim
   if (geography && 'ids' in geography && !geography.ids.length) return [{ text: geography.kind === 'walk' ? 'No origins chosen' : 'No polygons chosen' }]
   return output && hasOverlaps(output) ? [{ text: 'Areas overlap, shared land counted once in totals' }] : []
 }
+/** Transit routes that an ADA service area leaves out, or counts without knowing when they run. */
+function corridorProblems(project: Project, { output }: AdaAreaResult): Fixable[] {
+  if (!output) return []
+  const both = [output, ...(output.before ? [output.before] : [])]
+  const say = (text: string, of: (one: AdaArea) => RouteKey[]) => {
+    const names = [...new Set(both.flatMap(of))].flatMap((key) => { const route = routeShown(project, key); return route ? [route.number || route.name] : [] })
+    return names.length ? [{ text: `${text}: ${fewOf(names)}` }] : []
+  }
+  return [
+    ...say('Without a path or stations, left out', ({ bare }) => bare),
+    ...say('Without a schedule, counted at all times', ({ routes, bare }) => Object.keys(routes).filter((key) => routes[key]!.ada === 'required' && !routes[key]!.runs && !bare.includes(key))),
+    ...say('Not in service at the weekday peaks, left out', ({ outside }) => outside),
+  ]
+}
 /** What is wrong with a result. */
 export function resultProblems(project: Project, result: Result, problem: ResultProblem | null): Fixable[] {
   const far = (result.output && 'far' in result.output ? result.output.far : []).flatMap((id) => { const item = itemOf(project, id); return item ? [nameOf(item)] : stopShown(project, id)?.name ?? [] })
@@ -172,6 +186,7 @@ export function resultProblems(project: Project, result: Result, problem: Result
     // One that failed is asked for again, since it is not kept.
     ...nearProblems(null, countsOf(result)).map(({ text, canRetry }) => ({ text, ...(canRetry && { fixes: ['retry'] as const }) })),
     ...missingFrom(project, result),
+    ...(result.kind === 'adaArea' ? corridorProblems(project, result) : []),
     ...(result.kind === 'demand' || result.kind === 'times' ? geographyProblems(result) : []),
     ...(result.kind === 'ridership' && result.output ? doubtsAbout(project, ridersFor(project, result)) : []),
   ]

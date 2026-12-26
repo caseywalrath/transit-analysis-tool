@@ -7,6 +7,7 @@ import { gunzipSync } from 'node:zlib'
 import { answerTo, denver, JOBS } from './fixtures/denver/servers.ts'
 import { timetable, TRIPS, zipped } from './fixtures/timetable.ts'
 import { ANALYSES, questionOf } from '../src/analyses/index.ts'
+import { adaArea } from '../src/data/adaArea.ts'
 import type { Answer } from '../src/data/answering.ts'
 import { areaProfile, coverage, reach } from '../src/data/answers.ts'
 import { cost } from '../src/data/costs.ts'
@@ -24,6 +25,7 @@ import { feedFromTexts } from '../src/engines/gtfs/feed.ts'
 import { routeFigures } from '../src/engines/gtfs/figures.ts'
 import { distFt } from '../src/engines/paths.ts'
 import { bandsOn, DAY_TYPES, tripsOn } from '../src/engines/schedule.ts'
+import { setAda } from '../src/project/ada.ts'
 import { addFeed } from '../src/project/addShapes.ts'
 import { brokenLinks } from '../src/project/check.ts'
 import { addCopy } from '../src/project/copyRoute.ts'
@@ -56,7 +58,7 @@ async function withFeed(draft: Project, zip: Uint8Array<ArrayBuffer>, id: Id): P
   assert.ok(isFeed(layer))
   return { layer, feed }
 }
-const JOB = { equity, areaProfile, coverage, reach, demand, ridership, routeReach, times, frequency, cost, stops }
+const JOB = { adaArea, equity, areaProfile, coverage, reach, demand, ridership, routeReach, times, frequency, cost, stops }
 async function ask<K extends AnalysisKind>(project: Project, kind: K, inputs: Partial<ResultOf<K>['inputs']> = {}, selected: string[] = []): Promise<Answer<NonNullable<ResultOf<K>['output']>>> {
   const start = ANALYSES[kind].start(project, selected)!
   const result = { ...start, id: kind, name: '', kind, inputsHash: '', output: null, inputs: { ...start.inputs, ...inputs } } as unknown as ResultOf<K>
@@ -291,4 +293,43 @@ test('times that fill in the hour with a space are read, and those that cannot b
   }).st
   assert.equal(trips([' 4:15:00', '', '10:15:00']).badTimes, 0)
   assert.equal(trips(['4.15', '', '10:15:00']).badTimes, 1)
+})
+
+test('the ADA service area of a timetable goes by its trips, and a copy stands in for the original', async () => {
+  const project = structuredClone(city)
+  const all = await answer(project, 'adaArea')
+  const { runs, alone, peakOnly } = all.routes[key('BR')]!
+  // Northbound and southbound together, from the first departure to the last arrival, rounded out to 15 minutes.
+  assert.deepEqual([runs!.weekday, runs!.saturday, runs!.sunday, peakOnly], [[{ from: 360, to: 1290 }], [{ from: 480, to: 1170 }], [], false])
+  assert.ok(alone!.sqMi > 0 && alone!.residents! > 0)
+  // Two stations, too far apart to share land.
+  assert.ok(Math.abs(all.routes[key('RL')]!.sqMi - 2 * Math.PI * 0.75 ** 2) < 0.02, String(all.routes[key('RL')]!.sqMi))
+  setAda(project, key('CX'), 'bus', 'exempt')
+  const less = await answer(project, 'adaArea')
+  assert.ok(Math.abs(all.sqMi - less.sqMi - all.routes[key('CX')]!.alone!.sqMi) < 0.001)
+  const copy = await copyOf(project, 'CX')
+  const both = await answer(project, 'adaArea', { network: 'compare' })
+  assert.deepEqual([Object.keys(both.routes).sort(), both.routes[copy]!.ada, Object.keys(both.before!.routes).length], [[copy, key('BR'), key('RL')].sort(), 'exempt', 3])
+  assert.ok(both.changed![0]!.sqMi < 0.001 && both.changed![2]!.sqMi < 0.001)
+  // Without a Saturday or a Sunday in the timetable, only weekdays count.
+  const { dates } = (project.layers[layer.id] as FeedLayer).source
+  Object.assign(dates, { saturday: null, sunday: null })
+  const weekdays = await answer(project, 'adaArea', { network: 'existing', basis: 'all' })
+  assert.deepEqual(weekdays.routes[key('BR')]!.runs!.saturday, [])
+  assert.ok(weekdays.sqMi > 0)
+})
+test('the ADA service area takes in every path that trips with the same stops take, when they take it', async () => {
+  const texts = timetable({ only: ['BR'] })
+  // The last trip on a weekday goes another way, about two miles to the east.
+  const [head, ...trips] = texts['trips.txt']!.split('\n')
+  const last = trips.filter((row) => row.includes('BR-0-wk-')).at(-1)
+  texts['trips.txt'] = [`${head},shape_id`, ...trips.map((row) => `${row},${row === last ? 'detour' : ''}`)].join('\n')
+  texts['shapes.txt'] = ['shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence', 'detour,39.76,-104.9875,1', 'detour,39.76,-104.95,2', 'detour,39.7111,-104.95,3', 'detour,39.7111,-104.9875,4'].join('\n')
+  const project = newProject()
+  const { layer: { id } } = await withFeed(project, zipped(texts), 'detour')
+  const [peak, all] = [await answer(project, 'adaArea', { gapSqMi: 0 }), await answer(project, 'adaArea', { gapSqMi: 0, basis: 'all' })]
+  const br = routeKey(id, 'BR')
+  // 3.4 miles straight, then with two ways of 2 miles and another 3.4 miles beside it.
+  assert.ok(Math.abs(peak.routes[br]!.sqMi - (3.38 * 1.5 + Math.PI * 0.75 ** 2)) < 0.05, String(peak.routes[br]!.sqMi))
+  assert.ok(all.routes[br]!.sqMi > peak.routes[br]!.sqMi + 5, String(all.routes[br]!.sqMi))
 })

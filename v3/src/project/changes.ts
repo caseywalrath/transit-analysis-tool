@@ -10,6 +10,7 @@ export function isCompared({ output }: Pick<Result, 'output'>): boolean {
   return 'streets' in output ? output.streets.some(({ before }) => before !== undefined) : 'before' in output && !!output.before
 }
 export const CHANGED = {
+  adaArea: ['Gained', 'Kept', 'Lost'],
   coverage: ['Newly near', 'More often', 'Same', 'Less often', 'No longer near'],
   frequency: ['New', 'More often', 'Same', 'Less often', 'Gone'],
   reach: ['Newly reached', 'Sooner', 'Same', 'Later', 'No longer reached'],
