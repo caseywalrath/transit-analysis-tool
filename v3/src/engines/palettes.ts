@@ -51,6 +51,33 @@ export const NEW_PALETTES: Readonly<Record<string, Palette>> = {
   cyan: { label: 'Cyan', family: 'sequential', colors5: ['#e1faff','#9ce5f5','#44b8d4','#007f9e','#034557'] },
   burgundy: { label: 'Burgundy', family: 'sequential', colors5: ['#ffe9ed','#edb4c2','#d87794','#ad365c','#661438'] },
 }
+/**
+ * The same palettes for a dark base map, from the least to the most like the others. On dark ground the lightest color stands
+ * out the most, so there the most is lightest. Every step is light enough to be seen half transparent over that ground.
+ */
+export const ON_DARK: Readonly<Record<string, readonly string[]>> = {
+  blues: ['#004b96', '#1c71ab', '#099ad8', '#5cc4fb', '#addfff'],
+  greens: ['#015e25', '#008238', '#49a74f', '#84cd78', '#a7eca8'],
+  heat: ['#a30d22', '#c71d00', '#da6c04', '#e6ae0b', '#e2df49'],
+  viridis: ['#73378a', '#566fab', '#3ea6a1', '#6ad56d', '#fde725'],
+  plasma: ['#2a47c0', '#9c35c8', '#e45d8c', '#ffa35c', '#f0f921'],
+  inferno: ['#6a417e', '#be60af', '#f46b82', '#ff986b', '#f3f69b'],
+  magma: ['#5d418a', '#975fca', '#ee6aa9', '#feab91', '#f2f3b6'],
+  cividis: ['#2b4d7e', '#637090', '#959491', '#cabd7c', '#ffea46'],
+  gray: ['#4d4d4d', '#6c6c6c', '#8f8f8f', '#b7b7b7', '#d7d7d7'],
+  gnbu: ['#005087', '#00769c', '#01a59b', '#83cc89', '#c2e59f'],
+  purples: ['#5d329a', '#6b5bb5', '#8d7bea', '#b5aaff', '#d5d2fe'],
+  ylgnbu: ['#2f41a2', '#0272af', '#00a2b1', '#61d28f', '#dfdd7e'],
+  rdbu: ['#ff9a93', '#c9604f', '#666d78', '#4a93bb', '#9fd6f5'],
+  quality: ['#ff8f86', '#dd7c42', '#8b7a3c', '#5f9e52', '#8fe0ae'],
+  teal: ['#195850', '#1a7c70', '#42a195', '#78c9bb', '#a5e7db'],
+  oranges: ['#803302', '#ab4c00', '#d57100', '#f8a144', '#ffcca8'],
+  change: ['#a8cdfb', '#4f8fd6', '#666d78', '#d97a22', '#ffc48c'],
+  indigo: ['#3e438e', '#5e5ebd', '#7785e6', '#a7b0ff', '#ccd5ff'],
+  slate: ['#394e6b', '#556f87', '#7493af', '#9ebbd5', '#c2dbf1'],
+  cyan: ['#1a5567', '#007895', '#219fba', '#63c8dd', '#97e5fb'],
+  burgundy: ['#802d4d', '#b13a5f', '#d96088', '#ff90b0', '#ffc6d4'],
+}
 const paletteOf = (id: string): Palette | undefined => PALETTES[id] ?? NEW_PALETTES[id]
 
 // Near-white ramp ends fade to nothing as the outer band of a ring on a light basemap. Colors whose
@@ -130,12 +157,12 @@ export function rampColors(paletteId: string, n: number, reverse = false): strin
   return reverse ? colors.reverse() : colors
 }
 
-/** The same for any number of classes: past the colors a palette has, with others between them. */
-export function classColors(paletteId: string, n: number, reverse = false): string[] | null {
-  const own = paletteOf(paletteId)?.colors5
-  if (!own || n <= own.length) return rampColors(paletteId, n, reverse)
-  const colors = Array.from({ length: n }, (_, i) => {
-    const at = (i * (own.length - 1)) / (n - 1)
+/** The same for any number of classes: past the colors a palette has, with others between them. `dark` is for a dark base map. */
+export function classColors(paletteId: string, n: number, reverse = false, dark = false): string[] | null {
+  const own = dark ? ON_DARK[paletteId] : paletteOf(paletteId)?.colors5
+  if (!own || (n <= own.length && !dark)) return rampColors(paletteId, n, reverse)
+  const colors = Array.from({ length: Math.max(0, n) }, (_, i) => {
+    const at = n === 1 ? (own.length - 1) / 2 : (i * (own.length - 1)) / (n - 1)
     const [from, to] = [own[Math.floor(at)]!, own[Math.ceil(at)]!].map((hex) => hexToRgb(hex)!)
     const part = (channel: keyof Rgb) => from![channel] + (to![channel] - from![channel]) * (at % 1)
     return rgbToHex({ r: part('r'), g: part('g'), b: part('b') })

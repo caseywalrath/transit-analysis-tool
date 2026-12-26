@@ -1,4 +1,5 @@
-import type { ComponentType, KeyboardEvent } from 'react'
+import { useRef, type ComponentType, type KeyboardEvent } from 'react'
+import { useSlide } from '../motion.ts'
 import { MIXED } from './mixed.ts'
 import type { Mixed } from './mixed.ts'
 import { nextIndex } from './roving.ts'
@@ -13,6 +14,8 @@ interface SegmentedProps<T extends string> {
 
 /** A few exclusive choices drawn as joined buttons. */
 export function Segmented<T extends string>({ label, options, value, onChange }: SegmentedProps<T>) {
+  const row = useRef<HTMLDivElement>(null)
+  useSlide(row, '[aria-checked="true"]', value)
   // With nothing chosen the first button still has to be reachable by Tab.
   const stop = value === MIXED ? 0 : Math.max(0, options.findIndex((option) => option.value === value))
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -24,7 +27,7 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
     onChange(options[next]!.value)
   }
   return (
-    <div role="radiogroup" aria-label={label} className="c-segmented" onKeyDown={onKeyDown}>
+    <div ref={row} role="radiogroup" aria-label={label} className="c-segmented" onKeyDown={onKeyDown}>
       {options.map(({ value: option, label: name, icon: Icon, iconOnly }, index) => (
         <button key={option} type="button" role="radio" aria-checked={option === value} aria-label={iconOnly ? name : undefined} title={iconOnly ? name : undefined} tabIndex={index === stop ? 0 : -1} onClick={() => onChange(option)}>
           {Icon && <Icon size={16} strokeWidth={1.75} aria-hidden />}

@@ -126,7 +126,7 @@ function Item({ item, marked, onChoose }: { item: Extract<MenuItem, { label: str
   )
 }
 
-type MenuButtonProps = { label: string; items: MenuItem[]; kind?: ButtonKind } & ({ iconOnly: true; icon: LucideIcon } | { iconOnly?: false; icon?: LucideIcon })
+type MenuButtonProps = { label: string; items: MenuItem[]; kind?: ButtonKind } & ({ iconOnly: true; icon: LucideIcon } | { iconOnly?: false; icon?: LucideIcon }) & { onOpen?: () => void }
 
 /** A button that opens a menu below itself. */
 export function MenuButton(props: MenuButtonProps) {
@@ -136,6 +136,7 @@ export function MenuButton(props: MenuButtonProps) {
   const toggle = () => {
     // Not every browser focuses a clicked button, and the menu returns focus to whatever had it.
     button.current!.focus()
+    if (!at) props.onOpen?.()
     setAt(at ? null : button.current!.getBoundingClientRect())
   }
   return (

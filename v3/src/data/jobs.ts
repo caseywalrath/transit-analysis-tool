@@ -1,6 +1,7 @@
 // Jobs by census block. The Census Bureau's server does not let web pages read them, so this site keeps its own copy of
 // each state's newest year. tools/jobs.mjs makes it.
 import { gunzipSync } from 'fflate'
+import { keep, readKept } from './cache.ts'
 import { fetchBytes, fetchJson } from './fetchJson.ts'
 
 /** The address of this copy, from the worker's own. */
@@ -73,10 +74,20 @@ export async function jobsByArea(geoids: readonly string[]): Promise<JobsByBlock
   return new Map(geoids.flatMap((geoid) => { const state = sums.get(geoid.slice(0, 2)); return state ? [[geoid, state.get(geoid) ?? NONE]] : [] }))
 }
 
+const DAYS = 30
+/** A state's file as published, kept in the browser. Its year is part of the name, so a new year is downloaded at once. */
+async function stateFile(state: string): Promise<Uint8Array> {
+  const name = `jobs:${state}:${(await publishedYears())[state]}`
+  const kept = await readKept<Uint8Array>(name)
+  if (kept && Date.now() - kept.at < DAYS * 86_400_000) return kept.value
+  const bytes = await fetchBytes(address(`${state}.csv.gz`), { timeoutMs: 60_000 })
+  void keep(name, bytes)
+  return bytes
+}
 function stateJobs(state: string): Promise<JobsByBlock> {
   let reading = states.get(state)
   if (!reading) {
-    states.set(state, reading = fetchBytes(address(`${state}.csv.gz`), { timeoutMs: 60_000 }).then((bytes) => parseJobs(new TextDecoder().decode(gunzipSync(bytes)))))
+    states.set(state, reading = stateFile(state).then((bytes) => parseJobs(new TextDecoder().decode(gunzipSync(bytes)))))
     reading.catch(() => states.delete(state))
   }
   return reading

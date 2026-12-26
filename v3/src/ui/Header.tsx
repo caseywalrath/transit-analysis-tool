@@ -3,6 +3,7 @@ import { SquareDashed } from 'lucide-react'
 import { BusFront, ChartColumn, FileUp, Link2, MapPin, Moon, Plus, Presentation, Redo2, Settings, Sun, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { costingLink, linkState, type LinkState } from '../costingLink.ts'
+import { fetchAhead } from '../fetchAhead.ts'
 import { store } from '../session.ts'
 import { setTheme } from '../theme.ts'
 import { view } from '../view.ts'
@@ -74,7 +75,7 @@ export function Header() {
       <IconButton icon={Redo2} label={redo ? `Redo ${redo.toLowerCase()}` : 'Redo'} disabled={!redo} onClick={store.redo} />
       <div className="header-end">
         <MenuButton label="Add" kind="quiet" icon={Plus} items={ADD} />
-        <MenuButton label="Analyze" kind="quiet" icon={ChartColumn} items={analyzeMenu(project)} />
+        <MenuButton label="Analyze" kind="quiet" icon={ChartColumn} items={analyzeMenu(project)} onOpen={fetchAhead} />
         <ExportMenu />
         <Button kind="quiet" icon={Presentation} onClick={startPresenting}>Present</Button>
         <IconButton icon={Settings} label="Settings" pressed={settingsOpen} onClick={toggleSettings} />

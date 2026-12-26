@@ -1,6 +1,6 @@
 import { save, saveCsv } from './save.ts'
-import { Download } from 'lucide-react'
-import { useMemo, useState, useSyncExternalStore } from 'react'
+import { Check, Download } from 'lucide-react'
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Blocked, openInCosting } from '../costingTool.ts'
 import type { ShapeFormat, Wanted } from '../data/writeFile.ts'
 import type { FileShape } from '../engines/files/shapes.ts'
@@ -15,6 +15,7 @@ import { library, store } from '../session.ts'
 import { mapCommands, view } from '../view.ts'
 import { run } from '../worker/run.ts'
 import { MenuButton, type MenuItem } from './controls/Menu.tsx'
+import { Progress } from './controls/Progress.tsx'
 import { GtfsDialog } from './GtfsDialog.tsx'
 import { useFeeds, useProject, useView } from './hooks.ts'
 import { printing, printMap, printSheets } from './print/printing.ts'
@@ -79,6 +80,10 @@ function sheetKeys(project: Project, selected: readonly Id[], shapes: readonly n
   return keysChosen(project, selected, shapes).filter((key) => routeShown(project, key))
 }
 
+/** One quicker than this shows no progress. */
+const BUSY_MS = 400
+const DONE_MS = 1200
+
 export function ExportMenu() {
   const chosen = useView((current) => current.selected)
   const selected = chosen.length > 0
@@ -104,6 +109,24 @@ export function ExportMenu() {
       setFailed(error instanceof Blocked ? warnings.tabBlocked : warnings.exportFailed)
     }
   }
+  // Shown on the button: a file that takes a moment, and for a moment that it is done.
+  const [saving, setSaving] = useState<'busy' | 'done' | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const show = (now: typeof saving, next: typeof saving, ms: number) => {
+    clearTimeout(timer.current)
+    setSaving(now)
+    timer.current = setTimeout(() => setSaving(next), ms)
+  }
+  const saveAs = (work: () => void | Promise<void>) => attempt(async () => {
+    show(null, 'busy', BUSY_MS)
+    try {
+      await work()
+      show('done', null, DONE_MS)
+    } catch (error) {
+      show(null, null, 0)
+      throw error
+    }
+  })
   const sendToCosting = async () => {
     const project = store.get()
     const routes = routesOut(project, chosen)
@@ -112,21 +135,24 @@ export function ExportMenu() {
     if (running.length < routes.length) setFailed(warnings.cannotRun(routeNames(routes.filter((route) => !running.includes(route)))))
   }
   const items: MenuItem[] = [
-    { label: 'Project file', onSelect: attempt(() => saveProject()) },
-    { label: 'Map image', onSelect: attempt(savePicture) },
+    { label: 'Project file', onSelect: saveAs(() => saveProject()) },
+    { label: 'Map image', onSelect: saveAs(savePicture) },
     { label: 'Print or PDF', shortcut: 'Ctrl+P', onSelect: () => void printMap() },
     ...(sheets.length ? [{ label: 'Route sheets', onSelect: () => void printSheets(sheets) }] : []),
-    ...(tableOpen && (hasFeatures || hasLayers) ? [{ label: 'Table', onSelect: attempt(saveTable) }] : []),
+    ...(tableOpen && (hasFeatures || hasLayers) ? [{ label: 'Table', onSelect: saveAs(saveTable) }] : []),
     { heading: selected ? 'Selected' : 'Features and transit routes' },
-    ...FORMATS.map(({ format, label, ending }) => ({ label, disabled: !isWritable, onSelect: attempt(() => saveShapes(format, ending)) })),
+    ...FORMATS.map(({ format, label, ending }) => ({ label, disabled: !isWritable, onSelect: saveAs(() => saveShapes(format, ending)) })),
     ...(hasRoutes ? [{ label: 'GTFS', onSelect: () => setFeedOpen(true) }] : []),
     ...(canCost ? [{ label: 'Costing tool', onSelect: attempt(sendToCosting) }] : []),
   ]
   return (
     <>
       {(failed || notPrinted) && <span className="unsaved" role="status">{failed || warnings.exportFailed}</span>}
-      <MenuButton label="Export" kind="quiet" icon={Download} items={items} />
-      {feedOpen && <GtfsDialog routes={routesOut(store.get(), chosen)} onSave={(details, routes) => void attempt(() => saveFeed(details, routes))()} onClose={() => setFeedOpen(false)} />}
+      <span className="export">
+        <MenuButton label="Export" kind="quiet" icon={saving === 'done' ? Check : Download} items={items} />
+        {saving === 'busy' && <Progress label="Exporting" share={null} />}
+      </span>
+      {feedOpen && <GtfsDialog routes={routesOut(store.get(), chosen)} onSave={(details, routes) => void saveAs(() => saveFeed(details, routes))()} onClose={() => setFeedOpen(false)} />}
     </>
   )
 }

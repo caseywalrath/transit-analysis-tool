@@ -1,6 +1,6 @@
 /* Pages for the browser's print window. On screen they are out of sight, as wide as on paper, so that what fits can be measured. */
 .print{color-scheme:light;position:fixed;top:0;left:-10000px;width:960px;color:var(--ink);background:var(--surface);print-color-adjust:exact;-webkit-print-color-adjust:exact}
-.print *{print-color-adjust:inherit;-webkit-print-color-adjust:inherit}
+.print *{print-color-adjust:inherit;-webkit-print-color-adjust:inherit;transition:none!important}
 .print:has(.print-sheet){width:720px}
 @media print{
   body:has(>.print)>:not(.print){display:none}

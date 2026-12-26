@@ -1,4 +1,4 @@
-import { BusFront, ChevronDown, ChevronRight, CircleDollarSign, TicketCheck, Timer, type LucideIcon } from 'lucide-react'
+import { BusFront, ChevronRight, CircleDollarSign, TicketCheck, Timer, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { colorsOf, isDrawn } from '../../analyses/looks.ts'
 import { iconCanvas } from '../../iconArt.ts'
@@ -7,6 +7,7 @@ import type { Item } from '../../project/items.ts'
 import type { FeedRouteItem, RowKind } from '../../project/list.ts'
 import { featureLook, layerLook } from '../../project/looks.ts'
 import { isPath } from '../../project/shape.ts'
+import { useDark } from '../Legend.tsx'
 import type { Feature, Layer, Result, TransitRoute } from '../../project/types.ts'
 
 /** A transit route's number on its color, which one that is not here has not. */
@@ -63,11 +64,14 @@ function LayerMark({ layer }: { layer: Layer }) {
 }
 
 /** The palette of a result, if it has one. */
-const ResultMark = ({ result, Plain = result.kind === 'times' ? Timer : result.kind === 'ridership' ? TicketCheck : CircleDollarSign }: { result: Result; Plain?: LucideIcon }) => (!isDrawn(result) ? <Plain className="mark" size={16} strokeWidth={1.75} aria-hidden /> : (
+function ResultMark({ result, Plain = result.kind === 'times' ? Timer : result.kind === 'ridership' ? TicketCheck : CircleDollarSign }: { result: Result; Plain?: LucideIcon }) {
+  const dark = useDark()
+  return !isDrawn(result) ? <Plain className="mark" size={16} strokeWidth={1.75} aria-hidden /> : (
   <svg className="mark" width="16" height="16" viewBox="0 0 16 16" aria-hidden>
-    {colorsOf(result, 3).map((color, i) => <rect key={i} x={2 + i * 4} y="3" width="4" height="10" fill={color} />)}
+    {colorsOf(result, 3, dark).map((color, i) => <rect key={i} x={2 + i * 4} y="3" width="4" height="10" fill={color} />)}
   </svg>
-))
+)
+}
 
 /** The small picture in front of a listed thing's name. What has rows under it has the arrow that opens it instead. */
 export function Mark({ kind, item, folded }: { kind: RowKind; item: Item | FeedRouteItem; folded?: boolean }) {
@@ -75,10 +79,9 @@ export function Mark({ kind, item, folded }: { kind: RowKind; item: Item | FeedR
   if (kind === 'feature' && folded === undefined) return <Drawing feature={item as Feature} />
   if (kind === 'layer' && folded === undefined) return <LayerMark layer={item as Layer} />
   if (kind === 'result') return <ResultMark result={item as Result} />
-  const Chevron = folded ? ChevronRight : ChevronDown
   return (
-    <span className="mark fold" data-fold>
-      <Chevron size={14} strokeWidth={2} aria-hidden />
+    <span className="mark fold" data-fold={folded ? 'closed' : 'open'}>
+      <ChevronRight size={14} strokeWidth={2} aria-hidden />
     </span>
   )
 }

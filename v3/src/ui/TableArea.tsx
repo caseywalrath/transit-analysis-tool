@@ -77,7 +77,7 @@ function columnsFor(project: Project, kind: TableKind): TableColumn[] {
   const name = editable({ id: 'name', label: 'Name', value: (thing) => thing.name, width: 220, edit: { kind: 'text' }, write: writeName })
   if (kind === 'transitRoutes') {
     const costs = new Map(Object.values(project.transitRoutes).map((one) => [one, costOf(project, one)]))
-    const number = (id: string, label: string, value: (one: TransitRoute) => number | null, width?: number): TableColumn => ({ id, label, ...(width && { width }), value: (thing) => value(route(thing)) })
+    const number = (id: string, label: string, value: (one: TransitRoute) => number | null, width?: number, decimals?: number): TableColumn => ({ id, label, ...(width && { width }), ...(decimals !== undefined && { decimals }), value: (thing) => value(route(thing)) })
     return withRiders<Thing>(project, Object.values(project.transitRoutes), [
       editable({
         id: 'number', label: 'Number', value: (thing) => route(thing).number, width: 90, edit: { kind: 'text' },
@@ -98,9 +98,9 @@ function columnsFor(project: Project, kind: TableKind): TableColumn[] {
         write: (draft, id, value) => setMembership(draft, id, value as Membership),
       }),
     ], [
-      number('length', 'Length (mi)', (one) => round(milesOf(project, patternsOf(one)[0]!), 2)),
+      number('length', 'Length (mi)', (one) => round(milesOf(project, patternsOf(one)[0]!), 2), undefined, 2),
       editable({
-        id: 'speed', label: 'Speed (mph)', value: (thing) => round(speedOf(project, route(thing)), 1), edit: { kind: 'number', min: 1, max: 150 },
+        id: 'speed', label: 'Speed (mph)', value: (thing) => round(speedOf(project, route(thing)), 1), decimals: 1, edit: { kind: 'number', min: 1, max: 150 },
         write: (draft, id, value) => { if (Number(value) > 0) setSpeed(draft, id, Number(value)) },
       }),
       number('every', 'Weekday every (min)', (one) => { const every = everyOf(project, one, 'weekday'); return every === null ? null : round(every, 0) }, 150),

@@ -145,6 +145,8 @@ export type MapCommand =
   | { do: 'picture'; /** For paper, where it is this large and its legend beside it. */ place?: { width: number; height: number }; give: (picture: Blob | null) => void }
   /** A picture of each of these alone, one after the other. */
   | { do: 'routeMaps'; routes: readonly RouteAlone[]; signal: AbortSignal; give: (at: number, picture: Blob | null) => void }
+  /** A drawing was finished, and glows for a moment. */
+  | { do: 'drawn'; id: Id }
   /** For the drawing in progress. */
   | { do: 'finish' } | { do: 'undoPoint' } | { do: 'cancel' }
 const receivers = new Set<(command: MapCommand) => void>()

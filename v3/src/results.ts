@@ -32,7 +32,7 @@ const NONE: Results = { stale: new Set(), waiting: new Set(), working: null, kep
 export const results = createStore<Results>(NONE)
 
 /** Raised when the calculations change, so that saved answers are worked out again. */
-const METHOD = 11
+const METHOD = 12
 /** Work quicker than this shows nothing while it lasts, so that nothing blinks. */
 const QUICK_MS = 400
 /** A question still being worked on after this long gives way to a newer one. Before, it finishes, so a drag shows figures along the way. */
@@ -49,6 +49,20 @@ const given = new Map<Id, { hash: string; problem: ResultProblem; details?: stri
 const told = new Map<Id, { hash: string; go: boolean }>()
 /** How long the last answers about the same thing took. */
 const took = new Map<Id, { about: string; last: number; before: number }>()
+/** The last answers of this project, so that going back to a setting shows its answer at once. The oldest goes first. */
+const MOST_KEPT = 20
+const kept = new Map<string, Answered>()
+type Answered = NonNullable<Result['output']>
+const keptAs = (kind: AnalysisKind, hash: string) => `${kind}:${hash}`
+/** Whether something could not be downloaded, which another try may bring. */
+const lacks = (value: unknown): boolean => typeof value === 'object' && value !== null && !ArrayBuffer.isView(value) && ('problem' in value && value.problem === 'failed' || Object.entries(value).some(([name, one]) => name !== 'parts' && name !== 'paths' && lacks(one)))
+function remember(kind: AnalysisKind, hash: string, output: Answered): void {
+  if (lacks(output)) return
+  const name = keptAs(kind, hash)
+  kept.delete(name)
+  kept.set(name, output)
+  for (const old of [...kept.keys()].slice(0, Math.max(0, kept.size - MOST_KEPT))) kept.delete(old)
+}
 let running: { id: Id; hash: string; since: number; stop: AbortController; late: ReturnType<typeof setTimeout> } | null = null
 let next: ReturnType<typeof setTimeout> | undefined
 let projectId: Id = ''
@@ -81,7 +95,7 @@ function update(): void {
   const project = store.get()
   if (project.id !== projectId) {
     projectId = project.id
-    for (const map of [asked, given, told, took]) map.clear()
+    for (const map of [asked, given, told, took, kept]) map.clear()
     halt()
   }
   const all = Object.values(project.results)
@@ -102,6 +116,12 @@ function update(): void {
     return store.derive((draft) => {
       for (const id of emptied) Object.assign(draft.results[id]!, { output: null, inputsHash: '' })
     })
+  }
+  // Those answered before get that answer again.
+  const known = free.flatMap((result) => { const { question, hash } = now.get(result.id)!; const output = question && hash !== result.inputsHash && kept.get(keptAs(result.kind, hash)); return output ? [{ id: result.id, asking: now.get(result.id)!, output }] : [] })
+  if (known.length) {
+    for (const { id } of known) dropShapes(id)
+    return store.derive((draft) => { for (const { id, asking, output } of known) put(draft, id, asking, output) })
   }
   const stale = free.filter(({ id, inputsHash }) => now.get(id)!.question && now.get(id)!.hash !== inputsHash).map(({ id }) => id)
   const waiting = stale.filter((id) => !given.has(id) && !(told.get(id)?.go ?? !isSlow(project.results[id]!)))
@@ -166,18 +186,23 @@ async function begin(id: Id, { result: asking, question, hash }: Asked): Promise
   took.set(id, { about, last: performance.now() - own.since, before: last?.about === about ? last.last : 0 })
   // Still going on in a drag: what shows it is being worked on stays.
   if (asked.get(id)?.hash === hash) results.set({ working: null })
-  // Its shapes may be others now.
+  remember(kind, hash, answer.output as Answered)
+  dropShapes(id)
+  store.derive((draft) => put(draft, id, { result: asking, hash }, answer.output as Answered))
+}
+/** The shapes of a new answer may be others. */
+function dropShapes(id: Id): void {
   const { selected, shapes, band } = view.get()
   if (selected[0] === id && shapes.length) view.set({ shapes: [] })
   if (band?.id === id) view.set({ band: null })
-  store.derive((draft) => {
-    const result = draft.results[id]
-    if (!result) return
-    Object.assign(result, { output: answer.output, inputsHash: hash })
-    const said = saidOf(asking)
-    if (said) result.said = said
-    else delete result.said
-  })
+}
+function put(draft: Project, id: Id, { result: asking, hash }: Pick<Asked, 'result' | 'hash'>, output: Answered): void {
+  const result = draft.results[id]
+  if (!result) return
+  Object.assign(result, { output, inputsHash: hash })
+  const said = saidOf(asking)
+  if (said) result.said = said
+  else delete result.said
 }
 
 /** Works one out: one that waits, or again after it failed or lacks some figures. */
@@ -187,6 +212,7 @@ export function runResult(id: Id): void {
   const { hash } = asked.get(id) ?? {}
   if (hash === undefined) return
   told.set(id, { hash, go: true })
+  if (result) kept.delete(keptAs(result.kind, hash))
   given.delete(id)
   if (store.get().results[id]?.inputsHash !== hash) return update()
   store.derive((draft) => { if (draft.results[id]) draft.results[id].inputsHash = '' })

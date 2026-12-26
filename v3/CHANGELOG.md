@@ -27,6 +27,8 @@ This page lists what has changed in version 3.
 ### Numbers that change
 
 - **Transit Demand and Travel Times count only people and jobs inside the study area.** Before, hexagons at the edge also counted people outside it. Totals are lower and now match the study area.
+- **People in poverty are now counted the same way everywhere.** Transit Demand, Service Equity and Travel Times counted slightly too many in areas with dormitories. They now match Area Profile and Transit Coverage.
+- **Households in Area Profile and Transit Coverage** are now placed by where homes are, as in Transit Demand. This also applies to vehicles, income, housing and other figures about households. The counts change slightly where the boundary cuts through a census area.
 - Results are calculated again when you open a project. A locked result keeps its figures, because it no longer updates.
 
 ### Map
@@ -34,6 +36,23 @@ This page lists what has changed in version 3.
 - A button beside the zoom controls shows all routes, one network, or the routes removed and added. The legend explains the colors.
 - Maps have new color palettes. The colors of results in your existing projects may change.
 - You can select things underneath others, lock things, and make things unselectable on the map.
+
+### Look and feel
+
+- **Maps have their own colors on the dark base map.** The most important class is now the lightest, so it stands out. Before, frequent service nearly disappeared in the dark. The legend, bars, tables and schedules match. Maps on a light base map have not changed.
+- The page opens with its frame in your theme, not with a white page.
+- Menus, dialogs, the details and the table open with a short movement. If your system is set to reduce motion, they do not move.
+- A figure that changes lights up for a moment. A first answer fades in on the map.
+- Long names in the details wrap onto more lines. Figures line up at the right edge.
+- The legend folds its parts when several results show. Click a title to open one.
+- **Export** shows progress for large files, and a check mark when the file is ready.
+
+### Speed
+
+- Going back to an earlier setting shows its answer at once.
+- The census figures of a study area download before you run an analysis, unless the area is very large.
+- Job counts and cross streets stay in your browser for 30 days.
+- The app asks your browser to keep your saved projects when it runs low on space. Firefox asks you to confirm this.
 
 ### Projects
 

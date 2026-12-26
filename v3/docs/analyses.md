@@ -26,6 +26,8 @@ For every analysis, the question it asks is in `src/analyses/index.ts`, the colo
 `src/engines/people.ts`, `src/engines/apportion.ts`, `src/data/living.ts`, `src/data/census.ts`, `src/data/jobs.ts`
 
 - **Residents** come from the five-year survey by block group, shared out by where people lived in 2020, block by block. By land area and counted whole are choices in Settings, Census.
+- **Households** and what the survey counts by household, such as vehicles, income and tenure, are shared out by the 2020 housing units of each block. A dormitory has residents but no homes. Version 2 shares them out by residents, so its counts differ slightly.
+- **People in poverty** are a part of all residents in every analysis, although the survey rates poverty for fewer people.
 - **Only counts are scaled.** Percentages and densities are those of the whole census area.
 - **Jobs** are counted by whole block, where the block's inside point is.
 - **Margins of error** are at 90% confidence: the root of the summed squares, each by the area's share, with only the largest of those for areas where nobody lives.

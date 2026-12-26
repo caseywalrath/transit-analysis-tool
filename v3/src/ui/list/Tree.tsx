@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
+import { useGlide } from '../motion.ts'
 import { isDrawn } from '../../analyses/looks.ts'
 import { moveItems } from '../../project/arrange.ts'
 import { sections as sectionsOf, type FeedRouteItem, type Row, type SectionId } from '../../project/list.ts'
@@ -312,6 +313,7 @@ export function Tree() {
     )
   }
 
+  useGlide(tree, project.order, project.id)
   if (!sections.length) return null
   return (
     <div

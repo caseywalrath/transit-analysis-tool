@@ -62,6 +62,19 @@ On December 25, 2026, the lead approved the study areas of format 11, after a re
 | Locked results | A locked result keeps its figures until it is unlocked |
 | Deleting a study area | Its results stay by default, and the area becomes a plain polygon |
 | Colors | Each analysis has its own color ramp |
+| Poverty and households | Every analysis counts people in poverty out of all residents, and places households by where homes are. Household counts therefore differ slightly from version 2 |
+
+The lead approved a polish pass the same day, with these rules:
+
+| Subject | Decision |
+|---|---|
+| Colors on a dark base map | Every palette has a full set of its own for dark ground, where the most important class is lightest |
+| Loading | Gray shapes stand where an answer will be |
+| After an export | The button shows a check mark for a moment |
+| Legend | Its parts fold when there are several |
+| Fetching ahead | The app downloads the census figures of a study area of up to 40 map squares before an analysis asks |
+| Protecting storage | The app asks the browser once to keep saved projects |
+| Left for later | Splitting the app into smaller files, and working without a connection |
 
 ## What to ask the lead
 

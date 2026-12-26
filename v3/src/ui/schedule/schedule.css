@@ -12,12 +12,12 @@
 .sch-track[data-over="edge"],.sch-track[data-over="edge"] .sch-block{cursor:ew-resize}
 .sch-block,.sch-ghost{position:absolute;top:0;bottom:0;min-width:3px;border-radius:4px}
 .sch-block{display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0;border:1px solid var(--surface);color:var(--in-every);font-size:var(--fs-12);font-weight:var(--fw-500);font-variant-numeric:tabular-nums;white-space:nowrap;cursor:inherit}
-/* The same colors as on maps, in light and dark mode. */
+/* The same colors as on a map in each theme. */
 .sch-block[data-step="0"]{background:var(--every-0);color:var(--on-every)}
 .sch-block[data-step="1"]{background:var(--every-1);color:var(--on-every)}
 .sch-block[data-step="2"]{background:var(--every-2)}
-.sch-block[data-step="3"]{background:var(--every-3)}
-.sch-block[data-step="4"]{background:var(--every-4)}
+.sch-block[data-step="3"]{background:var(--every-3);color:var(--low-every)}
+.sch-block[data-step="4"]{background:var(--every-4);color:var(--low-every)}
 .sch-block[data-chosen],.sch-block:focus-visible{z-index:1;outline:2px solid var(--focus);outline-offset:1px}
 /* A sliver would be all border. */
 .sch-block[data-thin]{border:0;border-radius:0}
@@ -25,7 +25,7 @@
 .sch-ghost{border:1px dashed var(--control-edge);background:var(--soft);opacity:.6;pointer-events:none}
 .sch-mixed{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:var(--fs-12);pointer-events:none}
 .sch-track:not([data-follows]):has(.sch-mixed){cursor:pointer}
-.sch-tag{position:absolute;z-index:2;bottom:calc(100% + var(--sp-4));translate:-50% 0;padding:0 var(--sp-4);border:1px solid var(--rule);border-radius:var(--r-control);background:var(--surface);box-shadow:var(--shadow);font-size:var(--fs-12);white-space:nowrap;pointer-events:none}
+.sch-tag{position:absolute;z-index:2;bottom:calc(100% + var(--sp-4));translate:-50% 0;padding:0 var(--sp-4);border:1px solid var(--rule);border-radius:var(--r-control);background:var(--surface);box-shadow:var(--shadow-2);font-size:var(--fs-12);white-space:nowrap;pointer-events:none}
 
 .sch-add{height:var(--control)}
 .sch-hours{position:relative;height:16px;margin-inline:1px;color:var(--muted);font-size:var(--fs-11);font-variant-numeric:tabular-nums}
@@ -48,9 +48,9 @@
 .hours{padding-inline-end:var(--sp-12);overflow:auto;overscroll-behavior:contain}
 .hours-row{display:grid;grid-template-columns:220px minmax(360px,1fr);align-items:center;gap:var(--sp-8);width:100%;min-height:26px;padding:0 0 0 var(--sp-12);border:0;background:none;text-align:start}
 button.hours-row{cursor:pointer;content-visibility:auto;contain-intrinsic-height:26px}
-button.hours-row:hover{background:var(--panel)}
+button.hours-row:hover{background:var(--hover)}
 button.hours-row:hover .sch-line{background:var(--surface)}
-.hours-row[aria-pressed="true"]{background:var(--soft)}
+.hours-row[aria-pressed="true"]{background:var(--soft);box-shadow:inset 2px 0 var(--navy)}
 .hours-row:focus-visible{outline-offset:-2px}
 .hours-row .sch-block{cursor:pointer}
 .hours-name{display:flex;align-items:center;gap:var(--sp-8);min-width:0}

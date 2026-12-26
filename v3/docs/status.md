@@ -24,6 +24,7 @@ Area Profile already has the station-area figures that this analysis would need.
 | What | Details |
 |---|---|
 | Safari and Firefox | The automatic tests only use Chromium. The link with the costing tool needs the most attention |
+| A real dark base map with every palette | The palettes for dark maps were checked by calculation and with plain gray tiles |
 | Real printers | The PDFs were made in the test browser |
 | A real tablet | Drawing and turning the map with two fingers were only tried on a simulated tablet |
 | Version 2 session files from real work | The sample files were made for testing |
@@ -54,6 +55,8 @@ Nothing checks the outside data sources on a schedule. If a source changes, the 
 ## To add next
 
 **Service Levels and Stop Analysis for one study area.** Both still cover the whole network.
+
+**Smaller files and offline use.** Two ideas from the polish pass of December 25, 2026 are not built: splitting the app so that each part loads when it is needed, and opening the app without a connection. Both change how an update reaches users, so they need testing on the published site.
 
 ## Ideas for later
 

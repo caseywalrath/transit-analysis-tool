@@ -2,6 +2,7 @@ import { resultHidden } from './project/studyAreas.ts'
 // What the colors on the map mean. The legend on the map and the one in a picture are the same.
 import { blend, isDrawn, resultLook, shownResult } from './analyses/looks.ts'
 import type { Counts, Figure } from './engines/people.ts'
+import { isDarkPaper } from './baseMaps.ts'
 import { openedFeed } from './feeds.ts'
 import { classesBy } from './project/colorBy.ts'
 import { layerLook } from './project/looks.ts'
@@ -27,7 +28,7 @@ const shownIn = (project: Project): Result[] => project.order.flatMap((id) => (p
 /** The classes of a result as they look over a base map. `paper` is about its color. */
 export function classesOn(result: Result, paper: string): { label: string; color: string }[] {
   const { opacity } = resultLook(result)
-  return shownResult(result).classes.map(({ label, color }) => ({ label, color: blend(color, opacity, paper) }))
+  return shownResult(result, isDarkPaper(paper)).classes.map(({ label, color }) => ({ label, color: blend(color, opacity, paper) }))
 }
 /** What the colors of a map of changes say. It goes by which networks a transit route is in, and by nothing else about it. */
 const CHANGES: LegendPart = {
@@ -46,7 +47,7 @@ export function legendOf(project: Project, paper: string, network: NetworkView =
     const { by, fill } = layerLook(layer)
     if (!by) continue
     const isArea = !isFeed(layer) && (layer.source as ShapesSource).has.includes('polygon')
-    parts.push({ key: layer.id, title: layer.name, unit: by.column, rows: classesBy(by).map(({ label, color }) => ({ label, color: isArea ? blend(color, fill, paper) : color })) })
+    parts.push({ key: layer.id, title: layer.name, unit: by.column, rows: classesBy(by, isDarkPaper(paper)).map(({ label, color }) => ({ label, color: isArea ? blend(color, fill, paper) : color })) })
   }
   const rows = layers.filter((layer) => !layerLook(layer).by).map((layer) => ({ label: layer.name, color: layerLook(layer).color, ...(isFeed(layer) && { colors: mostIn(layer) }) }))
   return rows.length ? [...parts, { key: 'layers', title: '', unit: '', rows }] : parts

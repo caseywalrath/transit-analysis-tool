@@ -15,6 +15,8 @@ interface Waiting {
 }
 export interface JobClient<Jobs extends JobList> {
   run: <Name extends keyof Jobs & string>(job: Name, input: Parameters<Jobs[Name]>[0], options?: RunOptions) => Promise<Awaited<ReturnType<Jobs[Name]>>>
+  /** Starts the worker before there is anything to do, so that the first job does not wait for it. */
+  warmUp: () => void
   /** Rejects everything in progress and starts a fresh worker for the next job. */
   reset: (error: Error) => void
 }
@@ -70,6 +72,7 @@ export function createClient<Jobs extends JobList>(open: () => Port): JobClient<
         send({ id, job: name, input })
       })
     },
+    warmUp() { port ??= connect() },
     reset(error) {
       port = null
       for (const job of [...waiting.values()]) {

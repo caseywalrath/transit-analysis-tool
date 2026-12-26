@@ -34,6 +34,7 @@ import { TextField } from '../controls/TextField.tsx'
 import { miles, squareMiles } from '../../format.ts'
 import { useProject, useResults, useView } from '../hooks.ts'
 import { Badge, Mark } from '../list/Mark.tsx'
+import { useChangedFigures } from '../motion.ts'
 import { POINT_KINDS } from '../pointKinds.ts'
 import { ResultDetails } from '../results/ResultDetails.tsx'
 import { cellOf, layerColumns, useLayerData } from '../table/LayerTable.tsx'
@@ -55,7 +56,7 @@ function NameField({ id }: { id: Id }) {
     const item = itemOf(draft, one)
     if (item) item.name = value.trim() || was
   })
-  return <TextField label="Name" hideLabel {...name} />
+  return <TextField label="Name" hideLabel wraps {...name} />
 }
 
 function TypeRow({ ids }: Ids) {
@@ -238,6 +239,8 @@ const Actions = ({ items }: { items: MenuItem[] }) => (
 function Single({ id }: { id: Id }) {
   const project = useProject((current) => current)
   // Set by "Add notes"; afterwards the field stays while it is being emptied.
+  const body = useRef<HTMLDivElement>(null)
+  useChangedFigures(body)
   const [added, setAdded] = useState(false)
   const [riders, setRiders] = useState(false)
   const [forecast, setForecast] = useState(false)
@@ -273,7 +276,7 @@ function Single({ id }: { id: Id }) {
         <Actions items={items} />
         {isWorking && <Progress label="Loading" share={null} />}
       </div>
-      <div className="details-body">
+      <div ref={body} className="details-body">
         {kind === 'result' && <ResultDetails id={id} />}
         {kind === 'transitRoute' && <TransitRouteDetails id={id} />}
         {feature && (

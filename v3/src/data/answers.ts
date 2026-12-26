@@ -7,9 +7,9 @@ import { CHANGES, changedAreas } from '../engines/changedAreas.ts'
 import { beyond, joinAreas, rounded, sharedBy } from '../engines/clip.ts'
 import { EDGES } from '../engines/frequency.ts'
 import { buildNetwork, type DrawnPart } from '../engines/gtfs/network.ts'
-import { areasClose, blocksInside, cutAreas, sharesInside, sumOf, type Block, type CensusArea, type Counts, type Figure } from '../engines/people.ts'
+import { areasClose, blocksInside, cutAreas, homesInside, sharesInside, sumOf, type Block, type CensusArea, type Counts, type Figure } from '../engines/people.ts'
 import { squaresForBoxes, type Box } from '../engines/prefetchGrid.ts'
-import { CELLS, groupsInside, profileOf, shadesOf, shareCells, TRACT_CELLS, type Profile } from '../engines/profile.ts'
+import { CELLS, groupsInside, profileOf, shadesOf, shareCells, TRACT_CELLS, type Profile, type Inside } from '../engines/profile.ts'
 import { prepare } from '../engines/raptor.ts'
 import type { Delays } from '../engines/streets.ts'
 import type { Around, Ways } from '../project/around.ts'
@@ -20,7 +20,7 @@ import { answering, CannotAnswer, comparing, tidyNumber } from './answering.ts'
 import { areasNear, blocksNear, residentsOf, surveyOf } from './census.ts'
 import { grown, growthNear, growthOf } from './forecast.ts'
 import { jobsByArea, jobsIn } from './jobs.ts'
-import { MOST_SQUARES } from './living.ts'
+import { livingNear, MOST_SQUARES } from './living.ts'
 import { areasAround, FAILED, jobsInside, joinedOf, nullWhenRefused, piecesOf, residentsIn, type Measured, type Near, type Tools } from './near.ts'
 import { boxOf } from './squares.ts'
 import { aroundsOf, openParts, placesIn, routeArounds, type FeedStops, type NearFeeds, type OftenAsked } from './transit.ts'
@@ -67,8 +67,10 @@ async function fieldOf(parts: Parts, census: CensusAsked, pause: Tools['pause'])
     growthNear([...boxes, ...census.future ? areasClose(parts, areas).map((area) => boxOf(area.parts.flatMap(([outer]) => outer!))) : []], census, pause),
   ])
   const share = (pieces: Parts, inside: readonly Block[], within?: Parts, some: readonly CensusArea[] = areas) => sharesInside(pieces, some, inside, partial, within)
+  /** The same for households. By land or whole, they are as residents are. */
+  const both = (inside: readonly Block[], shares: ReadonlyMap<string, number>): Inside => ({ residents: shares, homes: partial === 'residents' ? homesInside(areas, inside, shares) : shares })
   return {
-    areas, blocks, share, growth,
+    areas, blocks, share, both, growth,
     livedIn: (geoid: string) => residents.get(geoid)?.value,
     residents: (pieces: Parts, inside: readonly Block[], within?: Parts, shares = share(pieces, inside, within)): Figure => {
       // Where there is a census but none of it is near, nobody is.
@@ -88,7 +90,9 @@ export const areaProfile = answering(async ({ things: asked, feeds, ways, census
   const field = await fieldOf(all, census, pause)
   const cut = cutAreas(all, field.areas)
   await pause()
-  const near = [...new Set([...cut.map(({ area }) => area.geoid), ...field.share(all, blocksInside(all, field.blocks)).keys()])]
+  const within = blocksInside(all, field.blocks)
+  const whole = field.both(within, field.share(all, within))
+  const near = [...new Set([...cut.map(({ area }) => area.geoid), ...whole.residents.keys(), ...whole.homes.keys()])]
   const surveys = {
     areas: await surveyOf(near, census.level, census.year, CELLS),
     tracts: await surveyOf([...new Set(near.map((geoid) => geoid.slice(0, 11)))], 'tract', census.year, TRACT_CELLS),
@@ -99,7 +103,7 @@ export const areaProfile = answering(async ({ things: asked, feeds, ways, census
     const [residents, jobs] = [field.residents(pieces, inside), await field.jobs(inside)]
     const work = jobs.value === null ? null : await jobsIn(inside.map(({ geoid }) => geoid))
     const sqMi = areaSqMi(joinAreas(pieces))
-    const profile = profileOf(field.share(pieces, inside), surveys, work ?? { jobs: jobs.value }, sqMi)
+    const profile = profileOf(field.both(inside, field.share(pieces, inside)), surveys, work ?? { jobs: jobs.value }, sqMi)
     return { profile: tidy(field.growth ? withCounts(profile, residents.value, jobs.value, sqMi) : profile), counts: { residents, jobs } }
   }
   const { profile: total, counts } = await look(all)
@@ -159,7 +163,7 @@ async function covered({ transit, area, ways, census }: CoverageQuestion, pause:
     // Those who come are like those of today.
     const today = field.growth && residents.value !== null ? sumOf(shares, field.livedIn) : 0
     const more = today > 0 ? residents.value! / today : 1
-    return { counts: { residents, jobs: await field.jobs(inside) }, groups: groupsInside(shares, survey, GROUPS).map((one) => (one === null ? null : tidyNumber(one * more))) }
+    return { counts: { residents, jobs: await field.jobs(inside) }, groups: groupsInside(field.both(inside, shares), survey, GROUPS).map((one) => (one === null ? null : tidyNumber(one * more))) }
   }
   const all = await count(pieces, blocksInside(pieces, blocks))
   const alone = await aloneIn(near, pieces, blocks, field, within, pause)
@@ -244,6 +248,22 @@ const blocksOf = (areas: readonly CensusArea[], blocks: readonly Block[]) => {
   const ids = new Set(areas.map(({ geoid }) => geoid))
   const lengths = [...new Set(areas.map(({ geoid }) => geoid.length))]
   return blocks.filter(({ geoid }) => lengths.some((length) => ids.has(geoid.slice(0, length))))
+}
+
+/** More than this is only downloaded when an analysis asks. */
+const MOST_AHEAD = 40
+/** Downloads what the analyses of an area will ask the Census Bureau and this site for, which the browser then keeps. A failure says nothing, since the analysis asks again. */
+export async function fetchAhead({ boxes, census }: { boxes: Box[]; census: CensusAsked }, { pause }: Tools): Promise<void> {
+  if (squaresForBoxes(boxes, 0.05).length > MOST_AHEAD) return
+  const { level, year } = census
+  try {
+    await livingNear(boxes, census, pause)
+    const ids = (await areasNear[level](boxes, pause)).map(({ geoid }) => geoid)
+    const tracts = [...new Set(ids.map((geoid) => geoid.slice(0, 11)))]
+    await Promise.all([surveyOf(ids, level, year, CELLS), surveyOf(tracts, 'tract', year, TRACT_CELLS), surveyOf(ids, level, year, shareCells(GROUPS))])
+  } catch (error) {
+    if (!(error instanceof CannotAnswer)) nullWhenRefused(error)
+  }
 }
 
 interface ReachedArea { answer: Omit<Reach, 'times'>; counted: Reached[]; classes: Upto[] }

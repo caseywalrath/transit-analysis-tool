@@ -26,6 +26,8 @@ let isUpdated = false
 const listeners = new Set<() => void>()
 export const isOtherBuild = (error: unknown): boolean => error instanceof Error && error.name === OTHER_BUILD
 
+export const warmUp = client.warmUp
+
 /** Runs a job in the background worker. Rejects with an AbortError when canceled; see isCanceled(). */
 export const run: typeof client.run = (job, input, options?: RunOptions) => client.run(job, input, options).catch((error: unknown) => {
   if (isOtherBuild(error) && !isUpdated) {

@@ -43,8 +43,13 @@ export const baseMaps = (): readonly BaseMap[] => maps
 /** The chosen one, or the one that suits the theme. */
 export const baseMapFor = (id: string, theme: Theme): BaseMap => maps.find((map) => map.id === id) ?? maps.find((map) => map.id === theme)!
 
+/** Whether the palettes for dark ground suit one. */
+export const isDark = ({ id }: Pick<BaseMap, 'id'>): boolean => id === 'dark'
+const DARK_PAPER = '#23262a'
+/** The same, from what paperOf() gave. */
+export const isDarkPaper = (paper: string): boolean => paper === DARK_PAPER
 /** About the color of the land on one, for showing what lies half transparent over it. */
-export const paperOf = ({ id }: BaseMap): string => (id === 'dark' ? '#23262a' : '#f3f3f0')
+export const paperOf = ({ id }: Pick<BaseMap, 'id'>): string => (id === 'dark' ? DARK_PAPER : '#f3f3f0')
 
 /** Uses Esri's grays from now on if this address, which was refused, was CARTO's. True if that changed anything. */
 export function refuseCarto(address: string): boolean {

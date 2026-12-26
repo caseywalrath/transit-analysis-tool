@@ -130,7 +130,8 @@ test('a line gives the residents, households, jobs and area that the current app
   const wanted = expected.buffers['Speer–Leetsdale concept']!
   const { total, each, counts } = await answer(project, 'areaProfile', {}, [named('Speer–Leetsdale concept')])
   close(total.residents, wanted.residents)
-  close(total.households, wanted.households)
+  // Households are shared out by 2020 homes here, and by residents in version 2, which gives 41,239.
+  close(total.households, 41_418, 1e-4)
   close(counts.residents, wanted.residents)
   assert.equal(total.jobs!.value, wanted.jobs)
   close(total.sqMi, wanted.squareMeters / 1609.344 ** 2, 0.01)
@@ -185,6 +186,16 @@ test('a demand map has everyone, and those that transit does not reach', async (
   assert.ok(Math.abs(gone / near.residents.value! - 1) < 0.005, `${gone} ${near.residents.value}`)
   const frequent = await answer(project, 'demand', { without: { routes: 'all', frequentMin: 15 } })
   assert.ok(sum(frequent, 'residents') > sum(without, 'residents') && sum(frequent, 'residents') < sum(all, 'residents'))
+})
+
+test('a study area has the same people in every analysis', async () => {
+  const id = named('East Denver study area')
+  const [{ total }, found, { whole, groups }] = [await answer(project, 'areaProfile', {}, [id]), await answer(project, 'demand'), await answer(project, 'coverage')]
+  const sum = (of: 'residents' | 'homes' | 'noVehicle' | 'poverty' | 'over64' | 'young') => found.hexagons.reduce((all, hexagon) => all + hexagon[of], 0)
+  // Each hexagon is rounded.
+  for (const [figure, mapped] of [['residents', 'residents'], ['households', 'homes'], ['noVehicleCount', 'noVehicle'], ['povertyCount', 'poverty'], ['over64Count', 'over64'], ['youngCount', 'young']] as const) close(total[figure], sum(mapped), 1e-3)
+  close(whole!.residents, total.residents!.value!)
+  for (const group of ['poverty', 'noVehicle', 'over64', 'minority', 'under18']) close({ value: groups.find((one) => one.id === group)!.whole }, total[`${group}Count`]!.value!, 1e-6)
 })
 
 test('areas that overlap are each whole, and their total has what they share once', async () => {

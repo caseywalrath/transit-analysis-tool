@@ -210,6 +210,8 @@ test('one spell of typing is one undo step, and there is one study area', async 
   await expect(item(page, 'Civic Center')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled()
 
+  // Its census figures are fetched ahead.
+  await stub(page, '/acs/acs5', { json: [[]] })
   await row(page, 'Downtown').click()
   const study = details(page).getByRole('switch', { name: 'Study area' })
   await study.click()

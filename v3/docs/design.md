@@ -65,9 +65,25 @@ White surfaces, cool grays, one restrained navy, Inter. Navy marks what is activ
 
 - **Colors, sizes and spacing are tokens** at the top of `src/styles.css`, light and dark. No raw color or font size in a rule. `test/contrast.test.ts` holds text to 4.5 to 1, and control edges and focus to 3 to 1.
 - **Numbers** in tables and values use tabular figures.
+- **States.** What is under the pointer has `--hover`, and what is chosen or pressed has `--soft`. A chosen row also has a navy edge.
+- **Depth.** The page is flat. Tools on the map have a small shadow, and what opens over everything has a larger one. In the dark theme both also have a lighter surface (`--raised`).
 - **Icons** are one outline set (Lucide). Drawing tools have a word under the icon. Other icon buttons have a tooltip.
-- **Map data have colors of their own** (`src/analyses/looks.ts`, `src/project/colors.ts`) and never use the navy. Frequency has the same classes and the same words everywhere: maps, bars, tables and charts. Each analysis has its own color ramp, so that two maps are easy to tell apart. For frequency, the darkest color is always the most frequent service.
+- **Map data have colors of their own** (`src/analyses/looks.ts`, `src/project/colors.ts`) and never use the navy. Frequency has the same classes and the same words everywhere: maps, bars, tables and charts. Each analysis has its own color ramp, so that two maps are easy to tell apart.
+- **On a dark base map every palette is another one** (`ON_DARK` in `src/engines/palettes.ts`), from dark to light instead of light to dark. The class that matters most always stands out the most: for frequency that is the darkest color on a light map and the lightest on a dark one. The base map decides, not the theme, so a light map in the dark theme has the light palettes. Colors that someone chose stay the same. Printed maps are light.
 - **A class has a name and a fixed meaning** where it can: frequency, minutes, demand per acre. Where it cannot, classes start as natural breaks at round numbers, and Look can change the method, the number of classes and where each ends.
+
+## Movement
+
+Movement shows where something came from or that it changed. It never delays anyone, and it never says something that is not also there without it.
+
+- **Three lengths:** 120 ms for the pointer, 180 ms for what opens, 260 ms for whole panels (`--t-fast`, `--t-base`, `--t-slow`). What closes is gone at once.
+- **Nothing moves during a drag,** and nothing repeats, except the bar on what is being worked on.
+- **People who ask their system for less motion** get none. The style sheet does that for its own part, and `src/ui/motion.ts` and `CALM` in `src/map/mount.ts` for the rest.
+- **A figure that changed** has a colored background for 700 ms. One that appears for the first time does not.
+- **A result's first map** fades in. Later ones replace the last at once, so that they can be compared.
+- **A finished drawing** glows once.
+- **After an export** the button has a check mark for a moment. That is the only success message.
+- **Gray shapes** stand where an answer will be, once that takes over 400 ms. They have no words.
 
 ## The frame
 
@@ -89,6 +105,7 @@ White surfaces, cool grays, one restrained navy, Inter. Navy marks what is activ
 - **Nothing selected means no right panel.**
 - **The project's name** opens a menu under itself: its name to edit, New, Open and the other projects. **Settings** opens the right panel over whatever is selected, which comes back when it closes. It lists every section, folded. A link from a result opens the section it is about.
 - **Search** finds things in the project while typing, and places or coordinates on Enter.
+- **The legend** folds its parts when there are several, all but the one selected last. In pictures, in print and while presenting, every part is open.
 - **Kept for each project in this browser,** not in its file and not in undo: camera, base map, folded panels.
 - **Smaller windows:** made for laptops and desktops. Below 1,100 px the list folds at first. At tablet width panels lie over the map, and on a phone the details have the whole width. Editing on a phone is not supported, but a project must open and be readable.
 - **Keyboard:** every panel works by keyboard and focus always shows. Shortcuts are in `src/ui/shortcuts.ts`, and the [guide](guide.md#keys) lists them.
@@ -105,6 +122,8 @@ White surfaces, cool grays, one restrained navy, Inter. Navy marks what is activ
 - **A dot** marks a result that is out of date, also one that is locked. Nothing else is added to a row.
 
 ### Details
+
+A long name takes up to three lines. Calculated figures line up at the right edge.
 
 Several selected things show the fields they share, with "Mixed" where they differ. Notes are behind ⋯ until there is one.
 

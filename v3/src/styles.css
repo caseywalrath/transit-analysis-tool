@@ -20,26 +20,43 @@
   --muted:light-dark(#5b6779,#a3afc0);
   --surface:light-dark(#ffffff,#1a2230);
   --panel:light-dark(#f4f6f8,#232d3d);
+  /* What lies over the map or the page: menus, dialogs, tools. */
+  --raised:light-dark(#ffffff,#212b3b);
   --rule:light-dark(#e2e6eb,#303b4d);
   --control-edge:light-dark(#7c8a9e,#7a899e);
   --navy:light-dark(#2b4a70,#a9c3e3);
   --navy-fill:light-dark(#2b4a70,#3d6491);
   --navy-hover:light-dark(#213a59,#4a729f);
   --on-navy:#ffffff;
+  /* Under the pointer. What is chosen or pressed has --soft. */
+  --hover:light-dark(#eef2f6,#27344a);
   --soft:light-dark(#e6ecf3,#2b3a50);
-  /* How often transit comes, as the palette 'teal' has it. */
-  --every-0:#0b4f47;
-  --every-1:#1f7f73;
-  --every-2:#4fada0;
-  --every-3:#93cfc4;
-  --every-4:#c8e6e0;
-  --on-every:#ffffff;
-  --in-every:#0a2f2a;
+  /* Behind a figure that has just changed, for a moment. */
+  --changed:light-dark(#cfdff2,#3a5680);
+  /* Behind bars drawn in the colors of a map, which on dark ground start dark. */
+  --bar-track:light-dark(#e6ecf3,#0f151e);
+  /* How often transit comes, as the palette 'teal' has it for a light and for a dark map. The most often stands out the most. */
+  --every-0:light-dark(#0b4f47,#a5e7db);
+  --every-1:light-dark(#1f7f73,#78c9bb);
+  --every-2:light-dark(#4fada0,#42a195);
+  --every-3:light-dark(#93cfc4,#1a7c70);
+  --every-4:light-dark(#c8e6e0,#195850);
+  /* What is written on them: on the first two, on the third, on the last two. */
+  --on-every:light-dark(#ffffff,#0a2f2a);
+  --in-every:light-dark(#0a2f2a,#06201c);
+  --low-every:light-dark(#0a2f2a,#ffffff);
   --focus:light-dark(#6f88a8,#7f97b5);
   --danger:light-dark(#b3363e,#f0959b);
   --warn:light-dark(#7a5210,#e8c77a);
   --warn-soft:light-dark(#fbf3e0,#3a3220);
-  --shadow:0 2px 10px light-dark(rgb(38 50 69 / .16),rgb(0 0 0 / .45));
+  --backdrop:light-dark(rgb(38 50 69 / .3),rgb(0 0 0 / .5));
+  /* The first for tools that stay on the map, the second for what opens over everything. */
+  --shadow-1:0 1px 2px light-dark(rgb(38 50 69 / .1),rgb(0 0 0 / .35)),0 2px 8px light-dark(rgb(38 50 69 / .12),rgb(0 0 0 / .35));
+  --shadow-2:0 2px 6px light-dark(rgb(38 50 69 / .1),rgb(0 0 0 / .4)),0 10px 28px light-dark(rgb(38 50 69 / .2),rgb(0 0 0 / .5));
+
+  /* Small answers to the pointer, things that open, and whole panels. */
+  --t-fast:120ms;--t-base:180ms;--t-slow:260ms;
+  --ease-out:cubic-bezier(.2,.8,.2,1);
 
   --fs-11:11px;--fs-12:12px;--fs-13:13px;--fs-14:14px;--fs-17:17px;--fs-22:22px;
   --fw-400:400;--fw-500:500;--fw-600:600;
@@ -63,3 +80,6 @@ a{color:var(--navy)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .num{font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition:none!important}}
+/* While the theme changes, set for a moment by src/theme.ts. */
+:root[data-turning] *{transition:background-color var(--t-base),border-color var(--t-base),color var(--t-base)!important}
+@media (prefers-reduced-motion:reduce){:root[data-turning] *{transition:none!important}}

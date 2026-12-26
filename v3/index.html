@@ -6,12 +6,31 @@
   <title>Transit Analysis Tool</title>
   <!-- Links that version 2 made while it was at this address hold a project in its own form. -->
   <script>if (location.hash.startsWith('#share=')) location.replace('v2/' + location.hash)</script>
+  <!-- The theme before anything is drawn, so that a dark page does not open white. src/theme.ts sets it from then on. -->
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem('mat3:theme') === 'dark' ? 'dark' : 'light' } catch {}</script>
   <link rel="icon" href="mark.svg">
+  <link rel="preconnect" href="https://a.basemaps.cartocdn.com">
+  <link rel="preload" href="dist/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="dist/styles.css">
-  <script defer src="dist/app.js"></script>
+  <script defer src="dist/app.js" onerror="notLoaded()"></script>
+  <script>
+    // Says so when the app does not come: dist/ was not built or published, or the connection is gone.
+    function notLoaded() { var note = document.getElementById('not-loaded'); if (note) note.hidden = false }
+    setTimeout(notLoaded, 30000)
+  </script>
 </head>
 <body>
-  <!-- Replaced by the app. Still showing means dist/ has not been built or published. -->
-  <div id="root"><p>The Transit Analysis Tool did not load. <a href="v2/">Open version 2</a></p></div>
+  <!-- The empty frame of the app, which replaces all of this. -->
+  <div id="root">
+    <div class="app opening">
+      <div class="header"><img src="mark.svg" alt="" width="24" height="24"></div>
+      <div class="workspace">
+        <div class="side"></div>
+        <div class="stage"><div class="map"></div></div>
+      </div>
+      <p id="not-loaded" hidden>The Transit Analysis Tool did not load. <a href="v2/">Open version 2</a></p>
+      <noscript><p>The Transit Analysis Tool needs JavaScript.</p></noscript>
+    </div>
+  </div>
 </body>
 </html>

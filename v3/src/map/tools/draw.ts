@@ -176,6 +176,7 @@ export function drawTool(tools: MapTools): () => void {
         if (transit) id = makeTransitRoute(project, id)!
       })
       select([id])
+      mapCommands.send({ do: 'drawn', id })
     }
     // After saving, so that legs still waiting for streets are always in one place or the other.
     drop()
@@ -192,6 +193,7 @@ export function drawTool(tools: MapTools): () => void {
       if (areaState.get().drawing === project.id) setStudyArea(project, id, true)
     })
     select([id])
+    mapCommands.send({ do: 'drawn', id })
     drop()
     view.set({ tool: 'select' })
   }
@@ -205,6 +207,7 @@ export function drawTool(tools: MapTools): () => void {
       linkStops(project, [id])
     })
     select([id])
+    mapCommands.send({ do: 'drawn', id })
     if (isText || !more) view.set({ tool: 'select' })
   }
 

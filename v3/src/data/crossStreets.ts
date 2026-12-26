@@ -1,18 +1,25 @@
 // Named streets near a path, from OpenStreetMap through Overpass, to place and name stops.
 import { FT_PER_MI, MI_PER_DEG, type LngLat } from '../engines/paths.ts'
 import type { Street } from '../engines/stopPlacing.ts'
+import { keep, readKept } from './cache.ts'
 import { askOverpass } from './overpass.ts'
 
 const KINDS = 'trunk|primary|secondary|tertiary|unclassified|residential|living_street'
 /** Meters around the simplified path. Wider than the simplifying error, so nothing on the real path is missed. */
 const AROUND = 40
 const known = new Map<string, Street[]>()
+/** How long the browser keeps them. */
+const DAYS = 30
 
 export async function streetsAlong(path: readonly LngLat[], signal?: AbortSignal): Promise<Street[]> {
   const line = simplify(path, 60).map(([lng, lat]) => `${lat.toFixed(5)},${lng.toFixed(5)}`).join()
   const before = known.get(line)
   if (before) return before
-  const streets = parseStreets(await askOverpass(`way(around:${AROUND},${line})[highway~"^(${KINDS})$"][name];out tags geom;`, signal))
+  const name = `crossStreets:${line}`
+  const kept = await readKept<Street[]>(name)
+  const isRecent = kept && Date.now() - kept.at < DAYS * 86_400_000
+  const streets = isRecent ? kept.value : parseStreets(await askOverpass(`way(around:${AROUND},${line})[highway~"^(${KINDS})$"][name];out tags geom;`, signal))
+  if (!isRecent) void keep(name, streets)
   if (known.size > 50) known.clear()
   known.set(line, streets)
   return streets
