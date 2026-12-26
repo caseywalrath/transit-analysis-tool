@@ -8,7 +8,12 @@ import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
 import { TipsContext } from '../controls/tips.ts'
 import { useProject, useView } from '../hooks.ts'
+import { noteUse } from '../search/used.ts'
 import { settingsTips } from '../tips.ts'
+
+/** The row of a field by its label, or the group of a class of transit routes by its id, since two can share a name. */
+const rowOf = (section: Element | null | undefined, field: string): Element | null | undefined =>
+  [...(section?.querySelectorAll('.c-row-label') ?? [])].find((one) => one.textContent === field)?.closest('.c-row') ?? [...(section?.querySelectorAll<HTMLElement>('[data-field]') ?? [])].find((one) => one.dataset.field === field)
 
 /** A section of Settings, folded until it is wanted. Reset is there only where something is not as usual, which shows what is. */
 export function SettingsSection({ id, children }: { id: SettingsId; children: ReactNode }) {
@@ -19,12 +24,20 @@ export function SettingsSection({ id, children }: { id: SettingsId; children: Re
   const { title } = SETTINGS[id]
   useEffect(() => {
     if (!isAt) return
-    ref.current?.focus({ preventScroll: true })
-    ref.current?.closest('section')?.scrollIntoView({ block: 'nearest' })
-    view.set({ settingsAt: null })
+    const section = ref.current?.closest('section')
+    const { settingsField } = view.get()
+    const row = settingsField === null ? undefined : rowOf(section, settingsField)
+    // The number itself comes before its slider. One that is only read has nothing to focus.
+    const control = row?.querySelector<HTMLElement>('input[type="text"]') ?? row?.querySelector<HTMLElement>('select, button') ?? ref.current
+    control?.focus({ preventScroll: true })
+    if (control instanceof HTMLInputElement) control.select()
+    section?.scrollIntoView({ block: 'nearest' })
+    row?.scrollIntoView({ block: 'nearest' })
+    view.set({ settingsAt: null, settingsField: null })
   }, [isAt])
   const toggle = () => {
     const { settings } = view.get()
+    if (isFolded) noteUse(`setting.${id}`)
     view.set({ settings: isFolded ? [...settings, id] : settings.filter((one) => one !== id) })
   }
   return (
@@ -43,5 +56,5 @@ export function SettingsSection({ id, children }: { id: SettingsId; children: Re
 
 /** A value from Settings where it matters. It leads to its section. */
 export const SettingsRow = ({ label, section, children }: { label: string; section: SettingsId; children: string }) => (
-  <Row label={label}><button type="button" className="link" onClick={() => openSettings(section)}>{children}</button></Row>
+  <Row label={label}><button type="button" className="link" onClick={() => { noteUse(`setting.${section}`); openSettings(section) }}>{children}</button></Row>
 )

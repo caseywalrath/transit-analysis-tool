@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Card } from '../project/library.ts'
 import type { Id } from '../project/types.ts'
 import { deleteSaved, library } from '../session.ts'
-import { chooseFiles } from './add/adding.ts'
+import { runCommand } from './commands.ts'
 import { Button } from './controls/Button.tsx'
 import { MenuButton } from './controls/Menu.tsx'
 import { Popover } from './controls/Popover.tsx'
@@ -12,7 +12,7 @@ import { Section } from './controls/Section.tsx'
 import { TextField } from './controls/TextField.tsx'
 import { useField } from './details/useField.ts'
 import { useProject } from './hooks.ts'
-import { ask, createProject, openProject, reasons } from './projects.ts'
+import { ask, openProject, reasons } from './projects.ts'
 import { warnings } from './warnings.ts'
 
 export function ProjectMenu({ at, onClose }: { at: DOMRect; onClose: () => void }) {
@@ -61,12 +61,12 @@ export function ProjectMenu({ at, onClose }: { at: DOMRect; onClose: () => void 
         title="Projects"
         actions={
           <>
-            <Button kind="quiet" onClick={() => void createProject()}>New</Button>
+            <Button kind="quiet" onClick={() => runCommand('project.new')}>New</Button>
             <Button
               kind="quiet"
               onClick={() => {
                 onClose()
-                chooseFiles()
+                runCommand('project.open')
               }}
             >
               Open

@@ -4,6 +4,8 @@ import { clock, timeLabel } from '../../format.ts'
 
 export { timeLabel }
 const DAY = 1440
+/** When its last trip leaves. */
+export const lastOf = (band: Band) => band.from + Math.max(0, tripsIn(band) - 1) * band.everyMin
 
 /** "6a", for the marks under the bar. */
 export const hourLabel = (minutes: number) => {

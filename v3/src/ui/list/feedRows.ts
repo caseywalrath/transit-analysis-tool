@@ -2,6 +2,7 @@
 import { openedFeed, routeShown, titleOf } from '../../feeds.ts'
 import { namedPlaces } from '../../layerData.ts'
 import type { FeedRouteItem, PlaceItem, Row, Section } from '../../project/list.ts'
+import { itemOf, kindOf } from '../../project/items.ts'
 import { layerLook } from '../../project/looks.ts'
 import { feedKey, isFeed, isShapes, replacedIn, routeKey, type FeedLayer, type ShapesLayer } from '../../project/routes.ts'
 import type { Project } from '../../project/types.ts'
@@ -70,6 +71,14 @@ export function searchParts(project: Project, text: string): Row[] {
   const found = project.order.flatMap((id) => { const layer = project.layers[id]; return isShapes(layer) ? placesOf(layer) : [] }).filter(({ item }) => item.name.toLowerCase().includes(wanted))
   const starts = ({ item }: Row) => item.name.toLowerCase().startsWith(wanted)
   return [...found.filter(starts), ...found.filter((row) => !starts(row))]
+}
+
+/** The row of something in the project, or of a transit route in one of its open feeds, by its id. Null when it is not here. */
+export function rowOf(project: Project, id: string): Row | null {
+  const [kind, item] = [kindOf(project, id), itemOf(project, id)]
+  if (kind && item) return { id, kind, item }
+  const layer = project.layers[feedKey(id)?.layerId ?? '']
+  return isFeed(layer) ? rowsOf(project, layer).find((row) => row.id === id) ?? null : null
 }
 
 /** How to select a part: its layer, and its shapes there. */

@@ -1,4 +1,4 @@
-import type { DayType, Project } from '../../project/types.ts'
+import type { Project } from '../../project/types.ts'
 import { layoverText, oneDecimal } from '../../format.ts'
 import { useProject } from '../hooks.ts'
 import { showNumber } from '../controls/number.ts'
@@ -7,17 +7,9 @@ import { SelectField } from '../controls/SelectField.tsx'
 import { SettingsSection } from './SettingsSection.tsx'
 import { useField } from './useField.ts'
 import { Value } from './Value.tsx'
+import { DAYS, HOURS } from './words.ts'
 
 type Cost = Project['study']['cost']
-const HOURS: { value: Cost['hours']; label: string }[] = [
-  { value: 'revenue', label: 'Revenue hours' },
-  { value: 'platform', label: 'Platform hours' },
-]
-const DAYS: { day: DayType; label: string }[] = [
-  { day: 'weekday', label: 'Weekdays' },
-  { day: 'saturday', label: 'Saturdays' },
-  { day: 'sunday', label: 'Sundays' },
-]
 
 interface AmountProps { label: string; unit?: string; max: number; get: (cost: Cost) => number; set: (cost: Cost, value: number) => void }
 function Amount({ label, unit, max, get, set }: AmountProps) {

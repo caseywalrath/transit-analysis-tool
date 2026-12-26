@@ -1,36 +1,26 @@
 import { Layers, Minus, Navigation2, Plus, Route } from 'lucide-react'
-import { baseMapFor, baseMaps } from '../baseMaps.ts'
-import type { NetworkView } from '../project/mapInteraction.ts'
-import { hasRoutes } from '../project/routes.ts'
-import { mapCommands, view } from '../view.ts'
+import { mapCommands } from '../view.ts'
+import { asMenu, commandsIn } from './commands.ts'
 import { IconButton } from './controls/IconButton.tsx'
 import { MenuButton } from './controls/Menu.tsx'
 import { useProject, useTheme, useView } from './hooks.ts'
 
-const VIEWS: { value: NetworkView; label: string }[] = [
-  { value: 'all', label: 'All routes' },
-  { value: 'existing', label: 'Existing' },
-  { value: 'proposed', label: 'Proposed' },
-  { value: 'changes', label: 'Changes' },
-]
-
 function NetworkControl() {
-  const network = useView((state) => state.network)
-  const available = useProject(hasRoutes)
-  if (!available) return null
-  return (
+  useView((state) => state.network)
+  const views = commandsIn(useProject((project) => project), 'network')
+  const chosen = views.find(({ checked }) => checked)
+  return chosen && (
     <div className="float map-network">
-      <MenuButton icon={Route} label={VIEWS.find(({ value }) => network === value)!.label} items={VIEWS.map(({ value, label }) => ({
-        label, checked: network === value, onSelect: () => view.set({ network: value, handle: null }),
-      }))} />
+      <MenuButton icon={Route} label={chosen.label} items={asMenu(views)} />
     </div>
   )
 }
 
 export function MapControls() {
-  const theme = useTheme()
-  const chosen = useView((current) => current.baseMap)
-  const current = baseMapFor(chosen, theme)
+  // The base map in use follows both.
+  useTheme()
+  useView((current) => current.baseMap)
+  const project = useProject((current) => current)
   const bearing = useView((view) => view.bearing)
   const isTurned = useView((view) => Math.abs(view.bearing) >= 0.5 || view.pitch >= 0.5)
   return (
@@ -46,7 +36,7 @@ export function MapControls() {
         <IconButton icon={Minus} label="Zoom out" onClick={() => mapCommands.send({ do: 'zoomOut' })} />
       </div>
       <div className="float">
-        <MenuButton iconOnly icon={Layers} label="Base map" items={baseMaps().map(({ id, name }) => ({ label: name, checked: id === current.id, onSelect: () => view.set({ baseMap: id }) }))} />
+        <MenuButton iconOnly icon={Layers} label="Base map" items={asMenu(commandsIn(project, 'baseMap'))} />
       </div>
     </div>
   )

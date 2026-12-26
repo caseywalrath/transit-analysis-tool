@@ -154,7 +154,7 @@ Every source goes through `src/data/` and `fetchJson.ts`: a time limit, one more
 | Cross streets, places, transit in OpenStreetMap | Overpass, two servers | Free, shared and often busy, so one question at a time |
 | The way along streets for a drawing | OSRM, two servers | |
 | Timetables | [Mobility Database](https://mobilitydatabase.org) | A list of what agencies publish, with a copy of each. The list is kept for a day |
-| Search | Nominatim | On Enter only, never while typing |
+| Search places | Nominatim | On request only, never while typing. Everything else that Search finds is in the app |
 | Base maps | CARTO, Esri, OpenStreetMap | Esri's grays stand in when CARTO refuses the key |
 
 **Kept in the browser:** census figures and squares for good, streets, cross streets and each state's jobs for 30 days, and where Overture's newest file is for a day. All of it is in `mat3:cache`, which the app can lose.

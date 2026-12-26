@@ -2,7 +2,7 @@
 import { Circle, Clock, Route } from 'lucide-react'
 import { assumed, ASSUMPTIONS, type AssumptionGroupId, type AssumptionId, type AssumptionRow } from '../../project/assumptions.ts'
 import { amountOf, measureOf, type Measure } from '../../project/near.ts'
-import type { NearRule, Study } from '../../project/types.ts'
+import type { DayType, NearRule, Study } from '../../project/types.ts'
 import { showNumber } from '../controls/number.ts'
 
 /** Of figures that the census publishes for tracts only, where block groups are used. */
@@ -20,6 +20,18 @@ export const PARTIAL: { value: Census['partial']; label: string }[] = [
   { value: 'land', label: 'Land area' },
   { value: 'whole', label: 'Entire area' },
 ]
+
+export const HOURS: { value: Study['cost']['hours']; label: string }[] = [
+  { value: 'revenue', label: 'Revenue hours' },
+  { value: 'platform', label: 'Platform hours' },
+]
+export const DAYS: { day: DayType; label: string }[] = [
+  { day: 'weekday', label: 'Weekdays' },
+  { day: 'saturday', label: 'Saturdays' },
+  { day: 'sunday', label: 'Sundays' },
+]
+/** What makes a change of a transit route a major one. */
+export const RULES = [{ rule: 'miles', label: 'Route miles' }, { rule: 'hours', label: 'Revenue hours' }, { rule: 'span', label: 'Span' }] as const
 
 export const MEASURES: { value: Measure; label: string }[] = [
   { value: 'straight', label: 'mi straight' },

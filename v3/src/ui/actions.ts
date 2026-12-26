@@ -23,10 +23,11 @@ import { addResult, runResult } from '../results.ts'
 import { store } from '../session.ts'
 import { keepLegends } from '../legendState.ts'
 import { mapCommands, select, view, type Street, type Tool } from '../view.ts'
-import { ABOUT } from './about.ts'
+import { ABOUT, NEEDS } from './about.ts'
 import { stopAdding } from './add/adding.ts'
 import { refreshPlaces } from './add/places.ts'
 import type { MenuItem } from './controls/Menu.tsx'
+import { noteUse } from './search/used.ts'
 import { needsSetup } from './setup.ts'
 import { copyFeedRoute, toggleFeedRoutes, togglePlaces } from './feedActions.ts'
 import { groupOf, visibility } from './visibility.ts'
@@ -255,7 +256,7 @@ function analyze(kind: AnalysisKind, area: Id | null = null): void {
   runResult(id)
 }
 const ICONS: Record<AnalysisKind, LucideIcon> = { adaArea: Accessibility, paratransit: Van, microtransit: BusFront, commingling: Combine, areaProfile: UsersRound, coverage: Percent, reach: Footprints, equity: Scale, demand: Hexagon, routeReach: ChartNoAxesColumn, times: Timer, frequency: Repeat2, cost: CircleDollarSign, ridership: TicketCheck, stops: CircleDot }
-const analysisItem = (kind: AnalysisKind) => ({ label: ANALYSES[kind].name, about: ABOUT[kind], icon: ICONS[kind], onSelect: () => analyze(kind) })
+const analysisItem = (kind: AnalysisKind) => ({ label: ANALYSES[kind].name, about: ABOUT[kind], icon: ICONS[kind], onSelect: () => { noteUse(`analysis.${kind}`); analyze(kind) } })
 /** Those that make sense for all of these things. */
 function analysesOf(project: Project, ids: readonly Id[]): MenuItem[] {
   const keys = keysChosen(project, ids, view.get().shapes)
@@ -263,7 +264,7 @@ function analysesOf(project: Project, ids: readonly Id[]): MenuItem[] {
   const fits: Record<AnalysisKind, boolean> = { adaArea: every(isRoute), paratransit: false, microtransit: every((_, key) => project.features[key]?.type === 'polygon'), commingling: keys.length === 1 && every((_, key) => project.features[key]?.type === 'polygon'), areaProfile: every(isPlace), coverage: every(isRoute) || (keys.length === 1 && isStudyArea(project, keys[0]!) && hasRoutes(project)), reach: every(isPoint), equity: every(isRoute), demand: every(isPlace), routeReach: every((_, key) => isRoute(project, key) || isPath(project.features[key])), times: hasRoutes(project) && every(isPlace), frequency: every(isRoute), cost: every(isRoute), ridership: every(isRoute), stops: every(isRoute) || every(isStop) }
   const area = project.features[activeArea(project) ?? '']
   // The last study area used says where only when its name is on the choice.
-  const within = area && !keys.includes(area.id) ? (kind: AnalysisKind): MenuItem => ({ ...analysisItem(kind), label: `${ANALYSES[kind].name} in ${area.name}`, onSelect: () => analyze(kind, area.id) }) : null
+  const within = area && !keys.includes(area.id) ? (kind: AnalysisKind): MenuItem => ({ ...analysisItem(kind), label: `${ANALYSES[kind].name} in ${area.name}`, onSelect: () => { noteUse(`analysis.${kind}`); analyze(kind, area.id) } }) : null
   return HEADINGS.flatMap(({ kinds }) => kinds.filter((kind) => fits[kind]).flatMap((kind): MenuItem[] => {
     if (within && kind === 'coverage') return [analysisItem(kind), within(kind)]
     return [within && kind === 'times' && keys.length === 1 && isPoint(project, keys[0]!) ? within(kind) : analysisItem(kind)]
@@ -271,6 +272,7 @@ function analysesOf(project: Project, ids: readonly Id[]): MenuItem[] {
 }
 /** Runs at once about what is selected, or about the last study area and the whole network. One that would have to guess asks first. */
 function analyzeFromMenu(kind: AnalysisKind): void {
+  noteUse(`analysis.${kind}`)
   const project = store.get()
   const { selected, shapes } = view.get()
   view.set({ settingsOpen: false, linkOpen: false, menu: null })
@@ -279,9 +281,13 @@ function analyzeFromMenu(kind: AnalysisKind): void {
   leaveDrawing()
   areaState.set({ setup: kind })
 }
-/** Every analysis. Those that the project has nothing for cannot be chosen. */
+/** One that the project has nothing for cannot be chosen. */
+const analysisNow = (project: Project, kind: AnalysisKind) => ({ ...analysisItem(kind), onSelect: () => analyzeFromMenu(kind), disabled: !ANALYSES[kind].start(project, []) })
 export const analyzeMenu = (project: Project): MenuItem[] =>
-  HEADINGS.flatMap(({ heading, kinds }): MenuItem[] => [{ heading }, ...kinds.map((kind) => ({ ...analysisItem(kind), onSelect: () => analyzeFromMenu(kind), disabled: !ANALYSES[kind].start(project, []) }))])
+  HEADINGS.flatMap(({ heading, kinds }): MenuItem[] => [{ heading }, ...kinds.map((kind) => analysisNow(project, kind))])
+/** The same for Search, each with the heading it is under. */
+export const analysesNow = (project: Project) =>
+  HEADINGS.flatMap(({ heading, kinds }) => kinds.map((kind) => ({ id: `analysis.${kind}`, heading, needs: NEEDS[kind], ...analysisNow(project, kind) })))
 
 /** For the parts of a layer that are chosen: transit routes of a feed, or places from OpenStreetMap. */
 function partItems(project: Project, ids: readonly Id[]): { edit: MenuItem | false; show: MenuItem | false } {

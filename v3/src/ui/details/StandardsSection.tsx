@@ -39,7 +39,7 @@ export function StandardsSection() {
   return (
     <SettingsSection id="standards">
       {standards.map(({ id, name, every, from, to, perHour, modes }) => (
-        <div key={id} role="group" aria-label={name} className="standard">
+        <div key={id} role="group" aria-label={name} data-field={id} className="standard">
           <div className="standard-name">
             <TextField hideLabel label="Class" value={name} onChange={(value) => edit(id, (one) => { if (value.trim()) one.name = value })} />
             <IconButton icon={X} label={`Remove ${name}`} onClick={() => store.edit('Remove class', (draft) => removeStandard(draft, id))} />

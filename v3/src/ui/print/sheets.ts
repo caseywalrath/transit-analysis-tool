@@ -14,7 +14,7 @@ import type { LngLat, NetworkCost, Project, RouteCostFigures, StopKey } from '..
 import type { RouteAlone } from '../../view.ts'
 import { run } from '../../worker/run.ts'
 import { NETWORK_OPTIONS } from '../details/networks.ts'
-import { lastOf } from '../schedule/bars.tsx'
+import { lastOf } from '../schedule/times.ts'
 import { adjustedFor, askedOf, timetables, type Said } from './said.ts'
 
 export interface SheetDay { bands: readonly Band[]; span: readonly [first: number, last: number] | null; riders: number | undefined; figures: RouteCostFigures['days'][DayType] }

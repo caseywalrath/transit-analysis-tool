@@ -1,0 +1,107 @@
+// What the search found, in groups, and what was used before while nothing is typed yet.
+import { Search, SquarePlus } from 'lucide-react'
+import { Fragment, useState, type ReactNode } from 'react'
+import type { Place } from '../../data/placeSearch.ts'
+import { usedBy } from '../../project/items.ts'
+import type { Project } from '../../project/types.ts'
+import { Button } from '../controls/Button.tsx'
+import { Notice } from '../controls/Notice.tsx'
+import { Progress } from '../controls/Progress.tsx'
+import { Mark } from '../list/Mark.tsx'
+import { warnings } from '../warnings.ts'
+import type { AppEntry, FoundEntry, ItemEntry } from './entries.ts'
+
+export type Looked = 'waiting' | 'failed' | 'none' | readonly Place[] | null
+/** The place whose outline is being fetched, or could not be. */
+export type Outline = { place: Place; failed: boolean } | null
+/** More than this wait for Show all. */
+const FEW = 5
+
+function ItemRow({ project, entry: { row, run } }: { project: Project; entry: ItemEntry }) {
+  const numbers = (usedBy(project).get(row.id) ?? []).map((id) => project.transitRoutes[id]!.number).filter(Boolean)
+  const name = row.item.name || ('number' in row.item && row.item.number)
+  return (
+    <button type="button" className="row found" title={name || undefined} onClick={run}>
+      <Mark kind={row.kind} item={row.item} />
+      <span className="row-name">{name}</span>
+      {numbers.length > 0 && <span className="row-routes">{numbers.join(', ')}</span>}
+    </button>
+  )
+}
+function AppRow({ entry: { name, part, heading, value, icon: Icon, about, disabled, run } }: { entry: AppEntry }) {
+  return (
+    <button
+      type="button" className="row found app-found" aria-disabled={disabled || undefined}
+      // The whole row, since the panel is narrow. For an analysis, what it is for or what it needs.
+      title={about ?? [part ? `${part}: ${name}` : name, value].filter(Boolean).join(', ')}
+      onClick={disabled ? undefined : run}
+    >
+      <Icon className="mark" size={16} strokeWidth={1.75} aria-hidden />
+      <span className="row-name">{name}</span>
+      {(part ?? heading) && <span className="row-context"><span>{part ?? heading}</span></span>}
+      {value && <span className="row-value num">{value}</span>}
+    </button>
+  )
+}
+export const EntryRow = ({ project, entry }: { project: Project; entry: FoundEntry }) => (entry.group === 'items' ? <ItemRow project={project} entry={entry} /> : <AppRow entry={entry} />)
+
+/** Nothing without entries. Another text starts with it folded again. */
+export function Group({ project, title, entries, text = '' }: { project: Project; title: string; entries: readonly FoundEntry[]; text?: string }) {
+  const [wholeFor, setWholeFor] = useState<string | null>(null)
+  if (!entries.length) return null
+  const isCut = wholeFor !== text && entries.length > FEW
+  return (
+    <section aria-label={title}>
+      <h2 className="heading">{title}</h2>
+      {(isCut ? entries.slice(0, FEW) : entries).map((entry) => <EntryRow key={entry.id} project={project} entry={entry} />)}
+      {isCut && (
+        <button
+          type="button" className="row found show-all" aria-label={`Show all, ${title}`}
+          onClick={({ currentTarget }) => {
+            const before = currentTarget.previousElementSibling
+            setWholeFor(text)
+            // This button goes, and the first row that comes takes its place.
+            requestAnimationFrame(() => (before?.nextElementSibling as HTMLElement | null)?.focus())
+          }}
+        >
+          Show all
+        </button>
+      )}
+    </section>
+  )
+}
+
+interface PlacesProps { looked: Looked; outline: Outline; onLookUp: () => void; onGo: (place: Place) => void; onAddBoundary: (place: Place) => void }
+/** Asked for only on request, since the service does not allow it while typing. */
+export function Places({ looked, outline, onLookUp, onGo, onAddBoundary }: PlacesProps): ReactNode {
+  if (looked === null) return (
+    <button type="button" className="row found" onClick={onLookUp}>
+      <Search className="mark" size={16} strokeWidth={1.75} aria-hidden />
+      <span className="row-name">Search places</span>
+    </button>
+  )
+  if (looked === 'waiting') return <Progress label="Searching" share={null} />
+  if (looked === 'failed') return <Notice kind="error" text={warnings.searchFailed} action={{ label: 'Retry', onClick: onLookUp }} />
+  if (looked === 'none') return <Notice kind="error" text={warnings.noPlaces} />
+  return (
+    <>
+      <h2 className="heading">Places</h2>
+      {looked.map((place) => (
+        <Fragment key={`${place.name}|${place.context}`}>
+          <button type="button" className="row found place" onClick={() => onGo(place)}>
+            <span className="row-name">{place.name}</span>
+            {place.context && <span className="row-context" title={place.context}>{place.context}</span>}
+          </button>
+          {place.boundary && (
+            <div className="place-action">
+              <Button kind="quiet" icon={SquarePlus} disabled={outline?.failed === false} onClick={() => onAddBoundary(place)}>
+                Add boundary<span className="sr-only"> of {place.name}</span>
+              </Button>
+            </div>
+          )}
+          {outline?.place === place && (outline.failed ? <Notice kind="error" text={warnings.noBoundary} /> : <Progress label="Adding boundary" share={null} />)}
+        </Fragment>
+      ))}
+    </>
+  )
+}

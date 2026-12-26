@@ -10,10 +10,10 @@ import { Switch } from '../controls/Switch.tsx'
 import { useProject } from '../hooks.ts'
 import { SettingsSection } from './SettingsSection.tsx'
 import { useField } from './useField.ts'
+import { RULES } from './words.ts'
 
 const KINDS: { value: EquityLimit['kind']; label: string }[] = [{ value: 'points', label: 'points' }, { value: 'ratio', label: 'ratio' }]
 const INCOMES = (Object.keys(LOW_INCOME) as Study['lowIncome'][]).map((value) => ({ value, label: LOW_INCOME[value] }))
-const RULES = [{ rule: 'miles', label: 'Route miles' }, { rule: 'hours', label: 'Revenue hours' }, { rule: 'span', label: 'Span' }] as const
 
 function RuleField({ rule, label }: (typeof RULES)[number]) {
   const id = useProject((project) => project.id)

@@ -24,6 +24,16 @@ There are two ways to propose a route.
 - **Draw it.** Choose the **Line** tool. Turn on **Transit route** at the top of the map. Turn on **Follow streets** if the line should stay on the street network.
 - **Start from a route that runs today.** Select a route from a timetable. Then click **Edit a copy** in its details. You can change the copy's path, stops and schedule. The original timetable does not change.
 
+## Find anything with Search
+
+The **Search** box is at the top of the left panel. Press / or Ctrl + K to open it.
+
+- **It finds everything in the app.** Type a name to find your study areas, routes, stops, layers and results. It also finds analyses, commands such as **Print or PDF**, and settings with their current values.
+- **You can use your own words.** "Fleet" finds Operating Cost and the spare ratio. "Title VI" finds Service Equity.
+- **Enter chooses the first row,** which is highlighted. Use the arrow keys to choose another one. When you choose a setting, the app opens Settings at that field.
+- **To find a city or address,** choose **Search places**, the last row, or press Ctrl + Enter. Only then does the app send your text to an outside service.
+- **It reminds you of what you used.** Click the empty box to see **Recent**, with what you used in the last four weeks, and **Used before**, with things you have not used since. This history stays in your browser and is not part of your project file.
+
 ## Choose an analysis
 
 | Your question | Analysis | What you need |
@@ -232,5 +242,7 @@ On a Mac, use Cmd instead of Ctrl.
 | F2 | Rename |
 | H | Hide or show |
 | Ctrl + A | Select everything |
-| / or Ctrl + F | Search |
+| /, Ctrl + F or Ctrl + K | Search |
+| Enter in Search | Choose the first row |
+| Ctrl + Enter in Search | Search places |
 | Ctrl + P | Print or PDF |
