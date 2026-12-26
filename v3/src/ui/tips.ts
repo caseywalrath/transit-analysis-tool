@@ -14,6 +14,8 @@ const DEMAND = 'Residents, weighted by vehicles at home, plus two for each job, 
 export const FIGURE_TIPS: Tips = {
   'Transit demand': DEMAND,
   'Transit demand per acre': DEMAND,
+  'Revenue hours': 'The time that vehicles are in service, with layover. In Service Levels, each street has the share of a route’s hours that its trips spend there.',
+  'Revenue miles': 'The miles of all trips from their first stop to their last. Deadhead is left out.',
   'Supported frequency': 'The best frequency that household or job density supports. The thresholds are in Settings.',
 }
 
@@ -162,7 +164,11 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
     Frequency: 'Only service at least this frequent counts as near transit.',
     Time: TIME,
   },
-  frequency: { Target: 'A street meets the target when trips come at least this often.', Time: TIME },
+  frequency: {
+    'Residents and jobs': 'Counts who lives and works near transit of each class, from the same walks as Transit Coverage. Each person counts once, in the best class. The result is ready sooner without them.',
+    Target: 'A street meets the target when trips come at least this often.',
+    Time: TIME,
+  },
   stops: { 'Combine within': 'Two stops closer than this are listed as candidates to combine. The map calls them close when it is colored by spacing.',
     'Far apart over': 'Stops farther than this from the next one, in a straight line, count as far apart. A quarter mile is a starting point, not a standard.',
     'Color by': 'Spacing is the distance to the closest next stop. Transfers counts the other transit routes of this result within the walk to transfer in Settings.',

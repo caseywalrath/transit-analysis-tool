@@ -146,6 +146,8 @@ function MethodSection({ result }: { result: Result }) {
           {result.inputs.metric === 'standard' && <Value label="Target">{'Every ' + (result.inputs.target ?? TARGET) + ' min or better'}</Value>}
           <Value label="Same street">Parallel paths within 90 ft</Value>
           <Value label="Modes">Buses and BRT together, rail separately</Value>
+          <SettingsRow label="Revenue hours" section="cost">Layover included, by running time</SettingsRow>
+          {result.inputs.people && <Value label="Residents and jobs">Best class near a stop</Value>}
         </>
       )}
       {result.kind === 'areaProfile' && (

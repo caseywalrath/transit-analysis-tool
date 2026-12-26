@@ -157,6 +157,8 @@ export function askedOf(project: Project, of: Result): Said[] {
       if (metric !== 'days') day(result.inputs.day)
       if (metric === 'frequency' || metric === 'standard') time(result.inputs.time)
       if (metric === 'standard') add('Target', `Every ${target} min or better`)
+      area(result.inputs)
+      if (result.inputs.people) kinds(result.inputs)
       break
     }
     case 'cost': {

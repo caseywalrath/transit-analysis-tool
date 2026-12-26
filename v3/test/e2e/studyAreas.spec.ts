@@ -120,7 +120,7 @@ test('An analysis runs at once from what is selected, or from the whole network 
   const run = async (name: string) => { await button(page, 'Analyze').click(); await item(page, name).click() }
   const latest = async () => { const { results, order } = await current(page); return results[order.find((id) => results[id])!]! }
   await run('Service Levels')
-  await expect(page.locator('.answer .figures')).toBeVisible(ANSWERED)
+  await expect(page.locator('.answer .figures').first()).toBeVisible(ANSWERED)
   await expect(button(page, 'Run')).toHaveCount(0)
   expect((await latest()).inputs).toMatchObject({ routes: 'all' })
   await row(page, '15 Colfax').click()

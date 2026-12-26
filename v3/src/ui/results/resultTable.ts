@@ -12,13 +12,13 @@ import { pairsGrouped, routeShown, routesMeant, setPair, stopShown, titleOf, typ
 import { togetherIn, zoneOf } from '../../project/geography.ts'
 import { asAnswered } from '../../project/asAnswered.ts'
 import { CHANGED, demandPairs, equityPairs, isCompared, nearLabels, timesPairs } from '../../project/changes.ts'
-import { levelsOf } from '../../project/serviceLevels.ts'
+import { HOW_OFTEN, levelsOf } from '../../project/serviceLevels.ts'
 import { changeOf, GROUP_NAMES, limitText, majorText, policyOf, runsTogether } from '../../project/equity.ts'
 import { itemOf, nameOf } from '../../project/items.ts'
 import { mappedMicrotransit } from '../../project/microtransit.ts'
 import { mappedParatransit } from '../../project/paratransit.ts'
 import { riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
-import type { AdaArea, AdaRoute, AreaProfileResult, ComminglingResult, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkChoice, NetworkCost, ParatransitArea, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RoutesChosen, ServiceFigures, StopsResult, TimesResult } from '../../project/types.ts'
+import type { AdaArea, AdaRoute, AreaProfileResult, ComminglingResult, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkChoice, NetworkCost, ParatransitArea, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RouteService, RoutesChosen, ServiceFigures, StopsResult, TimesResult } from '../../project/types.ts'
 import { hasTwoNetworks } from '../../project/routes.ts'
 import { countOf, ridersFor, ridersInAll, roughly, SCENARIOS, type RiderEstimate } from '../../ridership.ts'
 import { store } from '../../session.ts'
@@ -250,6 +250,48 @@ function frequencyTable(project: Project, result: FrequencyResult): ResultTable 
     ],
     rows, more: [], isShapes: true,
   }
+}
+
+/** Each transit route by itself, on the day asked about. */
+function serviceByRoute(project: Project, result: FrequencyResult): ResultTable[] {
+  const { routes, oldRoutes } = result.output!
+  if (!routes) return []
+  const [now, was] = [new Map(routes.map((one) => [one.id, one])), new Map(oldRoutes?.map((one) => [one.id, one]))]
+  const both = Object.fromEntries([...was.keys(), ...now.keys()].map((id) => [id, true]))
+  const { columns, rows } = routeRows(project, result.inputs, both)
+  type Own = (one: RouteService) => number | null
+  const figure = (id: string, label: string, value: Own, digits = 0, width = 110): Column<Line>[] => (oldRoutes
+    ? beforeAfter(id, label, (row, side) => { const one = (side === 'before' ? was : now).get(row.id); return one ? value(one) : null }, digits, 190)
+    : [{ id, label, width, decimals: digits, value: (row) => round(now.get(row.id) && value(now.get(row.id)!), digits) }])
+  const time = (id: string, label: string, value: Own): Column<Line>[] => (oldRoutes ? [[was, 'existing'], [now, 'proposed']] as const : [[now, '']] as const)
+    .map(([from, side]) => ({ id: `${id}${side}`, label: side ? `${label}, ${side}` : label, width: side ? 150 : 100, value: (row) => { const one = from.get(row.id); return one ? timeLabel(value(one)!) : null } }))
+  const sum = (from: ReadonlyMap<RouteKey, RouteService>, of: Own) => [...from.values()].reduce((all, one) => all + (of(one) ?? 0), 0)
+  const [trips, hours, miles]: [Own, Own, Own] = [(one) => one.trips, (one) => one.hours, (one) => one.miles]
+  return [{
+    label: 'Transit routes', rows, more: [],
+    columns: [
+      ...columns,
+      ...figure('every', 'Every (min)', ({ every }) => every), ...time('first', 'First trip', ({ first }) => first), ...time('last', 'Last trip', ({ last }) => last), ...figure('span', 'Span (h)', ({ first, last }) => (last - first) / 60, 1),
+      ...figure('trips', 'Trips', trips), ...figure('hours', 'Revenue hours', hours, 1, 130), ...figure('miles', 'Revenue miles', miles, 0, 130),
+    ],
+    ...(rows.length > 1 && { total: { number: 'All', ...(oldRoutes
+      ? Object.assign({}, ...([['trips', trips, 0], ['hours', hours, 1], ['miles', miles, 0]] as const).map(([id, of, digits]) => totalOf(id, sum(was, of), sum(now, of), digits)))
+      : { trips: sum(now, trips), hours: round(sum(now, hours), 1), miles: round(sum(now, miles)) }) } }),
+  }]
+}
+/** Miles of street in each class of frequency, hour by hour. */
+function byHourTable({ output }: FrequencyResult): ResultTable[] {
+  const hours = output!.byHour?.flatMap((miles, hour) => (miles.some((one) => one > 0) ? [{ hour, miles }] : [])) ?? []
+  if (!hours.length) return []
+  const { rows, of } = rowsOf(hours)
+  return [{
+    label: 'By hour', rows, more: [],
+    columns: [
+      of('from', 'From', ({ hour }) => timeLabel(hour * 60), { width: 100 }),
+      ...HOW_OFTEN.map((label, at) => of(`miles${at}`, `${label} (mi)`, ({ miles }) => miles[at]!, { decimals: 1, width: 190 })),
+      of('all', 'Miles', ({ miles }) => round(miles.reduce((sum, one) => sum + one, 0), 1), { decimals: 1 }),
+    ],
+  }]
 }
 
 function reachTable(project: Project, result: ReachResult): ResultTable {
@@ -786,7 +828,7 @@ export function resultTables(project: Project, inProject: Result, times: TimesBy
     case 'commingling': return comminglingTables(result)
     case 'coverage': return isCompared(result) ? [coverageChange(project, result), groupsChange(result)] : [coverageTable(project, result), groupsTable(result)]
     case 'equity': return [runsTable(project, result), bearersTable(project, result), bearersMap(result)]
-    case 'frequency': return [frequencyTable(project, result)]
+    case 'frequency': return [frequencyTable(project, result), ...serviceByRoute(project, result), ...byHourTable(result)]
     case 'reach': return [reachTable(project, result)]
     case 'areaProfile': return [profileTable(project, result)]
     case 'demand': return [isCompared(result) ? demandChange(result) : demandTable(result)]

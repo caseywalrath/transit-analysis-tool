@@ -64,8 +64,11 @@ test('route reach is of the place, beside what runs there and what it supports',
 test('the frequency map has miles of street in each class, and says what runs on one', async ({ page }) => {
   await openDenver(page)
   await analyze(page, 'Service Levels')
-  const rows = page.locator('.answer .figures tbody tr')
-  await expect(rows).toHaveText([/min or better11\.9/, /15 min15\.4/, /30 min14\.9/, /60 min0\.0/, /often0\.0/], ANSWERED)
+  const rows = page.locator('.answer .figures').first().locator('tbody tr')
+  await expect(rows).toHaveText([/min or better11\.950,607/, /15 min15\.4/, /30 min14\.9/, /60 min0\.0/, /often0\.00/], ANSWERED)
+  // Where the hours go, and how many streets have any trips through the day.
+  await expect(details(page).getByRole('region', { name: 'Revenue service' }).locator('tbody tr').first()).toHaveText(/min or better2352,455/)
+  await expect(details(page).getByRole('figure', { name: 'Miles of street' }).getByRole('img', { name: /^12:00 PM: 42 mi/ })).toBeVisible()
   await page.getByRole('button', { name: 'Table', exact: true }).click()
   await table(page).getByRole('row', { name: /^15 / }).click()
   await expect(details(page).getByRole('region', { name: 'Every 10 min' })).toContainText('Colfax')

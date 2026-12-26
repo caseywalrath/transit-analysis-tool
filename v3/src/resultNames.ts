@@ -40,8 +40,8 @@ function subjectOf(project: Project, about: About): string {
   switch (kind) {
     case 'areaProfile': case 'reach': return nameOfAll(project, inputs.ids)
     case 'microtransit': case 'commingling': return inputs.zones.length > 1 ? `${inputs.zones.length} Zones` : area(inputs.zones[0])
-    case 'adaArea': case 'paratransit': case 'coverage': return inputs.routes === 'all' ? area(inputs.areaId) : namesOf(project, inputs)
-    case 'cost': case 'frequency': case 'equity': return inputs.routes === 'all' ? '' : namesOf(project, inputs)
+    case 'adaArea': case 'paratransit': case 'coverage': case 'frequency': return inputs.routes === 'all' ? area(inputs.areaId) : namesOf(project, inputs)
+    case 'cost': case 'equity': return inputs.routes === 'all' ? '' : namesOf(project, inputs)
     case 'ridership': return inputs.routes === 'all' ? '' : namesOf(project, { routes: inputs.routes, network: 'compare' })
     case 'demand': return place(inputs)
     case 'routeReach': return inputs.routes === 'all' && !inputs.lines?.length ? '' : nameOfAll(project, [...inputs.routes === 'all' ? [] : inputs.routes, ...inputs.lines ?? []])

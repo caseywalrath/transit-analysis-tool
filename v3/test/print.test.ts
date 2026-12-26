@@ -52,7 +52,7 @@ test('a setting that is not as usual is named with the results that go by it, an
   const news = (kind: AnalysisKind) => Object.keys(now[kind]).filter((label) => now[kind][label] !== before[kind]![label]).sort()
   assert.deepEqual(news('cost'), ['Layover', 'Spare ratio'])
   assert.equal(now.cost.Layover, '20% of revenue hours')
-  assert.deepEqual(news('frequency'), [])
+  assert.deepEqual(news('frequency'), ['Layover', 'Near bus stops'])
   assert.ok(news('coverage').includes('Near bus stops') && !news('coverage').includes('Layover'))
   assert.equal(now.coverage['Near bus stops'], '0.5 mi straight')
   assert.ok(news('equity').includes('Low-income'))

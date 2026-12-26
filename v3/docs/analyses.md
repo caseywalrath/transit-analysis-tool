@@ -199,16 +199,21 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **Answers:** how often does something come along each street?
 
-**Shows** each street once, colored by all trips that go the same way on it, with the miles in each class. The table has the streets with their transit routes.
+**Shows** each street once, colored by all trips that go the same way on it, with the miles, residents, jobs, revenue hours and revenue miles in each class, and the miles of street with service in each hour. The table has the streets with their transit routes, each transit route by itself, and the hours of the day.
 
 - The app treats parallel paths within 90 feet as one street and keeps buses and trains separate. Frequency adds trips going the same way, then uses the direction with more frequent service. A target includes trips exactly at the selected headway.
 - **First trip, last trip, span and hours with trips** are those of the worse direction where trips run both ways, because riders also need the way back. That is the later first trip, the earlier last trip, the shorter span and the fewer hours. The two do not have to be the same direction for each measure.
 - **Trips per day and days of service** combine both directions.
 - **Hours with trips** counts clock hours with at least one trip, so breaks in service matter.
 - **Frequency target** starts at the most frequent class of the project's standards, or at 15 minutes without any. The legend says which part of the day it tests.
+- **Residents and jobs** are near the stops of the transit routes, with the distances of Buffers, as in Transit Coverage. Each person counts once, in the best class. For frequency and a target, a stop has the class of the trips that leave it the same way. For any other measure, it has the best class of the streets of its route within 90 feet. If the census data cannot be loaded or the area is too large for it, the rest of the result still shows.
+- **Revenue hours** by class divide each route's revenue hours of the day, layover included, by how much of the running time of its trips is on each street. The sum over all classes is the total of Operating Cost for that day, unless an area leaves some out. Speed is taken as even along a trip, so a slow downtown street gets too few hours and a fast road too many. **Revenue miles** are trips times the length of their path. Days of service has neither, because its trips are of three days.
+- **By hour** takes the trips of one clock hour together, as on the map. A street counts in an hour when at least one trip passes in it.
+- **Each transit route by itself** goes by when its trips start. Its frequency is the average of both directions.
+- **An area** cuts streets to within about 130 feet of its edge.
 - A pass time uses the departure plus the share of the average trip duration corresponding to the distance traveled. Times after midnight stay with the original service day. A new weekend day replacing another day appears as Days shifted.
 
-**Code:** `src/engines/sharedStreets.ts`, `src/data/frequency.ts`. **Tests:** `test/serviceLevels.test.ts`, `test/e2e/resultPanel.spec.ts`, `test/frequency.test.ts`, `test/analyses.test.ts`, `test/e2e/demand.spec.ts`.
+**Code:** `src/engines/sharedStreets.ts`, `src/data/frequency.ts`, `src/data/serviceNear.ts`. **Tests:** `test/serviceLevels.test.ts`, `test/e2e/resultPanel.spec.ts`, `test/frequency.test.ts`, `test/analyses.test.ts`, `test/e2e/demand.spec.ts`.
 
 ## Operating Cost
 

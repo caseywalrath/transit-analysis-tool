@@ -25,6 +25,7 @@ import { Picker } from '../controls/Picker.tsx'
 import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
+import { Switch } from '../controls/Switch.tsx'
 import { ADA_BASIS } from '../details/ada.ts'
 import { RuleRow } from '../details/NearSection.tsx'
 import { SettingsRow } from '../details/SettingsSection.tsx'
@@ -330,15 +331,16 @@ export function FrequencySubject({ result }: { result: FrequencyResult }) {
     <RoutesSubject result={result} />
     <SelectField label="Measure" options={options} value={metric} onChange={(value) => edit('Set measure', result, ({ inputs }) => { inputs.metric = value; if (value === 'standard') inputs.target ??= targetFor(project.study) })} />
     {metric === 'standard' && <SelectField label="Target" options={targetsWith(target)} value={String(target)} onChange={(value) => edit('Set target', result, ({ inputs }) => { inputs.target = Number(value) })} />}
+    <AreaField inputs={result.inputs} none="Everywhere" onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />
   </>
 }
 export function FrequencyInputs({ result }: { result: FrequencyResult }) {
-  const { day, time, metric = 'frequency' } = result.inputs
-  if (metric === 'days') return null
+  const { day, time, people, metric = 'frequency' } = result.inputs
   return (
     <Inputs result={result}>
-      <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />
+      {metric !== 'days' && <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />}
       {(metric === 'frequency' || metric === 'standard') && <PartField time={time} onChange={(value) => edit('Set time', result, ({ inputs }) => setTime(inputs, value))} />}
+      <Switch label="Residents and jobs" checked={!!people} onChange={(on) => edit('Count residents and jobs', result, ({ inputs }) => { inputs.people = on })} />
     </Inputs>
   )
 }

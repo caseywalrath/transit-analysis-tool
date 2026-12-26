@@ -6,7 +6,7 @@ export interface Dot { key: string; name: string; every: number; perHour: number
 const [WIDTH, HEIGHT, LEFT, BOTTOM, TOP] = [296, 190, 28, 34, 8]
 const TICKS = [5, 10, 15, 30, 60, 120]
 /** About four steps that are easy to read. */
-function stepFor(most: number): number {
+export function stepFor(most: number): number {
   const size = 10 ** Math.floor(Math.log10(most / 4))
   return [1, 2, 5, 10].map((one) => one * size).find((step) => most / step <= 5)!
 }

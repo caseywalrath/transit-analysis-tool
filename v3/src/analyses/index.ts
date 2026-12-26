@@ -6,6 +6,7 @@ import type { CostQuestion } from '../data/costs.ts'
 import type { DemandQuestion, FieldAsked } from '../data/demand.ts'
 import type { DrawnRuns, EquityQuestion } from '../data/equity.ts'
 import type { FrequencyQuestion } from '../data/frequency.ts'
+import type { PeopleAsked } from '../data/serviceNear.ts'
 import type { ComminglingQuestion } from '../data/commingling.ts'
 import type { MicrotransitQuestion } from '../data/microtransit.ts'
 import type { ParatransitQuestion } from '../data/paratransit.ts'
@@ -447,13 +448,22 @@ const times: Analysis<'times'> = {
 
 const frequency: Analysis<'frequency'> = {
   name: 'Service Levels',
-  start: (project, selected) => (hasRoutes(project) ? { inputs: { ...routesFrom(project, selected), time: middayOf(project.study) } } : null),
-  ask(project, { inputs: { day = project.study.day, time, metric, target, ...inputs } }) {
+  start(project, selected) {
+    const areaId = areaFrom(project, selected) ?? project.study.areaId
+    return hasRoutes(project) ? { inputs: { ...routesFrom(project, selected), ...(areaId && { areaId }), time: middayOf(project.study), people: true } } : null
+  },
+  ask(project, { inputs: { day = project.study.day, time, metric, target, areaId, people, ...inputs } }) {
+    const area = areaId ? project.features[areaId] : undefined
+    const peopleAsked = (chosen: Chosen): PeopleAsked => {
+      const asked = (metric === 'days' ? DAY_TYPES : [day]).map((one) => oftenAsked(project, chosen, { day: one, ...(time && { time }) }, usualRule(project)))
+      return { transit: asked.map(({ transit }) => transit), ways: asked[0]!.ways, census: censusFor(project) }
+    }
     return perNetwork(project, inputs, ({ drawn, feeds }): FrequencyQuestion => ({
       drawn: drawn.flatMap((route) => metric === 'days'
         ? DAY_TYPES.flatMap((type) => runsOf(project, route, type).map((run) => ({ ...run, days: [type] })))
         : runsOf(project, route, day)),
       feeds, day, parts: partsOf(project.study), hours: hoursOf(project.study, time), ...(metric && { metric }), ...(metric === 'standard' && target && { target }),
+      cost: costAsked(project, { drawn, feeds }, 0), area: area?.type === 'polygon' ? area.parts : null, ...(people && { people: peopleAsked({ drawn, feeds }) }),
     }))
   },
 }
@@ -527,7 +537,7 @@ export const ANALYSES: { [K in AnalysisKind]: Analysis<K> } = { adaArea, paratra
 /** Settings that a result goes by without asking again, since the page works that part out from the answer. */
 export const ON_THE_PAGE: Partial<Record<AnalysisKind, readonly SettingsId[]>> = { equity: ['equity', 'major'], ridership: ['elasticity'], paratransit: ['paratransit', 'paratransitDemand'], microtransit: ['cost', 'zoneVehicles'], commingling: ['cost', 'paratransit', 'zoneVehicles', 'commingling'] }
 /** Whether residents and jobs are part of its answer. */
-export const hasPeople = ({ kind, inputs }: Pick<Result, 'kind' | 'inputs'>): boolean => kind !== 'cost' && kind !== 'stops' && kind !== 'frequency' && !(kind === 'times' && (inputs as { measure: TimesMeasure }).measure === 'between')
+export const hasPeople = ({ kind, inputs }: Pick<Result, 'kind' | 'inputs'>): boolean => kind !== 'cost' && kind !== 'stops' && !(kind === 'frequency' && !(inputs as { people?: boolean }).people) && !(kind === 'times' && (inputs as { measure: TimesMeasure }).measure === 'between')
 /** By what they answer. */
 export const HEADINGS: { heading: string; kinds: AnalysisKind[] }[] = [
   { heading: 'Population and Equity', kinds: ['areaProfile', 'coverage', 'equity'] },

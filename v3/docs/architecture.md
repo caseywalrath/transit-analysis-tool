@@ -187,7 +187,7 @@ Commands are in the [README](../README.md#commands).
 
 ## Service Levels
 
-Use `src/project/serviceLevels.ts` for metric labels, thresholds and classification so the map, legend and results agree.
+Use `src/project/serviceLevels.ts` for metric labels, thresholds and classification so the map, legend and results agree. `src/data/serviceNear.ts` counts who is near each class, and a failure there leaves the rest of the answer as it is.
 
 ## Workflows
 

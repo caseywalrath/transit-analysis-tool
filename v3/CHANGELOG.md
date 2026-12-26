@@ -40,6 +40,14 @@ This page lists what has changed in version 3.
 - **Replaces** can hold several timetable routes, and several routes can replace the same one. Operating Cost and Service Equity then compare the group as a whole, in a row above its routes. Ridership Forecast estimates the group as one route. Before, only the first new route was compared with the old one and the others counted as new.
 - How a distance is measured is now three icons: straight-line miles, walking miles and walking minutes. The unit is beside the number.
 
+### Service Levels and Stop Analysis
+
+- **Service Levels** lists the residents and jobs near each class, and the revenue hours and miles that run on its streets. Each person counts once, in the best class near them.
+- **By hour** in Service Levels is a chart of the miles of street with service in each hour of the day, by class of frequency.
+- The table of Service Levels has two more tabs. **Transit routes** has the frequency, first and last trip, span, trips, revenue hours and revenue miles of each route. **By hour** has the numbers of the chart.
+- Service Levels can be limited to an **Area**, such as a study area. New results start with the current study area.
+- **Color by** in Stop Analysis shows trips, spacing or transfers on the map. Spacing marks stops that are close to the next one or far apart, and you can set both distances. Transfers counts the other transit routes within the walk to transfer.
+
 ### Tooltips and guide
 
 - Hover over the name of a setting to read what it does and which analyses use it. The same works for the inputs of a result that need a word, such as **Cell size** and **Apportion by**.

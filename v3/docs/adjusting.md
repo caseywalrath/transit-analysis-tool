@@ -49,7 +49,7 @@ This table shows what you can change for each analysis. Inputs are in the result
 | Travel Times | Kind of times, places, area, time limit, transit routes, network, day, time of leaving, future year | Walking, Transit trip assumptions, Census data |
 | Market Analysis | Area or the buffers of points and lines, geography (hexagons of 96, 192 or 320 acres, block groups, tracts, polygons or walksheds), what to leave out, frequency that counts, day, time, future year, figure and colors | Buffers, Walking, Service bands, Census data, Supported frequency |
 | Route Access | Transit routes, lines, time limit, day, future year | Buffers, Walking, Service bands, Census data, Supported frequency |
-| Service Levels | Transit routes, network, measure, target, day, time | Service bands |
+| Service Levels | Transit routes, network, measure, target, area, day, time, whether residents and jobs are counted | Buffers, Walking, Service bands, Census data, Cost |
 | Operating Cost | Transit routes, network; a rate of its own on any transit route | Service bands, Cost |
 | Stop Analysis | Transit routes, stops, day, distance that makes two stops one, distance that is far apart, figure on the map | Walking, Transit trip assumptions, Service bands |
 | Ridership Forecast | Transit routes, similar transit routes to leave out, future year | Buffers, Walking, Service bands, Census data, Ridership elasticity, Cost |

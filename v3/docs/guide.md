@@ -58,6 +58,12 @@ Select map cells or table rows in **Market Analysis** or **Travel Times** to see
 
 ### Service Levels
 
+The panel lists, for each class on the map, the miles of street, the residents and jobs near it, and the revenue hours and miles that run on it. **By hour** shows how many miles of street have service in each hour of the day, by class of frequency. **Table** has the streets, each transit route by itself, and the hours of the day. Choose an **Area** to leave out everything outside a study area.
+
+Each person counts once, in the best class near them. The walks are those of Transit Coverage, so with the same transit routes, day and time both have the same totals. Turn off **Residents and jobs** under **Analysis settings** when you do not need them, and the result is ready sooner.
+
+Revenue hours are those of Operating Cost for the chosen day, layover included. Each street has the share of a route's hours that its trips spend there. The class is judged in the time period of the map, but the hours are of the whole day. **Not at this time** has the hours on streets without service in that period.
+
 Choose **Measure** to map frequency, first or last trip, service span, hours with trips, daily trips, days of service or a frequency target. **Analysis settings** offers a day for daily measures and a time period for frequency and its target. Days of service checks all three representative days.
 
 A trip at **1:00 +1** runs at 1 AM the following calendar day. Trips at 11 PM and 1 AM span two hours. The **Hours with trips** measure counts each clock hour with at least one pass, including partial hours.

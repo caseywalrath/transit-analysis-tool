@@ -16,6 +16,7 @@ import type { Profile } from '../engines/profile.ts'
 import type { MajorChange } from '../engines/routePairs.ts'
 import type { Band, DayType, Schedule } from '../engines/schedule.ts'
 import type { RunsByDay } from '../engines/serviceHours.ts'
+import type { Unanswered } from '../data/answering.ts'
 import type { AllDay } from '../engines/sharedStreets.ts'
 import type { EquityLimit, EquitySums } from '../engines/serviceEquity.ts'
 import type { Standard } from '../engines/standards.ts'
@@ -740,10 +741,37 @@ export interface TravelTime { from: StopKey; to: StopKey; minutes: number | null
 
 export type ServiceMetric = 'frequency' | AllDay | 'standard'
 export interface ServiceMeasure { metric?: ServiceMetric; target?: number }
-export interface FrequencyResult extends Answered<AtTime & RoutesChosen & ServiceMeasure, Frequencies> { kind: 'frequency' }
+export interface FrequencyResult extends Answered<AtTime & RoutesChosen & ServiceMeasure & { areaId?: Id; /** Counts who is near as well, which takes longer. */ people?: boolean }, Frequencies> { kind: 'frequency' }
 export interface Frequencies extends ServiceMeasure {
   /** Each street once, the most frequent first. */
   streets: Street[]
+  /** What runs where no trip comes in the hours asked about. */
+  idle?: StreetTrips
+  oldIdle?: StreetTrips
+  /** Each transit route by itself, on the day asked about. */
+  routes?: RouteService[]
+  oldRoutes?: RouteService[]
+  /** Miles of street in each class of frequency, in each hour from midnight. */
+  byHour?: number[][]
+  people?: PeopleNear
+  /** Of the walks to stops, where people were counted. */
+  streetsFrom?: Walked['streetsFrom']
+  far?: Id[]
+}
+/** Everyone near transit of each level or a better one, from the best. Or why there is nobody to say. */
+export type PeopleNear = { near: Counts[]; before?: Counts[] } | { problem: Unanswered }
+/** Of all trips of a day: revenue hours with layover, and miles with riders. */
+export interface StreetTrips { hours: number; miles: number }
+export interface RouteService {
+  id: RouteKey
+  /** Null where it has no trip in the hours asked about. */
+  every: number | null
+  /** When its first and last trips start. */
+  first: Minutes
+  last: Minutes
+  trips: number
+  hours: number | null
+  miles: number
 }
 export interface Street {
   routes: RouteKey[]
@@ -756,6 +784,9 @@ export interface Street {
   before?: number | null
   miles: number
   paths: LngLat[][]
+  /** What runs along it that day. */
+  trips?: StreetTrips
+  oldTrips?: StreetTrips
 }
 
 export interface CostResult extends Answered<RoutesChosen, NetworkCost> { kind: 'cost' }
