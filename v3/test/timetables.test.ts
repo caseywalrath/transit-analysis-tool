@@ -8,6 +8,7 @@ import { answerTo, denver, JOBS } from './fixtures/denver/servers.ts'
 import { timetable, TRIPS, zipped } from './fixtures/timetable.ts'
 import { ANALYSES, questionOf } from '../src/analyses/index.ts'
 import { adaArea } from '../src/data/adaArea.ts'
+import { paratransit } from '../src/data/paratransit.ts'
 import type { Answer } from '../src/data/answering.ts'
 import { areaProfile, coverage, reach } from '../src/data/answers.ts'
 import { cost } from '../src/data/costs.ts'
@@ -58,7 +59,7 @@ async function withFeed(draft: Project, zip: Uint8Array<ArrayBuffer>, id: Id): P
   assert.ok(isFeed(layer))
   return { layer, feed }
 }
-const JOB = { adaArea, equity, areaProfile, coverage, reach, demand, ridership, routeReach, times, frequency, cost, stops }
+const JOB = { adaArea, paratransit, equity, areaProfile, coverage, reach, demand, ridership, routeReach, times, frequency, cost, stops }
 async function ask<K extends AnalysisKind>(project: Project, kind: K, inputs: Partial<ResultOf<K>['inputs']> = {}, selected: string[] = []): Promise<Answer<NonNullable<ResultOf<K>['output']>>> {
   const start = ANALYSES[kind].start(project, selected)!
   const result = { ...start, id: kind, name: '', kind, inputsHash: '', output: null, inputs: { ...start.inputs, ...inputs } } as unknown as ResultOf<K>

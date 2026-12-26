@@ -11,7 +11,7 @@ import type { FeedPart } from '../project/routes.ts'
 import type { DayType, LngLat, Parts, Minutes, StopKey, Times, TimesMeasure, TravelTime } from '../project/types.ts'
 import { CannotAnswer, comparing, tidyNumber } from './answering.ts'
 import { blocksNear } from './census.ts'
-import { boxesAround, fieldPieces, hexagonsOf, type FieldAsked } from './demand.ts'
+import { boxesAround, fieldPieces, grownBox, hexagonsOf, type FieldAsked } from './demand.ts'
 import { cutHexagons, groupedByArea, overlapsOf, reporting } from './geography.ts'
 import { growthNear } from './forecast.ts'
 import { jobsByBlock } from './jobs.ts'
@@ -149,13 +149,9 @@ async function minutesTo(places: readonly LngLat[], network: { stops: readonly {
 
 /** Blocks with jobs near any stop, or on foot from the map. The map itself may be much smaller than what transit reaches. */
 async function worksites(stops: readonly { at: LngLat | null }[], pieces: FieldAsked['area'] & {}, longest: number, mph: number, { fromStop }: Riding, census: CensusAsked, pause: Tools['pause']): Promise<Worksite[]> {
-  const grown = ([west, south, east, north]: Box, miles: number): Box => {
-    const [lat, lng] = [miles / 69, miles / (69 * Math.cos((((south + north) / 2) * Math.PI) / 180))]
-    return [west - lng, south - lat, east + lng, north + lat]
-  }
   const boxes = [
-    ...boxesAround(pieces).map((box) => grown(box, (longest * mph) / 3600 / DETOUR)),
-    ...stops.flatMap(({ at }) => (at ? [grown([...at, ...at], fromStop)] : [])),
+    ...boxesAround(pieces).map((box) => grownBox(box, (longest * mph) / 3600 / DETOUR)),
+    ...stops.flatMap(({ at }) => (at ? [grownBox([...at, ...at], fromStop)] : [])),
   ]
   if (squaresForBoxes(boxes, 0.05).length > MOST_SQUARES) throw new CannotAnswer('tooLarge')
   const blocks = await blocksNear(boxes, pause)

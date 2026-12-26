@@ -12,6 +12,8 @@ import { limitText, LOW_INCOME, policyOf, RULE_NAMES, setPolicy } from '../../pr
 import { linkedSide } from '../../project/costing.ts'
 import { futureOf } from '../../project/forecast.ts'
 import { kindOfMode, nearOf } from '../../project/near.ts'
+import { agencyOf, setAgency } from '../../project/paratransit.ts'
+import { yearOf as countedTo } from '../../paratransit.ts'
 import { feedsIn, hasTwoNetworks, networkMeant, routesOf } from '../../project/routes.ts'
 import type { AnalysisKind, DayType, FutureYear, Id, NearRule, Project, ReachByTransit, Result, RoutesChosen, Study } from '../../project/types.ts'
 import { yearOf } from '../../resultNames.ts'
@@ -20,6 +22,7 @@ import { costFrom } from '../costWords.ts'
 import { DAY_NAMES } from '../days.ts'
 import { ADA_BASIS } from '../details/ada.ts'
 import { AROUND, assumedText, LEVELS, PARTIAL, ruleText } from '../details/words.ts'
+import { agencySaid } from '../results/paratransitRows.ts'
 import { timeLabel } from '../schedule/times.ts'
 import { METRICS, TARGET } from '../../project/serviceLevels.ts'
 import { dateText } from '../warnings.ts'
@@ -61,15 +64,21 @@ export function askedOf(project: Project, of: Result): Said[] {
     if (used.has('rail')) near('Near rail stations', own.rail ?? study.near.rail)
   }
   switch (result.kind) {
-    case 'adaArea': {
+    case 'adaArea': case 'paratransit': {
       const { inputs } = result
       routes(inputs)
-      add('Distance', `${inputs.miles ?? USUAL_ADA.miles} mi`)
+      add('Distance', `${inputs.miles ?? (result.kind === 'paratransit' ? agencyOf(study) : USUAL_ADA).miles} mi`)
+      if (result.kind === 'paratransit') for (const { label, text } of agencySaid(study)) add(label, text)
       add('Basis', ADA_BASIS[inputs.basis ?? 'peak'])
       if (!inputs.basis) add('Peaks', peaksOf(study).map(({ from, to }) => period(from, to)).join(', '))
       add('Filled gaps', `Up to ${inputs.gapSqMi ?? USUAL_ADA.gapSqMi} sq mi`)
       area(inputs)
       add('Break in service', `${inputs.breakMin ?? USUAL_ADA.breakMin} min`)
+      if (result.kind === 'paratransit') {
+        const { growth, keepsRiders } = result.inputs
+        add('Growth', !!growth && `${growth}% per year to ${countedTo(result, study)}`)
+        add('Current riders', !!keepsRiders && 'Kept')
+      }
       break
     }
     case 'areaProfile': {
@@ -141,13 +150,13 @@ export function askedOf(project: Project, of: Result): Said[] {
   return said
 }
 
-interface Row { label: string; value: string; /** Makes it usual again. */ reset: (study: Study, usual: Study) => void; /** For what the question leaves out. */ onPage?: readonly AnalysisKind[] }
+interface Row { label: string; value: string; /** Makes it usual again. */ reset: (study: Study, usual: Study) => void; /** For what the question leaves out. */ onPage?: readonly AnalysisKind[]; /** A page of this one says it anyway. */ saidBy?: AnalysisKind }
 /** Every setting of the project, as it is now. */
 function rowsOf(study: Study): Row[] {
   const { walking, census, near, cost, dayParts } = study
   const { limit, major } = policyOf(study)
   const percent = (value: number) => exactly('percent', value)
-  const pageOf = (id: 'equity' | 'major' | 'elasticity') => (Object.keys(ON_THE_PAGE) as AnalysisKind[]).filter((kind) => ON_THE_PAGE[kind]!.includes(id))
+  const pageOf = (id: 'equity' | 'major' | 'elasticity' | 'paratransitDemand') => (Object.keys(ON_THE_PAGE) as AnalysisKind[]).filter((kind) => ON_THE_PAGE[kind]!.includes(id))
   const policy = (change: Parameters<typeof setPolicy>[1]) => (draft: Study) => setPolicy({ study: draft }, change)
   const usualPolicy = policyOf({})
   return [
@@ -168,15 +177,16 @@ function rowsOf(study: Study): Row[] {
     { label: 'Limit', value: limitText(limit), onPage: pageOf('equity'), reset: policy((own) => { own.limit = { ...usualPolicy.limit } }) },
     ...(['miles', 'hours', 'span'] as const).map((rule): Row => ({ label: `Major change, ${RULE_NAMES[rule].toLowerCase()}`, value: major[rule] === null ? 'None' : percent(major[rule]), onPage: pageOf('major'), reset: policy((own) => { own.major[rule] = usualPolicy.major[rule] }) })),
     { label: 'Major change, whole transit route', value: major.whole ? 'Yes' : 'No', onPage: pageOf('major'), reset: policy((own) => { own.major.whole = usualPolicy.major.whole }) },
+    ...agencySaid(study).map(({ name, label, text }): Row => ({ label: `Paratransit, ${label.toLowerCase()}`, value: text, saidBy: 'paratransit', reset: (draft) => setAgency({ study: draft }, name, null) })),
     ...(Object.keys(GROUPS) as AssumptionGroupId[]).flatMap((group) => GROUPS[group].rows.map((row): Row => ({
-      label: group === 'riding' ? row.label : `${GROUPS[group].title}, ${row.label.toLowerCase()}`, value: assumedText(study, group, row), ...(group === 'elasticity' && { onPage: pageOf('elasticity') }),
+      label: group === 'riding' ? row.label : `${GROUPS[group].title}, ${row.label.toLowerCase()}`, value: assumedText(study, group, row), ...((group === 'elasticity' || group === 'paratransitDemand') && { onPage: pageOf(group) }),
       reset: (draft) => { for (const id of row.ids) if (assumed(draft, id) !== ASSUMPTIONS[id].usual) assume({ study: draft }, id, ASSUMPTIONS[id].usual) },
     }))),
   ]
 }
 /** Of what a result is asked, those in its folded settings. */
 const FOLDED: Partial<Record<AnalysisKind, readonly string[]>> = {
-  adaArea: ['Basis', 'Filled gaps', 'Area'], areaProfile: ['Within', 'From'], coverage: ['Day', 'Time', 'Near bus stops', 'Near rail stations'], reach: ['Day', 'Leaving'], equity: ['Low-income', 'Limit'],
+  adaArea: ['Basis', 'Filled gaps', 'Area'], paratransit: ['Basis', 'Filled gaps', 'Area', 'Growth'], areaProfile: ['Within', 'From'], coverage: ['Day', 'Time', 'Near bus stops', 'Near rail stations'], reach: ['Day', 'Leaving'], equity: ['Low-income', 'Limit'],
   demand: ['Frequency', 'Day', 'Time'], routeReach: ['Day'], times: ['Day', 'Leaving', 'Arriving'], frequency: ['Day', 'Time'], stops: ['Day', 'Combine within'],
 }
 /** How large the places of a map are, where that is one of its settings. */
@@ -205,7 +215,8 @@ export function settingsText(project: Project, result: Result): string {
 export function adjustedFor(project: Project, result?: Result): Said[] {
   const usual = defaultStudy()
   const asked = result && JSON.stringify(questionOf(project, result))
-  return rowsOf(project.study).flatMap(({ label, value, reset, onPage }): Said[] => {
+  return rowsOf(project.study).flatMap(({ label, value, reset, onPage, saidBy }): Said[] => {
+    if (saidBy && saidBy === result?.kind) return []
     const study = structuredClone(project.study)
     reset(study, structuredClone(usual))
     // A share that an older project gave can be a hair from the usual one.
@@ -233,8 +244,9 @@ export function sourcesOf(project: Project, results: readonly Result[]): string[
     const about = result.kind === 'reach' || result.kind === 'times' ? result.inputs.transit : result.kind === 'demand' ? result.inputs.without : inputs
     const chosen = routesOf(result)
     if (!chosen) continue
-    const layers = new Set(routesMeant(project, result.kind === 'ridership' ? { ...chosen, network: 'compare' } : chosen).flatMap(({ key }) => { const cut = key.indexOf('/'); return cut > 0 ? [key.slice(0, cut)] : [] }))
-    found.push(...timetables(project, layers, result.kind === 'adaArea' ? 'weekday' : (about as { day?: DayType } | undefined)?.day ?? project.study.day))
+    const meant = [...routesMeant(project, result.kind === 'ridership' ? { ...chosen, network: 'compare' } : chosen), ...(result.kind === 'paratransit' ? routesMeant(project, { routes: 'all', network: 'existing' }) : [])]
+    const layers = new Set(meant.flatMap(({ key }) => { const cut = key.indexOf('/'); return cut > 0 ? [key.slice(0, cut)] : [] }))
+    found.push(...timetables(project, layers, result.kind === 'adaArea' || result.kind === 'paratransit' ? 'weekday' : (about as { day?: DayType } | undefined)?.day ?? project.study.day))
   }
   return [...new Set(found)]
 }

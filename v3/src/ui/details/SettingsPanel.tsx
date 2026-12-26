@@ -4,6 +4,7 @@ import { IconButton } from '../controls/IconButton.tsx'
 import { AssumptionSection } from './AssumptionSection.tsx'
 import { CostSection } from './CostSection.tsx'
 import { EquitySections } from './EquitySections.tsx'
+import { ParatransitSection } from './ParatransitSection.tsx'
 import { StandardsSection } from './StandardsSection.tsx'
 import { CensusSection, DayPartsSection, NearSettings, WalkingSection } from './StudySections.tsx'
 
@@ -26,6 +27,8 @@ export function SettingsPanel() {
         <CostSection />
         <StandardsSection />
         <EquitySections />
+        <ParatransitSection />
+        <AssumptionSection id="paratransitDemand" />
       </div>
     </>
   )

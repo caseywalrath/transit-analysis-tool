@@ -32,6 +32,7 @@ const IN_WORDS: Record<AssumptionGroupId, (numbers: string[], unit?: string) => 
   riding: ([number], unit) => (unit === 'min' ? `${number} min or the walk` : `${number}${unit ? ` ${unit}` : ''} at most`),
   supported: ([homes, jobs]) => `${homes} households or ${jobs} jobs per acre`,
   elasticity: ([low, middle, high]) => `${middle} (${low} to ${high})`,
+  paratransitDemand: ([low, middle, high]) => `${middle} (${low} to ${high})`,
 }
 /** What a row is now. `instead` is for a result that takes one number for another. */
 export const assumedText = (study: Pick<Study, 'assumptions'>, group: AssumptionGroupId, { ids }: AssumptionRow, instead?: Partial<Record<AssumptionId, AssumptionId>>): string =>

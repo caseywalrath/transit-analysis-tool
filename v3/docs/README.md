@@ -9,7 +9,7 @@ Each document covers one subject. You only need to read the one that answers you
 | What does each setting control? | [Settings guide](settings.html) |
 | How do I use the app? | [User guide](guide.md) |
 | What has changed? | [Changelog](../CHANGELOG.md) |
-| How are service equity and ridership calculated? | [Service equity](methods/service-equity.md) and [Ridership](methods/ridership.md) |
+| How are service equity, ridership and paratransit calculated? | [Service equity](methods/service-equity.md), [Ridership](methods/ridership.md) and [Paratransit](methods/paratransit.md) |
 | How accurate are the ridership estimates? | [Ridership: validation](methods/ridership-validation.md) |
 | Which numbers can I change? | [Adjusting the analyses](adjusting.md) |
 | What is unfinished, untested or waiting? | [Status](status.md) |

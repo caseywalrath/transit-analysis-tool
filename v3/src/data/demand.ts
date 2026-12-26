@@ -4,6 +4,7 @@ import { demandOf, supportedBy, type Support } from '../engines/demand.ts'
 import { gridAround, HEXAGON_ACRES, hexagonAt } from '../engines/hexagons.ts'
 import { boundsOf } from '../engines/paths.ts'
 import { blocksInside } from '../engines/people.ts'
+import type { Box } from '../engines/prefetchGrid.ts'
 import type { Around, Ways } from '../project/around.ts'
 import type { CensusAsked } from '../project/forecast.ts'
 import type { Demand, LngLat, Parts, PeopleFigures } from '../project/types.ts'
@@ -49,6 +50,10 @@ export const boxesAround = (pieces: Parts) => pieces.map(([outer]) => {
   const [lat, lng] = [0.012, 0.012 / Math.cos((((south + north) / 2) * Math.PI) / 180)]
   return [west - lng, south - lat, east + lng, north + lat] as [number, number, number, number]
 })
+export function grownBox([west, south, east, north]: Box, miles: number): Box {
+  const [lat, lng] = [miles / 69, miles / (69 * Math.cos((((south + north) / 2) * Math.PI) / 180))]
+  return [west - lng, south - lat, east + lng, north + lat]
+}
 
 const tenth = (value: number) => Math.round(value * 10) / 10
 /** Half the trips a place supports are too few. Each tier needs its own edge. */

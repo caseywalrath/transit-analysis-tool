@@ -14,8 +14,9 @@ import { CHANGED, demandPairs, equityPairs, isCompared, nearLabels, timesPairs }
 import { levelsOf } from '../../project/serviceLevels.ts'
 import { changeOf, GROUP_NAMES, limitText, majorText, policyOf } from '../../project/equity.ts'
 import { itemOf, nameOf } from '../../project/items.ts'
+import { mappedParatransit } from '../../project/paratransit.ts'
 import { riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
-import type { AdaArea, AdaRoute, AreaProfileResult, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FrequencyResult, Id, LngLat, NetworkChoice, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RoutesChosen, StopsResult, TimesResult } from '../../project/types.ts'
+import type { AdaArea, AdaRoute, AreaProfileResult, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FrequencyResult, Id, LngLat, NetworkChoice, ParatransitArea, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RoutesChosen, StopsResult, TimesResult } from '../../project/types.ts'
 import { hasTwoNetworks } from '../../project/routes.ts'
 import { countOf, ridersFor, ridersInAll, roughly, SCENARIOS, type RiderEstimate } from '../../ridership.ts'
 import { store } from '../../session.ts'
@@ -26,6 +27,7 @@ import { DAY_NAMES, DAYS } from '../days.ts'
 import { ADA_OPTIONS } from '../details/ada.ts'
 import { timeLabel } from '../schedule/times.ts'
 import type { Cell, Column } from '../table/tableModel.ts'
+import { casesNamed, PARATRANSIT_ROWS, perResident } from './paratransitRows.ts'
 
 export interface Line { id: string }
 export interface ResultTable {
@@ -347,6 +349,41 @@ function costTable(project: Project, result: CostResult): ResultTable {
   }
 }
 
+/** One row for each figure, since every column is a case. */
+function paratransitTable(project: Project, { output, estimate }: ParatransitResult): ResultTable {
+  const { base, scenario, isSame, keepsRiders, servedSqMi } = output!
+  const cases = casesNamed(estimate?.cases ?? [])
+  // An area is the same in every case.
+  const beside = cases.length ? cases.map(({ name }) => name) : isSame ? [] : ['Scenario']
+  const area = (label: string, of: (one: ParatransitArea) => number | null, digits = 0) => ({ label, values: [of(base), ...beside.map(() => of(scenario))].map((value) => round(value, digits)) })
+  const rows: { label: string; values: Cell[] }[] = [
+    ...(estimate ? PARATRANSIT_ROWS.map(({ column, of, digits }) => ({ label: column, values: [estimate.base, ...cases.map(({ one }) => one)].map((one) => round(of(one), digits)) })) : []),
+    area('Square miles', ({ sqMi }) => sqMi, 1),
+    ...(keepsRiders ? [{ label: 'Square miles with current riders', values: [round(base.sqMi, 1), ...beside.map(() => round(servedSqMi, 1))] }] : []),
+    area('Residents', ({ residents }) => residents.value), area(figureOf('ambulatory').label, ({ walking }) => walking), area('Jobs', ({ jobs }) => jobs.value),
+    { label: 'Trips per resident per year', values: [round(perResident(output!, estimate?.base.trips ?? null), 2)] },
+  ]
+  const at = (row: Line) => rows[Number(row.id)]!
+  return {
+    label: 'Figures', more: [], rows: rows.flatMap(({ values }, i) => (values.some((value) => value !== null) ? [{ id: String(i) }] : [])),
+    columns: [{ id: 'figure', label: 'Figure', width: 230, value: (row) => at(row).label }, ...['Existing', ...beside].map((label, i): Column<Line> => ({ id: label.toLowerCase(), label, width: 130, value: (row) => at(row).values[i] ?? null }))],
+  }
+}
+/** Its map, by hexagon. */
+function paratransitMap(result: ParatransitResult): ResultTable {
+  const found = mappedParatransit(result)
+  const { rows, of } = rowsOf(found)
+  return {
+    label: 'Hexagons', rows, more: middles(result.output!.grid, found), isShapes: true,
+    columns: [
+      of('rank', 'Rank', (_, at) => at + 1, { ...number, width: 80 }),
+      of('walking', result.output!.byResidents ? 'Residents' : figureOf('ambulatory').label, ({ walking }) => round(walking), { ...number, width: 160 }),
+      ...(result.estimate ? [of('trips', 'Paratransit trips per year', ({ trips }) => round(trips), { ...number, width: 190 })] : []),
+      of('perSqMi', `${result.estimate ? 'Trips' : 'People'} per sq mi`, ({ perSqMi }) => round(perSqMi), { ...number, width: 150 }), of('acres', 'Acres', ({ acres }) => round(acres, 1), { decimals: 1, width: 100 }),
+    ],
+  }
+}
+
 function ridersTable(project: Project, result: RidershipResult): ResultTable {
   const found = ridersFor(project, result)
   const { rows, of } = rowsOf(found)
@@ -638,6 +675,7 @@ export function resultTables(project: Project, inProject: Result, times: TimesBy
       ...(isCompared(result) ? [adaTable(project, 'Proposed', result.output), adaTable(project, 'Existing', result.output.before!)] : [adaTable(project, 'Transit routes', result.output)]),
       ...(times ? [byTimeTable(times, result.output, result.inputs.basis === 'all')] : []),
     ]
+    case 'paratransit': return [paratransitTable(project, result), paratransitMap(result)]
     case 'coverage': return isCompared(result) ? [coverageChange(project, result), groupsChange(result)] : [coverageTable(project, result), groupsTable(result)]
     case 'equity': return [runsTable(project, result), bearersTable(project, result), bearersMap(result)]
     case 'frequency': return [frequencyTable(project, result)]

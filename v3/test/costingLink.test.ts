@@ -8,7 +8,7 @@ import { database, LINK, linkAt, LINKED, made, PAIR, published, put, settled, wi
 import { projectOf, rowsFor, somethingWaits, updateFromCosting, followCosting, costingLink } from '../src/costingLink.ts'
 import { brokenLinks } from '../src/project/check.ts'
 import { removeItems } from '../src/project/arrange.ts'
-import { basisIn, hasBlocks, takenOf } from '../src/project/costing.ts'
+import { basisIn, hasBlocks, notDrawn, takenOf } from '../src/project/costing.ts'
 import { costingLinkOf, LINK_VERSION, linkRows, publishedLinkOf, type CostingLink, type PublishedLink } from '../src/project/costingRecord.ts'
 import { readProject } from '../src/project/open.ts'
 import { chosenRoutes, isFeed, routeKey } from '../src/project/routes.ts'
@@ -72,6 +72,8 @@ test('costs are those of the costing tool, with what cannot be drawn, and vehicl
   assert.deepEqual(resultProblems(project, result, null).map(({ text }) => text), ['Only in the total: 20'])
   assert.deepEqual(resultProblems(project, { kind: 'coverage', output: null, inputs: { routes: 'all', network: 'existing' } } as never, null), [])
   assert.deepEqual(resultProblems(project, { kind: 'coverage', output: null, inputs: { routes: 'all', network: 'proposed' } } as never, null).map(({ text }) => text), ['No stop locations: 20'])
+  // Paratransit starts from all of the existing network, whatever is chosen.
+  assert.equal(notDrawn({ ...project, costing: { ...project.costing!, existing: project.costing!.proposed } }, { kind: 'paratransit', output: null, inputs: { routes: ['one'] } } as never).length, 1)
 })
 
 test('cost comes from blocks once both sides have them, unless the estimate is chosen', async () => {

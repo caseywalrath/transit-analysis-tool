@@ -14,6 +14,8 @@ import { AdaAnswer } from './AdaAnswer.tsx'
 import { CostAnswer, CoverageAnswer, DemandAnswer, FrequencyAnswer, ProfileAnswer, ReachAnswer, RouteReachAnswer, StopsAnswer, TimesAnswer } from './answers.tsx'
 import { EquityAnswer } from './EquityAnswer.tsx'
 import { fixResult } from './fixes.ts'
+import { ParatransitAnswer } from './ParatransitAnswer.tsx'
+import { ParatransitInputs, ParatransitSubject } from './ParatransitInputs.tsx'
 import { AdaInputs, AdaSubject, CostInputs, CoverageInputs, CoverageSubject, DemandInputs, DemandSubject, EquityInputs, FrequencyInputs, FrequencySubject, ProfileInputs, ProfileSubject, ReachInputs, ReachSubject, RidershipInputs, RidershipSubject, RouteReachInputs, RouteReachSubject, RoutesSubject, StopsInputs, StopsSubject, TimesInputs, TimesSubject } from './inputs.tsx'
 import { RidershipAnswer } from './RidershipAnswer.tsx'
 import { ResultLookSection } from './ResultLook.tsx'
@@ -22,6 +24,7 @@ import { ResultLookSection } from './ResultLook.tsx'
 export function answerOf(project: Project, result: Result): ReactNode {
   switch (result.kind) {
     case 'adaArea': return result.output && <AdaAnswer project={project} result={result} output={result.output} />
+    case 'paratransit': return result.output && <ParatransitAnswer project={project} result={result} output={result.output} />
     case 'areaProfile': return result.output && <ProfileAnswer result={result} output={result.output} />
     case 'coverage': return result.output && <CoverageAnswer result={result} output={result.output} />
     case 'reach': return result.output && <ReachAnswer result={result} output={result.output} />
@@ -38,6 +41,7 @@ export function answerOf(project: Project, result: Result): ReactNode {
 function subjectOf(result: Result): ReactNode {
   switch (result.kind) {
     case 'adaArea': return <AdaSubject result={result} />
+    case 'paratransit': return <ParatransitSubject result={result} />
     case 'areaProfile': return <ProfileSubject result={result} />
     case 'coverage': return <CoverageSubject result={result} />
     case 'reach': return <ReachSubject result={result} />
@@ -53,6 +57,7 @@ function subjectOf(result: Result): ReactNode {
 function inputsOf(result: Result): ReactNode {
   switch (result.kind) {
     case 'adaArea': return <AdaInputs result={result} />
+    case 'paratransit': return <ParatransitInputs result={result} />
     case 'areaProfile': return <ProfileInputs result={result} />
     case 'coverage': return <CoverageInputs result={result} />
     case 'reach': return <ReachInputs result={result} />

@@ -2,7 +2,7 @@ import { newName } from '../resultNames.ts'
 import { activeArea, areaState } from '../areaState.ts'
 import { isStudyArea, parentArea, studyAreas, moveToArea } from '../project/studyAreas.ts'
 // What can be done to the selected things. The right-click menu, the ⋯ menu and the keyboard all come here.
-import { Accessibility, Ban, ChartNoAxesColumn, CircleDollarSign, CircleDot, Combine, Copy, Eye, EyeOff, Footprints, Group, Hexagon, ListPlus, ListX, Maximize, Pencil, PencilLine, Percent, RefreshCw, Repeat2, RotateCcw, Scale, Scissors, Slash, Spline, TicketCheck, Timer, Trash2, Ungroup, UsersRound, Waypoints, type LucideIcon } from 'lucide-react'
+import { Accessibility, Ban, ChartNoAxesColumn, CircleDollarSign, CircleDot, Combine, Copy, Eye, EyeOff, Footprints, Group, Hexagon, ListPlus, ListX, Maximize, Pencil, PencilLine, Percent, RefreshCw, Repeat2, RotateCcw, Scale, Scissors, Slash, Spline, TicketCheck, Timer, Trash2, Ungroup, UsersRound, Van, Waypoints, type LucideIcon } from 'lucide-react'
 import { ANALYSES, HEADINGS, isPlace, isPoint, isRoute, isStop } from '../analyses/index.ts'
 import { isDrawn } from '../analyses/looks.ts'
 import { streetsAlong } from '../data/crossStreets.ts'
@@ -255,13 +255,13 @@ function analyze(kind: AnalysisKind, area: Id | null = null): void {
   select([id])
   runResult(id)
 }
-const ICONS: Record<AnalysisKind, LucideIcon> = { adaArea: Accessibility, areaProfile: UsersRound, coverage: Percent, reach: Footprints, equity: Scale, demand: Hexagon, routeReach: ChartNoAxesColumn, times: Timer, frequency: Repeat2, cost: CircleDollarSign, ridership: TicketCheck, stops: CircleDot }
+const ICONS: Record<AnalysisKind, LucideIcon> = { adaArea: Accessibility, paratransit: Van, areaProfile: UsersRound, coverage: Percent, reach: Footprints, equity: Scale, demand: Hexagon, routeReach: ChartNoAxesColumn, times: Timer, frequency: Repeat2, cost: CircleDollarSign, ridership: TicketCheck, stops: CircleDot }
 const analysisItem = (kind: AnalysisKind) => ({ label: ANALYSES[kind].name, about: ABOUT[kind], icon: ICONS[kind], onSelect: () => analyze(kind) })
 /** Those that make sense for all of these things. */
 function analysesOf(project: Project, ids: readonly Id[]): MenuItem[] {
   const keys = keysChosen(project, ids, view.get().shapes)
   const every = (test: (project: Project, key: string) => boolean) => keys.length > 0 && keys.every((key) => test(project, key))
-  const fits: Record<AnalysisKind, boolean> = { adaArea: every(isRoute), areaProfile: every(isPlace), coverage: every(isRoute) || (keys.length === 1 && isStudyArea(project, keys[0]!) && hasRoutes(project)), reach: every(isPoint), equity: every(isRoute), demand: every(isPlace), routeReach: every((_, key) => isRoute(project, key) || isPath(project.features[key])), times: hasRoutes(project) && every(isPlace), frequency: every(isRoute), cost: every(isRoute), ridership: every(isRoute), stops: every(isRoute) || every(isStop) }
+  const fits: Record<AnalysisKind, boolean> = { adaArea: every(isRoute), paratransit: false, areaProfile: every(isPlace), coverage: every(isRoute) || (keys.length === 1 && isStudyArea(project, keys[0]!) && hasRoutes(project)), reach: every(isPoint), equity: every(isRoute), demand: every(isPlace), routeReach: every((_, key) => isRoute(project, key) || isPath(project.features[key])), times: hasRoutes(project) && every(isPlace), frequency: every(isRoute), cost: every(isRoute), ridership: every(isRoute), stops: every(isRoute) || every(isStop) }
   const area = project.features[activeArea(project) ?? '']
   // The last study area used says where only when its name is on the choice.
   const within = area && !keys.includes(area.id) ? (kind: AnalysisKind): MenuItem => ({ ...analysisItem(kind), label: `${ANALYSES[kind].name} in ${area.name}`, onSelect: () => analyze(kind, area.id) }) : null

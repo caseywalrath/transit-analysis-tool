@@ -11,6 +11,7 @@ import type { Counts, Figure } from '../engines/people.ts'
 import { deadheadText, dollars, layoverText, whole } from '../format.ts'
 import { SOURCES, type Source } from '../sources.ts'
 import { asAnswered } from '../project/asAnswered.ts'
+import { NATIONAL } from '../engines/paratransit.ts'
 import { GROUPS, type AssumptionGroupId, type AssumptionId } from '../project/assumptions.ts'
 import { LOW_INCOME, policyOf, RULE_NAMES } from '../project/equity.ts'
 import { censusFor, futureOf } from '../project/forecast.ts'
@@ -28,6 +29,7 @@ import { LEVELS, PARTIAL, ruleText } from './details/words.ts'
 import { costFrom } from './costWords.ts'
 import { useNearby, useProject, useView } from './hooks.ts'
 import { DAYS } from './days.ts'
+import { agencySaid } from './results/paratransitRows.ts'
 import { VEHICLES } from './results/resultTable.ts'
 import { timeLabel } from './schedule/times.ts'
 import { countsOf } from './warnings.ts'
@@ -75,6 +77,22 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Disability and age">Census rates of the residents inside</Value>
           <Value label="Paratransit eligibility">Not measured</Value>
           <Value label="ADA compliance">Not determined</Value>
+        </>
+      )}
+      {result.kind === 'paratransit' && (
+        <>
+          <Value label="Rider destinations">Not known, jobs used instead</Value>
+          <Value label="Rider homes">{result.output?.byResidents ? 'All residents' : 'Residents with difficulty walking'}</Value>
+          <Value label="Trips kept">Both ends inside the area</Value>
+          <Value label="New trips">Residents gained × response</Value>
+          <Value label="Trips/rev hr">Lower as the area grows</Value>
+          <Value label="Savings from a smaller area">Low case is the most cautious</Value>
+          <Value label="Vehicles without a count">{`One per ${whole(NATIONAL.hoursPerVehicle)} revenue hours`}</Value>
+          <Value label="Fares, eligibility, drivers">As today</Value>
+          <Value label="Difficulty walking">Tract rate, ages 5 and over</Value>
+          <Row label="Rule"><Link name="49 CFR 37.131" link="https://www.ecfr.gov/current/title-49/section-37.131" /></Row>
+          <Row label="U.S. medians"><Link name={`National Transit Database, ${NATIONAL.year}`} link="https://www.transit.dot.gov/ntd/ntd-data" /></Row>
+          {agencySaid(project.study).map(({ label, text }) => <SettingsRow key={label} label={label} section="paratransit">{text}</SettingsRow>)}
         </>
       )}
       {result.kind === 'frequency' && (

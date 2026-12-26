@@ -9,6 +9,7 @@ import { amount, exactly, whole } from '../format.ts'
 import type { AnalysisKind, AreaProfileResult, DemandResult, LngLat, Parts, Result, ResultLook } from '../project/types.ts'
 import { asAnswered } from '../project/asAnswered.ts'
 import { CHANGED, demandPairs, equityPairs, isCompared, nearLabels, timesPairs } from '../project/changes.ts'
+import { mappedParatransit } from '../project/paratransit.ts'
 import { reachOf } from '../project/reached.ts'
 import { HOW_OFTEN, shadeOf } from './shades.ts'
 
@@ -39,6 +40,7 @@ export interface ShownResult {
 export { noDataOn } from '../project/colorBy.ts'
 const DEFAULTS: Record<AnalysisKind, Required<Pick<ResultLook, 'ramp' | 'reverse' | 'opacity'>>> = {
   adaArea: { ramp: 'magenta', reverse: false, opacity: 0.5 },
+  paratransit: { ramp: 'magenta', reverse: false, opacity: 0.65 },
   areaProfile: { ramp: 'blues', reverse: false, opacity: 0.65 },
   coverage: { ramp: 'teal', reverse: true, opacity: 0.6 },
   frequency: { ramp: 'cyan', reverse: true, opacity: 1 },
@@ -75,9 +77,9 @@ export const isDrawn = (result: Pick<Result, 'kind' | 'inputs'>): boolean => {
   return kind !== 'cost' && kind !== 'ridership' && !(kind === 'times' && inputs.measure === 'between')
 }
 /** Whether it colors a whole area, so that another one over it would mix with it. */
-export const isFilled = (result: Pick<Result, 'kind' | 'inputs'>): boolean => isDrawn(result) && ['adaArea', 'areaProfile', 'demand', 'equity', 'times'].includes(result.kind)
+export const isFilled = (result: Pick<Result, 'kind' | 'inputs'>): boolean => isDrawn(result) && ['adaArea', 'paratransit', 'areaProfile', 'demand', 'equity', 'times'].includes(result.kind)
 /** Whether each of its shapes is a row of its table, so that they can be chosen one by one. */
-export const hasRows = ({ kind }: Pick<Result, 'kind'>): boolean => kind === 'demand' || kind === 'equity' || kind === 'routeReach' || kind === 'times' || kind === 'frequency' || kind === 'stops'
+export const hasRows = ({ kind }: Pick<Result, 'kind'>): boolean => kind === 'demand' || kind === 'paratransit' || kind === 'equity' || kind === 'routeReach' || kind === 'times' || kind === 'frequency' || kind === 'stops'
 export const resultLook = (result: Looked) => ({ ...usualLook(result), ...result.look })
 /** `dark` is for a dark base map. A color that someone chose is the same on both. */
 export function colorsOf(result: Looked, count: number, dark = false): string[] {
@@ -160,6 +162,12 @@ function drawnOf(result: Result): DrawnResult {
       const { unit, labels, classOf } = shadeOf(result.shade, result.output?.tenMinute)
       const hexagons = result.output?.hexagons ?? []
       return { unit, labels, shapes: hexagons.map((one) => ({ key: String(one.id), at: classOf(one), parts: partsOfZone(result.output!, one.id) })) }
+    }
+    case 'paratransit': {
+      const found = mappedParatransit(result)
+      const { classOf, ...classes } = classesOf(result, found.map(({ perSqMi }) => perSqMi))
+      const unit = result.estimate ? 'Paratransit trips per year' : result.output?.byResidents ? 'Residents' : figureOf('ambulatory').label
+      return { unit: `${unit} per sq mi`, ...classes, shapes: found.map(({ id, parts, perSqMi }) => ({ key: String(id), at: classOf(perSqMi), parts })) }
     }
     case 'equity': {
       const { grid, hexagons } = result.output ?? { grid: [0, 0] as LngLat, hexagons: [] }

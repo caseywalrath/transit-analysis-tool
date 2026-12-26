@@ -13,10 +13,10 @@ export interface ComparedRow {
 }
 /** With its sign. None where it reads as nothing. */
 export const signed = (change: number, text: (value: number) => string): string => (text(Math.abs(change)) === text(0) ? text(0) : `${change < 0 ? '−' : '+'}${text(Math.abs(change))}`)
-export function ComparedTable({ of = '', inPercent = false, rows, children }: { /** What they are figures of. */ of?: string; /** Shows the change in percent, and not only on hover. */ inPercent?: boolean; rows: readonly ComparedRow[]; children?: ReactNode }) {
+export function ComparedTable({ of = '', inPercent = false, beside = 'Proposed', rows, children }: { /** What the second column is called. */ beside?: string; /** What they are figures of. */ of?: string; /** Shows the change in percent, and not only on hover. */ inPercent?: boolean; rows: readonly ComparedRow[]; children?: ReactNode }) {
   return (
     <table className="figures compared">
-      <thead><tr><td>{of}</td><th scope="col">Existing</th><th scope="col">Proposed</th><th scope="col">Change</th></tr></thead>
+      <thead><tr><td>{of}</td><th scope="col">Existing</th><th scope="col">{beside}</th><th scope="col">Change</th></tr></thead>
       <tbody>
         {rows.map(({ label, before, after, text = short }) => {
           const share = percentChange(before, after)

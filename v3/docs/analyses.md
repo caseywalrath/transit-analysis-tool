@@ -5,7 +5,7 @@ What each analysis counts, by which rules, and where that is in the code. Read t
 | Population and Equity | Access | Market and Ridership | Operations | Demand Response |
 |---|---|---|---|---|
 | [Area Profile](#area-profile) | [Travelshed](#travelshed) | [Market Analysis](#market-analysis) | [Service Levels](#service-levels) | [ADA Service Area](#ada-service-area) |
-| [Transit Coverage](#transit-coverage) | [Route Access](#route-access) | [Ridership Forecast](#ridership-forecast) | [Operating Cost](#operating-cost) | |
+| [Transit Coverage](#transit-coverage) | [Route Access](#route-access) | [Ridership Forecast](#ridership-forecast) | [Operating Cost](#operating-cost) | [Paratransit](#paratransit) |
 | [Service Equity](#service-equity) | [Travel Times](#travel-times) | | [Stop Analysis](#stop-analysis) | |
 
 For every analysis, the question it asks is in `src/analyses/index.ts`, the colors and classes in `src/analyses/looks.ts`, its panel and table in `src/ui/results/`. The files below are what is special to it.
@@ -288,3 +288,18 @@ The rule is [49 CFR 37.131](https://www.ecfr.gov/current/title-49/section-37.131
 The timeline is calculated in the background after the answer, and it waits while other results are being calculated. For the same timetable, a weekday has 95 stretches and was ready about 10 seconds after the answer. In **Compare**, a weekday took about 30 seconds. At ten times of day on a made-up network, the area was within 0.001 square miles of one joined from the start. The figures use the exact areas. The shapes on the map and in exports are simplified to within 30 feet. The timeline is not saved with the project, so it is calculated again after you open one.
 
 **Code:** `src/data/adaArea.ts`, `src/engines/serviceArea.ts`, `src/engines/serviceHours.ts`, `src/project/ada.ts`, `src/timeline.ts`, `src/ui/Timeline.tsx`, `src/ui/results/AdaAnswer.tsx`. **Tests:** `test/adaArea.test.ts`, `test/adaTimes.test.ts`, `test/serviceArea.test.ts`, `test/ada.test.ts`, `test/timetables.test.ts`, `test/e2e/adaArea.spec.ts`.
+
+## Paratransit
+
+**Answers:** what trips, hours and cost would ADA paratransit require after a change?
+
+**Shows** trips, revenue hours, cost, trips per revenue hour, peak vehicles and cost per trip in a year. **Existing** is what the agency counts today. **Low**, **Typical** and **High** are the scenario. Below that are the paratransit area with its residents and jobs, and trips per resident. The map shows where the trips would begin, per square mile. The formulas, sources and limits are in [Paratransit: method](methods/paratransit.md).
+
+- **Existing** is always the existing network, all of its transit routes and the distance in use. The scenario can differ from it in the network, the transit routes or the distance, which goes up to 3 miles. If nothing differs and there is no growth, there are no cases.
+- **The area** follows the rules of [ADA Service Area](#ada-service-area), and it uses the same exemptions.
+- **The agency's figures** are in Settings, under Paratransit, and every result uses them. Without trips per year, there is no estimate, and the map shows residents with difficulty walking.
+- **The page works out the estimate** from the areas in the answer. A new rate or count therefore changes the figures at once. A locked result keeps the estimate that it was locked with.
+- **Trips on the map** are shared out by residents with difficulty walking. The places where trips end are not known.
+- **No rider records.** The app has no place for names, addresses or trips of single riders.
+
+**Code:** `src/engines/paratransit.ts`, `src/project/paratransit.ts`, `src/paratransit.ts`, `src/data/paratransit.ts`, `src/ui/details/ParatransitSection.tsx`, `src/ui/results/ParatransitAnswer.tsx`, `src/ui/results/ParatransitInputs.tsx`, `src/ui/results/paratransitRows.ts`. **Tests:** `test/paratransit.test.ts`, `test/paratransitResult.test.ts`, `test/e2e/paratransit.spec.ts`.

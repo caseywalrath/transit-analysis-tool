@@ -14,7 +14,7 @@ import { yearsAhead } from '../../project/forecast.ts'
 import { kindOfMode, nearOf } from '../../project/near.ts'
 import { hasStops } from '../../project/network.ts'
 import { feedKey, hasRoutes, networkMeant } from '../../project/routes.ts'
-import type { AdaAreaResult, AreaProfileResult, CostResult, CoverageResult, DemandResult, EquityResult, FrequencyResult, Id, NearRule, Project, ReachResult, Result, RidershipResult, RouteReachResult, StopsResult, TimesMeasure, TimesResult } from '../../project/types.ts'
+import type { AdaAreaResult, AreaProfileResult, CostResult, CoverageResult, DemandResult, EquityResult, FrequencyResult, Id, NearRule, ParatransitResult, Project, ReachResult, Result, RidershipResult, RouteReachResult, StopsResult, TimesMeasure, TimesResult } from '../../project/types.ts'
 import { isFrozen } from '../../results.ts'
 import { store } from '../../session.ts'
 import { AmountField } from '../controls/AmountField.tsx'
@@ -37,7 +37,7 @@ import { GeographyFields, GeographySettings } from './Geography.tsx'
 import { AreaField, DayField, edit, optionsOf, ownRoutes, PartField, PeriodField, PlacesPicker, RoutesFields, RoutesPicker, setArea, setDay, setTime, transitOf, useFeedOptions, withUnlisted, withUsed, YearField } from './fields.tsx'
 
 /** Folded, it still says what the figures go by. One that is locked can be read, not changed. */
-function Inputs({ result, onReset = false, children }: { result: Result; onReset?: (() => void) | false; children: ReactNode }) {
+export function Inputs({ result, onReset = false, children }: { result: Result; onReset?: (() => void) | false; children: ReactNode }) {
   const summary = useProject((project) => settingsText(project, result))
   const isFixed = isFrozen(result)
   return (
@@ -91,11 +91,12 @@ export function ProfileInputs({ result }: { result: AreaProfileResult }) {
 }
 
 type AdaNumber = 'miles' | 'gapSqMi' | 'breakMin'
+type AdaLike = AdaAreaResult | ParatransitResult
 /** One of its numbers. Only one that is not the usual is saved. */
-const useAdaNumber = (label: string, { id }: AdaAreaResult, name: AdaNumber) =>
-  useField<number | null>(label, [id], (project) => (project.results[id] as AdaAreaResult | undefined)?.inputs[name] ?? USUAL_ADA[name], (draft, _, value) => {
-    const { inputs } = draft.results[id] as AdaAreaResult
-    if (value === USUAL_ADA[name]) delete inputs[name]
+export const useAdaNumber = (label: string, { id }: AdaLike, name: AdaNumber, usual: (project: Project) => number = () => USUAL_ADA[name]) =>
+  useField<number | null>(label, [id], (project) => (project.results[id] as AdaLike | undefined)?.inputs[name] ?? usual(project), (draft, _, value) => {
+    const { inputs } = draft.results[id] as AdaLike
+    if (value === usual(draft)) delete inputs[name]
     else if (value !== null) inputs[name] = value
   })
 export function AdaSubject({ result }: { result: AdaAreaResult }) {
@@ -109,18 +110,26 @@ export function AdaSubject({ result }: { result: AdaAreaResult }) {
 }
 const BASES = (Object.keys(ADA_BASIS) as (keyof typeof ADA_BASIS)[]).map((value) => ({ value, label: ADA_BASIS[value] }))
 export function AdaInputs({ result }: { result: AdaAreaResult }) {
-  const { basis, gapSqMi, breakMin, areaId } = result.inputs
+  return (
+    <Inputs result={result} onReset={hasAdaRules(result) && (() => edit('Reset inputs', result, ({ inputs }) => resetAdaRules(inputs)))}>
+      <AdaRules result={result} />
+      <YearField result={result} />
+    </Inputs>
+  )
+}
+export const hasAdaRules = ({ inputs: { basis, gapSqMi, breakMin, areaId } }: AdaLike): boolean => !!(basis || areaId) || gapSqMi !== undefined || breakMin !== undefined
+export const resetAdaRules = (inputs: AdaLike['inputs']): void => { delete inputs.basis; delete inputs.areaId; delete inputs.gapSqMi; delete inputs.breakMin }
+/** How the area is drawn, besides the distance. */
+export function AdaRules({ result }: { result: AdaLike }) {
   const gaps = useAdaNumber('Set gaps', result, 'gapSqMi')
   const pause = useAdaNumber('Set break in service', result, 'breakMin')
-  const isChanged = !!(basis || areaId) || gapSqMi !== undefined || breakMin !== undefined
   return (
-    <Inputs result={result} onReset={isChanged && (() => edit('Reset inputs', result, ({ inputs }) => { delete inputs.basis; delete inputs.areaId; delete inputs.gapSqMi; delete inputs.breakMin }))}>
-      <SelectField label="Basis" value={basis ?? 'peak'} options={BASES} onChange={(value) => edit('Set basis', result, ({ inputs }) => { if (value === 'all') inputs.basis = value; else delete inputs.basis })} />
+    <>
+      <SelectField label="Basis" value={result.inputs.basis ?? 'peak'} options={BASES} onChange={(value) => edit('Set basis', result, ({ inputs }) => { if (value === 'all') inputs.basis = value; else delete inputs.basis })} />
       <NumberField label="Fill gaps to" unit="sq mi" min={0} max={25} step={0.25} decimals={2} {...gaps} />
       <AreaField label="Within" inputs={result.inputs} none="Unbounded" onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />
       <NumberField label="Break in service" unit="min" min={15} max={720} step={15} decimals={0} {...pause} />
-      <YearField result={result} />
-    </Inputs>
+    </>
   )
 }
 

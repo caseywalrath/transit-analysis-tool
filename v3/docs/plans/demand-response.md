@@ -1,6 +1,6 @@
 # Paratransit and microtransit
 
-> **Status:** Phase 1, ADA Service Area, is published. Phase 2, the service timeline, is built and waits for the lead's test (December 26, 2026). The lead approved both with the recommended answers to D1 to D5. Phases 3 to 7 are not built. D6 to D8 are [open](#decisions-for-the-lead).
+> **Status:** Phases 1 and 2, ADA Service Area and its timeline, are published. Phase 3, Paratransit, is built and is not published yet (December 26, 2026). The lead approved the three phases with the recommended answers to D1 to D8. Phases 4 to 7 are not built.
 
 This plan adds four analyses to version 3: **ADA Service Area**, **Paratransit**, **Microtransit** and **Commingling**. Part 1 is the design. Part 2 has the phases and the task cards. The [mockup](https://claude.ai/artifact/3c2TGd9GTvf79v5H59biiR) shows the service timeline working on a made-up network, and the four result panels side by side. It is private to the lead.
 
@@ -34,7 +34,7 @@ These come from the lead's message of December 25, 2026. They are also in [Decis
 
 ### Decisions for the lead
 
-Each has a recommendation, and the design below assumes it. The phase says when the answer is needed. D1 to D5 were approved as recommended with Phase 1.
+Each has a recommendation, and the design below assumes it. The phase says when the answer is needed. D1 to D5 were approved as recommended with Phase 1, and D6 to D8 with Phase 3.
 
 | # | Question | Recommendation | What it changes in use | Needed for |
 |---|---|---|---|---|
@@ -644,7 +644,7 @@ export function paratransitCase(base: ParatransitBase, change: ParatransitChange
 | Base | 120,000 | 1.9000 | 63,158 | $7,263,158 | 34 | $60.53 |
 | 0.1, −0.1 | 121,200 | 1.8736 | 64,687 | $7,439,036 | 35 | $61.38 |
 | 0.5, −0.2 | 126,000 | 1.8476 | 68,196 | $7,842,497 | 37 | $62.24 |
-| 1.0, −0.3 | 132,000 | 1.8220 | 72,449 | $8,331,583 | 39 | $63.12 |
+| 1.0, −0.3 | 132,000 | 1.8220 | 72,449 | $8,331,583 | 40 | $63.12 |
 
   Also: `lostHomes` 0.10 and `lostJobs` 0.20 alone, at the same area, leave 72% of trips. And the Buffalo check: areas 262, 367 and 518, `gained` 0.14 and 0.24, response 1, elasticity −0.2 give 1.219 and 1.421 times the base hours.
 
@@ -808,3 +808,4 @@ export function commingled(asked: ComminglingAsked): ComminglingFound
 | December 25, 2026 | Design | Three design passes, the mockup, and trials of the area joins and the simulation. No code of the app was changed |
 | December 26, 2026 | Phase 1 | Opus did all cards, the Sonnet cards too, since they were small. Service hours are in `engines/serviceHours.ts`, apart from the shapes, because the page needs them too. Peak only allows 60 minutes before and after a peak. A timetable route can be classified even when a copy replaces it in the proposed network, because it still runs in the existing one. Phase 2 can use `runsIn`, the corridors in `data/adaArea.ts`, which stay in memory between answers, and `overlay` |
 | December 26, 2026 | Phase 2 | Opus did all cards. The shapes of the steps for a file are made in `src/timeline.ts`, not in `shapesOut.ts`, because a project does not hold them. In Compare the timeline stacks gained, kept and lost instead of drawing two networks. The timeline names its day control Day, as other analyses do. Phase 3 can use the job `adaTimes` for the area at each time. The timeline starts only when no other result is waiting, because long work slows the results that keep themselves up to date |
+| December 26, 2026 | Phase 3 | Opus did all cards. The first table of card 3.3 said 39 vehicles in the High case. The formula gives 39.002, so it is 40, and the table is corrected. The scenario goes up to 3 miles, as in the Buffalo study. Growth and the year are inputs of the result. Trips of the typical case are shared out on the map by residents with difficulty walking. The estimate is worked out on the page in `src/paratransit.ts` and kept with the result. The [comparison](../methods/paratransit.md#comparison-with-other-agencies-plans) with two more plans shows that the cases hold the forecast for a much larger area, and that Typical and High overstate the savings of a smaller one. Phase 4 can use `agencyOf` for the agency's figures |

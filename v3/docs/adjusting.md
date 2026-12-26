@@ -39,6 +39,7 @@ This table shows what you can change for each analysis. Inputs are in the result
 | Stop Analysis | Transit routes, stops, day, distance that makes two stops one | Walking, Trips by transit, Parts of the day |
 | Ridership Forecast | Transit routes, similar transit routes to leave out, future year | Near, Walking, Parts of the day, Census, Ridership elasticity, Cost |
 | ADA Service Area | Transit routes and which are exempt, network, distance, basis, size of the gaps that are filled, area, break in service, future year | Parts of the day, Census |
+| Paratransit | Transit routes, network, distance, basis, size of the gaps that are filled, area, break in service, growth per year, year, whether current riders are kept, future year | Parts of the day, Census, Paratransit, Paratransit demand |
 | Service Equity | Transit routes, network, future year | Near, Walking, Parts of the day, Census, Cost, Service equity, Major changes |
 
 The Walking settings apply whenever a distance is measured along streets.
@@ -58,6 +59,8 @@ These are the assumptions behind the methods, with their usual values:
 | Ridership elasticity | Trips | 0.65 (0.3 to 1) | [Ridership Forecast](methods/ridership.md) |
 | | Demand nearby | 0.65 (0.3 to 1) | [Ridership Forecast](methods/ridership.md) |
 | | Minutes per mile | −0.4 (−0.2 to −0.6) | [Ridership Forecast](methods/ridership.md) |
+| Paratransit demand | Response to new area | 0.5 (0.1 to 1) | [Paratransit](methods/paratransit.md#the-three-cases) |
+| | Productivity by area | −0.2 (−0.1 to −0.3) | [Paratransit](methods/paratransit.md#the-three-cases) |
 
 When Ridership adds up several routes, it uses a narrower range for the elasticities. Each end of the range moves closer to the middle, to three sevenths of its usual distance. With the usual values, 0.3 to 1.0 becomes 0.5 to 0.8, which is the published range. If you change the elasticities, the narrower range changes with them.
 
@@ -85,6 +88,8 @@ These numbers cannot be changed in the app. A developer can make one adjustable 
 | Distance of an ADA corridor | ¾ mile. You can raise it to 1½ miles | The rule sets both numbers ([49 CFR 37.131](https://www.ecfr.gov/current/title-49/section-37.131)). It is an input of the result | `USUAL_ADA`, `MOST_ADA_MILES` in `engines/serviceHours.ts` |
 | Gaps between ADA corridors that are filled | 1 square mile or less | The rule asks to serve small surrounded areas, without a size. The project lead chose 1 square mile (decision D4). It is an input of the result | `USUAL_ADA` in `engines/serviceHours.ts` |
 | Break in service | 120 min | A transit route with no trip for longer than this is out of service. No rule sets a number. It is an input of the result | `USUAL_ADA` in `engines/serviceHours.ts` |
+| Distance of a paratransit scenario | Up to 3 miles | Some agencies serve more than the rule asks. This is the longest distance in the [Buffalo study](methods/paratransit.md#check-against-a-published-study). It is an input of the result | `MOST_PARATRANSIT_MILES` in `src/project/paratransit.ts` |
+| National figures for paratransit | 1.9 trips per revenue hour, $115 per revenue hour, 1,921 revenue hours per vehicle | They are medians for 2025. They only stand in for figures that you have not typed in Settings | `NATIONAL` in `engines/paratransit.ts` |
 | Weekday peaks of ADA Service Area | The parts of the day that contain 7:30 AM and 4:30 PM | You can change the parts of the day in Settings | `PEAK_TIMES` in `src/analyses/index.ts` |
 | Peak only | Up to 60 min before or after a peak | A trip that starts in a peak often ends after it | `PEAK_SLACK_MIN` in `engines/serviceHours.ts` |
 | Detail of an ADA corridor | 25 ft along the path, 10 ft at the edge | This is far less than the width of a corridor, and it makes the calculation faster | `PATH_FT`, `EDGE_FT` in `engines/serviceArea.ts` |

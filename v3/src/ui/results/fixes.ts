@@ -4,6 +4,7 @@ import { feedsIn } from '../../project/routes.ts'
 import type { Id } from '../../project/types.ts'
 import { crashDetails, runResult } from '../../results.ts'
 import { store } from '../../session.ts'
+import { openSettings } from '../../view.ts'
 import { reloadApp } from '../../worker/run.ts'
 import { chooseFiles, replaceFeed } from '../add/adding.ts'
 import { showCounts } from '../add/counts.ts'
@@ -33,6 +34,7 @@ export async function fixResult(id: Id, fix: Fix): Promise<void> {
       else if ('future' in inputs) delete inputs.future
     })
     case 'copyDetails': return navigator.clipboard.writeText(crashDetails(id))
+    case 'agency': return openSettings('paratransit')
     case 'countsTable': return showCounts()
     case 'countsFile': return chooseFiles()
   }

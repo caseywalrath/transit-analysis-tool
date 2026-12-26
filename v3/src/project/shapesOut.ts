@@ -6,6 +6,7 @@ import type { FieldValue, FileShape, Geometry } from '../engines/files/shapes.ts
 import { demandOf } from '../engines/demand.ts'
 import { EDGES } from '../engines/frequency.ts'
 import { attributesOfZone, partsOfZone } from './geography.ts'
+import { mappedParatransit } from './paratransit.ts'
 import { HEXAGON_ACRES, ringOf } from '../engines/hexagons.ts'
 import { lengthMi } from '../engines/paths.ts'
 import type { Counts } from '../engines/people.ts'
@@ -146,6 +147,7 @@ function fromResult(project: Project, inProject: Result, { route, stop }: Names)
     case 'demand': return result.output!.hexagons.flatMap(({ id, whole, ...one }) => shape(partsOfZone(result.output!, id), { ...attributesOfZone(result.output!, id), demand_per_acre: round(demandOf((whole ?? one).riders, (whole ?? one).jobs) / (whole?.acres ?? one.acres ?? HEXAGON_ACRES), 2), ...Object.fromEntries(Object.entries(one).map(([figure, value]) => [column(figure), value])) }))
     case 'times': return result.output!.hexagons.flatMap(({ id, value, residents }) => shape(partsOfZone(result.output!, id), { ...attributesOfZone(result.output!, id), [result.inputs.measure === 'jobs' ? 'jobs' : 'minutes']: value ?? undefined, residents }))
     case 'equity': return result.output!.hexagons.flatMap(({ id, trips, residents, minority, lowIncome }) => shape([[ringOf(result.output!.grid, id)]], { trips, residents, minority, low_income: lowIncome }))
+    case 'paratransit': return mappedParatransit(result).flatMap(({ parts, acres, walking, trips, perSqMi }) => shape(parts, { acres: round(acres, 1), [result.output!.byResidents ? 'residents' : 'difficulty_walking']: round(walking, 1), trips_per_year: trips === null ? undefined : round(trips, 0), [trips === null ? 'per_sq_mile' : 'trips_per_sq_mile']: round(perSqMi, 1) }))
     case 'routeReach': return result.output!.routes.flatMap(({ key, paths, reached, every, trips, both, direct, residents, jobs }) => paths.map((path): FileShape => ({
       geometry: { type: 'line', path }, name: route(key),
       fields: known({ type: 'Result', residents: reached?.residents, jobs: reached?.jobs, minutes: result.inputs.minutes, every: every ?? undefined, trips, both_ways: both ?? undefined, directness: direct ?? undefined, residents_near: residents, jobs_near: jobs }),

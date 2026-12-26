@@ -40,6 +40,7 @@ There are two ways to propose a route.
 | How would ridership change? | Ridership Forecast | Weekday ridership for some of your routes |
 | What happens at each stop? | Stop Analysis | Transit routes with stops |
 | Where does the ADA require paratransit, and who lives there? | ADA Service Area | Transit routes. Rail lines need stations |
+| What trips, hours and cost would ADA paratransit require after a change? | Paratransit | Transit routes, and the agency's paratransit trips per year |
 
 To see a short description of an analysis, point to its name in the **Analyze** menu.
 
@@ -84,6 +85,12 @@ The map shows the area within ¾ mile of the transit routes that run in the week
 **Only this transit route** shows the area and residents that would no longer be covered without that route. **Filled gaps** are small places that corridors surround. Under **Analysis settings**, you can change the size of the gaps, use all service hours instead of the peaks, or limit the area to a polygon such as your jurisdiction. The result is a planning measurement. It does not determine whether an agency complies with the ADA.
 
 **The timeline** at the bottom of the map shows the area in service at any time of day. Choose Weekday, Saturday or Sunday, and drag the handle. The peak extent stays on the map as a light area with an outline. The panel shows the figures for the chosen time and their share of the peak extent. With the keyboard, Left and Right move 15 minutes, Page Up and Page Down move an hour, and Home and End go to the first and last service. The timeline also works in **Present**. A print says the day and time. For a large timetable, a day can take several seconds to appear.
+
+### Paratransit
+
+First type the agency's figures under **Settings**, **Paratransit**. Trips per year are required. Trips per revenue hour, cost per revenue hour and peak vehicles can stay blank, and the analysis then uses national medians. Run **Paratransit** and check that **Existing** matches what the agency reports. Then choose another network, leave out transit routes or change the distance. **Low**, **Typical** and **High** show the trips, revenue hours, vehicles and cost of that scenario. Under **Analysis settings**, **Keep current riders** continues to serve everyone who is covered today.
+
+The analysis does not know where riders travel. Before you use an estimate, ask the agency about clinics and day programs in the area that is gained or lost. See the [Paratransit method](methods/paratransit.md).
 
 ### Service Equity screening
 

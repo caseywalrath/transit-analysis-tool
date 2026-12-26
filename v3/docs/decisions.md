@@ -93,6 +93,10 @@ On December 25, 2026, the lead asked for a design of new analyses for paratransi
 | Exempt at the start | Only commuter rail. The app marks transit routes that run only in the peaks, so that commuter buses are easy to find |
 | Gaps between corridors | Filled up to 1 square mile, and shown as their own figure |
 | Break in service | After 120 minutes without a trip, a transit route is out of service |
+| Phase 3 | The lead approved it on December 25, 2026, with the recommended answers to D6 to D8 in the plan |
+| Order of the phases | ADA Service Area, the timeline, Paratransit, the vehicle simulation, Microtransit, Commingling |
+| Rates per revenue hour | $115 for paratransit, the 2025 median of ADA services, and $90 for microtransit, until an agency types its own |
+| The three cases | Low, Typical and High, in order of trips |
 | Who implements it | Opus. Sonnet gets only smaller or more mechanical tasks that need little context |
 
 ## What to ask the lead

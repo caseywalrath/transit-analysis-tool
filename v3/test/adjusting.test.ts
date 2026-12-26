@@ -14,8 +14,9 @@ import { USUAL_RIDING, walksBetween } from '../src/engines/byTransit.ts'
 import { withSpares } from '../src/engines/cost.ts'
 import { SUPPORTED } from '../src/engines/demand.ts'
 import { DETOUR, distMi, type LngLat } from '../src/engines/paths.ts'
+import { USUAL_DEMAND } from '../src/engines/paratransit.ts'
 import { changed, USUAL_ELASTICITIES } from '../src/engines/ridership.ts'
-import { assume, assumed, ASSUMPTIONS, elasticitiesOf, GROUPS, limitsNow, limitsOf, ridingOf, rowsIn, type AssumptionGroupId, type AssumptionId } from '../src/project/assumptions.ts'
+import { assume, assumed, ASSUMPTIONS, elasticitiesOf, GROUPS, limitsNow, limitsOf, paratransitDemandOf, ridingOf, rowsIn, type AssumptionGroupId, type AssumptionId } from '../src/project/assumptions.ts'
 import { defaultStudy } from '../src/project/create.ts'
 import { policyOf, setPolicy, USUAL_POLICY } from '../src/project/equity.ts'
 import { isAdjusted, resetSettings, SETTINGS, type SettingsId } from '../src/project/settings.ts'
@@ -60,6 +61,8 @@ const CHANGES: Record<SettingsId, ((study: Study) => void) | null> = {
   riding: (study) => { assume({ study }, 'transferTime', 5) },
   supported: (study) => { assume({ study }, 'jobs60', 3) },
   elasticity: (study) => { assume({ study }, 'tripsHigh', 0.8) },
+  paratransit: (study) => { study.paratransit = { trips: 120_000 } },
+  paratransitDemand: (study) => { assume({ study }, 'responseHigh', 1.5) },
   // Each class goes by itself.
   standards: null,
 }
@@ -80,6 +83,7 @@ test('a project that changed nothing goes by the usual numbers', () => {
   assert.deepEqual(ridingOf({}), USUAL_RIDING)
   assert.deepEqual(limitsOf({}), SUPPORTED)
   assert.deepEqual(elasticitiesOf({}), USUAL_ELASTICITIES)
+  assert.deepEqual(paratransitDemandOf({}), USUAL_DEMAND)
   assert.equal(defaultStudy().assumptions, undefined)
 })
 
@@ -89,10 +93,12 @@ test('each number changes the results that say they go by it, and no others', ()
   for (const group of groups) {
     for (const id of GROUPS[group].rows.flatMap((row) => row.ids)) {
       const own = withNumber(id, another(id))
-      // Ridership is worked out from the answer, so that its question stays as it is.
+      // Riders and paratransit trips are worked out from the answer, so that the question stays as it is.
+      const isOnPage = group === 'elasticity' || group === 'paratransitDemand'
       if (group === 'elasticity') assert.notDeepEqual(elasticitiesOf(own.study), USUAL_ELASTICITIES, id)
+      if (group === 'paratransitDemand') assert.notDeepEqual(paratransitDemandOf(own.study), USUAL_DEMAND, id)
       const differ = asked(own).flatMap((question, i) => (question === usual[i] ? [] : RESULTS[i]!.kind))
-      assert.deepEqual(differ.sort(), group === 'elasticity' ? [] : (Object.keys(ANALYSES) as AnalysisKind[]).filter((kind) => rowsIn(group, kind).some((row) => row.ids.includes(id))).sort(), id)
+      assert.deepEqual(differ.sort(), isOnPage ? [] : (Object.keys(ANALYSES) as AnalysisKind[]).filter((kind) => rowsIn(group, kind).some((row) => row.ids.includes(id))).sort(), id)
     }
   }
 })

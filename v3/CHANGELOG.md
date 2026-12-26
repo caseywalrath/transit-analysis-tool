@@ -35,6 +35,16 @@ This page lists what has changed in version 3.
 - Two color ramps are new: magenta and gold.
 - Project files have a new version. Version 3 can still open older files, but an older copy of the app cannot open a file saved now.
 
+### Paratransit
+
+- **Paratransit** is a new analysis under **Demand Response**. It estimates trips, revenue hours, cost, trips per revenue hour and peak vehicles when the network or the distance served changes.
+- It starts from the agency's own figures, which you type in the new **Paratransit** section of Settings. Trips per year are required. National medians for 2025 stand in for the others.
+- Low, Typical and High show the range. You can change it in Settings under **Paratransit demand**. The [method](docs/methods/paratransit.md) explains the formulas, the sources and the limits.
+- A scenario can use another network, fewer transit routes or a distance up to 3 miles. It can keep serving current riders.
+- The map shows paratransit trips per square mile. Without trips per year, it shows residents with difficulty walking.
+- **Area Profile** has a new row, Difficulty walking.
+- Project files have a new version again. An older copy of the app cannot open a file saved now.
+
 ### Numbers that change
 
 - **Market Analysis and Travel Times count only people and jobs inside the study area.** Before, hexagons at the edge also counted people outside it. Totals are lower and now match the study area.

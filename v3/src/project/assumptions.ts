@@ -2,6 +2,7 @@
 // and the questions of the analyses all read it from here. docs/adjusting.md says how to add one.
 import { USUAL_RIDING, type Riding } from '../engines/byTransit.ts'
 import { SUPPORTED, type Support } from '../engines/demand.ts'
+import { USUAL_DEMAND, type Cases, type ParatransitDemand } from '../engines/paratransit.ts'
 import { USUAL_ELASTICITIES, type Elasticities, type Range } from '../engines/ridership.ts'
 import type { AnalysisKind, Study } from './types.ts'
 
@@ -11,6 +12,8 @@ const perAcre = (usual: number): Assumption => ({ usual, min: 0.1, max: 500, ste
 const elasticity = (usual: number): Assumption => ({ usual, min: usual < 0 ? -3 : 0, max: usual < 0 ? 0 : 3, step: 0.05 })
 const [quarter, half, hour] = SUPPORTED as [Support, Support, Support]
 const { trips, nearby, pace } = USUAL_ELASTICITIES
+const { response, productivity } = USUAL_DEMAND
+const respond = (usual: number): Assumption => ({ usual, min: 0, max: 2, step: 0.05 })
 
 const EACH = {
   walkToStop: miles(USUAL_RIDING.toStop, 2),
@@ -24,6 +27,8 @@ const EACH = {
   tripsLow: elasticity(trips.low), tripsMiddle: elasticity(trips.middle), tripsHigh: elasticity(trips.high),
   nearbyLow: elasticity(nearby.low), nearbyMiddle: elasticity(nearby.middle), nearbyHigh: elasticity(nearby.high),
   paceLow: elasticity(pace.low), paceMiddle: elasticity(pace.middle), paceHigh: elasticity(pace.high),
+  responseLow: respond(response[0]), responseMiddle: respond(response[1]), responseHigh: respond(response[2]),
+  productivityLow: elasticity(productivity[0]), productivityMiddle: elasticity(productivity[1]), productivityHigh: elasticity(productivity[2]),
 } satisfies Record<string, Assumption>
 export type AssumptionId = keyof typeof EACH
 export const ASSUMPTIONS: Readonly<Record<AssumptionId, Assumption>> = EACH
@@ -44,7 +49,7 @@ export interface AssumptionGroup {
   /** Along a row, or down a column, the usual numbers only rise or only fall. Any others have to as well. */
   order?: 'across' | 'down'
 }
-export type AssumptionGroupId = 'riding' | 'supported' | 'elasticity'
+export type AssumptionGroupId = 'riding' | 'supported' | 'elasticity' | 'paratransitDemand'
 export const GROUPS: Readonly<Record<AssumptionGroupId, AssumptionGroup>> = {
   riding: {
     title: 'Trips by transit', in: ['reach', 'times'],
@@ -57,6 +62,10 @@ export const GROUPS: Readonly<Record<AssumptionGroupId, AssumptionGroup>> = {
   elasticity: {
     title: 'Ridership elasticity', in: ['ridership'], columns: ['Low', 'Typical', 'High'], order: 'across',
     rows: [{ label: 'Trips', ids: ['tripsLow', 'tripsMiddle', 'tripsHigh'] }, { label: 'Demand nearby', ids: ['nearbyLow', 'nearbyMiddle', 'nearbyHigh'] }, { label: 'Minutes per mile', ids: ['paceLow', 'paceMiddle', 'paceHigh'] }],
+  },
+  paratransitDemand: {
+    title: 'Paratransit demand', in: ['paratransit'], columns: ['Low', 'Typical', 'High'], order: 'across',
+    rows: [{ label: 'Response to new area', ids: ['responseLow', 'responseMiddle', 'responseHigh'] }, { label: 'Productivity by area', ids: ['productivityLow', 'productivityMiddle', 'productivityHigh'] }],
   },
 }
 
@@ -102,4 +111,8 @@ export function limitsOf(study: Assuming): Support[] {
 export function elasticitiesOf(study: Assuming): Elasticities {
   const [ofTrips, ofNearby, ofPace] = GROUPS.elasticity.rows.map(({ ids: [low, middle, high] }): Range => ({ low: assumed(study, low!), middle: assumed(study, middle!), high: assumed(study, high!) }))
   return { trips: ofTrips!, nearby: ofNearby!, pace: ofPace! }
+}
+export function paratransitDemandOf(study: Assuming): ParatransitDemand {
+  const [response, productivity] = GROUPS.paratransitDemand.rows.map(({ ids: [low, middle, high] }): Cases => [assumed(study, low!), assumed(study, middle!), assumed(study, high!)])
+  return { response: response!, productivity: productivity! }
 }
