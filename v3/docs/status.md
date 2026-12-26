@@ -54,6 +54,8 @@ Nothing checks the outside data sources on a schedule. If a source changes, the 
 
 ## To add next
 
+**Paratransit and microtransit.** The [design](plans/demand-response.md) is waiting for the lead's review. Nothing is built.
+
 **Service Levels and Stop Analysis for one study area.** Both still cover the whole network.
 
 **Smaller files and offline use.** Two ideas from the polish pass of December 25, 2026 are not built: splitting the app so that each part loads when it is needed, and opening the app without a connection. Both change how an update reaches users, so they need testing on the published site.

@@ -5,6 +5,7 @@ This folder has one file for each piece of work that is agreed or under way. Fin
 | Plan | Status |
 |---|---|
 | [Move version 3 to the main address](switch-to-main-address.md) | Under way. Approved on December 24, 2026 (G8) |
+| [Paratransit and microtransit](demand-response.md) | Design for the lead's review, December 25, 2026. Nothing is built |
 
 Start each plan with its status. Then describe what will be built, how it will be checked, and what the lead has to decide. Ideas that do not have a plan yet are on the [status page](../status.md#ideas-for-later).
 

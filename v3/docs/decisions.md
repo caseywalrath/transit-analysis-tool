@@ -76,6 +76,18 @@ The lead approved a polish pass the same day, with these rules:
 | Protecting storage | The app asks the browser once to keep saved projects |
 | Left for later | Splitting the app into smaller files, and working without a connection |
 
+### Paratransit and microtransit
+
+On December 25, 2026, the lead asked for a design of new analyses for paratransit and microtransit, with these rules. The [plan](plans/demand-response.md) lists what is still open.
+
+| Subject | Decision |
+|---|---|
+| Modules | Paratransit and microtransit are separate. Scenarios can mix them, such as commingling |
+| Service timeline | The ADA service area has a draggable timeline for each service day. It shows the merged corridors of the transit routes in service at that time |
+| Peak extent | A static polygon shows the maximum extent during peak service. It is the default basis for most calculations |
+| Classification | Users choose which transit routes carry paratransit requirements |
+| Who implements it | Opus. Sonnet gets only smaller or more mechanical tasks that need little context |
+
 ## What to ask the lead
 
 This section is for coding agents.
