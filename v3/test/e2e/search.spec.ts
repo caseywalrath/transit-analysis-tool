@@ -22,6 +22,7 @@ const DAY = 86_400_000
 
 test('a planner’s word and Enter run an analysis', async ({ page }) => {
   await openSample(page)
+  const before = Object.values(sampleProject().results).filter(({ kind }) => kind === 'cost').length
   await page.keyboard.press('Control+k')
   await expect(field(page)).toBeFocused()
   await field(page).fill('fleet')
@@ -30,6 +31,13 @@ test('a planner’s word and Enter run an analysis', async ({ page }) => {
   await expect(page.locator('[data-first]')).toContainText('Operating Cost')
   await field(page).press('Enter')
   await expect(details(page)).toContainText('Operating Cost')
+  // Held down, Enter chooses it only once.
+  await field(page).focus()
+  await page.keyboard.down('Enter')
+  await page.keyboard.down('Enter')
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  expect(await page.evaluate(() => Object.values(window.session.store.get().results).filter(({ kind }) => kind === 'cost').length)).toBe(before + 2)
   expect(await page.evaluate(() => Object.values(window.session.store.get().results).map(({ kind }) => kind))).toContain('cost')
 })
 
@@ -53,6 +61,20 @@ test('a setting shows its value and leads to its field', async ({ page }) => {
   await field(page).fill('AM peak')
   await field(page).press('Enter')
   await expect(details(page).getByRole('textbox', { name: 'AM peak' })).toBeFocused()
+})
+
+test('a class of Standards is found by its own id, and Line draws a plain line', async ({ page }) => {
+  await openSample(page)
+  await page.evaluate(() => window.session.store.edit('Add standards', ({ study }) => {
+    study.standards = [15, 30].map((every, i) => ({ id: `class${i}`, name: 'Class 5', every, from: 360, to: 1320, perHour: null }))
+  }))
+  await field(page).fill('class 5')
+  await group(page, 'Settings').locator('.found').nth(1).click()
+  await expect(details(page).locator('[data-field="class1"]').getByRole('textbox', { name: 'Class' })).toBeFocused()
+  await field(page).fill('line')
+  await group(page, 'Commands').getByRole('button', { name: /^Line/ }).click()
+  await expect(page.getByRole('switch', { name: 'Transit route' }).or(page.getByRole('button', { name: 'Transit route' })).first()).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('mat3:draw:transit'))).toBe('no')
 })
 
 for (const hours of ['revenue', 'platform'] as const) test(`Search lists every field of Settings, ${hours} hours`, async ({ page }) => {

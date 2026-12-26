@@ -116,7 +116,9 @@ export function ProjectList() {
   const onFieldKey = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return
     const isMod = event.ctrlKey || event.metaKey
-    if (event.key === 'Enter' && isTyped) onEnter(isMod)
+    // Held down, it would choose the same row again and again.
+    if (event.key === 'Enter' && event.repeat) event.preventDefault()
+    else if (event.key === 'Enter' && isTyped) onEnter(isMod)
     else if (isMod && ['f', 'k'].includes(event.key.toLowerCase())) event.currentTarget.select()
     else if (event.key === 'ArrowDown') {
       const first = isTyped || used ? buttons()[0] : document.querySelector<HTMLElement>('.tree [tabindex="0"]')
@@ -129,6 +131,7 @@ export function ProjectList() {
   }
 
   const onResultKey = (event: KeyboardEvent) => {
+    if (event.key === 'Enter' && event.repeat) return event.preventDefault()
     if (event.key === 'Escape' && !isTyped) {
       event.preventDefault()
       event.stopPropagation()

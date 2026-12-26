@@ -11,9 +11,9 @@ import { useProject, useView } from '../hooks.ts'
 import { noteUse } from '../search/used.ts'
 import { settingsTips } from '../tips.ts'
 
-/** The row of a field, or the group of a class of transit routes. */
-const rowOf = (section: Element | null | undefined, label: string): Element | null | undefined =>
-  [...(section?.querySelectorAll('.c-row-label') ?? [])].find((one) => one.textContent === label)?.closest('.c-row') ?? [...(section?.querySelectorAll('[role="group"]') ?? [])].find((one) => one.ariaLabel === label)
+/** The row of a field by its label, or the group of a class of transit routes by its id, since two can share a name. */
+const rowOf = (section: Element | null | undefined, field: string): Element | null | undefined =>
+  [...(section?.querySelectorAll('.c-row-label') ?? [])].find((one) => one.textContent === field)?.closest('.c-row') ?? [...(section?.querySelectorAll<HTMLElement>('[data-field]') ?? [])].find((one) => one.dataset.field === field)
 
 /** A section of Settings, folded until it is wanted. Reset is there only where something is not as usual, which shows what is. */
 export function SettingsSection({ id, children }: { id: SettingsId; children: ReactNode }) {

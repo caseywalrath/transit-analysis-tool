@@ -14,7 +14,7 @@ import { timeLabel } from '../schedule/times.ts'
 export interface SettingEntry {
   id: string
   section: SettingsId
-  /** Null for the section itself. */
+  /** Its label, or the id of a class of transit routes. Null for the section itself. */
   field: string | null
   name: string
   /** Null where there is none to show. */
@@ -98,6 +98,9 @@ const blankOnes = ({ paratransit }: Project['study']) => ({ perRevenueHour: para
 export const settingsNow = (project: Project): SettingEntry[] =>
   (Object.keys(SETTINGS) as SettingsId[]).flatMap((section): SettingEntry[] => [
     { id: `setting.${section}`, section, field: null, name: SETTINGS[section].title, value: null },
-    // The name of a class is the project's own, so its id stands for it.
-    ...fieldsOf(project, section).map(([label, value, leadsTo], i): SettingEntry => ({ id: `setting.${section}.${section === 'standards' ? project.study.standards![i]!.id : label}`, section, field: label, name: label, value, ...(leadsTo && { leadsTo }) })),
+    // The name of a class is the project's own, and two can share it, so its id stands for it.
+    ...fieldsOf(project, section).map(([label, value, leadsTo], i): SettingEntry => {
+      const field = section === 'standards' ? project.study.standards![i]!.id : label
+      return { id: `setting.${section}.${field}`, section, field, name: label, value, ...(leadsTo && { leadsTo }) }
+    }),
   ])

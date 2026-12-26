@@ -112,7 +112,8 @@ export function commandsNow(project: Project, withExports = true): Command[] {
     { id: 'add.gtfs', place: 'add', part: 'Add', label: 'GTFS feed', icon: BusFront, about: 'From transit agencies here', run: () => openPanel('timetables') },
     { id: 'add.places', place: 'add', part: 'Add', label: 'OpenStreetMap data', icon: MapPin, about: 'Places, routes and areas nearby', run: () => openPanel('places') },
     { ...DRAW, id: 'draw.transit', label: 'Transit route', icon: Route, run: () => drawLine(true) },
-    ...TOOLS.map(({ tool, label, key, icon }) => ({ ...DRAW, id: `draw.${tool}`, label, icon, shortcut: key, run: () => startTool(tool) })),
+    ...TOOLS.map(({ tool, label, key, icon }) => ({ ...DRAW, id: `draw.${tool}`, label, icon, shortcut: key, // The Line tool keeps what it drew last, and a transit route has its own entry.
+      run: () => (tool === 'line' ? drawLine(false) : startTool(tool)) })),
     ...(withExports ? exportsNow(project) : []),
     { id: 'present', place: 'header', label: 'Present', icon: Presentation, run: startPresenting },
     { id: 'settings', place: 'header', label: 'Settings', icon: Settings, run: () => toggleSettings(true) },

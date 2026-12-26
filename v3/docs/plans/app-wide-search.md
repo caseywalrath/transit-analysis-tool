@@ -262,4 +262,6 @@ One planner built all of it, in one session.
 - The choices of the Add menu moved into `src/ui/commands.ts`, and the file that had them is gone. `lastOf` moved from `src/ui/schedule/bars.tsx` to `src/ui/schedule/times.ts`, so that the tests can read the commands.
 - The words for Title VI and the others are the plan's, unchanged.
 
+**The review found three things,** all corrected: Line in Search could draw a transit route, two classes of Standards with one name led to the first, and holding Enter ran a row again and again.
+
 **Not tried:** Safari and Firefox.

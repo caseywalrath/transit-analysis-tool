@@ -42,7 +42,7 @@ export interface View {
   settings: readonly SettingsId[]
   /** The one that a link leads to, until it is shown. */
   settingsAt: SettingsId | null
-  /** The label of the field there that a link leads to, when it is about one. */
+  /** The field there that a link leads to, when it is about one: its label, or the id of a class of transit routes. */
   settingsField: string | null
   /** Where the figures of the selected points come from, in a dialog. */
   sourcesOpen: boolean
@@ -133,7 +133,7 @@ export function select(ids: readonly Id[], shapes = NONE): void {
   const same = ids.length === view.get().selected.length && ids.every((id, i) => id === view.get().selected[i])
   view.set({ selected: same ? view.get().selected : ids, settingsOpen: false, linkOpen: false, menu: null, street: null, handle: null, shapes, ...(!same && { scope: WHOLE, drawingId: null }) })
 }
-/** Opens Settings at one of its sections, or at a field there by its label. */
+/** Opens Settings at one of its sections, or at a field there. */
 export const openSettings = (section: SettingsId, field: string | null = null): void => view.set({ settingsField: field, sourcesOpen: false, settingsOpen: true, linkOpen: false, settings: [section], settingsAt: section, menu: null })
 /** Adds what is not selected; if all of it already is, takes it out. */
 export const toggleSelected = (ids: readonly Id[]): void => select(toggled(ids))
