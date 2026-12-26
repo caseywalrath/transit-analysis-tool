@@ -61,8 +61,9 @@ test('a setting shows its value and leads to its field', async ({ page }) => {
   await field(page).fill('garage')
   await field(page).press('Enter')
   await expect(details(page).getByRole('combobox', { name: 'Rate covers' })).toBeFocused()
+  // Also a kind of place, which comes first.
   await field(page).fill('bus stops')
-  await field(page).press('Enter')
+  await group(page, 'Settings').getByRole('button', { name: /^Bus stops/ }).click()
   await expect(details(page).getByRole('textbox', { name: 'Bus stops distance' })).toBeFocused()
   await field(page).fill('AM peak')
   await field(page).press('Enter')
@@ -323,6 +324,11 @@ test('stops of a feed and values of a layer are found, and choosing one selects 
   await expect(values.locator('.found')).toHaveText([/^Elmkind, trees60$/i])
   // Enter does not go by what is still being read.
   await expect(page.locator('[data-first]')).toHaveText('Search places')
+  // Also once the row for places is gone.
+  await stub(page, 'nominatim.openstreetmap.org', { json: [] })
+  await field(page).press('Enter')
+  await expect(page.getByText('No places found')).toBeVisible()
+  await expect(page.locator('[data-first]')).toHaveCount(0)
   await values.locator('.found').click()
   await field(page).fill('lot 11')
   await expect(values.locator('.found').first()).toContainText('Lot 11')
@@ -346,6 +352,14 @@ test('a kind of place opens its panel with that kind chosen, and adds nothing ye
   await field(page).press('Enter')
   await expect(page.getByRole('checkbox', { name: 'Supermarkets' })).toBeChecked()
   await expect(page.locator('.picks').getByRole('checkbox', { checked: true })).toHaveCount(1)
+  // A search that failed for one kind says nothing about the next.
+  for (const server of ['overpass-api.de', 'overpass.private.coffee']) await stub(page, server, { status: 404, body: '' })
+  await details(page).getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(details(page).getByRole('button', { name: 'Retry' })).toBeVisible(ANSWERED)
+  await field(page).fill('library')
+  await field(page).press('Enter')
+  await expect(page.getByRole('checkbox', { name: 'Libraries' })).toBeChecked()
+  await expect(details(page).getByRole('button', { name: 'Add', exact: true })).toBeEnabled()
   expect(await page.evaluate(() => Object.keys(window.session.store.get().layers).length)).toBe(before)
 })
 

@@ -89,12 +89,12 @@ export function EntryRow({ project, entry }: { project: Project; entry: FoundEnt
 }
 
 /** Nothing without entries. Another text starts with it folded again. */
-export function Group({ project, title, entries, total = entries.length, text = '' }: { project: Project; title: string; entries: readonly FoundEntry[]; /** When there are more than those. */ total?: number; text?: string }) {
+export function Group({ project, title, entries, total = entries.length, text = '', isLate }: { project: Project; title: string; entries: readonly FoundEntry[]; /** When there are more than those. */ total?: number; text?: string; /** Can come after the rest, so Enter in the field leaves it alone. */ isLate?: boolean }) {
   const [wholeFor, setWholeFor] = useState<string | null>(null)
   if (!entries.length) return null
   const isCut = wholeFor !== text && entries.length > FEW
   return (
-    <section aria-label={title}>
+    <section aria-label={title} data-late={isLate}>
       <h2 className="heading">{title}</h2>
       {(isCut ? entries.slice(0, FEW) : entries).map((entry) => <EntryRow key={entry.id} project={project} entry={entry} />)}
       {isCut && (
@@ -156,7 +156,7 @@ export function Agencies({ agencies, onChoose, onRetry }: { agencies: Agencies; 
   if (agencies === null || (typeof agencies !== 'string' && !agencies.length)) return null
   const shown = typeof agencies === 'string' ? [] : isWhole ? agencies : agencies.slice(0, FEW)
   return (
-    <section aria-label="GTFS feeds">
+    <section aria-label="GTFS feeds" data-late>
       <h2 className="heading">GTFS feeds</h2>
       {agencies === 'waiting' && <Progress label="Loading" share={null} />}
       {agencies === 'failed' && <Notice kind="error" text={warnings.timetablesFailed} action={{ label: 'Retry', onClick: onRetry }} />}

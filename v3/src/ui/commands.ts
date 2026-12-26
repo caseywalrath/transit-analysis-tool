@@ -15,7 +15,7 @@ import { setTheme, theme } from '../theme.ts'
 import { view, type Tool } from '../view.ts'
 import { leaveDrawing } from './actions.ts'
 import { chooseFiles, openPanel, stopAdding } from './add/adding.ts'
-import { places } from './add/places.ts'
+import { choosePlace } from './add/places.ts'
 import type { MenuItem } from './controls/Menu.tsx'
 import { attempt, exporting, FORMATS, routesOut, saveAs, savePicture, saveProject, saveShapes, saveTable, sendToCosting, sheetKeys } from './exporting.ts'
 import { setLinkOpen } from './link/linking.ts'
@@ -114,7 +114,7 @@ export function commandsNow(project: Project, withExports = true): Command[] {
     { id: 'add.gtfs', place: 'add', part: 'Add', label: 'GTFS feed', icon: BusFront, about: 'From transit agencies here', run: () => openPanel('timetables') },
     { id: 'add.places', place: 'add', part: 'Add', label: 'OpenStreetMap data', icon: MapPin, about: 'Places, routes and areas nearby', run: () => openPanel('places') },
     // Its panel opens with this kind alone, so that the area can be seen before anything is added.
-    ...PLACES.map(({ id, name }) => ({ id: `add.places.${id}`, place: 'places' as const, part: 'OpenStreetMap', label: name, icon: MapPin, run: () => { places.set({ chosen: [id], missed: [] }); openPanel('places') } })),
+    ...PLACES.map(({ id, name }) => ({ id: `add.places.${id}`, place: 'places' as const, part: 'OpenStreetMap', label: name, icon: MapPin, run: () => { choosePlace(id); openPanel('places') } })),
     { ...DRAW, id: 'draw.transit', label: 'Transit route', icon: Route, run: () => drawLine(true) },
     ...TOOLS.map(({ tool, label, key, icon }) => ({ ...DRAW, id: `draw.${tool}`, label, icon, shortcut: key, // The Line tool keeps what it drew last, and a transit route has its own entry.
       run: () => (tool === 'line' ? drawLine(false) : startTool(tool)) })),

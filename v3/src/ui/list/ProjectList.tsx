@@ -22,8 +22,8 @@ import { Tree } from './Tree.tsx'
 const goTo = ({ at, zoom, bounds }: Place) => mapCommands.send({ do: 'goTo', at, zoom, bounds })
 /** Of what was used, in each part. */
 const MOST_USED = 5
-/** Rows that can be chosen. */
-const CHOICES = '.found:not([aria-disabled="true"])'
+/** Rows that Enter can choose. */
+const CHOICES = '.found:not([aria-disabled="true"], [data-late] *)'
 
 /** The left panel: the search field, then the project's things or what the search found. */
 export function ProjectList() {
@@ -66,7 +66,7 @@ export function ProjectList() {
     const lists = { recent: entriesOf(project, entries, recent, MOST_USED), before: entriesOf(project, entries, before, MOST_USED) }
     return lists.recent.length || lists.before.length ? lists : null
   }, [entered, project, entries])
-  const isFound = items.length + stops.total + figures.length + analyses.length + commands.length + settings.length > 0
+  const isFound = items.length + stops.total + figures.length + analyses.length + commands.length + settings.length + values.total > 0
 
   const change = (next: string) => {
     request.current?.abort()
@@ -194,7 +194,7 @@ export function ProjectList() {
             <Places looked={looked} outline={outline} onLookUp={() => { field.current!.focus(); void lookUp() }} onGo={goTo} onAddBoundary={(place) => void addBoundary(place)} />
             <Agencies key={text} agencies={agencies} onChoose={goToAgency} onRetry={() => void lookUpAgencies()} />
             {/* Below the rest, since a layer can take a moment to be read, and Enter is not to change what it does meanwhile. */}
-            <Group project={project} title="Layer values" text={text} entries={values.entries} total={values.total} />
+            <Group project={project} title="Layer values" text={text} entries={values.entries} total={values.total} isLate />
           </div>
         ) : used ? (
           <div

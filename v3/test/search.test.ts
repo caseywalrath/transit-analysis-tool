@@ -57,6 +57,10 @@ test('every word leads to something, and every analysis has some', () => {
   assert.equal(new Set(entries.map(({ id }) => id)).size, entries.length)
 })
 
+test('one place of every kind finds the kind', () => {
+  for (const [one, name] of [['station', 'Stations'], ['clinic', 'Clinics'], ['pharmacy', 'Pharmacies'], ['school', 'Schools'], ['university', 'Colleges and universities'], ['library', 'Libraries'], ['supermarket', 'Supermarkets'], ['church', 'Places of worship'], ['post office', 'Post offices'], ['park', 'Parks']]) assert.ok(namesOf(one!).includes(name!), one)
+})
+
 test('an analysis that a project has nothing for says what it needs', () => {
   const [cost] = findApp(appEntries(newProject()), 'operating cost').analyses
   assert.equal(cost!.disabled, true)

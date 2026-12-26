@@ -294,6 +294,8 @@ One planner built all of it, in one session.
 - The names of OpenStreetMap places are left out of the values, because the list already has them.
 - The word list has more words for places, such as "church" and "campus".
 
+**The review found four things,** all corrected. After "No places found", Enter chose a layer value. "Library", "pharmacy" and "university" did not find their kinds. The map could move to a single place although a layer value matched. A failed search for one kind of place showed its error on the next kind.
+
 **Speed:** the target is met, so a **Search in layers** row is not needed. With the feed of the Utah Transit Authority (30 MB unpacked) and a layer of 50,000 shapes with 10 columns open, the longest that typing held up the app was 36 ms. This was measured in Chromium on the test machine.
 
 **Not tried:** Safari and Firefox.
