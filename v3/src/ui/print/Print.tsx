@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { baseMapFor, paperOf } from '../../baseMaps.ts'
 import { dollars, whole } from '../../format.ts'
 import { legendOf, momentText, type LegendPart } from '../../legend.ts'
+import { legendsNow } from '../../legendState.ts'
 import { asAnswered } from '../../project/asAnswered.ts'
 import type { Project, Result } from '../../project/types.ts'
 import { titleOf } from '../../feeds.ts'
@@ -46,7 +47,7 @@ function MapPage({ project, picture, results }: { project: Project; picture: str
   const one = only && !others.length ? only : null
   const paper = paperOf(baseMapFor(view.get().baseMap, 'light'))
   const answer = one && <div className="answer"><Paper value={paper}>{answerOf(project, asAnswered(one))}</Paper></div>
-  const [parts, setParts] = useState(() => legendOf(project, paper, view.get().network, shownMoment(project)))
+  const [parts, setParts] = useState(() => legendOf(project, paper, view.get().network, shownMoment(project), legendsNow(project)))
   const [moment] = useState(() => { const found = shownMoment(project); return found?.step && found.result.id === one?.id ? found : null })
   const [isLong, setIsLong] = useState(false)
   const side = useRef<HTMLDivElement>(null)

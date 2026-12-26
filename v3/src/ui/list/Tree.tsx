@@ -9,7 +9,7 @@ import type { Id, Result } from '../../project/types.ts'
 import { shortName } from '../../resultNames.ts'
 import { store } from '../../session.ts'
 import { readValue, writeValue } from '../../storage.ts'
-import { select, toggleSelected, view } from '../../view.ts'
+import { mapCommands, select, toggleSelected, view } from '../../view.ts'
 import { startRename, toggleHidden, leaveDrawing } from '../actions.ts'
 import { toggleFeedRoutes } from '../feedActions.ts'
 import { useAllFeeds, useFeeds, useProject, useResults, useView } from '../hooks.ts'
@@ -149,7 +149,8 @@ export function Tree() {
   const onDoubleClick = (event: MouseEvent) => {
     const target = event.target as Element
     const id = idAt(target)
-    if (id && find(id)?.row.kind !== 'feedRoute' && !target.closest('[data-fold], [data-eye], input')) view.set({ renaming: id })
+    // Its first click selected it, or all of a group.
+    if (id && !target.closest('[data-fold], [data-eye], input')) mapCommands.send({ do: 'fit', ids: view.get().selected })
   }
 
   const onContextMenu = (event: MouseEvent) => {

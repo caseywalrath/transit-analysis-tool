@@ -18,8 +18,6 @@ import type { AdaAreaResult, AreaProfileResult, CostResult, CoverageResult, Dema
 import { isFrozen } from '../../results.ts'
 import { store } from '../../session.ts'
 import { AmountField } from '../controls/AmountField.tsx'
-import { TipsContext } from '../controls/tips.ts'
-import { ADA_TIPS } from '../tips.ts'
 import { Button } from '../controls/Button.tsx'
 import { NumberField } from '../controls/NumberField.tsx'
 import { Picker } from '../controls/Picker.tsx'
@@ -126,12 +124,12 @@ export function AdaRules({ result }: { result: AdaLike }) {
   const gaps = useAdaNumber('Set gaps', result, 'gapSqMi')
   const pause = useAdaNumber('Set out-of-service gap', result, 'breakMin')
   return (
-    <TipsContext.Provider value={ADA_TIPS}>
+    <>
       <SelectField label="Basis" value={result.inputs.basis ?? 'peak'} options={BASES} onChange={(value) => edit('Set basis', result, ({ inputs }) => { if (value === 'all') inputs.basis = value; else delete inputs.basis })} />
       <NumberField label="Fill gaps to" unit="sq mi" min={0} max={25} step={0.25} decimals={2} {...gaps} />
       <AreaField label="Within" inputs={result.inputs} none="Everywhere" onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />
       <NumberField label="Out-of-service gap" unit="min" min={15} max={720} step={15} decimals={0} {...pause} />
-    </TipsContext.Provider>
+    </>
   )
 }
 

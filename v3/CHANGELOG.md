@@ -14,6 +14,21 @@ This page lists what has changed in version 3.
 - **With a disability** and **Difficulty walking** have a yellow warning icon when the project uses block groups, because the census publishes them only for tracts. Method and print say so too.
 - **Break in service** is now **Out-of-service gap**. It works as before: it applies only when trips resume later.
 
+### The map
+
+- The first click on a result, layer or timetable selects all of it. The next click selects the hexagon, census area or transit route under the pointer. Click it again or press Esc to go back.
+- A small bar under **Select** has a pointer and a box. With a result selected, the box picks the hexagons or census areas inside it and the panel adds up their figures.
+- Only the legend of the result or layer selected last shows. **Keep legend open** in the right-click menu keeps others, and an x closes one. Projects from before open with every legend kept open.
+- Double-click a row in the list to zoom to it. Use F2, the right-click menu or the details panel to rename.
+- Text on the map has **Scale with map**, which makes it grow and shrink as you zoom.
+- Project files are now version 16. The app before this one cannot open them.
+
+### Tooltips and guide
+
+- Hover over the name of a setting to read what it does and which analyses use it. The same works for the inputs of a result that need a word, such as **Cell size** and **Apportion by**.
+- Every result links to a new guide to the analyses. It has an entry for each one, with what you can decide with it and where it stops being reliable.
+- **Demand** in Market Analysis is now **Transit demand**.
+
 ### Names and display
 
 - **Allocation** and **Partly inside** are both called **Apportion by**, with the choices **Residents**, **Land area** and **Entire area**.

@@ -7,6 +7,7 @@ Each document covers one subject. You only need to read the one that answers you
 | Question | Document |
 |---|---|
 | What does each setting control? | [Settings guide](settings.html) |
+| What is each analysis for, and what are its limits? | [Guide to the analyses](analysis-guide.html) |
 | How do I use the app? | [User guide](guide.md) |
 | What has changed? | [Changelog](../CHANGELOG.md) |
 | How are service equity, ridership, paratransit, microtransit and commingling calculated? | [Service equity](methods/service-equity.md), [Ridership](methods/ridership.md), [Paratransit](methods/paratransit.md), [Microtransit](methods/microtransit.md) and [Commingling](methods/commingling.md) |

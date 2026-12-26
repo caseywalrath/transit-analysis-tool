@@ -3,7 +3,7 @@ import { analyze, expect, openApp, openDenver, plainLines, test, useTheme } from
 
 test.use({ contextOptions: { reducedMotion: 'no-preference' } })
 
-test('with motion on, a result comes in, changes and folds in the legend', async ({ page }) => {
+test('with motion on, a result comes in and changes, and only its legend shows', async ({ page }) => {
   await openDenver(page)
   await analyze(page, 'Transit Coverage')
   const details = page.getByRole('complementary', { name: 'Details' })
@@ -11,12 +11,7 @@ test('with motion on, a result comes in, changes and folds in the legend', async
   await analyze(page, 'Service Levels')
   await expect(details.locator('.answer')).toBeVisible({ timeout: 20_000 })
   const legend = page.getByRole('region', { name: 'Legend' })
-  const folds = legend.locator('.legend-fold')
-  if (await folds.count() > 1) {
-    await expect(legend.locator('.legend-fold[aria-expanded="true"]')).toHaveCount(1)
-    await legend.locator('.legend-fold[aria-expanded="false"]').first().click()
-    await expect(legend.locator('.legend-fold[aria-expanded="true"]')).toHaveCount(2)
-  }
+  await expect(legend.getByRole('heading', { level: 2 })).toHaveCount(1)
   // Nothing is left half seen.
   await expect.poll(() => page.evaluate(() => window.map.queryRenderedFeatures({ layers: ['result-line', 'result-fill'] }).filter(({ state }) => 'seen' in state).length)).toBe(0)
 })

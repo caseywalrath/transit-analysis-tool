@@ -1,6 +1,6 @@
 // The frame around the selected label. Its sides set how wide it is, and with that its lines; its corners set its size.
 import type { Point } from 'maplibre-gl'
-import { featureLook } from '../../project/looks.ts'
+import { featureLook, textScale } from '../../project/looks.ts'
 import type { TextFeature } from '../../project/types.ts'
 import { textBox } from '../../textBox.ts'
 import { view } from '../../view.ts'
@@ -34,8 +34,10 @@ export function textFrame({ map, store, scene }: MapTools, reach: number) {
   }
   const rectOf = (feature: TextFeature) => {
     const { x, y } = map.project(feature.at)
-    const { width, height } = textBox(feature, featureLook(feature).size)
-    return { x, y, across: width / 2 + PAD, down: height / 2 + PAD }
+    const look = featureLook(feature)
+    const { width, height } = textBox(feature, look.size)
+    const scale = textScale(look, map.getZoom())
+    return { x, y, scale, across: (width * scale) / 2 + PAD, down: (height * scale) / 2 + PAD }
   }
   const show = () => {
     const feature = chosen()
@@ -67,7 +69,7 @@ export function textFrame({ map, store, scene }: MapTools, reach: number) {
     pull(grip: Grip, press: Press): (now: Press) => void {
       const feature = chosen()!
       const { size } = featureLook(feature)
-      const { x, y, across } = rectOf(feature)
+      const { x, y, across, scale: larger } = rectOf(feature)
       const from = { x: press.point.x - x, y: press.point.y - y }
       return ({ point }) => {
         const to = { x: point.x - x, y: point.y - y }
@@ -75,7 +77,7 @@ export function textFrame({ map, store, scene }: MapTools, reach: number) {
           const text = features[feature.id]
           if (text?.type !== 'text') return
           if (grip.y === 0) {
-            const half = across - PAD + grip.x * (to.x - from.x)
+            const half = (across - PAD + grip.x * (to.x - from.x)) / larger
             text.width = Math.round(Math.min(WIDEST, Math.max(size * 2, half * 2)))
             return
           }

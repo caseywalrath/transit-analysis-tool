@@ -1,11 +1,171 @@
 // What a setting or a method term means, in a sentence or two, shown on hover. Nothing here is written on the page itself.
+import { usedBySaid } from '../analyses/usedBy.ts'
+import type { SettingsId } from '../project/settings.ts'
+import type { AnalysisKind } from '../project/types.ts'
 import type { Tips } from './controls/tips.ts'
 
 export const TRACT_TIP = 'Published for census tracts only. Each block group uses the rate of its tract, so this shows less local detail than the map suggests.'
 
-export const ADA_TIPS: Tips = {
+const APPORTION = 'How an area partly inside a boundary is counted. Residents shares it by where people live, Land area by how much of it is inside, and Entire area counts every area it touches in full.'
+const DEMAND = 'Residents, weighted by vehicles at home, plus two for each job, per acre.'
+/** Of figures that are the project's own. */
+export const FIGURE_TIPS: Tips = {
+  'Transit demand': DEMAND,
+  'Transit demand per acre': DEMAND,
+  'Supported frequency': 'The best frequency that household or job density supports. The thresholds are in Settings.',
+}
+
+const DELAY = 'Seconds added for each crossing of this kind when walking is measured in minutes.'
+const SUPPORTED = 'An area supports this frequency when it has at least this many households or jobs per acre.'
+const DAYS = 'How many days a year run this schedule. Yearly hours and cost follow from it.'
+const STARTS = 'When this part of the day starts. The part before it ends then.'
+/** By section, then by the label of the row. */
+export const SETTINGS_TIPS: Readonly<Record<SettingsId, Tips>> = {
+  near: {
+    Points: 'How far from a point counts as near it. A point can have a distance of its own.',
+    'Bus stops': 'How far from a bus stop counts as near transit.',
+    'Rail stations': 'How far from a rail station counts as near transit. A stop that buses and trains share counts as rail.',
+  },
+  walking: { Speed: 'Turns walking minutes into distance. Lower it to represent slower walkers.', 'Major crossing': DELAY, 'Minor crossing': DELAY },
+  riding: {
+    'Walk to a stop': 'The longest walk at the start of a trip.',
+    'Walk from a stop': 'The longest walk at the end of a trip.',
+    'Walk to transfer': 'The longest walk between two stops during a trip.',
+    'Transfer time': 'The least time between getting off and the next departure.',
+    Transfers: 'The most transfers in one trip.',
+  },
+  dayParts: { 'AM peak': STARTS, Midday: STARTS, 'PM peak': STARTS, Evening: STARTS, Night: STARTS },
+  census: {
+    Areas: 'Block groups show more local detail. Tracts are larger and have smaller margins of error.',
+    Year: 'The last of the five years that the survey covers.',
+    'Apportion by': APPORTION,
+    Forecast: 'Adds the growth in a forecast layer to today’s residents and jobs.',
+  },
+  supported: { 'Every 10 min': SUPPORTED, 'Every 15 min': SUPPORTED, 'Every 30 min': SUPPORTED, 'Every 60 min': SUPPORTED },
+  elasticity: {
+    Trips: 'How strongly riders respond to more or fewer trips. At 0.65, 10% more trips bring about 6% more riders.',
+    'Demand nearby': 'How strongly riders respond to more or fewer people and jobs near the stops.',
+    'Minutes per mile': 'How strongly riders respond to slower or faster service. It is negative because slower service loses riders.',
+  },
+  cost: {
+    'Rate per hour': 'What one hour of service costs. A transit route can have a rate of its own.',
+    'Rate covers': 'Whether the rate is for revenue hours or for platform hours, which add deadhead.',
+    Deadhead: 'The share of platform hours without passengers, such as trips to and from the garage.',
+    Layover: 'The share of revenue hours spent waiting at the end of the line.',
+    'Spare ratio': 'Reserve vehicles, as a share of those needed at the busiest time.',
+    Weekdays: DAYS, Saturdays: DAYS, Sundays: DAYS,
+  },
+  standards: {
+    'Every (min)': 'The longest allowed time between trips from the first hour to the last.',
+    From: 'Service at this frequency has to start by this time.',
+    Until: 'Service at this frequency has to last until this time.',
+    'Riders/hour': 'The fewest riders per revenue hour. Without a number, riders are not judged.',
+    Modes: 'The modes this class is for. A transit route is only placed in a class for its mode.',
+  },
+  equity: {
+    Limit: 'The largest difference between a group and everyone else before it counts as a disproportionate effect.',
+    'Low-income': 'Who counts as low-income.',
+  },
+  major: {
+    'Route miles': 'The change in length that makes a change major. Blank means that length is not tested.',
+    'Revenue hours': 'The change in revenue hours that makes a change major. Blank means that hours are not tested.',
+    Span: 'The change in weekday hours of service that makes a change major. Blank means that span is not tested.',
+    'New or discontinued': 'Whether a new or discontinued transit route is always a major change.',
+  },
+  paratransit: {
+    'Trips per year': 'One-way passenger trips, as reported to the National Transit Database. Without them there is no estimate.',
+    'Year of trips': 'The year in which the trips were counted. Growth starts from it.',
+    'Trips/rev hr': 'Trips per revenue hour of your paratransit. While it is blank, the national median is used.',
+    'Rate per hour': 'What a revenue hour of paratransit costs. While it is blank, the national median is used.',
+    'Peak vehicles': 'The most vehicles in service at once, without spares. While it is blank, they follow from the revenue hours.',
+    'Distance in use': 'How far from a transit route you serve today. The federal minimum is ¾ mile.',
+  },
+  paratransitDemand: {
+    'Response to new area': 'How strongly trips follow the people in an added area. At 0.5, 10% more residents with difficulty walking bring 5% more trips.',
+    'Productivity by area': 'How trips per revenue hour change as the area grows. It is negative because longer trips lower it.',
+  },
+  zoneDemand: {
+    'Trips per 1,000 residents and jobs': 'Weekday trips in a zone that runs from 6 AM to 8 PM or longer.',
+    'Saturday trips, of a weekday': 'Saturday trips as a share of weekday trips.',
+    'Sunday trips, of a weekday': 'Sunday trips as a share of weekday trips.',
+    'Trip ends at the hub': 'The share of all trip starts and ends that are at the hub, where a zone has one.',
+  },
+  zoneVehicles: {
+    'Average speed': 'The speed between stops, including traffic.',
+    Seats: 'The most riders on board at once.',
+    'Trips served': 'The share of requests that must get a ride within the limits. A higher share takes more vehicles.',
+    'Boarding time': 'The time to get on, and again to get off.',
+    'Longest ride, times direct': 'The longest ride as a multiple of the direct ride. A longer limit lets more riders share a vehicle.',
+    'Longest ride, added time': 'Minutes added to the longest ride, whatever its length.',
+    'Vehicle allowance': 'Turns vehicles in service into vehicles needed, for breaks, charging and busier times. Spares are not included.',
+  },
+  commingling: {
+    'Paratransit hours saved': 'The share of the paratransit hours of these trips that would no longer run.',
+    'Average ADA trip': 'The length of a paratransit trip by street. Longer trips leave a zone more often.',
+    'ADA pickup window': 'The time between the earliest and the latest pickup.',
+    'ADA boarding time': 'The time to get on, and again to get off.',
+    'ADA ride, times direct': 'The longest ADA ride as a multiple of the direct ride.',
+    'ADA ride, added time': 'Minutes added to the longest ADA ride, whatever its length.',
+  },
+}
+/** No question of an analysis goes by these. They judge its answer. */
+const JUDGED = 'Used in the table of transit routes, in Operating Cost and for the first target of Service Levels.'
+/** With the analyses that each of them changes. */
+export const settingsTips = (id: SettingsId): Tips =>
+  Object.fromEntries(Object.entries(SETTINGS_TIPS[id]).map(([label, tip]) => [label, `${tip} ${id === 'standards' ? JUDGED : usedBySaid(id, label)}`.trim()]))
+
+const TIME = 'The part of the day whose frequency counts.'
+const AREA_RULES: Tips = {
   Basis: 'Peak extent covers routes in service at either weekday peak. All service hours covers every route with trips.',
   Distance: 'How far the area reaches from bus routes and rail stations. The federal minimum is ¾ mile.',
   'Fill gaps to': 'Pockets up to this size, surrounded by the area, count as inside it.',
   'Out-of-service gap': 'Applies only when trips resume later, as on commuter or split routes. During a wait longer than this, the route’s corridor leaves the area. After the last trip, service simply ends.',
+  Within: 'Counts only the part of the area inside this polygon.',
 }
+const ZONE: Tips = {
+  'Average wait': 'The wait that is promised on average, from the request to the pickup. A shorter wait takes more vehicles.',
+  Hub: 'A point where many trips start or end, such as a station.',
+  'Rate per hour': 'What a revenue hour in the zone costs.',
+  'Minimum vehicles in service': 'The fewest vehicles in service while the zone runs, however few trips there are.',
+}
+const GROWTH = 'The yearly change in ADA trips, from the year of the count to the year below.'
+const COMMON: Tips = {
+  ...FIGURE_TIPS,
+  Geography: 'The units that the map is divided into. Totals stay the same, but density differs with the size of the units.',
+  'Cell size': 'Smaller cells show more local detail, but their figures are less certain. Larger cells are steadier and hide small pockets of density.',
+  'Apportion by': APPORTION,
+  Forecast: 'Adds the growth in a forecast layer to today’s residents and jobs.',
+}
+/** The inputs of each analysis that need a word. */
+const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
+  areaProfile: {
+    From: 'Whether distance is measured from the stops of a transit route or from its whole line.',
+    Within: 'How far from the points, stops and lines counts as inside.',
+    'Map units': 'Percent colors the map by share, and Number by how many people there are.',
+  },
+  coverage: { Time: TIME },
+  reach: { Leaving: 'The result uses the middle travel time of trips that leave during this period.', Minutes: 'Up to three time limits, each with an area of its own.' },
+  routeReach: { Within: 'The longest trip on one transit route, including the walk and an average wait of half of 15 minutes.' },
+  times: {
+    'Travel time limit': 'A job counts when the trip takes no longer than this.',
+    Leaving: 'The result uses the middle travel time of trips that leave during this period.',
+    Arriving: 'The result uses the middle travel time of trips that arrive during this period.',
+  },
+  demand: {
+    'Service filter': 'Not near transit leaves out places that the network reaches. Underserved keeps places with half of the trips they could support, or fewer.',
+    Frequency: 'Only service at least this frequent counts as near transit.',
+    Time: TIME,
+  },
+  frequency: { Target: 'A street meets the target when trips come at least this often.', Time: TIME },
+  stops: { 'Combine within': 'Two stops closer than this are listed as candidates to combine.' },
+  adaArea: AREA_RULES,
+  paratransit: {
+    ...AREA_RULES,
+    'Growth per year': GROWTH,
+    Year: 'The year of the estimate.',
+    'Keep current riders': 'Keeps serving today’s riders in a part of the area that is lost.',
+  },
+  microtransit: ZONE,
+  commingling: { ...ZONE, 'Weekday ADA trips in zone': 'ADA trips on a weekday with both ends in the zone. While it is blank, they are estimated from your agency’s trips.', 'Growth per year': GROWTH, Year: 'The year of the estimate.' },
+}
+export const resultTips = (kind: AnalysisKind): Tips => ({ ...COMMON, ...OWN[kind] })

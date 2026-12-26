@@ -85,7 +85,7 @@ One plain, unchanging object. Results, exports, undo and saving all read it. Wha
 
 ## Changing the saved shape
 
-Project files are **version 15**. Version 15 adds Commingling. Version 14 added Microtransit and the assumptions of on-demand zones. Version 13 added Paratransit, the agency's paratransit figures and the ranges of the forecast. Version 12 added ADA Service Area and which transit routes carry the paratransit requirement. Version 10 boundaries are copied to the results that used them. Study areas are polygons. The project list derives membership from the result inputs in `src/project/studyAreas.ts`. The last area used is a local preference keyed by project ID in `src/areaState.ts`. It cannot change a saved answer. For any change to what is saved:
+Project files are **version 16**. Version 16 adds which legends stay open, and keeps every legend open in a project from before. Version 15 added Commingling. Version 14 added Microtransit and the assumptions of on-demand zones. Version 13 added Paratransit, the agency's paratransit figures and the ranges of the forecast. Version 12 added ADA Service Area and which transit routes carry the paratransit requirement. Version 10 boundaries are copied to the results that used them. Study areas are polygons. The project list derives membership from the result inputs in `src/project/studyAreas.ts`. The last area used is a local preference keyed by project ID in `src/areaState.ts`. It cannot change a saved answer. For any change to what is saved:
 
 1. Raise `version` in `src/project/types.ts`, and add a `fromVersionN` to the chain in `src/project/open.ts`.
 2. Save a sample of the version before in `test/fixtures/projects/`. `test/openFile.test.ts` opens every one of them. (There is none for version 8; the test makes that one itself.)
@@ -116,7 +116,7 @@ A new optional field that older code would ignore safely, and that a missing val
 4. **Panel:** a `…Subject` (what it is about) and `…Inputs` in `src/ui/results/inputs.tsx`, its figures in `answers.tsx`, its table in `resultTable.ts`.
 5. **Words:** a sentence for the menu in `src/ui/about.ts`, its Method in `src/ui/SourcesDialog.tsx`, its inputs in `src/ui/print/said.ts`. If the panel names an input, `saidOf` too.
 6. **Numbers:** as in [Adjusting the analyses](adjusting.md#how-to-add-one).
-7. **Checks:** a saved project with it opens; `brokenLinks` knows what its inputs point at; a section in [Analyses](analyses.md); a line in the [guide](guide.md) and in `CHANGELOG.md`.
+7. **Checks:** a saved project with it opens; `brokenLinks` knows what its inputs point at; a section in [Analyses](analyses.md); an entry in `analysis-guide.html`; the settings that it uses in `src/analyses/usedBy.ts`; a line in the [guide](guide.md) and in `CHANGELOG.md`.
 
 A new analysis needs the lead's approval first ([what to ask](decisions.md#what-to-ask-the-lead)).
 

@@ -67,7 +67,7 @@ For every analysis, the question it asks is in `src/analyses/index.ts`, the colo
 `src/engines/often.ts`, `src/engines/frequency.ts`
 
 - Measured at the stops: patterns that share a stop count together, and trips at the same minute once. A transit route has the frequency of its best served stops.
-- **Any time** is the best part of the day that lasts an hour or more with at least three trips.
+- **Best frequency of day** is the best part of the day that lasts an hour or more with at least three trips.
 - **At a time of day** it is the usual time between trips, or twice the average wait where they come in bunches or stop early.
 - Five classes everywhere: every 10 minutes or better, 15, 30, 60, less often.
 - **Several transit routes** at a stop count together when they leave it within 45 degrees of each other.
@@ -131,7 +131,7 @@ Other differences from 2.x are in [CHANGELOG.md](../CHANGELOG.md).
 
 - Percentages are of the study area, or of another polygon chosen in the result. Without one there are only counts.
 - A transit route that does not run that day covers nothing. One without a timetable counts as less often.
-- **Time** starts as midday. With **Any time**, the reference project gives 2.x's figures.
+- **Time** starts as midday. With **Best frequency of day**, the reference project gives 2.x's figures.
 - Pieces between classes that are thinner than 30 feet are counted but not drawn.
 
 **Code:** `coverage` in `src/data/answers.ts`, `src/engines/byTransit.ts`. **Tests:** `test/analyses.test.ts`, `test/compare.test.ts`, `test/e2e/results.spec.ts`.
@@ -161,7 +161,7 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **Answers:** where is transit demand likely highest?
 
-**Shows** hexagons of 0.3 square miles on a fixed grid, cut at the boundary, and the residents and jobs in each class. It opens on supported frequency. Demand, residents, jobs or one group can be shown instead.
+**Shows** hexagons of 0.3 square miles on a fixed grid, cut at the boundary, and the residents and jobs in each class. It opens on supported frequency. Transit demand, residents, jobs or one group can be shown instead.
 
 - Each block's people and jobs go to the hexagon that holds its inside point. Only blocks inside the boundary count. Densities and classes are those of the whole hexagon ([geography](geography.md)). Hexagons without anybody are not drawn.
 - **Not near transit** counts only the blocks that a network does not reach, by Coverage's distances.
@@ -174,7 +174,7 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **Answers:** how many residents and jobs can someone get to on this transit route or line alone?
 
-**Shows** transit routes and lines ranked by residents and jobs within a time limit, with the frequency each runs and the one its homes and jobs support. The table adds demand, trips, directness, how much runs both ways, and speed.
+**Shows** transit routes and lines ranked by residents and jobs within a time limit, with the frequency each runs and the one its homes and jobs support. The table adds transit demand, trips, directness, how much runs both ways, and speed.
 
 - **Every transit route is taken to run the same,** every 15 minutes at 12 mph. So it says where a transit route goes, not how it runs. Agencies run more where more people ride, and more people ride where they run more. With the timetable in it, this would partly measure itself ([the test](archive/8a-after-studies.md#the-route-score-without-the-timetable)).
 - The time is the walk, half of the 15 minutes, the ride and the walk. Stops within 0.13 miles of each other are one place.

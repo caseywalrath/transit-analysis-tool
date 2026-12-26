@@ -20,9 +20,11 @@ import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
 import { Segmented } from '../controls/Segmented.tsx'
+import { Switch } from '../controls/Switch.tsx'
 import { Slider } from '../controls/Slider.tsx'
 import { useTooltip } from '../controls/Tooltip.tsx'
 import { useProject } from '../hooks.ts'
+import { view } from '../../view.ts'
 import { useDark } from '../Legend.tsx'
 import { ClassRows, PaletteRows } from '../results/ResultLook.tsx'
 import { layerColumns, useLayerData } from '../table/LayerTable.tsx'
@@ -234,6 +236,13 @@ function TextSizeRow({ ids }: Ids) {
   return <NumberField label="Size" unit="px" min={6} max={96} step={1} decimals={0} {...size} />
 }
 
+/** The zoom of the map, from how much of it one pixel covers. */
+const zoomNow = () => Math.log2(360 / (512 * view.get().pixel[0]))
+function TextScaleRow({ ids }: Ids) {
+  const scales = useProject((project) => ids.every((id) => lookOf(project, id).atZoom !== undefined))
+  return <Switch label="Scale with map" checked={scales} onChange={(on) => store.edit('Scale with map', (draft) => { for (const id of ids) setLook(draft, id, 'atZoom', on ? Math.round(zoomNow() * 100) / 100 : undefined) })} />
+}
+
 const isText = (thing: Thing) => 'type' in thing && thing.type === 'text'
 const holds = ({ source }: Layer): readonly string[] => (source.kind === 'feed' ? ['line'] : source.has)
 const hasFill = (thing: Thing) => ('source' in thing ? holds(thing).includes('polygon') : 'type' in thing && thing.type === 'polygon')
@@ -265,6 +274,7 @@ export function LookSection({ ids }: Ids) {
       {isShapes(layer) ? <ColorByRows layer={layer} /> : all(takesColor) && <ColorRow ids={ids} />}
       {all((thing) => 'type' in thing && thing.type === 'point' && thing.role !== 'stop') && <IconRow ids={ids} />}
       {all(isText) && <TextSizeRow ids={ids} />}
+      {all(isText) && <TextScaleRow ids={ids} />}
       {all(hasSize) && !all(isText) && <NumberRow ids={ids} label="Size" field="size" min={3} max={40} step={1} unit=" px" />}
       {lines && <DashRow ids={ids} />}
       {lines && <NumberRow ids={ids} label="Width" field="width" min={1} max={12} step={0.5} unit=" px" />}

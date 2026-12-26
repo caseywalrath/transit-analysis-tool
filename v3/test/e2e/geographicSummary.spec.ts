@@ -11,6 +11,11 @@ test('Each settings category links to its own locally bundled guide entry', asyn
     const guide = page.getByRole('link', { name: 'Guide to ' + title, exact: true })
     await expect(guide).toHaveAttribute('href', 'dist/settings.html#' + id)
   }
+  // Every setting says on hover what it does and which analyses use it.
+  const labels = page.locator('.details-body .c-row-label')
+  for (const label of await labels.all()) await expect(label).toHaveAttribute('data-tip', '')
+  await page.getByRole('complementary', { name: 'Details' }).getByText('Transfer time', { exact: true }).hover()
+  await expect(page.getByRole('tooltip', { includeHidden: true })).toContainText('Used by Travelshed, Travel Times and Stop Analysis.')
   const opened = page.waitForEvent('popup')
   await page.getByRole('link', { name: /Guide to Supported frequency/ }).click()
   const tab = await opened
@@ -28,6 +33,7 @@ test('Travel Times shows resident thresholds and mapped area for Denver', async 
   await page.getByRole('menuitem', { name: 'Travel Times' }).click()
   const panel = page.getByRole('complementary', { name: 'Details' })
   await panel.getByRole('button', { name: 'Run' }).click()
+  await expect(panel.getByRole('link', { name: 'Guide to Travel Times' })).toHaveAttribute('href', 'dist/analysis-guide.html#times')
   const summary = panel.getByRole('region', { name: 'All hexagons' })
   await expect(summary).toContainText('Mapped area', { timeout: 30000 })
   await expect(panel.locator('.headline')).toHaveText('Median resident46,140 jobs')

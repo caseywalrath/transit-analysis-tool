@@ -241,7 +241,7 @@ test('where figures come from is at the end of the panel, and margins of error s
   const sources = page.getByRole('dialog', { name: 'Sources' })
   for (const text of ['American Community Survey', '2020–2024', 'LODES', 'Overture Maps', 'Self-employed']) await expect(sources).toContainText(text)
   await checkAccess(page)
-  await sources.getByRole('button', { name: 'By residents' }).click()
+  await sources.getByRole('button', { name: 'Residents' }).click()
   await expect(sources).toHaveCount(0)
   await expect(details(page).getByLabel('Apportion by')).toBeVisible()
 })

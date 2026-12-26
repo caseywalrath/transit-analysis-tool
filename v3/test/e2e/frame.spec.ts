@@ -56,7 +56,8 @@ test('selecting from the list, one and several', async ({ page }) => {
 
 test('rename in place and undo', async ({ page }) => {
   await openSample(page)
-  await row(page, 'Downtown').dblclick()
+  await row(page, 'Downtown').click()
+  await page.keyboard.press('F2')
   const field = page.getByRole('tree').getByRole('textbox', { name: 'Name' })
   await field.fill('Core')
   await field.press('Enter')
@@ -76,7 +77,8 @@ test('rename in place and undo', async ({ page }) => {
   await field.press('Enter')
   await expect(item(page, 'Core')).toBeVisible()
   // A thing that undo removes takes its rename with it.
-  await row(page, 'Core').dblclick()
+  await row(page, 'Core').click()
+  await page.keyboard.press('F2')
   await page.evaluate(() => window.session.store.edit('Delete', (draft) => {
     delete draft.features.downtown
     draft.order = draft.order.filter((id) => id !== 'downtown')

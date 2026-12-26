@@ -51,7 +51,7 @@ const drawFeature = remember((feature: Feature, sort: number, isStudyArea: boole
     }
     case 'line': case 'route': return draw(id, id, lineOf(feature.path), { sort, kind: 'drawing', ...strokeOf(look) })
     case 'polygon': return draw(id, id, { type: 'MultiPolygon', coordinates: feature.parts }, { sort, fill: look.fill, ...strokeOf(look) })
-    case 'text': return draw(id, id, { type: 'Point', coordinates: feature.at }, { sort, text: textBox(feature, look.size).lines.join('\n'), color: look.color, opacity: look.opacity, size: look.size })
+    case 'text': return draw(id, id, { type: 'Point', coordinates: feature.at }, { sort, text: textBox(feature, look.size).lines.join('\n'), color: look.color, opacity: look.opacity, size: look.size, ...(look.atZoom !== undefined && { atZoom: look.atZoom }) })
   }
 })
 

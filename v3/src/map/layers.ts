@@ -16,6 +16,12 @@ const glowOpacity: ExpressionSpecification = ['+', ['case', get('strong'), 0.5, 
 const seen = (opacity: ExpressionSpecification | number): ExpressionSpecification => ['*', opacity, ['coalesce', ['feature-state', 'seen'], 1]]
 const lineShape = { 'line-cap': ['match', get('dash'), 'dashed', 'butt', 'round'] as ExpressionSpecification, 'line-join': 'round' as const }
 
+/** The map draws no larger letters. */
+const LARGEST = 255
+/** Of a text that goes with the map, twice as large for each zoom. The map only works out sizes at the zooms named here, and what is between them. */
+const TEXT_SIZE = ['interpolate', ['exponential', 2], ['zoom'], ...Array.from({ length: 25 }, (_, zoom) =>
+  [zoom, ['case', ['has', 'atZoom'], ['min', LARGEST, ['*', get('size'), ['^', 2, ['-', zoom, get('atZoom')]]]], get('size')]]).flat()] as unknown as ExpressionSpecification
+
 const from = (source: SourceName) => ({ source })
 const isArea: ExpressionSpecification = ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]]
 const isLine: ExpressionSpecification = ['in', ['geometry-type'], ['literal', ['LineString', 'MultiLineString']]]
@@ -39,7 +45,7 @@ export const LAYERS: LayerSpecification[] = [
   { id: 'dot', type: 'circle', ...from('points'), filter: kindIs('dot'), layout: { 'circle-sort-key': get('sort') }, paint: { 'circle-radius': ['/', get('size'), 2], 'circle-color': get('color'), 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2, 'circle-opacity': get('opacity'), 'circle-stroke-opacity': get('opacity') } },
   { id: 'result-dot', type: 'circle', ...from('results'), filter: ['==', ['geometry-type'], 'Point'], layout: { 'circle-sort-key': get('sort') }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, ['*', get('size'), 0.2], 14, ['/', get('size'), 2]], 'circle-color': get('color'), 'circle-opacity': seen(get('fill')), 'circle-stroke-color': '#1f2937', 'circle-stroke-opacity': seen(['*', get('fill'), 0.7]), 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 9, 0.3, 14, 1] } },
   { id: 'icon', type: 'symbol', ...from('points'), filter: kindIs('icon'), layout: { 'symbol-sort-key': get('sort'), 'icon-image': get('icon'), 'icon-size': ['/', get('size'), 12], 'icon-anchor': get('anchor'), 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: { 'icon-opacity': get('opacity') } },
-  { id: 'text', type: 'symbol', ...from('texts'), layout: { 'symbol-sort-key': get('sort'), 'text-field': get('text'), 'text-font': ['Inter'], 'text-size': get('size'), 'text-max-width': 1000, 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': get('color'), 'text-halo-color': '#ffffff', 'text-halo-width': 1.6, 'text-opacity': get('opacity') } },
+  { id: 'text', type: 'symbol', ...from('texts'), layout: { 'symbol-sort-key': get('sort'), 'text-field': get('text'), 'text-font': ['Inter'], 'text-size': TEXT_SIZE, 'text-max-width': 1000, 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': get('color'), 'text-halo-color': '#ffffff', 'text-halo-width': 1.6, 'text-opacity': get('opacity') } },
   { id: 'preview-area', type: 'fill', ...from('preview'), filter: kindIs('polygon'), paint: { 'fill-color': DRAFT, 'fill-opacity': 0.12 } },
   { id: 'preview-line', type: 'line', ...from('preview'), filter: kindIs('polygon', 'line'), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': DRAFT, 'line-width': 2 } },
   { id: 'preview-point', type: 'circle', ...from('preview'), filter: kindIs('point'), paint: { 'circle-radius': 4, 'circle-color': DRAFT, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5 } },

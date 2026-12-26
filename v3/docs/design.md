@@ -123,7 +123,7 @@ Movement shows where something came from or that it changed. It never delays any
 - **Nothing selected means no right panel.**
 - **The project's name** opens a menu under itself: its name to edit, New, Open and the other projects. **Settings** opens the right panel over whatever is selected, which comes back when it closes. It lists every section, folded. A link from a result opens the section it is about.
 - **Search** finds things in the project while typing, and places or coordinates on Enter.
-- **The legend** folds its parts when there are several, all but the one selected last. In pictures, in print and while presenting, every part is open.
+- **The legend** shows the result or layer selected last and those with **Keep legend open** (`src/legendState.ts`). An x closes one. Pictures, prints and **Present** have the open ones.
 - **Kept for each project in this browser,** not in its file and not in undo: camera, base map, folded panels.
 - **Smaller windows:** made for laptops and desktops. Below 1,100 px the list folds at first. At tablet width panels lie over the map, and on a phone the details have the whole width. Editing on a phone is not supported, but a project must open and be readable.
 - **Keyboard:** every panel works by keyboard and focus always shows. Shortcuts are in `src/ui/shortcuts.ts`, and the [guide](guide.md#keys) lists them.
@@ -131,7 +131,7 @@ Movement shows where something came from or that it changed. It never delays any
 ### List
 
 - Study areas, Analyses, Transit routes, Features, Layers, in that order.
-- Click selects, double-click renames, drag reorders or moves into a group, right-click or ⋯ gives the same menu as on the map.
+- Click selects, double-click zooms to it, F2 renames, drag reorders or moves into a group, right-click or ⋯ gives the same menu as on the map.
 - **Groups** are one level deep and can mix transit routes and features. One with any transit route is under Transit routes. Selecting a group selects its members.
 - **Left out:** drawings and stops that belong to a transit route. The transit route stands for them. Search, the map and the table still reach them.
 - **Deleting a transit route** deletes its drawings and stops too, unless another one uses them.
@@ -164,7 +164,7 @@ Keep the primary selection visible above the answer. For mapped analyses keep ge
 
 **Sources**, a link under a point's figures, is the one place that names the datasets, their years and what they leave out.
 
-Each expanded project Settings section links to its entry in the [settings guide](settings.html). Use the Settings ID as the target and the section title as the heading. The build copies this page into the local bundle.
+Each expanded project Settings section links to its entry in the [settings guide](settings.html). Use the Settings ID as the target and the section title as the heading. The build copies this page into the local bundle. In the same way, each result links to its entry in the [guide to the analyses](analysis-guide.html), by its kind.
 
 ### Table
 
@@ -186,7 +186,9 @@ A bar at the bottom edge always shows its tabs. It follows what is selected: tra
 - Only what was already selected moves. A drag that starts anywhere else pans the map.
 - Handles sit at the points, and a dot in the middle of each stretch: click it for a point, drag it to pull one out, Ctrl and drag to bend. Dots hide where there is no room.
 - Click a handle, then Delete, removes that point. A right-click on a point is only about that point; one on a stretch has Follow streets, Bend and Split here.
-- Clicking the same spot again picks the next thing underneath. Shift and drag selects with a box.
+- Clicking the same spot again picks the next drawing underneath. A result or layer is selected as a whole first, and the next click selects the unit under the pointer, such as a hexagon. That unit again, or Esc, goes back to the whole.
+- The bar under **Select** switches between a pointer and a box. Shift and drag draws a box with either. With one result or layer selected, the box picks its units whose middle is inside.
+- Text can **Scale with map**. Its size is then the one at the zoom where that was turned on.
 - **A bend** is an arc, half a circle at most, saved as one number beside its points. So every analysis and export works without knowing of bends.
 - **Merge** keeps the name and look of the first one selected. **Split here** also works on a transit route that follows one line: both parts keep the schedule, and counts of the whole are dropped.
 - Every gesture is one step to undo. Street legs that arrive later join it.

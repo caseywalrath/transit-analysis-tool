@@ -333,7 +333,7 @@ function DemandNow({ result, output: { hexagons, counts, overlaps } }: { result:
         <div role="radiogroup" aria-label="Map" onKeyDown={choosing(ids, color)}>
           {SHADES.map((shade) => (
             <button key={shade.id} type="button" role="radio" aria-checked={shade.id === shown.id} tabIndex={shade.id === shown.id ? 0 : -1} className="shade" data-id={shade.id} onClick={() => color(shade.id)}>
-              <span>{shade.label}</span>
+              <span><FigureName label={shade.label} inButton /></span>
               {shade.id === shown.id && <Strip colors={classes.map(({ color: one }) => one)} />}
               {shade.id === 'residents' ? <Num margin={margin}>{value(shade)}</Num> : <span className="num">{value(shade)}</span>}
             </button>

@@ -512,7 +512,7 @@ function peersTable(project: Project, result: RidershipResult): ResultTable[] {
       of('perHour', 'Riders per revenue hour', ({ key, riders }) => (routes[key]!.hours ? round(riders / routes[key]!.hours, 1) : null), { decimals: 1, width: 180 }),
       of('riders', 'Weekday riders', ({ riders }) => riders, { ...number, width: 130 }),
       of('trips', 'Weekday trips', ({ key }) => routes[key]!.trips, { ...number, width: 120 }),
-      of('demand', 'Demand per acre', ({ key }) => round(routes[key]!.nearby?.perAcre, 1), { decimals: 1, width: 140 }),
+      of('demand', 'Transit demand per acre', ({ key }) => round(routes[key]!.nearby?.perAcre, 1), { decimals: 1, width: 180 }),
     ],
   }]
 }
@@ -609,7 +609,7 @@ function demandTable({ output }: DemandResult): ResultTable {
     label: output!.areas ? 'Areas' : 'Hexagons',
     columns: [...areaColumns(output!, hexagons),
       of('rank', 'Rank', (_, at) => at + 1, { ...number, width: 80 }),
-      of('demand', 'Demand per acre', (one) => round(densityOf(one, demand.of!), 1), { decimals: 1, width: 140 }),
+      of('demand', 'Transit demand per acre', (one) => round(densityOf(one, demand.of!), 1), { decimals: 1, width: 180 }),
       of('supported', 'Supported frequency', (one) => frequencies(output?.tenMinute)[frequencyOf(one)]!, { width: 160 }),
       ...counts.map((shade) => of(shade.id, shade.label, (one) => round(shade.of!(one)), { ...number, width: 150 })),
     ],

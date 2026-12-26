@@ -4,7 +4,9 @@ import { NumberField } from '../controls/NumberField.tsx'
 import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
 import type { AnalysisKind } from '../../project/types.ts'
+import { TipsContext } from '../controls/tips.ts'
 import { useProject } from '../hooks.ts'
+import { settingsTips } from '../tips.ts'
 import { SettingsRow, SettingsSection } from './SettingsSection.tsx'
 import { useField } from './useField.ts'
 import { assumedText } from './words.ts'
@@ -66,8 +68,10 @@ export function AssumptionRows({ id, kind, instead }: { id: AssumptionGroupId; k
   const first = id === 'supported' ? limitsOf(study)[0] : null
   return rows.length > 0 && (
     <Section title={GROUPS[id].title}>
+      <TipsContext.Provider value={settingsTips(id)}>
       {first && <SettingsRow label="Every 10 min" section={id}>{first.every === 10 ? `${first.homes} households or ${first.jobs} jobs/acre` : 'Set local thresholds'}</SettingsRow>}
       {rows.map((row) => <SettingsRow key={row.label} label={row.label} section={id}>{assumedText(study, id, row, instead)}</SettingsRow>)}
+      </TipsContext.Provider>
     </Section>
   )
 }

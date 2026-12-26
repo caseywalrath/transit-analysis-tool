@@ -10,7 +10,7 @@ import { layerLook } from './project/looks.ts'
 import { NETWORK_COLORS, type NetworkView } from './project/mapInteraction.ts'
 import { hasRoutes, isFeed, type FeedLayer } from './project/routes.ts'
 import { ridersOf } from './project/riders.ts'
-import type { Project, Result, ShapesSource } from './project/types.ts'
+import type { Id, Project, Result, ShapesSource } from './project/types.ts'
 import { DAY_NAMES, timeLabel } from './format.ts'
 import { SOURCES } from './sources.ts'
 import type { Shown } from './timeline.ts'
@@ -20,6 +20,8 @@ export interface LegendPart {
   title: string
   /** What the values are of. */
   unit: string
+  /** The results or layers it is about. */
+  ids: readonly Id[]
   /** Whether showing only one of its classes is possible. */
   isResult?: boolean
   /** Colors as they look on the map. */
@@ -52,25 +54,25 @@ function rowsAt(moment: Shown, paper: string): Pick<LegendPart, 'unit' | 'rows'>
 }
 /** What the colors of a map of changes say. It goes by which networks a transit route is in, and by nothing else about it. */
 const CHANGES: LegendPart = {
-  key: 'changes', title: 'Routes removed and added', unit: 'Frequency and alignment not compared',
+  key: 'changes', ids: [], title: 'Routes removed and added', unit: 'Frequency and alignment not compared',
   rows: [{ label: 'Removed', color: NETWORK_COLORS.existing }, { label: 'Added', color: NETWORK_COLORS.proposed }, { label: 'In both networks', color: NETWORK_COLORS.both }],
 }
-/** `moment` is what the timeline is at. The transit routes, when their colors are those of changes, then the results and layers that show, in the order of the list. */
-export function legendOf(project: Project, paper: string, network: NetworkView = 'all', moment: Shown | null = null): LegendPart[] {
-  const results = shownIn(project).filter(isDrawn).map((result): LegendPart => {
+/** `moment` is what the timeline is at. The transit routes, when their colors are those of changes, then the results and layers that show, in the order of the list. `isOpen` leaves out those whose legend is closed. */
+export function legendOf(project: Project, paper: string, network: NetworkView = 'all', moment: Shown | null = null, isOpen: (id: Id) => boolean = () => true): LegendPart[] {
+  const results = shownIn(project).filter((result) => isDrawn(result) && isOpen(result.id)).map((result): LegendPart => {
     const { unit } = shownResult(result)
-    return { key: result.id, title: result.name, isResult: true, unit: result.kind === 'stops' && result.output!.stops.some(({ key }) => ridersOf(project, key)) ? `${unit}, sized by riders` : unit, rows: classesOn(result, paper), ...(moment?.step && moment.result.id === result.id && rowsAt(moment, paper)) }
+    return { key: result.id, ids: [result.id], title: result.name, isResult: true, unit: result.kind === 'stops' && result.output!.stops.some(({ key }) => ridersOf(project, key)) ? `${unit}, sized by riders` : unit, rows: classesOn(result, paper), ...(moment?.step && moment.result.id === result.id && rowsAt(moment, paper)) }
   })
   const parts = [...(network === 'changes' && hasRoutes(project) ? [CHANGES] : []), ...results]
-  const layers = project.order.flatMap((id) => (project.layers[id] && !project.layers[id].hidden ? [project.layers[id]] : []))
+  const layers = project.order.flatMap((id) => (project.layers[id] && !project.layers[id].hidden && isOpen(id) ? [project.layers[id]] : []))
   for (const layer of layers) {
     const { by, fill } = layerLook(layer)
     if (!by) continue
     const isArea = !isFeed(layer) && (layer.source as ShapesSource).has.includes('polygon')
-    parts.push({ key: layer.id, title: layer.name, unit: by.column, rows: classesBy(by, isDarkPaper(paper)).map(({ label, color }) => ({ label, color: isArea ? blend(color, fill, paper) : color })) })
+    parts.push({ key: layer.id, ids: [layer.id], title: layer.name, unit: by.column, rows: classesBy(by, isDarkPaper(paper)).map(({ label, color }) => ({ label, color: isArea ? blend(color, fill, paper) : color })) })
   }
   const rows = layers.filter((layer) => !layerLook(layer).by).map((layer) => ({ label: layer.name, color: layerLook(layer).color, ...(isFeed(layer) && { colors: mostIn(layer) }) }))
-  return rows.length ? [...parts, { key: 'layers', title: '', unit: '', rows }] : parts
+  return rows.length ? [...parts, { key: 'layers', ids: layers.filter((layer) => !layerLook(layer).by).map(({ id }) => id), title: '', unit: '', rows }] : parts
 }
 
 /** Up to three colors of a feed's transit routes, those used most first. */

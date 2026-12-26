@@ -238,6 +238,7 @@ button.row:active{background:var(--soft)}
 .link-facts>div{display:grid;grid-template-columns:72px minmax(0,1fr);gap:var(--sp-8)}
 .link-facts dt{color:var(--muted)}
 .link-facts dd{display:flex;flex-wrap:wrap;gap:var(--sp-4) var(--sp-12);margin:0;overflow-wrap:anywhere}
+.links{display:flex;flex-wrap:wrap;gap:var(--sp-8) var(--sp-16)}
 .link-facts .link{text-align:start}
 .figures.link-table :is(th,td){height:auto;padding-block:var(--sp-4);text-align:left;vertical-align:top;white-space:normal}
 .figures.link-table :is(thead th,tbody td){padding-left:var(--sp-12)}
@@ -319,12 +320,10 @@ button.shade:hover{background:var(--hover)}
 .legend{position:absolute;z-index:1;transition:bottom var(--t-slow) var(--ease-out);left:var(--sp-12);bottom:calc(var(--floor) + 40px);max-width:250px;max-height:calc(100% - var(--floor) - 180px);padding:var(--sp-8) var(--sp-12);overflow:auto;font-size:var(--fs-12)}
 .legend-part+.legend-part{margin-top:var(--sp-8);padding-top:var(--sp-8);border-top:1px solid var(--rule)}
 .legend h2{overflow-wrap:anywhere}
-.legend-fold{display:flex;align-items:center;gap:var(--sp-4);width:calc(100% + 2 * var(--sp-4));min-height:24px;margin-inline:calc(-1 * var(--sp-4));padding:0 var(--sp-4);border:0;border-radius:var(--r-control);background:none;font-weight:inherit;text-align:start;cursor:pointer}
-.legend-fold:hover{background:var(--hover)}
-.legend-fold svg{flex:none;color:var(--muted);transition:transform var(--t-base) var(--ease-out)}
-.legend-fold[aria-expanded="true"] svg{transform:rotate(90deg)}
-.legend-fold>span:not(.c-ramp){flex:1;min-width:0}
-.legend-fold .c-ramp{flex:none;width:40px;height:8px}
+.legend-part{position:relative}
+.legend-part>.c-icon-button{position:absolute;inset-block-start:calc(-1 * var(--sp-4));inset-inline-end:calc(-1 * var(--sp-8))}
+.legend-part+.legend-part>.c-icon-button{inset-block-start:var(--sp-4)}
+.legend-part:has(>.c-icon-button)>:nth-child(1){padding-inline-end:var(--sp-24)}
 .legend-unit{color:var(--muted)}
 .caution{display:inline-flex;margin-inline-start:var(--sp-4);vertical-align:-2px;color:var(--caution);border-radius:var(--r-control)}
 .legend-row{display:flex;align-items:center;gap:var(--sp-8);min-height:20px}

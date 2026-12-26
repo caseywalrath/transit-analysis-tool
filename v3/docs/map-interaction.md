@@ -4,7 +4,11 @@ Use **All routes** beside the zoom buttons to switch between All routes, Existin
 
 The map view leaves analysis inputs alone. To change route membership, select several drawn transit routes or several routes within one timetable and choose **Set network**. When a copy replaces a timetable route, change the copy. The original retains any remaining network.
 
-Right-click an overlap and choose **Select underneath**. Hover over a choice or focus it with the keyboard to preview the shape. Repeated clicks still cycle through drawings and results.
+Right-click an overlap and choose **Select underneath**. Hover over a choice or focus it with the keyboard to preview the shape. Repeated clicks on one spot go through the drawings there.
+
+The first click on a result, an imported layer or a timetable selects all of it. The next click selects the hexagon, census area, shape or transit route under the pointer. Click it again or press Esc to go back to the whole. While a result is selected, further clicks choose its units, even where another colored result lies over it. Use **Select underneath** to reach the other one.
+
+Under **Select**, choose the box to pick several things by dragging. If a result or layer is selected, the box picks its units, and the panel shows their figures together where the analysis has them. Hold Shift to add to what is chosen.
 
 In the actions menu for a polygon, result or imported layer, turn on **Locked** to protect it from deletion. A locked polygon also blocks reshaping and merging. Hiding, inspection and export remain available. Turn off **Selectable on map** to let clicks pass through. Use the list to restore selection. Locks are saved with the project. The network view belongs to the current tab.
 

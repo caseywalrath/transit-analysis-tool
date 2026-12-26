@@ -23,6 +23,7 @@ import { addPath, addPattern, drawingAt, drawingsOf, makeTransitRoute, patternsI
 import type { AnalysisKind, Feature, Id, LngLat, PolygonFeature, Project } from '../project/types.ts'
 import { addResult, runResult } from '../results.ts'
 import { store } from '../session.ts'
+import { keepLegends } from '../legendState.ts'
 import { mapCommands, select, view, type Street, type Tool } from '../view.ts'
 import { ABOUT } from './about.ts'
 import { stopAdding } from './add/adding.ts'
@@ -330,6 +331,11 @@ function mapActions(project: Project, ids: readonly Id[]): MenuItem[] {
   })
   const id = ids[0]!
   const item = itemOf(project, id)
+  const legends = ids.filter((one) => project.layers[one] || (project.results[one] && isDrawn(project.results[one])))
+  if (legends.length === ids.length) {
+    const keeps = legends.every((one) => (project.results[one] ?? project.layers[one])!.keepsLegend)
+    actions.push({ label: 'Keep legend open', checked: keeps, onSelect: () => keepLegends(legends, !keeps) })
+  }
   if (ids.length === 1 && item && (project.layers[id] || project.results[id] || project.features[id]?.type === 'polygon')) {
     const toggle = (field: 'locked' | 'unselectable') => {
       store.edit(field === 'locked' ? 'Change lock' : 'Change selection', draft => {

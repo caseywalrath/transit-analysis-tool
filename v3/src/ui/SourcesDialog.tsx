@@ -179,7 +179,7 @@ function MethodSection({ result }: { result: Result }) {
       )}
       {result.kind === 'demand' && (
         <>
-          <Value label="Demand">{DEMAND}</Value>
+          <Value label="Transit demand">{DEMAND}</Value>
           <Riders ratios={result.output!.ratios} />
           {result.output?.areas ? <Value label="Area">Measured acres, water and parks included</Value> : <Value label="Hexagon">{String(result.output?.cellAcres ?? HEXAGON_ACRES) + ' acres, water and parks included'}</Value>}
           <Value label="At the boundary">Counts inside, density of the whole</Value>
@@ -225,7 +225,7 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Range, new transit routes">Half to double, at least</Value>
           <Value label="Together">Differences partly cancel out</Value>
           <RateRows result={result} />
-          <Value label="Demand">{DEMAND}</Value>
+          <Value label="Transit demand">{DEMAND}</Value>
         </>
       )}
       {result.kind === 'stops' && (

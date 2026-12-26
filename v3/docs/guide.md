@@ -80,6 +80,8 @@ Transit Coverage counts each location once under its best nearby headway. The cu
 
 See [Geography](geography.md), [Map controls](map-interaction.md) and [Adjustable settings](adjusting.md).
 
+Every result has a link to its entry in the [guide to the analyses](analysis-guide.html), which says what you can decide with it and where it stops being reliable. Hover over an underlined name to read what it means.
+
 ### ADA Service Area
 
 The map shows the area within ¾ mile of the transit routes that run in the weekday peaks. Clear the checkbox beside a transit route to mark it exempt from the ADA paratransit requirement, for example a commuter bus. This changes the transit route itself, so every result uses it. You can also set **ADA paratransit** in the details of a transit route or in the table.
@@ -116,7 +118,7 @@ Start with **Break-even**. It says which share of the paratransit hours the agen
 
 ### Legend
 
-If several results or colored layers show on the map, the legend opens only the one you selected last. Click a title to open or close a part. Click a class of a result to show only that class.
+The map shows the legend of the result or layer that you selected last. To keep a legend while you select others, right-click its result or layer and turn on **Keep legend open**. The project remembers this choice. Click the x of a legend to close it. **Present**, images and prints have the legends that are open. Click a class of a result to show only that class.
 
 ## Compare a proposal with today's network
 
@@ -207,7 +209,7 @@ On a Mac, use Cmd instead of Ctrl.
 | R | Turn **Follow streets** on or off while you draw a line |
 | Enter | Finish a drawing |
 | Backspace | Remove the last point of a drawing |
-| Esc | Cancel a drawing, or clear the selection |
+| Esc | Cancel a drawing, go back from one hexagon to the whole result, or clear the selection |
 | Shift while drawing | Draw right angles |
 | Shift + click | Place several points |
 | Ctrl + drag | Bend part of a line |

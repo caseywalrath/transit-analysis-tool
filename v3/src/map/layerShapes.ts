@@ -173,15 +173,19 @@ export async function layerBounds(layer: Layer, shapes: readonly number[]): Prom
 
 /** The halo around chosen shapes of a layer. */
 export function shapeGlow(layer: Layer, shapes: readonly number[], project: Project, network: NetworkView): Drawn[] {
+  const { width, size } = layerLook(layer)
+  return shapesShown(layer, project, network, shapes).map(({ shape, geometry }) => draw(`${layer.id}:${shape}`, layer.id, geometry, { strong: true, width, size }))
+}
+/** Those of a layer that are on the map, or of only some of them. */
+export function shapesShown(layer: Layer, project: Project, network: NetworkView, shapes?: readonly number[]): { shape: number; geometry: Geometry }[] {
   if (layer.hidden) return []
+  let skipped: ReadonlySet<number | undefined> = new Set()
   if (isFeed(layer)) {
     const feed = openedFeed(layer)
     const out = feedPaint(project, layer, network)
     if (!feed) return []
-    const skipped = new Set([...out.routes.map((id) => feed.routeAt.get(id)), ...out.stops.map((id) => feed.stopAt.get(id))])
-    shapes = shapes.filter((shape) => !skipped.has(shape))
+    skipped = new Set([...out.routes.map((id) => feed.routeAt.get(id)), ...out.stops.map((id) => feed.stopAt.get(id))])
   }
-  const { width, size } = layerLook(layer)
   const features = knownData(layer)?.features ?? []
-  return shapes.flatMap((shape) => (features[shape] && matches(features[shape].properties, layer.filter) ? [draw(`${layer.id}:${shape}`, layer.id, features[shape].geometry, { strong: true, width, size })] : []))
+  return (shapes ?? features.map((_, shape) => shape)).flatMap((shape) => (features[shape] && !skipped.has(shape) && matches(features[shape].properties, layer.filter) ? [{ shape, geometry: features[shape].geometry }] : []))
 }

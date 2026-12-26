@@ -3,11 +3,14 @@ import { useState, type ReactNode } from 'react'
 import { isDrawn } from '../../analyses/looks.ts'
 import { useAllFeeds, useResults } from '../hooks.ts'
 import { asAnswered } from '../../project/asAnswered.ts'
-import type { Id, Project, Result } from '../../project/types.ts'
+import { ANALYSES } from '../../analyses/index.ts'
+import type { AnalysisKind, Id, Project, Result } from '../../project/types.ts'
 import { isFrozen, runResult } from '../../results.ts'
 import { view } from '../../view.ts'
 import { Button } from '../controls/Button.tsx'
 import { Notice } from '../controls/Notice.tsx'
+import { TipsContext } from '../controls/tips.ts'
+import { resultTips } from '../tips.ts'
 import { FIXES, resultProblems, warnings, type Fix } from '../warnings.ts'
 import { useProject } from '../hooks.ts'
 import { AdaAnswer } from './AdaAnswer.tsx'
@@ -82,6 +85,10 @@ function inputsOf(result: Result): ReactNode {
   }
 }
 
+/** What the analysis is for, what to decide with it, and its limits. */
+export const GuideLink = ({ kind }: { kind: AnalysisKind }) => (
+  <a className="link" href={`dist/analysis-guide.html#${kind}`} target="_blank" rel="noopener" title="Opens in a new tab">{`Guide to ${ANALYSES[kind].name}`}</a>
+)
 /** Of one that is not worked out until someone says so. */
 const RunBar = ({ id, isOld }: { id: Id; isOld: boolean }) => (
   <div className="run-bar">
@@ -102,7 +109,7 @@ export function ResultDetails({ id }: { id: Id }) {
   const answer = answerOf(project, asAnswered(result))
   const fix = (one: Fix) => fixResult(id, one).then(() => { if (one === 'copyDetails') setCopying('done') }, () => setCopying('failed'))
   return (
-    <>
+    <TipsContext.Provider value={resultTips(result.kind)}>
       <fieldset className="c-section subject plain" disabled={isFrozen(result)}>{subjectOf(result)}</fieldset>
       {found.length > 0 && (
         <div className="c-section">
@@ -114,12 +121,11 @@ export function ResultDetails({ id }: { id: Id }) {
       {!answer && working === id && <div className="c-section waiting" aria-busy="true" aria-hidden>{[0, 1, 2, 3, 4, 5].map((i) => <i key={i} />)}</div>}
       <div key={id}>{inputsOf(result)}</div>
       {result.output && isDrawn(result) && <ResultLookSection result={result} />}
-      {result.output && (
-        <div className="c-section">
-          <button type="button" className="link" onClick={() => view.set({ sourcesOpen: true })}>Method and sources</button>
-        </div>
-      )}
+      <div className="c-section links">
+        {result.output && <button type="button" className="link" onClick={() => view.set({ sourcesOpen: true })}>Method and sources</button>}
+        <GuideLink kind={result.kind} />
+      </div>
       {waiting.has(id) && <RunBar id={id} isOld={!!answer} />}
-    </>
+    </TipsContext.Provider>
   )
 }

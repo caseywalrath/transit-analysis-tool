@@ -21,6 +21,10 @@ export interface View {
   hover: Id | null
   /** Chosen shapes of the selected layer, by their place in its file. */
   shapes: readonly number[]
+  /** Whether dragging with Select draws a box without Shift. */
+  boxing: boolean
+  /** The results or layers whose legends show because they were selected last. Null before there are any, empty once they were closed. */
+  legendOf: readonly Id[] | null
   /** The one class of a result that shows on the map, chosen in the legend. */
   band: { id: Id; at: number } | null
   /** What the timeline of an ADA service area is at, in minutes after midnight. */
@@ -116,7 +120,7 @@ export function createStore<T extends object>(initial: T): Store<T> {
 
 export const view = createStore<View>({
   network: 'all', under: [], hoverHit: null,
-  selected: [], hover: null, shapes: [], band: null, moment: { day: 'weekday', at: 450 }, preview: null, tool: 'select', presenting: false, settingsOpen: false, linkOpen: false, settings: [], settingsAt: null, sourcesOpen: false, listOpen: true, tableOpen: false, feedPart: 'routes', tableColumn: null, resultPart: 0, menu: null, renaming: null, baseMap: '',
+  selected: [], hover: null, shapes: [], boxing: false, legendOf: null, band: null, moment: { day: 'weekday', at: 450 }, preview: null, tool: 'select', presenting: false, settingsOpen: false, linkOpen: false, settings: [], settingsAt: null, sourcesOpen: false, listOpen: true, tableOpen: false, feedPart: 'routes', tableColumn: null, resultPart: 0, menu: null, renaming: null, baseMap: '',
   covered: { right: 0, bottom: 0 }, center: [-104.9903, 39.7392], box: [-105.24, 39.6, -104.74, 39.88], pixel: [0.0005, 0.0004], bearing: 0, pitch: 0,
   spot: null, street: null, drawing: null, handle: null, scope: WHOLE, drawingId: null, streets: null,
 })

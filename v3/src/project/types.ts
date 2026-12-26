@@ -28,7 +28,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 15
+  version: 16
   id: Id
   name: string
   study: Study
@@ -82,8 +82,14 @@ export interface Look {
   icon?: string
   /** Point or text size. */
   size?: number
+  /** Of text that grows and shrinks with the map: the zoom at which it has its size. */
+  atZoom?: number
 }
 
+interface HasLegend {
+  /** Shows its legend whatever is selected. */
+  keepsLegend?: boolean
+}
 interface Listed {
   locked?: boolean
   unselectable?: boolean
@@ -221,7 +227,7 @@ export type NetworkName = 'existing' | 'proposed'
 export type Membership = NetworkName | 'both'
 
 /** Something from a file, drawn below everything else: reference shapes, too many or too plain to be features, or a transit feed. */
-export interface Layer extends Listed {
+export interface Layer extends Listed, HasLegend {
   source: ShapesSource | FeedSource
   look?: LayerLook
   /** The shapes of which all of these are true are the ones that show. */
@@ -300,7 +306,7 @@ export type Result = AdaAreaResult | ParatransitResult | MicrotransitResult | Co
 export type AnalysisKind = Result['kind']
 export type ResultOf<K extends AnalysisKind> = Extract<Result, { kind: K }>
 
-interface Answered<Inputs, Output> extends Listed {
+interface Answered<Inputs, Output> extends Listed, HasLegend {
   /** Only what was chosen here. Everything else comes from the study. */
   inputs: Inputs
   /** Identifies everything the output was worked out from. A mismatch means that it is out of date. */

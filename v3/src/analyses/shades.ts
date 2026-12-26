@@ -29,7 +29,7 @@ const WITH_TEN = ['Every 10 min or better', ...FREQUENCIES]
 export const frequencies = (tenMinute?: boolean) => tenMinute ? WITH_TEN : FREQUENCIES
 export const minutesSupported = (index: number, tenMinute?: boolean) => tenMinute && index === 0 ? 10 : SUPPORTED[index - (tenMinute ? 1 : 0)]?.every ?? null
 export const SHADES: readonly Shade[] = [
-  perAcre('demand', 'Demand', ({ riders, jobs }) => demandOf(riders, jobs), MANY),
+  perAcre('demand', 'Transit demand', ({ riders, jobs }) => demandOf(riders, jobs), MANY),
   { id: 'supported', label: 'Supported frequency', unit: 'Supported frequency', labels: FREQUENCIES, classOf: frequencyOf },
   perAcre('residents', 'Residents', ({ residents }) => residents, MANY),
   perAcre('jobs', 'Jobs', ({ jobs }) => jobs, MANY),
