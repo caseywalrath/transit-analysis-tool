@@ -122,7 +122,12 @@ Movement shows where something came from or that it changed. It never delays any
 - **The map fills the space right of the list.** Details and the table lie over it, so opening them never moves it. If what was clicked would end up covered, the map glides just enough to show it.
 - **Nothing selected means no right panel.**
 - **The project's name** opens a menu under itself: its name to edit, New, Open and the other projects. **Settings** opens the right panel over whatever is selected, which comes back when it closes. It lists every section, folded. A link from a result opens the section it is about.
-- **Search** finds things in the project while typing, and places or coordinates on Enter.
+- **Search** finds things while typing, in groups: **In this project**, **Analyses**, **Commands** and **Settings** with their values. The last row is **Search places**, which goes to an outside service, so it never runs while typing.
+  - Enter chooses the first row, which is marked while the field has the focus. A typed coordinate always goes to the map, and Ctrl + Enter always searches places.
+  - Names in the project match anywhere. The app's own names match from the start of a word, and so do planners' words such as "fleet" (`src/ui/search/words.ts`), which are never shown.
+  - Each group shows five rows, then **Show all**. In a row, the place of a thing is cut first and its value never.
+  - Entering the empty field shows **Recent**, used in the last four weeks, and **Used before**. Leaving the field or clearing a text brings the list back.
+  - Menus and Search read the same commands from `src/ui/commands.ts`, so a new menu entry goes there.
 - **The legend** shows the result or layer selected last and those with **Keep legend open** (`src/legendState.ts`). An x closes one. Pictures, prints and **Present** have the open ones.
 - **Kept for each project in this browser,** not in its file and not in undo: camera, base map, folded panels.
 - **Smaller windows:** made for laptops and desktops. Below 1,100 px the list folds at first. At tablet width panels lie over the map, and on a phone the details have the whole width. Editing on a phone is not supported, but a project must open and be readable.

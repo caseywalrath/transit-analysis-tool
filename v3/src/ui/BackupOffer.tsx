@@ -3,7 +3,7 @@ import { converted } from '../session.ts'
 import { Button } from './controls/Button.tsx'
 import { Dialog } from './controls/Dialog.tsx'
 import { Notice } from './controls/Notice.tsx'
-import { saveProject } from './ExportMenu.tsx'
+import { saveProject } from './exporting.ts'
 import { useStore } from './hooks.ts'
 import { warnings } from './warnings.ts'
 

@@ -1,0 +1,32 @@
+// What planners call things that the app has another name for. Search goes by these words and never shows them.
+// By the ids of analyses, commands and settings. A setting without a word of its own is found by its name.
+
+export const WORDS: Readonly<Record<string, readonly string[]>> = {
+  'analysis.areaProfile': ['demographics', 'census', 'population', 'who lives here'],
+  'analysis.coverage': ['access to transit', 'walk access', 'population served', 'near transit'],
+  'analysis.equity': ['Title VI', 'title 6', 'disparate impact', 'disproportionate burden', 'environmental justice', 'EJ', 'minority', 'low-income'],
+  'analysis.reach': ['isochrone', 'walkshed', 'catchment', 'how far'],
+  'analysis.routeReach': ['one-seat ride', 'destinations'],
+  'analysis.times': ['job access', 'accessibility', 'trip time'],
+  'analysis.demand': ['transit propensity', 'density', 'TPI', 'demand', 'supported frequency'],
+  'analysis.ridership': ['boardings', 'riders', 'elasticity'],
+  'analysis.frequency': ['headway', 'span', 'frequency', 'trips per hour'],
+  'analysis.cost': ['fleet', 'peak vehicles', 'revenue hours', 'O&M', 'budget'],
+  'analysis.stops': ['stop spacing', 'stop balancing', 'transfers', 'consolidation'],
+  'analysis.adaArea': ['three-quarter mile', '3/4 mile', 'complementary paratransit', 'corridor'],
+  'analysis.paratransit': ['ADA trips', 'dial-a-ride', 'demand response'],
+  'analysis.microtransit': ['on-demand', 'zone', 'demand response', 'flex'],
+  'analysis.commingling': ['shared vehicles', 'co-mingling', 'demand response'],
+  'setting.near': ['walk distance', 'quarter mile', 'half mile', 'catchment'],
+  'setting.dayParts': ['peak', 'time periods', 'dayparts', 'midday'],
+  'setting.census': ['ACS', 'block groups', 'tracts', 'forecast'],
+  'setting.supported': ['density thresholds', 'TOD'],
+  'setting.cost.Layover': ['recovery'],
+  'setting.cost.Deadhead': ['pull-out', 'pull-in', 'garage'],
+  'setting.cost.Spare ratio': ['fleet', 'spares'],
+  'setting.cost.Rate per hour': ['hourly cost', 'unit cost'],
+  'export.gtfs': ['feed', 'timetable'],
+  'export.print': ['map book', 'poster'],
+  'add.gtfs': ['agency', 'timetable', 'schedule'],
+  'add.places': ['grocery', 'supermarket', 'school', 'hospital', 'park', 'points of interest', 'POI'],
+}

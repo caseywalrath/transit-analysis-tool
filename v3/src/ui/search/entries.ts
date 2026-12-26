@@ -1,0 +1,89 @@
+// What Search finds besides places, with what choosing each does.
+import { Settings, type LucideIcon } from 'lucide-react'
+import { find } from '../../engines/find.ts'
+import { membersOf } from '../../project/items.ts'
+import { isPart, search, type Row } from '../../project/list.ts'
+import type { FeedLayer } from '../../project/routes.ts'
+import type { Project } from '../../project/types.ts'
+import { mapCommands, openSettings, select } from '../../view.ts'
+import { analysesNow, leaveDrawing } from '../actions.ts'
+import { stopAdding } from '../add/adding.ts'
+import { commandsNow } from '../commands.ts'
+import { placeOf, rowOf, searchFeeds, searchParts } from '../list/feedRows.ts'
+import { settingsNow } from './settings.ts'
+import { noteUse } from './used.ts'
+import { WORDS } from './words.ts'
+
+export type AppGroup = 'analyses' | 'commands' | 'settings'
+/** Something of the app itself. */
+export interface AppEntry {
+  group: AppGroup
+  id: string
+  name: string
+  words?: readonly string[] | undefined
+  /** Where it is, in the app's own words. */
+  part?: string | undefined
+  /** The heading of an analysis in its menu, which says too little to be found by. */
+  heading?: string
+  icon: LucideIcon
+  value?: string | null
+  /** Shown on hover. */
+  about?: string | undefined
+  disabled?: boolean | undefined
+  run: () => void
+}
+/** Something in the project. */
+export interface ItemEntry { group: 'items'; id: string; row: Row; run: () => void }
+export type FoundEntry = AppEntry | ItemEntry
+
+const ITEM = 'item.'
+/** Selects something and brings it into view. */
+function openRow(project: Project, row: Row): void {
+  const place = isPart(row.kind) ? placeOf(project, row.id) : null
+  const ids = place ? [place.layer.id] : row.kind === 'group' ? membersOf(project, row.id) : [row.id]
+  // A place in a layer is known by its name, which is not to be kept, so its layer stands for it.
+  noteUse(ITEM + (row.kind === 'place' && place ? place.layer.id : row.id))
+  leaveDrawing()
+  select(ids, place ? place.shapes : undefined)
+  mapCommands.send({ do: 'fit', ids })
+}
+const itemEntry = (project: Project, row: Row): ItemEntry => ({ group: 'items', id: ITEM + row.id, row, run: () => openRow(project, row) })
+
+export const findItems = (project: Project, feeds: readonly FeedLayer[], text: string): ItemEntry[] =>
+  [...search(project, text), ...searchFeeds(project, feeds, text), ...searchParts(project, text)].map((row) => itemEntry(project, row))
+
+/** Everything of the app that can be found, in the order of its menus. */
+export const appEntries = (project: Project): AppEntry[] => [
+  ...analysesNow(project).map(({ id, label, heading, about, needs, disabled, icon, onSelect }): AppEntry =>
+    ({ group: 'analyses', id, name: label, heading, icon, about: disabled ? needs : about, disabled, run: onSelect })),
+  ...commandsNow(project).map(({ id, label, name = label, part, about, icon, disabled, run }): AppEntry => ({ group: 'commands', id, name, part, about, icon, disabled, run })),
+  ...settingsNow(project).map(({ id, section, field, name, value, leadsTo }, _, all): AppEntry => ({
+    group: 'settings', id, name, value, icon: Settings, part: field === null ? undefined : all.find((one) => one.section === section)!.name,
+    run() {
+      noteUse(id)
+      // They show only with Select, and leaving a tool may select what it drew, which closes them.
+      leaveDrawing()
+      stopAdding()
+      openSettings(section, leadsTo ?? field)
+    },
+  })),
+].map((entry) => (WORDS[entry.id] ? { ...entry, words: WORDS[entry.id] } : entry))
+
+export const findApp = (entries: readonly AppEntry[], text: string): Record<AppGroup, AppEntry[]> => {
+  const found = find(entries, text)
+  const of = (group: AppGroup) => found.filter((entry) => entry.group === group)
+  return { analyses: of('analyses'), commands: of('commands'), settings: of('settings') }
+}
+
+/** Those of some ids that are here now, at most so many. */
+export function entriesOf(project: Project, entries: readonly AppEntry[], ids: readonly string[], most: number): FoundEntry[] {
+  const known = new Map(entries.map((entry) => [entry.id, entry]))
+  const found: FoundEntry[] = []
+  for (const id of ids) {
+    const row = id.startsWith(ITEM) ? rowOf(project, id.slice(ITEM.length)) : null
+    const entry = row ? itemEntry(project, row) : known.get(id)
+    if (entry) found.push(entry)
+    if (found.length === most) break
+  }
+  return found
+}

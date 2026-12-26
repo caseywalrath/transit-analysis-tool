@@ -4,6 +4,14 @@ This page lists what has changed in version 3.
 
 ## Unreleased
 
+### Search
+
+- Search now finds analyses, commands and settings as well as what is in your project. Settings show their current values, and choosing one opens Settings at that field.
+- It understands planners' words. "Fleet" finds Operating Cost, and "Title VI" finds Service Equity.
+- **Enter chooses the first row.** Before, Enter always searched for a place. It still does when nothing else matches. Ctrl + Enter always searches for places.
+- Click the empty box to see **Recent**, what you used in the last four weeks, and **Used before**, what you have not used since. This starts empty, and it stays in your browser.
+- Ctrl + K opens Search, as / and Ctrl + F do.
+
 ### Schedules, pop-ups and warnings
 
 - The details of a transit route show one schedule timeline for each kind of day. It combines all directions and averages their trips per hour, so a copied route no longer reads "Mixed". If you edit the timeline, each direction and pattern keeps its part of the trips. You can no longer give each direction its own schedule in the panel. Existing ones are kept until you edit that day.

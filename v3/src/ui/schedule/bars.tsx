@@ -2,7 +2,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { classOf, EDGES } from '../../engines/frequency.ts'
 import { DAY_END, DAY_START, tripsIn, type Band } from '../../engines/schedule.ts'
-import { frequencyLabel, hourLabel, periodLabel } from './times.ts'
+import { frequencyLabel, hourLabel, lastOf, periodLabel } from './times.ts'
 
 const HOURS = Array.from({ length: (DAY_END - DAY_START) / 180 + 1 }, (_, index) => DAY_START + index * 180)
 
@@ -28,8 +28,6 @@ export const Hours = () => (
 
 /** A feed's trips are rarely evenly apart. */
 const rounded = (band: Band): Band => ({ ...band, everyMin: Math.round(band.everyMin) })
-/** When its last trip leaves. */
-export const lastOf = (band: Band) => band.from + Math.max(0, tripsIn(band) - 1) * band.everyMin
 
 /** A schedule that cannot be changed here. It ends when the last trip leaves. */
 export function Bar({ bands }: { bands: readonly Band[] }) {

@@ -4,9 +4,9 @@ import { sections } from '../project/list.ts'
 import { store } from '../session.ts'
 import { mapCommands, select, view, type Drawing, type Tool } from '../view.ts'
 import { adding, stopAdding } from './add/adding.ts'
+import { runCommand } from './commands.ts'
 import { chooseTool, deleteChosen, duplicate, startRename, toggleHidden } from './actions.ts'
 import { stopPresenting } from './presenting.ts'
-import { printMap } from './print/printing.ts'
 import { groupOf } from './visibility.ts'
 
 function focusSearch(): void {
@@ -69,8 +69,9 @@ const SHORTCUTS: Record<string, () => void> = {
   r: () => { if (view.get().tool === 'line') setDrawSettings({ streets: !drawSettings.get().streets }) },
   '/': focusSearch,
   'mod+f': focusSearch,
+  'mod+k': focusSearch,
   // The browser's own would print the panels, and the map blank.
-  'mod+p': () => void printMap(),
+  'mod+p': () => runCommand('export.print'),
   ...Object.fromEntries(Object.entries(TOOL_KEYS).map(([key, tool]) => [key, () => chooseTool(tool)])),
 }
 
@@ -83,7 +84,7 @@ export function handleShortcut(event: KeyboardEvent): void {
     if (event.key === 'Escape') stopPresenting()
     else if (event.key.toLowerCase() === 'p' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault()
-      void printMap()
+      runCommand('export.print')
     }
     return
   }

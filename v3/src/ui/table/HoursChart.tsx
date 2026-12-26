@@ -3,8 +3,8 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { Band } from '../../engines/schedule.ts'
 import type { TransitRoute } from '../../project/types.ts'
 import { Badge } from '../list/Mark.tsx'
-import { Bars, Hours, lastOf } from '../schedule/bars.tsx'
-import { timeLabel } from '../schedule/times.ts'
+import { Bars, Hours } from '../schedule/bars.tsx'
+import { lastOf, timeLabel } from '../schedule/times.ts'
 import { toCSV, type Column } from './tableModel.ts'
 
 export interface HoursRow { id: string; route: Pick<TransitRoute, 'number' | 'name' | 'color'>; bands: readonly Band[] }

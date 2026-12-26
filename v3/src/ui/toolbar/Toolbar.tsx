@@ -1,20 +1,10 @@
-import { MapPin, MousePointer2, Pentagon, Ruler, Slash, Type } from 'lucide-react'
 import { useState } from 'react'
 import type { KeyboardEvent } from 'react'
-import type { Tool } from '../../view.ts'
 import { chooseTool } from '../actions.ts'
+import { TOOLS } from '../commands.ts'
 import { nextIndex } from '../controls/roving.ts'
 import { ToolButton } from '../controls/ToolButton.tsx'
 import { useView } from '../hooks.ts'
-
-const TOOLS: { tool: Tool; label: string; key: string; icon: typeof MapPin }[] = [
-  { tool: 'select', label: 'Select', key: 'V', icon: MousePointer2 },
-  { tool: 'point', label: 'Point', key: 'S', icon: MapPin },
-  { tool: 'line', label: 'Line', key: 'L', icon: Slash },
-  { tool: 'polygon', label: 'Polygon', key: 'P', icon: Pentagon },
-  { tool: 'text', label: 'Text', key: 'T', icon: Type },
-  { tool: 'measure', label: 'Measure', key: 'M', icon: Ruler },
-]
 
 /** The drawing tools, floating over the top of the map. One tab stop; arrows move within it. */
 export function Toolbar() {

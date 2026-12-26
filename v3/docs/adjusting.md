@@ -170,7 +170,7 @@ Settings, Method, Reset, undo, saving and the limits of the field follow from th
 ### A setting
 
 1. Add it to `Study` in `src/project/types.ts` and to `defaultStudy()`. Make it optional, with its usual value in one function as `policyOf` does, or raise the file version and add a migration in `src/project/open.ts`.
-2. Add a field to its section. A new section needs an entry in `SETTINGS` with what Reset puts back.
+2. Add a field to its section. A new section needs an entry in `SETTINGS` with what Reset puts back. Then add the field to `src/ui/search/settings.ts`, so that Search finds it. A browser test compares the two.
 3. Read it in `ask` of each analysis that uses it, and link to it with `SettingsRow` from Inputs or Method.
 
 ### An input

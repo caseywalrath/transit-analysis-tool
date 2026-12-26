@@ -1,6 +1,6 @@
 # Plan: app-wide search
 
-> **Status:** Draft of December 26, 2026, for the lead's review. Nothing is built. The [decisions](#decisions-for-the-lead) below each have a recommendation, and the plan assumes it.
+> **Status:** Approved by the lead on December 26, 2026, with every recommendation in the [decisions](#decisions-for-the-lead). Phase 1 is built and waits for the lead's test. Phases 2 and 3 are not started.
 
 The Search box in the left panel will also find analyses, commands, settings and the figures in results. Later it will find the contents of feeds and layers. The menus stay as they are. The [brainstorm](https://claude.ai/artifact/Nvxs2cN7B7BCFA7bbhzLYm) has the ideas behind this plan and a sketch. It is private to the lead.
 
@@ -59,7 +59,7 @@ The Search box in the left panel will also find analyses, commands, settings and
 
 ### Before typing
 
-When the box is focused and empty, **Recent** and **Used before** take the place of the list until the box loses focus, with at most five rows each. While there is no history, the list stays as it is today.
+When the empty box is entered, **Recent** and **Used before** take the place of the list until something is typed or the box loses focus, with at most five rows each. Clearing a typed text brings the list back, not these. While there is no history, the list stays as it is today.
 
 - **Recent** has what was used in the last four weeks, latest first.
 - **Used before** has what was used earlier and not since, most used first.
@@ -72,7 +72,7 @@ When the box is focused and empty, **Recent** and **Used before** take the place
 |---|---|
 | /, Ctrl + F, Ctrl + K | Open Search |
 | Down, Up | Move through the rows |
-| Enter | Choose the focused row, or the first one from the box. A typed coordinate always goes to the map |
+| Enter | Choose the focused row, or the first one from the box. In the empty box it does nothing. A typed coordinate always goes to the map |
 | Ctrl + Enter | Search places |
 | Esc | Clear the text, then leave the box |
 
@@ -248,4 +248,18 @@ No calculation, saved project or published number changes in any phase. `METHOD`
 
 ## Progress log
 
-Nothing has been built yet.
+### Phase 1, December 26, 2026 [P]
+
+One planner built all of it, in one session.
+
+**Names for the next phases:** `commandsNow(project)` and `runCommand(id)` in `src/ui/commands.ts`, `find(entries, text)` in `src/engines/find.ts`, `settingsNow(project)` in `src/ui/search/settings.ts`, `noteUse(id)` and `usedLately(now)` in `src/ui/search/used.ts`. `src/ui/search/entries.ts` puts them together and says what choosing each does, so a new group of results starts there. Ids begin with `analysis.`, `setting.`, `item.` or the menu of a command.
+
+**What differs from the plan:**
+
+- Clearing a typed text brings the list back instead of Recent. Otherwise a click on the list right after a search would have missed it.
+- The words match part of a name's place too, after everything else. "Export csv" and "base map" work that way.
+- A named place of an OpenStreetMap layer is remembered as its layer, and a class of Standards by its id, because the history holds no names.
+- The choices of the Add menu moved into `src/ui/commands.ts`, and the file that had them is gone. `lastOf` moved from `src/ui/schedule/bars.tsx` to `src/ui/schedule/times.ts`, so that the tests can read the commands.
+- The words for Title VI and the others are the plan's, unchanged.
+
+**Not tried:** Safari and Firefox.

@@ -109,6 +109,19 @@ button.row:active{background:var(--soft)}
 .row-routes{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-2);font-size:var(--fs-11)}
 .row.place{align-items:baseline;line-height:30px}
 .place .row-name{flex:0 1 auto}
+.list{display:contents}
+/* The place of a thing is cut first, then its name. Its value is always whole. */
+.app-found .row-name{flex:0 1 auto}
+/* With room for only a letter or two, it wraps out of sight. */
+.app-found .row-context{flex:1 1000 0;display:flex;flex-wrap:wrap;height:30px;margin-inline-start:calc(-1 * var(--sp-8));line-height:31px}
+.app-found .row-context::before{content:'';width:1px;height:30px}
+.app-found .row-context>span{flex:1 0 56px;width:0;min-width:0;padding-inline-start:var(--sp-8);overflow:hidden;text-overflow:ellipsis}
+.row-value{flex:none;margin-inline-start:auto;color:var(--ink-2);font-size:var(--fs-12)}
+.found[aria-disabled=true]{color:var(--muted);cursor:default}
+.found[aria-disabled=true]:is(:hover,:active){background:none}
+.search:has(input:focus)+.list-body [data-first]{background:var(--soft)}
+.results>.found:not(.place){margin-top:var(--sp-8)}
+.show-all{padding-inline-start:calc(var(--sp-12) + 16px + var(--sp-8));color:var(--navy)}
 .row-context{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:var(--fs-12)}
 .details .c-row:has(.c-swatches-mixed) .c-row-label{align-self:start;padding-top:2px}
 .results .c-progress,.results .c-notice{margin:var(--sp-8) var(--sp-4) 0}

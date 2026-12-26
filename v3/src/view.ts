@@ -42,6 +42,8 @@ export interface View {
   settings: readonly SettingsId[]
   /** The one that a link leads to, until it is shown. */
   settingsAt: SettingsId | null
+  /** The label of the field there that a link leads to, when it is about one. */
+  settingsField: string | null
   /** Where the figures of the selected points come from, in a dialog. */
   sourcesOpen: boolean
   listOpen: boolean
@@ -120,7 +122,7 @@ export function createStore<T extends object>(initial: T): Store<T> {
 
 export const view = createStore<View>({
   network: 'all', under: [], hoverHit: null,
-  selected: [], hover: null, shapes: [], boxing: false, legendOf: null, band: null, moment: { day: 'weekday', at: 450 }, preview: null, tool: 'select', presenting: false, settingsOpen: false, linkOpen: false, settings: [], settingsAt: null, sourcesOpen: false, listOpen: true, tableOpen: false, feedPart: 'routes', tableColumn: null, resultPart: 0, menu: null, renaming: null, baseMap: '',
+  selected: [], hover: null, shapes: [], boxing: false, legendOf: null, band: null, moment: { day: 'weekday', at: 450 }, preview: null, tool: 'select', presenting: false, settingsOpen: false, linkOpen: false, settings: [], settingsAt: null, settingsField: null, sourcesOpen: false, listOpen: true, tableOpen: false, feedPart: 'routes', tableColumn: null, resultPart: 0, menu: null, renaming: null, baseMap: '',
   covered: { right: 0, bottom: 0 }, center: [-104.9903, 39.7392], box: [-105.24, 39.6, -104.74, 39.88], pixel: [0.0005, 0.0004], bearing: 0, pitch: 0,
   spot: null, street: null, drawing: null, handle: null, scope: WHOLE, drawingId: null, streets: null,
 })
@@ -131,8 +133,8 @@ export function select(ids: readonly Id[], shapes = NONE): void {
   const same = ids.length === view.get().selected.length && ids.every((id, i) => id === view.get().selected[i])
   view.set({ selected: same ? view.get().selected : ids, settingsOpen: false, linkOpen: false, menu: null, street: null, handle: null, shapes, ...(!same && { scope: WHOLE, drawingId: null }) })
 }
-/** Opens Settings at one of its sections. */
-export const openSettings = (section: SettingsId): void => view.set({ sourcesOpen: false, settingsOpen: true, linkOpen: false, settings: [section], settingsAt: section, menu: null })
+/** Opens Settings at one of its sections, or at a field there by its label. */
+export const openSettings = (section: SettingsId, field: string | null = null): void => view.set({ settingsField: field, sourcesOpen: false, settingsOpen: true, linkOpen: false, settings: [section], settingsAt: section, menu: null })
 /** Adds what is not selected; if all of it already is, takes it out. */
 export const toggleSelected = (ids: readonly Id[]): void => select(toggled(ids))
 export function toggled(ids: readonly Id[]): Id[] {
