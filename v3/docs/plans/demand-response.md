@@ -38,7 +38,7 @@ Each has a recommendation, and the design below assumes it. The phase says when 
 
 | # | Question | Recommendation | What it changes in use | Needed for |
 |---|---|---|---|---|
-| D1 | Where do the analyses go in the Analyze menu? | A fifth heading, **Paratransit and Microtransit**, with ADA Service Area, Paratransit, Microtransit and Commingling. Each entry appears when its phase is finished | The menu grows from 11 to 15 analyses | Phase 1 |
+| D1 | Where do the analyses go in the Analyze menu? | A fifth heading, **Demand Response** (the lead's name for it), with ADA Service Area, Paratransit, Microtransit and Commingling. Each entry appears when its phase is finished | The menu grows from 11 to 15 analyses | Phase 1 |
 | D2 | What exactly is the peak extent? | Every corridor in service at any time in the weekday AM peak or PM peak, using the parts of the day in Settings | A transit route that runs only at night or on weekends is outside the peak extent. The app names it in a warning. **All service hours** can be chosen instead | Phase 1 |
 | D3 | Which transit routes start as exempt? | Only commuter rail, because the rule names it and the timetable identifies it. A timetable does not identify commuter bus, so the app marks **Peak only** routes for review | All other routes count until someone marks them exempt. The area starts too large, not too small | Phase 1 |
 | D4 | How large a gap between corridors is filled? | Up to 1 square mile. The rule requires small surrounded areas to be served, but gives no size | Changes the area in a grid network. The filled area is always shown as its own figure | Phase 1 |

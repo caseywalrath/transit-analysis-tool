@@ -464,7 +464,7 @@ export const HEADINGS: { heading: string; kinds: AnalysisKind[] }[] = [
   { heading: 'Access', kinds: ['reach', 'routeReach', 'times'] },
   { heading: 'Demand', kinds: ['demand', 'ridership'] },
   { heading: 'Operations', kinds: ['frequency', 'cost', 'stops'] },
-  { heading: 'Paratransit and Microtransit', kinds: ['adaArea'] },
+  { heading: 'Demand Response', kinds: ['adaArea'] },
 ]
 /** The question of any result. */
 export const questionOf = <K extends AnalysisKind>(project: Project, result: ResultOf<K>): Questions[K] | Both<Questions[K]> | null => (ANALYSES[result.kind as K] as Analysis<K>).ask(project, result)

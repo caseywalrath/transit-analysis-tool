@@ -12,7 +12,7 @@ This page lists what has changed in version 3.
 
 ### Analyses
 
-- **Analyze** groups the analyses by Population and Equity, Access, Demand, Operations, and Paratransit and Microtransit. Some have new names: Travelshed, Route Access, Transit Demand, Service Levels, Ridership Forecast and Stop Analysis.
+- **Analyze** groups the analyses by Population and Equity, Access, Demand, Operations and Demand Response. Some have new names: Travelshed, Route Access, Transit Demand, Service Levels, Ridership Forecast and Stop Analysis.
 - An analysis from the **Analyze** menu runs right away, from your selection or the entire network. Travel Times asks what you want to know first. Travelshed asks if no point or stop is selected. Area Profile asks if you have no selection and no study area.
 - Right-click something and choose Travel Times to calculate it right away.
 - Settings and appearance are folded below the answer. A line shows the main settings while they are closed.

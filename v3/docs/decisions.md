@@ -52,7 +52,7 @@ On December 25, 2026, the lead approved the study areas of format 11, after a re
 
 | Subject | Decision |
 |---|---|
-| Names and menu | The analyses keep their new names. **Analyze** groups them by Population and Equity, Access, Demand and Operations. ADA Service Area later added a fifth group, [Paratransit and Microtransit](#paratransit-and-microtransit) |
+| Names and menu | The analyses keep their new names. **Analyze** groups them by Population and Equity, Access, Demand and Operations. ADA Service Area later added a fifth group, [Demand Response](#paratransit-and-microtransit) |
 | Before an analysis runs | Most analyses run at once, from the selection or the entire network. Travel Times always opens a setup panel first. Travelshed does without a selected point or stop, and Area Profile does without a selection or a study area |
 | Study areas | A project can have several. Each result keeps its own boundary |
 | Edge of a study area | Maps count only who is inside. Density and supported frequency are those of the whole hexagon or census area |
@@ -87,7 +87,7 @@ On December 25, 2026, the lead asked for a design of new analyses for paratransi
 | Peak extent | A static polygon shows the maximum extent during peak service. It is the default basis for most calculations |
 | Classification | Users choose which transit routes carry paratransit requirements |
 | Phase 1 | The lead approved it on December 25, 2026, with the recommended answers to D1 to D4 and D5 in the plan |
-| Analyze menu | A fifth heading, Paratransit and Microtransit. An analysis appears there when it is finished |
+| Analyze menu | A fifth heading, Demand Response, which the lead named on December 25, 2026. Paratransit and microtransit share it. An analysis appears there when it is finished |
 | Peak extent in detail | Every corridor in service at any time in the weekday AM or PM peak. All service hours can be chosen instead |
 | Exempt at the start | Only commuter rail. The app marks transit routes that run only in the peaks, so that commuter buses are easy to find |
 | Gaps between corridors | Filled up to 1 square mile, and shown as their own figure |

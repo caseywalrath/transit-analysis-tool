@@ -2,7 +2,7 @@
 
 What each analysis counts, by which rules, and where that is in the code. Read the [shared rules](#shared-rules) and the one section you need. Inputs and settings of each are in [Adjusting the analyses](adjusting.md#what-can-be-changed-now), and are not repeated here.
 
-| Population and Equity | Access | Demand | Operations | Paratransit and Microtransit |
+| Population and Equity | Access | Demand | Operations | Demand Response |
 |---|---|---|---|---|
 | [Area Profile](#area-profile) | [Travelshed](#travelshed) | [Transit Demand](#transit-demand) | [Service Levels](#service-levels) | [ADA Service Area](#ada-service-area) |
 | [Transit Coverage](#transit-coverage) | [Route Access](#route-access) | [Ridership Forecast](#ridership-forecast) | [Operating Cost](#operating-cost) | |
