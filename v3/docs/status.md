@@ -13,7 +13,7 @@ The [plan](plans/switch-to-main-address.md) has the details.
 
 ## Waiting for the lead's test
 
-The four **Demand Response** analyses are built. ADA Service Area and its timeline are published. **Paratransit**, **Microtransit** and **Commingling** are finished but not published. They need a test with an agency whose trips, hours, cost and zones are known. The [plan](archive/12-demand-response.md) is in the archive.
+The four **Demand Response** analyses are built. All four are published. **Paratransit**, **Microtransit** and **Commingling** need a test with an agency whose trips, hours, cost and zones are known. The [plan](archive/12-demand-response.md) is in the archive.
 
 ## FTA Small Starts
 

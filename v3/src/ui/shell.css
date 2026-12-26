@@ -15,7 +15,7 @@
 .workspace{flex:1;min-height:0;display:flex;position:relative}
 .side{flex:none;width:var(--left);display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--rule);background:var(--surface)}
 .stage{flex:1;min-width:0;position:relative;--details:0px;--beside:var(--right)}
-.stage[data-details]{--details:var(--right)}
+.stage[data-details],body:has(>.c-dialog[data-place="side"]) .stage{--details:var(--right)}
 .map{position:absolute;inset:0;background:var(--panel)}
 /* Wide enough to hit, though only the part with the arrow shows. */
 .list-handle{position:absolute;z-index:3;left:-8px;top:50%;translate:0 -50%;display:flex;width:24px;height:40px;padding:0;border:0;background:none;color:var(--ink-2);cursor:pointer}
@@ -323,6 +323,7 @@ button.shade:hover{background:var(--hover)}
 .legend-fold>span:not(.c-ramp){flex:1;min-width:0}
 .legend-fold .c-ramp{flex:none;width:40px;height:8px}
 .legend-unit{color:var(--muted)}
+.caution{display:inline-flex;margin-inline-start:var(--sp-4);vertical-align:-2px;color:var(--caution);border-radius:var(--r-control)}
 .legend-row{display:flex;align-items:center;gap:var(--sp-8);min-height:20px}
 button.legend-row{min-height:24px;width:calc(100% + 2 * var(--sp-4));margin-inline:calc(-1 * var(--sp-4));padding:0 var(--sp-4);border:0;border-radius:var(--r-control);background:none;text-align:start;cursor:pointer}
 button.legend-row:hover{background:var(--hover)}

@@ -69,6 +69,21 @@ test('Study areas promote a polygon, duplicate a result, protect it and confirm 
   await expect(row(page, 'Area Profile 2')).toBeVisible()
 })
 
+test('Adding a study area leaves the map and the rest of the app in use', async ({ page }) => {
+  await openDenver(page, withDistrict())
+  await button(page, 'Add').click()
+  await item(page, 'Study area').click()
+  const panel = page.getByRole('dialog', { name: 'Add study area' })
+  // Nothing lies over the map, and what is chosen in the list or on the map is chosen here.
+  expect(await page.evaluate(() => document.elementFromPoint(600, 450)?.closest('.map') !== null)).toBe(true)
+  await panel.getByLabel('Source').selectOption({ label: 'Existing polygon' })
+  await row(page, 'District').click()
+  await expect(panel.getByRole('checkbox', { name: 'District' })).toBeChecked()
+  // Something else has details of its own.
+  await row(page, '15 Colfax').click()
+  await expect(panel).toHaveCount(0)
+})
+
 for (const theme of ['light', 'dark'] as const) {
   test('Network membership and keyboard filters stay independent in ' + theme, async ({ page }) => {
     await useTheme(page, theme)

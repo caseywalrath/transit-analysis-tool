@@ -5,6 +5,8 @@ import type { NearRule, Study } from '../../project/types.ts'
 import { showNumber } from '../controls/number.ts'
 
 /** Of what is mapped by hexagons, without a study area. */
+/** Of figures that the census publishes for tracts only, where block groups are used. */
+export const TRACT_RATE = 'Rate of the tract'
 export const AROUND = '1 mi around the project'
 
 type Census = Study['census']

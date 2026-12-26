@@ -4,6 +4,7 @@ import { Strip } from './controls/RampField.tsx'
 import { baseMapFor, isDarkPaper, paperOf } from '../baseMaps.ts'
 import { legendOf } from '../legend.ts'
 import { view } from '../view.ts'
+import { FigureName } from './FigureName.tsx'
 import { useFeeds, useMoment, useProject, useTheme, useView } from './hooks.ts'
 
 /** Several colors are beside each other. */
@@ -50,7 +51,7 @@ export function Legend() {
               {!isOpen && <Strip colors={rows.flatMap(({ color, colors = color ? [color] : [] }) => colors)} />}
             </button>
           )}</h2>}
-          {isOpen && unit && <div className="legend-unit">{unit}</div>}
+          {isOpen && unit && <div className="legend-unit"><FigureName label={unit} /></div>}
           {isOpen && rows.map(({ label, color, colors, isPlain }, at) => {
             const [swatch, text] = [<Swatch color={color} colors={colors} />, <span className="num">{label}</span>]
             if (!isResult || isPlain) return <div key={label} className="legend-row">{swatch}{text}</div>

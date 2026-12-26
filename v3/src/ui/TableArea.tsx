@@ -29,6 +29,7 @@ import { MODES } from './details/modes.ts'
 import { ADA_OPTIONS } from './details/ada.ts'
 import { NETWORK_OPTIONS } from './details/networks.ts'
 import { FeedFailed, FeedMissing } from './FeedFailed.tsx'
+import { figureName } from './FigureName.tsx'
 import { useAllFeeds, useFeeds, useFigures, useProject, useStore, useView } from './hooks.ts'
 import { resultTables, type Line } from './results/resultTable.ts'
 import { DataTable, type CellChange, type Column } from './table/DataTable.tsx'
@@ -301,7 +302,7 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
     if (shown === 'result') {
       const { columns: own, rows: all, total, isShapes: isOnMap } = found!
       const chosen = !isOnMap ? lines : selected.length === 1 && selected[0] === result!.id ? shapes.flatMap((shape) => all[shape]?.id ?? []) : []
-      return <DataTable<Line> key={`${result!.id} ${found!.label}`} label={label} isFiltering={isFiltering} columns={own} rows={all} total={total} order={order as never} rowId={({ id }) => id} selected={chosen} onSelect={(ids) => { if (!isOnMap) return setLines(ids); const at = new Map(all.map(({ id }, i) => [id, i])); choose([result!.id], ids.map((id) => at.get(id)!)) }} />
+      return <DataTable<Line> heading={figureName} key={`${result!.id} ${found!.label}`} label={label} isFiltering={isFiltering} columns={own} rows={all} total={total} order={order as never} rowId={({ id }) => id} selected={chosen} onSelect={(ids) => { if (!isOnMap) return setLines(ids); const at = new Map(all.map(({ id }, i) => [id, i])); choose([result!.id], ids.map((id) => at.get(id)!)) }} />
     }
     return (
       <DataTable

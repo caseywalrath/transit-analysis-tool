@@ -7,7 +7,7 @@ import { feedsIn } from '../project/routes.ts'
 import type { FeedDetails, Project, TransitRoute } from '../project/types.ts'
 import { store } from '../session.ts'
 import { Button } from './controls/Button.tsx'
-import { Dialog } from './controls/Dialog.tsx'
+import { SidePanel } from './SidePanel.tsx'
 import { Notice } from './controls/Notice.tsx'
 import { Row } from './controls/Row.tsx'
 import { SelectField } from './controls/SelectField.tsx'
@@ -54,13 +54,13 @@ export function GtfsDialog({ routes, onSave, onClose }: { routes: readonly Trans
     </Row>
   )
   return (
-    <Dialog title="GTFS" onClose={onClose} actions={<><Button onClick={onClose}>Cancel</Button><Button kind="main" disabled={!isReady} onClick={save}>Save</Button></>}>
+    <SidePanel title="GTFS" onClose={onClose} actions={<><Button onClick={onClose}>Cancel</Button><Button kind="main" disabled={!isReady} onClick={save}>Save</Button></>}>
       {idle.length > 0 && <Notice kind="warn" text={warnings.cannotRun(routeNames(idle))} />}
       <TextField label="Agency" value={details.name} onChange={set('name')} />
       <TextField label="Website" value={details.url} onChange={set('url')} />
       <SelectField label="Time zone" options={zones.map((value) => ({ value, label: value.replaceAll('_', ' ') }))} value={details.timezone} onChange={set('timezone')} />
       {date('start', 'Start')}
       {date('end', 'End')}
-    </Dialog>
+    </SidePanel>
   )
 }

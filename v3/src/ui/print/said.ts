@@ -23,7 +23,7 @@ import { costFrom } from '../costWords.ts'
 import { showNumber } from '../controls/number.ts'
 import { DAY_NAMES } from '../days.ts'
 import { ADA_BASIS } from '../details/ada.ts'
-import { AROUND, assumedText, LEVELS, PARTIAL, ruleText } from '../details/words.ts'
+import { AROUND, assumedText, LEVELS, PARTIAL, ruleText, TRACT_RATE } from '../details/words.ts'
 import { agencySaid } from '../results/paratransitRows.ts'
 import { timeLabel } from '../schedule/times.ts'
 import { METRICS, TARGET } from '../../project/serviceLevels.ts'
@@ -65,6 +65,7 @@ export function askedOf(project: Project, of: Result): Said[] {
     if (used.has('bus')) near('Near bus stops', own.bus ?? study.near.bus)
     if (used.has('rail')) near('Near rail stations', own.rail ?? study.near.rail)
   }
+  const tractRate = (of: string) => add(of, study.census.level === 'blockGroup' && TRACT_RATE)
   switch (result.kind) {
     case 'adaArea': case 'paratransit': {
       const { inputs } = result
@@ -75,7 +76,8 @@ export function askedOf(project: Project, of: Result): Said[] {
       if (!inputs.basis) add('Peaks', peaksOf(study).map(({ from, to }) => period(from, to)).join(', '))
       add('Filled gaps', `Up to ${inputs.gapSqMi ?? USUAL_ADA.gapSqMi} sq mi`)
       area(inputs)
-      add('Break in service', `${inputs.breakMin ?? USUAL_ADA.breakMin} min`)
+      add('Out-of-service gap', `${inputs.breakMin ?? USUAL_ADA.breakMin} min, between trips`)
+      tractRate(result.kind === 'paratransit' ? 'Difficulty walking' : 'Disability')
       if (result.kind === 'paratransit') {
         const { growth, keepsRiders } = result.inputs
         add('Growth', !!growth && `${growth}% per year to ${countedTo(result.inputs, study)}`)
@@ -113,6 +115,7 @@ export function askedOf(project: Project, of: Result): Said[] {
       }))]
       add('Within', rules.join(', '))
       add('From', !!whole && 'Whole line')
+      tractRate('Disability, difficulty walking')
       break
     }
     case 'coverage': { const { inputs } = result; routes(inputs); area(inputs); day(inputs.day); time(inputs.time); kinds(inputs, inputs.near); break }

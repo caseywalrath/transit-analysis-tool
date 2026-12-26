@@ -32,14 +32,14 @@ This table shows what you can change for each analysis. Inputs are in the result
 | Transit Coverage | Area, transit routes, network, distances, day, time, future year | Near, Walking, Parts of the day, Census |
 | Travelshed | Places, times, on foot or by transit, transit routes, network, day, time of leaving, future year | Walking, Trips by transit, Census |
 | Travel Times | Kind of times, places, area, time limit, transit routes, network, day, time of leaving, future year | Walking, Trips by transit, Census |
-| Market Analysis | Area, what to leave out, frequency that counts, day, time, future year, figure and colors | Near, Walking, Parts of the day, Census, Supported frequency |
+| Market Analysis | Area, geography (hexagons of 96, 192 or 320 acres, block groups, tracts, polygons or walksheds), what to leave out, frequency that counts, day, time, future year, figure and colors | Near, Walking, Parts of the day, Census, Supported frequency |
 | Route Access | Transit routes, lines, time limit, day, future year | Near, Walking, Parts of the day, Census, Supported frequency |
 | Service Levels | Transit routes, network, measure, target, day, time | Parts of the day |
 | Operating Cost | Transit routes, network; a rate of its own on any transit route | Parts of the day, Cost |
 | Stop Analysis | Transit routes, stops, day, distance that makes two stops one | Walking, Trips by transit, Parts of the day |
 | Ridership Forecast | Transit routes, similar transit routes to leave out, future year | Near, Walking, Parts of the day, Census, Ridership elasticity, Cost |
-| ADA Service Area | Transit routes and which are exempt, network, distance, basis, size of the gaps that are filled, area, break in service, future year | Parts of the day, Census |
-| Paratransit | Transit routes, network, distance, basis, size of the gaps that are filled, area, break in service, growth per year, year, whether current riders are kept, future year | Parts of the day, Census, Paratransit, Paratransit demand |
+| ADA Service Area | Transit routes and which are exempt, network, distance, basis, size of the gaps that are filled, area, out-of-service gap, future year | Parts of the day, Census |
+| Paratransit | Transit routes, network, distance, basis, size of the gaps that are filled, area, out-of-service gap, growth per year, year, whether current riders are kept, future year | Parts of the day, Census, Paratransit, Paratransit demand |
 | Microtransit | Zones, hours for each type of day, average wait, hub, rate per hour, minimum vehicles in service, future year | Census, Cost, Microtransit demand, Demand-response vehicles |
 | Commingling | Zone, hours for each type of day, average wait, weekday ADA trips in the zone, hub, rate per hour, minimum vehicles in service, future year | Parts of the day, Census, Cost, Paratransit, Microtransit demand, Demand-response vehicles, Commingling |
 | Service Equity | Transit routes, network, future year | Near, Walking, Parts of the day, Census, Cost, Service equity, Major changes |
@@ -97,7 +97,6 @@ These numbers cannot be changed in the app. A developer can make one adjustable 
 | Frequencies that an area can support | 15, 30, 60 min | You can change the density that each one needs, but not the frequencies | `SUPPORTED` in `engines/demand.ts` |
 | How much a class break can be rounded | 5% of the variance | You can type your own class breaks. The method and number of classes are in Look | `ROUND_LOSS` in `engines/classBreaks.ts` |
 | When an analysis waits for Run | 5 seconds | After about this long, most people would rather finish choosing first | `WAIT_MS` in `src/results.ts` |
-| Size of a hexagon | 192 acres | Smaller hexagons would suggest more detail than census blocks can give | `HEXAGON_SQ_MI` in `engines/hexagons.ts` |
 | Travel time | Median for the period | The app also calculates the best and worst times. Showing them would be a small change | `engines/raptor.ts` |
 | Longest trip | 2 hours | | `LONGEST` in `data/times.ts` |
 | Walking distance to a stop, where it is estimated | 1.3 times the straight line | The same value is used for every estimated walk | `DETOUR` in `engines/paths.ts` |
@@ -106,7 +105,7 @@ These numbers cannot be changed in the app. A developer can make one adjustable 
 | Longest wait that still counts as layover | 60 min | This matches version 2. After a longer wait, the bus counts as out of service. This affects hours, cost and the number of vehicles | `maxBlockGapMin` in `engines/gtfs/service.ts` |
 | Distance of an ADA corridor | ¾ mile. You can raise it to 1½ miles | The rule sets both numbers ([49 CFR 37.131](https://www.ecfr.gov/current/title-49/section-37.131)). It is an input of the result | `USUAL_ADA`, `MOST_ADA_MILES` in `engines/serviceHours.ts` |
 | Gaps between ADA corridors that are filled | 1 square mile or less | The rule asks to serve small surrounded areas, without a size. The project lead chose 1 square mile (decision D4). It is an input of the result | `USUAL_ADA` in `engines/serviceHours.ts` |
-| Break in service | 120 min | A transit route with no trip for longer than this is out of service. No rule sets a number. It is an input of the result | `USUAL_ADA` in `engines/serviceHours.ts` |
+| Out-of-service gap | 120 min | Between two trips, a transit route with no trip for longer than this is out of service, as commuter routes are at midday. It does not apply after the last trip. No rule sets a number. It is an input of the result | `USUAL_ADA` in `engines/serviceHours.ts` |
 | Distance of a paratransit scenario | Up to 3 miles | Some agencies serve more than the rule asks. This is the longest distance in the [Buffalo study](methods/paratransit.md#check-against-a-published-study). It is an input of the result | `MOST_PARATRANSIT_MILES` in `src/project/paratransit.ts` |
 | National figures for paratransit | 1.9 trips per revenue hour, $115 per revenue hour, 1,921 revenue hours per vehicle | They are medians for 2025. They only stand in for figures that you have not typed in Settings | `NATIONAL` in `engines/paratransit.ts` |
 | Longest wait for an on-demand vehicle | 1⅔ times the average wait, and at least 25 min | The simulation was compared with zones in operation with this rule. You choose the average wait in the result | `longestWaitOf` in `engines/dispatch.ts` |

@@ -4,6 +4,16 @@ This page lists what has changed in version 3.
 
 ## Unreleased
 
+### Schedules, pop-ups and warnings
+
+- The details of a transit route show one schedule timeline for each kind of day. It combines all directions and averages their trips per hour, so a copied route no longer reads "Mixed". If you edit the timeline, each direction and pattern keeps its part of the trips. You can no longer give each direction its own schedule in the panel. Existing ones are kept until you edit that day.
+- A route with several patterns starts at **All patterns**. Choose one to see or change its own timeline.
+- Frequencies are whole minutes everywhere. The number of trips in a copied route stays exact.
+- The timetable of a feed's route now shows the average of both directions, in the panel, the table and print. Before, it showed the direction with the most trips. The run time in the panel is now the same average that a copy uses.
+- Nothing freezes the screen anymore. **Add study area**, **Method and sources**, **GTFS** export settings and the questions about deleting or converting a study area open beside the map. **Compare study areas** opens under it. You can choose existing polygons for a study area on the map.
+- **With a disability** and **Difficulty walking** have a yellow warning icon when the project uses block groups, because the census publishes them only for tracts. Method and print say so too.
+- **Break in service** is now **Out-of-service gap**. It works as before: it applies only when trips resume later.
+
 ### Study areas
 
 - A project can have several study areas. Results are listed under their area, and each one keeps its own boundary. You can copy a result to another area.

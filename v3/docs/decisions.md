@@ -92,7 +92,7 @@ On December 25, 2026, the lead asked for a design of new analyses for paratransi
 | Peak extent in detail | Every corridor in service at any time in the weekday AM or PM peak. All service hours can be chosen instead |
 | Exempt at the start | Only commuter rail. The app marks transit routes that run only in the peaks, so that commuter buses are easy to find |
 | Gaps between corridors | Filled up to 1 square mile, and shown as their own figure |
-| Break in service | After 120 minutes without a trip, a transit route is out of service |
+| Out-of-service gap | When trips resume more than 120 minutes after the one before them, a transit route is out of service in between. After the last trip, service ends with its arrival |
 | Phase 3 | The lead approved it on December 25, 2026, with the recommended answers to D6 to D8 in the plan |
 | Order of the phases | ADA Service Area, the timeline, Paratransit, the vehicle simulation, Microtransit, Commingling |
 | Rates per revenue hour | $115 for paratransit, the 2025 median of ADA services, and $90 for microtransit, until an agency types its own |
@@ -101,6 +101,18 @@ On December 25, 2026, the lead asked for a design of new analyses for paratransi
 | Zones of a microtransit result | Several zones share one service design, and each has its own vehicles |
 | Commingling | Break-even comes first, because no share of hours saved is published. The three cases are 50%, 75% and 100%. A result is about one zone |
 | Who implements it | Opus. Sonnet gets only smaller or more mechanical tasks that need little context |
+
+### The Issues tracker
+
+On December 26, 2026, the lead went through a review of the 37 lines in the Issues tracker and approved its recommendations, with these rules:
+
+| Subject | Decision |
+|---|---|
+| Schedule of a transit route | The side panel shows one timeline for each kind of day. It combines all directions and averages their trips per hour. Frequencies are in whole minutes. An edit keeps each direction's and each pattern's part of the trips |
+| Tooltips | The rule against helper text is about text on the page. A tooltip is allowed where it is needed |
+| Figures known only for census tracts | A small yellow warning icon with a tooltip, and a line in Method |
+| Out-of-service gap | It applies only when trips resume later, as on commuter and split routes |
+| Pop-ups | Nothing may freeze the user's screen. Choices open beside the map |
 
 ## What to ask the lead
 

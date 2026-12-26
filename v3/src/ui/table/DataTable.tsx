@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { CSSProperties, FocusEvent, KeyboardEvent, MouseEvent, PointerEvent } from 'react'
+import type { CSSProperties, FocusEvent, KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from 'react'
 import { canEditCell, cellText, filterRows, parseTSV, pasteChanges, readCell, sortRows, toHTML, toTSV, visibleRange } from './tableModel.ts'
 import type { Cell, CellChange, Column, SortDirection } from './tableModel.ts'
 
@@ -27,6 +27,8 @@ export interface DataTableProps<R> {
   isFiltering?: boolean
   /** Filled with what is shown, in its sorted order, for exporting. */
   order?: { current: { columns: Column<R>[]; rows: R[] } | null }
+  /** Draws a column's name, usually only its words. */
+  heading?: (label: string) => ReactNode
 }
 
 // The same heights as in table.css.
@@ -47,7 +49,7 @@ interface Edit<R> {
 }
 
 /** A grid with sorting, editing in place, copy and paste. It fills its parent, whose height must be bounded. */
-export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, onPaste, onRowMenu, total, goTo = null, onWent, isFiltering = false, order }: DataTableProps<R>) {
+export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, onPaste, onRowMenu, total, goTo = null, onWent, isFiltering = false, order, heading }: DataTableProps<R>) {
   const id = useId()
   const grid = useRef<HTMLDivElement>(null)
   const [sort, setSort] = useState<{ columnId: string; direction: SortDirection } | null>(null)
@@ -436,7 +438,7 @@ export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, 
                 onMouseDown={(event) => onCellPress(event, null, column)}
                 onClick={() => cycleSort(column.id)}
               >
-                <span className="c-table-text">{column.label}</span>
+                <span className="c-table-text">{heading ? heading(column.label) : column.label}</span>
                 {direction && <Arrow size={12} strokeWidth={2} aria-hidden />}
                 <span
                   className="c-table-resize"

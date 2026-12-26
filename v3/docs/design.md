@@ -13,7 +13,7 @@ Every visible word or number is one of these, or it is removed:
 
 So these do not appear:
 
-- Subtitles, descriptions, instructions ("Select a route to…"), tours, tips and info buttons. The one exception is a sentence on hover for each analysis in a menu, which the lead asked for (`src/ui/about.ts`).
+- Subtitles, descriptions, instructions ("Select a route to…"), tours, tips and info buttons. They clutter the page and repeat what it shows. This rule is about what is written on the page. A sentence that appears only on hover is allowed where it is needed: see [Tooltips](#tooltips).
 - Counts of things the user can see: features in a group, stops on a route, rows in a file.
 - Notes on how the app works ("Nothing is replaced"), and success messages. The result appearing is the message.
 - Empty-state text. An empty section is not drawn at all, heading included.
@@ -25,6 +25,8 @@ Where necessary information goes instead:
 |---|---|
 | Method, sources, dates, settings used | Exports, and **Method** at the bottom of a result. What is a link there can be changed; what is plain text is fixed |
 | A problem with a number | Beside that number, in a few words, with the action that fixes it |
+| What a setting or a method term means | A tooltip on its label |
+| A figure that is less certain than those beside it | A small yellow warning icon beside its name, with a tooltip that says why, and a line in Method |
 | Something the user cannot do yet | The control is not shown. If its absence would puzzle, show it disabled with a tooltip |
 | A long-running step | A thin progress bar on the thing being worked on, with Stop |
 | An action that failed | One line where it was taken, with a way on: Retry only where trying again can help |
@@ -35,7 +37,23 @@ And behavior does the explaining:
 - Good defaults, so a first result needs no setup.
 - Everything can be undone, so nothing asks "are you sure", except when leaving unsaved files behind.
 
-**To review a screen,** mark each visible word and number as a name, value, label or warning. Whatever is unmarked is removed, or the control is redesigned. `test/copy.test.ts` checks the mechanical part: no text over six words in `src/ui/` outside `warnings.ts` and `about.ts`, and none of the banned words below.
+**To review a screen,** mark each visible word and number as a name, value, label or warning. Whatever is unmarked is removed, or the control is redesigned. `test/copy.test.ts` checks the mechanical part: no text over six words in `src/ui/` outside `warnings.ts`, `about.ts` and `tips.ts`, and none of the banned words below.
+
+## Tooltips
+
+- A setting or a method term may have a tooltip of one or two sentences on its label. It says what the setting does, or what the term means. A label with a tooltip has a dotted underline.
+- Each analysis in a menu has a sentence on hover that says what it is for.
+- A label that explains itself has no tooltip. Neither has a value, unless it carries a warning.
+- The sentences are in `src/ui/tips.ts` and `src/ui/about.ts`. Screen readers read them with the control.
+
+## Nothing freezes the screen
+
+The user can always see and use the map, the list and the menus.
+
+- A choice or an answer opens in the panel on the right, in the place of the details (`src/ui/SidePanel.tsx`). A wide table opens under the map.
+- A short choice about one control opens as a popover beside it.
+- A question that the user has to answer before something is lost, such as an unsaved project, is a small card over the map. So is the progress of a print. The rest of the app stays in use while it is open.
+- Nothing dims or blocks the app. `test/copy.test.ts` checks that no dialog is opened as a modal one.
 
 ## Words
 

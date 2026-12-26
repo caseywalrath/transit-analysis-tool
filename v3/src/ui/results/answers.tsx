@@ -18,6 +18,7 @@ import { store } from '../../session.ts'
 import { select, view } from '../../view.ts'
 import { Strip } from '../controls/RampField.tsx'
 import { nextIndex } from '../controls/roving.ts'
+import { FigureName } from '../FigureName.tsx'
 import { Section } from '../controls/Section.tsx'
 import { costPerYear } from '../costWords.ts'
 import { useView } from '../hooks.ts'
@@ -119,7 +120,7 @@ function CoverageNow({ result, output: { near, whole: all, groups } }: { result:
         <Section title="Groups">
           {groups.map(({ id, near: own, whole: everyone }) => (
             <div key={id} className="headline headline-small">
-              <span>{figureOf(id).label}</span>
+              <span><FigureName label={figureOf(id).label} /></span>
               <span className="num">{everyone ? percent((own.at(-1)! / everyone) * 100) : whole(own.at(-1)!)}</span>
               {!!everyone && bar(own, everyone)}
             </div>
@@ -212,7 +213,7 @@ function ShadeRow({ figure, found, numerator, colors, isStop, onChoose }: { figu
   const tooltip = useTooltip(marginText(found.margin, (margin) => amount(figure.unit, margin)))
   return (
     <button {...tooltip} type="button" role="radio" aria-checked={colors !== null} tabIndex={isStop ? 0 : -1} className="shade" data-id={figure.id} onClick={onChoose}>
-      <span>{figure.label}</span>
+      <span><FigureName label={figure.label} inButton /></span>
       {colors && <Strip colors={colors} />}
       <span className="num">{numerator != null && whole(numerator) + " · "}{amount(figure.unit, found.value!)}</span>
     </button>

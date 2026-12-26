@@ -17,6 +17,7 @@ import { ADA_BASIS } from '../details/ada.ts'
 import { useMoment } from '../hooks.ts'
 import { Swatch, usePaper } from '../Legend.tsx'
 import { Badge } from '../list/Mark.tsx'
+import { FigureName } from '../FigureName.tsx'
 import { marginText, Num } from '../Num.tsx'
 import { ComparedTable, type ComparedRow } from './ComparedTable.tsx'
 
@@ -56,7 +57,7 @@ function Now({ result, output: { sqMi, gapsSqMi, counts: { residents, jobs }, gr
         <tbody>
           {rows.map(({ label, text, margin, value, at, write = whole }) => (
             <tr key={label}>
-              <th scope="row">{label}</th><td><Num {...(margin && { margin })}>{text}</Num></td>
+              <th scope="row"><FigureName label={label} /></th><td><Num {...(margin && { margin })}>{text}</Num></td>
               {moment && <><td className="num">{at == null ? '' : write(at)}</td><td className="num">{at == null || !value ? '' : percent((100 * at) / value)}</td></>}
             </tr>
           ))}

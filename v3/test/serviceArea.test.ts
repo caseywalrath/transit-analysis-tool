@@ -92,6 +92,10 @@ test('trips are one stretch of service until the break is longer than usual', ()
   assert.deepEqual(runsOf(trips(['6:00', '7:00'], ['9:00', '10:00'], ['23:00', '22:00']), 120), [{ from: 360, to: 600 }])
   // A long trip holds shorter ones that start later.
   assert.deepEqual(runsOf(trips(['6:00', '9:00'], ['6:30', '7:00'], ['10:30', '11:00']), 120), [{ from: 360, to: 660 }])
+  // The gap is only between trips. After the last one, service ends with its arrival, however long or short the gap is.
+  const commuter = trips(['6:00', '6:45'], ['7:00', '7:45'], ['16:00', '16:45'], ['17:00', '17:45'])
+  for (const gap of [15, 120, 480]) assert.equal(runsOf(commuter, gap).at(-1)!.to, 1065)
+  assert.deepEqual(runsOf(commuter, 120), [{ from: 360, to: 465 }, { from: 960, to: 1065 }])
   assert.deepEqual([runsOf([], 120), runsOf(trips(['8:00', '8:00']), 120)], [[], [{ from: 480, to: 495 }]])
 })
 test('trips after midnight stay on the day that they started on', () => {

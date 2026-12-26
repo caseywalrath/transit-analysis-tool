@@ -22,14 +22,14 @@ import { censusFor, futureOf } from '../project/forecast.ts'
 import { feedKey, feedsIn } from '../project/routes.ts'
 import type { AnalysisKind, EquityPolicy, FutureYear, Result, RouteChoice } from '../project/types.ts'
 import { view } from '../view.ts'
-import { Dialog } from './controls/Dialog.tsx'
+import { SidePanel } from './SidePanel.tsx'
 import { showNumber } from './controls/number.ts'
 import { Row } from './controls/Row.tsx'
 import { Section } from './controls/Section.tsx'
 import { AssumptionRows } from './details/AssumptionSection.tsx'
 import { SettingsRow } from './details/SettingsSection.tsx'
 import { Value } from './details/Value.tsx'
-import { LEVELS, PARTIAL, ruleText } from './details/words.ts'
+import { LEVELS, PARTIAL, ruleText, TRACT_RATE } from './details/words.ts'
 import { costFrom } from './costWords.ts'
 import { useNearby, useProject, useView } from './hooks.ts'
 import { DAYS } from './days.ts'
@@ -55,7 +55,7 @@ const countOf = (figure: Figure | undefined, unit: string) => (figure && figure.
 /** How a result was worked out, as far as its own settings do not show it. */
 function MethodSection({ result }: { result: Result }) {
   const project = useProject((current) => current)
-  const { walking, near, cost } = project.study
+  const { walking, near, cost, census: { level } } = project.study
   const isIn = (routes: RouteChoice, inFeed: boolean) => (routes === 'all' ? inFeed ? feedsIn(project).length > 0 : Object.keys(project.transitRoutes).length > 0 : routes.some((key) => !!feedKey(key) === inFeed))
   const isWalked = !!streetsOf(result) || result.kind === 'times' || result.kind === 'routeReach' || (result.kind === 'reach' && !!result.inputs.transit) || (result.kind === 'stops' && !!result.output?.waits)
   const isNear = NEAR_STOPS.includes(result.kind) || (result.kind === 'demand' && !!result.inputs.without)
@@ -79,6 +79,7 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="In service">First departure to last arrival</Value>
           <Value label="Only this transit route">Lost without it, gaps filled again</Value>
           <Value label="Disability and age">Census rates of the residents inside</Value>
+          {level === 'blockGroup' && <Value label="Disability">{TRACT_RATE}</Value>}
           <Value label="Paratransit eligibility">Not measured</Value>
           <Value label="ADA compliance">Not determined</Value>
         </>
@@ -93,7 +94,7 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Savings from a smaller area">Low case is the most cautious</Value>
           <Value label="Vehicles without a count">{`One per ${whole(NATIONAL.hoursPerVehicle)} revenue hours`}</Value>
           <Value label="Fares, eligibility, drivers">As today</Value>
-          <Value label="Difficulty walking">Tract rate, ages 5 and over</Value>
+          <Value label="Difficulty walking">Rate of the tract, ages 5+</Value>
           <Row label="Rule"><Link name="49 CFR 37.131" link="https://www.ecfr.gov/current/title-49/section-37.131" /></Row>
           <Row label="U.S. medians"><Link name={`National Transit Database, ${NATIONAL.year}`} link="https://www.transit.dot.gov/ntd/ntd-data" /></Row>
           {agencySaid(project.study).map(({ label, text }) => <SettingsRow key={label} label={label} section="paratransit">{text}</SettingsRow>)}
@@ -151,6 +152,7 @@ function MethodSection({ result }: { result: Result }) {
         <>
           <Value label="Percentages">Whole census areas</Value>
           <Value label="Income">Median of all households inside</Value>
+          {level === 'blockGroup' && <Value label="Disability, difficulty walking">{TRACT_RATE}</Value>}
         </>
       )}
       {result.kind === 'reach' && result.inputs.transit && (
@@ -326,7 +328,7 @@ export function SourcesDialog() {
   const isAhead = !!futureOf(project, own)
   const margin = residents && residents.value !== null ? residents.margin : undefined
   return (
-    <Dialog title={result ? 'Method and sources' : 'Sources'} onClose={close}>
+    <SidePanel title={result ? 'Method and sources' : 'Sources'} onClose={close}>
       <div className="sources">
         {result?.output && <><MethodSection result={asAnswered(result)} /><GivenSections result={result} /></>}
         {(!result || hasPeople(result)) && <><Section title="Residents">
@@ -351,6 +353,6 @@ export function SourcesDialog() {
           </Section>
         )}
       </div>
-    </Dialog>
+    </SidePanel>
   )
 }
