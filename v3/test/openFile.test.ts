@@ -13,7 +13,7 @@ import { readProject } from '../src/project/open.ts'
 import { shapesOut } from '../src/project/shapesOut.ts'
 import { costOf, stopsOf } from '../src/project/transit.ts'
 import { isFeed, routeKey } from '../src/project/routes.ts'
-import type { CostResult, CoverageResult, DemandResult, EquityResult, FrequencyResult, ParatransitResult, PointFeature, Project, RouteReachResult, RidershipResult, ShapesSource, StopsResult, TimesResult } from '../src/project/types.ts'
+import type { CostResult, CoverageResult, DemandResult, EquityResult, FrequencyResult, MicrotransitResult, ParatransitResult, PointFeature, Project, RouteReachResult, RidershipResult, ShapesSource, StopsResult, TimesResult } from '../src/project/types.ts'
 import { adjustedFor } from '../src/ui/print/said.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
@@ -193,7 +193,11 @@ test('project files of every version open with all they held', async () => {
       const { uptown } = project.features
       assert.deepEqual([uptown?.type === 'polygon' && uptown.studyArea, Object.values(project.results).filter(({ output }) => output).length], [true, 8], name)
     }
-    if (name.startsWith('version-13')) {
+    if (name.startsWith('version-14')) {
+      const micro = project.results.micro as MicrotransitResult
+      assert.deepEqual([micro.estimate!.total[1]!.cost, micro.inputs.waitMin, micro.output!.zones[0]!.waits.length], [642_600, 20, 1], name)
+    }
+    if (name.startsWith('version-13') || name.startsWith('version-14')) {
       const para = project.results.para as ParatransitResult
       assert.deepEqual([project.study.paratransit!.trips, para.estimate!.base.trips, para.output!.base.sqMi], [120_000, 120_000, 2], name)
     }

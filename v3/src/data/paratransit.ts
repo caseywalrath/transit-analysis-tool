@@ -5,7 +5,7 @@ import { joinAreas } from '../engines/clip.ts'
 import { HEXAGON_ACRES } from '../engines/hexagons.ts'
 import { blocksInside, type Counts } from '../engines/people.ts'
 import { shareReader, TRACT_CELLS } from '../engines/profile.ts'
-import type { LngLat, Paratransit, ParatransitArea, Parts } from '../project/types.ts'
+import type { LngLat, Paratransit, ParatransitArea, Parts, RouteKey } from '../project/types.ts'
 import { piecesOf, requiredArea, type AdaQuestion } from './adaArea.ts'
 import { answering, tidyNumber } from './answering.ts'
 import { fieldOf, nobody } from './answers.ts'
@@ -31,6 +31,19 @@ const sumOf = (blocks: Iterable<LivingBlock>, weight: (block: LivingBlock) => nu
 /** Nothing is a share of nothing. */
 const shareOf = (some: number, all: number) => (all > 0 ? tidyNumber(Math.min(1, some / all)) : 0)
 
+/** Transit routes that some areas go without, or count at all times. */
+export function leftOutOf(areas: readonly Required[]): Pick<Paratransit, 'outside' | 'bare' | 'untimed'> {
+  const each = (of: (one: Required) => RouteKey[]) => [...new Set(areas.flatMap(of))]
+  return { outside: each(({ outside }) => outside), bare: each(({ bare }) => bare), untimed: each(({ around }) => around.flatMap(({ key, ada, corridors }) => (ada === 'required' && corridors.some(({ runs }) => !runs) ? [key] : []))) }
+}
+/** Who has difficulty walking, by the share of each tract. All residents where the survey does not say. */
+export async function walkingIn(inside: readonly LivingBlock[], year: number): Promise<{ hasRates: boolean; walking: (block: LivingBlock) => number }> {
+  const read = shareReader(await surveyOf([...new Set(inside.map(({ geoid }) => geoid.slice(0, 11)))], 'tract', year, TRACT_CELLS))
+  const lived = inside.filter(({ residents }) => residents > 0)
+  const hasRates = !lived.length || lived.some(({ geoid }) => read(geoid.slice(0, 11), WALKING) !== null)
+  return { hasRates, walking: ({ geoid, residents }) => (hasRates ? residents * (read(geoid.slice(0, 11), WALKING) ?? 0) : residents) }
+}
+
 export const paratransit = answering(async ({ base: today, scenario: other, keepsRiders }: ParatransitQuestion, pause): Promise<Paratransit> => {
   const { census } = today
   const was = await requiredArea(today, pause)
@@ -39,11 +52,9 @@ export const paratransit = answering(async ({ base: today, scenario: other, keep
   const everywhere = [...was.total, ...(other ? is.total : [])]
   const counts = await countsOf(was, today, pause)
   const next = other ? await countsOf(is, other, pause) : counts
-  const both = (one: 'outside' | 'bare') => [...new Set([...was[one], ...is[one]])]
   const answer: Paratransit = {
     base: { sqMi: tidyNumber(areaSqMi(was.total)), ...counts, walking: 0 }, scenario: { sqMi: tidyNumber(areaSqMi(is.total)), ...next, walking: 0 }, counts: next, ...(!other && { isSame: true as const }),
-    servedSqMi: tidyNumber(areaSqMi(served)), homes: 0, gained: 0, lostHomes: 0, lostJobs: 0, outside: both('outside'), bare: both('bare'),
-    untimed: [...new Set([was, is].flatMap(({ around }) => around.flatMap(({ key, ada, corridors }) => (ada === 'required' && corridors.some(({ runs }) => !runs) ? [key] : []))))],
+    servedSqMi: tidyNumber(areaSqMi(served)), homes: 0, gained: 0, lostHomes: 0, lostJobs: 0, ...leftOutOf([was, is]),
     grid: [0, 0], hexagons: [],
   }
   if (!everywhere.length) return answer
@@ -55,11 +66,7 @@ export const paratransit = answering(async ({ base: today, scenario: other, keep
   const inside = [...new Set([...inBase, ...inScenario])]
   await pause()
   if (!living.blocks.length) return answer
-  const survey = await surveyOf([...new Set(inside.map(({ geoid }) => geoid.slice(0, 11)))], 'tract', census.year, TRACT_CELLS)
-  const read = shareReader(survey)
-  const lived = inside.filter(({ residents }) => residents > 0)
-  const hasRates = !lived.length || lived.some(({ geoid }) => read(geoid.slice(0, 11), WALKING) !== null)
-  const walking = ({ geoid, residents }: LivingBlock) => (hasRates ? residents * (read(geoid.slice(0, 11), WALKING) ?? 0) : residents)
+  const { hasRates, walking } = await walkingIn(inside, census.year)
   const gained = [...inScenario].filter((block) => !inBase.has(block))
   const lost = [...inBase].filter((block) => !inScenario.has(block))
   const [homes, jobs] = [sumOf(inBase, walking), sumOf(inBase, (block) => block.jobs)]

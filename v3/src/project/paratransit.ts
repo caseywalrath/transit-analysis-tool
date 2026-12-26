@@ -2,7 +2,7 @@
 import { NATIONAL } from '../engines/paratransit.ts'
 import { USUAL_ADA } from '../engines/serviceHours.ts'
 import { HEXAGON_ACRES, ringOf } from '../engines/hexagons.ts'
-import type { AgencyParatransit, ParatransitResult, Parts, Study } from './types.ts'
+import type { AdaGrowth, AgencyParatransit, ParatransitResult, Parts, Study } from './types.ts'
 
 /** Farther than the rule lets an agency widen a corridor, since some serve more than the rule asks. A published study went up to this. */
 export const MOST_PARATRANSIT_MILES = 3
@@ -11,6 +11,10 @@ export const MOST_PARATRANSIT_MILES = 3
 export interface Agency { trips: number | null; year: number; perRevenueHour: number; perHour: number; vehicles: number | null; miles: number }
 export const agencyOf = ({ paratransit }: Pick<Study, 'paratransit'>): Agency =>
   ({ trips: null, year: NATIONAL.year, perRevenueHour: NATIONAL.perRevenueHour, perHour: NATIONAL.perHour, vehicles: null, miles: USUAL_ADA.miles, ...paratransit })
+/** Until another one is chosen, trips are of the year that they were counted in. */
+export const yearOf = ({ year }: AdaGrowth, study: Pick<Study, 'paratransit'>): number => year ?? agencyOf(study).year
+/** Trips of the year that is meant for each one counted. */
+export const growthOf = (inputs: AdaGrowth, study: Pick<Study, 'paratransit'>): number => (1 + (inputs.growth ?? 0) / 100) ** (yearOf(inputs, study) - agencyOf(study).year)
 /** What was typed stays, also when it is the same as that of the country. */
 export function setAgency({ study }: { study: Study }, name: keyof AgencyParatransit, value: number | null): void {
   const { [name]: _, ...others } = study.paratransit ?? {}

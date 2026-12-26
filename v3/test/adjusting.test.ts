@@ -39,7 +39,7 @@ const made = <K extends AnalysisKind>(kind: K, inputs: object = {}, selected: Id
   return { ...start, id: kind, name: '', kind, inputsHash: '', output: null, inputs: { ...start.inputs, ...inputs } } as unknown as ResultOf<K>
 }
 /** Results that go by as much as they can. */
-const RESULTS = (Object.keys(ANALYSES) as AnalysisKind[]).map((kind) => (kind === 'reach' ? made(kind, { transit: { routes: 'all' } }, [place]) : made(kind)))
+const RESULTS = (Object.keys(ANALYSES) as AnalysisKind[]).map((kind) => (kind === 'reach' ? made(kind, { transit: { routes: 'all' } }, [place]) : made(kind, kind === 'commingling' ? { adaTrips: 10 } : {})))
 const withNumber = (id: AssumptionId, value: number): Project => { const own = structuredClone(project); assume(own, id, value); return own }
 /** Another number, one that its place in the group allows. */
 const another = (id: AssumptionId): number => {
@@ -66,6 +66,7 @@ const CHANGES: Record<SettingsId, ((study: Study) => void) | null> = {
   paratransitDemand: (study) => { assume({ study }, 'responseHigh', 1.5) },
   zoneDemand: (study) => { assume({ study }, 'hubShare', 30) },
   zoneVehicles: (study) => { assume({ study }, 'vehicleSpeed', 15) },
+  commingling: (study) => { assume({ study }, 'adaWindow', 20) },
   // Each class goes by itself.
   standards: null,
 }
@@ -98,7 +99,7 @@ test('each number changes the results that say they go by it, and no others', ()
     for (const id of GROUPS[group].rows.flatMap((row) => row.ids)) {
       const own = withNumber(id, another(id))
       // Riders and paratransit trips are worked out from the answer, so that the question stays as it is.
-      const isOnPage = group === 'elasticity' || group === 'paratransitDemand' || id === 'vehicleAllowance'
+      const isOnPage = group === 'elasticity' || group === 'paratransitDemand' || id === 'vehicleAllowance' || id.startsWith('saved')
       if (group === 'elasticity') assert.notDeepEqual(elasticitiesOf(own.study), USUAL_ELASTICITIES, id)
       if (group === 'paratransitDemand') assert.notDeepEqual(paratransitDemandOf(own.study), USUAL_DEMAND, id)
       const differ = asked(own).flatMap((question, i) => (question === usual[i] ? [] : RESULTS[i]!.kind))
@@ -245,7 +246,7 @@ test('the guide says which sections each analysis goes by', () => {
   }
   const [said, found]: [Partial<Record<AnalysisKind, string>>, Partial<Record<AnalysisKind, string>>] = [{}, {}]
   for (const { kind } of RESULTS) {
-    const result = fullest[kind] ?? made(kind)
+    const result = fullest[kind] ?? made(kind, kind === 'commingling' ? { adaTrips: 10 } : {})
     const usual = JSON.stringify(questionOf(own, result))
     const used = settings.filter((id) => {
       const other = structuredClone(own)

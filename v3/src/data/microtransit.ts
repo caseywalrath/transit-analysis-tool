@@ -29,36 +29,53 @@ export interface MicrotransitQuestion {
 }
 
 /** Days that are simulated for each question. */
-const SEEDS = [1, 2, 3]
+export const SEEDS = [1, 2, 3]
 /** Another one for where vehicles start, so that they do not start where the first riders are. */
 const START_SEED = 9
 const STARTS = 9
 const weightOf = ({ riders, jobs }: LivingBlock) => demandOf(riders, jobs)
 const sum = (blocks: readonly LivingBlock[], of: (block: LivingBlock) => number) => blocks.reduce((all, block) => all + of(block), 0)
+/** Whom the trip rate is for. */
+export const peopleIn = (blocks: readonly LivingBlock[]): number => sum(blocks, ({ residents, jobs }) => residents + jobs)
 
-/** Draws the ends of trips in a zone, on a plane in miles. */
-function endsIn(blocks: readonly LivingBlock[], hub: LngLat | null, hubShare: number): (random: () => number) => Place {
-  const [lng0, lat0] = blocks[0]!.at
+/** On a plane in miles around some place. */
+export function planeAt([lng0, lat0]: LngLat): (at: LngLat) => Place {
   const wide = MI_PER_DEG * Math.cos((lat0 * Math.PI) / 180)
-  const placed = ([lng, lat]: LngLat): Place => [(lng - lng0) * wide, (lat - lat0) * MI_PER_DEG]
-  const places = blocks.map(({ at }) => placed(at))
+  return ([lng, lat]) => [(lng - lng0) * wide, (lat - lat0) * MI_PER_DEG]
+}
+/** Draws one of some things, each as often as its weight says. */
+export function drawing<One>(some: readonly One[], weight: (one: One) => number): (random: () => number) => One {
   let all = 0
-  const upTo = blocks.map((block) => (all += weightOf(block)))
-  const center = hub && placed(hub)
+  const upTo = some.map((one) => (all += weight(one)))
   return (random) => {
-    if (center && random() < hubShare) return center
     const at = random() * all
     let [low, high] = [0, upTo.length - 1]
     while (low < high) { const middle = (low + high) >> 1; if (upTo[middle]! > at) high = middle; else low = middle + 1 }
-    return places[low]!
+    return some[low]!
   }
+}
+/** Draws the ends of trips in a zone. */
+function endsIn(blocks: readonly LivingBlock[], hub: LngLat | null, hubShare: number, placed: (at: LngLat) => Place): (random: () => number) => Place {
+  const drawn = drawing(blocks.map((block) => ({ place: placed(block.at), weight: weightOf(block) })), ({ weight }) => weight)
+  const center = hub && placed(hub)
+  return (random) => (center && random() < hubShare ? center : drawn(random).place)
+}
+/** Who lives or works in a zone, in an order that does not depend on how they were loaded. */
+export const blocksOf = (parts: Parts, all: readonly LivingBlock[]): LivingBlock[] => blocksInside(parts, all).filter((block) => weightOf(block) > 0).sort((a, b) => (a.geoid < b.geoid ? -1 : 1))
+/** How the vehicles of a zone run, and the trips of its simulated days. */
+export function serviceOf(blocks: readonly LivingBlock[], hub: LngLat | null, hubShare: number, { mph, seats, served, averageWait, boardMin, rideShare, rideExtra }: ZoneRules, placed = planeAt(blocks[0]!.at)) {
+  const ends = endsIn(blocks, hub, hubShare, placed)
+  const start = randomFrom(START_SEED)
+  const dispatching: DispatchRules = { ...USUAL_RULES, mph, seats, served, averageWait, longestWait: longestWaitOf(averageWait), starts: Array.from({ length: STARTS }, () => ends(start)) }
+  const drawn = (trips: number, { from, to }: Run): Request[][] => SEEDS.map((seed) => { const random = randomFrom(seed); return drawRequests(Math.max(1, Math.round(trips)), from, to, random, () => ends(random), { boardMin, rideShare, rideExtra }) })
+  return { dispatching, drawn }
 }
 
 export const microtransit = answering(async ({ zones: asked, hours, demand, rules, census }: MicrotransitQuestion, pause): Promise<Microtransit> => {
   const everywhere = asked.flatMap(({ parts }) => parts)
   const living = await livingNear(boxesAround(everywhere), census, pause)
   const days = DAY_TYPES.flatMap((day) => (hours[day] ? [{ day, run: hours[day] }] : []))
-  const inZone = asked.map(({ parts }) => blocksInside(parts, living.blocks).filter((block) => weightOf(block) > 0).sort((a, b) => (a.geoid < b.geoid ? -1 : 1)))
+  const inZone = asked.map(({ parts }) => blocksOf(parts, living.blocks))
   const zones: MicrotransitZone[] = []
   for (const [i, { id, parts, hub }] of asked.entries()) {
     await pause()
@@ -77,15 +94,13 @@ export const microtransit = answering(async ({ zones: asked, hours, demand, rule
 })
 
 type Served = Pick<MicrotransitZone, 'cases' | 'waits'>
-async function servedIn(blocks: readonly LivingBlock[], hub: LngLat | null, days: readonly { day: DayType; run: Run }[], demand: ZoneDemand, { mph, seats, served, averageWait, boardMin, rideShare, rideExtra, leastVehicles }: ZoneRules, pause: Tools['pause']): Promise<Served> {
-  const people = sum(blocks, ({ residents, jobs }) => residents + jobs)
+async function servedIn(blocks: readonly LivingBlock[], hub: LngLat | null, days: readonly { day: DayType; run: Run }[], demand: ZoneDemand, rules: ZoneRules, pause: Tools['pause']): Promise<Served> {
+  const { leastVehicles } = rules
+  const people = peopleIn(blocks)
   // Service that nobody uses still has its vehicles.
   const idle = ({ run }: { run: Run }): ZoneDay => ({ hours: (run.to - run.from) / 60, trips: 0, vehicles: leastVehicles, averageWait: 0 })
   if (!blocks.length) return { cases: demand.per1000.map(() => Object.fromEntries(days.map((one) => [one.day, idle(one)]))), waits: [] }
-  const ends = endsIn(blocks, hub, demand.hub)
-  const start = randomFrom(START_SEED)
-  const dispatching: DispatchRules = { ...USUAL_RULES, mph, seats, served, averageWait, longestWait: longestWaitOf(averageWait), starts: Array.from({ length: STARTS }, () => ends(start)) }
-  const drawn = (trips: number, { from, to }: Run): Request[][] => SEEDS.map((seed) => { const random = randomFrom(seed); return drawRequests(Math.max(1, Math.round(trips)), from, to, random, () => ends(random), { boardMin, rideShare, rideExtra }) })
+  const { dispatching, drawn } = serviceOf(blocks, hub, demand.hub, rules)
   const cases: Served['cases'] = []
   let waits: Served['waits'] = []
   for (const [at, per1000] of demand.per1000.entries()) {
@@ -105,7 +120,7 @@ async function servedIn(blocks: readonly LivingBlock[], hub: LngLat | null, days
   }
   return { cases, waits }
 }
-const TYPICAL = 1
+export const TYPICAL = 1
 
 /** Trips where they begin or end in the typical case, on the first type of day that has service. A hub is left out, since it would hide the rest. */
 async function hexagonsFor(everywhere: Parts, all: readonly LivingBlock[], inside: readonly LivingBlock[], inZone: readonly (readonly LivingBlock[])[], zones: readonly MicrotransitZone[], pause: Tools['pause']): Promise<Pick<Microtransit, 'grid' | 'hexagons' | 'cuts'>> {

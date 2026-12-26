@@ -85,7 +85,7 @@ function placesOf({ kind, output }: Result): LngLat[] {
     case 'equity': return output.hexagons.flatMap(({ id }) => ringOf(output.grid, id))
     case 'routeReach': return output.routes.flatMap(({ paths }) => paths.flat())
     case 'frequency': return output.streets.flatMap(({ paths }) => paths.flat())
-    case 'cost': case 'ridership': return []
+    case 'cost': case 'ridership': case 'commingling': return []
   }
 }
 

@@ -54,7 +54,7 @@ Nothing checks the outside data sources on a schedule. If a source changes, the 
 
 ## To add next
 
-**Paratransit and microtransit.** Phases 1 to 5 of the [plan](plans/demand-response.md) are built: ADA Service Area, its timeline, Paratransit, the vehicle simulation and Microtransit. They wait for the lead's test. Only the first two are published. Commingling is next.
+**Paratransit and microtransit.** The six phases of the [plan](plans/demand-response.md) that build something are done: ADA Service Area, its timeline, Paratransit, the vehicle simulation, Microtransit and Commingling. They wait for the lead's test. Only the first two are published.
 
 **Service Levels and Stop Analysis for one study area.** Both still cover the whole network.
 

@@ -2,6 +2,7 @@
 // and the questions of the analyses all read it from here. docs/adjusting.md says how to add one.
 import { USUAL_RIDING, type Riding } from '../engines/byTransit.ts'
 import { USUAL_RIDE, USUAL_RULES } from '../engines/dispatch.ts'
+import { USUAL_ADA_RIDE, USUAL_SAVED, type AdaRules } from '../engines/commingling.ts'
 import { USUAL_ALLOWANCE, USUAL_ZONE_DEMAND, type ZoneDemand } from '../engines/microtransit.ts'
 import { SUPPORTED, type Support } from '../engines/demand.ts'
 import { USUAL_DEMAND, type Cases, type ParatransitDemand } from '../engines/paratransit.ts'
@@ -42,6 +43,13 @@ const EACH = {
   boardingTime: { usual: USUAL_RIDE.boardMin, min: 0, max: 10, step: 0.5, unit: 'min' },
   rideTimes: { usual: USUAL_RIDE.rideShare, min: 1, max: 4, step: 0.1 },
   rideExtra: { usual: USUAL_RIDE.rideExtra, min: 0, max: 60, step: 5, unit: 'min' },
+  savedLow: share(USUAL_SAVED[0], 100), savedMiddle: share(USUAL_SAVED[1], 100), savedHigh: share(USUAL_SAVED[2], 100),
+  adaTripMiles: { usual: USUAL_ADA_RIDE.averageMi, min: 1, max: 40, step: 0.5, unit: 'mi' },
+  // From the first minute to the last.
+  adaWindow: { usual: 2 * USUAL_ADA_RIDE.window, min: 10, max: 60, step: 5, unit: 'min' },
+  adaBoarding: { usual: USUAL_ADA_RIDE.boardMin, min: 0, max: 15, step: 0.5, unit: 'min' },
+  adaRideTimes: { usual: USUAL_ADA_RIDE.rideShare, min: 1, max: 4, step: 0.1 },
+  adaRideExtra: { usual: USUAL_ADA_RIDE.rideExtra, min: 0, max: 60, step: 5, unit: 'min' },
   vehicleAllowance: { usual: USUAL_ALLOWANCE, min: 1, max: 3, step: 0.05 },
   productivityLow: elasticity(productivity[0]), productivityMiddle: elasticity(productivity[1]), productivityHigh: elasticity(productivity[2]),
 } satisfies Record<string, Assumption>
@@ -65,7 +73,7 @@ export interface AssumptionGroup {
   /** Along a row, or down a column, the usual numbers only rise or only fall. Any others have to as well. */
   order?: 'across' | 'down'
 }
-export type AssumptionGroupId = 'riding' | 'supported' | 'elasticity' | 'paratransitDemand' | 'zoneDemand' | 'zoneVehicles'
+export type AssumptionGroupId = 'riding' | 'supported' | 'elasticity' | 'paratransitDemand' | 'zoneDemand' | 'zoneVehicles' | 'commingling'
 export const GROUPS: Readonly<Record<AssumptionGroupId, AssumptionGroup>> = {
   riding: {
     title: 'Trips by transit', in: ['reach', 'times'],
@@ -84,17 +92,24 @@ export const GROUPS: Readonly<Record<AssumptionGroupId, AssumptionGroup>> = {
     rows: [{ label: 'Response to new area', ids: ['responseLow', 'responseMiddle', 'responseHigh'] }, { label: 'Productivity by area', ids: ['productivityLow', 'productivityMiddle', 'productivityHigh'] }],
   },
   zoneDemand: {
-    title: 'Microtransit demand', in: ['microtransit'], columns: ['Low', 'Typical', 'High'], order: 'across',
+    title: 'Microtransit demand', in: ['microtransit', 'commingling'], columns: ['Low', 'Typical', 'High'], order: 'across',
     rows: [
       { label: 'Trips per 1,000 residents and jobs', ids: ['zoneTripsLow', 'zoneTripsMiddle', 'zoneTripsHigh'] },
       { label: 'Saturday trips, of a weekday', ids: ['saturdayShare'] }, { label: 'Sunday trips, of a weekday', ids: ['sundayShare'] }, { label: 'Trip ends at the hub', ids: ['hubShare'] },
     ],
   },
   zoneVehicles: {
-    title: 'Demand-response vehicles', in: ['microtransit'],
+    title: 'Demand-response vehicles', in: ['microtransit', 'commingling'],
     rows: [
       { label: 'Average speed', ids: ['vehicleSpeed'] }, { label: 'Seats', ids: ['vehicleSeats'] }, { label: 'Trips served', ids: ['tripsServed'] }, { label: 'Boarding time', ids: ['boardingTime'] },
       { label: 'Longest ride, times direct', ids: ['rideTimes'] }, { label: 'Longest ride, added time', ids: ['rideExtra'] }, { label: 'Vehicle allowance', ids: ['vehicleAllowance'] },
+    ],
+  },
+  commingling: {
+    title: 'Commingling', in: ['commingling'], columns: ['Low', 'Typical', 'High'], order: 'across',
+    rows: [
+      { label: 'Paratransit hours saved', ids: ['savedLow', 'savedMiddle', 'savedHigh'] }, { label: 'Average ADA trip', ids: ['adaTripMiles'] }, { label: 'ADA pickup window', ids: ['adaWindow'] },
+      { label: 'ADA boarding time', ids: ['adaBoarding'] }, { label: 'ADA ride, times direct', ids: ['adaRideTimes'] }, { label: 'ADA ride, added time', ids: ['adaRideExtra'] },
     ],
   },
 }
@@ -150,6 +165,10 @@ export function zoneDemandOf(study: Assuming): ZoneDemand {
   const [low, middle, high] = GROUPS.zoneDemand.rows[0]!.ids
   return { per1000: [assumed(study, low!), assumed(study, middle!), assumed(study, high!)], saturday: assumed(study, 'saturdayShare') / 100, sunday: assumed(study, 'sundayShare') / 100, hub: assumed(study, 'hubShare') / 100 }
 }
+export const adaRulesOf = (study: Assuming): AdaRules =>
+  ({ averageMi: assumed(study, 'adaTripMiles'), window: assumed(study, 'adaWindow') / 2, boardMin: assumed(study, 'adaBoarding'), rideShare: assumed(study, 'adaRideTimes'), rideExtra: assumed(study, 'adaRideExtra') })
+/** Shares from 0 to 1. */
+export const savedOf = (study: Assuming): Cases => [assumed(study, 'savedLow') / 100, assumed(study, 'savedMiddle') / 100, assumed(study, 'savedHigh') / 100]
 /** What on-demand vehicles can do and what their riders are promised. The allowance is no part of it, since only the page needs that. */
 export const vehicleRulesOf = (study: Assuming) => ({
   mph: assumed(study, 'vehicleSpeed'), seats: assumed(study, 'vehicleSeats'), served: assumed(study, 'tripsServed') / 100, boardMin: assumed(study, 'boardingTime'),

@@ -44,7 +44,7 @@ function leaveOut(draft: Project, { kind, inputs }: Result, gone: ReadonlySet<Id
     if (transit && transit.routes !== 'all') keep(transit.routes, (kept) => { transit.routes = kept })
     return keep(inputs.ids, (kept) => { inputs.ids = kept })
   }
-  if (kind === 'microtransit') {
+  if (kind === 'microtransit' || kind === 'commingling') {
     if (inputs.hub && gone.has(inputs.hub)) delete inputs.hub
     return keep(inputs.zones, (kept) => { inputs.zones = kept })
   }
@@ -109,7 +109,7 @@ export function replaceInResults(draft: Project, old: readonly Id[], instead: re
       if (area && inputs.areaId && gone.has(inputs.areaId)) inputs.areaId = area
     }
     const others = (ids: readonly Id[]) => [...new Set(ids.flatMap((id) => (gone.has(id) ? instead : [id])))]
-    if (kind === 'microtransit' && inputs.zones.some((id) => gone.has(id))) inputs.zones = others(inputs.zones).filter((id) => draft.features[id]?.type === 'polygon')
+    if ((kind === 'microtransit' || kind === 'commingling') && inputs.zones.some((id) => gone.has(id))) inputs.zones = others(inputs.zones).filter((id) => draft.features[id]?.type === 'polygon').slice(0, kind === 'commingling' ? 1 : undefined)
     if ('ids' in inputs && inputs.ids.some((id) => gone.has(id))) inputs.ids = others(inputs.ids)
     if ((kind === 'demand' || kind === 'times') && inputs.around?.some((id) => gone.has(id))) inputs.around = others(inputs.around)
     if ('geography' in inputs && inputs.geography && 'ids' in inputs.geography) {

@@ -2,7 +2,7 @@
 
 This is how the app finds the number of vehicles that an on-demand zone needs. It simulates days of service. Riders request trips one after another, and each request goes to the vehicle that can take it with the least added time. The app then looks for the smallest fleet that keeps to the wait that you choose.
 
-[Microtransit](microtransit.md) uses the simulation. You can change its numbers in **Settings**, under **Demand-response vehicles**.
+[Microtransit](microtransit.md) and [Commingling](commingling.md) use the simulation. Commingling adds [booked ADA trips](commingling.md#vehicles) with rules of their own. You can change its numbers in **Settings**, under **Demand-response vehicles**.
 
 ## How the simulation works
 

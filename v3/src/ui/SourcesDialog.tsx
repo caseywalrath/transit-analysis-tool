@@ -8,9 +8,10 @@ import { hasPeople, hoursOf, middayOf, peaksOf } from '../analyses/index.ts'
 import { METRICS, TARGET } from '../project/serviceLevels.ts'
 import { HEXAGON_ACRES } from '../engines/hexagons.ts'
 import type { Counts, Figure } from '../engines/people.ts'
-import { deadheadText, dollars, layoverText, whole } from '../format.ts'
+import { deadheadText, dollars, layoverText, percent, whole } from '../format.ts'
 import { SOURCES, type Source } from '../sources.ts'
 import { asAnswered } from '../project/asAnswered.ts'
+import { ADA_DAYS } from '../engines/commingling.ts'
 import { longestWaitOf } from '../engines/dispatch.ts'
 import { DETOUR } from '../engines/paths.ts'
 import { designOf } from '../project/microtransit.ts'
@@ -43,7 +44,7 @@ const NEAR_STOPS: AnalysisKind[] = ['equity', 'ridership', 'routeReach']
 const BOTH_ENDS: Partial<Record<AssumptionId, AssumptionId>> = { walkFromStop: 'walkToStop' }
 const DEMAND = `Adjusted residents + ${PER_JOB} × jobs`
 /** These go by who lives in each block, whatever the setting. */
-const BY_BLOCK: AnalysisKind[] = ['microtransit', 'demand', 'equity', 'ridership', 'routeReach', 'times']
+const BY_BLOCK: AnalysisKind[] = ['microtransit', 'commingling', 'demand', 'equity', 'ridership', 'routeReach', 'times']
 /** By how much each of these has to change. */
 const majorOf = ({ major }: EquityPolicy) => (['miles', 'hours', 'span'] as const).flatMap((rule) => (major[rule] === null ? [] : `${RULE_NAMES[rule]} ${showNumber(major[rule])}%`)).join(', ') || (major.whole ? 'New or discontinued' : 'None')
 const close = () => view.set({ sourcesOpen: false })
@@ -111,6 +112,27 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Revenue hours">Vehicles in service × hours</Value>
           <Value label="Vehicles needed">In service × allowance, without spares</Value>
           <SettingsRow label="Days per year" section="cost">{DAYS.map(({ value, label }) => `${label}s ${(result.estimate?.days ?? cost.days)[value]}`).join(', ')}</SettingsRow>
+        </>
+      )}
+      {result.kind === 'commingling' && (
+        <>
+          <Value label="Zone trips">Typical case of Microtransit</Value>
+          <Value label="ADA trips inside">Both ends in the zone</Value>
+          <Value label="Rider homes">{result.output?.byResidents ? 'All residents' : 'Residents with difficulty walking'}</Value>
+          <Value label="Rider destinations">Jobs, fewer trips with distance</Value>
+          <Value label="Saturday ADA trips">{`${percent(100 * ADA_DAYS.saturday)} of a weekday`}</Value>
+          <Value label="Sunday ADA trips">{`${percent(100 * ADA_DAYS.sunday)} of a weekday`}</Value>
+          <Value label="Vehicles in service">Three simulated days, every trip dispatched</Value>
+          <Value label="ADA trips">Booked the day before, never refused</Value>
+          <Value label="Average wait">About 4 min longer in operation</Value>
+          <Value label="Paratransit hours">ADA trips ÷ trips/rev hr</Value>
+          <Value label="Hours saved">No published value</Value>
+          <Value label="Vehicle access">Every zone vehicle accessible</Value>
+          <Value label="ADA rights">The same on shared vehicles</Value>
+          <Row label="Rule"><Link name="49 CFR 37.131" link="https://www.ecfr.gov/current/title-49/section-37.131" /></Row>
+          <Value label="Travel">{`Straight line × ${DETOUR}`}</Value>
+          <SettingsRow label="Days per year" section="cost">{DAYS.map(({ value, label }) => `${label}s ${(result.estimate?.days ?? cost.days)[value]}`).join(', ')}</SettingsRow>
+          {agencySaid(project.study).filter(({ name }) => name !== 'vehicles').map(({ label, text }) => <SettingsRow key={label} label={label} section="paratransit">{text}</SettingsRow>)}
         </>
       )}
       {result.kind === 'frequency' && (

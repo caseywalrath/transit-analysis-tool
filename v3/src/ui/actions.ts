@@ -255,13 +255,13 @@ function analyze(kind: AnalysisKind, area: Id | null = null): void {
   select([id])
   runResult(id)
 }
-const ICONS: Record<AnalysisKind, LucideIcon> = { adaArea: Accessibility, paratransit: Van, microtransit: BusFront, areaProfile: UsersRound, coverage: Percent, reach: Footprints, equity: Scale, demand: Hexagon, routeReach: ChartNoAxesColumn, times: Timer, frequency: Repeat2, cost: CircleDollarSign, ridership: TicketCheck, stops: CircleDot }
+const ICONS: Record<AnalysisKind, LucideIcon> = { adaArea: Accessibility, paratransit: Van, microtransit: BusFront, commingling: Combine, areaProfile: UsersRound, coverage: Percent, reach: Footprints, equity: Scale, demand: Hexagon, routeReach: ChartNoAxesColumn, times: Timer, frequency: Repeat2, cost: CircleDollarSign, ridership: TicketCheck, stops: CircleDot }
 const analysisItem = (kind: AnalysisKind) => ({ label: ANALYSES[kind].name, about: ABOUT[kind], icon: ICONS[kind], onSelect: () => analyze(kind) })
 /** Those that make sense for all of these things. */
 function analysesOf(project: Project, ids: readonly Id[]): MenuItem[] {
   const keys = keysChosen(project, ids, view.get().shapes)
   const every = (test: (project: Project, key: string) => boolean) => keys.length > 0 && keys.every((key) => test(project, key))
-  const fits: Record<AnalysisKind, boolean> = { adaArea: every(isRoute), paratransit: false, microtransit: every((_, key) => project.features[key]?.type === 'polygon'), areaProfile: every(isPlace), coverage: every(isRoute) || (keys.length === 1 && isStudyArea(project, keys[0]!) && hasRoutes(project)), reach: every(isPoint), equity: every(isRoute), demand: every(isPlace), routeReach: every((_, key) => isRoute(project, key) || isPath(project.features[key])), times: hasRoutes(project) && every(isPlace), frequency: every(isRoute), cost: every(isRoute), ridership: every(isRoute), stops: every(isRoute) || every(isStop) }
+  const fits: Record<AnalysisKind, boolean> = { adaArea: every(isRoute), paratransit: false, microtransit: every((_, key) => project.features[key]?.type === 'polygon'), commingling: keys.length === 1 && every((_, key) => project.features[key]?.type === 'polygon'), areaProfile: every(isPlace), coverage: every(isRoute) || (keys.length === 1 && isStudyArea(project, keys[0]!) && hasRoutes(project)), reach: every(isPoint), equity: every(isRoute), demand: every(isPlace), routeReach: every((_, key) => isRoute(project, key) || isPath(project.features[key])), times: hasRoutes(project) && every(isPlace), frequency: every(isRoute), cost: every(isRoute), ridership: every(isRoute), stops: every(isRoute) || every(isStop) }
   const area = project.features[activeArea(project) ?? '']
   // The last study area used says where only when its name is on the choice.
   const within = area && !keys.includes(area.id) ? (kind: AnalysisKind): MenuItem => ({ ...analysisItem(kind), label: `${ANALYSES[kind].name} in ${area.name}`, onSelect: () => analyze(kind, area.id) }) : null

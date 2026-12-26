@@ -28,7 +28,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 14
+  version: 15
   id: Id
   name: string
   study: Study
@@ -296,7 +296,7 @@ export interface FileRef {
 }
 
 /** One analysis: what was asked, and the last answer. */
-export type Result = AdaAreaResult | ParatransitResult | MicrotransitResult | AreaProfileResult | CoverageResult | ReachResult | EquityResult | DemandResult | RouteReachResult | TimesResult | FrequencyResult | CostResult | RidershipResult | StopsResult
+export type Result = AdaAreaResult | ParatransitResult | MicrotransitResult | ComminglingResult | AreaProfileResult | CoverageResult | ReachResult | EquityResult | DemandResult | RouteReachResult | TimesResult | FrequencyResult | CostResult | RidershipResult | StopsResult
 export type AnalysisKind = Result['kind']
 export type ResultOf<K extends AnalysisKind> = Extract<Result, { kind: K }>
 
@@ -424,11 +424,13 @@ export interface AdaRoute {
   peakOnly: boolean
 }
 
-/** Always about the agency's paratransit of today beside what is chosen here. Distances that are not chosen are that of today. */
-export interface ParatransitResult extends Answered<InYear & RoutesOfOne & Pick<AdaAreaResult['inputs'], 'basis' | 'miles' | 'gapSqMi' | 'breakMin' | 'areaId'> & {
+export interface AdaGrowth {
   /** Of trips, in percent a year, from the year of the count to `year`. */
   growth?: number
   year?: number
+}
+/** Always about the agency's paratransit of today beside what is chosen here. Distances that are not chosen are that of today. */
+export interface ParatransitResult extends Answered<InYear & AdaGrowth & RoutesOfOne & Pick<AdaAreaResult['inputs'], 'basis' | 'miles' | 'gapSqMi' | 'breakMin' | 'areaId'> & {
   keepsRiders?: true
 }, Paratransit> {
   kind: 'paratransit'
@@ -475,8 +477,8 @@ export interface ParatransitEstimate {
   each: { kept: number; gained: number }
 }
 
-/** Zones that share one design. Only what is not usual is saved, but for the hours. */
-export interface MicrotransitResult extends Answered<InYear & {
+/** Zones that share one service design. Only what is not usual is saved, but for the hours. */
+export interface ZoneDesign extends InYear {
   /** Polygons. */
   zones: Id[]
   hours: ZoneHours
@@ -486,7 +488,8 @@ export interface MicrotransitResult extends Answered<InYear & {
   /** Dollars per revenue hour. */
   perHour?: number
   leastVehicles?: number
-}, Microtransit> {
+}
+export interface MicrotransitResult extends Answered<ZoneDesign, Microtransit> {
   kind: 'microtransit'
   /** From the answer, the inputs and Settings. src/results.ts keeps it up to date. */
   estimate?: MicrotransitEstimate
@@ -521,6 +524,55 @@ export interface MicrotransitEstimate {
   /** `waitCosts` are for a year, in the order of `waits`. */
   zones: { id: Id; cases: ZoneFigures[]; waitCosts: (number | null)[] }[]
   total: ZoneFigures[]
+}
+
+/** ADA trips on the vehicles of a zone, beside paratransit as it is. Always about one zone at most. */
+export interface ComminglingResult extends Answered<ZoneDesign & AdaGrowth & {
+  /** ADA trips with both ends in the zone in its hours of a weekday. The estimate unless someone typed them. */
+  adaTrips?: number
+}, Commingling> {
+  kind: 'commingling'
+  /** From the answer, the inputs and Settings. src/results.ts keeps it up to date. */
+  estimate?: ComminglingEstimate
+}
+export interface Commingling {
+  zone: Pick<MicrotransitZone, 'id' | 'parts' | 'sqMi' | 'residents' | 'jobs'>
+  counts: Counts
+  days: Partial<Record<DayType, ComminglingDay>>
+  /** ADA trips inside in the hours of a weekday, from those of the agency. Null without a count of them. */
+  estimated: number | null
+  /** The share of the agency's trips with both ends in the zone. */
+  inside: number
+  /** The share of the zone's land where paratransit is required. */
+  required: number
+  /** Transit routes that the ADA area goes without, or counts at all times. */
+  outside: RouteKey[]
+  bare: RouteKey[]
+  untimed: RouteKey[]
+  /** Nothing is known about difficulty walking, so everyone counts. */
+  byResidents?: true
+}
+/** `apart` are vehicles for the zone's own trips, `shared` for ADA trips too. Vehicles are null where there would have to be too many. Minutes. */
+export interface ComminglingDay {
+  hours: number
+  trips: number
+  adaTrips: number
+  apart: { vehicles: number | null; averageWait: number }
+  shared: { vehicles: number | null; averageWait: number; /** Of ADA trips. */ averageRide?: number; longestRide?: number }
+}
+/** In a year, but for vehicles. Paratransit is that of the ADA trips inside the zone. */
+export interface ComminglingSide { vehicles: number; needed: number; zoneHours: number; zoneCost: number; adaHours: number; adaCost: number; total: number }
+export interface ComminglingEstimate {
+  /** What it was worked out with. */
+  days: Record<DayType, number>
+  adaRate: number
+  adaPerRevenueHour: number
+  adaTrips: number
+  apart: ComminglingSide
+  /** One for each share of the paratransit hours that is saved, from the least. */
+  cases: (ComminglingSide & { saved: number; change: number })[]
+  /** The share that has to be saved for the same cost. Over 1 when none is enough, and null without ADA trips. */
+  breakEven: number | null
 }
 
 export interface ReachResult extends Answered<InYear & {

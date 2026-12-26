@@ -17,7 +17,7 @@ import { itemOf, nameOf } from '../../project/items.ts'
 import { mappedMicrotransit } from '../../project/microtransit.ts'
 import { mappedParatransit } from '../../project/paratransit.ts'
 import { riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
-import type { AdaArea, AdaRoute, AreaProfileResult, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkChoice, ParatransitArea, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RoutesChosen, StopsResult, TimesResult } from '../../project/types.ts'
+import type { AdaArea, AdaRoute, AreaProfileResult, ComminglingResult, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkChoice, ParatransitArea, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RoutesChosen, StopsResult, TimesResult } from '../../project/types.ts'
 import { hasTwoNetworks } from '../../project/routes.ts'
 import { countOf, ridersFor, ridersInAll, roughly, SCENARIOS, type RiderEstimate } from '../../ridership.ts'
 import { store } from '../../session.ts'
@@ -29,6 +29,7 @@ import { ADA_OPTIONS } from '../details/ada.ts'
 import { timeLabel } from '../schedule/times.ts'
 import type { Cell, Column } from '../table/tableModel.ts'
 import { CASES, dayShown, ZONE_ROWS } from './microtransitRows.ts'
+import { SHARING_ROWS } from './comminglingRows.ts'
 import { casesNamed, PARATRANSIT_ROWS, perResident } from './paratransitRows.ts'
 
 export interface Line { id: string }
@@ -436,6 +437,33 @@ function microtransitTables(project: Project, result: MicrotransitResult): Resul
   ]
 }
 
+/** The zone apart and with ADA trips for each share of the hours that is saved, then each type of day. */
+function comminglingTables({ output, estimate }: ComminglingResult): ResultTable[] {
+  const days = DAY_TYPES.flatMap((day) => { const own = output!.days[day]; return own ? [{ day, ...own }] : [] })
+  const [byDay, sides] = [rowsOf(days), estimate ? [{ title: 'Separate', saved: null, change: null, ...estimate.apart }, ...estimate.cases.map((one) => ({ title: 'Commingled', ...one }))] : []]
+  const bySide = rowsOf(sides)
+  return [
+    ...(estimate ? [{
+      label: 'Costs', rows: bySide.rows, more: [],
+      columns: [
+        bySide.of('title', 'Operation', ({ title }) => title, { width: 110 }), bySide.of('saved', 'Paratransit hours saved (%)', ({ saved }) => (saved === null ? null : round(100 * saved, 1)), { width: 190 }),
+        ...SHARING_ROWS.map(({ id, column }) => bySide.of(id, column, (one) => round(one[id]), { ...number, width: 190 })),
+        bySide.of('change', 'Change in cost per year ($)', ({ change }) => round(change), { ...number, width: 180 }),
+      ],
+    }] : []),
+    {
+      label: 'Days', rows: byDay.rows, more: [],
+      columns: [
+        byDay.of('day', 'Day', ({ day }) => DAY_NAMES[day], { width: 100 }), byDay.of('hours', 'Hours of service', ({ hours }) => round(hours, 2), { width: 130 }),
+        byDay.of('trips', 'Zone trips', ({ trips }) => round(trips), number), byDay.of('ada', 'ADA trips', ({ adaTrips }) => round(adaTrips, 1), { decimals: 1, width: 100 }),
+        byDay.of('apart', 'Vehicles, separate', ({ apart }) => apart.vehicles, { ...number, width: 140 }), byDay.of('shared', 'Vehicles, commingled', ({ shared }) => shared.vehicles, { ...number, width: 160 }),
+        byDay.of('waitApart', 'Average wait, separate (min)', ({ apart }) => round(apart.averageWait, 1), { decimals: 1, width: 200 }), byDay.of('waitShared', 'Average wait, commingled (min)', ({ shared }) => round(shared.averageWait, 1), { decimals: 1, width: 210 }),
+        byDay.of('ride', 'Average ADA ride (min)', ({ shared }) => round(shared.averageRide ?? null, 1), { decimals: 1, width: 170 }), byDay.of('longest', 'Longest ADA ride (min)', ({ shared }) => round(shared.longestRide ?? null, 1), { decimals: 1, width: 170 }),
+      ],
+    },
+  ]
+}
+
 function ridersTable(project: Project, result: RidershipResult): ResultTable {
   const found = ridersFor(project, result)
   const { rows, of } = rowsOf(found)
@@ -729,6 +757,7 @@ export function resultTables(project: Project, inProject: Result, times: TimesBy
     ]
     case 'paratransit': return [paratransitTable(project, result), paratransitMap(result)]
     case 'microtransit': return microtransitTables(project, result)
+    case 'commingling': return comminglingTables(result)
     case 'coverage': return isCompared(result) ? [coverageChange(project, result), groupsChange(result)] : [coverageTable(project, result), groupsTable(result)]
     case 'equity': return [runsTable(project, result), bearersTable(project, result), bearersMap(result)]
     case 'frequency': return [frequencyTable(project, result)]

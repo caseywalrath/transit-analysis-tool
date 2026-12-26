@@ -51,6 +51,13 @@ This page lists what has changed in version 3.
 - Low, Typical and High show the range. A table shows what one vehicle fewer or more would do to the wait and the cost.
 - The map shows weekday trips per square mile. The table has one row for each zone, and a total.
 - Two new sections of Settings hold the assumptions: **Microtransit demand** and **Demand-response vehicles**. The [method](docs/methods/microtransit.md) explains the formulas, the sources and the limits.
+
+### Commingling
+
+- **Commingling** is a new analysis under **Demand Response**. It compares a microtransit zone and ADA paratransit on separate vehicles with both on the same vehicles.
+- It estimates the ADA trips inside the zone from the agency's trips per year. You can type a count in their place.
+- It shows the break-even, which is the share of paratransit hours that has to be saved for the same cost, and the change in cost at 50%, 75% and 100%.
+- Settings has a new section, **Commingling**. The [method](docs/methods/commingling.md) explains the formulas, the sources and the limits.
 - Project files have a new version again. An older copy of the app cannot open a file saved now.
 
 ### Numbers that change

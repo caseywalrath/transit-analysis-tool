@@ -5,6 +5,7 @@ export const ABOUT: Record<AnalysisKind, string> = {
   adaArea: 'Where does the ADA require complementary paratransit, and who lives there?',
   paratransit: 'What trips, hours and cost would ADA paratransit require after a change?',
   microtransit: 'What trips, vehicles and cost would an on-demand zone have?',
+  commingling: 'Would ADA trips on a zone’s vehicles cost less?',
   areaProfile: 'Who lives and works here?',
   coverage: 'How many residents and jobs are near transit, by frequency?',
   reach: 'How far can someone get from these places in a given time?',

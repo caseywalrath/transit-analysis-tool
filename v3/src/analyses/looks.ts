@@ -43,6 +43,7 @@ const DEFAULTS: Record<AnalysisKind, Required<Pick<ResultLook, 'ramp' | 'reverse
   adaArea: { ramp: 'magenta', reverse: false, opacity: 0.5 },
   paratransit: { ramp: 'magenta', reverse: false, opacity: 0.65 },
   microtransit: { ramp: 'gold', reverse: false, opacity: 0.65 },
+  commingling: { ramp: 'gold', reverse: false, opacity: 0.65 },
   areaProfile: { ramp: 'blues', reverse: false, opacity: 0.65 },
   coverage: { ramp: 'teal', reverse: true, opacity: 0.6 },
   frequency: { ramp: 'cyan', reverse: true, opacity: 1 },
@@ -76,7 +77,7 @@ export function shadeBy(result: AreaProfileResult | DemandResult, shade: string)
 /** Whether it has anything to show on the map. */
 export const isDrawn = (result: Pick<Result, 'kind' | 'inputs'>): boolean => {
   const { kind, inputs } = asAnswered(result as Result)
-  return kind !== 'cost' && kind !== 'ridership' && !(kind === 'times' && inputs.measure === 'between')
+  return kind !== 'cost' && kind !== 'ridership' && kind !== 'commingling' && !(kind === 'times' && inputs.measure === 'between')
 }
 /** Whether it colors a whole area, so that another one over it would mix with it. */
 export const isFilled = (result: Pick<Result, 'kind' | 'inputs'>): boolean => isDrawn(result) && ['adaArea', 'paratransit', 'microtransit', 'areaProfile', 'demand', 'equity', 'times'].includes(result.kind)
@@ -200,7 +201,7 @@ function drawnOf(result: Result): DrawnResult {
         shapes: hexagons.map(({ id, value }) => ({ key: String(id), at: classOf(value), parts: partsOfZone(result.output!, id) })),
       }
     }
-    case 'cost': case 'ridership': return { unit: '', labels: [] }
+    case 'cost': case 'ridership': case 'commingling': return { unit: '', labels: [] }
   }
 }
 const known = [new WeakMap<Result, ShownResult>(), new WeakMap<Result, ShownResult>()] as const

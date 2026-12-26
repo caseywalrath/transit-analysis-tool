@@ -31,6 +31,7 @@ export function SettingsPanel() {
         <AssumptionSection id="paratransitDemand" />
         <AssumptionSection id="zoneDemand" />
         <AssumptionSection id="zoneVehicles" />
+        <AssumptionSection id="commingling" />
       </div>
     </>
   )

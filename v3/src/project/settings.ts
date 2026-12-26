@@ -40,6 +40,7 @@ export const SETTINGS: Readonly<Record<SettingsId, { title: string; reset?: Rese
   paratransitDemand: group('paratransitDemand'),
   zoneDemand: group('zoneDemand'),
   zoneVehicles: group('zoneVehicles'),
+  commingling: group('commingling'),
 }
 export function resetSettings(draft: Adjusted, id: SettingsId): void {
   SETTINGS[id].reset?.(draft, defaultStudy())

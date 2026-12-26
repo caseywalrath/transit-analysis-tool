@@ -41,6 +41,7 @@ This table shows what you can change for each analysis. Inputs are in the result
 | ADA Service Area | Transit routes and which are exempt, network, distance, basis, size of the gaps that are filled, area, break in service, future year | Parts of the day, Census |
 | Paratransit | Transit routes, network, distance, basis, size of the gaps that are filled, area, break in service, growth per year, year, whether current riders are kept, future year | Parts of the day, Census, Paratransit, Paratransit demand |
 | Microtransit | Zones, hours for each type of day, average wait, hub, rate per hour, minimum vehicles in service, future year | Census, Cost, Microtransit demand, Demand-response vehicles |
+| Commingling | Zone, hours for each type of day, average wait, weekday ADA trips in the zone, hub, rate per hour, minimum vehicles in service, future year | Parts of the day, Census, Cost, Paratransit, Microtransit demand, Demand-response vehicles, Commingling |
 | Service Equity | Transit routes, network, future year | Near, Walking, Parts of the day, Census, Cost, Service equity, Major changes |
 
 The Walking settings apply whenever a distance is measured along streets.
@@ -73,6 +74,12 @@ These are the assumptions behind the methods, with their usual values:
 | | Longest ride, times direct | 1.5 | [Demand-response vehicles](methods/demand-response-vehicles.md#how-the-simulation-works) |
 | | Longest ride, added time | 5 min | [Demand-response vehicles](methods/demand-response-vehicles.md#how-the-simulation-works) |
 | | Vehicle allowance | 1.33 | [Vehicles needed](methods/demand-response-vehicles.md#vehicles-in-service-and-vehicles-needed) |
+| Commingling | Paratransit hours saved | 75% (50% to 100%) | Our judgment. [No value is published](methods/commingling.md#cost) |
+| | Average ADA trip | 7.5 mi by street | [Commingling](methods/commingling.md#ada-trips-inside-the-zone) |
+| | ADA pickup window | 30 min | [Commingling](methods/commingling.md#vehicles) |
+| | ADA boarding time | 4 min, to get on and to get off | [Commingling](methods/commingling.md#vehicles) |
+| | ADA ride, times direct | 1.5 | [Commingling](methods/commingling.md#vehicles) |
+| | ADA ride, added time | 15 min | [Commingling](methods/commingling.md#vehicles) |
 
 When Ridership adds up several routes, it uses a narrower range for the elasticities. Each end of the range moves closer to the middle, to three sevenths of its usual distance. With the usual values, 0.3 to 1.0 becomes 0.5 to 0.8, which is the published range. If you change the elasticities, the narrower range changes with them.
 
@@ -105,6 +112,8 @@ These numbers cannot be changed in the app. A developer can make one adjustable 
 | Longest wait for an on-demand vehicle | 1⅔ times the average wait, and at least 25 min | The simulation was compared with zones in operation with this rule. You choose the average wait in the result | `longestWaitOf` in `engines/dispatch.ts` |
 | Trips of on-demand service by hour | More in the afternoon, fewest in the evening | This is our judgment of a usual weekday. No source gave a profile for many zones | `BY_HOUR` in `engines/dispatch.ts` |
 | Most vehicles of an on-demand zone | 60 in service | The comparison with zones in operation goes up to 13. A larger zone would also take long to calculate | `MOST_VEHICLES` in `engines/dispatch.ts` |
+| ADA trips on a weekend | 42% of a weekday on Saturday, 30% on Sunday | They are national medians for 2025. They turn trips per year into trips per weekday | `ADA_DAYS` in `engines/commingling.ts` |
+| Hours of an ADA paratransit day | 6 AM to 9 PM | This is our judgment. It decides how many ADA trips fall within the hours of a zone | `ADA_DAY` in `engines/commingling.ts` |
 | Zone that counts as large | Over 15 square miles | Smaller zones [tended to carry more riders per hour](methods/microtransit.md#where-it-stops-being-valid). The result has a warning and still an estimate | `LARGE_SQ_MI` in `engines/microtransit.ts` |
 | Weekday peaks of ADA Service Area | The parts of the day that contain 7:30 AM and 4:30 PM | You can change the parts of the day in Settings | `PEAK_TIMES` in `src/analyses/index.ts` |
 | Peak only | Up to 60 min before or after a peak | A trip that starts in a peak often ends after it | `PEAK_SLACK_MIN` in `engines/serviceHours.ts` |

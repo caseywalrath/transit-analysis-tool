@@ -9,6 +9,7 @@ import { keysChosen, withPairs } from './feeds.ts'
 import type { AnalysisKind, Id, Project, ReachByTransit, Result, ResultOf, RoutesChosen } from './project/types.ts'
 import { listFirst } from './project/arrange.ts'
 import { newId } from './project/create.ts'
+import { sharingEstimated } from './commingling.ts'
 import { zonesEstimated } from './microtransit.ts'
 import { estimateOf } from './paratransit.ts'
 import { hasRoutes } from './project/routes.ts'
@@ -93,10 +94,11 @@ function isSlow(result: Result): boolean {
 /** Its answer is kept. One without an answer gets its first. */
 export const isFrozen = ({ locked, output }: Pick<Result, 'locked' | 'output'>): boolean => !!locked && !!output
 
+type Worked = 'paratransit' | 'microtransit' | 'commingling'
 /** What the page works out from an answer, for those that do. Settings of an agency and rates are not part of the question. */
-const estimated = ({ study }: Project, result: ResultOf<'paratransit' | 'microtransit'>) => (result.kind === 'paratransit' ? estimateOf(result, study) : zonesEstimated(result, study))
+const estimated = ({ study }: Project, result: ResultOf<Worked>) => (result.kind === 'paratransit' ? estimateOf(result, study) : result.kind === 'microtransit' ? zonesEstimated(result, study) : sharingEstimated(result, study))
 /** Whether that has changed since. */
-const isOtherEstimate = (project: Project, result: Result): result is ResultOf<'paratransit' | 'microtransit'> => (result.kind === 'paratransit' || result.kind === 'microtransit') && JSON.stringify(estimated(project, result)) !== JSON.stringify(result.estimate)
+const isOtherEstimate = (project: Project, result: Result): result is ResultOf<Worked> => (result.kind === 'paratransit' || result.kind === 'microtransit' || result.kind === 'commingling') && JSON.stringify(estimated(project, result)) !== JSON.stringify(result.estimate)
 
 function update(): void {
   const project = store.get()

@@ -165,7 +165,7 @@ function fromResult(project: Project, inProject: Result, { route, stop }: Names)
       fields: known({ type: 'Result', residents: reached?.residents, jobs: reached?.jobs, minutes: result.inputs.minutes, every: every ?? undefined, trips, both_ways: both ?? undefined, directness: direct ?? undefined, residents_near: residents, jobs_near: jobs }),
     })))
     // Nowhere in particular.
-    case 'cost': case 'ridership': return []
+    case 'cost': case 'ridership': case 'commingling': return []
   }
 }
 /** What transit routes and stops are called, by key: numbers for transit routes. */
@@ -187,7 +187,7 @@ export function shapesOut(project: Project, ids: readonly Id[], names = drawnNam
 }
 
 /** Whether any of these is somewhere on the map. */
-export const hasShapes = ({ results }: Pick<Project, 'results'>, ids: readonly Id[]) => ids.some((id) => { const one = results[id]; return !one || (one.output && one.kind !== 'cost' && !(one.kind === 'times' && asAnswered(one).inputs.measure === 'between')) })
+export const hasShapes = ({ results }: Pick<Project, 'results'>, ids: readonly Id[]) => ids.some((id) => { const one = results[id]; return !one || (one.output && one.kind !== 'cost' && one.kind !== 'commingling' && !(one.kind === 'times' && asAnswered(one).inputs.measure === 'between')) })
 
 interface InFeed {
   routes: readonly { id: string; number: string; name: string; mode: Mode; color: string | null; paths: LngLat[][] }[]

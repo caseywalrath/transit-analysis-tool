@@ -48,10 +48,10 @@ export function brokenLinks(project: Project): string[] {
     }
   }
   for (const { id, kind, inputs } of Object.values(results)) {
-    const routes = kind === 'areaProfile' || kind === 'microtransit' ? 'all' : kind === 'demand' ? inputs.without?.routes ?? 'all' : kind === 'reach' || kind === 'times' ? inputs.transit?.routes ?? 'all' : inputs.routes
+    const routes = kind === 'areaProfile' || kind === 'microtransit' || kind === 'commingling' ? 'all' : kind === 'demand' ? inputs.without?.routes ?? 'all' : kind === 'reach' || kind === 'times' ? inputs.transit?.routes ?? 'all' : inputs.routes
     if (routes !== 'all') for (const one of routes) need(isThere(project, one, 'route'), `${id} has a missing transit route`)
     if (kind === 'areaProfile') for (const one of inputs.ids) need(features[one] || isThere(project, one, 'route') || isThere(project, one, 'stop'), `${id} is about something missing`)
-    if (kind === 'microtransit') {
+    if (kind === 'microtransit' || kind === 'commingling') {
       for (const one of inputs.zones) need(features[one]?.type === 'polygon', `${id} has a missing zone`)
       need(!inputs.hub || features[inputs.hub]?.type === 'point', `${id} has a missing hub`)
     }

@@ -18,6 +18,7 @@ import { AROUND } from '../details/words.ts'
 import { useProject, useView } from '../hooks.ts'
 import { AreaField, NETWORK_CHOICES, setArea, useFeedOptions, withUsed, type Area } from './fields.tsx'
 import { MEASURES } from './inputs.tsx'
+import { ZoneField } from './MicrotransitInputs.tsx'
 
 /** Until someone sets it. */
 const MINUTES = 45
@@ -29,12 +30,13 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
   const selected = useView((current) => current.selected)
   const shapes = useView((current) => current.shapes)
   const isTimes = kind === 'times'
-  const fits = (key: string) => (kind === 'microtransit' ? isPolygon : kind === 'areaProfile' ? isPlace : isPoint)(project, key)
-  const feeds = useFeedOptions({ withRoutes: kind === 'areaProfile', withStops: kind !== 'microtransit' })
+  const isZones = kind === 'microtransit' || kind === 'commingling'
+  const fits = (key: string) => (isZones ? isPolygon : kind === 'areaProfile' ? isPlace : isPoint)(project, key)
+  const feeds = useFeedOptions({ withRoutes: kind === 'areaProfile', withStops: !isZones })
 
   const [begun] = useState(() => keysChosen(project, selected, shapes))
   const own = begun.filter(fits)
-  const usual = own.length || isTimes || kind === 'microtransit' ? own : (ANALYSES[kind].start(project, []) as { inputs: { ids: string[] } } | null)?.inputs.ids ?? []
+  const usual = own.length || isTimes || isZones ? own : (ANALYSES[kind].start(project, []) as { inputs: { ids: string[] } } | null)?.inputs.ids ?? []
   // Null until someone changes it.
   const [changed, setChoice] = useState<string[] | null>(null)
   const ids = (changed ?? usual).filter(fits)
@@ -60,7 +62,7 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
     if (hasField && clicked.length === 1 && isPolygon(project, clicked[0])) return setField({ areaId: clicked[0]! })
     const more = clicked.filter(fits)
     // What it started with gives way to the first thing that someone points at, unless they had pointed at that as well.
-    if (hasPicker && more.length) return setChoice(together(changed ?? own, more))
+    if (hasPicker && more.length) return setChoice(kind === 'commingling' ? more.slice(0, 1) : together(changed ?? own, more))
     const near = clicked.filter((key) => isPlace(project, key))
     if (hasField && near.length) setField({ around: together(chosenField?.around ?? places, near) })
   }, [selected, shapes])
@@ -82,14 +84,15 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
     select([id])
     runResult(id)
   }
-  const label = { areaProfile: 'Around', microtransit: 'Zones', reach: 'From', times: measure === 'to' ? 'To' : 'Places' }[kind]
+  const label = { areaProfile: 'Around', microtransit: 'Zones', commingling: 'Zone', reach: 'From', times: measure === 'to' ? 'To' : 'Places' }[kind]
   return (
     <>
       <div className="details-head"><h2>{ANALYSES[kind].name}</h2><IconButton icon={X} label="Cancel analysis" onClick={close} /></div>
       <div className="details-body">
         <div className="c-section">
           {isTimes && <SelectField label="Times" value={measure} options={MEASURES} onChange={setMeasure} />}
-          {hasPicker && <Picker label={label} sections={[...withUsed(project, fits), ...feeds]} chosen={ids} onChange={(next) => { if (next !== 'all') setChoice(next) }} />}
+          {kind === 'commingling' && <ZoneField value={ids[0]} onChange={(id) => setChoice([id])} />}
+          {hasPicker && kind !== 'commingling' && <Picker label={label} sections={[...withUsed(project, fits), ...feeds]} chosen={ids} onChange={(next) => { if (next !== 'all') setChoice(next) }} />}
           {hasField && <AreaField label="Origin area" canBeNear inputs={field} none={AROUND} onChange={setField} />}
           {isTimes && measure === 'jobs' && <AmountField label="Travel time limit" numberLabel="Within minutes" unit="min" min={5} max={90} from={15} to={90} step={5} decimals={0} value={minutes} onChange={setMinutes} />}
           {isTimes && hasTwoNetworks(project) && <SelectField label="Network" value={network} options={NETWORK_CHOICES} onChange={setNetwork} />}
