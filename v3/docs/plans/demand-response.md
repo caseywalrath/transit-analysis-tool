@@ -534,7 +534,16 @@ Run the gate. Then add the section to [Analyses](../analyses.md), a line in the 
 
 ## Phase 2: Service timeline
 
-**Afterward:** the timeline from the mockup, for one network and in Compare.
+**Afterward:** the timeline from the mockup, for one network and in Compare. The Demand heading and Transit Demand have new names.
+
+### 2.0 [Sonnet] New names
+
+- **Goal:** Nobody confuses the old Demand heading with Demand Response. The lead chose both names on December 25, 2026.
+- **Read first:** `HEADINGS` and `demand` in `src/analyses/index.ts`, `src/resultNames.ts` (`nameWithYear`), the words in [Design](../design.md).
+- **Contract:** the heading **Demand** becomes **Market and Ridership**. The analysis **Transit Demand** becomes **Market Analysis**. Ridership Forecast keeps its name, and so does the measure Demand inside the analysis. Change every place that names either one: `src/`, the tests, the guide, Analyses with its links, Adjusting, Design, Geography, this plan, and a line in the change log. The archive and older entries of the change log stay. Do not add a note about what the analysis leaves out.
+- **Edge cases:** (1) A result in a saved project keeps the name that it was saved with. (2) Changing the year of such a result still changes the year in its name.
+- **Done when:** a search for "Transit Demand" finds only the archive, the change log, the decision, this card and a test of an older project's names. No figure changes.
+- **Stop and report if:** a saved project or an export depends on the old name.
 
 ### 2.1 [Opus] The area at every time
 

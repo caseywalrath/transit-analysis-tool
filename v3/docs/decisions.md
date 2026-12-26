@@ -88,6 +88,7 @@ On December 25, 2026, the lead asked for a design of new analyses for paratransi
 | Classification | Users choose which transit routes carry paratransit requirements |
 | Phase 1 | The lead approved it on December 25, 2026, with the recommended answers to D1 to D4 and D5 in the plan |
 | Analyze menu | A fifth heading, Demand Response, which the lead named on December 25, 2026. Paratransit and microtransit share it. An analysis appears there when it is finished |
+| Other new names | The heading Demand becomes Market and Ridership, and Transit Demand becomes Market Analysis. Both change in Phase 2. The app does not list what the analysis leaves out |
 | Peak extent in detail | Every corridor in service at any time in the weekday AM or PM peak. All service hours can be chosen instead |
 | Exempt at the start | Only commuter rail. The app marks transit routes that run only in the peaks, so that commuter buses are easy to find |
 | Gaps between corridors | Filled up to 1 square mile, and shown as their own figure |

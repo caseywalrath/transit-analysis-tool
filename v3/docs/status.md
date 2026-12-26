@@ -70,6 +70,7 @@ These are ideas, not commitments. Ask the project lead before building one.
 | Set a different hourly rate for each mode | This is probably the next number to make [adjustable](adjusting.md#fixed-and-why) |
 | Show ridership by route and hour | Few agencies share these data in the same format |
 | Show the share of grocery stores, clinics and schools near transit | You can already add places as layers, so this would add little |
+| Show commuter flows, from home to work | The lead mentioned it on December 25, 2026, as an analysis of its own. The Census publishes these flows by block |
 | Use addresses to place residents in hexagons | This would be more accurate than 2020 census blocks where homes are new. Overture publishes addresses |
 | Show on-time performance on route sheets | The app would only copy the figure, not calculate it |
 | Show sidewalk gaps along a route | This has been left out so far, but studies often include it |
