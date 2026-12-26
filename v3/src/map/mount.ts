@@ -14,13 +14,14 @@ import type { Feature, LngLat, Project } from '../project/types.ts'
 import { creditOf, SOURCES } from '../sources.ts'
 import { readValue, writeValue } from '../storage.ts'
 import { theme } from '../theme.ts'
+import { shownMoment, timeline } from '../timeline.ts'
 import { createStore, mapCommands, view } from '../view.ts'
 import { answered, createFades } from './fades.ts'
 import { LAYERS, RESULT_LAYERS } from './layers.ts'
 import { layerBounds, shapeGlow, showLayers } from './layerShapes.ts'
 import { takePicture } from './picture.ts'
 import { drawRouteMaps } from './routeMaps.ts'
-import { buildGlow, buildNear, buildPreview, buildScene, buildShapeGlow, type Drawn, type Scene } from './scene.ts'
+import { buildGlow, buildMoment, buildNear, buildPreview, buildScene, buildShapeGlow, type Drawn, type Scene } from './scene.ts'
 import { createSources } from './sources.ts'
 import { drawTool } from './tools/draw.ts'
 import { editTool, xy, type MapTools } from './tools/edit.ts'
@@ -66,6 +67,22 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
     let network = view.get().network
     let { dark } = ground.get()
     let glowing: Drawn[] = []
+    /** The result under what is in service at the time that the timeline is at, and that stretch of the day. */
+    let under: string | null = null
+    let step: ReturnType<typeof stepNow> = null
+    let frame = 0
+    const underNow = () => { const moment = shownMoment(store.get()); return moment?.step ? moment.result.id : null }
+    const stepNow = () => shownMoment(store.get())?.step ?? null
+    const drawResults = () => {
+      const moment = shownMoment(store.get())
+      step = moment?.step ?? null
+      send('results', moment ? [...scene!.results, ...buildMoment(scene!, moment, dark)] : scene!.results)
+    }
+    /** At most once for each frame, however quickly the time is dragged. */
+    const drawMoment = () => {
+      if (stepNow() !== step && !frame) frame = requestAnimationFrame(() => { frame = 0; if (stepNow() !== step) drawResults() })
+    }
+    stops.push(() => cancelAnimationFrame(frame))
     const drawGlow = () => {
       const { selected, hover, scope, shapes, presenting, hoverHit } = view.get()
       if (presenting) return send('glow', [])
@@ -101,20 +118,22 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
       send('near', first?.type === 'point' ? buildNear(around, first) : [])
     }
     const drawProject = () => {
-      if (store.get() === project && network === view.get().network && dark === ground.get().dark) return
+      if (store.get() === project && network === view.get().network && dark === ground.get().dark && under === underNow()) return drawMoment()
+      under = underNow()
       dark = ground.get().dark
       network = view.get().network
       const first = CALM ? new Set() : answered(project, store.get())
       project = store.get()
-      scene = buildScene(project, network, dark)
+      scene = buildScene(project, network, dark, under)
       if (first.size) fades.appear(scene.results.filter(({ properties }) => first.has(properties.owner)))
-      for (const name of ['results', 'polygons', 'lines', 'points', 'texts'] as const) send(name, scene[name])
+      drawResults()
+      for (const name of ['polygons', 'lines', 'points', 'texts'] as const) send(name, scene[name])
       drawGlow()
       drawNear()
       credit()
     }
     drawProject()
-    stops.push(store.subscribe(drawProject), nearby.subscribe(drawNear), view.subscribe(() => network === view.get().network ? drawGlow() : drawProject()), view.subscribe(drawBand), view.subscribe(drawPreview), ground.subscribe(drawProject), showLayers(map, store, ground))
+    stops.push(store.subscribe(drawProject), nearby.subscribe(drawNear), view.subscribe(drawGlow), view.subscribe(drawProject), timeline.subscribe(drawProject), view.subscribe(drawBand), view.subscribe(drawPreview), ground.subscribe(drawProject), showLayers(map, store, ground))
     const tools = { map, store, send, scene: () => scene!, clicked: '' }
     stops.push(editTool(tools), drawTool(tools), showSmallAreas(tools), mapCommands.receive((command) => {
       if (command.do === 'drawn' && !CALM) fades.pulse(glowing.filter(({ properties }) => properties.owner === command.id))
@@ -306,7 +325,7 @@ function followCommands(map: LibreMap, { get }: ProjectStore, finishFades: () =>
         const { place, give } = command
         finishFades()
         const holder = map.getContainer()
-        const legend = place ? [] : legendOf(get(), paperOf(baseMapFor(view.get().baseMap, theme.get().theme)), view.get().network)
+        const legend = place ? [] : legendOf(get(), paperOf(baseMapFor(view.get().baseMap, theme.get().theme)), view.get().network, shownMoment())
         if (place) {
           forPaper.set({ is: true })
           holder.style.colorScheme = 'light'

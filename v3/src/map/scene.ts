@@ -1,7 +1,8 @@
 import { isStudyArea, resultHidden } from '../project/studyAreas.ts'
 // Turns the project into what the map draws. Pure: no map here. layers.ts says how each property is painted.
 import type { Feature as GeoFeature, Geometry } from 'geojson'
-import { noDataOn, resultLook, shownResult } from '../analyses/looks.ts'
+import { edgeOf, FAINT, noDataOn, resultLook, shownResult } from '../analyses/looks.ts'
+import type { AdaStep } from '../data/adaArea.ts'
 import type { FileShape } from '../engines/files/shapes.ts'
 import { get, imageId, SHAPES } from '../engines/pointIcons.ts'
 import type { Walked } from '../engines/streets.ts'
@@ -12,6 +13,7 @@ import { featureLook, routeLook, type FullLook } from '../project/looks.ts'
 import { ridersOf } from '../project/riders.ts'
 import { drawingsOf, patternsIn, patternsOf, scopeIn, tripPath, WHOLE, type Scope } from '../project/transit.ts'
 import { textBox } from '../textBox.ts'
+import { shapesOf, type Shown } from '../timeline.ts'
 import type { Feature, Id, LngLat, PointFeature, Project, Result, ResultOf, TransitRoute } from '../project/types.ts'
 
 export type SourceName = 'results' | 'polygons' | 'lines' | 'points' | 'texts' | 'near' | 'glow' | 'preview' | 'draft' | 'handles'
@@ -57,18 +59,34 @@ const drawFeature = remember((feature: Feature, sort: number, isStudyArea: boole
 const drawRoute = remember((route: TransitRoute, sort: number, changes: boolean, ...paths: (Feature | undefined)[]): Drawn[] =>
   paths.flatMap((path) => (path?.type === 'line' || path?.type === 'route' ? [draw(`${route.id}|${path.id}`, route.id, lineOf(path.path), { sort, kind: 'transitRoute', ...strokeOf(routeLook(route)), ...(changes && { color: NETWORK_COLORS[route.network ?? 'proposed'] }) })] : [])))
 
-/** Its classes in their colors. Areas of a profile have thin edges between them, and the others an edge around them. */
-const drawResult = remember((result: Result, sort: number, dark: boolean): Drawn[] => {
+/** Its classes in their colors. Areas of a profile have thin edges between them, and the others an edge around them. `isUnder` is
+    for a peak extent with what is in service over it. */
+const drawResult = remember((result: Result, sort: number, dark: boolean, isUnder: boolean): Drawn[] => {
   const { classes, shapes, lines } = shownResult(result, dark)
   const { opacity } = resultLook(result)
   const isMosaic = !['adaArea', 'coverage', 'reach'].includes(result.kind)
   const colorOf = (at: number | null) => (at === null ? noDataOn(dark) : classes[at]!.color)
   return [
     ...shapes.map(({ key, at, parts }, shape) =>
-      draw(`${result.id}|${key}`, result.id, { type: 'MultiPolygon', coordinates: parts }, { sort, shape, at, color: colorOf(at), fill: opacity, edge: isMosaic ? (dark ? '#23262a' : '#ffffff') : colorOf(at), width: isMosaic ? 0.6 : 1.2 })),
+      draw(`${result.id}|${key}`, result.id, { type: 'MultiPolygon', coordinates: parts }, { sort, shape, at, color: colorOf(at), fill: isUnder ? opacity * FAINT : opacity, edge: isUnder ? edgeOf(colorOf(at), dark) : isMosaic ? (dark ? '#23262a' : '#ffffff') : colorOf(at), width: isUnder ? 2 : isMosaic ? 0.6 : 1.2 })),
     // The best on top.
     ...lines.map(({ key, at, paths }, shape) => draw(`${result.id}|${key}`, result.id, { type: 'MultiLineString', coordinates: paths }, { sort: sort - shape / 10_000, shape, at, color: colorOf(at), fill: opacity, width: result.kind === 'frequency' ? WIDTHS[at!]! : LINE })),
   ]
+})
+/** What is in service at the time that the timeline is at, over the peak extent. */
+export function buildMoment({ results }: Scene, { result, step }: Shown, dark: boolean): Drawn[] {
+  const under = results.find(({ properties }) => properties.owner === result.id)
+  return step ? drawStep(result, step, Number(under?.properties.sort ?? 0) + 0.5, dark) : []
+}
+const drawStep = remember((result: ResultOf<'adaArea'>, step: AdaStep, sort: number, dark: boolean): Drawn[] => {
+  const { classes } = shownResult(result, dark)
+  const { opacity } = resultLook(result)
+  const shapes = shapesOf(step)
+  return shapes.flatMap((parts, i) => {
+    // Gained, kept and lost are classes of the answer too.
+    const [at, color] = [shapes.length > 1 ? i : classes.length, classes[i]!.color]
+    return parts.length ? [draw(`${result.id}|now ${i}`, result.id, { type: 'MultiPolygon', coordinates: parts }, { sort, at, color, fill: opacity, edge: color, width: 1.2 })] : []
+  })
 })
 /** Of a transit route that a result colors. */
 const LINE = 4
@@ -97,8 +115,8 @@ function ridersAt(project: Project, { inputs: { day = project.study.day }, outpu
 const pathsOf = (project: Project, route: TransitRoute): (Feature | undefined)[] =>
   drawingsOf(route).map((id) => project.features[id])
 
-/** `dark` is for a dark base map. */
-export function buildScene(project: Project, network: NetworkView = 'all', dark = false): Scene {
+/** `dark` is for a dark base map. `under` is the result that something is drawn over by the time of day. */
+export function buildScene(project: Project, network: NetworkView = 'all', dark = false, under: Id | null = null): Scene {
   const drawnBy = new Map<Id, Drawn[]>()
   const scene = { results: [] as Drawn[], polygons: [] as Drawn[], lines: [] as Drawn[], points: [] as Drawn[], texts: [] as Drawn[], of: drawnBy }
   const used = usedBy(project)
@@ -106,7 +124,7 @@ export function buildScene(project: Project, network: NetworkView = 'all', dark 
   // Counted from the bottom, so a new thing on top leaves every other number alone.
   const order = listedOrder(project)
   const place = new Map(order.map((id, i) => [id, order.length - i]))
-  for (const result of Object.values(project.results)) if (!resultHidden(project, result)) scene.results.push(...result.kind === 'stops' ? drawDots(result, place.get(result.id) ?? 0, ridersAt(project, result), dark) : drawResult(result, place.get(result.id) ?? 0, dark))
+  for (const result of Object.values(project.results)) if (!resultHidden(project, result)) scene.results.push(...result.kind === 'stops' ? drawDots(result, place.get(result.id) ?? 0, ridersAt(project, result), dark) : drawResult(result, place.get(result.id) ?? 0, dark, result.id === under))
   for (const feature of Object.values(project.features)) {
     const isPath = used.has(feature.id) && feature.type !== 'point'
     if (!visible.has(feature.id) || isPath || (feature.type === 'polygon' && feature.boundaryHidden)) continue

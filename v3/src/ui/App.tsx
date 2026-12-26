@@ -14,7 +14,7 @@ import { Menu } from './controls/Menu.tsx'
 import { Details } from './details/Details.tsx'
 import { SettingsPanel } from './details/SettingsPanel.tsx'
 import { Header } from './Header.tsx'
-import { useMedia, useProject, useStore, useView } from './hooks.ts'
+import { useMedia, useMoment, useProject, useStore, useView } from './hooks.ts'
 import { Legend } from './Legend.tsx'
 import { LinkDrawer } from './link/LinkDrawer.tsx'
 import { linking } from './link/linking.ts'
@@ -26,10 +26,13 @@ import { QuestionHost } from './Question.tsx'
 import { handleShortcut } from './shortcuts.ts'
 import { SourcesDialog } from './SourcesDialog.tsx'
 import { BAR, clampHeight, savedHeight, TableArea } from './TableArea.tsx'
+import { Timeline } from './Timeline.tsx'
 import { DrawingBar } from './toolbar/DrawingBar.tsx'
 import { BackupOffer } from './BackupOffer.tsx'
 import { Toolbar } from './toolbar/Toolbar.tsx'
 
+/** Around the timeline. */
+const GAP = 12
 /** Undo, redo and deleting can take away what the view points at. */
 function dropMissing(): void {
   const project = store.get()
@@ -68,6 +71,8 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
   const details = useRef<HTMLElement>(null)
   const [stageHeight, setStageHeight] = useState(0)
   const [wanted, setWanted] = useState(savedHeight)
+  const [timelineHeight, setTimelineHeight] = useState(0)
+  const hasTimeline = !!useMoment()
 
   const { setup } = useStore(areaState)
   const drawing = useView(current => current.tool !== 'select')
@@ -76,9 +81,14 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
   }, [setup, drawing, settingsOpen, isAdding, linkOpen, presenting])
   const panel = setup ? 'setup' : isAdding ? 'add' : settingsOpen ? 'settings' : linkOpen && (isLinked || isLinking) ? 'link' : selected.length ? 'selection' : null
   const table = tableOpen && hasRows
-  const height = clampHeight(wanted, stageHeight)
+  // The timeline takes its place from what the table can grow to, so that some of the map always shows.
+  const room = stageHeight - (hasTimeline && timelineHeight ? timelineHeight + GAP : 0)
+  const height = clampHeight(wanted, room)
   // Its tabs stay in sight.
   const tableHeight = !hasRows || presenting ? 0 : table ? height : BAR
+
+  /** How far from the bottom of the map nothing lies over it. */
+  const floor = tableHeight + (hasTimeline && timelineHeight ? timelineHeight + GAP : 0)
 
   useLayoutEffect(() => view.set({ listOpen: matchMedia('(min-width: 1100px)').matches }), [])
   useEffect(() => mountMap(map.current!), [])
@@ -95,8 +105,8 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
   useLayoutEffect(() => {
     const right = narrow ? 0 : details.current?.offsetWidth ?? 0
     const { covered } = view.get()
-    if (covered.right !== right || covered.bottom !== tableHeight) view.set({ covered: { right, bottom: tableHeight } })
-  }, [narrow, panel, presenting, tableHeight])
+    if (covered.right !== right || covered.bottom !== floor) view.set({ covered: { right, bottom: floor } })
+  }, [narrow, panel, presenting, floor])
 
   return (
     // While presenting, the rest is there but hidden, so that everything is as it was afterward.
@@ -107,7 +117,7 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
         <aside id="list" className="side" aria-label="List" hidden={!listOpen}>
           <ProjectList />
         </aside>
-        <section ref={stage} className="stage" data-details={panel ? '' : undefined} style={{ '--table-height': `${tableHeight}px` } as React.CSSProperties}>
+        <section ref={stage} className="stage" data-details={panel ? '' : undefined} style={{ '--table-height': `${tableHeight}px`, '--floor': `${floor}px` } as React.CSSProperties}>
           <button type="button" className="list-handle" aria-label={listOpen ? 'Hide list' : 'Show list'} aria-controls="list" aria-expanded={listOpen} onClick={() => view.set({ listOpen: !listOpen })}>
             {listOpen ? <ChevronLeft size={12} strokeWidth={2} aria-hidden /> : <ChevronRight size={12} strokeWidth={2} aria-hidden />}
           </button>
@@ -121,7 +131,8 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
               {setup ? <AnalysisSetup key={setup} kind={setup} /> : panel === 'add' ? <AddPanel /> : panel === 'settings' ? <SettingsPanel /> : panel === 'link' ? <LinkDrawer /> : <Details ids={selected} />}
             </aside>
           )}
-          {hasRows && <TableArea isOpen={table} height={height} max={clampHeight(Infinity, stageHeight)} onResize={(next) => setWanted(clampHeight(next, stageHeight))} />}
+          {hasRows && <TableArea isOpen={table} height={height} max={clampHeight(Infinity, room)} onResize={(next) => setWanted(clampHeight(next, room))} />}
+          {hasTimeline && <Timeline onHeight={setTimelineHeight} />}
           <Legend />
           <MapControls />
           {presenting && <Present />}

@@ -21,7 +21,7 @@ How version 3 is put together, and the rules the code does not show by itself. T
 | `map/` | MapLibre: layers, drawing, editing, hit testing. No React | Anything but `ui/` |
 | `ui/` | React: frame, panels, table, controls | Anything but `map/` |
 
-`map/` and `ui/` meet in the project store and in `src/view.ts` (selection, tool, open panels), which is neither saved nor undone. Files directly in `src/` belong to the page and tie the folders together. `test/imports.test.ts` holds all of this, and which folder may use which package.
+`map/` and `ui/` meet in the project store and in `src/view.ts` (selection, tool, open panels), which is neither saved nor undone. `src/timeline.ts` keeps the area in service at every time of day for the ADA Service Area that is selected. It is not saved either. Files directly in `src/` belong to the page and tie the folders together. `test/imports.test.ts` holds all of this, and which folder may use which package.
 
 **Libraries** are bundled; nothing loads from elsewhere. A new one needs a reason, since GeoPackages, ZIPs and polygons already have small ones. The first load is held to 600 KB compressed without the map library.
 

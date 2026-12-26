@@ -265,6 +265,8 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **Shows** square miles, residents, residents with a disability, residents 65 and over, and jobs. The map shows the area and the gaps that were filled. For each transit route, the panel has a checkbox for **ADA paratransit** and what only that transit route adds. **Compare** shows what is gained, kept and lost. The table also has the first and last time in service on each type of day.
 
+**The timeline** along the bottom of the map shows the area in service at any time of a weekday, Saturday or Sunday. The panel has the figures for that time beside those of the peak extent. The table **By time** has every stretch of the days that are ready. A shape export also has the area for every stretch of the day that the timeline shows.
+
 The rule is [49 CFR 37.131](https://www.ecfr.gov/current/title-49/section-37.131). The exemptions are in [37.121](https://www.ecfr.gov/current/title-49/section-37.121). The [plan](plans/demand-response.md#ada-service-area) explains how each part of the rule is followed.
 
 - **Corridors.** A bus route has ¾ mile on each side of its whole path, and a round end. In a timetable, trips that take another street count too, during the hours when they run. A rail line has a circle of ¾ mile around each station. Ferries and gondolas are treated as rail. The distance can be raised to 1½ miles.
@@ -272,6 +274,8 @@ The rule is [49 CFR 37.131](https://www.ecfr.gov/current/title-49/section-37.131
 - **Peak extent.** It is every corridor in service at any time in the weekday AM or PM peak. The peaks are the parts of the day in Settings that contain 7:30 AM and 4:30 PM. **All service hours** covers all three types of day instead. A warning names transit routes that run only outside the peaks.
 - **In service.** A pattern is in service from its first departure to its last arrival, rounded outward to 15 minutes. A break longer than 120 minutes ends a stretch of service. Each pattern counts by itself, so a branch counts only when it runs.
 - **Without a schedule,** a drawn transit route counts at all times, and a warning names it.
+- **The area at a time of day** follows the same rules as the peak extent, including the gaps. It uses only the corridors in service at that time. It changes when a pattern starts or ends its service, so it stays the same during a stretch of the day. The number of transit routes counts those with a requirement that are in service. With a study area, it counts only those whose corridor reaches the study area.
+- **Trips after midnight** belong to the service day that they started on, as in the timetable. The timeline runs from 3 AM to 3 AM. A trip that is still running at 3 AM is shown up to that time.
 - **Gaps** that corridors surround are filled up to 1 square mile. They are part of all figures and also have a figure of their own.
 - **Only this transit route** is what the area would lose without it. The gaps are filled again before the difference is taken. The figures of several transit routes do not add up, because corridors overlap.
 - **Peak only** marks a transit route whose weekday trips all fall within an hour of the peaks. It helps to find commuter buses, which the rule exempts. A timetable does not identify them.
@@ -281,4 +285,6 @@ The rule is [49 CFR 37.131](https://www.ecfr.gov/current/title-49/section-37.131
 
 **Speed.** Paths are simplified to within 25 feet and edges to within 10 feet. For the timetable of Denver's RTD, with 131 transit routes, this changes the area by 0.03%. The first answer took 8 seconds and an answer after a change took 5, plus the download of census data. What each transit route adds was compared with joining all the others from the start. For all 131, the difference was at most 0.002 square miles.
 
-**Code:** `src/data/adaArea.ts`, `src/engines/serviceArea.ts`, `src/engines/serviceHours.ts`, `src/project/ada.ts`, `src/ui/results/AdaAnswer.tsx`. **Tests:** `test/adaArea.test.ts`, `test/serviceArea.test.ts`, `test/ada.test.ts`, `test/timetables.test.ts`, `test/e2e/adaArea.spec.ts`.
+The timeline is calculated in the background after the answer, and it waits while other results are being calculated. For the same timetable, a weekday has 95 stretches and was ready about 10 seconds after the answer. In **Compare**, a weekday took about 30 seconds. At ten times of day on a made-up network, the area was within 0.001 square miles of one joined from the start. The figures use the exact areas. The shapes on the map and in exports are simplified to within 30 feet. The timeline is not saved with the project, so it is calculated again after you open one.
+
+**Code:** `src/data/adaArea.ts`, `src/engines/serviceArea.ts`, `src/engines/serviceHours.ts`, `src/project/ada.ts`, `src/timeline.ts`, `src/ui/Timeline.tsx`, `src/ui/results/AdaAnswer.tsx`. **Tests:** `test/adaArea.test.ts`, `test/adaTimes.test.ts`, `test/serviceArea.test.ts`, `test/ada.test.ts`, `test/timetables.test.ts`, `test/e2e/adaArea.spec.ts`.

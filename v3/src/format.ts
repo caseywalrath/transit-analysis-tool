@@ -1,5 +1,6 @@
 // Lengths, areas and money as the interface writes them.
 import { FT_PER_MI } from './engines/paths.ts'
+import type { DayType } from './engines/schedule.ts'
 import { TOP_INCOME, type Unit } from './engines/profile.ts'
 
 const ACRES_PER_SQ_MI = 640
@@ -19,6 +20,19 @@ export const percent = (value: number): string => `${fixed(value, 1)}%`
 export const oneDecimal = (value: number): number => Number(value.toFixed(1))
 export const layoverText = ({ layover }: { layover: { percent: number } }): string => `${oneDecimal(layover.percent)}% of revenue hours`
 export const deadheadText = ({ deadheadPercent }: { deadheadPercent: number }): string => `${oneDecimal(deadheadPercent)}% of platform hours`
+/** Square miles in a column of square miles. */
+export const oneMile = (value: number): string => (value < 0.05 && value > 0 ? '< 0.1' : fixed(value, 1))
+export const DAY_NAMES: Record<DayType, string> = { weekday: 'Weekday', saturday: 'Saturday', sunday: 'Sunday' }
+/** Minutes after midnight on a clock. */
+export const clock = (minutes: number) => {
+  const hours = Math.floor(minutes / 60) % 24
+  return { hour: hours % 12 || 12, minute: String(minutes % 60).padStart(2, '0'), pm: hours >= 12 }
+}
+/** "6:15 AM". */
+export const timeLabel = (minutes: number): string => {
+  const { hour, minute, pm } = clock(minutes)
+  return `${hour}:${minute} ${pm ? 'PM' : 'AM'}`
+}
 /** A feed's date as a date field has it: YYYY-MM-DD. */
 export const dashed = (date: string): string => date.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3')
 /** "NB" for Northbound. Other directions stay as they are. */

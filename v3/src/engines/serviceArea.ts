@@ -6,7 +6,8 @@ import { joinCircles } from './circles.ts'
 import { fine, inBox, joinAreas, sharedBy, without } from './clip.ts'
 import { aroundArea, aroundPath } from './near.ts'
 import { boundsOf, simplify, type LngLat } from './paths.ts'
-import type { RunsByDay } from './serviceHours.ts'
+import type { DayType } from './schedule.ts'
+import { inServiceBy, type RunsByDay, type Stretch } from './serviceHours.ts'
 
 type Parts = LngLat[][][]
 /** What is around the trips that run the same way. `runs` is null without a schedule, which counts as always in service. */
@@ -24,9 +25,9 @@ export function corridorOf(kind: 'bus' | 'rail', path: readonly LngLat[], statio
   return fine(own.length > 1 ? thinned(aroundPath(simplify(own, PATH_FT), miles, 16)) : joinCircles(own.map((at) => ({ at, miles }))))
 }
 /** Without the points that its shape does not need. A ring is thinned by halves, since it ends where it starts. */
-const thinned = (parts: Parts): Parts => parts.map((rings) => rings.map((ring) => {
+export const thinned = (parts: Parts, feet = EDGE_FT): Parts => parts.map((rings) => rings.map((ring) => {
   const half = ring.length >> 1
-  return [...simplify(ring.slice(0, half + 1), EDGE_FT), ...simplify(ring.slice(half), EDGE_FT).slice(1)]
+  return [...simplify(ring.slice(0, half + 1), feet), ...simplify(ring.slice(half), feet).slice(1)]
 }))
 
 /** What is in a hole besides the corridors that lie in it on their own. Those can have holes too, which are other gaps. */
@@ -104,3 +105,29 @@ export function lostWithout(all: Parts, filled: Parts, only: Parts, upToSqMi: nu
 const MORE_MI = 0.001
 /** Degrees. */
 const BESIDE = 0.01
+
+/** The area in service during a stretch of a day, and the corridors that make it, by their places. */
+export interface Step extends Stretch { parts: Parts }
+/**
+ * The joined area at every time of a day. What is in service all through several stretches is joined once for them all: it starts
+ * with the whole day, and halves it again and again.
+ */
+export async function stepsOf(corridors: readonly Corridor[], day: DayType, pause: () => Promise<void> | void = () => {}, progress: (share: number) => void = () => {}): Promise<Step[]> {
+  const stretches = inServiceBy(corridors, day)
+  const steps: Step[] = []
+  const split = async (some: readonly Stretch[], base: Parts, done: ReadonlySet<number>): Promise<void> => {
+    await pause()
+    const sets = some.map(({ running }) => new Set(running))
+    const always = some[0]!.running.filter((i) => !done.has(i) && sets.every((set) => set.has(i)))
+    const joined = always.length ? joinAreas([...base, ...always.flatMap((i) => corridors[i]!.parts)]) : base
+    if (some.length < 2) {
+      steps.push({ ...some[0]!, parts: joined })
+      return progress(steps.length / stretches.length)
+    }
+    const [half, now] = [some.length >> 1, new Set([...done, ...always])]
+    await split(some.slice(0, half), joined, now)
+    await split(some.slice(half), joined, now)
+  }
+  if (stretches.length) await split(stretches, [], new Set())
+  return steps
+}

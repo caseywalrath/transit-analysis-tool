@@ -83,6 +83,8 @@ The map shows the area within ¾ mile of the transit routes that run in the week
 
 **Only this transit route** shows the area and residents that would no longer be covered without that route. **Filled gaps** are small places that corridors surround. Under **Analysis settings**, you can change the size of the gaps, use all service hours instead of the peaks, or limit the area to a polygon such as your jurisdiction. The result is a planning measurement. It does not determine whether an agency complies with the ADA.
 
+**The timeline** at the bottom of the map shows the area in service at any time of day. Choose Weekday, Saturday or Sunday, and drag the handle. The peak extent stays on the map as a light area with an outline. The panel shows the figures for the chosen time and their share of the peak extent. With the keyboard, Left and Right move 15 minutes, Page Up and Page Down move an hour, and Home and End go to the first and last service. The timeline also works in **Present**. A print says the day and time. For a large timetable, a day can take several seconds to appear.
+
 ### Service Equity screening
 
 1. Assign routes to the existing and proposed networks. Include unchanged routes in both.

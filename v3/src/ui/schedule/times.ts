@@ -1,22 +1,13 @@
 import { DAY_END, DAY_START, tripsIn } from '../../engines/schedule.ts'
 import type { Band } from '../../engines/schedule.ts'
+import { clock, timeLabel } from '../../format.ts'
 
+export { timeLabel }
 const DAY = 1440
-
-const parts = (minutes: number) => {
-  const hours = Math.floor(minutes / 60) % 24
-  return { hour: hours % 12 || 12, minute: String(minutes % 60).padStart(2, '0'), pm: hours >= 12 }
-}
-
-/** "6:15 AM". */
-export const timeLabel = (minutes: number) => {
-  const { hour, minute, pm } = parts(minutes)
-  return `${hour}:${minute} ${pm ? 'PM' : 'AM'}`
-}
 
 /** "6a", for the marks under the bar. */
 export const hourLabel = (minutes: number) => {
-  const { hour, pm } = parts(minutes)
+  const { hour, pm } = clock(minutes)
   return `${hour}${pm ? 'p' : 'a'}`
 }
 

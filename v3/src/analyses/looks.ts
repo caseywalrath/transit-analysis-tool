@@ -18,6 +18,11 @@ export function blend(color: string, opacity: number, under: string): string {
   return `#${top!.map((part, i) => Math.round(part * opacity + bottom![i]! * (1 - opacity)).toString(16).padStart(2, '0')).join('')}`
 }
 
+/** How much of its opacity the peak extent of an ADA service area keeps under what is in service. */
+export const FAINT = 0.3
+/** An edge that stands out from the color inside it. */
+export const edgeOf = (color: string, dark: boolean): string => blend(dark ? '#ffffff' : '#000000', 0.4, color)
+
 export interface ResultClass { label: string; color: string }
 export interface ShownResult {
   /** What the classes are of, if the name of the result does not say. */

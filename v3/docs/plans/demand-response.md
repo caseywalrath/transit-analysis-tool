@@ -1,6 +1,6 @@
 # Paratransit and microtransit
 
-> **Status:** Phase 1, ADA Service Area, is built and waits for the lead's test (December 26, 2026). The lead approved Phase 1 with the recommended answers to D1 to D5. Phases 2 to 7 are not built. D6 to D8 are [open](#decisions-for-the-lead).
+> **Status:** Phase 1, ADA Service Area, is published. Phase 2, the service timeline, is built and waits for the lead's test (December 26, 2026). The lead approved both with the recommended answers to D1 to D5. Phases 3 to 7 are not built. D6 to D8 are [open](#decisions-for-the-lead).
 
 This plan adds four analyses to version 3: **ADA Service Area**, **Paratransit**, **Microtransit** and **Commingling**. Part 1 is the design. Part 2 has the phases and the task cards. The [mockup](https://claude.ai/artifact/3c2TGd9GTvf79v5H59biiR) shows the service timeline working on a made-up network, and the four result panels side by side. It is private to the lead.
 
@@ -153,13 +153,13 @@ The timeline floats at the bottom of the map while an ADA Service Area result is
 
 | Part | Design |
 |---|---|
-| Service day | Weekday, Saturday, Sunday as a segmented control |
+| Day | Weekday, Saturday, Sunday as a segmented control |
 | Time | The chosen time in large figures, with square miles and transit routes in service |
-| Track | 3 a.m. to 3 a.m. The height of the band is the area at that time. A dashed line marks the peak extent, and the two peaks are shaded |
+| Track | 3 a.m. to 3 a.m. The height of the band is the area at that time. In Compare, the band is stacked in the colors of what is gained, kept and lost. A dashed line marks the peak extent, and the two peaks are shaded |
 | Handle | Drags in steps of 15 minutes. The map and the figures follow while dragging. Left and Right move one step, Page Up and Page Down one hour, Home and End to the first and last service |
 | Start | Weekday, 7:30 a.m. |
 
-On the map, the peak extent is a light tint with a strong outline, and stays still on all three days. The area in service is a stronger fill inside it. In the legend, choosing one of the two shows it alone, as with any other class.
+On the map, the peak extent is a light tint with a strong outline, and stays still on all three days. While the chosen day is not ready, the peak extent looks as it does without a timeline. The area in service is a stronger fill inside it. In the legend, choosing one of the two shows it alone, as with any other class.
 
 In **Compare**, the same colors mark what is gained, kept and lost: for the peak extent in the answer, and for the chosen time on the timeline.
 
@@ -361,7 +361,15 @@ Separate and Commingled, side by side: zone vehicles, zone cost, paratransit hou
 | 100 transit routes | About 45 | 6.0 s | 2.4 s |
 | 200 transit routes | 45 | 19.7 s | 3.7 s |
 
-Halving joins the routes that run all through a stretch of the day once, then splits the stretch in two and repeats. Its areas were identical to those joined from the start. Real networks have more patterns for each route, so Phase 2 measures again with a large public timetable.
+Halving joins the routes that run all through a stretch of the day once, then splits the stretch in two and repeats. Its areas were identical to those joined from the start. Real networks have more patterns for each route, so Phase 2 measured again.
+
+| Measured in Phase 2 | Result |
+|---|---|
+| A made-up network of 200 transit routes | 47 areas, joined in 1.0 s |
+| Denver's RTD, 131 transit routes with 472 corridors | 95 areas in a weekday, joined in 8.3 s |
+| The same in the browser, with residents and jobs | The weekday was ready about 10 s after the answer |
+| The same in Compare, where the networks differ in two transit routes | About 30 s for a weekday, with reading the timetable |
+| Dragging through the RTD weekday, without a graphics card | No frame over 70 ms, and no work on the page over 60 ms |
 
 ## What the design passes changed
 
@@ -553,13 +561,13 @@ Run the gate. Then add the section to [Analyses](../analyses.md), a line in the 
 
 ```ts
 // engines/serviceArea.ts
-export interface Step { from: number; to: number; routes: string[]; parts: Parts }
-export function stepsOf(corridors: readonly Corridor[], day: DayType, pause: () => Promise<void>): Promise<Step[]>
-// job adaTimes: the question of adaArea with a day. Each step also has sqMi, residents, and in Compare gained, kept and lost.
-// timeline.ts (new), a store: { [resultId]: { asked: string; days: Partial<Record<DayType, AdaTimes>> } }
+export interface Step { from: number; to: number; running: number[]; parts: Parts }  // running: places in corridors
+export function stepsOf(corridors: readonly Corridor[], day: DayType, pause?: () => Promise<void> | void): Promise<Step[]>
+// job adaTimes: the question of adaArea with a day. Each step has routes, sqMi, residents, jobs and groups, and in Compare gained, kept and lost.
+// timeline.ts (new), a store of the selected result: { id: Id | null; days: Partial<Record<DayType, AdaTimes>>; progress: number; problem }
 ```
 
-  Neighboring steps with the same corridors are one. Areas are joined by halving. Counts use the exact areas. Shapes for the map are simplified to about 30 feet. Weekday comes first, then the other days when nothing else is waiting.
+  Neighboring steps with the same corridors are one. Areas are joined by halving. Counts use the exact areas. Shapes for the map are simplified to about 30 feet. The day that shows comes first, then the others. All of them wait while another result is being worked out.
 - **Edge cases:** (1) The question changes during the work: stop and start again. (2) The result is deleted, or it is locked and its question has changed (`kept` in `src/results.ts`): no steps. (3) No service at a time is a step without parts. (4) A failed download leaves the peak extent in place and shows the usual warning.
 - **Done when:** for ten times of day, the area equals one joined from the start, to 0.001 sq mi. A made-up network of 200 routes takes under 10 seconds on the test machine, and the page never freezes for more than 100 ms. Repeat with the largest public timetable at hand and record both.
 
@@ -799,3 +807,4 @@ export function commingled(asked: ComminglingAsked): ComminglingFound
 |---|---|---|
 | December 25, 2026 | Design | Three design passes, the mockup, and trials of the area joins and the simulation. No code of the app was changed |
 | December 26, 2026 | Phase 1 | Opus did all cards, the Sonnet cards too, since they were small. Service hours are in `engines/serviceHours.ts`, apart from the shapes, because the page needs them too. Peak only allows 60 minutes before and after a peak. A timetable route can be classified even when a copy replaces it in the proposed network, because it still runs in the existing one. Phase 2 can use `runsIn`, the corridors in `data/adaArea.ts`, which stay in memory between answers, and `overlay` |
+| December 26, 2026 | Phase 2 | Opus did all cards. The shapes of the steps for a file are made in `src/timeline.ts`, not in `shapesOut.ts`, because a project does not hold them. In Compare the timeline stacks gained, kept and lost instead of drawing two networks. The timeline names its day control Day, as other analyses do. Phase 3 can use the job `adaTimes` for the area at each time. The timeline starts only when no other result is waiting, because long work slows the results that keep themselves up to date |

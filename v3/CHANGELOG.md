@@ -29,6 +29,8 @@ This page lists what has changed in version 3.
 - **ADA Service Area** is a new analysis. It shows where the fixed-route network requires complementary paratransit, with square miles, residents, residents with a disability, residents 65 and over, and jobs.
 - The area covers every transit route that runs in the weekday peaks. You can use all service hours instead. Compare shows what a proposed network gains and loses.
 - Each transit route shows the area and residents that only it covers.
+- A timeline shows the area in service at any time of a weekday, Saturday or Sunday, with its residents and jobs and its share of the peak extent. In Compare, it shows what is gained, kept and lost at that time. It also works in Present, and a print says the day and time.
+- The table **By time** lists the area, residents and transit routes for every part of the day. Shape exports have an area for each of them.
 - **ADA paratransit** is a new property of transit routes, drawn or in a timetable. Commuter rail starts as exempt, and all others start as required. You can change it in the result, in the details of a transit route or in the table.
 - Two color ramps are new: magenta and gold.
 - Project files have a new version. Version 3 can still open older files, but an older copy of the app cannot open a file saved now.
