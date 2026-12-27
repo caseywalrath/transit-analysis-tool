@@ -297,6 +297,12 @@ button.waits{padding:0;border:0;background:none;text-align:start;text-decoration
 .shade .c-ramp{width:48px;height:10px}
 button.shade{cursor:pointer}
 button.shade:hover{background:var(--hover)}
+.shade-over{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,auto);gap:var(--sp-8);font-size:var(--fs-13)}
+.shade-over>.num,.shade-head>span+span{min-width:58px;text-align:right;white-space:nowrap}
+.shade-over>span:nth-child(2):last-child{grid-column:4}
+.shade-over .c-ramp{margin-top:var(--sp-4)}
+.shade-head{min-height:20px;padding-block:0;color:var(--muted);font-size:var(--fs-12)}
+.shade-over [data-unclear]{color:var(--muted)}
 .shade[aria-checked="true"]{background:var(--soft);font-weight:var(--fw-600)}
 .times{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-8)}
 .times .c-field{margin:0}
@@ -393,6 +399,16 @@ button.legend-row:hover{background:var(--hover)}
 .timeline-grip::after{content:"";position:absolute;top:50%;left:50%;width:14px;height:22px;border:2px solid var(--raised);border-radius:var(--r-control);background:var(--navy);box-shadow:var(--shadow-1);translate:-50% -50%}
 input:focus-visible+.timeline-grip::after{outline:2px solid var(--focus);outline-offset:1px}
 .timeline .c-progress{position:absolute;left:var(--r-float);right:var(--r-float);bottom:0}
+/* Its bars are periods, so a handle is always on one of them. */
+.timeline-periods{cursor:ew-resize;touch-action:none}
+.timeline-periods .timeline-chart{display:flex}
+.timeline-periods input{pointer-events:none}
+.timeline-bar{display:flex;flex:1;align-items:flex-end;justify-content:center;padding-top:var(--sp-4)}
+.timeline-bar i{position:relative;width:min(84%,160px);border-radius:3px 3px 0 0;background:var(--navy);opacity:.35;forced-color-adjust:none}
+.timeline-bar[data-on] i{opacity:.8}
+.timeline-between{position:absolute;inset-block:0;background:var(--soft)}
+.timeline-years{display:flex;color:var(--muted);font-size:var(--fs-11);line-height:14px;text-align:center}
+.timeline-years span{flex:1;min-width:0}
 @media (max-width:859px){.timeline-figures{margin-left:0}}
 
 /* Presenting: only the map, its title, its legend, north, scale and credits. */

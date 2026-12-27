@@ -1,5 +1,5 @@
 // How a result is colored.
-import { colorsOf, resultLook, shownResult } from '../../analyses/looks.ts'
+import { colorsOf, isBetweenPeriods, resultLook, shownResult } from '../../analyses/looks.ts'
 import { USUAL_CLASSES } from '../../engines/classBreaks.ts'
 import { classColors, listAll } from '../../engines/palettes.ts'
 import { colorsIn } from '../../project/looks.ts'
@@ -107,10 +107,10 @@ export function ResultLookSection({ result }: { result: Result }) {
           onEnds={(ends) => set('Set breaks', { method: 'manual', breaks: ends })}
         />
       )}
-      <PaletteRows
+      {!isBetweenPeriods(result) && <PaletteRows
         classes={classes} ramp={ramp} reverse={reverse}
         onRamp={(value) => set('Palette', { ramp: value, colors: undefined })} onReverse={(value) => set('Invert', { reverse: value, colors: undefined })} onColor={setColor}
-      />
+      />}
       <Slider label="Opacity" min={10} max={100} step={5} format={(value) => `${value}%`} {...opacity} />
     </Section>
   )

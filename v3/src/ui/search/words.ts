@@ -2,7 +2,7 @@
 // By the ids of analyses, commands and settings. A setting without a word of its own is found by its name.
 
 export const WORDS: Readonly<Record<string, readonly string[]>> = {
-  'analysis.areaProfile': ['demographics', 'census', 'population', 'who lives here'],
+  'analysis.areaProfile': ['demographics', 'census', 'population', 'who lives here', 'growth', 'change over time', 'land use', 'trend'],
   'analysis.coverage': ['access to transit', 'walk access', 'population served', 'near transit'],
   'analysis.equity': ['Title VI', 'title 6', 'disparate impact', 'disproportionate burden', 'environmental justice', 'EJ', 'minority', 'low-income'],
   'analysis.reach': ['isochrone', 'walkshed', 'catchment', 'how far'],

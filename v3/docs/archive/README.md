@@ -26,7 +26,7 @@ Read something here when you need the reason behind a choice, what was tried and
 | 9c | 2026-12-23 | [The first use of each analysis](9c-first-use.md): Route reach, Run, classes | |
 | 10 | 2026-12-23 | [Finish](10-finish.md): Present, Print, route sheets, speed | The switch is a [plan of its own](../plans/switch-to-main-address.md) |
 | 11 | 2026-12-24 | [Costing link](11-costing-link.md) | |
-| 12 | 2026-12-26 | [Paratransit and microtransit](12-demand-response.md): ADA Service Area, Paratransit, Microtransit, Commingling | Only ADA Service Area is published |
+| 12 | 2026-12-26 | [Paratransit and microtransit](12-demand-response.md): ADA Service Area, Paratransit, Microtransit, Commingling | Published |
 
 Phases 0 to 11 are merged and published. Also here:
 

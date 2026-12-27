@@ -3,7 +3,7 @@ import { hasPeople, ON_THE_PAGE, peaksOf, questionOf } from '../../analyses/inde
 import { farOf } from '../../analyses/stopShades.ts'
 import { openedFeed, routeShown, routesMeant, stopShown } from '../../feeds.ts'
 import { deadheadText, dollars, exactly, layoverText, whole } from '../../format.ts'
-import { creditsOf } from '../../legend.ts'
+import { creditsOf, surveysText, yearsText } from '../../legend.ts'
 import { ASSUMPTIONS, assumed, assume, GROUPS, type AssumptionGroupId } from '../../project/assumptions.ts'
 import { asAnswered } from '../../project/asAnswered.ts'
 import { defaultStudy } from '../../project/create.ts'
@@ -15,6 +15,7 @@ import { futureOf } from '../../project/forecast.ts'
 import { kindOfMode, nearOf } from '../../project/near.ts'
 import { isConnections, PAYS, payOf, ridesFor, SHOWS, sideOf, USUAL_MINUTES } from '../../project/flows.ts'
 import { designOf } from '../../project/microtransit.ts'
+import { overOf, periodsShown, shownText } from '../../project/overTime.ts'
 import { agencyOf, setAgency, yearOf as countedTo } from '../../project/paratransit.ts'
 import { feedsIn, hasTwoNetworks, networkMeant, routesOf } from '../../project/routes.ts'
 import type { SettingsId } from '../../project/settings.ts'
@@ -117,6 +118,13 @@ export function askedOf(project: Project, of: Result): Said[] {
       }))]
       add('Within', rules.join(', '))
       add('From', !!whole && 'Whole line')
+      const over = overOf(result)
+      const shown = over && periodsShown(result, over)
+      if (over && shown) {
+        add('Period', shownText(shown))
+        add('Dollars', `Of ${over.periods.at(-1)}`)
+        add('Unclear', 'Change within the margin of error')
+      }
       tractRate('Disability, difficulty walking')
       break
     }
@@ -274,13 +282,13 @@ export const timetables = (project: Project, layerIds: ReadonlySet<Id>, day: Day
 export function sourcesOf(project: Project, results: readonly Result[]): string[] {
   const { residents, jobs, streetsFrom } = creditsOf(project, results)
   const found = [
-    ...residents.map((year) => `${SOURCES.residents.name} ${year - 4}–${year}`),
-    ...(jobs.length ? [`${SOURCES.jobs.name} ${jobs.join(', ')}`] : []),
+    ...(residents.length ? [`${SOURCES.residents.name} ${surveysText(residents)}`] : []),
+    ...(jobs.length ? [`${SOURCES.jobs.name} ${yearsText(jobs)}`] : []),
     ...(streetsFrom ? [streetsFrom === 'overture' ? `${SOURCES.openStreetMap.name}, ${SOURCES.overture.name}` : SOURCES.openStreetMap.name] : []),
   ]
   for (const result of results) {
     const { inputs } = result
-    const future = hasPeople(result) && futureOf(project, (inputs as { future?: FutureYear | null }).future)
+    const future = hasPeople(result) && !('overTime' in inputs && inputs.overTime) && futureOf(project, (inputs as { future?: FutureYear | null }).future)
     if (future && project.layers[future.layerId]) found.push(project.layers[future.layerId]!.name)
     const about = result.kind === 'reach' || result.kind === 'times' || result.kind === 'flows' ? result.inputs.transit : result.kind === 'demand' ? result.inputs.without : inputs
     // ADA trips are estimated from the ADA area of today.

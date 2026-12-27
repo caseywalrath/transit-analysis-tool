@@ -27,15 +27,17 @@ const inBox = (box: Box) => ({ geometry: box.join(), geometryType: 'esriGeometry
 
 // The layers of 2020 carry the counts of 2020, which the current ones do not.
 const LAYERS: Record<Level, number> = { blockGroup: 11, tract: 10 }
-const areasFrom = (name: string, layer: number) => squareSource<CensusArea>({
+const areasFrom = (name: string, layer: string) => squareSource<CensusArea>({
   name, size: 0.05, most: 4, days: Infinity,
-  fetch: async (box) => (await askTigerweb<Shape>(`Tracts_Blocks/MapServer/${layer}`, { ...inBox(box), outFields: 'GEOID,POP100,HU100', geometryPrecision: '6', f: 'geojson' }))
+  fetch: async (box) => (await askTigerweb<Shape>(layer, { ...inBox(box), outFields: 'GEOID,POP100,HU100', geometryPrecision: '6', f: 'geojson' }))
     .map((shape) => ({ geoid: String(shape.properties.GEOID), pop: Number(shape.properties.POP100), homes: Number(shape.properties.HU100), parts: partsOf(shape) })),
   boxOf: ({ parts }) => boundsOf(parts.flatMap(([outer]) => outer!))!.flat() as unknown as Box,
   idOf: ({ geoid }) => geoid,
 })
 /** The census areas in the map squares that some boxes touch. */
-export const areasNear: Record<Level, ReturnType<typeof areasFrom>> = { blockGroup: areasFrom('blockGroups', LAYERS.blockGroup), tract: areasFrom('tracts', LAYERS.tract) }
+export const areasNear: Record<Level, ReturnType<typeof areasFrom>> = { blockGroup: areasFrom('blockGroups', `Tracts_Blocks/MapServer/${LAYERS.blockGroup}`), tract: areasFrom('tracts', `Tracts_Blocks/MapServer/${LAYERS.tract}`) }
+/** Those of 2010, which surveys up to 2019 go by. Their counts are of 2010. */
+export const areasOf2010: Record<Level, ReturnType<typeof areasFrom>> = { blockGroup: areasFrom('blockGroups2010', 'tigerWMS_Census2010/MapServer/16'), tract: areasFrom('tracts2010', 'tigerWMS_Census2010/MapServer/14') }
 
 /** Tracts or block groups by their ids. Leaves out those that were not there in 2020. */
 export async function shapesOf(geoids: readonly string[], level: Level): Promise<Map<string, LngLat[][][]>> {
@@ -52,13 +54,15 @@ export async function shapesOf(geoids: readonly string[], level: Level): Promise
 }
 
 interface BlockRow { attributes: { GEOID: string; INTPTLAT: string; INTPTLON: string; POP100: number; HU100: number } }
-export const blocksNear = squareSource<Block>({
-  name: 'blocks', size: 0.05, most: 4, days: Infinity,
-  fetch: async (box) => (await askTigerweb<BlockRow>('Tracts_Blocks/MapServer/2', { ...inBox(box), outFields: 'GEOID,INTPTLAT,INTPTLON,POP100,HU100', returnGeometry: 'false', f: 'json' }))
+const blocksFrom = (name: string, layer: string) => squareSource<Block>({
+  name, size: 0.05, most: 4, days: Infinity,
+  fetch: async (box) => (await askTigerweb<BlockRow>(layer, { ...inBox(box), outFields: 'GEOID,INTPTLAT,INTPTLON,POP100,HU100', returnGeometry: 'false', f: 'json' }))
     .map(({ attributes: { GEOID, INTPTLAT, INTPTLON, POP100, HU100 } }) => ({ geoid: GEOID, at: [Number(INTPTLON), Number(INTPTLAT)], pop: POP100, homes: HU100 })),
   boxOf: ({ at: [lng, lat] }) => [lng, lat, lng, lat],
   idOf: ({ geoid }) => geoid,
 })
+export const blocksNear = blocksFrom('blocks', 'Tracts_Blocks/MapServer/2')
+export const blocksOf2010 = blocksFrom('blocks2010', 'tigerWMS_Census2010/MapServer/18')
 
 // ---- The survey ----
 

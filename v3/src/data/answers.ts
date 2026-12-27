@@ -22,6 +22,7 @@ import { grown, growthNear, growthOf } from './forecast.ts'
 import { jobsByArea, jobsIn } from './jobs.ts'
 import { livingNear, MOST_SQUARES } from './living.ts'
 import { areasAround, FAILED, jobsInside, joinedOf, nullWhenRefused, piecesOf, residentsIn, type Measured, type Near, type Tools } from './near.ts'
+import { boxesOver, overTimeOf } from './overTime.ts'
 import { boxOf } from './squares.ts'
 import { aroundsOf, openParts, placesIn, routeArounds, type FeedStops, type NearFeeds, type OftenAsked } from './transit.ts'
 
@@ -31,6 +32,7 @@ export interface ProfileQuestion {
   feeds: NearFeeds | null
   ways: Ways
   census: CensusAsked
+  overTime?: true
 }
 export interface CoverageQuestion {
   transit: OftenAsked
@@ -80,14 +82,14 @@ export async function fieldOf(parts: Parts, census: CensusAsked, pause: Tools['p
 }
 const walkedOf = ({ streetsFrom, far }: Measured) => ({ streetsFrom, far })
 
-export const areaProfile = answering(async ({ things: asked, feeds, ways, census }: ProfileQuestion, pause): Promise<AreaProfile | null> => {
+export const areaProfile = answering(async ({ things: asked, feeds, ways, census, overTime }: ProfileQuestion, pause): Promise<AreaProfile | null> => {
   const inFeeds = feeds ? await aroundsOf(feeds, pause) : new Map<string, Around>()
   const things = asked.flatMap(({ id, around }) => { const own = around ?? inFeeds.get(id); return own ? [{ id, around: own }] : [] })
   const measured = await areasAround(things.map(({ around }) => around), ways, pause)
   if (!measured) return null
   const all = piecesOf(measured.areas)
-  const field = await fieldOf(all, census, pause)
-  const cut = cutAreas(all, field.areas)
+  const field = await fieldOf(all, census, pause, overTime && boxesOver(all))
+  const cut = overTime ? [] : cutAreas(all, field.areas)
   await pause()
   const within = blocksInside(all, field.blocks)
   const whole = field.both(within, field.share(all, within))
@@ -108,6 +110,7 @@ export const areaProfile = answering(async ({ things: asked, feeds, ways, census
   const { profile: total, counts } = await look(all)
   const each: AreaProfile['each'] = {}
   for (const [i, { id }] of things.entries()) each[id] = things.length === 1 ? total : (await look(piecesOf([measured.areas[i]!]))).profile
+  if (overTime) return { ...walkedOf(measured), total, each, counts, areas: [], over: await overTimeOf(all, field.blocks, within, areaSqMi(joinAreas(all)), census, pause) }
   const jobs = await jobsByArea(cut.map(({ area }) => area.geoid)).catch(nullWhenRefused)
   await pause()
   return {

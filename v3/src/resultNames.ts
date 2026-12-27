@@ -58,7 +58,7 @@ export function shortName(project: Project, result: Result): string {
 const SMALL = new Set(['and', 'of'])
 const titled = (text: string) => text.split(' ').map((word) => (SMALL.has(word) ? word : word[0]!.toUpperCase() + word.slice(1))).join(' ')
 /** The year that its residents and jobs are for, unless that is today. */
-export const yearOf = (project: Project, about: About): number | undefined => (hasPeople(about) ? futureOf(project, (about.inputs as { future?: FutureYear | null }).future)?.year : undefined)
+export const yearOf = (project: Project, about: About): number | undefined => (hasPeople(about) && !('overTime' in about.inputs && about.inputs.overTime) ? futureOf(project, (about.inputs as { future?: FutureYear | null }).future)?.year : undefined)
 /** What an analysis was called before. Results in saved projects still have that name. */
 const FORMER: Partial<Record<AnalysisKind, string>> = { demand: 'Transit Demand' }
 const formerIn = ({ kind, name }: Result): string | undefined => (FORMER[kind] && name.includes(FORMER[kind]) ? FORMER[kind] : undefined)

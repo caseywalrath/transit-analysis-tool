@@ -1,9 +1,9 @@
 // The area in service at every time of a day, along the bottom of the map. Dragging the handle moves the map, the legend and the panel.
-import { useLayoutEffect, useMemo, useRef, type KeyboardEvent } from 'react'
+import { useMemo, type KeyboardEvent } from 'react'
 import { peaksOf } from '../analyses/index.ts'
 import type { AdaTimes } from '../data/adaArea.ts'
 import { DAY_END, DAY_START, STEP } from '../engines/schedule.ts'
-import { DAY_NAMES, oneMile, timeLabel, whole } from '../format.ts'
+import { DAY_NAMES, oneMile, timeLabel, whole, signed } from '../format.ts'
 import { momentColors } from '../legend.ts'
 import type { DayType } from '../project/types.ts'
 import { retryTimeline, timeline } from '../timeline.ts'
@@ -15,8 +15,8 @@ import { DAYS } from './days.ts'
 import { useMoment, useProject, useResults, useStore } from './hooks.ts'
 import { usePaper } from './Legend.tsx'
 import { stopPresenting } from './presenting.ts'
-import { signed } from './results/ComparedTable.tsx'
 import { Hours, percent, span } from './schedule/bars.tsx'
+import { useHeight } from './useHeight.ts'
 import { problemText } from './warnings.ts'
 
 /** The last time that has a stretch of its own. */
@@ -33,14 +33,7 @@ export function Timeline({ onHeight }: { onHeight: (height: number) => void }) {
   const moment = useMoment()
   const { days, progress, problem } = useStore(timeline)
   const { stale } = useResults()
-  const holder = useRef<HTMLElement>(null)
-  useLayoutEffect(() => {
-    const measure = () => onHeight(holder.current!.offsetHeight)
-    measure()
-    const resized = new ResizeObserver(measure)
-    resized.observe(holder.current!)
-    return () => { resized.disconnect(); onHeight(0) }
-  }, [])
+  const holder = useHeight(onHeight)
   const { day, at, step } = moment!
   const times = days[day]
   const isCompared = !!moment!.result.output!.changed

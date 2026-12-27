@@ -1,11 +1,11 @@
 // Commingling: a zone and paratransit apart and on the same vehicles, what the difference comes to by how many paratransit hours are
 // saved, and how riders fare.
-import { DAY_NAMES, oneMile as size, threeDigits, whole } from '../../format.ts'
+import { DAY_NAMES, oneMile as size, threeDigits, whole, signed } from '../../format.ts'
 import { DAY_TYPES } from '../../engines/schedule.ts'
 import type { Commingling, ComminglingResult } from '../../project/types.ts'
 import { Section } from '../controls/Section.tsx'
 import { Value } from '../details/Value.tsx'
-import { ComparedTable, signed } from './ComparedTable.tsx'
+import { ComparedTable } from './ComparedTable.tsx'
 import { breakEvenText } from './comminglingRows.ts'
 import { comminglingFigures, comparedRow } from './figures.ts'
 

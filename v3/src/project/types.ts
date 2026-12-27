@@ -353,11 +353,18 @@ export interface AreaProfileResult extends Answered<InYear & {
   near?: NearRule
   /** Around the whole length of transit routes, and not only their stops. */
   whole?: true
+  /** At several times, and not only as the study's year has it. */
+  overTime?: true
 }, AreaProfile> {
   kind: 'areaProfile'
   /** The figure that colors the map. */
   shade: string
+  /** Where the timeline is. Without it, at the last period. */
+  period?: PeriodShown
 }
+/** What a map over time is of: one period, or what `change` it is between two. `from` is the first year of the one and `to` the last year of the other, so that
+    a figure of five years and one of a single year go by the same. */
+export interface PeriodShown { change?: true; from?: number; to?: number }
 export interface AreaProfile extends Walked {
   /** Everywhere around any of them, each spot once. */
   total: Profile
@@ -366,6 +373,23 @@ export interface AreaProfile extends Walked {
   counts: Counts
   /** The census areas at least partly inside: the part inside, and the figures of the whole census area. */
   areas: { geoid: string; parts: Parts; values: Record<string, number | null> }[]
+  /** Then the map is of its hexagons and there are no census areas. */
+  over?: OverTime
+}
+/** An area at several times. */
+export interface OverTime {
+  /** The last year of each five-year survey, from the first, and the whole area in each. All dollars are those of the last. */
+  periods: number[]
+  totals: Profile[]
+  jobs: { years: number[]; totals: Profile[] } | { value: null; problem: 'failed' | 'none' }
+  grid: LngLat
+  /** Where hexagons are not of the usual size. */
+  cellAcres?: number
+  /** The figures that hexagons have, in their order. */
+  surveyed: string[]
+  worked: string[]
+  /** `cut` is the part inside. `survey` has the value and margin of error of each figure in turn, for each survey, and `jobs` the value of each year, for each figure. All are of the whole hexagon. */
+  hexagons: { id: number; cut?: Parts; survey: (number | null)[][]; jobs: (number | null)[][] }[]
 }
 
 /** All are those of a network. */

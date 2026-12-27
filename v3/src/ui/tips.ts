@@ -149,6 +149,7 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
   areaProfile: {
     From: 'Whether distance is measured from the stops of a transit route or from its whole line.',
     Within: 'How far from the points, stops and lines counts as inside.',
+    Period: 'Over time compares surveys five years apart, and the jobs of each year since 2010. The map then has hexagons.',
     'Map units': 'Percent colors the map by share, and Number by how many people there are.',
   },
   coverage: { Time: TIME },

@@ -6,14 +6,16 @@ import { classesOn } from '../../legend.ts'
 import type { Counts, Figure } from '../../engines/people.ts'
 import { canMapCount, FIGURES, figureOf, type Amount, type FigureKind } from '../../engines/profile.ts'
 import { shadeBy, shownResult } from '../../analyses/looks.ts'
+import { changeText, exactChange } from './profileRows.ts'
 import { frequencies, frequencyOf, HOW_OFTEN, minutesSupported, SHADES, shadeOf } from '../../analyses/shades.ts'
 import { farOf, spacingOf } from '../../analyses/stopShades.ts'
 import { EDGES, classOf as classOfEvery } from '../../engines/frequency.ts'
 import { accessDistribution, mappedAcres, togetherIn, zoneOf } from '../../project/geography.ts'
 import { demandPairs, isCompared, timesPairs } from '../../project/changes.ts'
 import { SUPPORTED } from '../../engines/demand.ts'
-import { amount, feet, percent, short, shortDollars, shortWay, squareMiles, whole } from '../../format.ts'
-import type { AreaProfile, AreaProfileResult, CostResult, Coverage, CoverageResult, Demand, DemandResult, Frequencies, FrequencyResult, Id, NetworkCost, Project, Reach, ReachResult, Result, RouteCostFigures, RouteReach, RouteReachResult, StopsFound, StopsResult, Street, Times, TimesResult, TransferWait } from '../../project/types.ts'
+import { amount, feet, percent, short, shortDollars, shortWay, squareMiles, whole, signed } from '../../format.ts'
+import { changeIn, figureShown, isWorked, periodsOf, periodsShown, totalIn, type PeriodsShown } from '../../project/overTime.ts'
+import type { AreaProfile, AreaProfileResult, CostResult, Coverage, CoverageResult, Demand, DemandResult, Frequencies, FrequencyResult, Id, NetworkCost, OverTime, Project, Reach, ReachResult, Result, RouteCostFigures, RouteReach, RouteReachResult, StopsFound, StopsResult, Street, Times, TimesResult, TransferWait } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { select, view } from '../../view.ts'
 import { Strip } from '../controls/RampField.tsx'
@@ -30,7 +32,7 @@ import { Value } from '../details/Value.tsx'
 import { Badge } from '../list/Mark.tsx'
 import { timeLabel } from '../schedule/times.ts'
 import { levelsOf } from '../../project/serviceLevels.ts'
-import { ComparedTable, signed } from './ComparedTable.tsx'
+import { ComparedTable } from './ComparedTable.tsx'
 import { nameByKey, riddenBy } from './resultTable.ts'
 import { byId, comparedRow, costFigures, coverageFigures, demandChanges, demandText, idleHours, isKnown, profileFigures, serviceFigures, stopsFigures, timesFigures, timesText, withoutText, type ResultFigure } from './figures.ts'
 import { HoursChart } from './HoursChart.tsx'
@@ -275,8 +277,57 @@ const choosing = (choices: readonly string[], choose: (id: string) => void) => (
   choose(choices[next]!)
   event.currentTarget.querySelector<HTMLElement>(`[data-id="${choices[next]}"]`)?.focus()
 }
+/** Every figure in the first period, in that where the timeline is, and what it changed. Jobs have years of their own, so they are apart. */
+function ProfileOver({ result, over, sqMi }: { result: AreaProfileResult; over: OverTime; sqMi: number | null }) {
+  const colors = classesOn(result, usePaper()).map(({ color }) => color)
+  const selected = figureShown(result.shade)
+  const known = FIGURES.filter(({ id }) => periodsOf(over, id).length > 0)
+  const choices = [...known.filter(({ id }) => !isWorked(id)), ...known.filter(({ id }) => isWorked(id))].map(({ id }) => id)
+  const stop = choices.includes(selected) ? selected : choices[0]
+  const choose = (id: string) => { if (id !== result.shade) store.edit('Color map', (draft) => { shadeBy(draft.results[result.id] as AreaProfileResult, id) }) }
+  /** A figure that began later than the others has their periods all the same. */
+  const shownFor = (worked: boolean) => periodsShown(result, over, isWorked(selected) === worked ? selected : worked ? 'jobs' : 'residents')
+  const head = (shown: PeriodsShown) => (
+    <div className="shade shade-over shade-head" aria-hidden><span />{shown.from < shown.to ? <><span>{shown.all[shown.from]!.label}</span><span>{shown.all[shown.to]!.label}</span><span>Change</span></> : <span>{shown.all[shown.to]!.label}</span>}</div>
+  )
+  const row = (figure: FigureKind, shown: PeriodsShown) => <OverRow key={figure.id} figure={figure} over={over} shown={shown} colors={figure.id === selected ? colors : null} isStop={figure.id === stop} onChoose={() => choose(figure.id)} />
+  const [people, jobs] = [shownFor(false), shownFor(true)]
+  const surveyed = known.filter(({ id }) => !isWorked(id))
+  const themes = [...new Set(surveyed.flatMap(({ theme }) => theme ?? []))]
+  return (
+    <div role="radiogroup" aria-label="Map" onKeyDown={choosing(choices, choose)}>
+      {people && <div className="c-section">
+        {head(people)}
+        {surveyed.filter(({ theme }) => !theme).map((figure) => row(figure, people))}
+        {sqMi !== null && <div className="shade"><span>{figureOf('sqMi').label}</span><span className="num">{amount('sqMi', sqMi)}</span></div>}
+      </div>}
+      {people && themes.map((theme) => <Section key={theme} title={theme}>{surveyed.filter((figure) => figure.theme === theme).map((figure) => row(figure, people))}</Section>)}
+      {jobs && <Section title="Jobs">{head(jobs)}{known.filter(({ id }) => isWorked(id)).map((figure) => row(figure, jobs))}</Section>}
+    </div>
+  )
+}
+function OverRow({ figure, over, shown, colors, isStop, onChoose }: { figure: FigureKind; over: OverTime; shown: PeriodsShown; colors: readonly string[] | null; isStop: boolean; onChoose: () => void }) {
+  const { id, unit } = figure
+  const [before, after] = [shown.all[shown.from]!, shown.all[shown.to]!]
+  const [was, is] = [totalIn(over, id, before), totalIn(over, id, after)]
+  const change = shown.from < shown.to ? changeIn(over, id, before, after) : null
+  const margin = was.margin === undefined || is.margin === undefined ? undefined : Math.hypot(was.margin, is.margin)
+  const text = ({ value }: Amount) => (value === null ? '' : amount(unit, value))
+  const tooltip = useTooltip(change ? exactChange(unit, change, margin) : marginText(is.margin, (some) => amount(unit, some)))
+  return (
+    <button {...tooltip} type="button" role="radio" aria-checked={colors !== null} tabIndex={isStop ? 0 : -1} className="shade shade-over" data-id={id} onClick={onChoose}>
+      <span><FigureName label={figure.label} inButton />{colors && <Strip colors={colors} />}</span>
+      {shown.from < shown.to && <span className="num">{text(was)}</span>}
+      <span className="num">{text(is)}</span>
+      {shown.from < shown.to && <span className="num" data-unclear={change?.isClear === false || undefined}>{change && was.value !== null ? changeText(unit, was.value, change) : ''}</span>}
+    </button>
+  )
+}
 /** Every figure. Choosing one colors the map by it. */
 export function ProfileAnswer({ result, output }: { result: AreaProfileResult; output: AreaProfile }) {
+  return output.over ? <ProfileOver result={result} over={output.over} sqMi={output.total.sqMi?.value ?? null} /> : <ProfileNow result={result} output={output} />
+}
+function ProfileNow({ result, output }: { result: AreaProfileResult; output: AreaProfile }) {
   const colors = classesOn(result, usePaper()).map(({ color }) => color)
   const written = byId(profileFigures(output))
   const known = FIGURES.flatMap((figure) => { const found = output.total[figure.id]; return found && found.value !== null ? [{ figure, found, text: written[figure.id]!.sides[0]!.text }] : [] })

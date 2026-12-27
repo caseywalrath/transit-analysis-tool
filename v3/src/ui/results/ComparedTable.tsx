@@ -1,7 +1,7 @@
 // The same figures of two networks, side by side.
 import type { ReactNode } from 'react'
 import { percentChange } from '../../engines/routePairs.ts'
-import { percent, short } from '../../format.ts'
+import { percent, short, signed } from '../../format.ts'
 import { FigureName } from '../FigureName.tsx'
 import { Num } from '../Num.tsx'
 
@@ -12,8 +12,6 @@ export interface ComparedRow {
   /** Usually a count. */
   text?: (value: number) => string
 }
-/** With its sign. None where it reads as nothing. */
-export const signed = (change: number, text: (value: number) => string): string => (text(Math.abs(change)) === text(0) ? text(0) : `${change < 0 ? '−' : '+'}${text(Math.abs(change))}`)
 export function ComparedTable({ of = '', inPercent = false, first = 'Existing', beside = 'Proposed', rows, children }: { /** What the columns are called. */ first?: string; beside?: string; /** What they are figures of. */ of?: string; /** Shows the change in percent, and not only on hover. */ inPercent?: boolean; rows: readonly ComparedRow[]; children?: ReactNode }) {
   return (
     <table className="figures compared">

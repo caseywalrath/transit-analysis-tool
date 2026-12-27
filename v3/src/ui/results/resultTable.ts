@@ -19,9 +19,10 @@ import { changeOf, GROUP_NAMES, limitText, majorText, policyOf, runsTogether } f
 import { itemOf, nameOf } from '../../project/items.ts'
 import { CHANGE_NAMES, isConnections, mappedFlows, pairsOf, payOf, SHOWS, sideOf, tripKinds } from '../../project/flows.ts'
 import { mappedMicrotransit } from '../../project/microtransit.ts'
+import { changeIn, figureShown, isWorked, periodsOf, periodsShown, totalIn } from '../../project/overTime.ts'
 import { mappedParatransit } from '../../project/paratransit.ts'
 import { riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
-import type { AdaArea, AdaRoute, AreaProfileResult, ComminglingResult, CommuteFlows, Connections, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FlowsResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkChoice, NetworkCost, ParatransitArea, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RouteService, RoutesChosen, ServiceFigures, StopsResult, TimesResult } from '../../project/types.ts'
+import type { AdaArea, AdaRoute, AreaProfileResult, ComminglingResult, CommuteFlows, Connections, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FlowsResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkChoice, NetworkCost, OverTime, ParatransitArea, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RouteService, RoutesChosen, ServiceFigures, StopsResult, TimesResult } from '../../project/types.ts'
 import { hasTwoNetworks } from '../../project/routes.ts'
 import { countOf, ridersFor, ridersInAll, roughly, SCENARIOS, type RiderEstimate } from '../../ridership.ts'
 import { store } from '../../session.ts'
@@ -338,6 +339,38 @@ function profileTable(project: Project, result: AreaProfileResult): ResultTable 
     ...(ids.length > 1 && { total: { name: 'All', ...Object.fromEntries(known.flatMap((figure) => [[figure.id, of(total, figure.id, 'value', digitsOf(figure))], [`${figure.id}±`, of(total, figure.id, 'margin', digitsOf(figure))]])) } }),
     more: known.filter(({ id }) => total[id]!.margin !== undefined).map((figure): Column<Line> => ({ id: `${figure.id}±`, label: `${figure.label} ±`, value: (row) => of(each[row.id], figure.id, 'margin', digitsOf(figure)) })),
   }
+}
+
+/** Every figure in each survey, with its margin of error, and what it changed: between the two periods of the timeline, or else the first and the last. */
+function periodsTable(result: AreaProfileResult, over: OverTime): ResultTable {
+  const shown = periodsShown(result, over, isWorked(figureShown(result.shade)) ? 'residents' : figureShown(result.shade))
+  const all = periodsOf(over, 'residents')
+  const [from, to] = shown?.isChange ? [shown.all[shown.from]!, shown.all[shown.to]!] : [all[0]!, all.at(-1)!]
+  const known = FIGURES.filter(({ id }) => !isWorked(id) && periodsOf(over, id).length).flatMap((figure) =>
+    over.totals.some((total) => total[`${figure.id}Count`]) ? [{ ...figure, id: `${figure.id}Count`, label: `${figure.label} (number)`, unit: 'count' as const }, figure] : [figure])
+  const { rows, of } = rowsOf(known)
+  // Each row has a unit of its own.
+  const written = (id: string, label: string, value: (figure: FigureKind) => number | null | undefined, width = 100): Column<Line> => {
+    const own = of(id, label, (figure) => round(value(figure), digitsOf(figure)), { ...number, width })
+    return { ...own, show: (row) => { const [found, figure] = [own.value(row), known[Number(row.id)]!]; return typeof found === 'number' ? found.toLocaleString('en-US', { minimumFractionDigits: digitsOf(figure), maximumFractionDigits: digitsOf(figure) }) : '' } }
+  }
+  const change = ({ id }: FigureKind) => changeIn(over, id, from, to)
+  return {
+    label: 'By period', rows, more: [],
+    columns: [
+      of('figure', 'Figure', ({ label, unit }) => `${label}${UNITS[unit] ?? ''}`, { width: 230 }),
+      ...all.flatMap((period) => [written(`p${period.to}`, period.label, ({ id }) => totalIn(over, id, period).value), written(`m${period.to}`, `${period.label} ±`, ({ id }) => totalIn(over, id, period).margin)]),
+      written('change', `Change, ${from.label} to ${to.label}`, (figure) => change(figure)?.change, 210),
+      of('percent', 'Change (%)', ({ id, unit }) => { const [was, is] = [from, to].map((period) => totalIn(over, id, period).value); return unit === 'percent' || was == null || is == null ? null : round(percentChange(was, is), 1) }, { decimals: 1, width: 110 }),
+      of('clear', 'Over margin of error', (figure) => { const found = change(figure); return found ? (found.isClear ? 'Yes' : 'No') : null }, { width: 160 }),
+    ],
+  }
+}
+function jobYearsTable({ jobs }: OverTime): ResultTable[] {
+  if (!('years' in jobs)) return []
+  const { rows, of } = rowsOf(jobs.years.map((year, i) => ({ year, total: jobs.totals[i]! })))
+  const figure = (id: string, label: string, digits = 0) => of(id, label, ({ total }) => round(total[id]?.value, digits), { decimals: digits, width: 190 })
+  return [{ label: 'Jobs by year', rows, more: [], columns: [of('year', 'Year', ({ year }) => String(year), { width: 80 }), figure('jobs', 'Jobs'), figure('jobDensity', 'Jobs per sq mi'), figure('dailyCount', 'Retail, health, education (number)'), figure('daily', 'Retail, health, education (%)', 1)] }]
 }
 
 /** Riders of each transit route on the days with a count, and of all of them. */
@@ -888,7 +921,7 @@ export function resultTables(project: Project, inProject: Result, times: TimesBy
     case 'equity': return [runsTable(project, result), bearersTable(project, result), bearersMap(result)]
     case 'frequency': return [frequencyTable(project, result), ...serviceByRoute(project, result), ...byHourTable(result)]
     case 'reach': return [reachTable(project, result)]
-    case 'areaProfile': return [profileTable(project, result)]
+    case 'areaProfile': return result.output.over ? [periodsTable(result, result.output.over), ...jobYearsTable(result.output.over), profileTable(project, result)] : [profileTable(project, result)]
     case 'flows': return !result.output.years.length ? [] : isConnections(result.output) ? [connectionsTable(result, result.output)] : flowTables(result, result.output)
     case 'demand': return [isCompared(result) ? demandChange(result) : demandTable(result)]
     case 'routeReach': return [routeReachTable(project, result)]

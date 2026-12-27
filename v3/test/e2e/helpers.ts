@@ -3,7 +3,7 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test as base, type FileChooser, type Page } from '@playwright/test'
 import type * as Session from '../../src/session.ts'
-import { answerTo, denver, JOBS } from '../fixtures/denver/servers.ts'
+import { answerTo, denver, JOBS, JOBS_BY_YEAR } from '../fixtures/denver/servers.ts'
 
 /** Playwright's test, failing on any request that leaves this machine unstubbed and on any page or console error. */
 export const test = base.extend<{ guard: void }>({
@@ -92,10 +92,11 @@ export const openApp = async (page: Page) => {
 /** Opens the Denver reference project, with its own census figures. Streets are still only those of a mile around the Capitol. */
 export const openDenver = async (page: Page, project = denver()) => {
   await openApp(page)
-  for (const part of ['Tracts_Blocks/MapServer/', '/acs/acs5', '/data/jobs/years.json']) {
+  for (const part of ['Tracts_Blocks/MapServer/', 'tigerWMS_Census2010/MapServer/', '/acs/acs5', '/data/jobs/years.json', '/data/jobs-history/years.json']) {
     await page.context().route((url) => url.href.includes(part), (route) => route.fulfill({ json: answerTo(new URL(route.request().url())), headers: { 'Access-Control-Allow-Origin': '*' } }))
   }
   await stub(page, '/data/jobs/08.csv.gz', { body: JOBS })
+  await stub(page, '/data/jobs-history/08.csv.gz', { body: JOBS_BY_YEAR })
   await page.evaluate((one) => window.session.openNew(one), project)
 }
 
