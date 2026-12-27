@@ -9,6 +9,7 @@ The project lead approved it on December 26, 2026, with the [plan](../plans/comm
 The commutes are from [LODES](https://lehd.ces.census.gov/data/#lodes), version 8.5, a Census Bureau file that pairs the home and the workplace of each job by census block. The Census Bureau's [OnTheMap](https://onthemap.ces.census.gov/) uses the same file. It counts jobs that are covered by state unemployment insurance, and most federal civilian jobs. The self-employed and the armed forces are not in it.
 
 - **The year** is the newest one that a state has. In December 2026 that is 2024 in most states, 2021 in Michigan and 2016 in Alaska. The result says the year, and warns when an area lies in states with different years. Puerto Rico has no commute data.
+- **Jobs in another state** have the newest year of that state. Near Michigan, for example, an area in Ohio has commutes to Michigan from 2021 beside its own from 2024. The result shows the year of the state that the area is in.
 - **All jobs are counted,** so a worker with two jobs has two commutes. **Jobs** can be set to those that pay up to $1,250 a month, which is the lowest of the three pay groups that the file has.
 - **Work from home** is the share of residents with a job who usually work from home. It comes from the American Community Survey, table B08301, for the five years that the project uses.
 
@@ -51,8 +52,10 @@ In a check of flows of 100 to 199 jobs in the Denver area, the typical change fr
 | Check | Result |
 |---|---|
 | Totals of the prepared files for all 51 states, against the Census Bureau's files | Equal in every state |
-| City totals in the prepared files, added up a second time from the block data with other software: Silver Spring (Maryland) and Washington, DC | Equal |
-| Aurora (Colorado) in the app, with the current city boundary, against the prepared file: jobs of residents | 187,117 against 186,803. The difference is 0.2% |
+| Residents of Aurora (Colorado) and of Silver Spring (Maryland), in the prepared files against OnTheMap on December 26, 2026: jobs in each of the ten main cities, 2024, all jobs | Equal in all 20 |
+| The same two places: all jobs of residents | 186,803 against 186,741, and 36,357 against 36,347. The difference is the jobs in Michigan and Alaska, which OnTheMap leaves out because they have no data for 2024 |
+| City totals in the prepared files, added up a second time from the block data with other software: Silver Spring and Washington, DC | Equal |
+| Aurora in the app, with the current city boundary, against the prepared file: jobs of residents | 187,117 against 186,803. The difference is 0.2% |
 | Aurora in the app: residents' jobs located in Denver | 58,264 against 58,183. The difference is 0.1% |
 | An area that cuts tracts in two states, with made-up commutes | Equal to a calculation by hand (`test/flows.test.ts`) |
 
