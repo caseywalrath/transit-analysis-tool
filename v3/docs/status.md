@@ -13,6 +13,8 @@ The [plan](plans/switch-to-main-address.md) has the details.
 
 ## Waiting for the lead's test
 
+**Area Profile over time** is built and not published yet. The jobs of earlier years come from the workflow “Update jobs data”, which has to run once after the merge. Until then the app shows a warning in place of jobs by year.
+
 **Commute Flows** is published, with **Connections**. Its data comes from the workflow “Update jobs data”, which runs once a year and when someone starts it.
 
 The four **Demand Response** analyses are built. All four are published. **Paratransit**, **Microtransit** and **Commingling** need a test with an agency whose trips, hours, cost and zones are known. The [plan](archive/12-demand-response.md) is in the archive.
@@ -45,6 +47,7 @@ Nothing checks the outside data sources on a schedule. If a source changes, the 
 - **Ridership Forecast.** The estimate for a new route depends too much on its frequency. Do not use it to choose between frequencies. The ridership method [explains why](methods/ridership.md#frequency-of-a-new-transit-route).
 - **Service Equity.** The federal rules were last checked on December 24, 2026. Check [where they stand](methods/service-equity.md#where-the-federal-rules-stand) before each release.
 - **Route Access.** This analysis does not count transfers. A route that feeds a rail line will look weaker than it is.
+- **Area Profile over time.** The margin of error of a hexagon does not include the error of dividing block groups, so [a single hexagon](methods/change-over-time.md#whether-a-change-is-real) is less certain than it looks. The survey years also need a new price factor when a survey is added.
 - **Commute Flows.** It counts jobs at the address that the employer reports, so remote workers and headquarters distort it. It is [not meant](methods/commute-flows.md#where-it-stops-being-valid) for pairs of small areas. **Connections** plans every commute in the morning and [does not count park-and-ride](methods/commute-flows.md#what-to-keep-in-mind).
 - **Paratransit.** The app does not know where riders travel. For a smaller service area, only the Low case came close to a [published plan](methods/paratransit.md#comparison-with-other-agencies-plans).
 - **Microtransit.** The number of trips is the least certain part, because zones in operation differ by a factor of three. Waits in operation were about 4 minutes longer than simulated ones.

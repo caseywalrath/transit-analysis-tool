@@ -26,6 +26,7 @@ import { QuestionHost } from './Question.tsx'
 import { handleShortcut } from './shortcuts.ts'
 import { SourcesDialog } from './SourcesDialog.tsx'
 import { BAR, clampHeight, savedHeight, TableArea } from './TableArea.tsx'
+import { OverTimeline, useOver } from './OverTimeline.tsx'
 import { Timeline } from './Timeline.tsx'
 import { DrawingBar } from './toolbar/DrawingBar.tsx'
 import { BackupOffer } from './BackupOffer.tsx'
@@ -72,7 +73,8 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
   const [stageHeight, setStageHeight] = useState(0)
   const [wanted, setWanted] = useState(savedHeight)
   const [timelineHeight, setTimelineHeight] = useState(0)
-  const hasTimeline = !!useMoment()
+  const [hasTimes, hasPeriods] = [!!useMoment(), !!useOver()]
+  const hasTimeline = hasTimes || hasPeriods
 
   const { setup } = useStore(areaState)
   const drawing = useView(current => current.tool !== 'select')
@@ -132,7 +134,8 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
             </aside>
           )}
           {hasRows && <TableArea isOpen={table} height={height} max={clampHeight(Infinity, room)} onResize={(next) => setWanted(clampHeight(next, room))} />}
-          {hasTimeline && <Timeline onHeight={setTimelineHeight} />}
+          {hasTimes && <Timeline onHeight={setTimelineHeight} />}
+          {hasPeriods && <OverTimeline onHeight={setTimelineHeight} />}
           <Legend />
           <MapControls />
           {presenting && <Present />}

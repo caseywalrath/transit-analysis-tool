@@ -100,14 +100,19 @@ export interface Credits { streetsFrom: 'overture' | 'openStreetMap' | null; res
 /** Where what shows comes from: who published the streets, and the years of the figures. */
 export function creditsOf(project: Project, shown: readonly Result[] = shownIn(project)): Credits {
   const from = shown.flatMap(({ output }) => ('streetsFrom' in output! ? output.streetsFrom ?? [] : []))
-  const years = (of: (counts: Counts) => Figure) => [...new Set(shown.flatMap((result) => countsOf(result).flatMap((counts) => { const figure = of(counts); return figure.value === null ? [] : figure.years })))].sort()
-  return { streetsFrom: from.includes('overture') ? 'overture' : from[0] ?? null, residents: years(({ residents }) => residents), jobs: years(({ jobs }) => jobs), hasPlaces: Object.values(project.layers).some(({ source, hidden }) => source.kind === 'shapes' && source.from && !hidden) }
+  const over = shown.flatMap(({ output }) => (output && 'over' in output ? output.over ?? [] : []))
+  const years = (of: (counts: Counts) => Figure, more: number[]) => [...new Set([...shown.flatMap((result) => countsOf(result).flatMap((counts) => { const figure = of(counts); return figure.value === null ? [] : figure.years })), ...more])].sort()
+  return { streetsFrom: from.includes('overture') ? 'overture' : from[0] ?? null, residents: years(({ residents }) => residents, over.flatMap(({ periods }) => periods)), jobs: years(({ jobs }) => jobs, over.flatMap(({ jobs }) => ('years' in jobs ? jobs.years : []))), hasPlaces: Object.values(project.layers).some(({ source, hidden }) => source.kind === 'shapes' && source.from && !hidden) }
 }
+/** "2010–2024", or each of them where some are missing. */
+export const yearsText = (years: readonly number[]): string => (years.length > 2 && years.at(-1)! - years[0]! === years.length - 1 ? `${years[0]}–${years.at(-1)}` : years.join(', '))
+/** Of five-year surveys, by their last years. */
+export const surveysText = (years: readonly number[]): string => years.map((year) => `${year - 4}–${year}`).join(', ')
 /** The same in words, for a picture. */
 export function sourceLine(project: Project): string {
   const { residents, jobs } = creditsOf(project)
   return [
-    ...residents.map((year) => `${SOURCES.residents.name} ${year - 4}–${year}`),
-    ...(jobs.length ? [`${SOURCES.jobs.name} ${jobs.join(', ')}`] : []),
+    ...(residents.length ? [`${SOURCES.residents.name} ${surveysText(residents)}`] : []),
+    ...(jobs.length ? [`${SOURCES.jobs.name} ${yearsText(jobs)}`] : []),
   ].join(' · ')
 }

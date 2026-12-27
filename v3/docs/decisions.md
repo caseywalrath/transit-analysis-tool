@@ -128,6 +128,19 @@ On December 26, 2026, the lead asked for a [plan](plans/commute-flows.md) for co
 | Areas that are compared | Cities, or polygons in the project |
 | Movement on the map | Only the chosen line moves. Dashes run along it from home to work, and the other lines step back |
 
+### Area Profile over time
+
+On December 26, 2026, the lead approved the proposal for showing change over time:
+
+| Subject | Decision |
+|---|---|
+| Where it is | **Period** in Area Profile, with **Latest** and **Over time**. It is not an analysis of its own |
+| How far back | Surveys from 2010–14, and jobs from 2010 |
+| Map | Hexagons, with the same classes for every period |
+| Timeline | Along the bottom of the map, with **Level** and **Change**. It has no Play button |
+| Change within the margin of error | **Unclear** in the panel, gray on the map |
+| Counts beside percentages | In the table, and not in the panel |
+
 ## What to ask the lead
 
 This section is for coding agents.

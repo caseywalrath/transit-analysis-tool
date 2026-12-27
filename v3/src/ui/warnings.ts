@@ -17,7 +17,7 @@ import { isInside, zonesOf } from '../project/microtransit.ts'
 import { agencyOf } from '../project/paratransit.ts'
 import { countedIn } from '../project/riders.ts'
 import { hasRoutes } from '../project/routes.ts'
-import type { AdaArea, AdaAreaResult, ComminglingResult, DemandResult, FeedSource, FlowsResult, MicrotransitResult, Paratransit, ParatransitResult, Project, Result, RouteKey, TimesResult, TransitRoute } from '../project/types.ts'
+import type { AdaArea, AdaAreaResult, AreaProfileResult, ComminglingResult, DemandResult, FeedSource, FlowsResult, MicrotransitResult, Paratransit, ParatransitResult, Project, Result, RouteKey, TimesResult, TransitRoute } from '../project/types.ts'
 import type { ResultProblem } from '../results.ts'
 import { ridersFor, type Doubt, type RiderEstimate } from '../ridership.ts'
 
@@ -201,6 +201,12 @@ function basisProblems(project: Project, { byResidents, bare, untimed, outside }
     ...say(LEFT_OUT.bare, bare), ...say(LEFT_OUT.untimed, untimed.filter((key) => !bare.includes(key))), ...say(LEFT_OUT.outside, outside),
   ]
 }
+/** The rest of a profile over time is there. */
+function periodProblems({ output }: AreaProfileResult): Fixable[] {
+  const jobs = output?.over?.jobs
+  if (!jobs || 'years' in jobs) return []
+  return [jobs.problem === 'failed' ? { text: 'Jobs by year could not be loaded', fixes: ['retry'] } : { text: 'No jobs by year here' }]
+}
 /** Why there is no estimate, or what it goes by instead. */
 function paratransitProblems(project: Project, { output, estimate }: ParatransitResult): Fixable[] {
   if (!output) return []
@@ -265,6 +271,7 @@ export function resultProblems(project: Project, result: Result, problem: Result
     ...(result.kind === 'frequency' && result.output?.people && 'problem' in result.output.people ? [PEOPLE_PROBLEMS[result.output.people.problem] ?? PROBLEMS[result.output.people.problem]] : []),
     ...nearProblems(null, countsOf(result)).map(({ text, canRetry }) => ({ text, ...(canRetry && { fixes: ['retry'] as const }) })),
     ...missingFrom(project, result),
+    ...(result.kind === 'areaProfile' ? periodProblems(result) : []),
     ...(result.kind === 'adaArea' ? corridorProblems(project, result) : []),
     ...(result.kind === 'paratransit' ? paratransitProblems(project, result) : []),
     ...(result.kind === 'microtransit' ? zoneProblems(project, result) : []),

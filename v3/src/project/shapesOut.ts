@@ -8,6 +8,8 @@ import { EDGES } from '../engines/frequency.ts'
 import { attributesOfZone, partsOfZone } from './geography.ts'
 import { gainedIn, isConnections, lostIn, mappedFlows, pairName, pairsOf, payOf, sideOf, tripKinds } from './flows.ts'
 import { mappedMicrotransit } from './microtransit.ts'
+import { differenceOf } from '../engines/overTime.ts'
+import { figureShown, isWorked, mappedAs, partsOfHexagon, periodsOf, periodsShown, valueIn } from './overTime.ts'
 import { mappedParatransit } from './paratransit.ts'
 import { HEXAGON_ACRES, ringOf } from '../engines/hexagons.ts'
 import { lengthMi } from '../engines/paths.ts'
@@ -26,7 +28,7 @@ import { MODE_NAMES } from './modes.ts'
 import { ridersOf } from './riders.ts'
 import type { FeedLayer, ShapesLayer } from './routes.ts'
 import { costOf, directionName, milesOf, runMinutesOf, scheduleOf, tripPath } from './transit.ts'
-import type { Feature, Id, LngLat, Mode, Parts, PeopleFigures, Project, Result, RouteKey, StopKey, TransitRoute } from './types.ts'
+import type { AreaProfileResult, Feature, Id, LngLat, Mode, OverTime, Parts, PeopleFigures, Project, Result, RouteKey, StopKey, TransitRoute } from './types.ts'
 
 const round = (value: number, digits: number) => Number(value.toFixed(digits))
 /** As the other columns of a file are written. */
@@ -122,6 +124,23 @@ function linesOut({ inputs, output }: Extract<Result, { kind: 'flows' }>, more: 
     fields: known({ type: 'Result', home: pair.from.name, work: pair.to.name, jobs: roundJobs(pair.all) ?? undefined, minutes: output.minutes, with_trip: roundJobs(pair.connected) ?? undefined, without_trip: roundJobs(pair.gap) ?? undefined, ...more(pair) }),
   }] : []))
 }
+type ShapeOf = (parts: Parts, fields: Record<string, FieldValue | undefined>) => FileShape[]
+/** Every figure of each hexagon in every period, under the last year of it. That on the map also has its margins of error and its change. */
+function hexagonsOut(result: AreaProfileResult, over: OverTime, shape: ShapeOf): FileShape[] {
+  const [mapped, shown] = [figureShown(result.shade), periodsShown(result, over)]
+  const [from, to] = shown ? [shown.all[shown.isChange ? shown.from : 0]!, shown.all[shown.to]!] : []
+  const known = [...over.surveyed, ...over.worked].flatMap((id) => periodsOf(over, id === 'householdDensity' ? 'households' : id).map((period) => ({ id, period })))
+  return over.hexagons.flatMap((hexagon) => {
+    const change = from && to && from !== to ? differenceOf(valueIn(over, hexagon, mapped, from), valueIn(over, hexagon, mapped, to), isWorked(mapped)) : null
+    return shape(partsOfHexagon(over, hexagon), {
+      hexagon: hexagon.id,
+      ...Object.fromEntries(known.flatMap(({ id, period }) => { const { value } = valueIn(over, hexagon, id, period); return value === null ? [] : [[`${column(id)}_${period.to}`, value]] })),
+      ...Object.fromEntries((shown?.all ?? []).flatMap((period) => { const { margin } = valueIn(over, hexagon, mapped, period); return margin === undefined ? [] : [[`map_margin_${period.to}`, margin]] })),
+      ...(change && { map_figure: column(mappedAs(mapped)), map_change: round(change.change, 2), map_from: from!.label, map_to: to!.label, ...(change.isClear !== null && { map_change_clear: change.isClear ? 'yes' : 'no' }) }),
+    })
+  })
+}
+
 /** What a result found, one shape for each of its areas. */
 function fromResult(project: Project, inProject: Result, { route, stop }: Names): FileShape[] {
   const result = asAnswered(inProject)
@@ -148,7 +167,7 @@ function fromResult(project: Project, inProject: Result, { route, stop }: Names)
     }
     // Each reaches as far as its own time, though only the part beyond the one before is drawn.
     case 'reach': return result.output!.times.flatMap(({ minutes, sqMi, ...counts }, i, times) => shape(joinAreas(times.slice(0, i + 1).flatMap(({ parts }) => parts)), { minutes, sq_miles: round(sqMi, 4), ...figures(counts) }))
-    case 'areaProfile': return result.output!.areas.flatMap(({ geoid, parts, values }) =>
+    case 'areaProfile': if (result.output!.over) return hexagonsOut(result, result.output!.over, shape); else return result.output!.areas.flatMap(({ geoid, parts, values }) =>
       shape(parts, { geoid, ...Object.fromEntries([...FIGURES, ...PROFILE_COUNTS].flatMap(({ id }) => (values[id] == null ? [] : [[column(id), round(values[id], 2)]]))) }))
     case 'stops': return result.output!.stops.map(({ key, at, routes, trips, every, next, into, transfers }): FileShape => ({
       geometry: { type: 'point', at }, name: stop(key),

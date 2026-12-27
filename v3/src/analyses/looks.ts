@@ -4,13 +4,15 @@ import { levelsOf } from '../project/serviceLevels.ts'
 import { partsOfZone } from '../project/geography.ts'
 import { ringOf } from '../engines/hexagons.ts'
 import { classColors } from '../engines/palettes.ts'
+import { changeClass, changeSteps, differenceOf } from '../engines/overTime.ts'
 import { figureOf, SHADED_BY, type Unit } from '../engines/profile.ts'
 import { amount, DAY_NAMES, exactly, whole } from '../format.ts'
-import type { AnalysisKind, AreaProfileResult, DemandResult, FlowsResult, LngLat, Parts, Result, ResultLook, StopFigures, StopsResult } from '../project/types.ts'
+import type { AnalysisKind, AreaProfileResult, DemandResult, FlowsResult, LngLat, OverTime, Parts, Result, ResultLook, StopFigures, StopsResult } from '../project/types.ts'
 import { asAnswered } from '../project/asAnswered.ts'
 import { CHANGED, demandPairs, equityPairs, isCompared, nearLabels, timesPairs } from '../project/changes.ts'
 import { gainedIn, isConnections, lostIn, mappedFlows, pairsOf, payOf, SHOWS, sideOf, widthOf, type PairShown } from '../project/flows.ts'
 import { mappedMicrotransit } from '../project/microtransit.ts'
+import { figureShown, isWorked, mappedAs, mappedName, overOf, partsOfHexagon, periodsShown, shownText, valueIn, type PeriodsShown } from '../project/overTime.ts'
 import { mappedParatransit } from '../project/paratransit.ts'
 import { reachOf } from '../project/reached.ts'
 import { HOW_OFTEN, shadeOf } from './shades.ts'
@@ -99,7 +101,13 @@ export const isDrawn = (result: Pick<Result, 'kind' | 'inputs'>): boolean => {
 export const isFilled = (result: Pick<Result, 'kind' | 'inputs'>): boolean => isDrawn(result) && !(result.kind === 'flows' && (result.inputs as FlowsResult['inputs']).show === 'connections') && ['adaArea', 'paratransit', 'microtransit', 'flows', 'areaProfile', 'demand', 'equity', 'times'].includes(result.kind)
 /** Whether each of its shapes is a row of its table, so that they can be chosen one by one. */
 export const hasRows = ({ kind }: Pick<Result, 'kind'>): boolean => kind === 'demand' || kind === 'paratransit' || kind === 'microtransit' || kind === 'flows' || kind === 'equity' || kind === 'routeReach' || kind === 'times' || kind === 'frequency' || kind === 'stops'
-export const resultLook = (result: Looked) => ({ ...usualLook(result), ...result.look })
+export const resultLook = (result: Looked) => (isBetweenPeriods(result) ? { ...CHANGE, opacity: result.look?.opacity ?? CHANGE.opacity } : { ...usualLook(result), ...result.look })
+/** Whether its map is of the change between two periods. Its colors then have a meaning of their own, and the palette someone chose is for the levels. */
+export function isBetweenPeriods(result: Looked): boolean {
+  const own = result as AreaProfileResult
+  const over = result.kind === 'areaProfile' && overOf(own)
+  return !!over && !!periodsShown(own, over)?.isChange
+}
 /** `dark` is for a dark base map. A color that someone chose is the same on both. */
 export function colorsOf(result: Looked, count: number, dark = false): string[] {
   const { ramp, reverse, colors = [] } = resultLook(result)
@@ -118,6 +126,44 @@ function classesOf(result: Result, values: readonly number[], unit: Unit = 'coun
     labels: classLabels(ends, values, (value) => exactly(unit, value), (value) => amount(unit, value)),
     classOf: (value) => (value == null ? null : ends.filter((end) => value > end).length),
     breaks: { ends, decimals: Math.max(unit === 'percent' ? 1 : 0, ...ends.map(decimalsIn)), unit: unit === 'percent' ? '%' : '' },
+  }
+}
+/** Classes hold for every period, and so are the same wherever the timeline is. */
+const levels = new WeakMap<OverTime, { of: string; found: Classes }>()
+function levelsOver(result: AreaProfileResult, over: OverTime, id: string, { all }: PeriodsShown): Classes {
+  const of = JSON.stringify([id, result.look])
+  const known = levels.get(over)
+  if (known?.of === of) return known.found
+  const values = over.hexagons.flatMap((hexagon) => all.flatMap((period) => valueIn(over, hexagon, id, period).value ?? []))
+  const found = classesOf(result, values, mappedAs(id) === id ? figureOf(id).unit : 'density')
+  levels.set(over, { of, found })
+  return found
+}
+/** From the largest rise to the largest fall, for a change of percentages in points of them. */
+function changeLabels(unit: Unit, { large, little }: { large: number; little: number }, isExact: boolean): string[] {
+  const text = (value: number) => (unit === 'percent' ? `${exactly('count', value)} pts` : exactly(unit, value))
+  const both = (sign: string) => [`${sign}${text(large)} or more`, `${sign}${exactly(unit === 'percent' ? 'count' : unit, little)} to ${sign}${text(large)}`]
+  return [...both('+'), isExact ? 'Little change' : 'Little or unclear change', ...both('−').toReversed()]
+}
+function drawnOver(result: AreaProfileResult, over: OverTime): DrawnResult {
+  const id = figureShown(result.shade)
+  const shown = periodsShown(result, over)
+  const name = mappedName(id)
+  if (!shown) return { unit: name, labels: [] }
+  const unit = `${name}, ${shown.isChange ? 'change ' : ''}${shownText(shown)}`
+  const [from, to] = [shown.all[shown.from]!, shown.all[shown.to]!]
+  if (!shown.isChange) {
+    const { classOf, ...classes } = levelsOver(result, over, id, shown)
+    return { unit, ...classes, shapes: over.hexagons.map((hexagon) => ({ key: String(hexagon.id), at: classOf(valueIn(over, hexagon, id, to).value), parts: partsOfHexagon(over, hexagon) })) }
+  }
+  const isExact = isWorked(id)
+  const differences = (before: typeof from, after: typeof to) => over.hexagons.map((hexagon) => differenceOf(valueIn(over, hexagon, id, before), valueIn(over, hexagon, id, after), isExact))
+  // The change over all periods says what is large, whichever two are compared.
+  const steps = changeSteps(differences(shown.all[0]!, shown.all.at(-1)!).flatMap((one) => (one && one.isClear !== false && one.change ? [one.change] : [])))
+  const own = differences(from, to)
+  return {
+    unit, labels: changeLabels(mappedAs(id) === id ? figureOf(id).unit : 'density', steps, isExact),
+    shapes: over.hexagons.map((hexagon, i) => ({ key: String(hexagon.id), at: own[i] ? changeClass(own[i], steps) : null, parts: partsOfHexagon(over, hexagon) })),
   }
 }
 /** Percent of the commutes between two places that have a trip, up to each. */
@@ -180,6 +226,8 @@ function drawnOf(result: Result): DrawnResult {
       shapes: result.output?.times.map(({ minutes, parts }, at) => ({ key: String(minutes), at, parts })) ?? [],
     }
     case 'areaProfile': {
+      const over = overOf(result)
+      if (over) return drawnOver(result, over)
       const shade = SHADED_BY[result.shade] ?? result.shade
       const figure = figureOf(result.shade)
       const areas = result.output?.areas ?? []

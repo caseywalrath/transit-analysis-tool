@@ -1,7 +1,7 @@
 // Who bears a change of the network, or how much runs near each group.
 import { eachResident, judged } from '../../engines/serviceEquity.ts'
 import { pairsGrouped, routeShown, type RouteShown } from '../../feeds.ts'
-import { percent, whole } from '../../format.ts'
+import { percent, whole, signed } from '../../format.ts'
 import { equityPairs } from '../../project/changes.ts'
 import { changeOf, GROUP_NAMES, limitText, majorText, policyOf, runsTogether } from '../../project/equity.ts'
 import type { Equity, EquityGroup, EquityResult, Project } from '../../project/types.ts'
@@ -10,7 +10,7 @@ import { Value } from '../details/Value.tsx'
 import { Section } from '../controls/Section.tsx'
 import { Badge } from '../list/Mark.tsx'
 import { hexagonsTitle, useChosen } from './answers.tsx'
-import { ComparedTable, signed } from './ComparedTable.tsx'
+import { ComparedTable } from './ComparedTable.tsx'
 import { byId, equityFigures } from './figures.ts'
 import { numbersOf } from './resultTable.ts'
 

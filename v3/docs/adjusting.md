@@ -43,7 +43,7 @@ This table shows what you can change for each analysis. Inputs are in the result
 
 | Analysis | Inputs, in the result | Sections of Settings that it uses |
 |---|---|---|
-| Area Profile | Places, transit routes, distance, stops or the whole line, future year | Buffers, Walking, Census data |
+| Area Profile | Places, transit routes, distance, stops or the whole line, future year, latest or over time | Buffers, Walking, Census data |
 | Transit Coverage | Area, transit routes, network, distances, day, time, future year | Buffers, Walking, Service bands, Census data |
 | Travelshed | Places, times, on foot or by transit, transit routes, network, day, time of leaving, future year | Walking, Transit trip assumptions, Census data |
 | Travel Times | Kind of times, places, area, time limit, transit routes, network, day, time of leaving, future year | Walking, Transit trip assumptions, Census data |
@@ -135,6 +135,9 @@ These numbers cannot be changed in the app. A developer can make one adjustable 
 | Walk that needs no transit in Connections | 20 min for the whole way | This is our judgment. It is a mile at 3 mph | `WALKED_MIN` in `engines/connected.ts` |
 | Lines on the map of Connections | 30 at most, from pairs with 100 jobs or more | The 100 jobs are decision D2 of the [plan](plans/commute-flows.md#decisions-for-the-lead). More lines would hide each other | `src/project/flows.ts` |
 | Smallest number of jobs that Commute Flows shows | 50. Others have two digits | Ask first (decision D2 of the [plan](plans/commute-flows.md#decisions-for-the-lead)). The Census Bureau changes small numbers to protect people | `FEWEST` in `engines/flows.ts` |
+| Periods of Area Profile over time | Three surveys that end five years apart, from 2009–13 at the earliest | [Surveys that share a year](methods/change-over-time.md#which-years-are-compared) cannot be compared | `SPAN`, `FIRST_YEAR`, `MOST_PERIODS` in `engines/overTime.ts` |
+| Hexagons of Area Profile over time | 0.3 square miles, or 1 square mile where the area is larger than 800 | It keeps the map of a region quick | `cellFor` in `engines/overTime.ts` |
+| A small change on the map over time | Less than a fifth of a large one | This is our judgment. A large change is a round number near the middle of the clear changes | `changeSteps` in `engines/overTime.ts` |
 | Weekday peaks of ADA Service Area | The parts of the day that contain 7:30 AM and 4:30 PM | You can change the parts of the day in Settings | `PEAK_TIMES` in `src/analyses/index.ts` |
 | Peak only | Up to 60 min before or after a peak | A trip that starts in a peak often ends after it | `PEAK_SLACK_MIN` in `engines/serviceHours.ts` |
 | Detail of an ADA corridor | 25 ft along the path, 10 ft at the edge | This is far less than the width of a corridor, and it makes the calculation faster | `PATH_FT`, `EDGE_FT` in `engines/serviceArea.ts` |

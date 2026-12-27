@@ -58,6 +58,10 @@ export function ProfileSubject({ result }: { result: AreaProfileResult }) {
   const selected = result.shade.replace(/Count$/, '')
   return <>
     <PlacesPicker label="Around" withRoutes sections={withUsed(project, (id) => isPlace(project, id))} chosen={result.inputs.ids} onChange={(chosen) => edit('Set inputs', result, ({ inputs }) => { inputs.ids = chosen })} />
+    <Row label="Period">
+      <Segmented label="Period" value={result.inputs.overTime ? 'over' : 'latest'} options={[{ value: 'latest', label: 'Latest' }, { value: 'over', label: 'Over time' }]}
+        onChange={(value) => edit('Set period', result, ({ inputs }) => { if (value === 'over') inputs.overTime = true; else delete inputs.overTime })} />
+    </Row>
     {result.output && canMapCount(result.output, selected) && <Row label="Map units">
       <Segmented label="Map units" value={selected === result.shade ? 'percent' : 'count'} options={[{ value: 'percent', label: 'Percent' }, { value: 'count', label: 'Number' }]}
         onChange={unit => edit('Color map', result, own => shadeBy(own, unit === 'count' ? selected + 'Count' : selected))} />
@@ -74,7 +78,8 @@ export function ProfileInputs({ result }: { result: AreaProfileResult }) {
     const route = routeShown(current, id)
     return usualRule(current)(route ? kindOfMode(route.mode) : feedKey(id) ? 'bus' : 'point')
   }
-  if (!measured.length && !yearsAhead(project).length) return null
+  const hasYear = !result.inputs.overTime && yearsAhead(project).length > 0
+  if (!measured.length && !hasYear) return null
   return (
     <Inputs result={result} onReset={!!near && (() => edit('Reset distance', result, ({ inputs }) => { delete inputs.near }))}>
       {hasLines && (
@@ -88,7 +93,7 @@ export function ProfileInputs({ result }: { result: AreaProfileResult }) {
           set={(draft, _, rule) => { (draft.results[result.id] as AreaProfileResult).inputs.near = rule }}
         />
       )}
-      <YearField result={result} />
+      {hasYear && <YearField result={result} />}
     </Inputs>
   )
 }

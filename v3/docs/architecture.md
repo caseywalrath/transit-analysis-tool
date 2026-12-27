@@ -147,9 +147,10 @@ Every source goes through `src/data/` and `fetchJson.ts`: a time limit, one more
 
 | Data | Source | Worth knowing |
 |---|---|---|
-| Census areas, block populations, city and county outlines | TIGERweb | |
-| Census figures | Census API | The key is public (`src/config.ts`) |
+| Census areas, block populations, city and county outlines | TIGERweb | Areas and blocks of 2010, for an area profile over time, are in its service `tigerWMS_Census2010` |
+| Census figures | Census API | The key is public (`src/config.ts`). A new survey year needs its price factor in `src/engines/overTime.ts`, and `test/overTime.test.ts` fails without it once that year is in its list |
 | Jobs | Our own site, `/data/jobs/` | The Census jobs server refuses browsers. A [workflow](#workflows) copies them. States have different newest years, and a study across two warns |
+| Jobs by year | Our own site, `/data/jobs-history/` | From `tools/jobs-history.mjs` in the same workflow: one file for each state, with every block and every year since 2010 |
 | Commutes | Our own site, `/data/flows/` | The same server and the same workflow. One packed file for each state, up to 7 MB, with every commute that has an end there. The layout is described in `tools/flows.mjs` |
 | Streets | Overture's copy of OpenStreetMap, in parts of one large file | Fetched in map squares, 500 at most, and kept for 30 days. Overpass answers when Overture cannot. The two are never mixed: their streets would not meet |
 | Cross streets, places, transit in OpenStreetMap | Overpass, two servers | Free, shared and often busy, so one question at a time |
@@ -158,7 +159,7 @@ Every source goes through `src/data/` and `fetchJson.ts`: a time limit, one more
 | Search places | Nominatim | On request only, never while typing. The Mobility Database's list is searched with it, in the browser. Everything else that Search finds is in the app |
 | Base maps | CARTO, Esri, OpenStreetMap | Esri's grays stand in when CARTO refuses the key |
 
-**Kept in the browser:** census figures and squares for good, streets, cross streets and each state's jobs and commutes for 30 days, and where Overture's newest file is for a day. All of it is in `mat3:cache`, which the app can lose.
+**Kept in the browser:** census figures and squares for good, streets, cross streets and each state's jobs, jobs by year and commutes for 30 days, and where Overture's newest file is for a day. All of it is in `mat3:cache`, which the app can lose.
 
 **Fetched ahead:** when a project gets a study area, or the Analyze menu opens, `src/fetchAhead.ts` downloads the census figures and jobs of that area. It skips an area of more than 40 map squares and a browser that saves data. It never asks for streets, whose servers are shared. A failure says nothing, since the analysis asks again.
 
@@ -201,4 +202,4 @@ In `.github/workflows/` at the root:
 |---|---|---|
 | `ci.yml` | Every pull request, or by hand | 2.x's recorded values, then version 3's types, tests, browser tests and build |
 | `pages.yml` | Every merge to `main` | Publishes both versions with `tools/build-site.sh` |
-| `jobs-data.yml` | Every January 15, by hand, or when its script changes | Copies jobs by census block, and commutes by tract and city, to the branch `data`, and publishes |
+| `jobs-data.yml` | Every January 15, by hand, or when its script changes | Copies jobs by census block, for the newest year and for every year since 2010, and commutes by tract and city, to the branch `data`, and publishes |

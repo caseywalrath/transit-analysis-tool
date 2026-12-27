@@ -47,3 +47,5 @@ export const exactly = (unit: Unit, value: number): string => {
 /** A figure of an area profile. */
 export const amount = (unit: Unit, value: number): string =>
   (unit === 'percent' ? percent(value) : unit === 'dollars' ? `${dollars(value)}${value >= TOP_INCOME ? '+' : ''}` : unit === 'sqMi' ? squareMiles(value) : whole(value))
+/** With its sign. None where it reads as nothing. */
+export const signed = (change: number, text: (value: number) => string): string => (text(Math.abs(change)) === text(0) ? text(0) : `${change < 0 ? '−' : '+'}${text(Math.abs(change))}`)

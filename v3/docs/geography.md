@@ -15,6 +15,8 @@ Census blocks place residents and households by their 2020 distribution and jobs
 
 Area Profile draws the portion of each census area inside the boundary. Its colors and exported demographic fields refer to the whole source geography. The panel uses the analysis boundary. Adding the map counts can overstate the population inside it.
 
+Area Profile **over time** draws hexagons of 0.3 square miles, or 1 square mile where the area is larger than 800 square miles. They are cut at the boundary, and their figures are those of the whole hexagon.
+
 A hexagon that the boundary does not cut counts with its nominal size, such as 192 acres. Its drawn size differs slightly from that. Hexagons without people or jobs are not drawn. For both reasons, the mapped area can differ by about one percent from the area that Area Profile shows.
 
 Job Access estimates jobs reachable from each area's population-weighted center within the travel time limit, leaving in the selected period. To a place measures the median resident's time arriving in the period. Larger or irregular areas can place the center far from residents. The resident total sums rounded counts of the displayed areas, so it can differ from the study area by a few people. Compare networks using the same boundary, allocation and geography. The resident rows show the time needed or jobs reachable for at least 10%, 50% and 90% of residents, starting with the best access. For example, if the 90% row reads 45 min, at least 90% can arrive within 45 minutes. If fewer can arrive within two hours, that row reads >120 min. A dash means no estimate. The median resident in the headline is the 50% figure. With a selection or a comparison it has a row of its own.

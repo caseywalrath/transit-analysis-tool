@@ -107,12 +107,13 @@ const areaProfile: Analysis<'areaProfile'> = {
     // With only a feed there is everything to choose from, and nothing to begin with.
     return ids || hasRoutes(project) ? { inputs: { ids: ids ?? [] }, shade: 'residents' } : null
   },
-  ask(project, { inputs: { ids, near, whole, future } }) {
+  ask(project, { inputs: { ids, near, whole, future, overTime } }) {
     const ruleFor: RuleFor = near ? () => near : usualRule(project)
     const things = ids.filter((id) => isPlace(project, id)).map((id) => ({ id, around: feedKey(id) ? null : aroundOf(project, [id], ruleFor, whole) }))
     const routes = things.flatMap(({ id }) => (feedKey(id)?.kind === 'route' ? [id] : []))
     const feeds = things.some(({ around }) => !around) ? { feeds: chosenRoutes(project, routes).feeds, stops: stopsIn(project, ids), near: nearsOf(project, ruleFor), ...(whole && { whole }) } : null
-    return things.length ? { things, feeds, ways: waysFor(project, things.flatMap(({ around }) => around ?? []), feeds?.near), census: censusFor(project, future) } : null
+    // What was is not compared with a forecast.
+    return things.length ? { things, feeds, ways: waysFor(project, things.flatMap(({ around }) => around ?? []), feeds?.near), census: censusFor(project, overTime ? null : future), ...(overTime && { overTime }) } : null
   },
 }
 

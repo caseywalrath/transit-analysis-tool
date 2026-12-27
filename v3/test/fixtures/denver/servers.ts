@@ -20,6 +20,13 @@ export function denver(): Project {
   const area = Object.values(project.features).find(({ type }) => type === 'polygon')!
   return { ...project, study: { ...project.study, areaId: area.id } }
 }
+/** The years that this site has jobs for over time, each with this share of those in `JOBS`. */
+export const JOB_YEARS: Readonly<Record<number, number>> = { 2010: 0.5, 2016: 0.75, 2023: 1 }
+const ofDaily = ['CNS07', 'CNS15', 'CNS16'].map((name) => census.jobsHeader.indexOf(name))
+export const JOBS_BY_YEAR = gzipSync([['block', ...Object.keys(JOB_YEARS), ...Object.keys(JOB_YEARS).map((year) => `daily${year}`)], ...Object.entries(census.jobs).map(([block, jobs]) => {
+  const daily = ofDaily.reduce((sum, at) => sum + jobs[at]!, 0)
+  return [block, ...Object.values(JOB_YEARS).map((share) => Math.round(jobs[0]! * share)), ...Object.values(JOB_YEARS).map((share) => Math.round(daily * share))]
+})].join('\n'))
 export const JOBS = gzipSync([['w_geocode', ...census.jobsHeader], ...Object.entries(census.jobs).map(([block, jobs]) => [block, ...jobs])].join('\n'))
 
 const boxes = new Map([...census.blockGroups.features, ...census.tracts.features].map((shape) => {
@@ -27,9 +34,12 @@ const boxes = new Map([...census.blockGroups.features, ...census.tracts.features
   const [lngs, lats] = [at.filter((_, i) => i % 2 === 0), at.filter((_, i) => i % 2)]
   return [shape, [Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)]]
 }))
+/** What share of the newest survey's counts each earlier one has. */
+export const EARLIER: Readonly<Record<number, number>> = { 2013: 0.8, 2014: 0.8, 2018: 0.9, 2019: 0.9 }
 /** What a server answers, or null for an address none of them has. */
 export function answerTo({ href, searchParams }: URL): unknown {
-  const layer = /Tracts_Blocks\/MapServer\/(\d+)\/query/.exec(href)?.[1]
+  // The areas and blocks of 2010 stand in for themselves here: they are those of 2020.
+  const layer = /Tracts_Blocks\/MapServer\/(\d+)\/query/.exec(href)?.[1] ?? { 14: '10', 16: '11', 18: '2' }[/tigerWMS_Census2010\/MapServer\/(\d+)\/query/.exec(href)?.[1] ?? '']
   if (layer) {
     const ids = /GEOID IN \((.*)\)/.exec(searchParams.get('where') ?? '')?.[1]?.replaceAll("'", '').split(',')
     if (ids) return { type: 'FeatureCollection', features: census[layer === '11' ? 'blockGroups' : 'tracts'].features.filter(({ properties }) => ids.includes(properties.GEOID)) }
@@ -44,10 +54,16 @@ export function answerTo({ href, searchParams }: URL): unknown {
     const counties = some!.split(',').map((one) => state! + one)
     const { cells, rows } = census.surveys[level]
     const wanted = searchParams.get('get')!.split(',')
+    // Every count of an earlier survey is smaller. The answer of the newest is as recorded.
+    const year = Number(/data\/(\d+)\/acs/.exec(href)?.[1])
+    const share = EARLIER[year] ?? 1
+    // The servers refuse a question that names a table they do not have.
+    if ((year < 2016 && wanted.some((name) => name.startsWith('C16002'))) || (year < 2017 && wanted.some((name) => name.startsWith('B28002')))) return null
     const places = wanted.map((name) => cells.indexOf(name.slice(0, -1)) * 2 + (name.endsWith('M') ? 1 : 0))
     return [wanted, ...Object.entries(rows).filter(([geoid]) => counties.includes(geoid.slice(0, 5))).map(([geoid, row]) =>
-      [...places.map((at) => (row[at] === undefined ? null : String(row[at]))), geoid.slice(0, 2), geoid.slice(2, 5), ...(level === 'county' ? [] : [geoid.slice(5, 11)]), ...(level === 'blockGroup' ? [geoid.slice(11)] : [])])]
+      [...places.map((at) => (row[at] === undefined ? null : String(row[at] !== null && row[at]! > 0 ? row[at]! * share : row[at]))), geoid.slice(0, 2), geoid.slice(2, 5), ...(level === 'county' ? [] : [geoid.slice(5, 11)]), ...(level === 'blockGroup' ? [geoid.slice(11)] : [])])]
   }
+  if (href.endsWith('/data/jobs-history/years.json')) return { '08': Object.keys(JOB_YEARS).map(Number) }
   return href.endsWith('/data/jobs/years.json') ? { '08': 2023 } : null
 }
 /** The tracts with the most blocks in the middle of the project. */

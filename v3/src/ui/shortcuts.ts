@@ -76,9 +76,11 @@ const SHORTCUTS: Record<string, () => void> = {
 }
 
 const OWN_KEYS = 'input, textarea, select, [contenteditable], dialog, [role="menu"], [role="dialog"]'
+/** A slider has nothing of its own to undo, unlike a field with text. */
+const undoesOn = (event: KeyboardEvent) => (event.ctrlKey || event.metaKey) && ['z', 'y'].includes(event.key.toLowerCase()) && (event.target as Element).matches?.('input[type="range"]')
 
 export function handleShortcut(event: KeyboardEvent): void {
-  if (event.defaultPrevented || event.altKey || (event.target as Element).closest?.(OWN_KEYS)) return
+  if (event.defaultPrevented || event.altKey || (!undoesOn(event) && (event.target as Element).closest?.(OWN_KEYS))) return
   // What is selected cannot be seen then, so no key may change it.
   if (view.get().presenting) {
     if (event.key === 'Escape') stopPresenting()

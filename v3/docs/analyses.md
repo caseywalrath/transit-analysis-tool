@@ -121,7 +121,9 @@ Other differences from 2.x are in [CHANGELOG.md](../CHANGELOG.md).
 - It starts from what is selected, otherwise from the study area, all drawn transit routes, or all drawings.
 - It includes the station-area figures that FTA's land use scoring uses.
 
-**Code:** `src/engines/profile.ts`, `areaProfile` in `src/data/answers.ts`. **Tests:** `test/analyses.test.ts`, `test/e2e/results.spec.ts`.
+**Over time**, under **Period**, compares up to three surveys that end five years apart, and jobs in every year since 2010. The map has hexagons in place of census areas. The timeline along the bottom has the area's own total for each period, and the panel has the first period, the chosen one and the change. **Change** compares any two periods. A change within the margin of error reads **Unclear** and is gray on the map. The tables **By period** and **Jobs by year** have every number. Low-wage jobs, forecasts and maps of numbers are not available over time. The [method](methods/change-over-time.md) has the sources, the reasons and the limits.
+
+**Code:** `src/engines/profile.ts`, `areaProfile` in `src/data/answers.ts`. Over time: `src/engines/overTime.ts`, `src/data/overTime.ts`, `src/data/jobsHistory.ts`, `src/project/overTime.ts`, `src/ui/OverTimeline.tsx`. **Tests:** `test/analyses.test.ts`, `test/overTime.test.ts`, `test/e2e/results.spec.ts`, `test/e2e/overTime.spec.ts`.
 
 ## Transit Coverage
 

@@ -1,4 +1,4 @@
-// The Census Bureau's server of jobs and commutes (LODES), for jobs.mjs and flows.mjs.
+// The Census Bureau's server of jobs and commutes (LODES), for jobs.mjs, jobs-history.mjs and flows.mjs.
 export const SERVER = 'https://lehd.ces.census.gov/data/lodes/LODES8'
 
 export const STATES = {
@@ -22,9 +22,11 @@ export async function get(url) {
   }
 }
 
-/** The newest year of a state's files whose names start this way, or null when none is published. */
-export async function newestYear(state, part, name) {
+/** The years of a state's files whose names start this way, from the first. */
+export async function yearsOf(state, part, name) {
   const listing = await get(`${SERVER}/${state}/${part}/`)
   const years = [...String(listing ?? '').matchAll(new RegExp(`${state}_${name}_(\\d{4})\\.csv\\.gz`, 'g'))].map(([, year]) => Number(year))
-  return years.length ? Math.max(...years) : null
+  return [...new Set(years)].sort((a, b) => a - b)
 }
+/** The newest of them, or null when none is published. */
+export const newestYear = async (state, part, name) => (await yearsOf(state, part, name)).at(-1) ?? null

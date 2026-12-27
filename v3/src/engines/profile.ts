@@ -172,19 +172,34 @@ function percentOf(part: Estimate | null, whole: Estimate | null): Amount {
   // As the Census Bureau does where the difference is below zero.
   return { value: share * 100, margin: Math.sqrt(rest >= 0 ? rest : part.margin ** 2 + (share * whole.margin) ** 2) / whole.value * 100 }
 }
-/** The middle of households spread evenly within each band of income. */
-function middleIncome(inside: Inside, read: Read): number | null {
-  const bands = INCOMES.map((cell) => sumOf(inside, read, [cell])?.value ?? 0)
-  const half = bands.reduce((sum, one) => sum + one, 0) / 2
-  if (!half) return null
+/** The income that a share of the households is below, from 0 to 1, with those within each band of income spread evenly. */
+function incomeAt(share: number, bands: readonly number[]): number | null {
+  const wanted = bands.reduce((sum, one) => sum + one, 0) * share
+  if (!wanted) return null
   let below = 0
   for (const [i, band] of bands.entries()) {
     const from = INCOME_FROM[i]!
     const to = INCOME_FROM[i + 1]
-    if (below + band >= half) return to === undefined ? TOP_INCOME : from + ((half - below) / band) * (to - from)
+    if (below + band >= wanted) return to === undefined ? TOP_INCOME : from + ((wanted - below) / band) * (to - from)
     below += band
   }
   return TOP_INCOME
+}
+/** The middle of the households. */
+const middleIncome = (inside: Inside, read: Read): number | null => incomeAt(1 / 2, INCOMES.map((cell) => sumOf(inside, read, [cell])?.value ?? 0))
+/** Half of the range of incomes that the middle of the households can be in: the margin of error of the share below it, read off the bands
+    of income, as the Census Bureau does for a median. Undefined where that range has no known end. */
+function incomeMargin(inside: Inside, read: Read): number | undefined {
+  const bands = INCOMES.map((cell) => sumOf(inside, read, [cell]) ?? { value: 0, margin: 0 })
+  const values = bands.map(({ value }) => value)
+  const whole = values.reduce((sum, one) => sum + one, 0)
+  if (!whole || bands.some(({ margin }) => margin === null)) return undefined
+  const marginOf = (some: typeof bands, part = 1) => Math.hypot(...some.map(({ margin }, i) => margin! * (i === some.length - 1 ? part : 1)))
+  let [at, below] = [0, 0]
+  while (at < values.length - 1 && below + values[at]! < whole / 2) below += values[at++]!
+  const { margin } = percentOf({ value: whole / 2, margin: marginOf(bands.slice(0, at + 1), values[at] ? (whole / 2 - below) / values[at]! : 0) }, { value: whole, margin: marginOf(bands) })
+  const [low, high] = [1 / 2 - margin! / 100, 1 / 2 + margin! / 100].map((share) => (share >= 1 ? TOP_INCOME : incomeAt(Math.max(1e-9, share), values)!))
+  return high! >= TOP_INCOME ? undefined : (high! - low!) / 2
 }
 /** A rate known only for tracts, given to a census area's own residents. */
 const byRate = ({ residents: inside }: Inside, residents: Read, tracts: Read, { part, whole }: Share): Estimate | null => {
@@ -199,6 +214,22 @@ const byRate = ({ residents: inside }: Inside, residents: Read, tracts: Read, { 
     sum += (rate / 100) * lived.value * share
   }
   return found ? { value: sum, margin: null } : null
+}
+
+/** The margin of error of such a sum. The residents of each tract share its rate, so its margin of error is that of all of them. Null where one is missing. */
+function rateMargin({ residents: inside }: Inside, residents: Read, tracts: Read, { part, whole }: Share): number | null {
+  const lived = new Map<string, number>()
+  for (const [geoid, share] of inside) lived.set(tractOf(geoid), (lived.get(tractOf(geoid)) ?? 0) + (residents(geoid, RESIDENTS)?.value ?? 0) * share)
+  let squares = 0
+  for (const [geoid, some] of lived) {
+    const all = new Map([[geoid, 1]])
+    const tract = { residents: all, homes: all }
+    const { value, margin } = percentOf(sumOf(tract, tracts, part), sumOf(tract, tracts, whole))
+    if (value === null || !some) continue
+    if (margin === undefined) return null
+    squares += ((margin / 100) * some) ** 2
+  }
+  return Math.sqrt(squares)
 }
 
 /** Jobs in an area, and how many of them pay little or are in retail, health care or education. */
@@ -225,6 +256,27 @@ export function profileOf(inside: Inside, { areas, tracts }: Surveys, { jobs, lo
     daily: ofJobs(daily),
   }
 }
+
+/** The same with margins of error that a profile goes without, so that two periods can be compared: of figures known only for tracts, and of the middle
+    income. A middle income that is above what the survey says has no value here, since it cannot be told how far. */
+export function comparable(profile: Profile, inside: Inside, { areas, tracts }: Surveys): Profile {
+  const [read, readTract] = [reader(areas), reader(tracts)]
+  const [income, everyone] = [profile.income!.value, profile.residents!.value]
+  const found: Profile = { ...profile, income: { value: income === TOP_INCOME ? null : income } }
+  const margin = found.income!.value === null ? undefined : incomeMargin(inside, read)
+  if (margin !== undefined) found.income!.margin = margin
+  for (const share of shares) {
+    if (!share.tracts || profile[share.id]!.value === null || !everyone) continue
+    const own = rateMargin(inside, read, readTract, share)
+    if (own === null) continue
+    found[share.id] = { ...profile[share.id]!, margin: (own / everyone) * 100 }
+    found[`${share.id}Count`] = { ...profile[`${share.id}Count`]!, margin: own }
+  }
+  return found
+}
+/** Tables that began later than the others, by the last year of the first survey with them. */
+const SINCE: Readonly<Record<string, number>> = { C16002: 2016, B28002: 2017 }
+export const isAsked = (cell: string, year: number): boolean => year >= (SINCE[cell.split('_')[0]!] ?? 0)
 
 /** What colors a census area on the map: always figures of all of it, however little of it is inside. */
 export function shadesOf(geoid: string, { areas, tracts }: Surveys, jobs: Work | undefined, sqMi: number): Record<string, number | null> {

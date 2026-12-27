@@ -18,6 +18,9 @@ import { WALKED_MIN } from '../engines/connected.ts'
 import { FEWEST } from '../engines/flows.ts'
 import { isConnections } from '../project/flows.ts'
 import { designOf } from '../project/microtransit.ts'
+import { SPAN } from '../engines/overTime.ts'
+import { overOf } from '../project/overTime.ts'
+import { yearsText } from '../legend.ts'
 import { NATIONAL } from '../engines/paratransit.ts'
 import { GROUPS, type AssumptionGroupId, type AssumptionId } from '../project/assumptions.ts'
 import { LOW_INCOME, policyOf, RULE_NAMES } from '../project/equity.ts'
@@ -61,6 +64,7 @@ const isTripped = (result: Result) => result.kind === 'flows' && isConnections(r
 function MethodSection({ result }: { result: Result }) {
   const project = useProject((current) => current)
   const { walking, near, cost, census: { level } } = project.study
+  const over = result.kind === 'areaProfile' ? overOf(result) : null
   const isIn = (routes: RouteChoice, inFeed: boolean) => (routes === 'all' ? inFeed ? feedsIn(project).length > 0 : Object.keys(project.transitRoutes).length > 0 : routes.some((key) => !!feedKey(key) === inFeed))
   const isWalked = !!streetsOf(result) || result.kind === 'times' || result.kind === 'routeReach' || isTripped(result) || (result.kind === 'reach' && !!result.inputs.transit) || (result.kind === 'stops' && !!result.output?.waits)
   const isNear = NEAR_STOPS.includes(result.kind) || (result.kind === 'demand' && !!result.inputs.without)
@@ -189,6 +193,16 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Percentages">Whole census areas</Value>
           <Value label="Income">Median of all households inside</Value>
           {level === 'blockGroup' && <Value label="Disability, difficulty walking">{TRACT_RATE}</Value>}
+          {over && <>
+            <Value label="Surveys compared">{over.periods.map((one) => `${one - SPAN + 1}–${one}`).join(', ')}</Value>
+            {'years' in over.jobs && <Value label="Jobs by year">{yearsText(over.jobs.years)}</Value>}
+            <Value label="Unclear">Change within the margin of error</Value>
+            <Value label="Margin of error, jobs">Not published</Value>
+            <Value label="Dollars">{`Of ${over.periods.at(-1)}, by R-CPI-U-RS`}</Value>
+            <Value label="Surveys to 2019">Census areas of 2010</Value>
+            <Value label="Hexagon">{`${showNumber((over.cellAcres ?? HEXAGON_ACRES) / 640)} sq mi, all of it`}</Value>
+            <Value label="People in a hexagon">Census areas divided by block residents</Value>
+          </>}
         </>
       )}
       {result.kind === 'reach' && result.inputs.transit && (
@@ -361,7 +375,7 @@ export function SourcesDialog() {
   const { residents, jobs } = counts ?? {}
   const jobYears = !jobs || jobs.value === null ? [] : jobs.years
   const own = result && 'future' in result.inputs ? result.inputs.future : undefined
-  const isAhead = !!futureOf(project, own)
+  const isAhead = !(result?.kind === 'areaProfile' && result.inputs.overTime) && !!futureOf(project, own)
   const margin = residents && residents.value !== null ? residents.margin : undefined
   return (
     <SidePanel title={result ? 'Method and sources' : 'Sources'} onClose={close}>

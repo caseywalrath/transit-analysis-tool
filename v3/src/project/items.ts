@@ -3,6 +3,7 @@ import { isConnections, pairsOf } from './flows.ts'
 import { inView, type NetworkView } from './mapInteraction.ts'
 import { partsOfZone } from './geography.ts'
 import { mappedMicrotransit } from './microtransit.ts'
+import { partsOfHexagon } from './overTime.ts'
 import { mappedParatransit } from './paratransit.ts'
 import { ringOf } from '../engines/hexagons.ts'
 import { boundsOf } from '../engines/paths.ts'
@@ -78,7 +79,7 @@ function placesOf({ kind, output }: Result): LngLat[] {
     case 'adaArea': return edges([...output.parts, ...output.changed?.flatMap(({ parts }) => parts) ?? []])
     case 'coverage': return edges(output.parts.flat())
     case 'reach': return output.times.flatMap(({ parts }) => edges(parts))
-    case 'areaProfile': return output.areas.flatMap(({ parts }) => edges(parts))
+    case 'areaProfile': return output.over ? output.over.hexagons.flatMap((hexagon) => edges(partsOfHexagon(output.over!, hexagon))) : output.areas.flatMap(({ parts }) => edges(parts))
     case 'flows': return isConnections(output) ? pairsOf(output, 'all').flatMap(({ path }) => path ?? []) : output.areas.flatMap(({ parts }) => edges(parts))
     case 'stops': return output.stops.map(({ at }) => at)
     case 'demand': case 'times': return [...new Set([...output.hexagons.map(({ id }) => id), ...(output.before?.hexagons.map(({ id }) => id) ?? [])])].flatMap((id) => partsOfZone(output, id).flat(2))

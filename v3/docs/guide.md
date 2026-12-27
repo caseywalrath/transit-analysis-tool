@@ -43,6 +43,7 @@ The **Search** box is at the top of the left panel. Press / or Ctrl + K to open 
 | Your question | Analysis | What you need |
 |---|---|---|
 | Who lives and works here? | Area Profile | A point, line, polygon or transit route |
+| How have the residents and jobs here changed since 2010? | Area Profile, with **Period** set to **Over time** | The same |
 | How many people live or work near transit, and how frequent is it? | Transit Coverage | Transit routes with stops |
 | How far can people travel from here? | Travelshed | A point or stop. Add transit routes to include trips by transit |
 | Who gains or loses transit service? | Service Equity | Transit routes. To study a change, you need both existing and proposed routes |
@@ -93,6 +94,12 @@ A **Frequency target** tests scheduled service in the time period named in the l
 Select a transit route of a feed, open **Table** and choose **Timetable**. Each row is a trip, and the times go from left to right along the route. Choose the day, the direction and the pattern above the table. The date is the one that the feed uses for that kind of day.
 
 The columns are the timepoints that the feed marks, with the first and the last stop. Choose **All stops** to see the rest. A feed that marks no timepoints always shows all stops. A blank cell means that the trip does not stop there, or that the feed has no time for it. **+1** marks a time on the next calendar day. The columns hold the time a trip leaves a stop, except at its last stop, where they hold the time it arrives. **Export** has the same rows and columns as a CSV file. Drawn transit routes have frequencies and no single trips, so they have no timetable.
+
+### Area Profile over time
+
+Run **Area Profile** and set **Period** to **Over time**. The map changes to hexagons, and a timeline opens along the bottom. Drag its handle, or click a bar, to choose a period. Click a figure in the panel to color the map by it. The bars then show that figure for the whole area. Census figures have three periods: 2010–14, 2015–19 and 2020–24. Jobs have every year since 2010.
+
+**Level** shows one period. **Change** has two handles and colors the map by the difference between them. The panel has the first period, the chosen one and the change. **Unclear** means that the change is within the margin of error. On the map, those hexagons are gray. Incomes are in the dollars of the last period. **Table** has the numbers and margins of error of every period. See the [method](methods/change-over-time.md).
 
 ### Commute Flows
 

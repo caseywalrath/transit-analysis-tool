@@ -4,6 +4,16 @@ This page lists what has changed in version 3.
 
 ## Unreleased
 
+### Area Profile over time
+
+- **Area Profile** has a new row, **Period**. It starts at **Latest**, and nothing changes there. **Over time** shows how the same figures changed since 2010.
+- A timeline along the bottom of the map has a bar for each period. Census figures have three: 2010–14, 2015–19 and 2020–24. Jobs have every year since 2010. Click a figure in the panel to see it on the map and the timeline.
+- **Level** shows one period, with the same colors for every period. **Change** compares any two periods. Hexagons where the change is small or within the margin of error are gray.
+- The panel shows the first period, the chosen one and the change. **Unclear** marks a change within the margin of error. Incomes are adjusted for inflation.
+- The table has every period with its numbers and margins of error, and jobs by year. Exports have every figure of each hexagon.
+- The [method](docs/methods/change-over-time.md) explains how the app compares surveys whose census areas are different.
+- Undo now also works right after you move a slider or a timeline.
+
 ### Commute Flows
 
 - **Commute Flows** is a new analysis under **Market and Ridership**. For a study area or polygon, it shows where the residents work and where the people who work there live.
