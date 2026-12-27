@@ -1,6 +1,6 @@
 # Plan: Commute Flows
 
-> **Status:** The project lead approved Phase 1 on December 26, 2026, with the recommended answers to D1 and D2. The lead approved Phase 2 the same day, with the recommended answers to D3 to D6. Both phases are built and not published yet.
+> **Status:** The project lead approved Phase 1 on December 26, 2026, with the recommended answers to D1 and D2. The lead approved Phase 2 the same day, with the recommended answers to D3 to D6. Both phases are published and wait for the lead’s test.
 >
 > **What differs from the plan in Phase 1:** in twelve states, land outside cities is listed by town or township instead of by county. The map starts with geometric classes. The files for all states take 65 MB.
 >

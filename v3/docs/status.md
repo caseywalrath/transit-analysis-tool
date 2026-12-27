@@ -13,7 +13,7 @@ The [plan](plans/switch-to-main-address.md) has the details.
 
 ## Waiting for the lead's test
 
-**Commute Flows** is built, with **Connections**, and it is not published. Its data is copied by a workflow that first runs when the change is merged. The analysis has no answer until that has finished, which takes about 10 minutes.
+**Commute Flows** is published, with **Connections**. Its data comes from the workflow “Update jobs data”, which runs once a year and when someone starts it.
 
 The four **Demand Response** analyses are built. All four are published. **Paratransit**, **Microtransit** and **Commingling** need a test with an agency whose trips, hours, cost and zones are known. The [plan](archive/12-demand-response.md) is in the archive.
 
