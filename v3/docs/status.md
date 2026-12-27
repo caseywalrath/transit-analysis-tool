@@ -13,7 +13,7 @@ The [plan](plans/switch-to-main-address.md) has the details.
 
 ## Waiting for the lead's test
 
-**Area Profile over time** is built and not published yet. The jobs of earlier years come from the workflow “Update jobs data”, which has to run once after the merge. Until then the app shows a warning in place of jobs by year.
+**Area Profile over time** is published. The jobs of earlier years come from the workflow “Update jobs data”. If its files are missing, the app shows a warning in place of jobs by year.
 
 **Commute Flows** is published, with **Connections**. Its data comes from the workflow “Update jobs data”, which runs once a year and when someone starts it.
 
