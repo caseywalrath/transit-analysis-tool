@@ -11,6 +11,7 @@ export const ABOUT: Record<AnalysisKind, string> = {
   reach: 'How far can someone get from these places in a given time?',
   equity: 'Who gains or loses service under the proposal?',
   demand: 'Where do households and jobs support more frequent service?',
+  flows: 'Where do residents work, and where do workers live?',
   routeReach: 'What does each route connect its nearby residents to, without a transfer?',
   times: 'How many jobs can each part of the map reach, or how long is the trip to a place?',
   frequency: 'Where, when and how often does transit run?',
@@ -24,6 +25,6 @@ const POLYGON = 'Needs a polygon'
 /** Shown on one that a project has nothing for. */
 export const NEEDS: Record<AnalysisKind, string> = {
   adaArea: ROUTE, paratransit: ROUTE, coverage: ROUTE, equity: ROUTE, times: ROUTE, frequency: ROUTE, cost: ROUTE, ridership: ROUTE, stops: ROUTE,
-  microtransit: POLYGON, commingling: POLYGON,
+  microtransit: POLYGON, commingling: POLYGON, flows: POLYGON,
   areaProfile: 'Needs a feature or transit route', demand: 'Needs a feature or transit route', reach: 'Needs a point or transit route', routeReach: 'Needs a transit route or line',
 }

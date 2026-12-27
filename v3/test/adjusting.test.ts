@@ -255,6 +255,7 @@ test('the guide says which sections each analysis goes by', () => {
       CHANGES[id]?.(other.study)
       if (id === 'near') for (const one of ['point', 'bus'] as const) other.study.near[one] = { along: 'streets', minutes: 12 }
       if (id === 'cost') other.study.cost.layover = { percent: 25 }
+      if (id === 'census') other.study.census.year -= 1
       return ON_THE_PAGE[kind]?.includes(id) || JSON.stringify(questionOf(other, result)) !== usual
     })
     const row = guide.split('\n').find((line) => line.startsWith(`| ${ANALYSES[kind].name} |`))

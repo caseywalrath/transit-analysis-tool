@@ -48,7 +48,7 @@ export function PaletteRows({ classes, ramp, reverse, onRamp, onReverse, onColor
 }
 
 type Method = NonNullable<Classing['method']>
-const METHODS: { value: Method; label: string }[] = [{ value: 'natural', label: 'Natural breaks' }, { value: 'quantile', label: 'Quantile' }, { value: 'equal', label: 'Equal interval' }, { value: 'manual', label: 'Manual' }]
+const METHODS: { value: Method; label: string }[] = [{ value: 'natural', label: 'Natural breaks' }, { value: 'quantile', label: 'Quantile' }, { value: 'equal', label: 'Equal interval' }, { value: 'geometric', label: 'Geometric' }, { value: 'manual', label: 'Manual' }]
 const COUNTS = ['3', '4', '5', '6', '7'].map((value) => ({ value, label: value }))
 interface ClassRowsProps extends Classing {
   /** Where they end, from the least. */
@@ -87,7 +87,7 @@ export function ResultLookSection({ result }: { result: Result }) {
   const { id } = result
   const dark = useDark()
   const { classes, breaks } = shownResult(result, dark)
-  const { ramp, reverse } = resultLook(result)
+  const { ramp, reverse, method } = resultLook(result)
   const set = (label: string, change: ResultLook) => store.edit(label, (draft) => { draft.results[id]!.look = { ...draft.results[id]!.look, ...change } })
   const opacity = useField<number>('Opacity', [id], (project, one) => Math.round(resultLook(project.results[one]!).opacity * 100), (draft, one, value) => { draft.results[one]!.look = { ...draft.results[one]!.look, opacity: value / 100 } })
   const setColor = (at: number, color: string) => store.edit('Color', (draft) => {
@@ -101,7 +101,7 @@ export function ResultLookSection({ result }: { result: Result }) {
     >
       {breaks && (
         <ClassRows
-          {...result.look} {...breaks}
+          {...result.look} {...breaks} method={method}
           onMethod={(method) => set('Set method', { method, breaks: method === 'manual' ? breaks.ends : undefined })}
           onCount={(count) => set('Set classes', { count, colors: undefined, ...(result.look?.method === 'manual' && { breaks: shownResult({ ...result, look: { count } }).breaks!.ends }) })}
           onEnds={(ends) => set('Set breaks', { method: 'manual', breaks: ends })}

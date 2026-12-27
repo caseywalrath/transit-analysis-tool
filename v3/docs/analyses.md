@@ -5,8 +5,8 @@ What each analysis counts, by which rules, and where that is in the code. Read t
 | Population and Equity | Access | Market and Ridership | Operations | Demand Response |
 |---|---|---|---|---|
 | [Area Profile](#area-profile) | [Travelshed](#travelshed) | [Market Analysis](#market-analysis) | [Service Levels](#service-levels) | [ADA Service Area](#ada-service-area) |
-| [Transit Coverage](#transit-coverage) | [Route Access](#route-access) | [Ridership Forecast](#ridership-forecast) | [Operating Cost](#operating-cost) | [Paratransit](#paratransit), [Microtransit](#microtransit), [Commingling](#commingling) |
-| [Service Equity](#service-equity) | [Travel Times](#travel-times) | | [Stop Analysis](#stop-analysis) | |
+| [Transit Coverage](#transit-coverage) | [Route Access](#route-access) | [Commute Flows](#commute-flows) | [Operating Cost](#operating-cost) | [Paratransit](#paratransit), [Microtransit](#microtransit), [Commingling](#commingling) |
+| [Service Equity](#service-equity) | [Travel Times](#travel-times) | [Ridership Forecast](#ridership-forecast) | [Stop Analysis](#stop-analysis) | |
 
 For every analysis, the question it asks is in `src/analyses/index.ts`, the colors and classes in `src/analyses/looks.ts`, its panel and table in `src/ui/results/`. The files below are what is special to it.
 
@@ -231,6 +231,26 @@ The method, what agencies do, and the federal position: [Service equity: method]
 - **A linked side** shows the costing tool's figures instead ([Costing link](costing-link.md#costs)).
 
 **Code:** `src/engines/cost.ts`, `src/engines/gtfs/`, `src/data/costs.ts`, `costOf` in `src/project/transit.ts`, `src/engines/standards.ts`, `src/ui/results/RidersChart.tsx`. **Tests:** `test/cost.test.ts` (drawn), `test/gtfsSchedule.test.ts` (vehicles in a feed), `test/timetables.test.ts`, `test/standards.test.ts`, `test/costingLink.test.ts`.
+
+## Commute Flows
+
+**Answers:** where do the residents of this area work, and where do the people who work here live?
+
+**Shows** the share of residents' jobs in the area, or of the jobs there that residents hold, with both totals, the share who work from home, and the six main places at the other end. The table has every place and every tract of the map. The map shows jobs per square mile by tract, up to 30 miles around.
+
+- **Show** and **Jobs** choose from one answer, so neither asks again.
+- A commute between two states is in the files of both. Each end counts only from the file of its own state.
+- Every number of jobs goes through `jobsText`, `roundJobs` or `shareOf` in `src/engines/flows.ts`, which have the rounding.
+- The method and its limits: [Commute Flows: method](methods/commute-flows.md).
+
+| When | It says |
+|---|---|
+| No polygon chosen | No area chosen |
+| The area is too large for the blocks of its tracts | Area too large |
+| States with different years | The years, as for other jobs |
+| The survey cannot be loaded | Work from home could not be loaded |
+
+**Code:** `src/data/commuteFlows.ts`, `src/data/flows.ts`, `src/engines/flows.ts`, `src/engines/sharedBorders.ts`, `src/project/flows.ts`, `src/ui/results/FlowsAnswer.tsx`, `tools/flows.mjs`. **Tests:** `test/flows.test.ts`, `test/e2e/flows.spec.ts`.
 
 ## Ridership Forecast
 

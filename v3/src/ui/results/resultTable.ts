@@ -4,6 +4,7 @@ import { SPACINGS, spacingOf } from '../../analyses/stopShades.ts'
 import { EDGES } from '../../engines/frequency.ts'
 import { DAY_TYPES } from '../../engines/schedule.ts'
 import { middleOf } from '../../engines/hexagons.ts'
+import { FEWEST, jobsText, roundJobs, shareOf, twoDigits } from '../../engines/flows.ts'
 import type { Figure } from '../../engines/people.ts'
 import { FIGURES, figureOf, type FigureKind, type Profile } from '../../engines/profile.ts'
 import { percentChange, statusOf, type RouteGroup, type RoutePair, type Status } from '../../engines/routePairs.ts'
@@ -15,10 +16,11 @@ import { CHANGED, demandPairs, equityPairs, isCompared, nearLabels, timesPairs }
 import { HOW_OFTEN, levelsOf } from '../../project/serviceLevels.ts'
 import { changeOf, GROUP_NAMES, limitText, majorText, policyOf, runsTogether } from '../../project/equity.ts'
 import { itemOf, nameOf } from '../../project/items.ts'
+import { mappedFlows, payOf, SHOWS, sideOf } from '../../project/flows.ts'
 import { mappedMicrotransit } from '../../project/microtransit.ts'
 import { mappedParatransit } from '../../project/paratransit.ts'
 import { riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
-import type { AdaArea, AdaRoute, AreaProfileResult, ComminglingResult, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkChoice, NetworkCost, ParatransitArea, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RouteService, RoutesChosen, ServiceFigures, StopsResult, TimesResult } from '../../project/types.ts'
+import type { AdaArea, AdaRoute, AreaProfileResult, ComminglingResult, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FlowsResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkChoice, NetworkCost, ParatransitArea, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RouteService, RoutesChosen, ServiceFigures, StopsResult, TimesResult } from '../../project/types.ts'
 import { hasTwoNetworks } from '../../project/routes.ts'
 import { countOf, ridersFor, ridersInAll, roughly, SCENARIOS, type RiderEstimate } from '../../ridership.ts'
 import { store } from '../../session.ts'
@@ -814,6 +816,31 @@ function bearersMap({ output }: EquityResult): ResultTable {
   }
 }
 
+/** Every place at the other end, and the tracts of the map. */
+function flowTables(result: FlowsResult): ResultTable[] {
+  const { places, ...total } = result.output![sideOf(result)]
+  const found = mappedFlows(result)
+  const [byPlace, byTract] = [rowsOf(places), rowsOf(found)]
+  const jobs = (value: number): Cell => roundJobs(value) ?? jobsText(value)
+  return [
+    {
+      label: 'Places', rows: byPlace.rows, more: [byPlace.of('id', 'Census ID', ({ id }) => id)],
+      columns: [
+        byPlace.of('place', SHOWS[sideOf(result)], ({ name }) => name, { width: 240 }), byPlace.of('jobs', 'Jobs', ({ all }) => jobs(all), number), byPlace.of('share', 'Share (%)', ({ all }) => shareOf(all, total.all), { width: 110 }),
+        byPlace.of('low', 'Jobs to $1,250 a month', ({ low }) => jobs(low), { ...number, width: 180 }), byPlace.of('lowShare', 'Share of those (%)', ({ low }) => shareOf(low, total.low), { width: 150 }),
+      ],
+      total: { place: 'Total', jobs: jobs(total.all), low: jobs(total.low) },
+    },
+    ...(found.length ? [{
+      label: 'Tracts', rows: byTract.rows, more: [], isShapes: true,
+      columns: [
+        byTract.of('tract', 'Census tract', ({ geoid }) => geoid, { width: 130 }), byTract.of('jobs', 'Jobs', ({ all }) => jobs(all), number), byTract.of('low', 'Jobs to $1,250 a month', ({ low }) => jobs(low), { ...number, width: 180 }),
+        byTract.of('perSqMi', 'Jobs per sq mi', ({ perSqMi, ...own }) => (own[payOf(result)] < FEWEST ? null : twoDigits(perSqMi)), { width: 130 }),
+      ],
+    }] : []),
+  ]
+}
+
 /** None until there is an answer. `times` are those of the timeline, while it shows. */
 export function resultTables(project: Project, inProject: Result, times: TimesByDay | null = null): ResultTable[] {
   const result = asAnswered(inProject)
@@ -831,6 +858,7 @@ export function resultTables(project: Project, inProject: Result, times: TimesBy
     case 'frequency': return [frequencyTable(project, result), ...serviceByRoute(project, result), ...byHourTable(result)]
     case 'reach': return [reachTable(project, result)]
     case 'areaProfile': return [profileTable(project, result)]
+    case 'flows': return result.output.years.length ? flowTables(result) : []
     case 'demand': return [isCompared(result) ? demandChange(result) : demandTable(result)]
     case 'routeReach': return [routeReachTable(project, result)]
     case 'times': return [timesTable(project, result)]

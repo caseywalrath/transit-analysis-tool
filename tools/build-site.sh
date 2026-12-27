@@ -8,7 +8,7 @@ rm -rf _site
 mkdir -p _site/v2 _site/v3
 cp v3/index.html v3/mark.svg _site/
 cp -r v3/dist _site/
-# Jobs by census block, when there is a copy.
+# Jobs and commutes, when there is a copy.
 [ ! -d v3/data ] || cp -r v3/data _site/
 cp index.html favicon.svg _site/v2/
 cp -r css js projects _site/v2/

@@ -1,14 +1,16 @@
 // The main figures of a result as its panel writes them. The panels and Search both read them here, so that they cannot differ.
 import { densityOf, SHADES, type Shade } from '../../analyses/shades.ts'
 import { withSpares } from '../../engines/cost.ts'
+import { jobsText, shareText } from '../../engines/flows.ts'
 import { FIGURES, figureOf, type Profile } from '../../engines/profile.ts'
 import { accessRatio, judged } from '../../engines/serviceEquity.ts'
 import { amount, dollars, feet, oneMile, percent, short, shortDollars, whole } from '../../format.ts'
 import { asAnswered } from '../../project/asAnswered.ts'
 import { demandPairs, isCompared } from '../../project/changes.ts'
 import { GROUP_NAMES, limitText, policyOf } from '../../project/equity.ts'
+import { payOf, sideOf as flowSide } from '../../project/flows.ts'
 import { accessDistribution, mappedAcres, togetherIn } from '../../project/geography.ts'
-import type { AdaArea, ComminglingEstimate, CostResult, Coverage, Demand, DemandResult, Equity, EquityGroup, Frequencies, FrequencyResult, MicrotransitResult, ParatransitResult, PeopleFigures, Project, Result, RidershipResult, RouteCostFigures, StopsFound, Street, StreetTrips, TimesResult } from '../../project/types.ts'
+import type { AdaArea, ComminglingEstimate, CostResult, Coverage, Demand, DemandResult, Equity, EquityGroup, FlowsResult, Frequencies, FrequencyResult, MicrotransitResult, ParatransitResult, PeopleFigures, Project, Result, RidershipResult, RouteCostFigures, StopsFound, Street, StreetTrips, TimesResult } from '../../project/types.ts'
 import { ridersFor, ridersInAll, roughly, SCENARIOS, type RidersOfAll } from '../../ridership.ts'
 import { costPerYear } from '../costWords.ts'
 import type { ComparedRow } from './ComparedTable.tsx'
@@ -92,6 +94,21 @@ export const microtransitFigures = ({ estimate }: Pick<MicrotransitResult, 'esti
 export const comminglingFigures = (estimate: ComminglingEstimate | null | undefined): ResultFigure[] => (!estimate ? [] : SHARING_ROWS.map(({ id, label, column, text }) =>
   two(id, label, text, estimate.apart[id], middleOf(estimate)[id], yearIn({ label, column }), ['Separate', 'Commingled'])))
 
+/** The share with both ends in the area comes first. */
+export function flowFigures(result: Pick<FlowsResult, 'inputs' | 'output'>): ResultFigure[] {
+  const { output } = result
+  if (!output?.years.length) return []
+  const [side, pay] = [flowSide(result), payOf(result)]
+  const { [side]: { [pay]: total }, inside: { [pay]: inside }, work, home, fromHome } = output
+  const written = (id: string, label: string, write: ResultFigure['write'], value: number | null, text: string): ResultFigure => ({ id, label, write, sides: [{ value, text }] })
+  return [
+    written('inside', side === 'work' ? 'Residents’ jobs in this area' : 'Jobs here held by residents', (value) => `${value}%`, total > 0 ? (100 * inside) / total : null, shareText(inside, total)),
+    written('held', 'Residents’ jobs', jobsText, work[pay], jobsText(work[pay])),
+    written('located', 'Jobs located here', jobsText, home[pay], jobsText(home[pay])),
+    one('fromHome', 'Work from home', (value) => `${whole(value)}%`, fromHome.value),
+  ]
+}
+
 /** No case comes before the others: one that stands out would be read as the answer. */
 export function riderFigures({ before, after, isFromPeers }: RidersOfAll, isNew: boolean): ResultFigure[] {
   const write = (value: number) => whole(roughly(value, isFromPeers))
@@ -174,6 +191,7 @@ export function figuresOf(project: Project, asked: Result): ResultFigure[] {
       case 'paratransit': return paratransitFigures(result)
       case 'microtransit': return microtransitFigures(result)
       case 'commingling': return comminglingFigures(result.estimate)
+      case 'flows': return flowFigures(result)
       case 'ridership': return ridershipFigures(project, result)
       case 'stops': return stopsFigures(result.output)
       case 'frequency': return serviceFigures(result, result.output)

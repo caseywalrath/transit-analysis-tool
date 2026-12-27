@@ -6,10 +6,12 @@ import type { FieldValue, FileShape, Geometry } from '../engines/files/shapes.ts
 import { demandOf } from '../engines/demand.ts'
 import { EDGES } from '../engines/frequency.ts'
 import { attributesOfZone, partsOfZone } from './geography.ts'
+import { mappedFlows, sideOf } from './flows.ts'
 import { mappedMicrotransit } from './microtransit.ts'
 import { mappedParatransit } from './paratransit.ts'
 import { HEXAGON_ACRES, ringOf } from '../engines/hexagons.ts'
 import { lengthMi } from '../engines/paths.ts'
+import { roundJobs } from '../engines/flows.ts'
 import type { Counts } from '../engines/people.ts'
 import { FIGURES, PROFILE_COUNTS } from '../engines/profile.ts'
 import { bandsOn, tripsOn } from '../engines/schedule.ts'
@@ -149,6 +151,9 @@ function fromResult(project: Project, inProject: Result, { route, stop }: Names)
     case 'times': return result.output!.hexagons.flatMap(({ id, value, residents }) => shape(partsOfZone(result.output!, id), { ...attributesOfZone(result.output!, id), [result.inputs.measure === 'jobs' ? 'jobs' : 'minutes']: value ?? undefined, residents }))
     case 'equity': return result.output!.hexagons.flatMap(({ id, trips, residents, minority, lowIncome }) => shape([[ringOf(result.output!.grid, id)]], { trips, residents, minority, low_income: lowIncome }))
     case 'paratransit': return mappedParatransit(result).flatMap(({ parts, acres, walking, trips, perSqMi }) => shape(parts, { acres: round(acres, 1), [result.output!.byResidents ? 'residents' : 'difficulty_walking']: round(walking, 1), trips_per_year: trips === null ? undefined : round(trips, 0), [trips === null ? 'per_sq_mile' : 'trips_per_sq_mile']: round(perSqMi, 1) }))
+    case 'flows': return mappedFlows(result).flatMap(({ geoid, parts, all, low }) => shape(parts, known({
+      geoid, direction: sideOf(result) === 'work' ? 'workplaces' : 'homes', jobs: roundJobs(all) ?? undefined, jobs_to_1250: roundJobs(low) ?? undefined,
+    })))
     // The zones with their figures, and where the trips are.
     case 'microtransit': return [
       ...result.output!.zones.flatMap(({ id, parts, sqMi, residents, jobs }) => {

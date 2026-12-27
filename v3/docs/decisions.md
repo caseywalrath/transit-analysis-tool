@@ -114,6 +114,16 @@ On December 26, 2026, the lead went through a review of the 37 lines in the Issu
 | Out-of-service gap | It applies only when trips resume later, as on commuter and split routes |
 | Pop-ups | Nothing may freeze the user's screen. Choices open beside the map |
 
+### Commute Flows
+
+On December 26, 2026, the lead asked for a [plan](plans/commute-flows.md) for commute data, and approved its first phase the same day with the recommended answers to D1 and D2:
+
+| Subject | Decision |
+|---|---|
+| One analysis | Commute Flows, under Market and Ridership. **Show** switches between where residents work and where workers live. Connections between cities would be a third choice there |
+| Small numbers | Below 50 as <50. Others have two digits |
+| Phase 2, connection gaps | Not approved yet. It needs the lead's answers to D3 to D6 |
+
 ## What to ask the lead
 
 This section is for coding agents.

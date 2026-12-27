@@ -9,6 +9,7 @@ export const WORDS: Readonly<Record<string, readonly string[]>> = {
   'analysis.routeReach': ['one-seat ride', 'destinations'],
   'analysis.times': ['job access', 'accessibility', 'trip time'],
   'analysis.demand': ['transit propensity', 'density', 'TPI', 'demand', 'supported frequency'],
+  'analysis.flows': ['commuter', 'commute patterns', 'travel patterns', 'LODES', 'LEHD', 'OnTheMap', 'origin-destination', 'O-D', 'desire lines', 'journey to work'],
   'analysis.ridership': ['boardings', 'riders', 'elasticity'],
   'analysis.frequency': ['headway', 'span', 'frequency', 'trips per hour'],
   'analysis.cost': ['fleet', 'peak vehicles', 'revenue hours', 'O&M', 'budget'],

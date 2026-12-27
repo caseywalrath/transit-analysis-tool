@@ -36,10 +36,10 @@ export function MicrotransitSubject({ result }: { result: MicrotransitResult }) 
 }
 const NO_ZONE = ''
 /** One polygon. */
-export function ZoneField({ value = NO_ZONE, onChange }: { value: Id | undefined; onChange: (id: Id) => void }) {
+export function ZoneField({ label = 'Zone', value = NO_ZONE, onChange }: { label?: string; value: Id | undefined; onChange: (id: Id) => void }) {
   const project = useProject((current) => current)
   const zones = project.order.flatMap((id) => { const zone = project.features[id]; return zone?.type === 'polygon' ? [{ value: id, label: zone.name }] : [] })
-  return <SelectField label="Zone" value={value} options={[...(value === NO_ZONE ? [{ value: NO_ZONE, label: 'None' }] : []), ...zones]} onChange={(id) => { if (id !== NO_ZONE) onChange(id) }} />
+  return <SelectField label={label} value={value} options={[...(value === NO_ZONE ? [{ value: NO_ZONE, label: 'None' }] : []), ...zones]} onChange={(id) => { if (id !== NO_ZONE) onChange(id) }} />
 }
 /** When the zones run, and how long riders wait. */
 export function ServiceFields({ result }: { result: ZoneResult }) {

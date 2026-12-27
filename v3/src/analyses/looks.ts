@@ -9,6 +9,7 @@ import { amount, DAY_NAMES, exactly, whole } from '../format.ts'
 import type { AnalysisKind, AreaProfileResult, DemandResult, LngLat, Parts, Result, ResultLook, StopFigures, StopsResult } from '../project/types.ts'
 import { asAnswered } from '../project/asAnswered.ts'
 import { CHANGED, demandPairs, equityPairs, isCompared, nearLabels, timesPairs } from '../project/changes.ts'
+import { mappedFlows, payOf, SHOWS, sideOf } from '../project/flows.ts'
 import { mappedMicrotransit } from '../project/microtransit.ts'
 import { mappedParatransit } from '../project/paratransit.ts'
 import { reachOf } from '../project/reached.ts'
@@ -40,7 +41,7 @@ export interface ShownResult {
 }
 
 export { noDataOn } from '../project/colorBy.ts'
-const DEFAULTS: Record<AnalysisKind, Required<Pick<ResultLook, 'ramp' | 'reverse' | 'opacity'>>> = {
+const DEFAULTS: Record<AnalysisKind, Required<Pick<ResultLook, 'ramp' | 'reverse' | 'opacity'>> & Pick<ResultLook, 'method'>> = {
   adaArea: { ramp: 'magenta', reverse: false, opacity: 0.5 },
   paratransit: { ramp: 'magenta', reverse: false, opacity: 0.65 },
   microtransit: { ramp: 'gold', reverse: false, opacity: 0.65 },
@@ -49,6 +50,8 @@ const DEFAULTS: Record<AnalysisKind, Required<Pick<ResultLook, 'ramp' | 'reverse
   coverage: { ramp: 'teal', reverse: true, opacity: 0.6 },
   frequency: { ramp: 'cyan', reverse: true, opacity: 1 },
   reach: { ramp: 'oranges', reverse: true, opacity: 0.55 },
+  // A few downtown tracts have a hundred times the jobs of the others.
+  flows: { ramp: 'olive', reverse: false, opacity: 0.65, method: 'geometric' },
   demand: { ramp: 'greens', reverse: false, opacity: 0.65 },
   routeReach: { ramp: 'indigo', reverse: false, opacity: 1 },
   equity: { ramp: 'purples', reverse: false, opacity: 0.65 },
@@ -72,6 +75,10 @@ export function shadeBy(result: AreaProfileResult | DemandResult | StopsResult, 
   if (result.kind !== 'stops') result.shade = shade
   else if (shade === 'spacing' || shade === 'transfers') result.shade = shade
   else delete result.shade
+  forgetBreaks(result)
+}
+/** Classes that someone typed for other figures. */
+export function forgetBreaks(result: Result): void {
   if (result.look?.method !== 'manual') return
   const { method, breaks, ...look } = result.look
   if (Object.keys(look).length) result.look = look
@@ -83,9 +90,9 @@ export const isDrawn = (result: Pick<Result, 'kind' | 'inputs'>): boolean => {
   return kind !== 'cost' && kind !== 'ridership' && kind !== 'commingling' && !(kind === 'times' && inputs.measure === 'between')
 }
 /** Whether it colors a whole area, so that another one over it would mix with it. */
-export const isFilled = (result: Pick<Result, 'kind' | 'inputs'>): boolean => isDrawn(result) && ['adaArea', 'paratransit', 'microtransit', 'areaProfile', 'demand', 'equity', 'times'].includes(result.kind)
+export const isFilled = (result: Pick<Result, 'kind' | 'inputs'>): boolean => isDrawn(result) && ['adaArea', 'paratransit', 'microtransit', 'flows', 'areaProfile', 'demand', 'equity', 'times'].includes(result.kind)
 /** Whether each of its shapes is a row of its table, so that they can be chosen one by one. */
-export const hasRows = ({ kind }: Pick<Result, 'kind'>): boolean => kind === 'demand' || kind === 'paratransit' || kind === 'microtransit' || kind === 'equity' || kind === 'routeReach' || kind === 'times' || kind === 'frequency' || kind === 'stops'
+export const hasRows = ({ kind }: Pick<Result, 'kind'>): boolean => kind === 'demand' || kind === 'paratransit' || kind === 'microtransit' || kind === 'flows' || kind === 'equity' || kind === 'routeReach' || kind === 'times' || kind === 'frequency' || kind === 'stops'
 export const resultLook = (result: Looked) => ({ ...usualLook(result), ...result.look })
 /** `dark` is for a dark base map. A color that someone chose is the same on both. */
 export function colorsOf(result: Looked, count: number, dark = false): string[] {
@@ -98,8 +105,8 @@ export function colorsOf(result: Looked, count: number, dark = false): string[] 
 
 interface Classes extends Pick<ShownResult, 'breaks'> { labels: string[]; classOf: (value: number | null | undefined) => number | null }
 /** Of values that say nothing by themselves about where a class should end. */
-function classesOf({ look }: Result, values: readonly number[], unit: Unit = 'count'): Classes {
-  const { method = 'natural', count, breaks: typed = [] } = look ?? {}
+function classesOf(result: Result, values: readonly number[], unit: Unit = 'count'): Classes {
+  const { method = 'natural', count, breaks: typed = [] } = resultLook(result)
   const ends = method === 'manual' ? typed : breaksFor(values, method, count)
   return {
     labels: classLabels(ends, values, (value) => exactly(unit, value), (value) => amount(unit, value)),
@@ -183,6 +190,12 @@ function drawnOf(result: Result): DrawnResult {
       const { classOf, ...classes } = classesOf(result, found.map(({ perSqMi }) => perSqMi))
       const { weekday, saturday } = result.output?.zones[0]?.cases[1] ?? {}
       return { unit: `${DAY_NAMES[weekday ? 'weekday' : saturday ? 'saturday' : 'sunday']} trips per sq mi`, ...classes, shapes: found.map(({ id, parts, perSqMi }) => ({ key: String(id), at: classOf(perSqMi), parts })) }
+    }
+    case 'flows': {
+      const found = mappedFlows(result)
+      const { classOf, ...classes } = classesOf(result, found.map(({ perSqMi }) => perSqMi))
+      const jobs = payOf(result) === 'low' ? 'jobs to $1,250 a month' : 'jobs'
+      return { unit: `${SHOWS[sideOf(result)]}, ${jobs} per sq mi`, ...classes, shapes: found.map(({ geoid, parts, perSqMi }) => ({ key: geoid, at: classOf(perSqMi), parts })) }
     }
     case 'equity': {
       const { grid, hexagons } = result.output ?? { grid: [0, 0] as LngLat, hexagons: [] }

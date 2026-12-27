@@ -6,6 +6,7 @@ import { isDarkPaper } from './baseMaps.ts'
 import { openedFeed } from './feeds.ts'
 import { asAnswered } from './project/asAnswered.ts'
 import { classesBy } from './project/colorBy.ts'
+import { flowJobs } from './project/flows.ts'
 import { layerLook } from './project/looks.ts'
 import { NETWORK_COLORS, type NetworkView } from './project/mapInteraction.ts'
 import { hasRoutes, isFeed, type FeedLayer } from './project/routes.ts'
@@ -89,6 +90,7 @@ function countsOf({ kind, output }: Result): Counts[] {
     case 'coverage': return output.near.slice(-1)
     case 'reach': return output.times
     case 'adaArea': case 'paratransit': case 'microtransit': case 'commingling': case 'areaProfile': case 'demand': case 'routeReach': case 'ridership': return [output.counts]
+    case 'flows': return [{ residents: output.fromHome, jobs: flowJobs(output) }]
     case 'equity': return [{ residents: output.residents, jobs: { value: null, problem: 'none' } }]
     case 'times': return output.counts ? [output.counts] : []
     default: return []

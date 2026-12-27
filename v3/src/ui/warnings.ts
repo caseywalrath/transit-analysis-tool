@@ -12,6 +12,7 @@ import { hasOverlaps } from '../project/geography.ts'
 import { itemOf, nameOf } from '../project/items.ts'
 import { LARGE_SQ_MI } from '../engines/microtransit.ts'
 import { MOST_VEHICLES } from '../engines/dispatch.ts'
+import { flowJobs } from '../project/flows.ts'
 import { isInside, zonesOf } from '../project/microtransit.ts'
 import { agencyOf } from '../project/paratransit.ts'
 import { countedIn } from '../project/riders.ts'
@@ -141,6 +142,7 @@ export function countsOf({ kind, output }: Result): Counts | null {
     case 'reach': return output.times.at(-1) ?? null
     case 'frequency': return output.people && 'near' in output.people ? output.people.near.at(-1)! : null
     case 'adaArea': case 'paratransit': case 'microtransit': case 'commingling': case 'areaProfile': case 'demand': case 'routeReach': case 'ridership': case 'times': return output.counts
+    case 'flows': return { residents: { value: 0, years: [], areas: 0 }, jobs: flowJobs(output) }
     case 'equity': return { residents: output.residents, jobs: { value: 0, years: [], areas: 0 } }
     default: return null
   }
@@ -257,6 +259,8 @@ export function resultProblems(project: Project, result: Result, problem: Result
     ...(result.kind === 'paratransit' ? paratransitProblems(project, result) : []),
     ...(result.kind === 'microtransit' ? zoneProblems(project, result) : []),
     ...(result.kind === 'commingling' ? sharingProblems(project, result) : []),
+    ...(result.kind === 'flows' && !result.inputs.areaId ? [{ text: 'No area chosen' }] : []),
+    ...(result.kind === 'flows' && result.output?.fromHome.problem === 'failed' ? [{ text: 'Work from home could not be loaded', fixes: ['retry'] as const }] : []),
     ...(result.kind === 'demand' || result.kind === 'times' ? geographyProblems(result) : []),
     ...(result.kind === 'ridership' && result.output ? doubtsAbout(project, ridersFor(project, result)) : []),
   ]

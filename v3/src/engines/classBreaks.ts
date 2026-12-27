@@ -2,8 +2,9 @@
 // Pure: the map layers that use these expressions live outside the engines.
 // Port of the classification math in js/core/choropleth.js; test/classBreaks.test.ts checks it against the recorded values.
 
-/** 'natural' keeps values that are close together in one class, 'quantile' puts as many in each, and 'equal' makes each as wide. */
-export type ClassMethod = 'natural' | 'quantile' | 'equal'
+/** 'natural' keeps values that are close together in one class, 'quantile' puts as many in each, 'equal' makes each as wide, and
+ * 'geometric' lets each end at the same multiple of the last, for values of which a few are far above the rest. */
+export type ClassMethod = 'natural' | 'quantile' | 'equal' | 'geometric'
 
 /** A MapLibre expression: a nested array whose first item names the operator. */
 export type Expression = unknown[]
@@ -22,7 +23,7 @@ const DEFAULT_NO_DATA_COLOR = 'rgba(200,200,200,0.35)'
  * Duplicate breaks are dropped, so heavily tied data gives fewer classes. All-equal values give one class and
  * empty input gives none.
  */
-export function computeClassBreaks(values: readonly number[] | null, method: Exclude<ClassMethod, 'natural'>, nClasses?: number): ClassBreaks {
+export function computeClassBreaks(values: readonly number[] | null, method: Exclude<ClassMethod, 'natural' | 'geometric'>, nClasses?: number): ClassBreaks {
   const classes = nClasses || 5
   if (!values || !values.length) return { breaks: [], nEffective: 0 }
 
@@ -156,6 +157,14 @@ const ROUNDINGS = [nearest([1, 2, 2.5, 5]), nearest([1, 1.5, 2, 2.5, 3, 4, 5, 6,
 /** How much worse round numbers may tell values apart, out of all their differences. */
 const ROUND_LOSS = 0.05
 
+/** The first class ends above a fifth of the values, and the last begins below the twentieth that is highest. */
+const [LOW_END, HIGH_END] = [0.2, 0.95]
+function geometricBreaks(values: readonly number[], classes: number): number[] {
+  const sorted = values.filter((value) => value > 0).sort((a, b) => a - b)
+  const [low, high] = [LOW_END, HIGH_END].map((share) => sorted[Math.floor((sorted.length - 1) * share)] ?? 0) as [number, number]
+  return Array.from({ length: classes - 1 }, (_, i) => low * (high / low) ** (i / (classes - 2)))
+}
+
 /** Where classes end, at numbers as round as the values allow. Fewer than were asked for when there are not that many values. */
 export function breaksFor(values: readonly number[], method: ClassMethod, classes = USUAL_CLASSES): number[] {
   if (!values.length) return []
@@ -164,6 +173,10 @@ export function breaksFor(values: readonly number[], method: ClassMethod, classe
   // Each its own class, whatever is between them.
   if (own.length <= classes) return own.slice(0, -1).map((one, i) => [3, 4, 5, 6].flatMap((count) => [one, (one + own[i + 1]!) / 2].map(digits(count))).find((end) => end >= one && end < own[i + 1]!) ?? one)
   const isRising = (breaks: readonly number[]) => breaks.every((one, i) => one >= own[0]! && one < own.at(-1)! && (!i || one > breaks[i - 1]!))
+  if (method === 'geometric') {
+    const breaks = geometricBreaks(values, classes)
+    return ROUNDINGS.map((to) => breaks.map(to)).find(isRising) ?? breaksFor(values, 'natural', classes)
+  }
   if (method !== 'natural') {
     // Nothing is over the highest value, which most can have.
     const breaks = computeClassBreaks(values, method, classes).breaks.filter((end) => end < own.at(-1)!)

@@ -1,6 +1,6 @@
 # Travel pattern data
 
-**Status:** Research and ideas from December 26, 2026. Nothing has been built or decided. The project lead asked what public travel pattern data exists, how to get and show it, how other analyses could use it, and how consultants' plans use it. [Consultant studies](consultant-studies.md) covers their other methods.
+**Status:** Research and ideas from December 26, 2026. The first step has since been built as [Commute Flows](../analyses.md#commute-flows). The project lead asked what public travel pattern data exists, how to get and show it, how other analyses could use it, and how consultants' plans use it. [Consultant studies](consultant-studies.md) covers their other methods.
 
 The best first step is a new analysis built on the Census Bureau's home-to-work file, LODES. For any area or transit line, it would show where residents work and where workers live. It would then show how many of those jobs have both ends near transit, for Existing and Proposed.
 

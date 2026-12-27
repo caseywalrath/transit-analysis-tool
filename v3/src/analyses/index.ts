@@ -4,6 +4,7 @@ import type { AdaQuestion } from '../data/adaArea.ts'
 import type { CoverageQuestion, ProfileQuestion, ReachQuestion } from '../data/answers.ts'
 import type { CostQuestion } from '../data/costs.ts'
 import type { DemandQuestion, FieldAsked } from '../data/demand.ts'
+import type { FlowsQuestion } from '../data/commuteFlows.ts'
 import type { DrawnRuns, EquityQuestion } from '../data/equity.ts'
 import type { FrequencyQuestion } from '../data/frequency.ts'
 import type { PeopleAsked } from '../data/serviceNear.ts'
@@ -40,7 +41,7 @@ import { chosenIn, chosenRoutes, feedKey, hasRoutes, hasTwoNetworks, isFeed, isI
 import { costRouteOf, drawingsOf, isClosed, patternsOf, runMinutesOf, scheduleOf, speedOf, stopsOf, tripPath } from '../project/transit.ts'
 import type { AnalysisKind, DayType, Feature, Id, LngLat, NearRule, Project, Result, ResultOf, RouteChoice, RoutesChosen, RoutesOfOne, Study, TimesMeasure, TransitRoute } from '../project/types.ts'
 
-interface Questions { adaArea: AdaQuestion; paratransit: ParatransitQuestion; microtransit: MicrotransitQuestion; commingling: ComminglingQuestion; areaProfile: ProfileQuestion; coverage: CoverageQuestion; reach: ReachQuestion; equity: EquityQuestion; demand: DemandQuestion; routeReach: RouteReachQuestion; times: TimesQuestion; frequency: FrequencyQuestion; cost: CostQuestion; ridership: RidershipQuestion; stops: StopsQuestion }
+interface Questions { adaArea: AdaQuestion; paratransit: ParatransitQuestion; microtransit: MicrotransitQuestion; commingling: ComminglingQuestion; flows: FlowsQuestion; areaProfile: ProfileQuestion; coverage: CoverageQuestion; reach: ReachQuestion; equity: EquityQuestion; demand: DemandQuestion; routeReach: RouteReachQuestion; times: TimesQuestion; frequency: FrequencyQuestion; cost: CostQuestion; ridership: RidershipQuestion; stops: StopsQuestion }
 type Start<K extends AnalysisKind> = Omit<ResultOf<K>, 'id' | 'name' | 'kind' | 'inputsHash' | 'output'>
 export interface Analysis<K extends AnalysisKind> {
   name: string
@@ -208,6 +209,19 @@ const paratransit: Analysis<'paratransit'> = {
     const [base, scenario] = [adaAsked(project, all, { ...inputs, miles: today }), adaAsked(project, chosen, { ...inputs, miles: miles ?? today })]
     const isSame = JSON.stringify(base) === JSON.stringify(scenario)
     return { base, scenario: isSame ? null : scenario, keepsRiders: !isSame && !!keepsRiders }
+  },
+}
+
+const flows: Analysis<'flows'> = {
+  name: 'Commute Flows',
+  start(project, selected) {
+    const areaId = areaFrom(project, selected) ?? project.study.areaId
+    return areaId ? { inputs: { areaId } } : Object.values(project.features).some(({ type }) => type === 'polygon') ? { inputs: {} } : null
+  },
+  // The answer has every direction and pay, so neither is part of the question.
+  ask(project, { inputs: { areaId } }) {
+    const area = areaId ? project.features[areaId] : undefined
+    return area?.type === 'polygon' ? { area: area.parts, year: project.study.census.year } : null
   },
 }
 
@@ -533,16 +547,16 @@ const stops: Analysis<'stops'> = {
   },
 }
 
-export const ANALYSES: { [K in AnalysisKind]: Analysis<K> } = { adaArea, paratransit, microtransit, commingling, areaProfile, coverage, reach, equity, demand, routeReach, times, frequency, cost, ridership, stops }
+export const ANALYSES: { [K in AnalysisKind]: Analysis<K> } = { adaArea, paratransit, microtransit, commingling, flows, areaProfile, coverage, reach, equity, demand, routeReach, times, frequency, cost, ridership, stops }
 /** Settings that a result goes by without asking again, since the page works that part out from the answer. */
 export const ON_THE_PAGE: Partial<Record<AnalysisKind, readonly SettingsId[]>> = { equity: ['equity', 'major'], ridership: ['elasticity'], paratransit: ['paratransit', 'paratransitDemand'], microtransit: ['cost', 'zoneVehicles'], commingling: ['cost', 'paratransit', 'zoneVehicles', 'commingling'] }
-/** Whether residents and jobs are part of its answer. */
-export const hasPeople = ({ kind, inputs }: Pick<Result, 'kind' | 'inputs'>): boolean => kind !== 'cost' && kind !== 'stops' && !(kind === 'frequency' && !(inputs as { people?: boolean }).people) && !(kind === 'times' && (inputs as { measure: TimesMeasure }).measure === 'between')
+/** Whether residents and jobs are part of its answer. Commutes have no forecast. */
+export const hasPeople = ({ kind, inputs }: Pick<Result, 'kind' | 'inputs'>): boolean => kind !== 'cost' && kind !== 'flows' && kind !== 'stops' && !(kind === 'frequency' && !(inputs as { people?: boolean }).people) && !(kind === 'times' && (inputs as { measure: TimesMeasure }).measure === 'between')
 /** By what they answer. */
 export const HEADINGS: { heading: string; kinds: AnalysisKind[] }[] = [
   { heading: 'Population and Equity', kinds: ['areaProfile', 'coverage', 'equity'] },
   { heading: 'Access', kinds: ['reach', 'routeReach', 'times'] },
-  { heading: 'Market and Ridership', kinds: ['demand', 'ridership'] },
+  { heading: 'Market and Ridership', kinds: ['demand', 'flows', 'ridership'] },
   { heading: 'Operations', kinds: ['frequency', 'cost', 'stops'] },
   { heading: 'Demand Response', kinds: ['adaArea', 'paratransit', 'microtransit', 'commingling'] },
 ]

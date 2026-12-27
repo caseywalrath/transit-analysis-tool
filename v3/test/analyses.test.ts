@@ -7,6 +7,7 @@ import { ANALYSES, questionOf } from '../src/analyses/index.ts'
 import { shownResult } from '../src/analyses/looks.ts'
 import { adaArea } from '../src/data/adaArea.ts'
 import { commingling } from '../src/data/commingling.ts'
+import { commuteFlows } from '../src/data/commuteFlows.ts'
 import { microtransit } from '../src/data/microtransit.ts'
 import { paratransit } from '../src/data/paratransit.ts'
 import type { Answer } from '../src/data/answering.ts'
@@ -38,7 +39,7 @@ mock.method(globalThis, 'fetch', async (address: string) => {
   return address.endsWith('08.csv.gz') ? new Response(new Uint8Array(JOBS)) : new Response(JSON.stringify(answerTo(new URL(address))))
 })
 
-const JOB = { adaArea, paratransit, microtransit, commingling, areaProfile, coverage, reach, equity, demand, ridership, routeReach, times, frequency, cost, stops }
+const JOB = { adaArea, paratransit, microtransit, commingling, flows: commuteFlows, areaProfile, coverage, reach, equity, demand, ridership, routeReach, times, frequency, cost, stops }
 const tools = { pause: async () => {}, progress: () => {} }
 /** A result as the app adds it, with these inputs instead of its own. */
 function made<K extends AnalysisKind>(project: Project, kind: K, inputs: Partial<ResultOf<K>['inputs']> = {}, selected: Id[] = []): ResultOf<K> {

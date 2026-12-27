@@ -78,6 +78,7 @@ function placesOf({ kind, output }: Result): LngLat[] {
     case 'coverage': return edges(output.parts.flat())
     case 'reach': return output.times.flatMap(({ parts }) => edges(parts))
     case 'areaProfile': return output.areas.flatMap(({ parts }) => edges(parts))
+    case 'flows': return output.areas.flatMap(({ parts }) => edges(parts))
     case 'stops': return output.stops.map(({ at }) => at)
     case 'demand': case 'times': return [...new Set([...output.hexagons.map(({ id }) => id), ...(output.before?.hexagons.map(({ id }) => id) ?? [])])].flatMap((id) => partsOfZone(output, id).flat(2))
     case 'paratransit': return mappedParatransit({ output }).flatMap(({ parts }) => parts.flat(2))

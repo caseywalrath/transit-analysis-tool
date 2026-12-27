@@ -48,6 +48,7 @@ This table shows what you can change for each analysis. Inputs are in the result
 | Travelshed | Places, times, on foot or by transit, transit routes, network, day, time of leaving, future year | Walking, Transit trip assumptions, Census data |
 | Travel Times | Kind of times, places, area, time limit, transit routes, network, day, time of leaving, future year | Walking, Transit trip assumptions, Census data |
 | Market Analysis | Area or the buffers of points and lines, geography (hexagons of 96, 192 or 320 acres, block groups, tracts, polygons or walksheds), what to leave out, frequency that counts, day, time, future year, figure and colors | Buffers, Walking, Service bands, Census data, Supported frequency |
+| Commute Flows | Area, direction, all jobs or those up to $1,250 a month | Census data |
 | Route Access | Transit routes, lines, time limit, day, future year | Buffers, Walking, Service bands, Census data, Supported frequency |
 | Service Levels | Transit routes, network, measure, target, area, day, time, whether residents and jobs are counted | Buffers, Walking, Service bands, Census data, Cost |
 | Operating Cost | Transit routes, network; a rate of its own on any transit route | Service bands, Cost |
@@ -131,6 +132,7 @@ These numbers cannot be changed in the app. A developer can make one adjustable 
 | ADA trips on a weekend | 42% of a weekday on Saturday, 30% on Sunday | They are national medians for 2025. They turn trips per year into trips per weekday | `ADA_DAYS` in `engines/commingling.ts` |
 | Hours of an ADA paratransit day | 6 AM to 9 PM | This is our judgment. It decides how many ADA trips fall within the hours of a zone | `ADA_DAY` in `engines/commingling.ts` |
 | Zone that counts as large | Over 15 square miles | Smaller zones [tended to carry more riders per hour](methods/microtransit.md#where-it-stops-being-valid). The result has a warning and still an estimate | `LARGE_SQ_MI` in `engines/microtransit.ts` |
+| Smallest number of jobs that Commute Flows shows | 50. Others have two digits | Ask first (decision D2 of the [plan](plans/commute-flows.md#decisions-for-the-lead)). The Census Bureau changes small numbers to protect people | `FEWEST` in `engines/flows.ts` |
 | Weekday peaks of ADA Service Area | The parts of the day that contain 7:30 AM and 4:30 PM | You can change the parts of the day in Settings | `PEAK_TIMES` in `src/analyses/index.ts` |
 | Peak only | Up to 60 min before or after a peak | A trip that starts in a peak often ends after it | `PEAK_SLACK_MIN` in `engines/serviceHours.ts` |
 | Detail of an ADA corridor | 25 ft along the path, 10 ft at the edge | This is far less than the width of a corridor, and it makes the calculation faster | `PATH_FT`, `EDGE_FT` in `engines/serviceArea.ts` |

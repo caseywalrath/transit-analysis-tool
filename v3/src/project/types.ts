@@ -7,6 +7,7 @@ import type { PlaceKind } from './places.ts'
 import type { ClassMethod } from '../engines/classBreaks.ts'
 import type { CostSettings as CostRates } from '../engines/cost.ts'
 import type { Filter } from '../engines/gpkgFilter.ts'
+import type { JobCount, Pay } from '../engines/flows.ts'
 import type { Forecast } from '../engines/forecast.ts'
 import type { ZoneDays, ZoneFigures, ZoneHours } from '../engines/microtransit.ts'
 import type { ParatransitCase } from '../engines/paratransit.ts'
@@ -28,7 +29,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 16
+  version: 17
   id: Id
   name: string
   study: Study
@@ -307,7 +308,7 @@ export interface FileRef {
 }
 
 /** One analysis: what was asked, and the last answer. */
-export type Result = AdaAreaResult | ParatransitResult | MicrotransitResult | ComminglingResult | AreaProfileResult | CoverageResult | ReachResult | EquityResult | DemandResult | RouteReachResult | TimesResult | FrequencyResult | CostResult | RidershipResult | StopsResult
+export type Result = FlowsResult | AdaAreaResult | ParatransitResult | MicrotransitResult | ComminglingResult | AreaProfileResult | CoverageResult | ReachResult | EquityResult | DemandResult | RouteReachResult | TimesResult | FrequencyResult | CostResult | RidershipResult | StopsResult
 export type AnalysisKind = Result['kind']
 export type ResultOf<K extends AnalysisKind> = Extract<Result, { kind: K }>
 
@@ -757,6 +758,36 @@ export interface Frequencies extends ServiceMeasure {
   streetsFrom?: Walked['streetsFrom']
   far?: Id[]
 }
+/** The answer has both directions and both kinds of jobs, so choosing among them asks nothing. */
+export interface FlowsResult extends Answered<{
+  areaId?: Id
+  /** Where workers live. Otherwise, where residents work. */
+  show?: 'home'
+  /** Only jobs paying up to $1,250 a month. */
+  pay?: Exclude<Pay, 'all'>
+}, CommuteFlows> { kind: 'flows' }
+/** `work` is where the residents of the area work, and `home` where those who work there live. */
+export interface CommuteFlows {
+  work: CommuteSide
+  home: CommuteSide
+  /** With both ends in the area. */
+  inside: JobCount
+  /** Census tracts at the other end, as far as the map reaches. */
+  areas: ({ geoid: string; parts: Parts; sqMi: number } & Record<'work' | 'home', JobCount>)[]
+  /** Percent of the workers who live there. */
+  fromHome: Figure
+  /** One for each state of the area. */
+  years: number[]
+  /** Leaves out a state without figures. */
+  isPartial?: true
+}
+export interface CommuteSide extends JobCount {
+  /** Farther away than the map reaches. */
+  beyond: JobCount
+  /** The most first. */
+  places: ({ id: string; name: string } & JobCount)[]
+}
+
 /** Why there is no answer. `streets` or `failed`: something could not be downloaded. `feed` or `forecast`: the file of one is not in this browser. */
 export type Unanswered = 'streets' | 'failed' | 'tooLarge' | 'feed' | 'forecast'
 /** Everyone near transit of each level or a better one, from the best. Or why there is nobody to say. */

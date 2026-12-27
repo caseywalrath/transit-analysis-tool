@@ -199,7 +199,8 @@ test('project files of every version open with all they held', async () => {
     }
     if (name.startsWith('version-15')) assert.deepEqual([project.results.share!.kind, project.results.share!.inputs], ['commingling', { zones: (project.results.micro as MicrotransitResult).inputs.zones.slice(0, 1), hours: (project.results.micro as MicrotransitResult).inputs.hours, adaTrips: 25 }], name)
     // Every legend showed until version 16.
-    assert.ok([...Object.values(project.results), ...Object.values(project.layers)].every(({ keepsLegend }) => keepsLegend === true), name)
+    assert.deepEqual([...Object.values(project.results), ...Object.values(project.layers)].filter(({ keepsLegend }) => !keepsLegend).map(({ id }) => id), name.startsWith('version-16') ? ['cover'] : [], name)
+    if (name.startsWith('version-16')) assert.equal(project.features.label!.look!.atZoom, 12.5, name)
     if (name.startsWith('version-13') || name.startsWith('version-14')) {
       const para = project.results.para as ParatransitResult
       assert.deepEqual([project.study.paratransit!.trips, para.estimate!.base.trips, para.output!.base.sqMi], [120_000, 120_000, 2], name)

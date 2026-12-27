@@ -180,6 +180,14 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
     Year: 'The year of the estimate.',
     'Keep current riders': 'Keeps serving today’s riders in a part of the area that is lost.',
   },
+  flows: {
+    Show: 'The map, the figures and the table follow this choice.',
+    Jobs: 'The lowest of three pay levels that the Census Bureau publishes. Part-time work is included.',
+    'Residents’ jobs in this area': 'The share of residents’ jobs that are also located in this area.',
+    'Jobs here held by residents': 'The share of the jobs in this area whose workers also live here.',
+    'Work from home': 'The share of residents with a job who usually work from home, from the American Community Survey. The job counts place each of them at the address that the employer reports.',
+    'Beyond the map': 'These jobs are in the table and in every share.',
+  },
   microtransit: ZONE,
   commingling: { ...ZONE, 'Weekday ADA trips in zone': 'ADA trips on a weekday with both ends in the zone. While it is blank, they are estimated from your agency’s trips.', 'Growth per year': GROWTH, Year: 'The year of the estimate.' },
 }

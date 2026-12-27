@@ -44,6 +44,7 @@ function subjectOf(project: Project, about: About): string {
     case 'cost': case 'equity': return inputs.routes === 'all' ? '' : namesOf(project, inputs)
     case 'ridership': return inputs.routes === 'all' ? '' : namesOf(project, { routes: inputs.routes, network: 'compare' })
     case 'demand': return place(inputs)
+    case 'flows': return area(inputs.areaId)
     case 'routeReach': return inputs.routes === 'all' && !inputs.lines?.length ? '' : nameOfAll(project, [...inputs.routes === 'all' ? [] : inputs.routes, ...inputs.lines ?? []])
     case 'times': return inputs.measure === 'jobs' ? place(inputs) : nameOfAll(project, inputs.ids)
     case 'stops': return inputs.stops ? nameOfAll(project, inputs.stops) : inputs.routes === 'all' ? '' : nameOfAll(project, inputs.routes)

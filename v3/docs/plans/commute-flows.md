@@ -1,8 +1,10 @@
 # Plan: Commute Flows
 
-> **Status:** Proposed on December 26, 2026. The project lead asked for the plan and has not approved it yet. Nothing is built.
+> **Status:** The project lead approved Phase 1 on December 26, 2026, with the recommended answers to D1 and D2. It is built and not published yet. Phase 2 is not approved, and D3 to D6 are open.
+>
+> **What differs from the plan in Phase 1:** in twelve states, land outside cities is listed by town or township instead of by county. The map starts with geometric classes. The files for all states take 65 MB.
 
-Commute Flows would be one new analysis, built in two phases. Phase 1 shows where an area’s residents work and where its workers live. Phase 2 sorts the commutes between cities, or areas you draw, by the transit trip they have, and ranks the largest gaps. Nothing is built yet.
+Commute Flows is one new analysis, built in two phases. Phase 1 shows where an area’s residents work and where its workers live. Phase 2 would sort the commutes between cities, or areas you draw, by the transit trip they have, and rank the largest gaps.
 
 ## Decisions for the lead
 

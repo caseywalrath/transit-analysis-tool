@@ -14,6 +14,7 @@ import { asAnswered } from '../project/asAnswered.ts'
 import { ADA_DAYS } from '../engines/commingling.ts'
 import { longestWaitOf } from '../engines/dispatch.ts'
 import { DETOUR } from '../engines/paths.ts'
+import { FEWEST } from '../engines/flows.ts'
 import { designOf } from '../project/microtransit.ts'
 import { NATIONAL } from '../engines/paratransit.ts'
 import { GROUPS, type AssumptionGroupId, type AssumptionId } from '../project/assumptions.ts'
@@ -148,6 +149,21 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Modes">Buses and BRT together, rail separately</Value>
           <SettingsRow label="Revenue hours" section="cost">Layover included, by running time</SettingsRow>
           {result.inputs.people && <Value label="Residents and jobs">Best class near a stop</Value>}
+        </>
+      )}
+      {result.kind === 'flows' && result.output && (
+        <>
+          <Row label="Source"><Link {...SOURCES.jobs} /></Row>
+          <Value label="Year">{result.output.years.join(', ')}</Value>
+          <Value label="Counted">Unemployment-insured jobs and federal jobs</Value>
+          <Value label="One worker, two jobs">Two commutes</Value>
+          <Value label="Workplaces">Address the employer reports</Value>
+          <Value label="Tracts cut by the area, homes">By residents in each block</Value>
+          <Value label="Tracts cut by the area, workplaces">By jobs in each block</Value>
+          <Value label="Places">Cities and census-designated places</Value>
+          <Value label="Rounding">{`Two digits, none below ${FEWEST}`}</Value>
+          <Row label="Working from home"><Link {...SOURCES.residents} /></Row>
+          <SettingsRow label="Years of that survey" section="census">{`${project.study.census.year - 4}–${project.study.census.year}`}</SettingsRow>
         </>
       )}
       {result.kind === 'areaProfile' && (

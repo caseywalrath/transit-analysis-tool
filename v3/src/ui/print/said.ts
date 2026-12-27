@@ -13,6 +13,7 @@ import { limitText, LOW_INCOME, policyOf, RULE_NAMES, setPolicy } from '../../pr
 import { linkedSide } from '../../project/costing.ts'
 import { futureOf } from '../../project/forecast.ts'
 import { kindOfMode, nearOf } from '../../project/near.ts'
+import { PAYS, payOf, SHOWS, sideOf } from '../../project/flows.ts'
 import { designOf } from '../../project/microtransit.ts'
 import { agencyOf, setAgency, yearOf as countedTo } from '../../project/paratransit.ts'
 import { feedsIn, hasTwoNetworks, networkMeant, routesOf } from '../../project/routes.ts'
@@ -140,6 +141,7 @@ export function askedOf(project: Project, of: Result): Said[] {
       kinds(without)
       break
     }
+    case 'flows': area(result.inputs); add('Show', SHOWS[sideOf(result)]); add('Jobs', PAYS[payOf(result)]); break
     case 'routeReach': { const { inputs } = result; routes(inputs); add('Lines', names(project, inputs.lines ?? [])); add('Within', `${inputs.minutes} min`); day(inputs.day); break }
     case 'times': {
       const { measure, ids, minutes, transit: own, ...inputs } = result.inputs
