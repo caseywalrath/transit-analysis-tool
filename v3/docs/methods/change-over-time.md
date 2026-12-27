@@ -54,7 +54,7 @@ This is the Census Bureau's own test at 90% confidence. About one in ten changes
 
 - In the panel, a change that is not clear reads **Unclear**. Hover over it to see the numbers. The table says **No** under **Over margin of error**.
 - On the map, those hexagons are gray, in the class **Little or unclear change**. The same class holds clear changes that are small.
-- In East Denver, from 2010–14 to 2020–24, residents changed by more than the margin in 38% of the hexagons, and households without a vehicle in 14%.
+- In East Denver, from 2010–14 to 2020–24, residents per square mile changed by more than the margin in 30% of the hexagons, and the share of households without a vehicle in 20%.
 
 The margins count the survey's sampling error only. They do not count the error of dividing block groups over blocks. A single hexagon is therefore less certain than its margin says. The margins of a sum treat the block groups as independent, as the Census Bureau does.
 
