@@ -15,6 +15,8 @@ import type { DrawnPart } from '../src/engines/gtfs/network.ts'
 import { DETOUR, MI_PER_DEG, type LngLat } from '../src/engines/paths.ts'
 import { leavings, prepare, profile, profileByRides, route, type RoutedTrip } from '../src/engines/raptor.ts'
 import type { DayType } from '../src/engines/schedule.ts'
+import { dashesAlong } from '../src/map/flow.ts'
+import { buildChosen, buildScene } from '../src/map/scene.ts'
 import { brokenLinks } from '../src/project/check.ts'
 import { pairsOf } from '../src/project/flows.ts'
 import { newProject } from '../src/project/create.ts'
@@ -198,4 +200,25 @@ test('its question, its name and what is wrong with it', () => {
   for (const text of ['Connections', 'South', '45 min']) assert.ok(said.includes(text), said)
   assert.ok(brokenLinks({ ...project, results: { flows: flows({ between: ['gone'] }) }, order: [...project.order, 'flows'] }).includes('flows has a missing polygon'))
   assert.ok(ANALYSES.flows)
+})
+
+test('a chosen line has dashes that move to work, and the others step back', () => {
+  const colors = (moved: number) => (dashesAlong(110, 1, moved, 'white') as unknown[]).slice(2) as (string | number)[]
+  const ends = (moved: number) => colors(moved).filter((one): one is number => typeof one === 'number').map((end) => Math.round(end * 110))
+  // Seven pixels of every 22.
+  assert.deepEqual([colors(0)[0], ends(0)], ['white', [7, 22, 29, 44, 51, 66, 73, 88, 95]])
+  assert.deepEqual(ends(3).slice(0, 3), [3, 10, 25])
+  assert.deepEqual(ends(22), ends(0))
+  assert.ok(ends(3).every((end, i, all) => !i || end > all[i - 1]!))
+  // A line that is long on the screen has no more than so many.
+  assert.ok(colors(0).length > 5 && (dashesAlong(50_000, 1, 0, 'white') as unknown[]).length < 260)
+
+  const scene = buildScene({ ...project, results: { flows: flows() }, order: [...project.order, 'flows'] }, 'all', false, null)
+  const at = pairsOf(output, 'all').findIndex(({ path }) => path)
+  const found = buildChosen(scene, 'flows', [at])!
+  assert.deepEqual(found.line!.path[0], pairsOf(output, 'all')[at]!.from.at)
+  assert.ok(found.back.length > 0 && !found.back.includes(found.line!.item.properties.key))
+  // A commute within one city has no line, and neither has another kind of map.
+  assert.equal(buildChosen(scene, 'flows', [pairsOf(output, 'all').findIndex(({ path }) => !path)]), null)
+  assert.equal(buildChosen(scene, 'all', [0]), null)
 })

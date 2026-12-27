@@ -5,7 +5,7 @@ import type { Drawn, SourceName } from './scene.ts'
 
 export function createSources(map: LibreMap) {
   const shown = Object.fromEntries(SOURCES.map((name) => [name, new Map<string, Drawn>()])) as Record<SourceName, Map<string, Drawn>>
-  for (const name of SOURCES) map.addSource(name, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, promoteId: 'key', tolerance: 0.2 })
+  for (const name of SOURCES) map.addSource(name, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, promoteId: 'key', tolerance: 0.2, ...(name === 'flow' && { lineMetrics: true }) })
 
   return function send(name: SourceName, items: readonly Drawn[]): void {
     const { add, remove, now } = changes(shown[name], items)

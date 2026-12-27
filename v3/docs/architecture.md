@@ -137,7 +137,7 @@ A new analysis needs the lead's approval first ([what to ask](decisions.md#what-
 - **Order,** from the bottom: base map, layers, results, polygons, glow, lines, points, icons, text, what is being drawn, handles. Within one kind, higher in the list is on top.
 - `HIT_LAYERS` in `src/map/layers.ts` are those that a click can find. `src/map/pick.ts` chooses among them.
 - `buildScene` is told whether the base map is dark, which decides the palettes. It is drawn again when that changes, also while a picture for paper is taken.
-- `src/map/fades.ts` has the only two things that move their colors.
+- `src/map/fades.ts` has the only two things that move their colors. `src/map/flow.ts` moves the dashes on the chosen line of Connections, and stops while a picture is taken.
 - Drawing is in `src/map/tools/draw.ts`, and editing in `src/map/tools/edit.ts`.
 - `src/map/routeMaps.ts` draws the maps of route sheets on a second map out of sight.
 

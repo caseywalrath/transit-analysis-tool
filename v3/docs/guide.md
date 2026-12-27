@@ -100,7 +100,7 @@ Select a study area or a polygon and run **Commute Flows**. Under **Show**, choo
 
 The figures are jobs from the Census Bureau, by home and workplace. They are not trips or riders. **<50** means that there are too few jobs to give a number. **Beyond the map** counts the jobs in tracts that are farther away than the map shows. See the [Commute Flows method](methods/commute-flows.md).
 
-To find commutes without a transit trip, set **Show** to **Connections** and choose **Run**. A city takes a few seconds and a large region about a minute. **Between** compares the cities of the area, or polygons that you choose. **Travel time limit** is from door to door, with the walks and the wait. The panel shows how many commutes have a trip, how many transfers they need, and why the others have none. **Largest gaps** lists the pairs with the most jobs without a trip, and the map draws them as lines. Choose a pair to see its own figures. With two networks, set **Network** to **Compare** to see who gains or loses a trip.
+To find commutes without a transit trip, set **Show** to **Connections** and choose **Run**. A city takes a few seconds and a large region about a minute. **Between** compares the cities of the area, or polygons that you choose. **Travel time limit** is from door to door, with the walks and the wait. The panel shows how many commutes have a trip, how many transfers they need, and why the others have none. **Largest gaps** lists the pairs with the most jobs without a trip, and the map draws them as lines. Choose a pair, or click its line, to see its own figures. Dashes then run along the line from home to work, and the other lines fade back. With two networks, set **Network** to **Compare** to see who gains or loses a trip.
 
 ## Study areas
 

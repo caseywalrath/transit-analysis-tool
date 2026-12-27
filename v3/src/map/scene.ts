@@ -1,6 +1,6 @@
 import { isStudyArea, resultHidden } from '../project/studyAreas.ts'
 // Turns the project into what the map draws. Pure: no map here. layers.ts says how each property is painted.
-import type { Feature as GeoFeature, Geometry } from 'geojson'
+import type { Feature as GeoFeature, Geometry, MultiLineString } from 'geojson'
 import { edgeOf, FAINT, noDataOn, resultLook, shownResult } from '../analyses/looks.ts'
 import type { AdaStep } from '../data/adaArea.ts'
 import type { FileShape } from '../engines/files/shapes.ts'
@@ -8,6 +8,7 @@ import { bearing } from '../engines/paths.ts'
 import { get, imageId, SHAPES } from '../engines/pointIcons.ts'
 import type { Walked } from '../engines/streets.ts'
 import { arrowId } from './arrow.ts'
+import { markOn } from '../project/colors.ts'
 import { membersOf, usedBy, visibleIds } from '../project/items.ts'
 import { NETWORK_COLORS, type NetworkView } from '../project/mapInteraction.ts'
 import { listedOrder } from '../project/list.ts'
@@ -18,7 +19,7 @@ import { textBox } from '../textBox.ts'
 import { shapesOf, type Shown } from '../timeline.ts'
 import type { Feature, Id, LngLat, PointFeature, Project, Result, ResultOf, TransitRoute } from '../project/types.ts'
 
-export type SourceName = 'results' | 'polygons' | 'lines' | 'points' | 'texts' | 'near' | 'glow' | 'preview' | 'draft' | 'handles'
+export type SourceName = 'results' | 'flow' | 'polygons' | 'lines' | 'points' | 'texts' | 'near' | 'glow' | 'preview' | 'draft' | 'handles'
 export interface Drawn extends GeoFeature {
   properties: { key: string; owner: Id } & Record<string, unknown>
 }
@@ -161,6 +162,24 @@ const LISTS = { point: 'points', text: 'texts', polygon: 'polygons', line: 'line
 /** The halo around some shapes of a result. */
 export const buildShapeGlow = ({ results }: Scene, id: Id, shapes: readonly number[]): Drawn[] =>
   results.flatMap((item) => (item.properties.owner === id && shapes.includes(item.properties.shape as number) && item.properties.kind !== 'direction' ? [glowOf(item, true)] : []))
+/** One line between two places that someone chose, and the keys of the others. `line` is null when several are chosen. */
+export interface Chosen { line: { item: Drawn; path: LngLat[]; width: number; color: string } | null; back: string[] }
+/** Null unless they are lines that lead somewhere. */
+export function buildChosen({ results }: Scene, id: Id, shapes: readonly number[]): Chosen | null {
+  const own = results.filter(({ properties }) => properties.owner === id && properties.shape !== undefined)
+  if (!own.some(({ properties }) => properties.kind === 'direction')) return null
+  const isChosen = ({ properties }: Drawn) => shapes.includes(properties.shape as number)
+  const [line, ...more] = own.filter((item) => isChosen(item) && item.geometry.type === 'MultiLineString')
+  if (!line) return null
+  return { line: more.length ? null : flowOf(line), back: own.filter((item) => !isChosen(item)).map(({ properties }) => properties.key) }
+}
+/** A third as wide as the line, in what shows on its color. */
+const flowOf = remember((line: Drawn): NonNullable<Chosen['line']> => {
+  const { key, owner, color, width } = line.properties
+  const path = (line.geometry as MultiLineString).coordinates[0] as LngLat[]
+  const own = Math.max(1.6, 0.34 * Number(width))
+  return { item: draw(key, owner, { type: 'LineString', coordinates: path }, { width: own }), path, width: own, color: markOn(String(color)) }
+})
 export function buildGlow(project: Project, scene: Scene, selected: readonly Id[], hover: Id | null, scope: Scope = WHOLE): Drawn[] {
   const strong = new Set(selected)
   const hovered = !hover ? [] : project.groups[hover] ? membersOf(project, hover) : [hover]

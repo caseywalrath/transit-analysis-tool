@@ -4,7 +4,7 @@ import type { LegendPart } from '../legend.ts'
 import { view } from '../view.ts'
 
 /** Drawn only while working. */
-const PASSING = /^(glow|preview|draft|handle)/
+const PASSING = /^(glow|flow|preview|draft|handle)/
 const SHARPER = 2
 /** The longest side most browsers can draw. */
 const MOST = 8000

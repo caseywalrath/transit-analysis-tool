@@ -126,6 +126,7 @@ On December 26, 2026, the lead asked for a [plan](plans/commute-flows.md) for co
 | Walk to and from a stop | Half a mile at each end, as in Travel Times between places |
 | What a gap is | A commute without a trip within the limit. The result says whether the trip is too slow or a stop is missing. A trip with a transfer is not a gap |
 | Areas that are compared | Cities, or polygons in the project |
+| Movement on the map | Only the chosen line moves. Dashes run along it from home to work, and the other lines step back |
 
 ## What to ask the lead
 

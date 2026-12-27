@@ -85,6 +85,10 @@ for (const theme of ['light', 'dark'] as const) {
     await expect.poll(() => page.evaluate(() => window.map.queryRenderedFeatures({ layers: ['result-line'] }).length)).toBeGreaterThan(0)
     await panel.getByRole('button', { name: /^Denver to / }).first().click()
     await expect(panel.getByRole('heading', { name: /^Denver to / }).or(panel.getByRole('button', { name: /^Denver to /, expanded: true })).first()).toBeVisible()
+    // The other lines step back. Nothing moves for people who ask for less motion.
+    const [others, moving] = [() => page.evaluate(() => window.map.queryRenderedFeatures({ layers: ['result-line'] }).filter(({ state }) => state.back).length), () => page.evaluate(() => window.map.querySourceFeatures('flow').length)]
+    await expect.poll(others).toBeGreaterThan(0)
+    expect(await moving()).toBe(0)
     await page.screenshot({ path: info.outputPath(`connections-${theme}.png`) })
     await checkAccess(page)
     await page.getByRole('button', { name: 'Table' }).first().click()
@@ -99,3 +103,35 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(legend).toContainText('Where residents work, jobs per sq mi', { timeout: 30000 })
   })
 }
+
+test.describe('with motion on', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } })
+  test('dashes run along a chosen line of Connections, and not in a picture', async ({ page }) => {
+    await openDenver(page, denver())
+    await stub(page, '/data/flows/years.json', { json: { '08': 2024 } })
+    await stub(page, '/data/flows/08.bin.gz', { body: FLOWS })
+    await page.waitForFunction(() => window.map?.getLayer('handle') && window.map.loaded() && !window.map.isMoving())
+    await analyze(page, 'Commute Flows')
+    const panel = page.getByRole('complementary', { name: 'Details' })
+    await panel.getByRole('combobox', { name: 'Show', exact: true }).selectOption('Connections')
+    await panel.getByRole('button', { name: 'Run', exact: true }).click()
+    await panel.getByRole('button', { name: /^Denver to / }).first().click({ timeout: 60000 })
+    const state = () => page.evaluate(() => ({ lines: window.map.querySourceFeatures('flow').length, dashes: JSON.stringify(window.map.getPaintProperty('flow', 'line-gradient')), back: window.map.queryRenderedFeatures({ layers: ['result-line'] }).filter((one) => one.state.back).length }))
+    await expect.poll(async () => (await state()).lines).toBeGreaterThan(0)
+    const { dashes, back } = await state()
+    expect(back).toBeGreaterThan(0)
+    await expect.poll(async () => (await state()).dashes).not.toBe(dashes)
+
+    // The picture has every line as it is without a choice, and then they move again.
+    await page.evaluate(() => { const map = window.map; const seen: number[] = []; Object.assign(window, { seen }); map.on('idle', () => seen.push(map.querySourceFeatures('flow').length + map.queryRenderedFeatures({ layers: ['result-line'] }).filter((one) => one.state.back).length)) })
+    const saved = page.waitForEvent('download')
+    await page.locator('header').getByRole('button', { name: 'Export', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Map image' }).click()
+    await saved
+    expect(await page.evaluate(() => (window as unknown as { seen: number[] }).seen)).toContain(0)
+    await expect.poll(async () => (await state()).lines).toBeGreaterThan(0)
+
+    await page.keyboard.press('Escape')
+    await expect.poll(async () => { const { lines, back: left } = await state(); return lines + left }).toBe(0)
+  })
+})
