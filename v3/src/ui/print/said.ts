@@ -13,7 +13,7 @@ import { limitText, LOW_INCOME, policyOf, RULE_NAMES, setPolicy } from '../../pr
 import { linkedSide } from '../../project/costing.ts'
 import { futureOf } from '../../project/forecast.ts'
 import { kindOfMode, nearOf } from '../../project/near.ts'
-import { PAYS, payOf, SHOWS, sideOf } from '../../project/flows.ts'
+import { isConnections, PAYS, payOf, ridesFor, SHOWS, sideOf, USUAL_MINUTES } from '../../project/flows.ts'
 import { designOf } from '../../project/microtransit.ts'
 import { agencyOf, setAgency, yearOf as countedTo } from '../../project/paratransit.ts'
 import { feedsIn, hasTwoNetworks, networkMeant, routesOf } from '../../project/routes.ts'
@@ -141,7 +141,17 @@ export function askedOf(project: Project, of: Result): Said[] {
       kinds(without)
       break
     }
-    case 'flows': area(result.inputs); add('Show', SHOWS[sideOf(result)]); add('Jobs', PAYS[payOf(result)]); break
+    case 'flows': {
+      const { show, between, minutes = USUAL_MINUTES, ...inputs } = result.inputs
+      if (show === 'connections' && between) add('Between', names(project, between))
+      else area(inputs)
+      add('Show', SHOWS[show === 'connections' ? show : sideOf(result)])
+      add('Jobs', PAYS[payOf(result)])
+      if (show !== 'connections') break
+      add('Travel time limit', `${isConnections(result.output) ? result.output.minutes : minutes} min`)
+      transit(ridesFor(inputs), 'Leaving')
+      break
+    }
     case 'routeReach': { const { inputs } = result; routes(inputs); add('Lines', names(project, inputs.lines ?? [])); add('Within', `${inputs.minutes} min`); day(inputs.day); break }
     case 'times': {
       const { measure, ids, minutes, transit: own, ...inputs } = result.inputs
@@ -218,7 +228,7 @@ function rowsOf(study: Study): Row[] {
 /** Of what a result is asked, those in its folded settings. */
 const FOLDED: Partial<Record<AnalysisKind, readonly string[]>> = {
   microtransit: ['Hub', 'Rate per hour', 'Minimum vehicles'], commingling: ['Hub', 'Rate per hour', 'Minimum vehicles'], adaArea: ['Basis', 'Filled gaps', 'Area'], paratransit: ['Basis', 'Filled gaps', 'Area', 'Growth'], areaProfile: ['Within', 'From'], coverage: ['Day', 'Time', 'Near bus stops', 'Near rail stations'], reach: ['Day', 'Leaving'], equity: ['Low-income', 'Limit'],
-  demand: ['Frequency', 'Day', 'Time'], routeReach: ['Day'], times: ['Day', 'Leaving', 'Arriving'], frequency: ['Day', 'Time'], stops: ['Day', 'Combine within'],
+  demand: ['Frequency', 'Day', 'Time'], routeReach: ['Day'], times: ['Day', 'Leaving', 'Arriving'], flows: ['Day', 'Leaving'], frequency: ['Day', 'Time'], stops: ['Day', 'Combine within'],
 }
 /** How large the places of a map are, where that is one of its settings. */
 function cellsOf({ kind, inputs }: Result): string[] {
@@ -272,7 +282,7 @@ export function sourcesOf(project: Project, results: readonly Result[]): string[
     const { inputs } = result
     const future = hasPeople(result) && futureOf(project, (inputs as { future?: FutureYear | null }).future)
     if (future && project.layers[future.layerId]) found.push(project.layers[future.layerId]!.name)
-    const about = result.kind === 'reach' || result.kind === 'times' ? result.inputs.transit : result.kind === 'demand' ? result.inputs.without : inputs
+    const about = result.kind === 'reach' || result.kind === 'times' || result.kind === 'flows' ? result.inputs.transit : result.kind === 'demand' ? result.inputs.without : inputs
     // ADA trips are estimated from the ADA area of today.
     const isShared = result.kind === 'commingling' && result.inputs.adaTrips === undefined
     const chosen = isShared ? { routes: 'all' as const, network: 'existing' as const } : routesOf(result)

@@ -4,8 +4,10 @@ import type { Feature as GeoFeature, Geometry } from 'geojson'
 import { edgeOf, FAINT, noDataOn, resultLook, shownResult } from '../analyses/looks.ts'
 import type { AdaStep } from '../data/adaArea.ts'
 import type { FileShape } from '../engines/files/shapes.ts'
+import { bearing } from '../engines/paths.ts'
 import { get, imageId, SHAPES } from '../engines/pointIcons.ts'
 import type { Walked } from '../engines/streets.ts'
+import { arrowId } from './arrow.ts'
 import { membersOf, usedBy, visibleIds } from '../project/items.ts'
 import { NETWORK_COLORS, type NetworkView } from '../project/mapInteraction.ts'
 import { listedOrder } from '../project/list.ts'
@@ -62,7 +64,7 @@ const drawRoute = remember((route: TransitRoute, sort: number, changes: boolean,
 /** Its classes in their colors. Areas of a profile have thin edges between them, and the others an edge around them. `isUnder` is
     for a peak extent with what is in service over it. */
 const drawResult = remember((result: Result, sort: number, dark: boolean, isUnder: boolean): Drawn[] => {
-  const { classes, shapes, lines } = shownResult(result, dark)
+  const { classes, shapes, lines, places } = shownResult(result, dark)
   const { opacity } = resultLook(result)
   const isMosaic = !['adaArea', 'coverage', 'reach'].includes(result.kind)
   const colorOf = (at: number | null) => (at === null ? noDataOn(dark) : classes[at]!.color)
@@ -70,9 +72,22 @@ const drawResult = remember((result: Result, sort: number, dark: boolean, isUnde
     ...shapes.map(({ key, at, parts }, shape) =>
       draw(`${result.id}|${key}`, result.id, { type: 'MultiPolygon', coordinates: parts }, { sort, shape, at, color: colorOf(at), fill: isUnder ? opacity * FAINT : opacity, edge: isUnder ? edgeOf(colorOf(at), dark) : isMosaic ? (dark ? '#23262a' : '#ffffff') : colorOf(at), width: isUnder ? 2 : isMosaic ? 0.6 : 1.2 })),
     // The best on top.
-    ...lines.map(({ key, at, paths }, shape) => draw(`${result.id}|${key}`, result.id, { type: 'MultiLineString', coordinates: paths }, { sort: sort - shape / 10_000, shape, at, color: colorOf(at), fill: opacity, width: result.kind === 'frequency' ? WIDTHS[at!]! : LINE })),
+    ...lines.flatMap(({ key, at, paths, width }, shape) => (width === undefined || !paths.length ? [] : [directionOf(paths[0]!, draw(`${result.id}|${key} to`, result.id, { type: 'Point', coordinates: [0, 0] }, { sort: sort - shape / 10_000, shape, at, kind: 'direction', icon: arrowId(colorOf(at)), fill: opacity, size: Math.max(ARROW, 1.6 * widthOf(width)) }))])),
+    ...places.flatMap(({ key, name, at }, i) => [draw(`${result.id}|${key}`, result.id, { type: 'Point', coordinates: at }, { sort: sort - i / 10_000, kind: 'place', name, fill: opacity })]),
+    ...lines.flatMap(({ key, at, paths, width }, shape) => (!paths.length ? [] : draw(`${result.id}|${key}`, result.id, { type: 'MultiLineString', coordinates: paths }, { sort: sort - shape / 10_000, shape, at, color: colorOf(at), fill: opacity, width: width !== undefined ? widthOf(width) : result.kind === 'frequency' ? WIDTHS[at!]! : LINE }))),
   ]
 })
+/** Of a line that stands for an amount, at least and at most. */
+const AMOUNT = [2, 20] as const
+const widthOf = (share: number) => Math.max(AMOUNT[0], AMOUNT[1] * share)
+/** At least this wide. */
+const ARROW = 11
+/** Along a line, past its middle, where fewer lines cross than at the place they lead to. */
+function directionOf(path: readonly LngLat[], arrow: Drawn): Drawn {
+  const at = Math.floor(0.6 * (path.length - 1))
+  const [from, to] = [path[at]!, path[at + 1]!]
+  return { ...arrow, geometry: { type: 'Point', coordinates: [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2] }, properties: { ...arrow.properties, turn: bearing(from, to) ?? 0 } }
+}
 /** What is in service at the time that the timeline is at, over the peak extent. */
 export function buildMoment({ results }: Scene, { result, step }: Shown, dark: boolean): Drawn[] {
   const under = results.find(({ properties }) => properties.owner === result.id)
@@ -145,7 +160,7 @@ const LISTS = { point: 'points', text: 'texts', polygon: 'polygons', line: 'line
 /** The halo around what is selected, and a fainter one around what the pointer is on. Of one transit route, only the part in scope. */
 /** The halo around some shapes of a result. */
 export const buildShapeGlow = ({ results }: Scene, id: Id, shapes: readonly number[]): Drawn[] =>
-  results.flatMap((item) => (item.properties.owner === id && shapes.includes(item.properties.shape as number) ? [glowOf(item, true)] : []))
+  results.flatMap((item) => (item.properties.owner === id && shapes.includes(item.properties.shape as number) && item.properties.kind !== 'direction' ? [glowOf(item, true)] : []))
 export function buildGlow(project: Project, scene: Scene, selected: readonly Id[], hover: Id | null, scope: Scope = WHOLE): Drawn[] {
   const strong = new Set(selected)
   const hovered = !hover ? [] : project.groups[hover] ? membersOf(project, hover) : [hover]

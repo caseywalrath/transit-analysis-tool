@@ -15,7 +15,7 @@ test('Each settings category links to its own locally bundled guide entry', asyn
   const labels = page.locator('.details-body .c-row-label')
   for (const label of await labels.all()) await expect(label).toHaveAttribute('data-tip', '')
   await page.getByRole('complementary', { name: 'Details' }).getByText('Transfer time', { exact: true }).hover()
-  await expect(page.getByRole('tooltip', { includeHidden: true })).toContainText('Used by Travelshed, Travel Times and Stop Analysis.')
+  await expect(page.getByRole('tooltip', { includeHidden: true })).toContainText('Used by Travelshed, Travel Times, Commute Flows and Stop Analysis.')
   const opened = page.waitForEvent('popup')
   await page.getByRole('link', { name: /Guide to Supported frequency/ }).click()
   const tab = await opened

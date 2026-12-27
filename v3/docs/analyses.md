@@ -88,7 +88,7 @@ For every analysis, the question it asks is in `src/analyses/index.ts`, the colo
 
 ### Transit trip assumptions
 
-`src/engines/raptor.ts`, `src/engines/trips.ts`. Used by Travelshed and Travel Times.
+`src/engines/raptor.ts`, `src/engines/trips.ts`. Used by Travelshed, Travel Times and Connections in Commute Flows.
 
 - A walk to a stop, the wait, up to three vehicles, and a walk. Walks to and between stops are in a straight line with 30% added.
 - Leaving at any time in a period, 7 to 8 AM to start with. The time is the median over departures every two minutes, or every five for a map in which every hexagon is a start.
@@ -234,23 +234,26 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 ## Commute Flows
 
-**Answers:** where do the residents of this area work, and where do the people who work here live?
+**Answers:** where do the residents of this area work, and where do the people who work here live? Which of these commutes have a transit trip?
 
 **Shows** the share of residents' jobs in the area, or of the jobs there that residents hold, with both totals, the share who work from home, and the six main places at the other end. The table has every place and every tract of the map. The map shows jobs per square mile by tract, up to 30 miles around.
 
 - **Show** and **Jobs** choose from one answer, so neither asks again.
 - A commute between two states is in the files of both. Each end counts only from the file of its own state.
 - Every number of jobs goes through `jobsText`, `roundJobs` or `shareOf` in `src/engines/flows.ts`, which have the rounding.
+- **Connections**, the third choice under **Show**, is an answer of its own and waits for **Run**. It sorts the commutes between cities or polygons by the fewest transfers within a time limit, or by why there is no trip. It works for one network or compares two.
 - The method and its limits: [Commute Flows: method](methods/commute-flows.md).
 
 | When | It says |
 |---|---|
-| No polygon chosen | No area chosen |
+| No polygon chosen | No area chosen, or No polygons chosen |
+| Connections without transit routes | No transit routes |
+| Two of the polygons overlap | Polygons overlap, commutes there count in each |
 | The area is too large for the blocks of its tracts | Area too large |
 | States with different years | The years, as for other jobs |
 | The survey cannot be loaded | Work from home could not be loaded |
 
-**Code:** `src/data/commuteFlows.ts`, `src/data/flows.ts`, `src/engines/flows.ts`, `src/engines/sharedBorders.ts`, `src/project/flows.ts`, `src/ui/results/FlowsAnswer.tsx`, `tools/flows.mjs`. **Tests:** `test/flows.test.ts`, `test/e2e/flows.spec.ts`.
+**Code:** `src/data/commuteFlows.ts`, `src/data/connections.ts`, `src/data/flows.ts`, `src/engines/flows.ts`, `src/engines/connected.ts`, `profileByRides` in `src/engines/raptor.ts`, `src/engines/sharedBorders.ts`, `src/project/flows.ts`, `src/ui/results/FlowsAnswer.tsx`, `src/ui/results/ConnectionsAnswer.tsx`, `src/map/arrow.ts`, `tools/flows.mjs`. **Tests:** `test/flows.test.ts`, `test/connections.test.ts`, `test/e2e/flows.spec.ts`.
 
 ## Ridership Forecast
 

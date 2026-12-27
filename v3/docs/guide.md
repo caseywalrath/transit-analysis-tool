@@ -48,6 +48,7 @@ The **Search** box is at the top of the left panel. Press / or Ctrl + K to open 
 | Who gains or loses transit service? | Service Equity | Transit routes. To study a change, you need both existing and proposed routes |
 | Where is there demand for transit? | Market Analysis | A study area, or something on the map |
 | Where do residents work, and where do workers live? | Commute Flows | A polygon or a study area |
+| Which commutes lack a transit trip? | Commute Flows, with **Show** set to **Connections** | A study area with several cities, or polygons. Transit routes with schedules |
 | How many people and jobs does each route connect? | Route Access | Transit routes, or lines without a schedule |
 | How long do trips take? | Travel Times | Transit routes and places |
 | How often does transit run on each street? | Service Levels | Transit routes with schedules |
@@ -98,6 +99,8 @@ The columns are the timepoints that the feed marks, with the first and the last 
 Select a study area or a polygon and run **Commute Flows**. Under **Show**, choose **Where residents work** or **Where workers live**. The panel lists the six main places. Open **Table** to see all of them, or choose **Tracts** for the areas on the map. Under **Jobs**, you can choose only those that pay up to $1,250 a month.
 
 The figures are jobs from the Census Bureau, by home and workplace. They are not trips or riders. **<50** means that there are too few jobs to give a number. **Beyond the map** counts the jobs in tracts that are farther away than the map shows. See the [Commute Flows method](methods/commute-flows.md).
+
+To find commutes without a transit trip, set **Show** to **Connections** and choose **Run**. A city takes a few seconds and a large region about a minute. **Between** compares the cities of the area, or polygons that you choose. **Travel time limit** is from door to door, with the walks and the wait. The panel shows how many commutes have a trip, how many transfers they need, and why the others have none. **Largest gaps** lists the pairs with the most jobs without a trip, and the map draws them as lines. Choose a pair to see its own figures. With two networks, set **Network** to **Compare** to see who gains or loses a trip.
 
 ## Study areas
 

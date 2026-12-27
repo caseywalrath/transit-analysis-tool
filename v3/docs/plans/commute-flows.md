@@ -1,10 +1,12 @@
 # Plan: Commute Flows
 
-> **Status:** The project lead approved Phase 1 on December 26, 2026, with the recommended answers to D1 and D2. It is built and not published yet. Phase 2 is not approved, and D3 to D6 are open.
+> **Status:** The project lead approved Phase 1 on December 26, 2026, with the recommended answers to D1 and D2. The lead approved Phase 2 the same day, with the recommended answers to D3 to D6. Both phases are built and not published yet.
 >
 > **What differs from the plan in Phase 1:** in twelve states, land outside cities is listed by town or township instead of by county. The map starts with geometric classes. The files for all states take 65 MB.
+>
+> **What differs in Phase 2:** the arrow is on the line, past its middle, because many arrows would meet at one workplace. Pairs below 50 jobs are only in the totals. An area can be larger than in other analyses, up to 1,000 map squares, because the seven Denver counties need 608.
 
-Commute Flows is one new analysis, built in two phases. Phase 1 shows where an area’s residents work and where its workers live. Phase 2 would sort the commutes between cities, or areas you draw, by the transit trip they have, and rank the largest gaps.
+Commute Flows is one new analysis, built in two phases. Phase 1 shows where an area’s residents work and where its workers live. Phase 2 sorts the commutes between cities, or areas you draw, by the transit trip they have, and ranks the largest gaps.
 
 ## Decisions for the lead
 
@@ -70,7 +72,7 @@ We ran the method on the 2024 commutes of seven Denver-area counties, about 1.48
 - **Most suburban pairs are gaps at 60 minutes.** Of 345 pairs between different cities, half have a trip for less than 1% of their commutes. The ranking by jobs, the reasons and the comparison of networks will therefore be more useful than the count of gaps.
 - **Speed is workable.** The seven counties would take about 45 seconds outside a browser. One city takes less.
 
-**It is ready when** a hand check of 20 trips agrees with a public trip planner, the Denver figures above come out again, and a second agency has been tested. We would also check whether tracts with more connected commutes have more transit commuters in the Census survey.
+**The checks are done.** We compared 24 trips with a public trip planner, repeated the Denver figures above, tested a second agency, and compared 750 tracts with the transit commuters in the Census survey. The [method](../methods/commute-flows.md#checks-of-connections) has the results.
 
 ## Data
 
@@ -83,7 +85,7 @@ The yearly workflow that copies jobs would also copy LODES commutes for every st
 
 ## Order of work
 
-Each phase gets its own pull request, so you can test Phase 1 on the published app before Phase 2 starts. Phase 1 adds the new analysis to saved projects, so an older copy of the app cannot open them. Your own trip tables could later use the same Connections view, because it only needs trips between areas.
+Both phases are on one branch, because the lead approved Phase 2 before Phase 1 was published. Phase 1 adds the new analysis to saved projects, so an older copy of the app cannot open them. Your own trip tables could later use the same Connections view, because it only needs trips between areas.
 
 ## Risks
 
@@ -103,8 +105,7 @@ Each phase gets its own pull request, so you can test Phase 1 on the published a
 
 ## Not verified
 
-- The method outside the Denver area
-- Speed in a real browser
+- Connections against published figures outside the Denver area. A run for Salt Lake City looked plausible
 - How long the yearly copy takes for all states
 - The license terms of LODES
 

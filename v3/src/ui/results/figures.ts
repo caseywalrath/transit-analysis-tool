@@ -1,16 +1,18 @@
 // The main figures of a result as its panel writes them. The panels and Search both read them here, so that they cannot differ.
 import { densityOf, SHADES, type Shade } from '../../analyses/shades.ts'
 import { withSpares } from '../../engines/cost.ts'
-import { jobsText, shareText } from '../../engines/flows.ts'
+import { CHANGES_OF_TRIP, togetherIn as commutesIn } from '../../engines/connected.ts'
+import { changeText, jobsText, partOf, shareText } from '../../engines/flows.ts'
 import { FIGURES, figureOf, type Profile } from '../../engines/profile.ts'
 import { accessRatio, judged } from '../../engines/serviceEquity.ts'
 import { amount, dollars, feet, oneMile, percent, short, shortDollars, whole } from '../../format.ts'
 import { asAnswered } from '../../project/asAnswered.ts'
 import { demandPairs, isCompared } from '../../project/changes.ts'
 import { GROUP_NAMES, limitText, policyOf } from '../../project/equity.ts'
-import { payOf, sideOf as flowSide } from '../../project/flows.ts'
+import { CHANGE_NAMES, isConnections, payOf, sideOf as flowSide, tripKinds } from '../../project/flows.ts'
 import { accessDistribution, mappedAcres, togetherIn } from '../../project/geography.ts'
-import type { AdaArea, ComminglingEstimate, CostResult, Coverage, Demand, DemandResult, Equity, EquityGroup, FlowsResult, Frequencies, FrequencyResult, MicrotransitResult, ParatransitResult, PeopleFigures, Project, Result, RidershipResult, RouteCostFigures, StopsFound, Street, StreetTrips, TimesResult } from '../../project/types.ts'
+import type { Pay } from '../../engines/flows.ts'
+import type { AdaArea, ComminglingEstimate, Connections, CostResult, Coverage, Demand, DemandResult, Equity, EquityGroup, FlowsResult, Frequencies, FrequencyResult, MicrotransitResult, ParatransitResult, PeopleFigures, Project, Result, RidershipResult, RouteCostFigures, StopsFound, Street, StreetTrips, TimesResult } from '../../project/types.ts'
 import { ridersFor, ridersInAll, roughly, SCENARIOS, type RidersOfAll } from '../../ridership.ts'
 import { costPerYear } from '../costWords.ts'
 import type { ComparedRow } from './ComparedTable.tsx'
@@ -94,11 +96,27 @@ export const microtransitFigures = ({ estimate }: Pick<MicrotransitResult, 'esti
 export const comminglingFigures = (estimate: ComminglingEstimate | null | undefined): ResultFigure[] => (!estimate ? [] : SHARING_ROWS.map(({ id, label, column, text }) =>
   two(id, label, text, estimate.apart[id], middleOf(estimate)[id], yearIn({ label, column }), ['Separate', 'Commingled'])))
 
+export const partText = (part: number, all: number): string => { const share = partOf(part, all); return share === null ? '' : `${share}%` }
+/** The share with a trip comes first, then each kind. Of two networks, the jobs that change follow. */
+function connectionFigures(output: Connections, pay: Pay): ResultFigure[] {
+  const { total: { [pay]: jobs, changed }, before, minutes } = output
+  const { all, connected } = commutesIn(jobs)
+  const share = (part: number, whole: number, name?: string): Side => ({ ...(name && { name }), value: whole > 0 ? (100 * part) / whole : null, text: partText(part, whole) })
+  const write = (value: number) => `${Number(value.toPrecision(2))}%`
+  const label = `Commutes within ${minutes} min by transit`
+  if (!before) return [{ id: 'connected', label, write, sides: [share(connected, all)] }, ...tripKinds(output).map(({ id, label: kind, at }): ResultFigure => ({ id, label: kind, write, sides: [share(jobs[at]!, all)] }))]
+  const was = commutesIn(before.total[pay])
+  return [
+    { id: 'connected', label, write, sides: [share(was.connected, was.all, EXISTING), share(connected, all, 'Proposed')] },
+    ...CHANGES_OF_TRIP.map((id, i): ResultFigure => ({ id, label: CHANGE_NAMES[id], write: changeText, sides: [{ value: changed![pay][i]!, text: changeText(changed![pay][i]!) }] })),
+  ]
+}
 /** The share with both ends in the area comes first. */
 export function flowFigures(result: Pick<FlowsResult, 'inputs' | 'output'>): ResultFigure[] {
   const { output } = result
   if (!output?.years.length) return []
   const [side, pay] = [flowSide(result), payOf(result)]
+  if (isConnections(output)) return connectionFigures(output, pay)
   const { [side]: { [pay]: total }, inside: { [pay]: inside }, work, home, fromHome } = output
   const written = (id: string, label: string, write: ResultFigure['write'], value: number | null, text: string): ResultFigure => ({ id, label, write, sides: [{ value, text }] })
   return [

@@ -57,6 +57,10 @@ export const FEWEST = 50
 /** As an answer gives a number of jobs: to two digits. Null when there are too few to say. */
 export const roundJobs = (value: number): number | null => (value < FEWEST ? null : twoDigits(value))
 export const jobsText = (value: number): string => { const jobs = roundJobs(value); return jobs === null ? `<${FEWEST}` : jobs.toLocaleString('en-US') }
+/** Jobs that change. None at all is known for sure. */
+export const changeText = (value: number): string => (value < 0.5 ? '0' : jobsText(value))
 /** What part of some jobs others are, in percent and as sure as they are. Null when there are too few. */
 export const shareOf = (part: number, all: number): number | null => (part < FEWEST || all < FEWEST ? null : twoDigits((100 * part) / all))
+/** The same where the whole is large enough: a small part is said to be below what that many jobs are, as "<9". */
+export const partOf = (part: number, all: number): number | string | null => (all < FEWEST ? null : part < 0.5 ? 0 : part < FEWEST ? `<${Math.ceil((100 * FEWEST) / all)}` : twoDigits((100 * part) / all))
 export const shareText = (part: number, all: number): string => { const share = shareOf(part, all); return share === null ? '' : `${share}%` }

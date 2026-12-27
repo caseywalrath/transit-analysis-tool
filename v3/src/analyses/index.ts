@@ -4,7 +4,7 @@ import type { AdaQuestion } from '../data/adaArea.ts'
 import type { CoverageQuestion, ProfileQuestion, ReachQuestion } from '../data/answers.ts'
 import type { CostQuestion } from '../data/costs.ts'
 import type { DemandQuestion, FieldAsked } from '../data/demand.ts'
-import type { FlowsQuestion } from '../data/commuteFlows.ts'
+import type { CommutesQuestion, ConnectionsQuestion } from '../data/connections.ts'
 import type { DrawnRuns, EquityQuestion } from '../data/equity.ts'
 import type { FrequencyQuestion } from '../data/frequency.ts'
 import type { PeopleAsked } from '../data/serviceNear.ts'
@@ -37,11 +37,12 @@ import { hasBuffer, kindOfMode, milesOf } from '../project/near.ts'
 import { countedIn } from '../project/riders.ts'
 import type { SettingsId } from '../project/settings.ts'
 import { drawnParts, everyOf, hasStops, linesOf, partsOf, patternOut, runsOf } from '../project/network.ts'
+import { ridesFor, USUAL_MINUTES } from '../project/flows.ts'
 import { chosenIn, chosenRoutes, feedKey, hasRoutes, hasTwoNetworks, isFeed, isInNetwork, isThere, membershipOf, networkMeant, NETWORKS, stopsIn, type Chosen } from '../project/routes.ts'
 import { costRouteOf, drawingsOf, isClosed, patternsOf, runMinutesOf, scheduleOf, speedOf, stopsOf, tripPath } from '../project/transit.ts'
 import type { AnalysisKind, DayType, Feature, Id, LngLat, NearRule, Project, Result, ResultOf, RouteChoice, RoutesChosen, RoutesOfOne, Study, TimesMeasure, TransitRoute } from '../project/types.ts'
 
-interface Questions { adaArea: AdaQuestion; paratransit: ParatransitQuestion; microtransit: MicrotransitQuestion; commingling: ComminglingQuestion; flows: FlowsQuestion; areaProfile: ProfileQuestion; coverage: CoverageQuestion; reach: ReachQuestion; equity: EquityQuestion; demand: DemandQuestion; routeReach: RouteReachQuestion; times: TimesQuestion; frequency: FrequencyQuestion; cost: CostQuestion; ridership: RidershipQuestion; stops: StopsQuestion }
+interface Questions { adaArea: AdaQuestion; paratransit: ParatransitQuestion; microtransit: MicrotransitQuestion; commingling: ComminglingQuestion; flows: CommutesQuestion; areaProfile: ProfileQuestion; coverage: CoverageQuestion; reach: ReachQuestion; equity: EquityQuestion; demand: DemandQuestion; routeReach: RouteReachQuestion; times: TimesQuestion; frequency: FrequencyQuestion; cost: CostQuestion; ridership: RidershipQuestion; stops: StopsQuestion }
 type Start<K extends AnalysisKind> = Omit<ResultOf<K>, 'id' | 'name' | 'kind' | 'inputsHash' | 'output'>
 export interface Analysis<K extends AnalysisKind> {
   name: string
@@ -219,9 +220,15 @@ const flows: Analysis<'flows'> = {
     return areaId ? { inputs: { areaId } } : Object.values(project.features).some(({ type }) => type === 'polygon') ? { inputs: {} } : null
   },
   // The answer has every direction and pay, so neither is part of the question.
-  ask(project, { inputs: { areaId } }) {
+  ask(project, { inputs: { areaId, show, between, minutes = USUAL_MINUTES, ...inputs } }) {
     const area = areaId ? project.features[areaId] : undefined
-    return area?.type === 'polygon' ? { area: area.parts, year: project.study.census.year } : null
+    if (show !== 'connections') return area?.type === 'polygon' ? { area: area.parts, year: project.study.census.year } : null
+    const polygons = (between ?? []).flatMap((id) => { const one = project.features[id]; return one?.type === 'polygon' ? [{ id, name: one.name, parts: one.parts }] : [] })
+    const within = !between && area?.type === 'polygon' ? area.parts : null
+    if (!within && !polygons.length) return null
+    const transit = ridesFor(inputs)
+    const { day = project.study.day, from, to } = transit
+    return perNetwork(project, transit, ({ drawn, feeds }): ConnectionsQuestion => ({ within, polygons, minutes, transit: { drawn: drawnParts(project, drawn, day), feeds, day, from, to, mph: project.study.walking.speedMph, riding: ridingOf(project.study) } }))
   },
 }
 

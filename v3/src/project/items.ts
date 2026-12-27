@@ -1,4 +1,5 @@
 // Reading any listed thing by its id, whatever its kind.
+import { isConnections, pairsOf } from './flows.ts'
 import { inView, type NetworkView } from './mapInteraction.ts'
 import { partsOfZone } from './geography.ts'
 import { mappedMicrotransit } from './microtransit.ts'
@@ -78,7 +79,7 @@ function placesOf({ kind, output }: Result): LngLat[] {
     case 'coverage': return edges(output.parts.flat())
     case 'reach': return output.times.flatMap(({ parts }) => edges(parts))
     case 'areaProfile': return output.areas.flatMap(({ parts }) => edges(parts))
-    case 'flows': return output.areas.flatMap(({ parts }) => edges(parts))
+    case 'flows': return isConnections(output) ? pairsOf(output, 'all').flatMap(({ path }) => path ?? []) : output.areas.flatMap(({ parts }) => edges(parts))
     case 'stops': return output.stops.map(({ at }) => at)
     case 'demand': case 'times': return [...new Set([...output.hexagons.map(({ id }) => id), ...(output.before?.hexagons.map(({ id }) => id) ?? [])])].flatMap((id) => partsOfZone(output, id).flat(2))
     case 'paratransit': return mappedParatransit({ output }).flatMap(({ parts }) => parts.flat(2))

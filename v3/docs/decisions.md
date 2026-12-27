@@ -116,13 +116,16 @@ On December 26, 2026, the lead went through a review of the 37 lines in the Issu
 
 ### Commute Flows
 
-On December 26, 2026, the lead asked for a [plan](plans/commute-flows.md) for commute data, and approved its first phase the same day with the recommended answers to D1 and D2:
+On December 26, 2026, the lead asked for a [plan](plans/commute-flows.md) for commute data, and approved both phases the same day with the recommended answers to D1 to D6:
 
 | Subject | Decision |
 |---|---|
-| One analysis | Commute Flows, under Market and Ridership. **Show** switches between where residents work and where workers live. Connections between cities would be a third choice there |
+| One analysis | Commute Flows, under Market and Ridership. **Show** switches between where residents work, where workers live, and Connections |
 | Small numbers | Below 50 as <50. Others have two digits |
-| Phase 2, connection gaps | Not approved yet. It needs the lead's answers to D3 to D6 |
+| Longest acceptable trip | 60 minutes from door to door. It is a round number, and each result can change it |
+| Walk to and from a stop | Half a mile at each end, as in Travel Times between places |
+| What a gap is | A commute without a trip within the limit. The result says whether the trip is too slow or a stop is missing. A trip with a transfer is not a gap |
+| Areas that are compared | Cities, or polygons in the project |
 
 ## What to ask the lead
 

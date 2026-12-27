@@ -57,7 +57,12 @@ function leaveOut(draft: Project, { kind, inputs }: Result, gone: ReadonlySet<Id
     const geo = inputs.geography
     keep(geo.ids, (kept) => { geo.ids = kept })
   }
-  if (kind === 'flows') return !!inputs.areaId
+  if (kind === 'flows') {
+    const { transit } = inputs
+    if (transit && transit.routes !== 'all' && !keep(transit.routes, (kept) => { transit.routes = kept })) transit.routes = 'all'
+    if (inputs.between && !keep(inputs.between, (kept) => { inputs.between = kept })) delete inputs.between
+    return !!inputs.areaId || !!inputs.between?.length
+  }
   if (kind === 'demand') {
     const { without } = inputs
     if (without && without.routes !== 'all' && !keep(without.routes, (kept) => { without.routes = kept })) delete inputs.without
@@ -114,6 +119,7 @@ export function replaceInResults(draft: Project, old: readonly Id[], instead: re
     }
     const others = (ids: readonly Id[]) => [...new Set(ids.flatMap((id) => (gone.has(id) ? instead : [id])))]
     if ((kind === 'microtransit' || kind === 'commingling') && inputs.zones.some((id) => gone.has(id))) inputs.zones = others(inputs.zones).filter((id) => draft.features[id]?.type === 'polygon').slice(0, kind === 'commingling' ? 1 : undefined)
+    if (kind === 'flows' && inputs.between?.some((id) => gone.has(id))) inputs.between = others(inputs.between).filter((id) => draft.features[id]?.type === 'polygon')
     if ('ids' in inputs && inputs.ids.some((id) => gone.has(id))) inputs.ids = others(inputs.ids)
     if ((kind === 'demand' || kind === 'times') && inputs.around?.some((id) => gone.has(id))) inputs.around = others(inputs.around)
     if ('geography' in inputs && inputs.geography && 'ids' in inputs.geography) {

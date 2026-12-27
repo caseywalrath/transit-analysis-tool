@@ -10,7 +10,7 @@ import { flowsFile, type MadeFlows } from './fixtures/flows.ts'
 import { ANALYSES, questionOf } from '../src/analyses/index.ts'
 import { shownResult } from '../src/analyses/looks.ts'
 import { blocksNear } from '../src/data/census.ts'
-import { commuteFlows } from '../src/data/commuteFlows.ts'
+import { commutes } from '../src/data/connections.ts'
 import { parseFlows } from '../src/data/flows.ts'
 import { jobsByBlock } from '../src/data/jobs.ts'
 import { breaksFor } from '../src/engines/classBreaks.ts'
@@ -64,7 +64,7 @@ const own = Object.values(project.features).find((one): one is PolygonFeature =>
 project.features[own.id] = { ...own, parts: [[ring]] }
 const made = (inputs: Partial<FlowsResult['inputs']> = {}, output: CommuteFlows | null = null): FlowsResult => ({ id: 'flows', name: '', kind: 'flows', inputsHash: '', output, inputs: { areaId: own.id, ...inputs } })
 const problems = (result: FlowsResult) => resultProblems(project, result, null).map(({ text }) => text)
-const asked = await commuteFlows(questionOf(project, made()) as never, tools)
+const asked = await commutes(questionOf(project, made()) as never, tools)
 assert.ok('output' in asked, JSON.stringify(asked))
 const output = asked.output as CommuteFlows
 

@@ -6,12 +6,13 @@ import type { FieldValue, FileShape, Geometry } from '../engines/files/shapes.ts
 import { demandOf } from '../engines/demand.ts'
 import { EDGES } from '../engines/frequency.ts'
 import { attributesOfZone, partsOfZone } from './geography.ts'
-import { mappedFlows, sideOf } from './flows.ts'
+import { gainedIn, isConnections, lostIn, mappedFlows, pairName, pairsOf, payOf, sideOf, tripKinds } from './flows.ts'
 import { mappedMicrotransit } from './microtransit.ts'
 import { mappedParatransit } from './paratransit.ts'
 import { HEXAGON_ACRES, ringOf } from '../engines/hexagons.ts'
 import { lengthMi } from '../engines/paths.ts'
 import { roundJobs } from '../engines/flows.ts'
+import type { PairShown } from './flows.ts'
 import type { Counts } from '../engines/people.ts'
 import { FIGURES, PROFILE_COUNTS } from '../engines/profile.ts'
 import { bandsOn, tripsOn } from '../engines/schedule.ts'
@@ -108,10 +109,19 @@ function fromChange(result: Result, shape: Shape, figures: (counts: Counts) => R
       return timesPairs(result.output!, measure).flatMap(({ id, before, after, at, residents }) => shape(partsOfZone(result.output!, id), { ...attributesOfZone(result.output!, id), change: CHANGED[what][at], [`${what}_before`]: before ?? undefined, [`${what}_after`]: after ?? undefined, residents }))
     }
     case 'equity': return equityPairs(result.output!).flatMap(({ id, before, after, at, residents, minority, lowIncome }) => shape([[ringOf(result.output!.grid, id)]], { change: CHANGED.jobs[at], trips_before: before, trips_after: after, residents, minority, low_income: lowIncome }))
+    case 'flows': return linesOut(result, ({ before, changed }) => ({ with_trip_before: roundJobs(before!.connected) ?? undefined, gained: roundJobs(gainedIn(changed)) ?? undefined, lost: roundJobs(lostIn(changed)) ?? undefined }))
     default: return []
   }
 }
 
+/** The lines between places. */
+function linesOut({ inputs, output }: Extract<Result, { kind: 'flows' }>, more: (pair: PairShown) => Record<string, FieldValue | undefined>): FileShape[] {
+  if (!isConnections(output)) return []
+  return pairsOf(output, payOf({ inputs })).flatMap((pair): FileShape[] => (pair.path ? [{
+    geometry: { type: 'line', path: pair.path }, name: pairName(pair),
+    fields: known({ type: 'Result', home: pair.from.name, work: pair.to.name, jobs: roundJobs(pair.all) ?? undefined, minutes: output.minutes, with_trip: roundJobs(pair.connected) ?? undefined, without_trip: roundJobs(pair.gap) ?? undefined, ...more(pair) }),
+  }] : []))
+}
 /** What a result found, one shape for each of its areas. */
 function fromResult(project: Project, inProject: Result, { route, stop }: Names): FileShape[] {
   const result = asAnswered(inProject)
@@ -151,7 +161,8 @@ function fromResult(project: Project, inProject: Result, { route, stop }: Names)
     case 'times': return result.output!.hexagons.flatMap(({ id, value, residents }) => shape(partsOfZone(result.output!, id), { ...attributesOfZone(result.output!, id), [result.inputs.measure === 'jobs' ? 'jobs' : 'minutes']: value ?? undefined, residents }))
     case 'equity': return result.output!.hexagons.flatMap(({ id, trips, residents, minority, lowIncome }) => shape([[ringOf(result.output!.grid, id)]], { trips, residents, minority, low_income: lowIncome }))
     case 'paratransit': return mappedParatransit(result).flatMap(({ parts, acres, walking, trips, perSqMi }) => shape(parts, { acres: round(acres, 1), [result.output!.byResidents ? 'residents' : 'difficulty_walking']: round(walking, 1), trips_per_year: trips === null ? undefined : round(trips, 0), [trips === null ? 'per_sq_mile' : 'trips_per_sq_mile']: round(perSqMi, 1) }))
-    case 'flows': return mappedFlows(result).flatMap(({ geoid, parts, all, low }) => shape(parts, known({
+    // Lines as on the map, with all jobs or those that the map is about.
+    case 'flows': if (isConnections(result.output)) { const kinds = tripKinds(result.output); return linesOut(result, (pair) => Object.fromEntries(kinds.map(({ label, at }) => [column(label).toLowerCase(), roundJobs(pair.jobs[at]!) ?? undefined]))) } else return mappedFlows(result).flatMap(({ geoid, parts, all, low }) => shape(parts, known({
       geoid, direction: sideOf(result) === 'work' ? 'workplaces' : 'homes', jobs: roundJobs(all) ?? undefined, jobs_to_1250: roundJobs(low) ?? undefined,
     })))
     // The zones with their figures, and where the trips are.

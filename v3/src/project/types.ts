@@ -758,14 +758,41 @@ export interface Frequencies extends ServiceMeasure {
   streetsFrom?: Walked['streetsFrom']
   far?: Id[]
 }
-/** The answer has both directions and both kinds of jobs, so choosing among them asks nothing. */
+/** The answer has both directions and both kinds of jobs, so choosing among them asks nothing. Connections are another question. */
 export interface FlowsResult extends Answered<{
   areaId?: Id
-  /** Where workers live. Otherwise, where residents work. */
-  show?: 'home'
+  /** Where workers live, or the transit trips between places. Otherwise, where residents work. */
+  show?: 'home' | 'connections'
   /** Only jobs paying up to $1,250 a month. */
   pay?: Exclude<Pay, 'all'>
-}, CommuteFlows> { kind: 'flows' }
+  /** Connections are between these polygons. Otherwise, between the cities of the area. */
+  between?: Id[]
+  /** The longest trip that connects home and work. Unset, it is the usual one, as the transit routes and hours are. */
+  minutes?: number
+  transit?: ReachByTransit
+}, CommuteFlows | Connections> { kind: 'flows' }
+/** Commutes by the transit trip they have. In each list of jobs are first those in the groups of `NO_RIDE`, then with one seat, one transfer and so on. */
+export interface Connections {
+  /** The longest trip that counts. */
+  minutes: number
+  /** `id` is of a place, or a polygon. `at` is where its residents and jobs are. */
+  areas: { id: string; name: string; at: LngLat }[]
+  /** From home to work, by their place in `areas`. Without those that have too few jobs to say anything about. */
+  pairs: ConnectedPair[]
+  /** Every commute once. */
+  total: ConnectedJobs
+  years: number[]
+  isPartial?: true
+  /** Polygons overlap, and a commute counts in each pair that it is in. */
+  overlap?: true
+  /** With the existing network, when two were compared. */
+  before?: { total: Record<Pay, number[]> }
+}
+export interface ConnectedJobs extends Record<Pay, number[]> {
+  /** Of the proposed network, compared with the existing one. In the order of `CHANGES_OF_TRIP`. */
+  changed?: Record<Pay, number[]>
+}
+export interface ConnectedPair extends ConnectedJobs { from: number; to: number; before?: Record<Pay, number[]> }
 /** `work` is where the residents of the area work, and `home` where those who work there live. */
 export interface CommuteFlows {
   work: CommuteSide

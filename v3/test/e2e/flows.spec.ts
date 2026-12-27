@@ -63,3 +63,39 @@ test('Commute Flows says that the commutes could not be loaded, and works again'
   await retry.click()
   await expect(panel.getByText('Residents’ jobs in this area')).toBeVisible({ timeout: 30000 })
 })
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`Connections shows the trips that commutes have, as lines, in ${theme}`, async ({ page }, info) => {
+    await useTheme(page, theme)
+    await openDenver(page, denver())
+    await stub(page, '/data/flows/years.json', { json: { '08': 2024 } })
+    await stub(page, '/data/flows/08.bin.gz', { body: FLOWS })
+    await page.waitForFunction(() => window.map?.getLayer('handle') && window.map.loaded() && !window.map.isMoving())
+    await analyze(page, 'Commute Flows')
+    const panel = page.getByRole('complementary', { name: 'Details' })
+    const choose = (field: string, option: string) => panel.getByRole('combobox', { name: field, exact: true }).selectOption(option)
+    await expect(panel.getByText('Residents’ jobs in this area')).toBeVisible({ timeout: 30000 })
+    await choose('Show', 'Connections')
+    // It waits, since a region takes a while.
+    await panel.getByRole('button', { name: 'Run', exact: true }).click()
+    await expect(panel.getByText('Commutes within 60 min by transit')).toBeVisible({ timeout: 60000 })
+    await expect(panel.getByRole('row', { name: /^No stop near home/ })).toBeVisible()
+    const legend = page.getByRole('region', { name: 'Legend' })
+    await expect(legend).toContainText('sized by jobs without a trip')
+    await expect.poll(() => page.evaluate(() => window.map.queryRenderedFeatures({ layers: ['result-line'] }).length)).toBeGreaterThan(0)
+    await panel.getByRole('button', { name: /^Denver to / }).first().click()
+    await expect(panel.getByRole('heading', { name: /^Denver to / }).or(panel.getByRole('button', { name: /^Denver to /, expanded: true })).first()).toBeVisible()
+    await page.screenshot({ path: info.outputPath(`connections-${theme}.png`) })
+    await checkAccess(page)
+    await page.getByRole('button', { name: 'Table' }).first().click()
+    await expect(page.getByRole('columnheader', { name: 'Jobs without a trip' })).toBeVisible()
+    await checkAccess(page)
+
+    // Polygons in place of cities, then back to a map of tracts, which has other colors.
+    await choose('Between', 'Polygons')
+    await expect(panel.getByText('No polygons chosen')).toBeVisible()
+    await choose('Between', 'Cities')
+    await choose('Show', 'Where residents work')
+    await expect(legend).toContainText('Where residents work, jobs per sq mi', { timeout: 30000 })
+  })
+}

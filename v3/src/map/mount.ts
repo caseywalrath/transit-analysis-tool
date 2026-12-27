@@ -18,6 +18,7 @@ import { theme } from '../theme.ts'
 import { shownMoment, timeline } from '../timeline.ts'
 import { createStore, mapCommands, view } from '../view.ts'
 import { answered, createFades } from './fades.ts'
+import { arrowImage } from './arrow.ts'
 import { LAYERS, RESULT_LAYERS } from './layers.ts'
 import { layerBounds, shapeGlow, showLayers } from './layerShapes.ts'
 import { takePicture } from './picture.ts'
@@ -52,6 +53,8 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
   map.addControl(new AttributionControl({ compact: true }), 'bottom-left')
   map.addControl(new ScaleControl({ maxWidth: 120, unit: 'imperial' }), 'bottom-left')
   map.setMissingStyleImageResolver((name) => {
+    const arrow = arrowImage(name, 3)
+    if (arrow) return void map.addImage(name, arrow, { pixelRatio: 3 })
     const icon = parseImageId(name)
     if (!icon) return
     const canvas = iconCanvas(icon.id, icon.hex, 3)
