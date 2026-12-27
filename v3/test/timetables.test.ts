@@ -9,6 +9,7 @@ import { timetable, TRIPS, zipped } from './fixtures/timetable.ts'
 import { ANALYSES, questionOf } from '../src/analyses/index.ts'
 import { adaArea } from '../src/data/adaArea.ts'
 import { commingling } from '../src/data/commingling.ts'
+import { commuteFlows } from '../src/data/commuteFlows.ts'
 import { microtransit } from '../src/data/microtransit.ts'
 import { paratransit } from '../src/data/paratransit.ts'
 import type { Answer } from '../src/data/answering.ts'
@@ -63,7 +64,7 @@ async function withFeed(draft: Project, zip: Uint8Array<ArrayBuffer>, id: Id): P
   assert.ok(isFeed(layer))
   return { layer, feed }
 }
-const JOB = { adaArea, paratransit, microtransit, commingling, equity, areaProfile, coverage, reach, demand, ridership, routeReach, times, frequency, cost, stops }
+const JOB = { adaArea, paratransit, microtransit, commingling, flows: commuteFlows, equity, areaProfile, coverage, reach, demand, ridership, routeReach, times, frequency, cost, stops }
 async function ask<K extends AnalysisKind>(project: Project, kind: K, inputs: Partial<ResultOf<K>['inputs']> = {}, selected: string[] = []): Promise<Answer<NonNullable<ResultOf<K>['output']>>> {
   const start = ANALYSES[kind].start(project, selected)!
   const result = { ...start, id: kind, name: '', kind, inputsHash: '', output: null, inputs: { ...start.inputs, ...inputs } } as unknown as ResultOf<K>

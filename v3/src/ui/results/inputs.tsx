@@ -9,13 +9,14 @@ import { Segmented } from '../controls/Segmented.tsx'
 import { METRICS, TARGET, targetFor } from '../../project/serviceLevels.ts'
 import { dollars, layoverText } from '../../format.ts'
 import { routeShown, routesMeant, withPairs } from '../../feeds.ts'
+import { USUAL_MINUTES } from '../../project/flows.ts'
 import { usualRule } from '../../project/around.ts'
 import { limitText, LOW_INCOME, policyOf } from '../../project/equity.ts'
 import { yearsAhead } from '../../project/forecast.ts'
 import { kindOfMode, nearOf } from '../../project/near.ts'
 import { hasStops } from '../../project/network.ts'
 import { feedKey, hasRoutes, networkMeant } from '../../project/routes.ts'
-import type { AdaAreaResult, AreaProfileResult, CostResult, CoverageResult, DemandResult, EquityResult, FrequencyResult, Id, NearRule, ParatransitResult, Project, ReachResult, Result, RidershipResult, RouteReachResult, StopsResult, TimesMeasure, TimesResult } from '../../project/types.ts'
+import type { AdaAreaResult, AreaProfileResult, CostResult, CoverageResult, DemandResult, EquityResult, FlowsResult, FrequencyResult, Id, NearRule, ParatransitResult, Project, ReachResult, Result, RidershipResult, RouteReachResult, StopsResult, TimesMeasure, TimesResult } from '../../project/types.ts'
 import { isFrozen } from '../../results.ts'
 import { store } from '../../session.ts'
 import { AmountField } from '../controls/AmountField.tsx'
@@ -347,9 +348,9 @@ export function FrequencyInputs({ result }: { result: FrequencyResult }) {
 
 export const MEASURES: { value: TimesMeasure; label: string }[] = [{ value: 'jobs', label: 'Job access' }, { value: 'to', label: 'To a place' }, { value: 'between', label: 'Between places' }]
 /** How long a trip may take. */
-function WithinField({ result }: { result: TimesResult | RouteReachResult }) {
-  const within = useField<number | null>('Set minutes', [result.id], ({ results }, id) => (results[id] as TimesResult | RouteReachResult).inputs.minutes, ({ results }, id, value) => { if (value) (results[id] as TimesResult | RouteReachResult).inputs.minutes = value })
-  return <AmountField label={result.kind === 'times' ? 'Travel time limit' : 'Within'} numberLabel="Within minutes" unit="min" min={5} max={90} from={15} to={90} step={5} decimals={0} {...within} />
+export function WithinField({ result }: { result: TimesResult | RouteReachResult | FlowsResult }) {
+  const within = useField<number | null>('Set minutes', [result.id], ({ results }, id) => (results[id] as TimesResult | RouteReachResult | FlowsResult).inputs.minutes ?? USUAL_MINUTES, ({ results }, id, value) => { if (value) (results[id] as TimesResult | RouteReachResult).inputs.minutes = value })
+  return <AmountField label={result.kind !== 'routeReach' ? 'Travel time limit' : 'Within'} numberLabel="Within minutes" unit="min" min={5} max={90} from={15} to={90} step={5} decimals={0} {...within} />
 }
 export function TimesSubject({ result }: { result: TimesResult }) {
   const project = useProject((current) => current)

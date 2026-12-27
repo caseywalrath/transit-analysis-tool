@@ -4,6 +4,16 @@ This page lists what has changed in version 3.
 
 ## Unreleased
 
+### Commute Flows
+
+- **Commute Flows** is a new analysis under **Market and Ridership**. For a study area or polygon, it shows where the residents work and where the people who work there live.
+- The panel has the share of residents' jobs that are in the area, the totals, the share who work from home and the six main places. The table lists every place and every census tract on the map.
+- **Connections**, under **Show**, finds the commutes that have no transit trip. It compares the cities of an area, or polygons that you choose. It shows how many commutes have a trip within 60 minutes, how many transfers they need, and whether the others lack a stop or a faster trip. You can change the time limit.
+- The map of Connections draws the largest gaps as lines from home to work. When you choose a line, dashes run along it toward work and the other lines fade back. With two networks, **Compare** shows how many commutes gain or lose a trip.
+- The figures are jobs by home and workplace from the Census Bureau, the source of OnTheMap. They are not trips or riders. Fewer than 50 jobs are shown as <50, and other numbers have two digits. The [method](docs/methods/commute-flows.md) has the details.
+- Every result has a new way to set its classes, **Geometric**, under **Appearance**. It suits maps where a few areas have far more than the rest.
+- Project files are now version 17. The app before this one cannot open them.
+
 ### Search
 
 - Search now finds analyses, commands and settings as well as what is in your project. Settings show their current values, and choosing one opens Settings at that field.

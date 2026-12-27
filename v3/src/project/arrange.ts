@@ -57,6 +57,12 @@ function leaveOut(draft: Project, { kind, inputs }: Result, gone: ReadonlySet<Id
     const geo = inputs.geography
     keep(geo.ids, (kept) => { geo.ids = kept })
   }
+  if (kind === 'flows') {
+    const { transit } = inputs
+    if (transit && transit.routes !== 'all' && !keep(transit.routes, (kept) => { transit.routes = kept })) transit.routes = 'all'
+    if (inputs.between && !keep(inputs.between, (kept) => { inputs.between = kept })) delete inputs.between
+    return !!inputs.areaId || !!inputs.between?.length
+  }
   if (kind === 'demand') {
     const { without } = inputs
     if (without && without.routes !== 'all' && !keep(without.routes, (kept) => { without.routes = kept })) delete inputs.without
@@ -107,12 +113,13 @@ function clearResults(draft: Project, gone: Set<Id>): void {
 export function replaceInResults(draft: Project, old: readonly Id[], instead: readonly Id[]): void {
   const gone = new Set(old)
   for (const { kind, inputs } of Object.values(draft.results)) {
-    if (kind === 'adaArea' || kind === 'paratransit' || kind === 'coverage' || kind === 'frequency' || kind === 'demand' || kind === 'times') {
+    if (kind === 'adaArea' || kind === 'paratransit' || kind === 'coverage' || kind === 'frequency' || kind === 'demand' || kind === 'times' || kind === 'flows') {
       const area = instead.find((id) => draft.features[id]?.type === 'polygon')
       if (area && inputs.areaId && gone.has(inputs.areaId)) inputs.areaId = area
     }
     const others = (ids: readonly Id[]) => [...new Set(ids.flatMap((id) => (gone.has(id) ? instead : [id])))]
     if ((kind === 'microtransit' || kind === 'commingling') && inputs.zones.some((id) => gone.has(id))) inputs.zones = others(inputs.zones).filter((id) => draft.features[id]?.type === 'polygon').slice(0, kind === 'commingling' ? 1 : undefined)
+    if (kind === 'flows' && inputs.between?.some((id) => gone.has(id))) inputs.between = others(inputs.between).filter((id) => draft.features[id]?.type === 'polygon')
     if ('ids' in inputs && inputs.ids.some((id) => gone.has(id))) inputs.ids = others(inputs.ids)
     if ((kind === 'demand' || kind === 'times') && inputs.around?.some((id) => gone.has(id))) inputs.around = others(inputs.around)
     if ('geography' in inputs && inputs.geography && 'ids' in inputs.geography) {

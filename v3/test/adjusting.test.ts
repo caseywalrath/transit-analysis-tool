@@ -40,7 +40,7 @@ const made = <K extends AnalysisKind>(kind: K, inputs: object = {}, selected: Id
   return { ...start, id: kind, name: '', kind, inputsHash: '', output: null, inputs: { ...start.inputs, ...inputs } } as unknown as ResultOf<K>
 }
 /** Results that go by as much as they can. */
-const RESULTS = (Object.keys(ANALYSES) as AnalysisKind[]).map((kind) => (kind === 'reach' ? made(kind, { transit: { routes: 'all' } }, [place]) : made(kind, kind === 'commingling' ? { adaTrips: 10 } : {})))
+const RESULTS = (Object.keys(ANALYSES) as AnalysisKind[]).map((kind) => (kind === 'reach' ? made(kind, { transit: { routes: 'all' } }, [place]) : made(kind, kind === 'commingling' ? { adaTrips: 10 } : kind === 'flows' ? { show: 'connections' } : {})))
 const withNumber = (id: AssumptionId, value: number): Project => { const own = structuredClone(project); assume(own, id, value); return own }
 /** Another number, one that its place in the group allows. */
 const another = (id: AssumptionId): number => {
@@ -248,14 +248,17 @@ test('the guide says which sections each analysis goes by', () => {
   const [said, found]: [Partial<Record<AnalysisKind, string>>, Partial<Record<AnalysisKind, string>>] = [{}, {}]
   const named: Partial<Record<AnalysisKind, readonly SettingsId[]>> = {}
   for (const { kind } of RESULTS) {
-    const result = fullest[kind] ?? made(kind, kind === 'commingling' ? { adaTrips: 10 } : {})
-    const usual = JSON.stringify(questionOf(own, result))
+    // Connections go by other sections than where people live and work.
+    const results = [fullest[kind] ?? made(kind, kind === 'commingling' ? { adaTrips: 10 } : {}), ...(kind === 'flows' ? [made(kind, { show: 'connections' })] : [])]
+    const asked = (project: Project) => JSON.stringify(results.map((result) => questionOf(project, result)))
+    const usual = asked(own)
     const used = settings.filter((id) => {
       const other = structuredClone(own)
       CHANGES[id]?.(other.study)
       if (id === 'near') for (const one of ['point', 'bus'] as const) other.study.near[one] = { along: 'streets', minutes: 12 }
       if (id === 'cost') other.study.cost.layover = { percent: 25 }
-      return ON_THE_PAGE[kind]?.includes(id) || JSON.stringify(questionOf(other, result)) !== usual
+      if (id === 'census') other.study.census.year -= 1
+      return ON_THE_PAGE[kind]?.includes(id) || asked(other) !== usual
     })
     const row = guide.split('\n').find((line) => line.startsWith(`| ${ANALYSES[kind].name} |`))
     said[kind] = row?.split('|')[3]?.trim()

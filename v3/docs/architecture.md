@@ -85,7 +85,7 @@ One plain, unchanging object. Results, exports, undo and saving all read it. Wha
 
 ## Changing the saved shape
 
-Project files are **version 16**. Version 16 adds which legends stay open, and keeps every legend open in a project from before. Version 15 added Commingling. Version 14 added Microtransit and the assumptions of on-demand zones. Version 13 added Paratransit, the agency's paratransit figures and the ranges of the forecast. Version 12 added ADA Service Area and which transit routes carry the paratransit requirement. Version 10 boundaries are copied to the results that used them. Study areas are polygons. The project list derives membership from the result inputs in `src/project/studyAreas.ts`. The last area used is a local preference keyed by project ID in `src/areaState.ts`. It cannot change a saved answer. For any change to what is saved:
+Project files are **version 17**. Version 17 added Commute Flows. Version 16 adds which legends stay open, and keeps every legend open in a project from before. Version 15 added Commingling. Version 14 added Microtransit and the assumptions of on-demand zones. Version 13 added Paratransit, the agency's paratransit figures and the ranges of the forecast. Version 12 added ADA Service Area and which transit routes carry the paratransit requirement. Version 10 boundaries are copied to the results that used them. Study areas are polygons. The project list derives membership from the result inputs in `src/project/studyAreas.ts`. The last area used is a local preference keyed by project ID in `src/areaState.ts`. It cannot change a saved answer. For any change to what is saved:
 
 1. Raise `version` in `src/project/types.ts`, and add a `fromVersionN` to the chain in `src/project/open.ts`.
 2. Save a sample of the version before in `test/fixtures/projects/`. `test/openFile.test.ts` opens every one of them. (There is none for version 8; the test makes that one itself.)
@@ -137,7 +137,7 @@ A new analysis needs the lead's approval first ([what to ask](decisions.md#what-
 - **Order,** from the bottom: base map, layers, results, polygons, glow, lines, points, icons, text, what is being drawn, handles. Within one kind, higher in the list is on top.
 - `HIT_LAYERS` in `src/map/layers.ts` are those that a click can find. `src/map/pick.ts` chooses among them.
 - `buildScene` is told whether the base map is dark, which decides the palettes. It is drawn again when that changes, also while a picture for paper is taken.
-- `src/map/fades.ts` has the only two things that move their colors.
+- `src/map/fades.ts` has the only two things that move their colors. `src/map/flow.ts` moves the dashes on the chosen line of Connections, and stops while a picture is taken.
 - Drawing is in `src/map/tools/draw.ts`, and editing in `src/map/tools/edit.ts`.
 - `src/map/routeMaps.ts` draws the maps of route sheets on a second map out of sight.
 
@@ -150,6 +150,7 @@ Every source goes through `src/data/` and `fetchJson.ts`: a time limit, one more
 | Census areas, block populations, city and county outlines | TIGERweb | |
 | Census figures | Census API | The key is public (`src/config.ts`) |
 | Jobs | Our own site, `/data/jobs/` | The Census jobs server refuses browsers. A [workflow](#workflows) copies them. States have different newest years, and a study across two warns |
+| Commutes | Our own site, `/data/flows/` | The same server and the same workflow. One packed file for each state, up to 7 MB, with every commute that has an end there. The layout is described in `tools/flows.mjs` |
 | Streets | Overture's copy of OpenStreetMap, in parts of one large file | Fetched in map squares, 500 at most, and kept for 30 days. Overpass answers when Overture cannot. The two are never mixed: their streets would not meet |
 | Cross streets, places, transit in OpenStreetMap | Overpass, two servers | Free, shared and often busy, so one question at a time |
 | The way along streets for a drawing | OSRM, two servers | |
@@ -157,7 +158,7 @@ Every source goes through `src/data/` and `fetchJson.ts`: a time limit, one more
 | Search places | Nominatim | On request only, never while typing. The Mobility Database's list is searched with it, in the browser. Everything else that Search finds is in the app |
 | Base maps | CARTO, Esri, OpenStreetMap | Esri's grays stand in when CARTO refuses the key |
 
-**Kept in the browser:** census figures and squares for good, streets, cross streets and each state's jobs for 30 days, and where Overture's newest file is for a day. All of it is in `mat3:cache`, which the app can lose.
+**Kept in the browser:** census figures and squares for good, streets, cross streets and each state's jobs and commutes for 30 days, and where Overture's newest file is for a day. All of it is in `mat3:cache`, which the app can lose.
 
 **Fetched ahead:** when a project gets a study area, or the Analyze menu opens, `src/fetchAhead.ts` downloads the census figures and jobs of that area. It skips an area of more than 40 map squares and a browser that saves data. It never asks for streets, whose servers are shared. A failure says nothing, since the analysis asks again.
 
@@ -200,4 +201,4 @@ In `.github/workflows/` at the root:
 |---|---|---|
 | `ci.yml` | Every pull request, or by hand | 2.x's recorded values, then version 3's types, tests, browser tests and build |
 | `pages.yml` | Every merge to `main` | Publishes both versions with `tools/build-site.sh` |
-| `jobs-data.yml` | Every January 15, by hand, or when its script changes | Copies jobs by census block to the branch `data`, and publishes |
+| `jobs-data.yml` | Every January 15, by hand, or when its script changes | Copies jobs by census block, and commutes by tract and city, to the branch `data`, and publishes |

@@ -13,6 +13,8 @@ The [plan](plans/switch-to-main-address.md) has the details.
 
 ## Waiting for the lead's test
 
+**Commute Flows** is published, with **Connections**. Its data comes from the workflow “Update jobs data”, which runs once a year and when someone starts it.
+
 The four **Demand Response** analyses are built. All four are published. **Paratransit**, **Microtransit** and **Commingling** need a test with an agency whose trips, hours, cost and zones are known. The [plan](archive/12-demand-response.md) is in the archive.
 
 ## FTA Small Starts
@@ -43,6 +45,7 @@ Nothing checks the outside data sources on a schedule. If a source changes, the 
 - **Ridership Forecast.** The estimate for a new route depends too much on its frequency. Do not use it to choose between frequencies. The ridership method [explains why](methods/ridership.md#frequency-of-a-new-transit-route).
 - **Service Equity.** The federal rules were last checked on December 24, 2026. Check [where they stand](methods/service-equity.md#where-the-federal-rules-stand) before each release.
 - **Route Access.** This analysis does not count transfers. A route that feeds a rail line will look weaker than it is.
+- **Commute Flows.** It counts jobs at the address that the employer reports, so remote workers and headquarters distort it. It is [not meant](methods/commute-flows.md#where-it-stops-being-valid) for pairs of small areas. **Connections** plans every commute in the morning and [does not count park-and-ride](methods/commute-flows.md#what-to-keep-in-mind).
 - **Paratransit.** The app does not know where riders travel. For a smaller service area, only the Low case came close to a [published plan](methods/paratransit.md#comparison-with-other-agencies-plans).
 - **Microtransit.** The number of trips is the least certain part, because zones in operation differ by a factor of three. Waits in operation were about 4 minutes longer than simulated ones.
 - **Commingling.** We found no zone with published figures for separate and shared operation, so the result as a whole could not be tested.
@@ -76,7 +79,7 @@ These are ideas, not commitments. Ask the project lead before building one.
 | Set a different hourly rate for each mode | This is probably the next number to make [adjustable](adjusting.md#fixed-and-why) |
 | Show ridership by route and hour | Few agencies share these data in the same format |
 | Show the share of grocery stores, clinics and schools near transit | You can already add places as layers, so this would add little |
-| Show commuter flows, from home to work | The lead mentioned it on December 25, 2026, as an analysis of its own. The Census publishes these flows by block |
+| More uses of commute data | [Travel pattern data](research/travel-patterns.md) has a list, such as an agency's own trip table or a column in Route Access |
 | Use addresses to place residents in hexagons | This would be more accurate than 2020 census blocks where homes are new. Overture publishes addresses |
 | Show on-time performance on route sheets | The app would only copy the figure, not calculate it |
 | Show sidewalk gaps along a route | This has been left out so far, but studies often include it |

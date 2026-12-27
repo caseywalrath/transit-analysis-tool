@@ -14,6 +14,8 @@ export interface RideOptions {
   maxSec?: number
   /** The least time between getting off and the next departure. A walk between two stops counts toward it. */
   minTransferSec?: number
+  /** Told the earliest arrivals after each number of rides, up to the most. They change with the next one. */
+  each?: (rides: number, arrival: Float64Array, rounds: Int8Array) => void
 }
 export interface Prepared { count: number; trips: readonly RoutedTrip[] }
 
@@ -21,7 +23,7 @@ export const prepare = ({ stops, trips }: RoutedNetwork): Prepared =>
   ({ count: stops.length, trips: [...trips].sort((a, b) => a.dep[0]! - b.dep[0]! || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) })
 
 /** The earliest arrival at each stop when leaving at `depart`, and after how many rides. -1 where nobody gets to. */
-export function route({ count, trips }: Prepared, access: readonly Access[], transfers: Transfers, depart: number, { maxRounds = 3, maxSec = 7200, minTransferSec = 0 }: RideOptions = {}): { arrival: Float64Array; rounds: Int8Array } {
+export function route({ count, trips }: Prepared, access: readonly Access[], transfers: Transfers, depart: number, { maxRounds = 3, maxSec = 7200, minTransferSec = 0, each }: RideOptions = {}): { arrival: Float64Array; rounds: Int8Array } {
   const limit = depart + maxSec
   const arrival = new Float64Array(count).fill(Infinity)
   const rounds = new Int8Array(count).fill(-1)
@@ -43,7 +45,12 @@ export function route({ count, trips }: Prepared, access: readonly Access[], tra
   for (const { stop, sec } of access) offer(stop, depart + sec, 0)
 
   // Each round boards only from what the one before it improved.
-  for (let round = 1; round <= maxRounds && isImproved; round++) {
+  for (let round = 1; round <= maxRounds; round++) {
+    if (!isImproved) {
+      if (!each) break
+      each(round, arrival, rounds)
+      continue
+    }
     const before = label
     label = new Float64Array(count).fill(Infinity)
     isImproved = false
@@ -65,6 +72,7 @@ export function route({ count, trips }: Prepared, access: readonly Access[], tra
     }
     // From every ride, even one that was no quicker: whoever walked there already cannot walk on, but whoever rode can.
     for (const stop of reached) for (const { to, sec } of transfers[stop] ?? []) offer(to, ridden[stop]! + sec, round, ridden[stop]! + Math.max(sec, minTransferSec))
+    each?.(round, arrival, rounds)
   }
   return { arrival, rounds }
 }
@@ -87,4 +95,40 @@ export async function profile(prepared: Prepared, access: readonly Access[], tra
   for (const all of times) all.sort()
   const pick = (at: number) => Float64Array.from(times, (all) => all[at]!)
   return { departures, best: pick(0), typical: pick((departures - 1) >> 1), worst: pick(Math.ceil(0.9 * departures) - 1) }
+}
+
+/** Leaving every `step` seconds from `from` until before `to`, each time with only the trips that can still be caught within `maxSec`. */
+export interface Leaving { depart: number; prepared: Prepared }
+export const leavings = ({ count, trips }: Prepared, from: number, to: number, step: number, maxSec: number): Leaving[] => {
+  if (!(step > 0)) throw new Error('The step must be positive')
+  return Array.from({ length: Math.max(1, Math.ceil((to - from) / step)) }, (_, i) => {
+    const depart = from + i * step
+    return { depart, prepared: { count, trips: trips.filter(({ arr, dep }) => arr[arr.length - 1]! >= depart && dep[0]! <= depart + maxSec) } }
+  })
+}
+/**
+ * The middle one of the times to each stop with up to one ride, two rides and so on, in seconds and as `profile` has it. A stop that is
+ * reached sooner on foot has Infinity, since nobody rides there.
+ */
+export async function profileByRides(times: readonly Leaving[], access: readonly Access[], transfers: Transfers, options: RideOptions, pause: () => Promise<void> | void = () => {}): Promise<Float64Array[]> {
+  const [departures, count] = [times.length, times[0]!.prepared.count]
+  const all = Array.from({ length: options.maxRounds ?? 3 }, () => new Float64Array(count * departures).fill(Infinity))
+  for (const [i, { depart, prepared }] of times.entries()) {
+    await pause()
+    route(prepared, access, transfers, depart, { ...options, each: (rides, arrival, rounds) => {
+      const own = all[rides - 1]!
+      for (let stop = 0; stop < count; stop++) if (rounds[stop]! > 0) own[stop * departures + i] = arrival[stop]! - depart
+    } })
+  }
+  const middle = (departures - 1) >> 1
+  return all.map((own) => {
+    const found = new Float64Array(count).fill(Infinity)
+    for (let stop = 0; stop < count; stop++) {
+      // Most stops are never reached in time, and need no sorting.
+      let some = 0
+      for (let i = stop * departures; i < (stop + 1) * departures; i++) if (own[i]! < Infinity) some++
+      if (some > middle) found[stop] = own.subarray(stop * departures, (stop + 1) * departures).sort()[middle]!
+    }
+    return found
+  })
 }

@@ -13,6 +13,7 @@ export const USES: Readonly<Record<AnalysisKind, readonly SettingsId[]>> = {
   routeReach: [...PEOPLE, 'supported'],
   times: ['walking', 'riding', 'census'],
   demand: [...PEOPLE, 'supported'],
+  flows: ['walking', 'riding', 'census'],
   ridership: [...PEOPLE, 'elasticity', 'cost'],
   frequency: [...PEOPLE, 'cost'],
   cost: ['dayParts', 'cost'],

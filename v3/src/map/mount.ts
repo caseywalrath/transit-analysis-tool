@@ -18,11 +18,13 @@ import { theme } from '../theme.ts'
 import { shownMoment, timeline } from '../timeline.ts'
 import { createStore, mapCommands, view } from '../view.ts'
 import { answered, createFades } from './fades.ts'
+import { createFlow } from './flow.ts'
+import { arrowImage } from './arrow.ts'
 import { LAYERS, RESULT_LAYERS } from './layers.ts'
 import { layerBounds, shapeGlow, showLayers } from './layerShapes.ts'
 import { takePicture } from './picture.ts'
 import { drawRouteMaps } from './routeMaps.ts'
-import { buildGlow, buildMoment, buildNear, buildPreview, buildScene, buildShapeGlow, type Drawn, type Scene } from './scene.ts'
+import { buildChosen, buildGlow, buildMoment, buildNear, buildPreview, buildScene, buildShapeGlow, type Drawn, type Scene } from './scene.ts'
 import { createSources } from './sources.ts'
 import { drawTool } from './tools/draw.ts'
 import { editTool, xy, type MapTools } from './tools/edit.ts'
@@ -52,6 +54,8 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
   map.addControl(new AttributionControl({ compact: true }), 'bottom-left')
   map.addControl(new ScaleControl({ maxWidth: 120, unit: 'imperial' }), 'bottom-left')
   map.setMissingStyleImageResolver((name) => {
+    const arrow = arrowImage(name, 3)
+    if (arrow) return void map.addImage(name, arrow, { pixelRatio: 3 })
     const icon = parseImageId(name)
     if (!icon) return
     const canvas = iconCanvas(icon.id, icon.hex, 3)
@@ -60,9 +64,11 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
 
   const stops: (() => void)[] = []
   const fades = createFades(map)
+  let flow: ReturnType<typeof createFlow> | null = null
   map.once('load', () => {
     const send = createSources(map)
     for (const layer of LAYERS) map.addLayer(layer)
+    flow = createFlow(map, send, CALM)
     let project: Project | null = null
     let scene: Scene | null = null
     let network = view.get().network
@@ -86,9 +92,10 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
     stops.push(() => cancelAnimationFrame(frame))
     const drawGlow = () => {
       const { selected, hover, scope, shapes, presenting, hoverHit } = view.get()
-      if (presenting) return send('glow', [])
       const choice = hoverHit ? [hoverHit.id] : selected
       const rows = hoverHit ? (hoverHit.shape === undefined ? [] : [hoverHit.shape]) : shapes
+      flow!.show(choice.length === 1 && rows.length ? buildChosen(scene!, choice[0]!, rows) : null)
+      if (presenting) return send('glow', [])
       const layer = choice.length === 1 ? project!.layers[choice[0]!] : undefined
       const chosen = !rows.length ? [] : layer ? shapeGlow(layer, rows, project!, network) : choice.length === 1 ? buildShapeGlow(scene!, choice[0]!, rows) : []
       glowing = [...buildGlow(project!, scene!, choice, hoverHit ? null : hover, hoverHit ? undefined : scope), ...chosen]
@@ -141,11 +148,12 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
     }))
   })
 
-  stops.push(followGround(), showBaseMap(map), keepCamera(map, store), followCommands(map, store, fades.finish), panWithMiddleButton(map), followPanels(map), followPresenting(map))
+  stops.push(followGround(), showBaseMap(map), keepCamera(map, store), followCommands(map, store, (is) => { if (is) fades.finish(); flow?.hold(is) }), panWithMiddleButton(map), followPanels(map), followPresenting(map))
   if (TESTING) Object.assign(window, { map })
   return () => {
     for (const stop of stops) stop()
     fades.finish()
+    flow?.stop()
     map.remove()
   }
 }
@@ -299,7 +307,7 @@ function showSmallAreas(tools: MapTools): () => void {
   return () => { for (const stop of stops) stop() }
 }
 
-function followCommands(map: LibreMap, { get }: ProjectStore, finishFades: () => void): () => void {
+function followCommands(map: LibreMap, { get }: ProjectStore, /** Before a picture is taken, and after it. */ holdStill: (is: boolean) => void): () => void {
   const zoom = (by: number) => {
     const { right, bottom } = view.get().covered
     const { clientWidth, clientHeight } = map.getContainer()
@@ -324,7 +332,7 @@ function followCommands(map: LibreMap, { get }: ProjectStore, finishFades: () =>
       }
       case 'picture': {
         const { place, give } = command
-        finishFades()
+        holdStill(true)
         const holder = map.getContainer()
         const legend = place ? [] : legendOf(get(), paperOf(baseMapFor(view.get().baseMap, theme.get().theme)), view.get().network, shownMoment(), legendsNow())
         if (place) {
@@ -333,6 +341,7 @@ function followCommands(map: LibreMap, { get }: ProjectStore, finishFades: () =>
         }
         void takePicture(map, { legend, ...(place ? { place, look: holder } : { sources: sourceLine(get()) }) }).catch(() => null).then((picture) => {
           forPaper.set({ is: false })
+          holdStill(false)
           holder.style.colorScheme = ''
           give(picture)
         })

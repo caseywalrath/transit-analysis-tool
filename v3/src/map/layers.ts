@@ -1,5 +1,6 @@
 // Every layer on the map, bottom to top. The only place that decides order.
 import type { ExpressionSpecification, LayerSpecification } from 'maplibre-gl'
+import { ARROW_PX } from './arrow.ts'
 import type { SourceName } from './scene.ts'
 
 const get = (name: string): ExpressionSpecification => ['get', name]
@@ -14,6 +15,8 @@ const REACHED = '#8793a5'
 /** A drawing that was just finished glows a little more for a moment, and a new answer fades in (fades.ts). */
 const glowOpacity: ExpressionSpecification = ['+', ['case', get('strong'), 0.5, 0.25], ['*', 0.45, ['coalesce', ['feature-state', 'pulse'], 0]]]
 const seen = (opacity: ExpressionSpecification | number): ExpressionSpecification => ['*', opacity, ['coalesce', ['feature-state', 'seen'], 1]]
+/** The same for a line that steps back while another one is chosen (flow.ts). */
+const lineSeen = (opacity: ExpressionSpecification | number): ExpressionSpecification => ['*', seen(opacity), ['case', ['boolean', ['feature-state', 'back'], false], 0.3, 1]]
 const lineShape = { 'line-cap': ['match', get('dash'), 'dashed', 'butt', 'round'] as ExpressionSpecification, 'line-join': 'round' as const }
 
 /** The map draws no larger letters. */
@@ -25,7 +28,7 @@ const TEXT_SIZE = ['interpolate', ['exponential', 2], ['zoom'], ...Array.from({ 
 const from = (source: SourceName) => ({ source })
 const isArea: ExpressionSpecification = ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]]
 const isLine: ExpressionSpecification = ['in', ['geometry-type'], ['literal', ['LineString', 'MultiLineString']]]
-export const SOURCES: readonly SourceName[] = ['results', 'near', 'polygons', 'lines', 'points', 'texts', 'glow', 'preview', 'draft', 'handles']
+export const SOURCES: readonly SourceName[] = ['results', 'flow', 'near', 'polygons', 'lines', 'points', 'texts', 'glow', 'preview', 'draft', 'handles']
 export const LAYERS: LayerSpecification[] = [
   { id: 'result-fill', type: 'fill', ...from('results'), filter: isArea, layout: { 'fill-sort-key': get('sort') }, paint: { 'fill-color': get('color'), 'fill-opacity': seen(get('fill')), 'fill-antialias': false } },
   { id: 'result-edge', type: 'line', ...from('results'), filter: isArea, layout: { 'line-sort-key': get('sort'), 'line-join': 'round' }, paint: { 'line-color': get('edge'), 'line-width': ['interpolate', ['linear'], ['zoom'], 10, ['case', ['<', get('width'), 1], 0, get('width')], 12, get('width')], 'line-opacity': seen(0.8) } },
@@ -38,12 +41,17 @@ export const LAYERS: LayerSpecification[] = [
   { id: 'glow-line', type: 'line', ...from('glow'), filter: ['!=', ['geometry-type'], 'Point'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': GLOW, 'line-width': ['+', get('width'), 9], 'line-opacity': glowOpacity } },
   { id: 'route-casing', type: 'line', ...from('lines'), filter: kindIs('transitRoute'), layout: { 'line-sort-key': get('sort'), 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': ['+', get('width'), 2.5], 'line-opacity': get('opacity') } },
   { id: 'line', type: 'line', ...from('lines'), layout: { 'line-sort-key': get('sort'), ...lineShape }, paint: { 'line-color': get('color'), 'line-width': get('width'), 'line-opacity': get('opacity'), 'line-dasharray': DASHES } },
-  { id: 'result-casing', type: 'line', ...from('results'), filter: isLine, layout: { 'line-sort-key': get('sort'), 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#1f2937', 'line-width': ['+', get('width'), 1.5], 'line-opacity': seen(['*', get('fill'), 0.7]) } },
-  { id: 'result-line', type: 'line', ...from('results'), filter: isLine, layout: { 'line-sort-key': get('sort'), 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': get('color'), 'line-width': get('width'), 'line-opacity': seen(get('fill')) } },
+  { id: 'result-casing', type: 'line', ...from('results'), filter: isLine, layout: { 'line-sort-key': get('sort'), 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#1f2937', 'line-width': ['+', get('width'), 1.5], 'line-opacity': lineSeen(['*', get('fill'), 0.7]) } },
+  { id: 'result-line', type: 'line', ...from('results'), filter: isLine, layout: { 'line-sort-key': get('sort'), 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': get('color'), 'line-width': get('width'), 'line-opacity': lineSeen(get('fill')) } },
+  // flow.ts gives it its dashes.
+  { id: 'flow', type: 'line', ...from('flow'), layout: { 'line-join': 'round' }, paint: { 'line-width': get('width'), 'line-gradient': ['step', ['line-progress'], 'rgba(255,255,255,0)', 1, 'rgba(255,255,255,0)'] } },
+  { id: 'result-direction', type: 'symbol', ...from('results'), filter: kindIs('direction'), layout: { 'symbol-sort-key': get('sort'), 'icon-image': get('icon'), 'icon-size': ['/', get('size'), ARROW_PX], 'icon-rotate': get('turn'), 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: { 'icon-opacity': lineSeen(1) } },
   { id: 'glow-point', type: 'circle', ...from('glow'), filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': ['+', ['/', get('size'), 2], 6], 'circle-color': GLOW, 'circle-opacity': glowOpacity } },
   { id: 'stop', type: 'circle', ...from('points'), filter: kindIs('stop'), layout: { 'circle-sort-key': get('sort') }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, ['*', get('size'), 0.22], 14, ['/', get('size'), 2]], 'circle-color': '#ffffff', 'circle-stroke-color': get('color'), 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 14, 2], 'circle-opacity': get('opacity'), 'circle-stroke-opacity': get('opacity') } },
   { id: 'dot', type: 'circle', ...from('points'), filter: kindIs('dot'), layout: { 'circle-sort-key': get('sort') }, paint: { 'circle-radius': ['/', get('size'), 2], 'circle-color': get('color'), 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2, 'circle-opacity': get('opacity'), 'circle-stroke-opacity': get('opacity') } },
-  { id: 'result-dot', type: 'circle', ...from('results'), filter: ['==', ['geometry-type'], 'Point'], layout: { 'circle-sort-key': get('sort') }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, ['*', get('size'), 0.2], 14, ['/', get('size'), 2]], 'circle-color': get('color'), 'circle-opacity': seen(get('fill')), 'circle-stroke-color': '#1f2937', 'circle-stroke-opacity': seen(['*', get('fill'), 0.7]), 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 9, 0.3, 14, 1] } },
+  { id: 'result-dot', type: 'circle', ...from('results'), filter: ['all', ['==', ['geometry-type'], 'Point'], ['!', ['has', 'kind']]], layout: { 'circle-sort-key': get('sort') }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, ['*', get('size'), 0.2], 14, ['/', get('size'), 2]], 'circle-color': get('color'), 'circle-opacity': seen(get('fill')), 'circle-stroke-color': '#1f2937', 'circle-stroke-opacity': seen(['*', get('fill'), 0.7]), 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 9, 0.3, 14, 1] } },
+  { id: 'result-place', type: 'circle', ...from('results'), filter: kindIs('place'), paint: { 'circle-radius': 4, 'circle-color': '#1f2937', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5, 'circle-opacity': seen(1), 'circle-stroke-opacity': seen(1) } },
+  { id: 'result-name', type: 'symbol', ...from('results'), filter: kindIs('place'), layout: { 'symbol-sort-key': ['-', 0, get('sort')], 'text-field': get('name'), 'text-font': ['Inter'], 'text-size': 13, 'text-anchor': 'top', 'text-offset': [0, 0.55] }, paint: { 'text-color': '#1a202c', 'text-halo-color': '#ffffff', 'text-halo-width': 1.8, 'text-opacity': seen(1) } },
   { id: 'icon', type: 'symbol', ...from('points'), filter: kindIs('icon'), layout: { 'symbol-sort-key': get('sort'), 'icon-image': get('icon'), 'icon-size': ['/', get('size'), 12], 'icon-anchor': get('anchor'), 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: { 'icon-opacity': get('opacity') } },
   { id: 'text', type: 'symbol', ...from('texts'), layout: { 'symbol-sort-key': get('sort'), 'text-field': get('text'), 'text-font': ['Inter'], 'text-size': TEXT_SIZE, 'text-max-width': 1000, 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': get('color'), 'text-halo-color': '#ffffff', 'text-halo-width': 1.6, 'text-opacity': get('opacity') } },
   { id: 'preview-area', type: 'fill', ...from('preview'), filter: kindIs('polygon'), paint: { 'fill-color': DRAFT, 'fill-opacity': 0.12 } },
@@ -63,8 +71,10 @@ export const LAYERS: LayerSpecification[] = [
   { id: 'handle-middle', type: 'circle', ...from('handles'), filter: kindIs('middle'), paint: { 'circle-radius': 3, 'circle-color': '#ffffff', 'circle-stroke-color': DRAFT, 'circle-stroke-width': 1, 'circle-stroke-opacity': 0.7 } },
   { id: 'handle', type: 'circle', ...from('handles'), filter: kindIs('handle', 'active'), paint: { 'circle-radius': 5, 'circle-color': ['match', get('kind'), 'active', DRAFT, '#ffffff'], 'circle-stroke-color': ['match', get('kind'), 'active', '#ffffff', DRAFT], 'circle-stroke-width': 2 } },
 ]
+/** Where lines lead to, which belongs to no class. */
+const PLACES = ['result-place', 'result-name']
 /** Those that show a result, with what each is without a chosen class. */
-export const RESULT_LAYERS = LAYERS.flatMap((layer) => ('source' in layer && layer.source === 'results' ? [{ id: layer.id, filter: layer.filter as ExpressionSpecification }] : []))
+export const RESULT_LAYERS = LAYERS.flatMap((layer) => ('source' in layer && layer.source === 'results' && !PLACES.includes(layer.id) ? [{ id: layer.id, filter: layer.filter as ExpressionSpecification }] : []))
 /** What a click can land on, first choice first. */
 export const HIT_LAYERS: readonly string[] = ['icon', 'dot', 'stop', 'text', 'result-line', 'line', 'polygon-edge', 'polygon-fill', 'result-dot', 'result-fill']
 /** Streets around the selected points, which only a right-click can land on. */

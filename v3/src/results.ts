@@ -84,11 +84,11 @@ function ask(project: Project, result: Result): Asked {
 
 /** What a result is about, apart from how it is worked out. */
 const aboutOf = ({ inputs }: Result): string => JSON.stringify(Object.entries(inputs).filter(([name]) => !KEPT.includes(name) && name !== 'day'))
-/** Jobs within reach of everyone and maps of very many hexagons take long until it turns out that they do not. Anything else does once it did twice, since the first time also downloads. */
+/** Jobs within reach of everyone, connections and maps of very many hexagons take long until it turns out that they do not. Anything else does once it did twice, since the first time also downloads. */
 function isSlow(project: Project, result: Result): boolean {
   const own = took.get(result.id)
   const known = own?.about === aboutOf(result) ? own : null
-  return (result.kind === 'times' && result.inputs.measure === 'jobs') || manyHexagons(project, result) ? !known || known.last > WAIT_MS : !!known && Math.min(known.last, known.before) > WAIT_MS
+  return (result.kind === 'times' && result.inputs.measure === 'jobs') || (result.kind === 'flows' && result.inputs.show === 'connections') || manyHexagons(project, result) ? !known || known.last > WAIT_MS : !!known && Math.min(known.last, known.before) > WAIT_MS
 }
 
 /** Its answer is kept. One without an answer gets its first. */

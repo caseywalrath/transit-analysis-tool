@@ -96,10 +96,10 @@ export const times = comparing(async ({ measure, places: asked, stops, field, mi
 })
 /** Whose averages there are: everyone's, and those of groups. */
 const AVERAGED = ['residents', 'minority', 'poverty', 'noVehicle', 'over64'] as const
-const secondsOnFoot = (a: LngLat, b: LngLat, mph: number) => (distMi(a, b) * DETOUR * 3600) / mph
+export const secondsOnFoot = (a: LngLat, b: LngLat, mph: number) => (distMi(a, b) * DETOUR * 3600) / mph
 
 /** Finds the stops within a walk of a place, of `most` miles at most. */
-function stopsAround(stops: readonly { at: LngLat | null }[], mph: number, most: number): (at: LngLat, miles: number) => Access[] {
+export function stopsAround(stops: readonly { at: LngLat | null }[], mph: number, most: number): (at: LngLat, miles: number) => Access[] {
   const cell = cellFor(most / DETOUR)
   const cells = new Map<string, number[]>()
   stops.forEach(({ at }, i) => {

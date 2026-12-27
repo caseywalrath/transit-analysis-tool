@@ -29,6 +29,9 @@ export function inkOn(color: string): string {
   return contrast(on, luminance(WHITE)) >= contrast(on, luminance(DARK)) ? WHITE : DARK
 }
 
+/** Of a mark on a colored line: white, as long as that shows. */
+export const markOn = (color: string): string => (contrast(luminance(color), luminance(WHITE)) >= 2 ? WHITE : '#1f2937')
+
 /** A color as people write it: #1f6fb2, 1f6fb2, #17b or 31, 111, 178. */
 export function readColor(text: string): string | null {
   const plain = text.trim().toLowerCase()

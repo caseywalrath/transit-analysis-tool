@@ -15,6 +15,7 @@ export const CHANGED = {
   frequency: ['New', 'More often', 'Same', 'Less often', 'Gone'],
   reach: ['Newly reached', 'Sooner', 'Same', 'Later', 'No longer reached'],
   minutes: ['Over 10 min sooner', '3–10 min sooner', 'Same', '3–10 min later', 'Over 10 min later'],
+  connections: ['More with a trip', 'Fewer with a trip'],
   /** Jobs, or trips. */
   jobs: ['Over 25% more', '5–25% more', 'Same', '5–25% fewer', 'Over 25% fewer'],
 }

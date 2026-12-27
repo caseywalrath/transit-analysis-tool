@@ -20,6 +20,9 @@ import { CostAnswer, CoverageAnswer, DemandAnswer, FrequencyAnswer, ProfileAnswe
 import { EquityAnswer } from './EquityAnswer.tsx'
 import { edit } from './fields.tsx'
 import { fixResult } from './fixes.ts'
+import { isConnections } from '../../project/flows.ts'
+import { ConnectionsAnswer } from './ConnectionsAnswer.tsx'
+import { FlowsAnswer, FlowsInputs, FlowsSubject } from './FlowsAnswer.tsx'
 import { ComminglingAnswer } from './ComminglingAnswer.tsx'
 import { ComminglingInputs, ComminglingSubject } from './ComminglingInputs.tsx'
 import { MicrotransitAnswer } from './MicrotransitAnswer.tsx'
@@ -37,6 +40,7 @@ export function answerOf(project: Project, result: Result): ReactNode {
     case 'paratransit': return result.output && <ParatransitAnswer project={project} result={result} output={result.output} />
     case 'microtransit': return result.output && <MicrotransitAnswer project={project} result={result} output={result.output} />
     case 'commingling': return result.output && <ComminglingAnswer result={result} output={result.output} />
+    case 'flows': return result.output && (isConnections(result.output) ? <ConnectionsAnswer result={result} output={result.output} /> : <FlowsAnswer result={result} output={result.output} />)
     case 'areaProfile': return result.output && <ProfileAnswer result={result} output={result.output} />
     case 'coverage': return result.output && <CoverageAnswer result={result} output={result.output} />
     case 'reach': return result.output && <ReachAnswer result={result} output={result.output} />
@@ -56,6 +60,7 @@ function subjectOf(result: Result): ReactNode {
     case 'paratransit': return <ParatransitSubject result={result} />
     case 'microtransit': return <MicrotransitSubject result={result} />
     case 'commingling': return <ComminglingSubject result={result} />
+    case 'flows': return <FlowsSubject result={result} />
     case 'areaProfile': return <ProfileSubject result={result} />
     case 'coverage': return <CoverageSubject result={result} />
     case 'reach': return <ReachSubject result={result} />
@@ -74,6 +79,7 @@ function inputsOf(result: Result): ReactNode {
     case 'paratransit': return <ParatransitInputs result={result} />
     case 'microtransit': return <MicrotransitInputs result={result} />
     case 'commingling': return <ComminglingInputs result={result} />
+    case 'flows': return <FlowsInputs result={result} />
     case 'areaProfile': return <ProfileInputs result={result} />
     case 'coverage': return <CoverageInputs result={result} />
     case 'reach': return <ReachInputs result={result} />

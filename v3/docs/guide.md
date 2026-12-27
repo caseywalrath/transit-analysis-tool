@@ -47,6 +47,8 @@ The **Search** box is at the top of the left panel. Press / or Ctrl + K to open 
 | How far can people travel from here? | Travelshed | A point or stop. Add transit routes to include trips by transit |
 | Who gains or loses transit service? | Service Equity | Transit routes. To study a change, you need both existing and proposed routes |
 | Where is there demand for transit? | Market Analysis | A study area, or something on the map |
+| Where do residents work, and where do workers live? | Commute Flows | A polygon or a study area |
+| Which commutes lack a transit trip? | Commute Flows, with **Show** set to **Connections** | A study area with several cities, or polygons. Transit routes with schedules |
 | How many people and jobs does each route connect? | Route Access | Transit routes, or lines without a schedule |
 | How long do trips take? | Travel Times | Transit routes and places |
 | How often does transit run on each street? | Service Levels | Transit routes with schedules |
@@ -91,6 +93,14 @@ A **Frequency target** tests scheduled service in the time period named in the l
 Select a transit route of a feed, open **Table** and choose **Timetable**. Each row is a trip, and the times go from left to right along the route. Choose the day, the direction and the pattern above the table. The date is the one that the feed uses for that kind of day.
 
 The columns are the timepoints that the feed marks, with the first and the last stop. Choose **All stops** to see the rest. A feed that marks no timepoints always shows all stops. A blank cell means that the trip does not stop there, or that the feed has no time for it. **+1** marks a time on the next calendar day. The columns hold the time a trip leaves a stop, except at its last stop, where they hold the time it arrives. **Export** has the same rows and columns as a CSV file. Drawn transit routes have frequencies and no single trips, so they have no timetable.
+
+### Commute Flows
+
+Select a study area or a polygon and run **Commute Flows**. Under **Show**, choose **Where residents work** or **Where workers live**. The panel lists the six main places. Open **Table** to see all of them, or choose **Tracts** for the areas on the map. Under **Jobs**, you can choose only those that pay up to $1,250 a month.
+
+The figures are jobs from the Census Bureau, by home and workplace. They are not trips or riders. **<50** means that there are too few jobs to give a number. **Beyond the map** counts the jobs in tracts that are farther away than the map shows. See the [Commute Flows method](methods/commute-flows.md).
+
+To find commutes without a transit trip, set **Show** to **Connections** and choose **Run**. A city takes a few seconds and a large region about a minute. **Between** compares the cities of the area, or polygons that you choose. **Travel time limit** is from door to door, with the walks and the wait. The panel shows how many commutes have a trip, how many transfers they need, and why the others have none. **Largest gaps** lists the pairs with the most jobs without a trip, and the map draws them as lines. Choose a pair, or click its line, to see its own figures. Dashes then run along the line from home to work, and the other lines fade back. With two networks, set **Network** to **Compare** to see who gains or loses a trip.
 
 ## Study areas
 

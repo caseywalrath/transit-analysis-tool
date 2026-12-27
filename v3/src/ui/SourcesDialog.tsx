@@ -14,6 +14,9 @@ import { asAnswered } from '../project/asAnswered.ts'
 import { ADA_DAYS } from '../engines/commingling.ts'
 import { longestWaitOf } from '../engines/dispatch.ts'
 import { DETOUR } from '../engines/paths.ts'
+import { WALKED_MIN } from '../engines/connected.ts'
+import { FEWEST } from '../engines/flows.ts'
+import { isConnections } from '../project/flows.ts'
 import { designOf } from '../project/microtransit.ts'
 import { NATIONAL } from '../engines/paratransit.ts'
 import { GROUPS, type AssumptionGroupId, type AssumptionId } from '../project/assumptions.ts'
@@ -52,12 +55,14 @@ const Link = ({ name, link }: Source) => <a href={link} target="_blank" rel="nor
 const labelOf = <T extends string>(options: readonly { value: T; label: string }[], value: T) => options.find((option) => option.value === value)!.label
 const countOf = (figure: Figure | undefined, unit: string) => (figure && figure.value !== null && figure.areas ? `${whole(figure.areas)} ${figure.areas === 1 ? unit.replace(/s$/, '') : unit}` : unit)
 
+/** Whether it is about the trips that commutes have. */
+const isTripped = (result: Result) => result.kind === 'flows' && isConnections(result.output)
 /** How a result was worked out, as far as its own settings do not show it. */
 function MethodSection({ result }: { result: Result }) {
   const project = useProject((current) => current)
   const { walking, near, cost, census: { level } } = project.study
   const isIn = (routes: RouteChoice, inFeed: boolean) => (routes === 'all' ? inFeed ? feedsIn(project).length > 0 : Object.keys(project.transitRoutes).length > 0 : routes.some((key) => !!feedKey(key) === inFeed))
-  const isWalked = !!streetsOf(result) || result.kind === 'times' || result.kind === 'routeReach' || (result.kind === 'reach' && !!result.inputs.transit) || (result.kind === 'stops' && !!result.output?.waits)
+  const isWalked = !!streetsOf(result) || result.kind === 'times' || result.kind === 'routeReach' || isTripped(result) || (result.kind === 'reach' && !!result.inputs.transit) || (result.kind === 'stops' && !!result.output?.waits)
   const isNear = NEAR_STOPS.includes(result.kind) || (result.kind === 'demand' && !!result.inputs.without)
   return (
     <div className="c-section">
@@ -148,6 +153,35 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Modes">Buses and BRT together, rail separately</Value>
           <SettingsRow label="Revenue hours" section="cost">Layover included, by running time</SettingsRow>
           {result.inputs.people && <Value label="Residents and jobs">Best class near a stop</Value>}
+        </>
+      )}
+      {result.kind === 'flows' && result.output && (
+        <>
+          <Row label="Source"><Link {...SOURCES.jobs} /></Row>
+          <Value label="Year">{result.output.years.join(', ')}</Value>
+          <Value label="Counted">Unemployment-insured jobs and federal jobs</Value>
+          <Value label="One worker, two jobs">Two commutes</Value>
+          <Value label="Workplaces">Address the employer reports</Value>
+          <Value label="Tracts cut by the area, homes">By residents in each block</Value>
+          <Value label="Tracts cut by the area, workplaces">By jobs in each block</Value>
+          <Value label="Places">Cities and census-designated places</Value>
+          <Value label="Rounding">{`Two digits, none below ${FEWEST}`}</Value>
+          {isConnections(result.output) ? (
+            <>
+              <Value label="Trip">Walk, wait, ride, walk</Value>
+              <Value label="From">Middle of each block group’s residents</Value>
+              <Value label="To">Each block with jobs</Value>
+              <Value label="Leaving">Every 5 minutes of the period</Value>
+              <Value label="Travel time">Median of those</Value>
+              <Value label="Transfers">Fewest within the limit</Value>
+              <Value label="On foot instead">{`Up to ${WALKED_MIN} min`}</Value>
+            </>
+          ) : (
+            <>
+              <Row label="Working from home"><Link {...SOURCES.residents} /></Row>
+              <SettingsRow label="Years of that survey" section="census">{`${project.study.census.year - 4}–${project.study.census.year}`}</SettingsRow>
+            </>
+          )}
         </>
       )}
       {result.kind === 'areaProfile' && (
@@ -251,8 +285,8 @@ function MethodSection({ result }: { result: Result }) {
 }
 /** What the method takes as given, in the sections of Settings. */
 function GivenSections({ result }: { result: Result }) {
-  if ((result.kind === 'reach' && !result.inputs.transit) || (result.kind === 'stops' && !result.output?.waits)) return null
-  const instead = result.kind === 'times' && result.inputs.measure !== 'jobs' ? BOTH_ENDS : undefined
+  if ((result.kind === 'reach' && !result.inputs.transit) || (result.kind === 'flows' && !isTripped(result)) || (result.kind === 'stops' && !result.output?.waits)) return null
+  const instead = (result.kind === 'times' && result.inputs.measure !== 'jobs') || isTripped(result) ? BOTH_ENDS : undefined
   return (Object.keys(GROUPS) as AssumptionGroupId[]).map((id) => <AssumptionRows key={id} id={id} kind={result.kind} instead={instead} />)
 }
 

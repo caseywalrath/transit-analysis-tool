@@ -48,6 +48,7 @@ This table shows what you can change for each analysis. Inputs are in the result
 | Travelshed | Places, times, on foot or by transit, transit routes, network, day, time of leaving, future year | Walking, Transit trip assumptions, Census data |
 | Travel Times | Kind of times, places, area, time limit, transit routes, network, day, time of leaving, future year | Walking, Transit trip assumptions, Census data |
 | Market Analysis | Area or the buffers of points and lines, geography (hexagons of 96, 192 or 320 acres, block groups, tracts, polygons or walksheds), what to leave out, frequency that counts, day, time, future year, figure and colors | Buffers, Walking, Service bands, Census data, Supported frequency |
+| Commute Flows | Area, direction, all jobs or those up to $1,250 a month. For Connections: cities or polygons, transit routes, network, time limit, day, time of leaving | Walking, Transit trip assumptions, Census data |
 | Route Access | Transit routes, lines, time limit, day, future year | Buffers, Walking, Service bands, Census data, Supported frequency |
 | Service Levels | Transit routes, network, measure, target, area, day, time, whether residents and jobs are counted | Buffers, Walking, Service bands, Census data, Cost |
 | Operating Cost | Transit routes, network; a rate of its own on any transit route | Service bands, Cost |
@@ -70,7 +71,7 @@ These are the assumptions behind the methods, with their usual values:
 | Transit trip assumptions | Walk to a stop | 0.5 mi. For trips between places, this applies at both ends | Version 2 |
 | | Walk from a stop | 0.25 mi. This applies to Travelshed and to jobs within reach | Version 2 |
 | | Walk to transfer | 0.25 mi. In Stop Analysis, this is how near another transit route has to stop to count | Version 2 |
-| | Transfer time | 2 min, or the walking time if that is longer. This applies to Travelshed, Travel Times and Stop Analysis | Version 2 uses it for stops. The project lead chose it for all three |
+| | Transfer time | 2 min, or the walking time if that is longer. This applies to Travelshed, Travel Times, Connections in Commute Flows, and Stop Analysis | Version 2 uses it for stops. The project lead chose it for all trips |
 | | Transfers | 2 | Version 2 |
 | Supported frequency | Every 15 min, Every 30 min, Every 60 min | 12, 6 and 3 households or 13, 8 and 4 jobs per acre | [Demand per acre](analyses.md#demand-per-acre) |
 | Ridership elasticity | Trips | 0.65 (0.3 to 1) | [Ridership Forecast](methods/ridership.md) |
@@ -131,6 +132,9 @@ These numbers cannot be changed in the app. A developer can make one adjustable 
 | ADA trips on a weekend | 42% of a weekday on Saturday, 30% on Sunday | They are national medians for 2025. They turn trips per year into trips per weekday | `ADA_DAYS` in `engines/commingling.ts` |
 | Hours of an ADA paratransit day | 6 AM to 9 PM | This is our judgment. It decides how many ADA trips fall within the hours of a zone | `ADA_DAY` in `engines/commingling.ts` |
 | Zone that counts as large | Over 15 square miles | Smaller zones [tended to carry more riders per hour](methods/microtransit.md#where-it-stops-being-valid). The result has a warning and still an estimate | `LARGE_SQ_MI` in `engines/microtransit.ts` |
+| Walk that needs no transit in Connections | 20 min for the whole way | This is our judgment. It is a mile at 3 mph | `WALKED_MIN` in `engines/connected.ts` |
+| Lines on the map of Connections | 30 at most, from pairs with 100 jobs or more | The 100 jobs are decision D2 of the [plan](plans/commute-flows.md#decisions-for-the-lead). More lines would hide each other | `src/project/flows.ts` |
+| Smallest number of jobs that Commute Flows shows | 50. Others have two digits | Ask first (decision D2 of the [plan](plans/commute-flows.md#decisions-for-the-lead)). The Census Bureau changes small numbers to protect people | `FEWEST` in `engines/flows.ts` |
 | Weekday peaks of ADA Service Area | The parts of the day that contain 7:30 AM and 4:30 PM | You can change the parts of the day in Settings | `PEAK_TIMES` in `src/analyses/index.ts` |
 | Peak only | Up to 60 min before or after a peak | A trip that starts in a peak often ends after it | `PEAK_SLACK_MIN` in `engines/serviceHours.ts` |
 | Detail of an ADA corridor | 25 ft along the path, 10 ft at the edge | This is far less than the width of a corridor, and it makes the calculation faster | `PATH_FT`, `EDGE_FT` in `engines/serviceArea.ts` |

@@ -95,11 +95,12 @@ White surfaces, cool grays, one restrained navy, Inter. Navy marks what is activ
 Movement shows where something came from or that it changed. It never delays anyone, and it never says something that is not also there without it.
 
 - **Three lengths:** 120 ms for the pointer, 180 ms for what opens, 260 ms for whole panels (`--t-fast`, `--t-base`, `--t-slow`). What closes is gone at once.
-- **Nothing moves during a drag,** and nothing repeats, except the bar on what is being worked on.
+- **Nothing moves during a drag,** and nothing repeats, except the bar on what is being worked on and the chosen line of Connections.
 - **People who ask their system for less motion** get none. The style sheet does that for its own part, and `src/ui/motion.ts` and `CALM` in `src/map/mount.ts` for the rest.
 - **A figure that changed** has a colored background for 700 ms. One that appears for the first time does not.
 - **A result's first map** fades in. Later ones replace the last at once, so that they can be compared.
 - **A finished drawing** glows once.
+- **The chosen line of Connections** has dashes that run from home to work, while the other lines step back. The project lead chose this on December 26, 2026, from a mock-up of four kinds. The arrow on the line says the same without movement. Exports, printed maps and people who ask for less motion have no dashes.
 - **After an export** the button has a check mark for a moment. That is the only success message.
 - **Gray shapes** stand where an answer will be, once that takes over 400 ms. They have no words.
 

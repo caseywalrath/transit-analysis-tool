@@ -10,13 +10,14 @@ Each document covers one subject. You only need to read the one that answers you
 | What is each analysis for, and what are its limits? | [Guide to the analyses](analysis-guide.html) |
 | How do I use the app? | [User guide](guide.md) |
 | What has changed? | [Changelog](../CHANGELOG.md) |
-| How are service equity, ridership, paratransit, microtransit and commingling calculated? | [Service equity](methods/service-equity.md), [Ridership](methods/ridership.md), [Paratransit](methods/paratransit.md), [Microtransit](methods/microtransit.md) and [Commingling](methods/commingling.md) |
+| How are service equity, ridership, commute flows, paratransit, microtransit and commingling calculated? | [Service equity](methods/service-equity.md), [Commute flows](methods/commute-flows.md), [Ridership](methods/ridership.md), [Paratransit](methods/paratransit.md), [Microtransit](methods/microtransit.md) and [Commingling](methods/commingling.md) |
 | How does the app find the vehicles that an on-demand zone needs? | [Demand-response vehicles](methods/demand-response-vehicles.md) |
 | How accurate are the ridership estimates? | [Ridership: validation](methods/ridership-validation.md) |
 | Which numbers can I change? | [Adjusting the analyses](adjusting.md) |
 | What is unfinished, untested or waiting? | [Status](status.md) |
 | What has the project lead decided? | [Decisions](decisions.md) |
 | What do consultants' studies do? | [Consultant studies](research/consultant-studies.md) |
+| What travel pattern data is available, and how could the app use it? | [Travel pattern data](research/travel-patterns.md) |
 
 **For developers and coding agents**
 

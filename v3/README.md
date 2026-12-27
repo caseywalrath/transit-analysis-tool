@@ -44,7 +44,7 @@ The rest of this page is for developers.
 | `src/costingTool.ts` | A one-time export of transit routes to the costing tool |
 | `src/costingLink.ts` | The ongoing link with the costing tool: finding changes there and bringing them in |
 | `src/styles.css` | Design tokens and page basics |
-| `tools/` | Scripts run by hand or by a workflow. `jobs.mjs` copies jobs data from the Census Bureau to `data/`, which is not committed |
+| `tools/` | Scripts run by hand or by a workflow. `jobs.mjs` and `flows.mjs` copy jobs and commutes from the Census Bureau to `data/`, which is not committed |
 | `test/` | Tests, including checks against version 2's recorded values. `test/e2e/` runs in a browser |
 
 The [architecture document](docs/architecture.md) explains which folders may use each other.
@@ -74,7 +74,7 @@ pnpm exec playwright test --trace off test/e2e/results.spec.ts
 
 - The browser tests need Chromium. Install it once with `pnpm exec playwright install chromium`. If you already have a copy, set `PW_CHROMIUM_PATH` to its location.
 - The browser tests use port 4174. To run two groups at the same time, set a different `E2E_PORT` for each.
-- To see jobs data in a local preview, download the file for your state first. For example, run `node tools/jobs.mjs data/jobs co` for Colorado.
+- To see jobs data in a local preview, download the file for your state first. For example, run `node tools/jobs.mjs data/jobs co` for Colorado. For Commute Flows, run `node tools/flows.mjs data/flows co` as well. It downloads about 200 MB first.
 
 ## Releases
 
