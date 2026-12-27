@@ -46,7 +46,7 @@ jobs:
           if [ -n "$(git ls-remote --heads origin data)" ]; then
             git fetch --depth 1 origin data
             mkdir -p v3/data
-            git archive FETCH_HEAD $(git ls-tree --name-only FETCH_HEAD jobs flows) | tar -x -C v3/data
+            git archive FETCH_HEAD $(git ls-tree --name-only FETCH_HEAD jobs jobs-history flows) | tar -x -C v3/data
           fi
       - name: Assemble the site
         run: bash tools/build-site.sh
