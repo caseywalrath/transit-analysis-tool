@@ -1,15 +1,16 @@
 // Which transit trip the commutes between cities, or between some polygons, have. Runs in the worker.
 import { ridesOf, walksBetween, type Riding } from '../engines/byTransit.ts'
 import { CHANGES_OF_TRIP, changeOfTrip, groupOf, ONE_SEAT, togetherIn, WALKED_MIN } from '../engines/connected.ts'
-import { FEWEST, placeNames, type Pay } from '../engines/flows.ts'
+import { FEWEST, placeNames, type JobCount, type Pay } from '../engines/flows.ts'
 import { buildNetwork, type DrawnPart } from '../engines/gtfs/network.ts'
-import { distMi } from '../engines/paths.ts'
+import { squaresForBoxes, type Box } from '../engines/prefetchGrid.ts'
+import { boxesAround, grownBox } from './demand.ts'
 import { blocksInside, type Block } from '../engines/people.ts'
 import { leavings, prepare, profileByRides, type Leaving, type Transfers } from '../engines/raptor.ts'
 import type { FeedPart } from '../project/routes.ts'
 import type { CommuteFlows, Connections, ConnectedPair, DayType, Id, LngLat, Minutes, Parts } from '../project/types.ts'
 import { answering, CannotAnswer, isBoth, type Both } from './answering.ts'
-import { commuteFlows, commutersIn, statesIn, unitName, yearsOf, type FlowsQuestion } from './commuteFlows.ts'
+import { AROUND, commuteFlows, commutersIn, middleIn, statesIn, unitName, yearsOf, type FlowsQuestion } from './commuteFlows.ts'
 import type { Tools } from './near.ts'
 import { secondsOnFoot, stopsAround } from './times.ts'
 import { openParts } from './transit.ts'
@@ -19,8 +20,11 @@ export interface ConnectionsQuestion {
   within: Parts | null
   polygons: { id: Id; name: string; parts: Parts }[]
   minutes: number
-  transit: { drawn: DrawnPart[]; feeds: FeedPart[]; day: DayType; from: Minutes; to: Minutes; mph: number; riding: Riding }
+  /** Without it, only how many commutes there are. */
+  transit: { drawn: DrawnPart[]; feeds: FeedPart[]; day: DayType; from: Minutes; to: Minutes; mph: number; riding: Riding } | null
 }
+/** Between one area and every place around it, only for those who live there or for those who work there. */
+export interface LinksAsked { side: 'work' | 'home'; area: { id: Id; name: string; parts: Parts }; minutes: number; transit: NonNullable<ConnectionsQuestion['transit']> }
 /** Between two times to leave, in seconds. As for a map of jobs within reach, since every block group is a start. */
 const STEP = 300
 /** More places where people start take longer than anyone waits. Greater Denver has 2,200. */
@@ -34,19 +38,24 @@ interface Start { unit: number; share: number; at: LngLat; areas: number[] }
 interface Workplace { share: number; at: LngLat; areas: number[] }
 interface Ridden { times: Leaving[]; transfers: Transfers; near: ReturnType<typeof stopsAround> }
 
-export async function connections(question: ConnectionsQuestion | Both<ConnectionsQuestion>, pause: Tools['pause']): Promise<Connections> {
+/** `focus` is the place that every commute has to start or end in. */
+export async function connections(question: ConnectionsQuestion | Both<ConnectionsQuestion>, pause: Tools['pause'], focus?: Pick<LinksAsked, 'side' | 'area'> & { region: Box[] }): Promise<Connections> {
   // Only the transit differs between two networks.
   const asked = isBoth(question) ? [question.existing, question.proposed] : [question]
-  const { within, polygons, minutes, transit: { from, to, mph, riding } } = asked.at(-1)!
+  const { within, polygons, minutes, transit } = asked.at(-1)!
   const area = within ?? polygons.flatMap(({ parts }) => parts)
-  const { blocks, isInside, states, files, jobsAt } = await commutersIn(area, pause, MOST_AREA)
+  const { blocks, isInside, states, files, jobsAt } = await commutersIn(area, pause, MOST_AREA, focus?.region)
+  // The tracts that the area cuts are whole, so what they have beyond it is part of the region too.
+  if (focus) for (const block of blocks) isInside.add(block)
 
   // Which cities or polygons each block is in.
-  const areas: { id: string; name: string }[] = polygons.map(({ id, name }) => ({ id, name }))
+  const areas: { id: string; name: string }[] = (focus ? [focus.area] : polygons).map(({ id, name }) => ({ id, name }))
   const areasOf = new Map<Block, number[]>()
   if (within) {
     const known = new Map<string, number>()
+    if (focus) for (const block of blocksInside(focus.area.parts, blocks)) areasOf.set(block, [0])
     for (const block of isInside) {
+      if (areasOf.has(block)) continue
       const file = files.get(block.geoid.slice(0, 2))
       const unit = file?.unitOf(block.geoid) ?? null
       if (unit === null) continue
@@ -54,8 +63,9 @@ export async function connections(question: ConnectionsQuestion | Both<Connectio
       if (!known.has(id)) { known.set(id, areas.length); areas.push({ id, name }) }
       areasOf.set(block, [known.get(id)!])
     }
-    const names = placeNames(areas.map(({ name }) => name), statesIn(areas.map(({ id, name }) => [id, name]), states))
-    areas.forEach((one, i) => { one.name = names[i]! })
+    const cities = areas.slice(focus ? 1 : 0)
+    const names = placeNames(cities.map(({ name }) => name), statesIn(cities.map(({ id, name }) => [id, name]), states))
+    cities.forEach((one, i) => { one.name = names[i]! })
   } else polygons.forEach(({ parts }, i) => { for (const block of blocksInside(parts, blocks)) areasOf.set(block, [...areasOf.get(block) ?? [], i]) })
   await pause()
 
@@ -75,7 +85,6 @@ export async function connections(question: ConnectionsQuestion | Both<Connectio
   const workplaces = inUnit.map((): Workplace[] => [])
   /** Without any residents, or jobs, in a unit, each of its blocks counts the same: people have moved there since the census. */
   const weights = (own: readonly Block[], of: (block: Block) => number) => { const all = own.reduce((sum, block) => sum + of(block), 0); return own.map((block) => (all > 0 ? of(block) / all : 1 / own.length)) }
-  const middles = areas.map(() => ({ lng: 0, lat: 0, all: 0 }))
   inUnit.forEach((own, unit) => {
     const groups = new Map<string, Start>()
     const lived = weights(own, ({ pop }) => pop)
@@ -84,7 +93,6 @@ export async function connections(question: ConnectionsQuestion | Both<Connectio
       const inAreas = areasOf.get(block)
       if (!inAreas) return
       if (share > 0) workplaces[unit]!.push({ share, at: block.at, areas: inAreas })
-      for (const one of inAreas) { const middle = middles[one]!; const all = block.pop + jobsAt(block.geoid); middle.lng += all * block.at[0]; middle.lat += all * block.at[1]; middle.all += all }
       if (!(lived[i]! > 0)) return
       const key = `${block.geoid.slice(0, 12)} ${inAreas.join()}`
       const start = groups.get(key)
@@ -95,13 +103,53 @@ export async function connections(question: ConnectionsQuestion | Both<Connectio
     for (const { at: [lng, lat], ...start } of groups.values()) starts.push({ ...start, at: [lng / start.share, lat / start.share] })
   })
   const flows = flowsBetween(files, units, workplaces.map(({ length }) => length > 0))
-  const wanted = starts.filter(({ unit }) => flows[unit]?.length)
+  const isHome = (homes: readonly number[]) => focus?.side !== 'work' || homes.includes(0)
+  const isWork = (works: readonly number[]) => focus?.side !== 'home' || works.includes(0)
+  const middles = () => areas.map((_, i) => middleIn([...areasOf].flatMap(([block, own]) => (own.includes(i) ? [block] : [])), jobsAt))
+  const hasOverlap = [...areasOf.values()].some(({ length }) => length > 1)
+  const sumsOf = (pairs: Iterable<readonly [key: number, jobs: JobCount]>) => {
+    const sums = areas.map(() => ({ out: { all: 0, low: 0 }, in: { all: 0, low: 0 }, within: { all: 0, low: 0 } }))
+    const count = (to: JobCount, { all, low }: JobCount) => { to.all += all; to.low += low }
+    for (const [key, jobs] of pairs) {
+      const [home, work] = [Math.floor(key / areas.length), key % areas.length]
+      if (home === work) count(sums[home]!.within, jobs)
+      else { count(sums[home]!.out, jobs); count(sums[work]!.in, jobs) }
+    }
+    const each = ({ all, low }: JobCount): JobCount => ({ all: tenth(all), low: tenth(low) })
+    return sums.map((sum) => ({ out: each(sum.out), in: each(sum.in), within: each(sum.within) }))
+  }
+  const answered = (pairs: ConnectedPair[], total: Connections['total'], sums: ReturnType<typeof sumsOf>): Connections => {
+    const at = middles()
+    return { minutes, areas: areas.map((one, i) => ({ ...one, at: at[i]!, sums: sums[i]! })), pairs: pairs.sort((a, b) => togetherIn(b.all).all - togetherIn(a.all).all), total, ...yearsOf(files, states), ...(hasOverlap && { overlap: true }) }
+  }
+
+  if (!transit) {
+    const [counts, total] = [new Map<number, JobCount>(), { all: 0, low: 0 }]
+    // The part of each unit's jobs in each place.
+    const shares = workplaces.map((own) => { const by = new Map<number, number>(); for (const { share, areas: works } of own) for (const work of works) by.set(work, (by.get(work) ?? 0) + share); return { by, all: own.reduce((sum, { share }) => sum + share, 0) } })
+    for (const { unit, share, areas: homes } of starts) for (const { to: other, all, low } of flows[unit] ?? []) {
+      const { by, all: located } = shares[other]!
+      total.all += all * share * located
+      total.low += low * share * located
+      for (const home of homes) for (const [work, part] of by) {
+        const key = home * areas.length + work
+        const sum = counts.get(key)
+        if (sum) { sum.all += all * share * part; sum.low += low * share * part } else counts.set(key, { all: all * share * part, low: low * share * part })
+      }
+    }
+    const pairs = [...counts].flatMap(([key, { all, low }]) => (all < FEWEST ? [] : [{ from: Math.floor(key / areas.length), to: key % areas.length, all: [tenth(all)], low: [tenth(low)] }]))
+    return { ...answered(pairs, { all: [tenth(total.all)], low: [tenth(total.low)] }, sumsOf(counts)), isPlain: true }
+  }
+
+  const { from, to, mph, riding } = transit
+  const wanted = starts.filter(({ unit, areas: homes }) => flows[unit]?.length && isHome(homes))
   if (wanted.length > MOST_STARTS) throw new CannotAnswer('tooLarge')
   await pause()
 
   const [first, last, limit] = [from * 60, to * 60, minutes * 60]
   const networks: Ridden[] = []
-  for (const { transit: { drawn, feeds, day } } of asked) {
+  for (const { transit: own } of asked) {
+    const { drawn, feeds, day } = own!
     const opened = await openParts(feeds, pause)
     const network = buildNetwork({ feeds: opened.map(({ layerId, feed, dates, routeIds }) => ({ key: layerId, feed, date: dates[day], routeIds })), drawn, day })
     await pause()
@@ -139,6 +187,7 @@ export async function connections(question: ConnectionsQuestion | Both<Connectio
       const own = workplaces[other]!
       for (let place = 0; place < own.length; place++) {
         const workplace = own[place]!
+        if (!isWork(workplace.areas)) continue
         const foot = secondsOnFoot(at, workplace.at, mph)
         const groupIn = (network: number): number => {
           const { home, times } = found[network]!
@@ -165,9 +214,8 @@ export async function connections(question: ConnectionsQuestion | Both<Connectio
   const tidy = ({ all, low }: Record<Pay, number[]>): Record<Pay, number[]> => { const each = (jobs: number[]) => jobs.map((one) => Number(one.toFixed(1))); return { all: each(all), low: each(low) } }
   const kept = [...pairs].flatMap(([key, { now, was, changed }]): ConnectedPair[] => (togetherIn(now.all).all < FEWEST ? [] : [{ from: Math.floor(key / areas.length), to: key % areas.length, ...tidy(now), ...(isCompared && { before: tidy(was), changed: tidy(changed) }) }]))
   return {
-    minutes, areas: areas.map((one, i) => ({ ...one, at: middleOf(i, middles[i]!, areasOf) })), pairs: kept.sort((a, b) => togetherIn(b.all).all - togetherIn(a.all).all),
-    total: { ...tidy(total.now), ...(isCompared && { changed: tidy(total.changed) }) }, ...yearsOf(files, states),
-    ...([...areasOf.values()].some(({ length }) => length > 1) && { overlap: true }), ...(isCompared && { before: { total: tidy(total.was) } }),
+    ...answered(kept, { ...tidy(total.now), ...(isCompared && { changed: tidy(total.changed) }) }, sumsOf([...pairs].map(([key, { now }]) => [key, { all: togetherIn(now.all).all, low: togetherIn(now.low).all }]))),
+    ...(isCompared && { before: { total: tidy(total.was) } }),
   }
 }
 
@@ -184,15 +232,22 @@ function flowsBetween(files: Awaited<ReturnType<typeof commutersIn>>['files'], u
   }
   return flows
 }
-/** The block closest to the middle of its residents and jobs, so that it is inside. */
-function middleOf(area: number, { lng, lat, all }: { lng: number; lat: number; all: number }, areasOf: ReadonlyMap<Block, readonly number[]>): LngLat {
-  const own = [...areasOf].flatMap(([block, areas]) => (areas.includes(area) ? [block.at] : []))
-  const middle: LngLat = all > 0 ? [lng / all, lat / all] : own[0] ?? [0, 0]
-  let [best, least] = [middle, Infinity]
-  for (const at of own) { const miles = distMi(at, middle); if (miles < least) [best, least] = [at, miles] }
-  return [Number(best[0].toFixed(5)), Number(best[1].toFixed(5))]
+/** The part of the most map squares that a region may take, since the tracts at the edge of the area need some too. */
+const ROOM = 0.8
+/** Around the area as far as a calculation can look, up to 30 miles. */
+function regionAround({ parts }: LinksAsked['area']): Box[] {
+  const near = boxesAround(parts)
+  return AROUND.map((miles) => near.map((box) => grownBox(box, miles))).find((boxes) => squaresForBoxes(boxes, 0.05).length <= MOST_AREA * ROOM) ?? []
 }
+const tenth = (value: number) => Number(value.toFixed(1))
 
-export type CommutesQuestion = FlowsQuestion | ConnectionsQuestion | Both<ConnectionsQuestion>
+export type CommutesQuestion = (FlowsQuestion & { links?: LinksAsked }) | ConnectionsQuestion | Both<ConnectionsQuestion>
 /** Either question that Commute Flows asks. */
-export const commutes = answering<CommutesQuestion, CommuteFlows | Connections>((question, pause) => ('year' in question ? commuteFlows(question, pause) : connections(question, pause)))
+export const commutes = answering<CommutesQuestion, CommuteFlows | Connections>(async (question, pause) => {
+  if (!('year' in question)) return connections(question, pause)
+  const { links, ...asked } = question
+  const found = await commuteFlows(asked, pause)
+  if (!links) return found
+  const { side, area, minutes, transit } = links
+  return { ...found, links: await connections({ within: area.parts, polygons: [], minutes, transit }, pause, { side, area, region: regionAround(area) }) }
+})

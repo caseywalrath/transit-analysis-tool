@@ -101,6 +101,6 @@ export const raised = (ids: readonly string[], isPlain: boolean) => LOOKS.map(({
   }
 })
 /** What a click can land on, first choice first. */
-export const HIT_LAYERS: readonly string[] = ['icon', 'dot', 'stop', 'text', 'result-line', 'line', 'polygon-edge', 'polygon-fill', 'result-dot', 'result-fill']
+export const HIT_LAYERS: readonly string[] = ['icon', 'dot', 'stop', 'text', 'result-place', 'result-line', 'line', 'polygon-edge', 'polygon-fill', 'result-dot', 'result-fill']
 /** Streets around the selected points, which only a right-click can land on. */
 export const STREET_LAYERS: readonly string[] = ['near-closed', 'near-street']

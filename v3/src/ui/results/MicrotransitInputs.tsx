@@ -76,11 +76,11 @@ export function ResultService({ result }: { result: ZoneResult }) {
 }
 /** When a zone runs, and how long riders wait. */
 function ServiceFields({ id }: { id: Id }) {
-  const wait = useOwn('Set average wait', id, 'waitMin')
+  const wait = useOwn('Set target wait', id, 'waitMin')
   return (
     <>
       {DAY_TYPES.map((day) => <HoursField key={day} id={id} day={day} />)}
-      <NumberField label="Average wait" unit="min" min={5} max={60} step={5} decimals={0} {...wait} />
+      <NumberField label="Target wait" unit="min" min={5} max={60} step={5} decimals={0} {...wait} />
     </>
   )
 }

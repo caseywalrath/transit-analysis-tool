@@ -30,6 +30,6 @@ test('spacing and transfers have classes that the map shows', () => {
   const result = { id: 's', name: '', kind: 'stops', inputsHash: '', inputs: { routes: 'all', closeFt: 600 }, output: { stops: [stop('a', 300, 0), stop('b', 2000, 5)], spacing: 300, waits: null } } as unknown as StopsResult
   const by = (shade: string) => { const own = structuredClone(result); shadeBy(own, shade); const { unit, classes, dots } = shownResult(own); return [unit, classes.length, dots.map(({ at }) => at)] }
   assert.deepEqual(by('spacing'), ['Next stop', 3, [0, 2]])
-  assert.deepEqual(by('transfers'), ['Other transit routes nearby', 5, [0, 3]])
+  assert.deepEqual(by('transfers'), ['Transfer routes nearby', 5, [0, 3]])
   assert.equal(by('trips')[0], 'Trips per day')
 })

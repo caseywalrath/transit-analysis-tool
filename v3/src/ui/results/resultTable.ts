@@ -17,13 +17,14 @@ import { CHANGED, demandPairs, equityPairs, isCompared, nearLabels, timesPairs }
 import { HOW_OFTEN, levelsOf } from '../../project/serviceLevels.ts'
 import { changeOf, GROUP_NAMES, limitText, majorText, policyOf, runsTogether } from '../../project/equity.ts'
 import { itemOf, nameOf } from '../../project/items.ts'
-import { CHANGE_NAMES, isConnections, mappedFlows, pairsOf, payOf, SHOWS, sideOf, tripKinds } from '../../project/flows.ts'
+import { CHANGE_NAMES, isConnections, isRidden, linesOf, mappedFlows, payOf, SHOWS, sideOf, tripKinds } from '../../project/flows.ts'
 import { dayShown, mappedMicrotransit } from '../../project/microtransit.ts'
 import { changeIn, figureShown, isWorked, periodsOf, periodsShown, totalIn } from '../../project/overTime.ts'
 import { mappedParatransit } from '../../project/paratransit.ts'
+import { changeShown, NO_TRANSFER } from '../../project/transfers.ts'
 import { hasOwnAreas, placesOf } from '../../project/travelshed.ts'
 import { riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
-import type { AdaArea, AdaRoute, AreaProfileResult, ComminglingResult, CommuteFlows, Connections, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FlowsResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkChoice, NetworkCost, OverTime, ParatransitArea, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RouteService, RoutesChosen, ServiceFigures, StopsResult, TimesResult } from '../../project/types.ts'
+import type { AdaArea, AdaRoute, AreaProfileResult, ComminglingResult, CommuteFlows, Connections, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FlowsResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkChoice, NetworkCost, OverTime, ParatransitArea, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RouteService, RoutesChosen, ServiceFigures, RouteCrossing, StopsResult, TimesResult, TransferPlace, TransfersFound, WaitEnd } from '../../project/types.ts'
 import { hasTwoNetworks } from '../../project/routes.ts'
 import { countOf, ridersFor, ridersInAll, roughly, SCENARIOS, type RiderEstimate } from '../../ridership.ts'
 import { store } from '../../session.ts'
@@ -645,12 +646,50 @@ function stopsTable(project: Project, result: StopsResult): ResultTable {
       ...(riders ? [of('riders', 'Riders', ({ key }) => ridersOf(project, key)?.[day] ?? null, { decimals: 0 })] : []),
       of('next', 'Next stop (ft)', ({ next }) => next, { decimals: 0 }),
       of('spacing', 'Spacing', ({ next }) => SPACINGS[spacingOf(next, result.inputs) ?? -1] ?? '', { width: 100 }),
-      ...(result.output!.stops.some(({ transfers }) => transfers !== undefined) ? [of('transfers', 'Other transit routes nearby', ({ transfers }) => transfers ?? null, { decimals: 0, width: 200 })] : []),
+      ...(result.output!.stops.some(({ transfers }) => transfers !== undefined) ? [of('transfers', 'Transfer routes nearby', ({ transfers }) => transfers ?? null, { decimals: 0, width: 170 })] : []),
       of('into', 'Combine with', ({ into }) => (into ? nameByKey(project, into) : ''), { width: 220 }),
     ],
     rows: [...found.keys()].map((id) => ({ id })),
     more: [], isShapes: true,
   }
+}
+/** The places first and then the crossings, like the marks on the map, and each connection. */
+function transferTables(project: Project, found: TransfersFound): ResultTable[] {
+  const { places, crossings } = found
+  const numbers = (keys: readonly string[]) => [...new Set(keys)].map((key) => { const route = routeShown(project, key); return route && (route.number || route.name) }).filter(Boolean).join(', ')
+  const spots = rowsOf<TransferPlace | RouteCrossing>([...places, ...crossings])
+  const place = (value: (one: TransferPlace) => Cell) => (one: TransferPlace | RouteCrossing) => ('pairs' in one ? null : value(one))
+  const changes = rowsOf(found.changes.map((one) => changeShown(found, one)))
+  const end = ({ route, way }: WaitEnd) => [nameByKey(project, route), way].filter(Boolean).join(', ')
+  return [{
+    label: 'Transfer places', rows: spots.rows, more: [], isShapes: true,
+    columns: [
+      spots.of('name', 'Name', (one) => ('pairs' in one ? NO_TRANSFER : nameByKey(project, one.key)), { width: 220 }),
+      spots.of('kind', 'Kind', (one) => ('pairs' in one ? 'Crossing' : 'Transfer place'), { width: 120 }),
+      spots.of('routes', 'Transit routes', (one) => numbers('pairs' in one ? one.pairs.flatMap(([a, b]) => [a, b]) : one.routes), { width: 160, isList: true }),
+      spots.of('stops', 'Stops', place(({ stops }) => stops.length), number),
+      spots.of('trips', 'Trips', ({ trips }) => trips, number),
+      spots.of('wait', 'Median wait (min)', place(({ wait }) => wait), { decimals: 1, width: 130 }),
+      spots.of('count', 'Connections', place(({ count }) => count), number),
+      spots.of('feet', 'Nearest transfer (ft)', (one) => ('pairs' in one ? one.pairs[0]![2] : null), { ...number, width: 150 }),
+    ],
+  }, ...(changes.rows.length ? [{
+    label: 'Connections', rows: changes.rows, more: [],
+    columns: [
+      changes.of('place', 'Transfer place', ({ place: at }) => nameByKey(project, places[at]!.key), { width: 220 }),
+      changes.of('from', 'From', ({ from }) => end(from), { width: 220 }),
+      changes.of('to', 'To', ({ to }) => end(to), { width: 220 }),
+      changes.of('usual', 'Median wait (min)', ({ usual }) => usual, { decimals: 1, width: 130 }),
+      changes.of('shortest', 'Shortest (min)', ({ shortest }) => shortest, { decimals: 1 }),
+      changes.of('longest', 'Longest (min)', ({ longest }) => longest, { decimals: 1 }),
+      changes.of('walk', 'Walk (ft)', ({ feet }) => feet, number),
+      changes.of('changes', 'Arrivals', ({ changes: count }) => count, number),
+      changes.of('first', 'First', ({ first }) => first, { isTime: true, width: 100 }),
+      changes.of('last', 'Last', ({ last }) => last, { isTime: true, width: 100 }),
+      changes.of('lastArrival', 'Last arrival', ({ lastArrival }) => lastArrival, { isTime: true, width: 100 }),
+      ...(found.changes.some((one) => one[11]) ? [changes.of('estimate', 'Estimate', ({ isEstimate }) => (isEstimate ? 'Yes' : ''))] : []),
+    ],
+  }] : [])]
 }
 function waitsTable(project: Project, result: StopsResult): ResultTable {
   const waits = result.output!.waits!
@@ -854,33 +893,38 @@ function bearersMap({ output }: EquityResult): ResultTable {
 
 const jobs = (value: number): Cell => roundJobs(value) ?? jobsText(value)
 const change = (value: number): Cell => (value < 0.5 ? 0 : jobs(value))
-/** Every pair of places, with what trip its commutes have. */
+/** Every pair of places, with what trip its commutes have. `output` can be that of the lines over a map of areas. */
 function connectionsTable(result: FlowsResult, output: Connections): ResultTable {
   const pay = payOf(result)
   const { [pay]: all, changed } = output.total
-  const { rows, of } = rowsOf(pairsOf(output, pay))
+  const { pairs, city, first } = linesOf(result)!
+  const { rows, of } = rowsOf(pairs)
   const [kinds, total] = [tripKinds(output), commutesIn(all)]
   const label = `Within ${output.minutes} min (%)`
   const [name, percent] = [{ width: 200 }, { ...number, width: 150 }]
   const columns = [of('home', 'Home', ({ from }) => from.name, name), of('work', 'Work', ({ to }) => to.name, name), of('jobs', 'Jobs', (pair) => jobs(pair.all), number)]
+  const base = { label: first ? 'Transit trips' : 'Connections', rows, more: [], ...(!first && { isShapes: true }) }
+  // The total is of all places.
+  const sum = (own: Record<string, Cell>) => (city ? {} : { total: { home: 'Total', jobs: jobs(total.all), ...own } })
+  if (output.isPlain) return { ...base, columns, ...sum({}) }
   if (output.before) {
     const was = commutesIn(output.before.total[pay])
     return {
-      label: 'Connections', rows, more: [], isShapes: true,
+      ...base,
       columns: [
         ...columns, of('before', `${label}, existing`, (pair) => partOf(pair.before!.connected, pair.all), { ...number, width: 190 }), of('after', `${label}, proposed`, (pair) => partOf(pair.connected, pair.all), { ...number, width: 190 }),
         ...CHANGES_OF_TRIP.map((id, i) => of(id, CHANGE_NAMES[id], (pair) => change(pair.changed[i]!), percent)),
       ],
-      total: { home: 'Total', jobs: jobs(total.all), before: partOf(was.connected, was.all), after: partOf(total.connected, total.all), ...Object.fromEntries(CHANGES_OF_TRIP.map((id, i) => [id, change(changed![pay][i]!)])) },
+      ...sum({ before: partOf(was.connected, was.all), after: partOf(total.connected, total.all), ...Object.fromEntries(CHANGES_OF_TRIP.map((id, i) => [id, change(changed![pay][i]!)])) }),
     }
   }
   return {
-    label: 'Connections', rows, more: [], isShapes: true,
+    ...base,
     columns: [
       ...columns, of('gap', 'Jobs without a trip', (pair) => jobs(pair.gap), percent), of('connected', label, (pair) => partOf(pair.connected, pair.all), percent),
       ...kinds.map((kind) => of(kind.id, `${kind.label} (%)`, (pair) => partOf(pair.jobs[kind.at]!, pair.all), { ...number, width: 80 + 7 * kind.label.length })),
     ],
-    total: { home: 'Total', jobs: jobs(total.all), gap: jobs(total.gap), connected: partOf(total.connected, total.all), ...Object.fromEntries(kinds.map(({ id, at }) => [id, partOf(all[at]!, total.all)])) },
+    ...sum({ gap: jobs(total.gap), connected: partOf(total.connected, total.all), ...Object.fromEntries(kinds.map(({ id, at }) => [id, partOf(all[at]!, total.all)])) }),
   }
 }
 /** Every place at the other end, and the tracts of the map. */
@@ -904,6 +948,7 @@ function flowTables(result: FlowsResult, output: CommuteFlows): ResultTable[] {
         byTract.of('perSqMi', 'Jobs per sq mi', ({ perSqMi, ...own }) => (own[payOf(result)] < FEWEST ? null : twoDigits(perSqMi)), { width: 130 }),
       ],
     }] : []),
+    ...(output.links && isRidden(result.inputs.lines) ? [connectionsTable(result, output.links)] : []),
   ]
 }
 
@@ -930,6 +975,6 @@ export function resultTables(project: Project, inProject: Result, times: TimesBy
     case 'times': return [timesTable(project, result)]
     case 'cost': return [isCompared(result) ? costChange(project, result) : costTable(project, result)]
     case 'ridership': return [ridersTable(project, result), ...peersTable(project, result)]
-    case 'stops': return [stopsTable(project, result), ...(result.output.waits?.length ? [waitsTable(project, result)] : [])]
+    case 'stops': return result.output.transfers ? transferTables(project, result.output.transfers) : [stopsTable(project, result), ...(result.output.waits?.length ? [waitsTable(project, result)] : [])]
   }
 }

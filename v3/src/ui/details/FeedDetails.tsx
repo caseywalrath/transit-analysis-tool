@@ -31,6 +31,7 @@ import { DayTable, ridersRow } from './DayTable.tsx'
 import { AdaSwitch, NetworkField } from './NetworkField.tsx'
 import { NETWORK_OPTIONS } from './networks.ts'
 import { LookSection } from './LookSection.tsx'
+import { StopAround } from './StopAround.tsx'
 import { Value } from './Value.tsx'
 
 interface Shown { layer: FeedLayer; feed: OpenedFeed; figures: FeedFigures | null }
@@ -175,6 +176,7 @@ function OneRoute({ layer, feed, figures, route }: Shown & { route: FeedRoute })
 }
 
 function OneStop({ layer, feed, figures, stop }: Shown & { stop: FeedStop }) {
+  const day = useProject(({ study }) => study.day)
   const trips = figures?.stops[stop.id]
   return (
     <>
@@ -186,6 +188,7 @@ function OneStop({ layer, feed, figures, stop }: Shown & { stop: FeedStop }) {
       <Section title="Transit routes">
         {routesAtStop(layer, feed, stop).map((key) => <RouteRow key={key} layer={layer} feed={feed} route={feed.routes[feed.routeAt.get(feedKey(key)!.id)!]!} />)}
       </Section>
+      <StopAround id={stopKey(layer.id, stop.id)} day={day} />
     </>
   )
 }

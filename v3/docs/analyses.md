@@ -250,19 +250,21 @@ The method, what agencies do, and the federal position: [Service equity: method]
 - **Show** and **Jobs** choose from one answer, so neither asks again.
 - A commute between two states is in the files of both. Each end counts only from the file of its own state.
 - Every number of jobs goes through `jobsText`, `roundJobs` or `shareOf` in `src/engines/flows.ts`, which have the rounding.
-- **Connections**, the third choice under **Show**, is an answer of its own and waits for **Run**. It sorts the commutes between cities or polygons by the fewest transfers within a time limit, or by why there is no trip. It works for one network or compares two.
+- **Lines** is what the width of an arrow stands for. All commutes come with the answer. Those with and without a transit trip are calculated for the places around the area, up to 30 miles away, and wait for **Run**.
+- **Connections**, the third choice under **Show**, is an answer of its own. With all commutes, it adds up the jobs between cities or polygons and needs no transit routes. With transit trips, it waits for **Run**. It then sorts the commutes by the fewest transfers within a time limit, or by why there is no trip. It works for one network or compares two.
+- **City** and the choice between commutes with and without a trip only change what is drawn, so they do not calculate again.
 - The method and its limits: [Commute Flows: method](methods/commute-flows.md).
 
 | When | It says |
 |---|---|
 | No polygon chosen | No area chosen, or No polygons chosen |
-| Connections without transit routes | No transit routes |
+| Lines with or without a transit trip, and no transit routes | No transit routes |
 | Two of the polygons overlap | Polygons overlap, commutes there count in each |
 | The area is too large for the blocks of its tracts | Area too large |
 | States with different years | The years, as for other jobs |
 | The survey cannot be loaded | Work from home could not be loaded |
 
-**Code:** `src/data/commuteFlows.ts`, `src/data/connections.ts`, `src/data/flows.ts`, `src/engines/flows.ts`, `src/engines/connected.ts`, `profileByRides` in `src/engines/raptor.ts`, `src/engines/sharedBorders.ts`, `src/project/flows.ts`, `src/ui/results/FlowsAnswer.tsx`, `src/ui/results/ConnectionsAnswer.tsx`, `src/map/arrow.ts`, `src/map/flow.ts`, `tools/flows.mjs`. **Tests:** `test/flows.test.ts`, `test/connections.test.ts`, `test/e2e/flows.spec.ts`.
+**Code:** `src/data/commuteFlows.ts`, `src/data/connections.ts`, `src/data/flows.ts`, `src/engines/flows.ts`, `src/engines/connected.ts`, `profileByRides` in `src/engines/raptor.ts`, `src/engines/sharedBorders.ts`, `src/project/flows.ts`, `src/ui/results/FlowsAnswer.tsx`, `src/ui/results/ConnectionsAnswer.tsx`, `src/ui/results/PolygonField.tsx`, `src/ui/PlaceSearch.tsx`, `src/map/arrow.ts`, `src/map/flow.ts`, `tools/flows.mjs`. **Tests:** `test/flows.test.ts`, `test/connections.test.ts`, `test/e2e/flows.spec.ts`.
 
 ## Ridership Forecast
 
@@ -286,16 +288,24 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 ## Stop Analysis
 
-**Answers:** are stops well spaced, which ones matter, and how long do transfers take?
+**Answers:** are stops well spaced, which ones matter, where do riders change between transit routes, and how long do they wait?
 
-**Shows** a dot for each stop, colored by trips and sized by boardings where there are counts. The table has trips, frequency, the distance to the next stop, and the neighbor it could be combined with.
+**Show** has two views. **Stops** draws a dot for each stop, colored by trips and sized by boardings where there are counts. The table has trips, frequency, the distance to the next stop, and the neighbor it could be combined with. **Transfers** draws the places where riders change.
 
-- **One stop** can be chosen on the map or in the table. The panel then has its transit routes, with the distance in a straight line from the stop before and to the stop after, by the pattern of each route that has the most trips there. **Available transfers** counts the other transit routes at the stop and within the walk to transfer.
-- **Transfers** show for chosen stops, with those up to 660 feet away: the middle wait from each arriving transit route to each departing one, by direction, with the shortest and longest. A wait over two hours is no connection.
-- **Drawn transit routes show no waits,** because their clock times are made up.
+- **One stop** can be chosen on the map or in the table. The panel then has the stop before and after it on each transit route, each way, by the pattern with the most trips there. The distance is a straight line. The distance along the transit route shows where it is more than 10% longer. It is left out when the path passes the stop on another part of a loop. Below are the nearest four stops within half a mile, and the transit routes within transfer distance. A stop on the map has the same details without a result, for the network and the type of day of the project.
+- **Transfer distance** is the walk to transfer in Settings, divided by 1.3 for a straight line. A quarter mile comes to about 1,015 feet. Every analysis goes by it, and so do route sheets.
+- **For chosen stops,** the Stops view has the median wait from each arriving transit route to each departing one, by direction. A wait over two hours is no connection. Drawn transit routes show no waits here, because their clock times are made up.
 - Compare is not offered: it has one network at a time.
 
-**Code:** `src/engines/transfers.ts`, `src/data/stops.ts`, `src/engines/stopPlacing.ts` (placing them on a drawing). **Tests:** `test/timetables.test.ts`, `test/gtfsNetwork.test.ts` (waits), `test/stopPlacing.test.ts`, `test/e2e/feeds.spec.ts`.
+**Transfers**
+
+- **A transfer place** is a group of stops within 330 feet of each other that have at least two transit routes together. The distance can be changed. In the timetable of RTD in Denver, 94% of the pairs of crossing routes with a transfer have stops that close, and only 5 of 1,159 places are wider than 1,000 feet. At 660 feet, 113 of 837 are, because one place runs into the next.
+- **A wait** is the time from an arrival to the next departure of the other transit route, after the walk between the two closest stops and at least the transfer time. The median of a place counts each connection as often as it is possible.
+- **For a drawn transit route,** the wait is half of its headway, and a ~ marks it as an estimate.
+- **A crossing without transfer** is where the main paths of two transit routes cross at 30 degrees or more and no two of their stops within transfer distance lie within half a mile. Several crossings of the same two within a quarter mile are one. An express route on a freeway has many of these, and most need no stop.
+- **A result about some transit routes** has their connections with every other route of the network.
+
+**Code:** `src/engines/transferPlaces.ts`, `src/engines/transfers.ts`, `src/data/stops.ts`, `src/project/transfers.ts`, `src/stopDetails.ts` (one stop), `src/engines/stopPlacing.ts` (placing them on a drawing). **Tests:** `test/transferPlaces.test.ts`, `test/timetables.test.ts`, `test/gtfsNetwork.test.ts` (waits), `test/stopPlacing.test.ts`, `test/e2e/feeds.spec.ts`.
 
 ## ADA Service Area
 
@@ -361,7 +371,7 @@ The timeline is calculated in the background after the answer, and it waits whil
 **Shows** weekday trips, vehicles in service, vehicles needed, revenue hours, cost, trips per revenue hour and cost per trip for the **Low**, **Typical** and **High** case. For one zone, a table shows the wait, the trips served and the cost with one vehicle fewer and up to two more. For several zones, a table shows each of them. The map shows typical weekday trips per square mile where they begin or end, without those at the hub. The formulas, sources and limits are in [Microtransit: method](methods/microtransit.md).
 
 - **A zone** is any polygon or study area. The setup starts with the selected polygons, or else with every microtransit zone of the project.
-- **A microtransit zone** is a polygon with **Microtransit zone** turned on. It has its own hours, average wait, hub, rate per hour and minimum vehicles, and every Microtransit and Commingling result about it uses them. Any other polygon uses the settings of the result.
+- **A microtransit zone** is a polygon with **Microtransit zone** turned on. It has its own hours, target wait, hub, rate per hour and minimum vehicles, and every Microtransit and Commingling result about it uses them. Any other polygon uses the settings of the result.
 - **Zones with different settings** can be in one result. The map shows the first type of day on which any of them runs, so a zone without service that day has no trips on the map. The table of waits is for each zone's own first type of day.
 - **The hours** are set for each type of day and can go past midnight, up to 3 AM. It starts with weekdays from 6 AM to 8 PM and no service on weekends.
 - **The hub** is a point inside a zone. The list offers only such points.

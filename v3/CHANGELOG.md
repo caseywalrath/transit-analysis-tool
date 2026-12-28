@@ -4,6 +4,31 @@ This page lists what has changed in version 3.
 
 ## Unreleased
 
+### Opening analyses
+
+- **Analyze** now goes back to your last result of that kind when nothing else is selected. Select something different to start a new one. **New** in the panel always starts another.
+- The setup panel of an analysis now asks for the main choices of that analysis before it runs. Commute Flows asks what to show, between what and where. Travel Times and Travelshed ask for the day and time. Microtransit asks for the hours and the target wait. The rest stays in the settings of the result.
+- **Add point** is now also in the list of places in Travelshed and Travel Times, before and after they run.
+
+### Transfers and stops
+
+- **Stop Analysis** has a new view, **Transfers**, under **Show**. It finds every place where riders can change between transit routes, how long they wait there, and each connection with its walk. Stops within 330 feet of each other count as one place, and you can change that distance.
+- The same view marks where two transit routes cross and riders cannot change within half a mile. It says how far away the nearest transfer is.
+- For one transit route, the list has its transfer places in the order that the route reaches them.
+- Click a stop, in a result or on the map, to see the distance to the stop before and after it on each route and in each direction. If the route is more than 10% longer than the straight line, the distance along the route shows as well. The panel also lists the nearest other stops with their routes, and the routes within transfer distance.
+- Every analysis now uses the same distance for a transfer, the walk to transfer in Settings. It is a quarter mile of walking, or about 1,015 feet in a straight line. Before, Stop Analysis counted nearby routes within 1,320 feet and showed waits within 660 feet, so its numbers change slightly. Route sheets use the new distance as well.
+
+### Commute Flows as arrows
+
+- Every view of **Commute Flows** can now draw commutes as arrows between places. **Lines** sets what their width stands for: **All commutes**, those **Without a transit trip**, or those **With a transit trip**. **Where residents work** and **Where workers live** draw the arrows over the map of jobs by tract.
+- **Connections** can show all commutes without a transit network and without the wait for one. A large region takes a few seconds.
+- **City** shows only the arrows from one city and to it, each way in its own color. The panel adds how many people live there and work elsewhere, work there and live elsewhere, or do both there. You can also click a city on the map.
+- Under **Area**, you can now choose a city or county by name, or the area around the network. A project no longer needs a polygon before you can run the analysis.
+
+### Names
+
+- In **Microtransit**, "Average wait" is now **Target wait**, and "In service" is **Vehicles in service**.
+
 ### Microtransit zones
 
 - A polygon can now be a **microtransit zone**, as a line can be a transit route. Turn on **Microtransit zone** in its details, or in the bar of the Polygon tool before you draw it. Select several polygons to change them together.

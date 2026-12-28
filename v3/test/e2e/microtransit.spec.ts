@@ -46,7 +46,7 @@ for (const theme of ['light', 'dark'] as const) {
     await panel.getByRole('switch', { name: 'Saturday service' }).click()
     await expect.poll(cost).not.toBe(usual)
     const saturday = await cost()
-    const wait = panel.getByRole('textbox', { name: 'Average wait' })
+    const wait = panel.getByRole('textbox', { name: 'Target wait' })
     await wait.fill('5')
     await wait.press('Enter')
     await expect.poll(async () => (await kept()).inputs.waitMin).toBe(5)

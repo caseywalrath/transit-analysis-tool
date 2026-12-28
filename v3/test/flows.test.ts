@@ -121,6 +121,10 @@ test('each end counts by the part of its tract inside, once for commutes between
   const place = (id: string) => output.work.places.find((one) => one.id === id)!
   near(place(DENVER).all, r1 * 1200 + r2 * 300)
   near(place(TOWN).all, r1 * 60)
+  // A line has only what goes out of the area, and there is none to Utah, which is not on the map.
+  const { line, all: toDenver } = place(DENVER)
+  assert.ok(line!.out.all < toDenver && line!.out.all >= toDenver - output.inside.all - 0.2, `${line!.out.all} of ${toDenver}`)
+  assert.equal(output.work.places.find(({ name }) => name === 'Salt Lake City, UT')!.line, undefined)
   assert.deepEqual(output.work.places.map(({ name }) => name).sort(), ['Denver, CO', 'Glendale, CO', 'Rest of Adams County, WY', 'Salt Lake City, UT'])
   // Utah is not on the map, and is said to be beyond it.
   near(output.work.beyond.all, r1 * 80)
@@ -142,13 +146,19 @@ test('the panel, table, map and exports round alike', () => {
   const { unit, shapes } = shownResult(work)
   assert.deepEqual([unit, shapes.length], ['Where residents work, jobs per sq mi', mappedFlows(work).length])
   assert.equal(shownResult(made({ show: 'home', pay: 'low' }, output)).unit, 'Where workers live, jobs to $1,250 a month per sq mi')
+  // Lines come after the tracts, in a class of their own.
+  const withLines = shownResult(made({ lines: 'all' }, output))
+  const drawn = withLines.lines.filter(({ paths }) => paths.length)
+  assert.deepEqual([withLines.classes.at(-1)!.label, withLines.classes.length, withLines.marks], ['All commutes', shownResult(work).classes.length + 1, 1])
+  assert.ok(drawn.length > 0 && drawn.every(({ at, shape }) => at === withLines.classes.length - 1 && shape! >= mappedFlows(work).length))
+  assert.deepEqual(withLines.classes.slice(0, -1), shownResult(work).classes)
   const saved = shapesOut({ ...project, results: { flows: work }, order: [...project.order, 'flows'] }, ['flows'])
   assert.ok(JSON.stringify(saved).includes('workplaces'))
 })
 
 test('its name, its question and what is wrong with it', () => {
   assert.equal(newName(project, made(), 'flows'), `${own.name} Commute Flows`)
-  assert.deepEqual(ANALYSES.flows.start(project, []), { inputs: { areaId: own.id } })
+  assert.deepEqual(ANALYSES.flows.start(project, []), { inputs: { areaId: own.id, lines: 'all' } })
   // Another direction or pay needs no new calculation.
   assert.deepEqual(questionOf(project, made({ show: 'home', pay: 'low' })), questionOf(project, made()))
   assert.deepEqual(problems(made({}, { ...output, years: [2024] })), [])

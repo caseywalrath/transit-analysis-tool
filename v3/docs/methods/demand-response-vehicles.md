@@ -12,8 +12,8 @@ This is how the app finds the number of vehicles that an on-demand zone needs. I
 
 | Limit | Value |
 |---|---|
-| Average wait | Your choice, 15 minutes to start |
-| Longest wait | 1⅔ times the average wait, and at least 25 minutes |
+| Target wait, on average | Your choice, 15 minutes to start |
+| Longest wait | 1⅔ times the target wait, and at least 25 minutes |
 | Longest ride | 1.5 times the direct ride plus 5 minutes |
 | Trips served | At least 95% |
 | Seats | 6 |

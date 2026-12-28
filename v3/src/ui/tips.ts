@@ -127,7 +127,7 @@ const AREA_RULES: Tips = {
   Within: 'Counts only the part of the area inside this polygon.',
 }
 export const ZONE_TIPS: Tips = {
-  'Average wait': 'The wait that is promised on average, from the request to the pickup. A shorter wait takes more vehicles.',
+  'Target wait': 'The longest average wait to plan for, from the request to the pickup. A shorter wait takes more vehicles.',
   Hub: 'A point where many trips start or end, such as a station.',
   'Rate per hour': 'What a revenue hour in the zone costs.',
   'Minimum vehicles in service': 'The fewest vehicles in service while the zone runs, however few trips there are.',
@@ -172,7 +172,10 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
   },
   stops: { 'Near threshold': 'Two stops closer than this are listed as candidates to combine. The map calls them close when it is colored by spacing.',
     'Far threshold': 'Stops farther than this from the next one, in a straight line, count as far apart. A quarter mile is a starting point, not a standard.',
-    'Color by': 'Spacing is the distance to the closest next stop. Transfers counts the other transit routes of this result within the walk to transfer in Settings.',
+    'Color by': 'Spacing is the distance to the closest next stop. Transfer routes counts the other transit routes of this result within the walk to transfer in Settings.',
+    Show: 'Transfers finds where riders change between transit routes, how long they wait there, and where two transit routes cross without a place to change.',
+    'Transfer place': 'Stops of different transit routes within this distance of each other count as one place.',
+    'Median wait': 'From each arrival to the next departure of each other transit route, with the walk between the stops. A connection counts as often as it is possible, and waits over 2 hours are left out.',
   },
   equity: { 'Show on map': 'Only hexagons where the share of the group is at or above its average near the network. The figures stay those of everyone.' },
   adaArea: AREA_RULES,
@@ -185,6 +188,10 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
   flows: {
     Show: 'The map, the figures and the table follow this choice.',
     Between: 'A large city is easier to read when you draw districts in it.',
+    Lines: 'How wide each arrow is. The widest is the pair of places with the most, so widths do not compare between two maps.',
+    City: 'Shows only the arrows from this city and to it. A click on a city on the map does the same.',
+    Polygon: 'Shows only the arrows from this polygon and to it.',
+    Trip: 'Commutes with a transit trip in the time limit.',
     'Travel time limit': 'Door to door, with the walks and the wait. Commutes that take longer count as without a trip.',
     Leaving: 'LODES does not say when people work, so every commute is planned at these hours.',
     'One seat': 'Commutes with a trip without a transfer in the time limit, even when a trip with a transfer is quicker.',

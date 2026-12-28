@@ -40,7 +40,7 @@ const made = <K extends AnalysisKind>(kind: K, inputs: object = {}, selected: Id
   return { ...start, id: kind, name: '', kind, inputsHash: '', output: null, inputs: { ...start.inputs, ...inputs } } as unknown as ResultOf<K>
 }
 /** Results that go by as much as they can. */
-const RESULTS = (Object.keys(ANALYSES) as AnalysisKind[]).map((kind) => (kind === 'reach' ? made(kind, { transit: { routes: 'all' } }, [place]) : made(kind, kind === 'commingling' ? { adaTrips: 10 } : kind === 'flows' ? { show: 'connections' } : {})))
+const RESULTS = (Object.keys(ANALYSES) as AnalysisKind[]).map((kind) => (kind === 'reach' ? made(kind, { transit: { routes: 'all' } }, [place]) : made(kind, kind === 'commingling' ? { adaTrips: 10 } : kind === 'flows' ? { show: 'connections', lines: 'without' } : {})))
 const withNumber = (id: AssumptionId, value: number): Project => { const own = structuredClone(project); assume(own, id, value); return own }
 /** Another number, one that its place in the group allows. */
 const another = (id: AssumptionId): number => {
@@ -249,7 +249,7 @@ test('the guide says which sections each analysis goes by', () => {
   const named: Partial<Record<AnalysisKind, readonly SettingsId[]>> = {}
   for (const { kind } of RESULTS) {
     // Connections go by other sections than where people live and work.
-    const results = [fullest[kind] ?? made(kind, kind === 'commingling' ? { adaTrips: 10 } : {}), ...(kind === 'flows' ? [made(kind, { show: 'connections' })] : [])]
+    const results = [fullest[kind] ?? made(kind, kind === 'commingling' ? { adaTrips: 10 } : {}), ...(kind === 'flows' ? [made(kind, { show: 'connections', lines: 'without' })] : [])]
     const asked = (project: Project) => JSON.stringify(results.map((result) => questionOf(project, result)))
     const usual = asked(own)
     const used = settings.filter((id) => {

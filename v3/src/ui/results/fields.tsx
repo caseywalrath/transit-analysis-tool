@@ -122,10 +122,10 @@ export function RoutesPicker({ network, chosen, onChange }: { network: NetworkCh
   )
 }
 /** Any number of places, drawn or in a feed. */
-export function PlacesPicker({ label, sections: drawn, chosen, withRoutes = false, hideLabel, onChange }: { label: string; sections: Sections; chosen: readonly string[]; withRoutes?: boolean; hideLabel?: boolean; onChange: (chosen: string[]) => void }) {
+export function PlacesPicker({ label, sections: drawn, chosen, withRoutes = false, hideLabel, action, onChange }: { action?: { label: string; onClick: () => void }; label: string; sections: Sections; chosen: readonly string[]; withRoutes?: boolean; hideLabel?: boolean; onChange: (chosen: string[]) => void }) {
   const project = useProject((current) => current)
   const sections = [...drawn, ...useFeedOptions({ withRoutes, withStops: true })]
-  return <Picker label={label} hideLabel={hideLabel} sections={sections} chosen={chosen} onChange={(next) => onChange(withUnlisted(project, sections, chosen, next as string[]))} />
+  return <Picker label={label} hideLabel={hideLabel} action={action} sections={sections} chosen={chosen} onChange={(next) => onChange(withUnlisted(project, sections, chosen, next as string[]))} />
 }
 /** The project's day, unless another was chosen. */
 export function DayField({ day, onChange }: { day: DayType | undefined; onChange: (day: DayType | null) => void }) {

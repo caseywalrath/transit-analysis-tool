@@ -318,13 +318,18 @@ button.shade:hover{background:var(--hover)}
 .times{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-8)}
 .times .c-field{margin:0}
 .times-two{grid-template-columns:1fr 1fr}
-.setup-travel>.c-notice{margin-block:var(--sp-8)}
+.setup-fields>.c-notice{margin-block:var(--sp-8)}
 .setup-more{display:flex;justify-content:flex-end}
 .columns{min-height:0;color:var(--muted);font-size:var(--fs-12)}
 .columns .times{align-items:end}
 .more-values{margin-top:var(--sp-12)}
 .wait-end{display:flex;align-items:center;gap:var(--sp-4)}
-.wait-end abbr{text-decoration:none}
+.wait-end>:last-child{white-space:nowrap}
+.connections thead th:nth-child(2){padding-left:0;text-align:left}
+.badges+.long-list{margin-top:var(--sp-12)}
+.near-stop{padding-block:var(--sp-4)}
+.stop-ways .along{display:block;color:var(--muted);font-size:var(--fs-12)}
+.stop-ways td{padding-block:var(--sp-4)}
 .trips thead th:nth-child(2){padding-left:0;text-align:left}
 .trips tbody th{padding-right:var(--sp-8)}
 .street-route{display:flex;align-items:center;gap:var(--sp-8);min-height:28px}

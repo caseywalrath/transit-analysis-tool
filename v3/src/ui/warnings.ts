@@ -12,7 +12,7 @@ import { hasOverlaps } from '../project/geography.ts'
 import { itemOf, nameOf } from '../project/items.ts'
 import { LARGE_SQ_MI } from '../engines/microtransit.ts'
 import { MOST_VEHICLES } from '../engines/dispatch.ts'
-import { flowJobs, isConnections } from '../project/flows.ts'
+import { flowJobs, hasTrips, isConnections } from '../project/flows.ts'
 import { isInside, runs, serviceFor, zonesOf } from '../project/microtransit.ts'
 import { agencyOf } from '../project/paratransit.ts'
 import { countedIn } from '../project/riders.ts'
@@ -52,6 +52,7 @@ export const warnings = {
   noBoundary: 'Boundary not found',
   copyFailed: 'Copy failed',
   refreshFailed: 'Refresh failed',
+  stopFailed: 'Loading stop failed',
   placesFailed: 'Places could not be loaded',
   noneHere: (names: readonly string[]) => `None here: ${fewOf(names)}`,
   tooLarge: 'Area is too large',
@@ -59,6 +60,7 @@ export const warnings = {
   noTimetables: 'No GTFS feeds here',
   noRoutes: 'No transit routes to ride',
   noStart: 'No starting point',
+  noPlaceChosen: 'No place chosen',
   downloadFailed: 'Download failed',
   notHere: 'Not on this computer',
   linkFailed: 'Costing link could not be loaded',
@@ -277,11 +279,11 @@ function sharingProblems(project: Project, result: ComminglingResult): Fixable[]
   ]
 }
 /** What connections are missing, or cannot tell apart. */
-function flowProblems(project: Project, { inputs: { show, areaId, between }, output }: FlowsResult): Fixable[] {
-  const isTransit = show === 'connections'
+function flowProblems(project: Project, { inputs: { show, areaId, between, ...inputs }, output }: FlowsResult): Fixable[] {
+  const isConnected = show === 'connections'
   return [
-    ...(isTransit && between ? between.length ? [] : [{ text: 'No polygons chosen' }] : areaId ? [] : [{ text: 'No area chosen' }]),
-    ...(isTransit && !hasRoutes(project) ? [{ text: 'No transit routes' }] : []),
+    ...(isConnected && between ? between.length ? [] : [{ text: 'No polygons chosen' }] : areaId ? [] : [{ text: 'No area chosen' }]),
+    ...(hasTrips({ ...(show && { show }), ...inputs }) && !hasRoutes(project) ? [{ text: 'No transit routes' }] : []),
     ...(isConnections(output) && output.overlap ? [{ text: 'Polygons overlap, commutes there count in each' }] : []),
   ]
 }

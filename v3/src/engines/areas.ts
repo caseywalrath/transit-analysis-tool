@@ -37,3 +37,21 @@ export function placesAlong(path: readonly LngLat[], miles: number): LngLat[] {
     return Array.from({ length: steps }, (_, k): LngLat => [from[0] + ((to[0] - from[0]) * k) / steps, from[1] + ((to[1] - from[1]) * k) / steps])
   })
 }
+/** The smallest area without a dent around some places, as one ring that is this far from them. */
+export function hullAround(places: readonly LngLat[], miles: number): LngLat[] {
+  const outer = hullOf(places)
+  return hullOf(outer.flatMap((place) => circle(place, miles).filter((_, i) => i % HULL_EVERY === 0)))
+}
+/** Every how many points of a circle count, since the ring has many circles. */
+const HULL_EVERY = 4
+function hullOf(places: readonly LngLat[]): LngLat[] {
+  const sorted = [...places].sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  const isRight = (a: LngLat, b: LngLat, c: LngLat) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) <= 0
+  const half = (all: readonly LngLat[]) => {
+    const own: LngLat[] = []
+    for (const place of all) { while (own.length > 1 && isRight(own.at(-2)!, own.at(-1)!, place)) own.pop(); own.push(place) }
+    return own.slice(0, -1)
+  }
+  const ring = [...half(sorted), ...half(sorted.toReversed())]
+  return ring.length ? [...ring, ring[0]!] : []
+}

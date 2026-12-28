@@ -33,7 +33,7 @@ test('a planner’s word and Enter run an analysis', async ({ page }) => {
   await expect(page.locator('[data-first]')).toContainText('Operating Cost')
   await field(page).press('Enter')
   await expect(details(page)).toContainText('Operating Cost')
-  // Held down, Enter chooses it only once.
+  // Asking again opens the one that there is. Held down, Enter chooses it only once.
   // Its figures come first once it has an answer.
   await expect(group(page, 'Figures').locator('.found')).toHaveText([/^Fleet with spares\d+Operating Cost$/, /^Vehicles\d+Operating Cost$/])
   await expect(page.locator('[data-first]')).toContainText('Fleet with spares')
@@ -43,7 +43,7 @@ test('a planner’s word and Enter run an analysis', async ({ page }) => {
   await page.keyboard.down('Enter')
   await page.keyboard.down('Enter')
   await page.keyboard.up('Enter')
-  expect(await page.evaluate(() => Object.values(window.session.store.get().results).filter(({ kind }) => kind === 'cost').length)).toBe(before + 2)
+  expect(await page.evaluate(() => Object.values(window.session.store.get().results).filter(({ kind }) => kind === 'cost').length)).toBe(before + 1)
   expect(await page.evaluate(() => Object.values(window.session.store.get().results).map(({ kind }) => kind))).toContain('cost')
 })
 

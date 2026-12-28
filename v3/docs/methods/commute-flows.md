@@ -21,6 +21,7 @@ The commutes are from [LODES](https://lehd.ces.census.gov/data/#lodes), version 
 4. **Residents' jobs in this area** = commutes with both ends in the area ÷ jobs of the residents. **Jobs here held by residents** = the same commutes ÷ jobs located in the area.
 5. **Places** are cities and census-designated places. Land outside them is listed as the rest of its county. In twelve states of the Northeast and Midwest, it is listed by town or township.
 6. **The map** shows the jobs per square mile of each tract at the other end, up to 30 miles around the area, or less around a large area. **Beyond the map** is the number of jobs in tracts farther away. They are in the table and in every share.
+7. **An arrow** joins the area with a place at the other end. It counts only commutes with one end outside of the area, so it can be smaller than the number in the list of places. It starts or ends at the block nearest to the middle of the residents and jobs of the area, and at the middle of the commutes in the other place. The map draws up to 30, from places with at least 100 jobs. A place beyond the map has none.
 
 The classes on the map start as **Geometric**. Each one ends at about the same multiple of the one before. Natural breaks put nearly the whole region into one class, because a few downtown tracts have a hundred times the jobs of the others.
 
@@ -36,6 +37,10 @@ In a check of flows of 100 to 199 jobs in the Denver area, the typical change fr
 ## Connections
 
 **Connections** compares every pair of cities in an area, or of polygons that you choose. For each pair it shows how many commutes have a transit trip within a time limit, and why the others have none. The limit starts at 60 minutes from door to door. That is a round number that the project lead chose, and not a published standard.
+
+**All commutes** needs no transit. It adds up the jobs from each place to each other place, as in step 1 to 3 above. The transit trips below sort the same jobs, so both have the same totals.
+
+**Where residents work** and **Where workers live** can have the same sorting. It then covers the commutes of the area to or from every census tract that lies whole within 30 miles of it, or less around a large area. A commute that ends farther away is not in the share with a trip.
 
 ### Which group a commute is in
 
@@ -62,7 +67,7 @@ With an existing and a proposed network, each commute is sorted in both. It can 
 ### Map and table
 
 - The table has every pair with 50 or more jobs. Smaller pairs are only in the totals.
-- The map draws up to 30 pairs with the largest gaps, from pairs with at least 100 jobs. A line curves from home to work, and its arrow shows the direction. Its width is the number of jobs without a trip. Its color is the share that has one. In a comparison, the width is the difference between gained and lost jobs, and the color says which is larger. Commutes within one city have a row and no line.
+- The map draws up to 30 pairs, from those with at least 100 jobs. A line curves from home to work, and its arrow shows the direction. Its width stands for all jobs, for those without a trip or for those with one, as **Lines** says. The widest line is the pair with the most. Its color is the share that has a trip. With one city chosen, the color is the direction instead. In a comparison, the width is the difference between gained and lost jobs, and the color says which is larger. Commutes within one city have a row and no line.
 - An area can cover about as much land as the seven counties around Denver, and up to two thirds more. A larger one gets the message **Area too large**.
 
 ### What to keep in mind

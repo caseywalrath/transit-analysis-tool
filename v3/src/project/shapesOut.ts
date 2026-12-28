@@ -6,7 +6,7 @@ import type { FieldValue, FileShape, Geometry } from '../engines/files/shapes.ts
 import { demandOf } from '../engines/demand.ts'
 import { EDGES } from '../engines/frequency.ts'
 import { attributesOfZone, partsOfZone } from './geography.ts'
-import { gainedIn, isConnections, lostIn, mappedFlows, pairName, pairsOf, payOf, sideOf, tripKinds } from './flows.ts'
+import { gainedIn, isConnections, linesOf, lostIn, mappedFlows, pairName, tripKinds, sideOf } from './flows.ts'
 import { mappedMicrotransit } from './microtransit.ts'
 import { differenceOf } from '../engines/overTime.ts'
 import { figureShown, isWorked, mappedAs, partsOfHexagon, periodsOf, periodsShown, valueIn } from './overTime.ts'
@@ -28,7 +28,8 @@ import { MODE_NAMES } from './modes.ts'
 import { ridersOf } from './riders.ts'
 import type { FeedLayer, ShapesLayer } from './routes.ts'
 import { costOf, directionName, milesOf, runMinutesOf, scheduleOf, tripPath } from './transit.ts'
-import type { AreaProfileResult, Feature, Id, LngLat, Mode, OverTime, Parts, PeopleFigures, Project, Result, RouteKey, StopKey, TransitRoute } from './types.ts'
+import { NO_TRANSFER } from './transfers.ts'
+import type { AreaProfileResult, Connections, Feature, Id, LngLat, Mode, OverTime, Parts, PeopleFigures, Project, Result, RouteKey, StopKey, TransfersFound, TransitRoute } from './types.ts'
 
 const round = (value: number, digits: number) => Number(value.toFixed(digits))
 /** As the other columns of a file are written. */
@@ -117,13 +118,23 @@ function fromChange(result: Result, shape: Shape, figures: (counts: Counts) => R
 }
 
 /** The lines between places. */
-function linesOut({ inputs, output }: Extract<Result, { kind: 'flows' }>, more: (pair: PairShown) => Record<string, FieldValue | undefined>): FileShape[] {
-  if (!isConnections(output)) return []
-  return pairsOf(output, payOf({ inputs })).flatMap((pair): FileShape[] => (pair.path ? [{
-    geometry: { type: 'line', path: pair.path }, name: pairName(pair),
-    fields: known({ type: 'Result', home: pair.from.name, work: pair.to.name, jobs: roundJobs(pair.all) ?? undefined, minutes: output.minutes, with_trip: roundJobs(pair.connected) ?? undefined, without_trip: roundJobs(pair.gap) ?? undefined, ...more(pair) }),
+function linesOut(result: Extract<Result, { kind: 'flows' }>, more: (pair: PairShown) => Record<string, FieldValue | undefined>): FileShape[] {
+  const lines = linesOf(result)
+  if (!lines) return []
+  const { output } = result
+  const between = isConnections(output) ? output : output!.links
+  // The area has no name of its own in an answer without transit.
+  const nameOf = ({ name }: PairShown['from']) => name || 'Area'
+  return lines.pairs.flatMap((pair): FileShape[] => (pair.path ? [{
+    geometry: { type: 'line', path: pair.path }, name: pairName({ from: { ...pair.from, name: nameOf(pair.from) }, to: { ...pair.to, name: nameOf(pair.to) } }),
+    fields: known({
+      type: 'Result', home: nameOf(pair.from), work: nameOf(pair.to), jobs: roundJobs(pair.all) ?? undefined,
+      ...(!lines.isPlain && { minutes: between!.minutes, with_trip: roundJobs(pair.connected) ?? undefined, without_trip: roundJobs(pair.gap) ?? undefined, ...more(pair) }),
+    }),
   }] : []))
 }
+/** The jobs of a pair by the kind of trip. */
+const kindsOut = (output: Connections) => { const kinds = tripKinds(output); return (pair: PairShown) => Object.fromEntries(kinds.map(({ label, at }) => [column(label).toLowerCase(), roundJobs(pair.jobs[at]!) ?? undefined])) }
 type ShapeOf = (parts: Parts, fields: Record<string, FieldValue | undefined>) => FileShape[]
 /** Every figure of each hexagon in every period, under the last year of it. That on the map also has its margins of error and its change. */
 function hexagonsOut(result: AreaProfileResult, over: OverTime, shape: ShapeOf): FileShape[] {
@@ -169,7 +180,7 @@ function fromResult(project: Project, inProject: Result, { route, stop }: Names)
     case 'reach': return result.output!.times.flatMap(({ minutes, sqMi, ...counts }, i, times) => shape(joinAreas(times.slice(0, i + 1).flatMap(({ parts }) => parts)), { minutes, sq_miles: round(sqMi, 4), ...figures(counts) }))
     case 'areaProfile': if (result.output!.over) return hexagonsOut(result, result.output!.over, shape); else return result.output!.areas.flatMap(({ geoid, parts, values }) =>
       shape(parts, { geoid, ...Object.fromEntries([...FIGURES, ...PROFILE_COUNTS].flatMap(({ id }) => (values[id] == null ? [] : [[column(id), round(values[id], 2)]]))) }))
-    case 'stops': return result.output!.stops.map(({ key, at, routes, trips, every, next, into, transfers }): FileShape => ({
+    case 'stops': if (result.output!.transfers) return transfersOut(result.output!.transfers, stop, route); else return result.output!.stops.map(({ key, at, routes, trips, every, next, into, transfers }): FileShape => ({
       geometry: { type: 'point', at }, name: stop(key),
       fields: known({
         type: 'Stop', routes: routes.map(route).filter(Boolean).join(', '), trips, every: every ?? undefined, feet_to_next: next ?? undefined, other_routes_nearby: transfers, combine_with: into && stop(into),
@@ -181,9 +192,9 @@ function fromResult(project: Project, inProject: Result, { route, stop }: Names)
     case 'equity': return result.output!.hexagons.flatMap(({ id, trips, residents, minority, lowIncome }) => shape([[ringOf(result.output!.grid, id)]], { trips, residents, minority, low_income: lowIncome }))
     case 'paratransit': return mappedParatransit(result).flatMap(({ parts, acres, walking, trips, perSqMi }) => shape(parts, { acres: round(acres, 1), [result.output!.byResidents ? 'residents' : 'difficulty_walking']: round(walking, 1), trips_per_year: trips === null ? undefined : round(trips, 0), [trips === null ? 'per_sq_mile' : 'trips_per_sq_mile']: round(perSqMi, 1) }))
     // Lines as on the map, with all jobs or those that the map is about.
-    case 'flows': if (isConnections(result.output)) { const kinds = tripKinds(result.output); return linesOut(result, (pair) => Object.fromEntries(kinds.map(({ label, at }) => [column(label).toLowerCase(), roundJobs(pair.jobs[at]!) ?? undefined]))) } else return mappedFlows(result).flatMap(({ geoid, parts, all, low }) => shape(parts, known({
+    case 'flows': if (isConnections(result.output)) return linesOut(result, result.output.isPlain ? () => ({}) : kindsOut(result.output)); else return [...linesOut(result, result.output!.links ? kindsOut(result.output!.links) : () => ({})), ...mappedFlows(result).flatMap(({ geoid, parts, all, low }) => shape(parts, known({
       geoid, direction: sideOf(result) === 'work' ? 'workplaces' : 'homes', jobs: roundJobs(all) ?? undefined, jobs_to_1250: roundJobs(low) ?? undefined,
-    })))
+    })))]
     // The zones with their figures, and where the trips are.
     case 'microtransit': return [
       ...result.output!.zones.flatMap(({ id, parts, sqMi, residents, jobs }) => {
@@ -202,6 +213,13 @@ function fromResult(project: Project, inProject: Result, { route, stop }: Names)
     // Nowhere in particular.
     case 'cost': case 'ridership': case 'commingling': return []
   }
+}
+function transfersOut({ places, crossings }: TransfersFound, stop: (key: StopKey) => string, route: (key: RouteKey) => string | undefined): FileShape[] {
+  const names = (routes: readonly RouteKey[]) => [...new Set(routes)].map(route).filter(Boolean).join(', ')
+  return [
+    ...places.map(({ key, at, stops, routes, trips, wait }): FileShape => ({ geometry: { type: 'point', at }, name: stop(key), fields: known({ type: 'Transfer place', routes: names(routes), stops: stops.length, trips, median_wait: wait ?? undefined }) })),
+    ...crossings.map(({ at, pairs, trips }): FileShape => ({ geometry: { type: 'point', at }, name: NO_TRANSFER, fields: known({ type: NO_TRANSFER, routes: names(pairs.flatMap(([a, b]) => [a, b])), trips, feet_to_transfer: pairs[0]?.[2] ?? undefined }) })),
+  ]
 }
 /** What transit routes and stops are called, by key: numbers for transit routes. */
 export interface Names { route: (key: RouteKey) => string; stop: (key: StopKey) => string }

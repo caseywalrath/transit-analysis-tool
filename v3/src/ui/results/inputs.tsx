@@ -3,8 +3,10 @@ import { useRef, useState, type ReactNode } from 'react'
 import { isPlace, isStop, middayOf } from '../../analyses/index.ts'
 import { MOST_ADA_MILES, USUAL_ADA } from '../../engines/serviceHours.ts'
 import { canMapCount } from '../../engines/profile.ts'
-import { shadeBy } from '../../analyses/looks.ts'
+import { forgetBreaks, shadeBy } from '../../analyses/looks.ts'
 import { FAR_FT, farOf, STOP_SHADES } from '../../analyses/stopShades.ts'
+import { PLACE_FT } from '../../engines/transfers.ts'
+import { placeFtOf } from '../../project/transfers.ts'
 import { Segmented } from '../controls/Segmented.tsx'
 import { METRICS, TARGET, targetFor } from '../../project/serviceLevels.ts'
 import { dollars, layoverText } from '../../format.ts'
@@ -38,6 +40,7 @@ import { settingsText } from '../print/said.ts'
 import { useProject } from '../hooks.ts'
 import { AROUND } from '../details/words.ts'
 import { GeographyFields, GeographySettings } from './Geography.tsx'
+import { addPointTo } from './setupDraft.ts'
 import { AreaField, DayField, edit, optionsOf, ownRoutes, PartField, PeriodField, PlacesPicker, RoutesFields, RoutesPicker, setArea, setDay, setTime, transitOf, useFeedOptions, withUnlisted, withUsed, YearField } from './fields.tsx'
 
 /** Folded, it still says what the figures go by. One that is locked can be read, not changed. */
@@ -54,13 +57,14 @@ const isSame = (a: NearRule, b: NearRule) => a.along === b.along && a.miles === 
 
 /** Of a transit route. */
 const STARTS = [{ value: 'stops', label: 'Stops' }, { value: 'line', label: 'Whole line' }] as const
+export const PERIODS = [{ value: 'latest', label: 'Latest' }, { value: 'over', label: 'Over time' }] as { value: 'latest' | 'over'; label: string }[]
 export function ProfileSubject({ result }: { result: AreaProfileResult }) {
   const project = useProject((current) => current)
   const selected = result.shade.replace(/Count$/, '')
   return <>
     <PlacesPicker label="Around" withRoutes sections={withUsed(project, (id) => isPlace(project, id))} chosen={result.inputs.ids} onChange={(chosen) => edit('Set inputs', result, ({ inputs }) => { inputs.ids = chosen })} />
     <Row label="Period">
-      <Segmented label="Period" value={result.inputs.overTime ? 'over' : 'latest'} options={[{ value: 'latest', label: 'Latest' }, { value: 'over', label: 'Over time' }]}
+      <Segmented label="Period" value={result.inputs.overTime ? 'over' : 'latest'} options={PERIODS}
         onChange={(value) => edit('Set period', result, ({ inputs }) => { if (value === 'over') inputs.overTime = true; else delete inputs.overTime })} />
     </Row>
     {result.output && canMapCount(result.output, selected) && <Row label="Map units">
@@ -179,11 +183,13 @@ export function CoverageInputs({ result }: { result: CoverageResult }) {
   )
 }
 
+/** Draws one more point for it. */
+const pointFor = ({ id }: ReachResult | TimesResult) => ({ label: 'Add point', onClick: () => addPointTo(id, ({ results }, points) => { const own = results[id] as ReachResult; own.inputs.ids = [...new Set([...own.inputs.ids, ...points])] }) })
 export function ReachSubject({ result }: { result: ReachResult }) {
   const project = useProject((current) => current)
   return (
     <>
-      <PlacesPicker label="From" sections={withUsed(project, (id) => project.features[id]?.type === 'point')} chosen={result.inputs.ids} onChange={(chosen) => edit('Set inputs', result, ({ inputs }) => { inputs.ids = chosen })} />
+      <PlacesPicker label="From" sections={withUsed(project, (id) => project.features[id]?.type === 'point')} chosen={result.inputs.ids} onChange={(chosen) => edit('Set inputs', result, ({ inputs }) => { inputs.ids = chosen })} action={pointFor(result)} />
       <SelectField label="Travel" value={travelOf(result.inputs)} options={[...TRAVELS]} onChange={(travel) => edit('Set travel', result, ({ inputs }) => setTravel(inputs, travel))} />
       {result.inputs.transit && hasRoutes(project) && <RoutesFields result={result} of={transitOf} />}
     </>
@@ -361,7 +367,7 @@ export function TimesSubject({ result }: { result: TimesResult }) {
   return (
     <>
       <SelectField label="Times" value={measure} options={MEASURES} onChange={(value) => edit('Set times', result, ({ inputs }) => { inputs.measure = value })} />
-      {measure !== 'jobs' && <PlacesPicker label={measure === 'to' ? 'To' : 'Places'} sections={withUsed(project, (id) => project.features[id]?.type === 'point')} chosen={ids} onChange={(chosen) => edit('Set inputs', result, ({ inputs }) => { inputs.ids = chosen })} />}
+      {measure !== 'jobs' && <PlacesPicker label={measure === 'to' ? 'To' : 'Places'} sections={withUsed(project, (id) => project.features[id]?.type === 'point')} chosen={ids} onChange={(chosen) => edit('Set inputs', result, ({ inputs }) => { inputs.ids = chosen })} action={pointFor(result)} />}
       {measure === 'jobs' && <WithinField result={result} />}
       {measure !== 'between' && <AreaField label="Origin area" canBeNear inputs={result.inputs} none={AROUND} onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />}
       {measure !== 'between' && <GeographyFields result={result} />}
@@ -412,6 +418,7 @@ export function CostInputs({ result }: { result: CostResult }) {
   )
 }
 
+const ABOUT = [{ value: 'stops', label: 'Stops' }, { value: 'transfers', label: 'Transfers' }] as const
 export function StopsSubject({ result }: { result: StopsResult }) {
   const project = useProject((current) => current)
   const { stops } = result.inputs
@@ -425,7 +432,8 @@ export function StopsSubject({ result }: { result: StopsResult }) {
         if (next === 'all') delete inputs.stops
         else inputs.stops = withUnlisted(project, sections, stops ?? [], next)
       })} />
-      <StopShadeField result={result} />
+      <SelectField label="Show" value={result.inputs.show ?? 'stops'} options={[...ABOUT]} onChange={(value) => edit('Set inputs', result, (own) => { if (value === 'transfers') own.inputs.show = value; else delete own.inputs.show; forgetBreaks(own) })} />
+      {!result.inputs.show && <StopShadeField result={result} />}
     </>
   )
 }
@@ -441,9 +449,21 @@ export function StopsInputs({ result }: { result: StopsResult }) {
     if (value === FAR_FT) delete inputs.farFt
     else if (value) inputs.farFt = value
   })
+  const place = useField<number | null>('Set transfer place', [result.id], ({ results }, id) => placeFtOf((results[id] as StopsResult).inputs), ({ results }, id, value) => {
+    const { inputs } = results[id] as StopsResult
+    if (value === PLACE_FT) delete inputs.placeFt
+    else if (value) inputs.placeFt = value
+  })
+  const days = <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />
+  if (result.inputs.show) return (
+    <Inputs result={result} onReset={(!!day || result.inputs.placeFt !== undefined) && (() => edit('Reset inputs', result, ({ inputs }) => { delete inputs.day; delete inputs.placeFt }))}>
+      {days}
+      <AmountField label="Transfer place" numberLabel="Transfer place feet" unit="ft" min={50} max={1320} from={100} to={1320} step={10} decimals={0} {...place} />
+    </Inputs>
+  )
   return (
     <Inputs result={result} onReset={(!!day || result.inputs.farFt !== undefined) && (() => edit('Reset inputs', result, ({ inputs }) => { delete inputs.day; delete inputs.farFt }))}>
-      <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />
+      {days}
       <AmountField label="Near threshold" numberLabel="Near threshold feet" unit="ft" min={50} max={5280} from={100} to={1200} step={50} decimals={0} {...close} />
       <AmountField label="Far threshold" numberLabel="Far threshold feet" unit="ft" min={result.inputs.closeFt} max={10560} from={600} to={5280} step={100} decimals={0} {...far} />
     </Inputs>

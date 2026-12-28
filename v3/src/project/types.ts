@@ -807,13 +807,21 @@ export interface FlowsResult extends Answered<{
   /** The longest trip that connects home and work. Unset, it is the usual one, as the transit routes and hours are. */
   minutes?: number
   transit?: ReachByTransit
+  /** What the width of a line between two places stands for. Unset, a map of areas has no lines, and Connections has those without a trip, or what changes. */
+  lines?: FlowLines
+  /** Of Connections: only what leads to and from this one of its places. */
+  city?: string
 }, CommuteFlows | Connections> { kind: 'flows' }
+/** All commutes, those without a transit trip, and those with one. */
+export type FlowLines = 'all' | 'without' | 'with'
 /** Commutes by the transit trip they have. In each list of jobs are first those in the groups of `NO_RIDE`, then with one seat, one transfer and so on. */
 export interface Connections {
   /** The longest trip that counts. */
   minutes: number
   /** `id` is of a place, or a polygon. `at` is where its residents and jobs are. */
-  areas: { id: string; name: string; at: LngLat }[]
+  areas: { id: string; name: string; at: LngLat; /** Every commute, also of pairs with too few jobs to list. */ sums?: Record<'out' | 'in' | 'within', JobCount> }[]
+  /** Nothing is known of transit: each list has all jobs in its first place. */
+  isPlain?: true
   /** From home to work, by their place in `areas`. Without those that have too few jobs to say anything about. */
   pairs: ConnectedPair[]
   /** Every commute once. */
@@ -844,12 +852,17 @@ export interface CommuteFlows {
   years: number[]
   /** Leaves out a state without figures. */
   isPartial?: true
+  /** Where the area is, for lines. */
+  at?: LngLat
+  /** Between the area, which is the first, and the places at the other end, with the transit trips. Only of the side that was asked about. */
+  links?: Connections
 }
 export interface CommuteSide extends JobCount {
   /** Farther away than the map reaches. */
   beyond: JobCount
   /** The most first. */
-  places: ({ id: string; name: string } & JobCount)[]
+  /** `line` is of the commutes with one end outside of the area, and in the middle of those ends. A place beyond the map has none. */
+  places: ({ id: string; name: string; line?: { at: LngLat; out: JobCount } } & JobCount)[]
 }
 
 /** Why there is no answer. `streets` or `failed`: something could not be downloaded. `feed` or `forecast`: the file of one is not in this browser. */
@@ -935,6 +948,10 @@ export interface StopsResult extends Answered<RoutesOfOne & {
   closeFt: number
   /** Farther apart than this is far, when it is not the usual. */
   farFt?: number
+  /** Where riders change, in place of the stops one by one. Then it is about these transit routes and stops, with every other one. */
+  show?: 'transfers'
+  /** Stops this close together are one place, when that is not the usual. */
+  placeFt?: number
 }, StopsFound> {
   kind: 'stops'
   /** What the map is colored by. Trips without it. */
@@ -946,13 +963,48 @@ export interface StopsFound {
   spacing: number | null
   /** Null without chosen stops. */
   waits: TransferWait[] | null
+  /** In place of all of the above, which then has nothing. */
+  transfers?: TransfersFound
+}
+/** Where riders change between transit routes. */
+export interface TransfersFound {
+  /** Those with the most trips first. */
+  places: TransferPlace[]
+  /** The transit routes and directions that `changes` point at. */
+  ends: WaitEnd[]
+  /** Those of each place in turn, the most often possible first. */
+  changes: TransferChange[]
+  /** Where two transit routes cross and riders cannot change nearby. */
+  crossings: RouteCrossing[]
+  /** For one transit route: its places in the order that it gets to them. */
+  along?: number[]
+}
+export interface TransferPlace {
+  /** Its stop with the most trips, which it is named after. */
+  key: StopKey
+  at: LngLat
+  stops: StopKey[]
+  routes: RouteKey[]
+  /** Departures a day. */
+  trips: number
+  /** Minutes in the middle of all changes. Null where nothing leaves in time. */
+  wait: number | null
+  /** How many changes there are. */
+  count: number
+}
+/** Minutes, and minutes from midnight. A list, since there can be tens of thousands. The last is 1 for an estimate. */
+export type TransferChange = [place: number, from: number, to: number, changes: number, usual: number, shortest: number, longest: number, feet: number, first: number, last: number, lastArrival: number, isEstimate: 0 | 1]
+export interface RouteCrossing {
+  at: LngLat
+  /** Two transit routes, and the feet from here to where riders can change between them. Null where they never can. */
+  pairs: [RouteKey, RouteKey, number | null][]
+  /** Departures a day of all of them. */
+  trips: number
 }
 export interface StopFigures {
   key: StopKey
   at: LngLat
   routes: RouteKey[]
-  /** Feet from the stop before it and to the one after it, on each of them. Null where one starts or ends. */
-  apart?: [last: number | null, next: number | null][]
   trips: number
   /** Minutes between trips one way, in the best part of the day. */
   every: number | null
@@ -962,8 +1014,6 @@ export interface StopFigures {
   into?: StopKey
   /** Other transit routes of the result within a short walk. */
   transfers?: number
-  /** What those are, where the answer has only some of the stops and so cannot tell. */
-  others?: RouteKey[]
 }
 /** From arriving on one transit route to leaving on another, in minutes. */
 export interface TransferWait {

@@ -1,6 +1,6 @@
 import { newName } from '../resultNames.ts'
-import { activeArea, areaState } from '../areaState.ts'
-import { isStudyArea, parentArea, studyAreas, moveToArea } from '../project/studyAreas.ts'
+import { activeArea, areaState, type SetUp } from '../areaState.ts'
+import { isStudyArea, parentArea, resultHidden, studyAreas, moveToArea } from '../project/studyAreas.ts'
 // What can be done to the selected things. The right-click menu, the ⋯ menu and the keyboard all come here.
 import { Accessibility, ArrowRightLeft, Ban, BusFront, ChartColumn, ChartNoAxesColumn, CircleDollarSign, CircleDot, Combine, Copy, Eye, EyeOff, Footprints, Group, Hexagon, Layers, ListPlus, ListTree, ListX, Maximize, Pencil, PencilLine, Percent, RefreshCw, Repeat2, RotateCcw, Scale, Scissors, Slash, Spline, TicketCheck, Timer, Trash2, Ungroup, UsersRound, Van, Waypoints, type LucideIcon } from 'lucide-react'
 import { ANALYSES, HEADINGS, isPlace, isPoint, isRoute, isStop } from '../analyses/index.ts'
@@ -19,7 +19,7 @@ import { hasRoutes, isFeed, isShapes } from '../project/routes.ts'
 import { editable, handlesOf, isPath, isShape, legNear, mergePaths, mergePolygons, nearestOn, removeHandle, setBend, setFollows, sideNear, splitPath, USUAL_BEND, type PathFeature } from '../project/shape.ts'
 import { addPath, addPattern, drawingAt, drawingsOf, makeTransitRoute, patternsIn, removePattern, scopeIn, setStops, splitTransitRoute, unmakeTransitRoute, WHOLE, type Scope } from '../project/transit.ts'
 import type { AnalysisKind, Feature, Id, LngLat, PolygonFeature, Project } from '../project/types.ts'
-import { addResult, isLarge, runResult } from '../results.ts'
+import { addResult, isLarge, results, runResult, showResult } from '../results.ts'
 import { store } from '../session.ts'
 import { canOpenLegends, openLegends } from '../legendState.ts'
 import { mapCommands, select, view, type Street, type Tool } from '../view.ts'
@@ -28,6 +28,7 @@ import { stopAdding } from './add/adding.ts'
 import { refreshPlaces } from './add/places.ts'
 import type { MenuItem } from './controls/Menu.tsx'
 import { noteUse } from './search/used.ts'
+import { resultToReopen, sameAbout } from './reopen.ts'
 import { needsSetup } from './setup.ts'
 import { copyFeedRoute, toggleFeedRoutes, togglePlaces } from './feedActions.ts'
 import { groupOf, visibility } from './visibility.ts'
@@ -271,16 +272,47 @@ function analysesOf(project: Project, ids: readonly Id[]): MenuItem[] {
     return [within && kind === 'times' && keys.length === 1 && isPoint(project, keys[0]!) ? within(kind) : analysisItem(kind)]
   }))
 }
-/** Runs at once about what is selected, or about the last study area and the whole network. One that would have to guess asks first. */
+/** Goes back to the last result of this kind, unless something else is selected. A new one runs at once about what is selected, or about the
+    last study area and the whole network. One that would have to guess asks first. */
 function analyzeFromMenu(kind: AnalysisKind): void {
   noteUse(`analysis.${kind}`)
   const project = store.get()
   const { selected, shapes } = view.get()
+  const keys = keysChosen(project, selected, shapes)
+  const open = resultToReopen(project, kind, keys, (id) => results.get().kept.has(id))
   view.set({ settingsOpen: false, linkOpen: false, menu: null })
-  if (!needsSetup(project, kind, keysChosen(project, selected, shapes))) return analyze(kind, activeArea(project) ?? null)
+  if (open) return reopen(open)
+  if (!needsSetup(project, kind, keys)) return analyze(kind, activeArea(project) ?? null)
+  setUp(kind)
+}
+function setUp(kind: SetUp): void {
   stopAdding()
   leaveDrawing()
   areaState.set({ setup: kind })
+}
+/** Selects a result, and shows it on the map as a new one would be. */
+function reopen(id: Id): void {
+  stopAdding()
+  leaveDrawing()
+  areaState.set({ setup: null })
+  const project = store.get()
+  if (isDrawn(project.results[id]!) && resultHidden(project, project.results[id]!)) store.edit('Show', (draft) => showResult(draft, id))
+  select([id])
+}
+/** One more like the one that is open: about the same, or for those that ask first, whatever is chosen. */
+export function analyzeAgain(id: Id): void {
+  const project = store.get()
+  const result = project.results[id]!
+  const { kind } = result
+  noteUse(`analysis.${kind}`)
+  if (needsSetup(project, kind, [])) return setUp(kind)
+  const made = addResult(kind, [], null, (inputs) => {
+    for (const name of ['areaId', 'around', 'buffers']) delete (inputs as Record<string, unknown>)[name]
+    Object.assign(inputs, structuredClone(sameAbout(result)))
+  })
+  if (!made) return
+  select([made])
+  if (!isLarge(store.get(), store.get().results[made]!)) runResult(made)
 }
 /** One that the project has nothing for cannot be chosen. */
 const analysisNow = (project: Project, kind: AnalysisKind) => ({ ...analysisItem(kind), onSelect: () => analyzeFromMenu(kind), disabled: !ANALYSES[kind].start(project, []) })

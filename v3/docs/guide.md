@@ -48,20 +48,23 @@ The **Search** box is at the top of the left panel. Press / or Ctrl + K to open 
 | How far can people travel from here? | Travelshed | A point or stop, which you can add from its setup. For trips by transit, also a GTFS feed or a transit route that you drew |
 | Who gains or loses transit service? | Service Equity | Transit routes. To study a change, you need both existing and proposed routes |
 | Where is there demand for transit? | Market Analysis | A study area, or something on the map |
-| Where do residents work, and where do workers live? | Commute Flows | A polygon or a study area |
-| Which commutes lack a transit trip? | Commute Flows, with **Show** set to **Connections** | A study area with several cities, or polygons. Transit routes with schedules |
+| Where do residents work, and where do workers live? | Commute Flows | Nothing. You can choose a city or county by name |
+| Which commutes lack a transit trip? | Commute Flows, with **Show** set to **Connections** | Transit routes with schedules |
 | How many people and jobs does each route connect? | Route Access | Transit routes, or lines without a schedule |
 | How long do trips take? | Travel Times | Transit routes and places |
 | How often does transit run on each street? | Service Levels | Transit routes with schedules |
 | What does it take to run these routes? | Operating Cost | Transit routes with schedules |
 | How would ridership change? | Ridership Forecast | Weekday ridership for some of your routes |
 | What happens at each stop? | Stop Analysis | Transit routes with stops |
+| Where can riders change between routes, and how long do they wait? | Stop Analysis, with **Show** set to **Transfers** | Transit routes with schedules |
 | Where does the ADA require paratransit, and who lives there? | ADA Service Area | Transit routes. Rail lines need stations |
 | What trips, hours and cost would ADA paratransit require after a change? | Paratransit | Transit routes, and the agency's paratransit trips per year |
 | What trips, vehicles and cost would an on-demand zone have? | Microtransit | A microtransit zone, polygon or study area |
 | Would ADA trips on a zone's vehicles cost less than separate service? | Commingling | A microtransit zone, polygon or study area, and the agency's paratransit trips per year |
 
 To see a short description of an analysis, point to its name in the **Analyze** menu.
+
+If you already have a result of that kind, **Analyze** opens it again. To start another one, select something different on the map first, or choose **New** in the panel of the result.
 
 ### Reading a result
 
@@ -103,11 +106,17 @@ Run **Area Profile** and set **Period** to **Over time**. The map changes to hex
 
 ### Commute Flows
 
-Select a study area or a polygon and run **Commute Flows**. Under **Show**, choose **Where residents work** or **Where workers live**. The panel lists the places with the most jobs first. Open **Table** for more about each, or choose **Tracts** for the areas on the map. Under **Jobs**, you can choose only those that pay up to $1,250 a month.
+Run **Commute Flows**. Under **Area**, choose a polygon or study area, **City or county** to find one by name, or **Around the network**. Under **Show**, choose **Where residents work** or **Where workers live**. The panel lists the places with the most jobs first. Open **Table** for more about each, or choose **Tracts** for the areas on the map. Under **Jobs**, you can choose only those that pay up to $1,250 a month.
+
+**Lines** draws arrows from home to work, up to 30 of them. Their width stands for **All commutes**, for those **Without a transit trip**, or for those **With a transit trip**. The last two need transit routes with schedules, and you choose **Run** to calculate them. The widest arrow is always the pair with the most, so do not compare widths between two maps. Click an arrow, or a place in the list, to see its figures. Choose **None** for the map of tracts alone.
 
 The figures are jobs from the Census Bureau, by home and workplace. They are not trips or riders. **<50** means that there are too few jobs to give a number. **Beyond the map** counts the jobs in tracts that are farther away than the map shows. See the [Commute Flows method](methods/commute-flows.md).
 
-To find commutes without a transit trip, set **Show** to **Connections** and choose **Run**. A city takes a few seconds and a large region about a minute. **Between** compares the cities of the area, or polygons that you choose. **Travel time limit** is from door to door, with the walks and the wait. The panel shows how many commutes have a trip, how many transfers they need, and why the others have none. **Largest gaps** lists the pairs with the most jobs without a trip, and the map draws them as lines. Choose a pair, or click its line, to see its own figures. Dashes then run along the line from home to work, and the other lines fade back. With two networks, set **Network** to **Compare** to see who gains or loses a trip.
+To compare every pair of cities in an area, set **Show** to **Connections**. **Between** compares the cities of the area, or polygons that you choose. With **Lines** set to **All commutes**, you see how many people commute between them. With **Without a transit trip** or **With a transit trip**, choose **Run**. A city takes a few seconds and a large region about a minute. **Travel time limit** is from door to door, with the walks and the wait. The panel shows how many commutes have a trip, how many transfers they need, and why the others have none. Choose a pair in the list, or click its arrow, to see its own figures. Dashes then run along the arrow from home to work, and the others fade back.
+
+To see one city, choose it under **City**, or click it on the map and choose **Only this one**. The arrows from the city and to it have different colors. The panel shows how many people live there and work elsewhere, work there and live elsewhere, or do both there.
+
+With two networks, set **Network** to **Compare** to see who gains or loses a trip.
 
 ## Study areas
 

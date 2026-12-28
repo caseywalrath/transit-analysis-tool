@@ -13,7 +13,7 @@ export function serviceSaid(project: Project, service: ZoneService): (readonly [
   const hub = project.features[service.hub ?? '']?.name
   return [
     ...DAY_TYPES.map((day) => { const own = service.hours[day]; return [`${DAY_NAMES[day]} hours`, own ? period(own.from, own.to) : 'No service'] as const }),
-    ['Average wait', `${waitMin} min`], ...(hub ? [['Hub', hub] as const] : []), ['Rate per hour', `$${perHour}`],
+    ['Target wait', `${waitMin} min`], ...(hub ? [['Hub', hub] as const] : []), ['Rate per hour', `$${perHour}`],
     ...(leastVehicles > 1 ? [['Minimum vehicles', String(leastVehicles)] as const] : []),
   ]
 }

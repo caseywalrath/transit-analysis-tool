@@ -179,7 +179,7 @@ test('zones that the method suits less are named', async () => {
 test('a printed page says what was asked, and an export has zones and hexagons', async () => {
   const result = { ...await answer(three, { zones: ['A', 'B'], hub: 'hub', waitMin: 20, hours: { weekday: { from: 360, to: 1140 }, saturday: { from: 480, to: 1080 }, sunday: null } }) }
   const said = Object.fromEntries(askedOf(three, result))
-  assert.deepEqual([said.Zones, said['Sunday hours'], said['Average wait'], said.Hub, said['Rate per hour']], ['Zone A, Zone B', 'No service', '20 min', 'Point hub', '$90'])
+  assert.deepEqual([said.Zones, said['Sunday hours'], said['Target wait'], said.Hub, said['Rate per hour']], ['Zone A, Zone B', 'No service', '20 min', 'Point hub', '$90'])
   assert.deepEqual(designOf(result.inputs), { waitMin: 20, perHour: 90, leastVehicles: 1 })
   assert.deepEqual([newName(three, result, 'x'), newName(three, made(), 'x')], ['2 Zones Microtransit', 'Zone A Microtransit'])
   const own: Project = { ...three, results: { micro: result }, order: ['micro', ...three.order] }
@@ -240,7 +240,7 @@ test('zones with other settings are answered together, each by its own', async (
   assert.equal(both.estimate!.zones[1]!.cases[1]!.cost, second.cases[1]!.saturday!.vehicles! * 10 * 52 * 60)
   assert.deepEqual(resultTables(own, both)[1]!.columns.map(({ label }) => label).slice(0, 4), ['Zone', 'Day', 'Vehicles in service', 'Average wait (min)'])
   const said = Object.fromEntries(askedOf(own, both))
-  assert.equal(said['Zone B'], 'Weekday hours: No service, Saturday hours: 10 AM–8 PM, Sunday hours: No service, Average wait: 30 min, Rate per hour: $60')
+  assert.equal(said['Zone B'], 'Weekday hours: No service, Saturday hours: 10 AM–8 PM, Sunday hours: No service, Target wait: 30 min, Rate per hour: $60')
   assert.deepEqual(problems(withZones(three, { B: { hours: { weekday: null, saturday: null, sunday: null }, hub: 'hub' }, C: LATE }), { ...both, inputs: { ...both.inputs, zones: ['A', 'B'] } }).slice(0, 1), ['No hours of service: Zone B'])
 })
 

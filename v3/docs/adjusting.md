@@ -48,15 +48,15 @@ This table shows what you can change for each analysis. Inputs are in the result
 | Travelshed | Places, times, on foot, by transit or both, transit routes, network, day, time of leaving, future year | Walking, Transit trip assumptions, Census data |
 | Travel Times | Kind of times, places, area, time limit, transit routes, network, day, time of leaving, future year | Walking, Transit trip assumptions, Census data |
 | Market Analysis | Area or the buffers of points and lines, geography (hexagons of 96, 192 or 320 acres, block groups, tracts, polygons or walksheds), what to leave out, frequency that counts, day, time, future year, figure and colors | Buffers, Walking, Service bands, Census data, Supported frequency |
-| Commute Flows | Area, direction, all jobs or those up to $1,250 a month. For Connections: cities or polygons, transit routes, network, time limit, day, time of leaving | Walking, Transit trip assumptions, Census data |
+| Commute Flows | Area, direction, what the lines stand for, all jobs or those up to $1,250 a month. For lines by transit trip: transit routes, time limit, day, time of leaving. For Connections: cities or polygons, one city, network | Walking, Transit trip assumptions, Census data |
 | Route Access | Transit routes, lines, time limit, day, future year | Buffers, Walking, Service bands, Census data, Supported frequency |
 | Service Levels | Transit routes, network, measure, target, area, day, time, whether residents and jobs are counted | Buffers, Walking, Service bands, Census data, Cost |
 | Operating Cost | Transit routes, network; a rate of its own on any transit route | Service bands, Cost |
-| Stop Analysis | Transit routes, stops, day, distance that makes two stops one, distance that is far apart, figure on the map | Walking, Transit trip assumptions, Service bands |
+| Stop Analysis | Transit routes, stops, stops or transfers, day, distance that makes two stops one, distance that is far apart, how close the stops of a transfer place are, figure on the map | Walking, Transit trip assumptions, Service bands |
 | Ridership Forecast | Transit routes, similar transit routes to leave out, future year | Buffers, Walking, Service bands, Census data, Ridership elasticity, Cost |
 | ADA Service Area | Transit routes and which are exempt, network, distance, basis, size of the gaps that are filled, area, out-of-service gap, future year | Service bands, Census data |
 | Paratransit | Transit routes, network, distance, basis, size of the gaps that are filled, area, out-of-service gap, growth per year, year, whether current riders are kept, future year | Service bands, Census data, Paratransit, Paratransit demand |
-| Microtransit | Zones and future year. Hours for each type of day, average wait, hub, rate per hour and minimum vehicles in service are in the details of each microtransit zone, or in the result for other polygons | Census data, Cost, Microtransit demand, Demand-response vehicles |
+| Microtransit | Zones and future year. Hours for each type of day, target wait, hub, rate per hour and minimum vehicles in service are in the details of each microtransit zone, or in the result for other polygons | Census data, Cost, Microtransit demand, Demand-response vehicles |
 | Commingling | Zone, weekday ADA trips in the zone and future year. The service of the zone is set as for Microtransit | Service bands, Census data, Cost, Paratransit, Microtransit demand, Demand-response vehicles, Commingling |
 | Service Equity | Transit routes, network, future year | Buffers, Walking, Service bands, Census data, Cost, Service equity, Major changes |
 
@@ -70,7 +70,7 @@ These are the assumptions behind the methods, with their usual values:
 |---|---|---|---|
 | Transit trip assumptions | Walk to a stop | 0.5 mi. For trips between places, this applies at both ends | Version 2 |
 | | Walk from a stop | 0.25 mi. This applies to Travelshed and to jobs within reach | Version 2 |
-| | Walk to transfer | 0.25 mi. In Stop Analysis, this is how near another transit route has to stop to count | Version 2 |
+| | Walk to transfer | 0.25 mi. It also says how near another transit route has to stop to count in Stop Analysis and on route sheets | Version 2 |
 | | Transfer time | 2 min, or the walking time if that is longer. This applies to Travelshed, Travel Times, Connections in Commute Flows, and Stop Analysis | Version 2 uses it for stops. The project lead chose it for all trips |
 | | Transfers | 2 | Version 2 |
 | Supported frequency | Every 15 min, Every 30 min, Every 60 min | 12, 6 and 3 households or 13, 8 and 4 jobs per acre | [Demand per acre](analyses.md#demand-per-acre) |
@@ -126,14 +126,15 @@ These numbers cannot be changed in the app. A developer can make one adjustable 
 | Out-of-service gap | 120 min | Between two trips, a transit route with no trip for longer than this is out of service, as commuter routes are at midday. It does not apply after the last trip. No rule sets a number. It is an input of the result | `USUAL_ADA` in `engines/serviceHours.ts` |
 | Distance of a paratransit scenario | Up to 3 miles | Some agencies serve more than the rule asks. This is the longest distance in the [Buffalo study](methods/paratransit.md#check-against-a-published-study). It is an input of the result | `MOST_PARATRANSIT_MILES` in `src/project/paratransit.ts` |
 | National figures for paratransit | 1.9 trips per revenue hour, $115 per revenue hour, 1,921 revenue hours per vehicle | They are medians for 2025. They only stand in for figures that you have not typed in Settings | `NATIONAL` in `engines/paratransit.ts` |
-| Longest wait for an on-demand vehicle | 1⅔ times the average wait, and at least 25 min | The simulation was compared with zones in operation with this rule. You choose the average wait in the result | `longestWaitOf` in `engines/dispatch.ts` |
+| Longest wait for an on-demand vehicle | 1⅔ times the target wait, and at least 25 min | The simulation was compared with zones in operation with this rule. You choose the target wait in the result | `longestWaitOf` in `engines/dispatch.ts` |
 | Trips of on-demand service by hour | More in the afternoon, fewest in the evening | This is our judgment of a usual weekday. No source gave a profile for many zones | `BY_HOUR` in `engines/dispatch.ts` |
 | Most vehicles of an on-demand zone | 60 in service | The comparison with zones in operation goes up to 13. A larger zone would also take long to calculate | `MOST_VEHICLES` in `engines/dispatch.ts` |
 | ADA trips on a weekend | 42% of a weekday on Saturday, 30% on Sunday | They are national medians for 2025. They turn trips per year into trips per weekday | `ADA_DAYS` in `engines/commingling.ts` |
 | Hours of an ADA paratransit day | 6 AM to 9 PM | This is our judgment. It decides how many ADA trips fall within the hours of a zone | `ADA_DAY` in `engines/commingling.ts` |
 | Zone that counts as large | Over 15 square miles | Smaller zones [tended to carry more riders per hour](methods/microtransit.md#where-it-stops-being-valid). The result has a warning and still an estimate | `LARGE_SQ_MI` in `engines/microtransit.ts` |
 | Walk that needs no transit in Connections | 20 min for the whole way | This is our judgment. It is a mile at 3 mph | `WALKED_MIN` in `engines/connected.ts` |
-| Lines on the map of Connections | 30 at most, from pairs with 100 jobs or more | The 100 jobs are decision D2 of the [plan](plans/commute-flows.md#decisions-for-the-lead). More lines would hide each other | `src/project/flows.ts` |
+| Lines on the map of Commute Flows | 30 at most, from pairs with 100 jobs or more | The 100 jobs are decision D2 of the [plan](plans/commute-flows.md#decisions-for-the-lead). More lines would hide each other | `src/project/flows.ts` |
+| Area around the network in Commute Flows | 1 mile past the outermost stops and lines | It is a start for the shape, which you can edit | `AROUND_MI` in `ui/results/PolygonField.tsx` |
 | Smallest number of jobs that Commute Flows shows | 50. Others have two digits | Ask first (decision D2 of the [plan](plans/commute-flows.md#decisions-for-the-lead)). The Census Bureau changes small numbers to protect people | `FEWEST` in `engines/flows.ts` |
 | Periods of Area Profile over time | Three surveys that end five years apart, from 2009–13 at the earliest | [Surveys that share a year](methods/change-over-time.md#which-years-are-compared) cannot be compared | `SPAN`, `FIRST_YEAR`, `MOST_PERIODS` in `engines/overTime.ts` |
 | Hexagons of Area Profile over time | 0.3 square miles, or 1 square mile where the area is larger than 800 | It keeps the map of a region quick | `cellFor` in `engines/overTime.ts` |
@@ -142,7 +143,8 @@ These numbers cannot be changed in the app. A developer can make one adjustable 
 | Peak only | Up to 60 min before or after a peak | A trip that starts in a peak often ends after it | `PEAK_SLACK_MIN` in `engines/serviceHours.ts` |
 | Detail of an ADA corridor | 25 ft along the path, 10 ft at the edge | This is far less than the width of a corridor, and it makes the calculation faster | `PATH_FT`, `EDGE_FT` in `engines/serviceArea.ts` |
 | Detail of the area at a time of day | 30 ft at the edge, on the map and in exports | The figures use the exact area. The simpler shape keeps the map smooth while you drag the timeline | `DRAWN_FT` in `src/data/adaArea.ts` |
-| Transfers in Stops and route sheets | Stops up to 660 ft apart, and waits up to 2 hours | | `CLOSE_FT` in `engines/transfers.ts`, `engines/gtfs/waits.ts` |
+| Longest wait for a transfer in Stop Analysis | 2 hours | This is our judgment | `engines/gtfs/waits.ts` |
+| Crossing without transfer in Stop Analysis | No transfer within half a mile, and an angle of 30 degrees or more | This is our judgment | `engines/transferPlaces.ts` |
 
 Two of these are the most likely to become adjustable. One is a separate hourly rate for each mode. Today, timetable routes share one rate, and drawn routes can each have their own. The other is the classes of frequency.
 

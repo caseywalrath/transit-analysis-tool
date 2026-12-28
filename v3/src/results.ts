@@ -1,4 +1,4 @@
-import { resultHidden } from './project/studyAreas.ts'
+import { parentArea, resultHidden } from './project/studyAreas.ts'
 // Keeps every result that can be seen up to date: whenever anything one depends on changes, it is worked out again and stored
 // in the project. What waits, runs or failed is kept here, and is not saved.
 import { ANALYSES, questionOf } from './analyses/index.ts'
@@ -14,6 +14,7 @@ import { zonesEstimated } from './microtransit.ts'
 import { estimateOf } from './paratransit.ts'
 import { feedsIn, hasRoutes } from './project/routes.ts'
 import { saidOf } from './project/asAnswered.ts'
+import { hasTrips } from './project/flows.ts'
 import { manyHexagons } from './project/geography.ts'
 import { nameWithYear, newName } from './resultNames.ts'
 import { store } from './session.ts'
@@ -37,7 +38,7 @@ const NONE: Results = { stale: new Set(), waiting: new Set(), working: null, kep
 export const results = createStore<Results>(NONE)
 
 /** Raised when the calculations change, so that saved answers are worked out again. */
-const METHOD = 14
+const METHOD = 15
 /** Work quicker than this shows nothing while it lasts, so that nothing blinks. */
 const QUICK_MS = 400
 /** A question still being worked on after this long gives way to a newer one. Before, it finishes, so a drag shows figures along the way. */
@@ -100,7 +101,7 @@ export const isLarge = (project: Project, result: Result): boolean => !!manyHexa
 function isSlow(project: Project, result: Result): boolean {
   const own = took.get(result.id)
   const known = own?.about === aboutOf(result) ? own : null
-  return (result.kind === 'times' && result.inputs.measure === 'jobs') || (result.kind === 'flows' && result.inputs.show === 'connections') || manyHexagons(project, result) || typeof wideOf(project, result) === 'number' ? !known || known.last > WAIT_MS : !!known && Math.min(known.last, known.before) > WAIT_MS
+  return (result.kind === 'times' && result.inputs.measure === 'jobs') || (result.kind === 'flows' && hasTrips(result.inputs)) || manyHexagons(project, result) || typeof wideOf(project, result) === 'number' ? !known || known.last > WAIT_MS : !!known && Math.min(known.last, known.before) > WAIT_MS
 }
 
 /** Its answer is kept. One without an answer gets its first. */
@@ -285,6 +286,19 @@ function lastUsed(project: Project, kind: AnalysisKind, begun: object): object {
 
 /** What a new one starts with, before anyone changes it. */
 export const usualInputs = <Inputs extends object>(kind: AnalysisKind, begun: Inputs): Inputs => ({ ...begun, ...lastUsed(store.get(), kind, begun) })
+/** One map at a time: colors over colors mean nothing. */
+function hideOthers(draft: Project, result: Result): void {
+  if (isFilled(result)) for (const other of Object.values(draft.results)) if (isFilled(other)) other.hidden = true
+}
+/** Puts one back on the map in the place of another. A hidden study area hides its results too. */
+export function showResult(draft: Project, id: Id): void {
+  const result = draft.results[id]
+  if (!result) return
+  hideOthers(draft, result)
+  delete result.hidden
+  const area = parentArea(draft, result)
+  if (area) delete draft.features[area]!.hidden
+}
 /** Adds a result about what is selected. Null when there is nothing for it. `set` has the last word about its inputs. */
 export function addResult(kind: AnalysisKind, selection?: readonly string[], area?: Id | null, set?: (inputs: object) => void): Id | null {
   const { name, start } = ANALYSES[kind]
@@ -299,8 +313,7 @@ export function addResult(kind: AnalysisKind, selection?: readonly string[], are
     if (kind === 'ridership' || ('network' in inputs && inputs.network === 'compare')) (inputs as RoutesChosen).routes = withPairs(draft, [], (inputs as RoutesChosen).routes)
     set?.(inputs)
     const result = { ...begun, inputs, id, name: '', kind, inputsHash: '', output: null } as ResultOf<typeof kind>
-    // One map at a time: colors over colors mean nothing.
-    if (isFilled(result)) for (const other of Object.values(draft.results)) if (isFilled(other)) other.hidden = true
+    hideOthers(draft, result)
     draft.results[id] = { ...result, name: newName(draft, result, id) } as ResultOf<typeof kind>
     listFirst(draft, id)
   })

@@ -17,7 +17,7 @@ import { resultTips } from '../tips.ts'
 import { FIXES, resultProblems, warnings, type Fix } from '../warnings.ts'
 import { useProject } from '../hooks.ts'
 import { AdaAnswer } from './AdaAnswer.tsx'
-import { CostAnswer, CoverageAnswer, DemandAnswer, FrequencyAnswer, ProfileAnswer, ReachAnswer, RouteReachAnswer, StopsAnswer, TimesAnswer } from './answers.tsx'
+import { CostAnswer, CoverageAnswer, DemandAnswer, FrequencyAnswer, ProfileAnswer, ReachAnswer, RouteReachAnswer, TimesAnswer } from './answers.tsx'
 import { EquityAnswer } from './EquityAnswer.tsx'
 import { edit } from './fields.tsx'
 import { fixResult } from './fixes.ts'
@@ -33,6 +33,7 @@ import { ParatransitInputs, ParatransitSubject } from './ParatransitInputs.tsx'
 import { AdaInputs, AdaSubject, CostInputs, CoverageInputs, CoverageSubject, DemandInputs, DemandSubject, EquityInputs, EquitySubject, FrequencyInputs, FrequencySubject, ProfileInputs, ProfileSubject, ReachInputs, ReachSubject, RidershipInputs, RidershipSubject, RouteReachInputs, RouteReachSubject, RoutesSubject, StopsInputs, StopsSubject, TimesInputs, TimesSubject } from './inputs.tsx'
 import { RidershipAnswer } from './RidershipAnswer.tsx'
 import { ResultLookSection } from './ResultLook.tsx'
+import { StopsAnswer } from './StopsAnswer.tsx'
 
 /** The figures of a result. */
 export function answerOf(project: Project, result: Result): ReactNode {
@@ -52,7 +53,7 @@ export function answerOf(project: Project, result: Result): ReactNode {
     case 'frequency': return result.output && <FrequencyAnswer project={project} result={result} output={result.output} />
     case 'cost': return result.output && <CostAnswer project={project} result={result} output={result.output} />
     case 'ridership': return result.output && <RidershipAnswer project={project} result={result} />
-    case 'stops': return result.output && <StopsAnswer project={project} result={result} output={result.output} />
+    case 'stops': return result.output && <StopsAnswer result={result} output={result.output} />
   }
 }
 function subjectOf(result: Result): ReactNode {
