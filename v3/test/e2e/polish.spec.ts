@@ -5,10 +5,10 @@ test.use({ contextOptions: { reducedMotion: 'no-preference' } })
 
 test('with motion on, a result comes in and changes, and only its legend shows', async ({ page }) => {
   await openDenver(page)
-  await analyze(page, 'Transit Coverage')
+  await analyze(page, 'Service Levels')
   const details = page.getByRole('complementary', { name: 'Details' })
   await expect(details.locator('.answer')).toBeVisible({ timeout: 20_000 })
-  await analyze(page, 'Service Levels')
+  await analyze(page, 'Service Levels', 'Streets')
   await expect(details.locator('.answer')).toBeVisible({ timeout: 20_000 })
   const legend = page.getByRole('region', { name: 'Legend' })
   await expect(legend.getByRole('heading', { level: 2 })).toHaveCount(1)
@@ -19,7 +19,7 @@ test('with motion on, a result comes in and changes, and only its legend shows',
 test('the map has the dark palettes on a dark base map only', async ({ page }) => {
   await useTheme(page, 'dark')
   await openDenver(page)
-  await analyze(page, 'Transit Coverage')
+  await analyze(page, 'Service Levels')
   await expect(page.locator('.answer')).toBeVisible({ timeout: 20_000 })
   const color = () => page.evaluate(() => {
     const [first] = window.map.queryRenderedFeatures({ layers: ['result-fill'] }).toSorted((a, b) => Number(a.properties.at) - Number(b.properties.at))

@@ -11,10 +11,9 @@ function suits(project: Project, kind: AnalysisKind, key: string): boolean {
     case 'adaArea': case 'cost': case 'ridership': case 'equity': return isRoute(project, key)
     case 'paratransit': return false
     case 'microtransit': case 'commingling': case 'flows': return isPolygon(project, key)
-    case 'areaProfile': case 'demand': case 'reach': case 'times': return isPlace(project, key)
-    case 'frequency': return isRoute(project, key) || isPolygon(project, key) || isPath(project.features[key])
-    case 'coverage': return isRoute(project, key) || isPolygon(project, key)
-    case 'routeReach': return isRoute(project, key) || isPath(project.features[key])
+    // Transit routes and lines are places as well, in both views of Market Analysis.
+    case 'areaProfile': case 'demand': case 'routeReach': case 'reach': case 'times': return isPlace(project, key)
+    case 'coverage': case 'frequency': return isRoute(project, key) || isPolygon(project, key) || isPath(project.features[key])
     case 'stops': return isRoute(project, key) || isStop(project, key)
   }
 }
@@ -37,4 +36,4 @@ export function resultToReopen(project: Project, kind: AnalysisKind, keys: reado
 }
 /** What one more about the same starts with, for those that do not ask. */
 export const sameAbout = ({ inputs }: Result): object =>
-  Object.fromEntries(Object.entries(inputs).filter(([name]) => ['routes', 'network', 'lines', 'stops', 'areaId', 'around', 'within', 'buffers', 'separate'].includes(name)))
+  Object.fromEntries(Object.entries(inputs).filter(([name]) => ['routes', 'network', 'lines', 'stops', 'areaId', 'around', 'within', 'buffers', 'separate', 'metric', 'target'].includes(name)))

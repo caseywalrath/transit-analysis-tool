@@ -1,6 +1,6 @@
 import { EDGES, classOf } from '../engines/frequency.ts'
 import { CHANGED, classOfStreet } from './changes.ts'
-import type { FrequencyResult, ServiceMeasure, ServiceMetric, Street, Study } from './types.ts'
+import type { CoverageResult, FrequencyResult, ServiceMeasure, ServiceMetric, Street, Study } from './types.ts'
 export const HOW_OFTEN = [...EDGES.map((edge, i) => `Every ${edge} min${i ? '' : ' or better'}`), 'Less often']
 
 export const METRICS: Record<ServiceMetric, string> = {
@@ -24,8 +24,21 @@ function scale(metric: ServiceMetric, target: number) {
     case 'span': return bins([6, 12, 16, 20].map((n) => metric === 'span' ? n * 60 : n), ['Under 6 h', '6–12 h', '12–16 h', '16–20 h', '20 h or more'])
   }
 }
+/** Whether the classes start with the best service, which stands out the most on a map. */
+export const bestIsFirst = (measure: ServiceMeasure | null): boolean => ['frequency', 'standard', 'first'].includes(measure?.metric ?? 'frequency')
+function upToOf(metric: ServiceMetric, target: number): string[] {
+  switch (metric) {
+    case 'frequency': return EDGES.map((edge) => `Every ${edge} min or better`)
+    case 'standard': return [`Every ${target} min or better`]
+    case 'first': return ['Before 6 AM', 'Before 7 AM', 'Before 9 AM', 'Before noon']
+    case 'last': return ['Next day', '10 PM or later', '8 PM or later', '6 PM or later']
+    case 'trips': return [100, 50, 25, 10].map((trips) => `${trips} or more`)
+    case 'active': case 'span': return [20, 16, 12, 6].map((hours) => `${hours} h or more`)
+    case 'days': return []
+  }
+}
 /** Of a result, with the time that a frequency is judged at. */
-export const levelsOf = ({ output, inputs }: FrequencyResult) => serviceLevels({ ...(output ?? inputs), ...(inputs.time && { time: inputs.time }) })
+export const levelsOf = ({ output, inputs }: Pick<CoverageResult | FrequencyResult, 'output' | 'inputs'>) => serviceLevels({ ...(output ?? inputs), ...(inputs.time && { time: inputs.time }) })
 export function serviceLevels({ metric = 'frequency', target = TARGET, time }: ServiceMeasure & { time?: string } = {}) {
   const { labels, at } = scale(metric, target)
   const isEvery = metric === 'frequency' || metric === 'standard'
@@ -50,8 +63,11 @@ export function serviceLevels({ metric = 'frequency', target = TARGET, time }: S
     return 2 - Math.sign(difference)
   }
   const heading = metric === 'frequency' ? 'Every (min)' : METRICS[metric] + (metric === 'span' ? ' (min)' : metric === 'standard' ? `, ${time ?? 'best of day'}` : '')
-  const isMore = metric === 'last' || metric === 'span' || metric === 'active' || metric === 'trips'
   /** The classes from the best service to the least. */
-  const best = metric === 'days' ? [6, 2, 4, 5, 0, 1, 3] : isMore ? labels.map((_, i) => labels.length - 1 - i) : labels.map((_, i) => i)
-  return { labels, best, changes, change, text, heading, at: (street: Street) => at(value(street) ?? Infinity) }
+  const best = metric === 'days' ? [6, 2, 4, 5, 0, 1, 3] : !bestIsFirst({ metric }) ? labels.map((_, i) => labels.length - 1 - i) : labels.map((_, i) => i)
+  /** What is of each class or a better one, from the best. The last is everywhere near transit. */
+  const upTo = best.map((one, i) => i === best.length - 1 ? 'Any' : upToOf(metric, target)[i] ?? `${labels[one]} or better`)
+  // By class, so what stays in one is the same.
+  const nearChanges = metric === 'frequency' ? CHANGED.coverage : ['Newly near', metric === 'days' ? 'Better' : changes[1]!, 'Same', metric === 'days' ? 'Worse' : changes[3]!, 'No longer near']
+  return { measure: METRICS[metric], labels, best, upTo, changes, nearChanges, change, text, heading, at: (street: Street) => at(value(street) ?? Infinity) }
 }

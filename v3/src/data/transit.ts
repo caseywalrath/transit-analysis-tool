@@ -8,9 +8,9 @@ import { routePaths } from '../engines/gtfs/drawing.ts'
 import { stopLabels } from '../engines/gtfs/names.ts'
 import { isStationStop } from '../engines/gtfs/stops.ts'
 import { hasCoords, stopAt } from '../engines/gtfs/trips.ts'
-import { everyIn, togetherAt, type Hours } from '../engines/frequency.ts'
+import { everyIn, everyOfRoute, togetherAt, type Hours } from '../engines/frequency.ts'
 import { startsOf } from '../engines/gtfs/drawn.ts'
-import { leastOf, oftenOf } from '../engines/often.ts'
+import { oftenOf } from '../engines/often.ts'
 import { distFt } from '../engines/paths.ts'
 import type { Band } from '../engines/schedule.ts'
 import type { Delays } from '../engines/streets.ts'
@@ -151,7 +151,7 @@ export interface DrawnRoute {
 }
 /** Transit routes, and when. Without `hours`, each is as frequent as in the best part of the day. */
 export interface OftenAsked { drawn: DrawnRoute[]; feeds: { feeds: FeedPart[]; near: StopNears } | null; day: DayType; parts: number[]; hours: Hours | null }
-/** `every` is its own. `bands` are what is near it where trips are up to each number of minutes apart, and where they are further apart. */
+/** `every` is its own, the average of both directions. `bands` are what is near it where trips are up to each number of minutes apart, and where they are further apart. */
 export interface RouteAround { id: RouteKey; every: number | null; bands: Around[] }
 /** What is near each transit route, by how often trips leave, those of all of them that leave a stop the same way taken together. `edges` are in minutes. */
 export async function routeArounds({ drawn, feeds, day, parts, hours }: OftenAsked, edges: readonly number[], pause: Tools['pause']): Promise<RouteAround[]> {
@@ -170,7 +170,7 @@ export async function routeArounds({ drawn, feeds, day, parts, hours }: OftenAsk
     const often = along.map(({ bands, around: beside }) => ({ beside, every: hours ? everyIn(startsOf(bands), hours) : oftenOf(bands) }))
     const last = isUntimed ? edges.length : null
     return {
-      id, every: leastOf([...mine.values(), ...often.flatMap(({ every }) => every ?? [])]),
+      id, every: everyOfRoute(some, options),
       bands: banded((band) => {
         const stops = onlyStops(around, (stop) => { const same = sameAs.get(stop) ?? stop; return (mine.has(same) ? at(same) : last) === band })
         return { ...stops, paths: often.flatMap(({ beside, every }) => ((every === null ? last : bandOf(every)) === band ? beside.paths : [])), walks: [...stops.walks, ...often.flatMap(({ beside, every }) => ((every === null ? last : bandOf(every)) === band ? beside.walks : []))] }
@@ -182,7 +182,7 @@ export async function routeArounds({ drawn, feeds, day, parts, hours }: OftenAsk
     const mine = togetherAt(some, options)
     const near = feeds!.near[isRail(id) ? 'rail' : 'bus']
     const stops = [...mine.keys()].map((stop) => ({ id: stop, at: places.get(stop)!.at, band: at(stop)! }))
-    found.push({ id, every: leastOf(mine.values()), bands: banded((band) => aroundStops(stops.filter((stop) => stop.band === band).map(({ id: stop, at: place }) => ({ id: stop, at: place })), near)) })
+    found.push({ id, every: everyOfRoute(some, options), bands: banded((band) => aroundStops(stops.filter((stop) => stop.band === band).map(({ id: stop, at: place }) => ({ id: stop, at: place })), near)) })
   }
   return found
 }

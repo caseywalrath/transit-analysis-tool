@@ -37,20 +37,20 @@ test('the demand map shows one figure at a time, and can leave out what transit 
   await expect(figure('Supported frequency')).toBeChecked()
   await details(page).getByRole('button', { name: 'Analysis settings' }).click()
   await expect(details(page).getByRole('radio', { name: /^Midday/ })).toBeChecked()
-  await expect(page.locator('.figures tbody tr').first()).toHaveText(/^Every 15 min[1-9]/, ANSWERED)
-  await expect(page.locator('.figures tbody tr').last()).toHaveText(/^Less often00$/, ANSWERED)
+  await expect(page.locator('.figures tbody tr').first()).toHaveText(/^Supports every 15 min[1-9]/, ANSWERED)
+  await expect(page.locator('.figures tbody tr').last()).toHaveText(/^Supports less often00$/, ANSWERED)
 })
 
 test('route reach is of the place, beside what runs there and what it supports', async ({ page }) => {
   await openDenver(page)
-  await analyze(page, 'Route Access')
+  await analyze(page, 'Market Analysis', 'Routes')
   const rows = page.locator('.figures tbody tr')
   await expect(rows).toHaveCount(5, ANSWERED)
   await expect(rows.first()).toHaveText(/Broadway[\d,]+12 min15 min$/)
   const reached = await rows.first().innerText()
   await page.getByRole('button', { name: 'Table', exact: true }).click()
   await expect(table(page).getByRole('row', { name: /Broadway/ })).toBeVisible()
-  for (const heading of ['Residents within 45 min', 'Jobs within 45 min', 'Supported every (min)', 'Directness (%)', 'Both ways (%)']) await expect(table(page).getByRole('columnheader', { name: heading })).toBeVisible()
+  for (const heading of ['Residents reached in 45 min', 'Jobs reached in 45 min', 'Supported every (min)', 'Directness (%)', 'Both ways (%)']) await expect(table(page).getByRole('columnheader', { name: heading })).toBeVisible()
   // Another day has another timetable, and reaches as many.
   await details(page).getByRole('button', { name: 'Analysis settings' }).click()
   await details(page).getByRole('radio', { name: 'Sunday', exact: true }).click()
@@ -64,11 +64,10 @@ test('route reach is of the place, beside what runs there and what it supports',
 
 test('the frequency map has miles of street in each class, and says what runs on one', async ({ page }) => {
   await openDenver(page)
-  await analyze(page, 'Service Levels')
+  await analyze(page, 'Service Levels', 'Streets')
   const rows = page.locator('.answer .figures').first().locator('tbody tr')
-  await expect(rows).toHaveText([/min or better11\.950,607/, /15 min15\.4/, /30 min14\.9/, /60 min0\.0/, /often0\.00/], ANSWERED)
+  await expect(rows).toHaveText([/min or better11\.9\s*2352,455/, /15 min15\.4/, /30 min14\.9/, /60 min0\.0/, /often0\.0/, /./], ANSWERED)
   // Where the hours go, and how many streets have any trips through the day.
-  await expect(details(page).getByRole('region', { name: 'Revenue service' }).locator('tbody tr').first()).toHaveText(/min or better2352,455/)
   await expect(details(page).getByRole('figure', { name: 'Miles of street' }).getByRole('img', { name: /^12:00 PM: 42 mi/ })).toBeVisible()
   await page.getByRole('button', { name: 'Table', exact: true }).click()
   await table(page).getByRole('row', { name: /^15 / }).click()
@@ -152,18 +151,18 @@ test('travel times are jobs within reach, times to one place or between places',
 test('the Method of every analysis leads to what it goes by', async ({ page }) => {
   test.slow()
   await openDenver(page)
-  const SHOWN: [name: string, values: string[]][] = [
+  const SHOWN: [name: string, values: string[], view?: string][] = [
     ['Area Profile', ['2020–2024']],
-    ['Transit Coverage', ['9:00 AM to 3:00 PM']],
-    ['Market Analysis', ['12 households or 13 jobs per acre']],
-    ['Route Access', ['0.25 mi straight', '3.1 mph']],
     ['Service Levels', ['9:00 AM to 3:00 PM']],
+    ['Service Levels', ['9:00 AM to 3:00 PM'], 'Streets'],
+    ['Market Analysis', ['12 households or 13 jobs per acre']],
+    ['Market Analysis', ['0.25 mi straight', '3.1 mph'], 'Routes'],
     ['Operating Cost', ['$200 per revenue hour', 'Weekdays 255, Saturdays 52, Sundays 58']],
     ['Ridership Forecast', ['0.65 (0.3 to 1)', '−0.4 (−0.2 to −0.6)']],
     ['Service Equity', ['In poverty']],
   ]
-  for (const [name, values] of SHOWN) {
-    await analyze(page, name)
+  for (const [name, values, view] of SHOWN) {
+    await analyze(page, name, view)
     await expect(details(page).getByRole('button', { name: 'Method and sources' })).toBeVisible(ANSWERED)
     await details(page).getByRole('button', { name: 'Method and sources' }).click()
     const dialog = page.getByRole('dialog', { name: 'Method and sources' })
@@ -341,7 +340,7 @@ for (const theme of ['light', 'dark'] as const) {
     await analyze(page, 'Market Analysis')
     await expect(details(page).getByRole('radio').first()).toBeVisible(ANSWERED)
     await checkAccess(page)
-    await analyze(page, 'Route Access')
+    await analyze(page, 'Market Analysis', 'Routes')
     await expect(page.locator('.figures tbody tr')).toHaveCount(5, ANSWERED)
     await checkAccess(page)
     await analyze(page, 'Travel Times', 'Jobs within reach')

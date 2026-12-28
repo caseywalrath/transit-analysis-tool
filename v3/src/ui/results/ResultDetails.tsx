@@ -30,8 +30,9 @@ import { MicrotransitAnswer } from './MicrotransitAnswer.tsx'
 import { MicrotransitInputs, MicrotransitSubject } from './MicrotransitInputs.tsx'
 import { ParatransitAnswer } from './ParatransitAnswer.tsx'
 import { ParatransitInputs, ParatransitSubject } from './ParatransitInputs.tsx'
-import { CostInputs, CoverageInputs, CoverageSubject, EquityInputs, EquitySubject, FrequencyInputs, FrequencySubject, ProfileInputs, ProfileSubject, RidershipInputs, RidershipSubject, RouteReachInputs, RouteReachSubject, RoutesSubject, StopsInputs, StopsSubject } from './inputs.tsx'
-import { DemandInputs, DemandSubject } from './MarketInputs.tsx'
+import { CostInputs, EquityInputs, EquitySubject, ProfileInputs, ProfileSubject, RidershipInputs, RidershipSubject, RoutesSubject, StopsInputs, StopsSubject } from './inputs.tsx'
+import { DemandInputs, DemandSubject, RouteReachInputs, RouteReachSubject } from './MarketInputs.tsx'
+import { ServiceInputs, ServiceSubject } from './ServiceInputs.tsx'
 import { ReachInputs, ReachSubject, TimesInputs, TimesSubject } from './TravelInputs.tsx'
 import { RidershipAnswer } from './RidershipAnswer.tsx'
 import { ResultLookSection } from './ResultLook.tsx'
@@ -66,9 +67,8 @@ function subjectOf(result: Result): ReactNode {
     case 'commingling': return <ComminglingSubject result={result} />
     case 'flows': return <FlowsSubject result={result} />
     case 'areaProfile': return <ProfileSubject result={result} />
-    case 'coverage': return <CoverageSubject result={result} />
+    case 'coverage': case 'frequency': return <ServiceSubject result={result} />
     case 'reach': return <ReachSubject result={result} />
-    case 'frequency': return <FrequencySubject result={result} />
     case 'equity': return <EquitySubject result={result} />
     case 'cost': return <RoutesSubject result={result} />
     case 'demand': return <DemandSubject result={result} />
@@ -85,13 +85,12 @@ function inputsOf(result: Result): ReactNode {
     case 'commingling': return <ComminglingInputs result={result} />
     case 'flows': return <FlowsInputs result={result} />
     case 'areaProfile': return <ProfileInputs result={result} />
-    case 'coverage': return <CoverageInputs result={result} />
+    case 'coverage': case 'frequency': return <ServiceInputs result={result} />
     case 'reach': return <ReachInputs result={result} />
     case 'equity': return <EquityInputs result={result} />
     case 'demand': return <DemandInputs result={result} />
     case 'routeReach': return <RouteReachInputs result={result} />
     case 'times': return <TimesInputs result={result} />
-    case 'frequency': return <FrequencyInputs result={result} />
     case 'cost': return <CostInputs result={result} />
     case 'ridership': return <RidershipInputs result={result} />
     case 'stops': return <StopsInputs result={result} />

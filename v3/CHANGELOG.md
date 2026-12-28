@@ -4,6 +4,18 @@ This page lists what has changed in version 3.
 
 ## Unreleased
 
+### Service Levels and Market Analysis take in two other analyses
+
+- **Service Levels** now has three buttons at the top. **People** is the former Transit Coverage. **Streets** is the map of service on each street, and **Corridors** has the service along lines that you draw. The transit routes, the area, the measure, the day and the time stay when you change from one to another.
+- **People** can go by every measure and not only frequency. For example, it can count the residents and jobs near transit that runs for at least 16 hours a day.
+- Residents and jobs are only in **People**, and revenue hours and miles are only in **Streets**. Before, two analyses had the same table of residents and jobs.
+- **Market Analysis** now has two buttons at the top. **Places** is the map as before, and **Routes** is the former Route Access.
+- **The frequency of a transit route is now the same in every table.** It is the average of both directions in the part of the day that you chose. Before, Transit Coverage, Route Access and Service Levels each had a rule of their own, so some routes had two or three different frequencies. The counts of residents and jobs and all costs stay the same.
+- **Routes** and **Not near transit** in Market Analysis now start with midday, as Service Levels does. You can still choose the best frequency of the day.
+- Frequency that density allows now says **Supports every 15 min**. Tables of routes have **Scheduled** beside **Supported**, and **Residents reached** and **Jobs reached** for the people and jobs along a ride.
+- The darkest color is now the best service for every measure, also for the span and for the first and last trip.
+- Saved results open as before, under their names. Searching for “coverage” finds Service Levels.
+
 ### Travel Times and Travelshed are one analysis
 
 - **Travel Times** now has four buttons at the top. **From** is the former Travelshed. **To** and **Between** are times to a place and between places. **Jobs** is the former Job Access. The places, the day and the transit routes stay when you change from one to another.
@@ -52,7 +64,7 @@ This page lists what has changed in version 3.
 
 ### Project files
 
-- Project files are now version 21. A copy of the app from before cannot open them.
+- Project files are now version 22. A copy of the app from before cannot open them.
 
 ### Opening analyses
 

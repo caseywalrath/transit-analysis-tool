@@ -22,7 +22,7 @@ const twoNetworks = (riders: Record<string, number> = {}) => {
 
 test('a transit route is put in a network, and coverage of both says who gains and who loses', async ({ page }) => {
   await openDenver(page)
-  await analyze(page, 'Transit Coverage')
+  await analyze(page, 'Service Levels')
   await expect(page.locator('.headline strong')).toHaveCount(2, ANSWERED)
   await expect(details(page).getByLabel('Network')).toHaveCount(0)
   await row(page, '15 Colfax').click()
@@ -37,9 +37,9 @@ test('a transit route is put in a network, and coverage of both says who gains a
     await box('Existing').click()
   }
 
-  await row(page, 'Transit Coverage').click()
+  await row(page, 'Service Levels').click()
   await details(page).getByRole('radio', { name: 'Compare', exact: true }).click()
-  await expect(row(page, 'Transit Coverage Change')).toBeVisible()
+  await expect(row(page, 'Service Levels Change')).toBeVisible()
   await expect(details(page).locator('.figures').first().locator('tbody tr')).toHaveText([/^Newly near[\d,]{5,}/, /^More often/, /^Same[\d,]{5,}/, /^Less often/, /^No longer near[\d,]{5,}/], ANSWERED)
   await expect(section(page, 'Residents').getByRole('columnheader')).toHaveText(['Existing', 'Proposed', 'Change'])
   await expect(page.getByRole('region', { name: 'Legend' })).toContainText('No longer near')

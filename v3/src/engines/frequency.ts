@@ -88,6 +88,18 @@ function oneEach(groups: readonly Group[]): Group[] {
   for (const group of groups) if (!best.has(group.route) || trips(group) > trips(best.get(group.route)!)) best.set(group.route, group)
   return [...best.values()]
 }
+/** Minutes between the trips of one transit route: the average of its directions, each with every trip that way. Without `hours`, in the best part of the day. Null without any. Every table has this one. */
+export function everyBothWays(ways: Iterable<readonly number[]>, { parts, hours }: { parts: readonly number[]; hours: Hours | null }): number | null {
+  const all = [...ways]
+  const often = (hours ? [hours] : partsAsHours(parts)).flatMap((window) => { const each = all.flatMap((times) => everyIn(times, window) ?? []); return each.length ? [each.reduce((sum, one) => sum + one, 0) / each.length] : [] })
+  return often.length ? Math.round(Math.min(...often)) : null
+}
+/** The same for lines that are all of one transit route. */
+export function everyOfRoute(lines: readonly TransitLine[], when: { parts: readonly number[]; hours: Hours | null }): number | null {
+  const ways = new Map<string, number[]>()
+  for (const line of lines) ways.set(line.way, [...(ways.get(line.way) ?? []), ...startsIn(line)])
+  return everyBothWays(ways.values(), when)
+}
 const afterOf = ({ stops, after }: TransitLine, stop: string) => after?.[stops.indexOf(stop)] ?? 0
 const starts = new WeakMap<TransitLine, readonly number[]>()
 function startsIn(line: TransitLine): readonly number[] {

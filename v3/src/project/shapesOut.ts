@@ -4,7 +4,6 @@ import { joinAreas } from '../engines/clip.ts'
 import { shapesFromGeoJson } from '../engines/files/geojson.ts'
 import type { FieldValue, FileShape, Geometry } from '../engines/files/shapes.ts'
 import { demandOf } from '../engines/demand.ts'
-import { EDGES } from '../engines/frequency.ts'
 import { attributesOfZone, partsOfZone } from './geography.ts'
 import { gainedIn, isConnections, linesOf, lostIn, mappedFlows, pairName, tripKinds, sideOf } from './flows.ts'
 import { mappedMicrotransit } from './microtransit.ts'
@@ -93,7 +92,7 @@ type Shape = (parts: Parts, fields: Record<string, FieldValue | undefined>) => F
 function fromChange(result: Result, shape: Shape, figures: (counts: Counts) => Record<string, number | undefined>, route: Names['route'], name: string): FileShape[] {
   switch (result.kind) {
     case 'adaArea': return result.output!.changed!.flatMap(({ parts, sqMi, ...counts }, at) => shape(parts, { change: CHANGED.adaArea[at], sq_miles: round(sqMi, 4), ...figures(counts) }))
-    case 'coverage': return result.output!.parts.flatMap((parts, at) => shape(parts, { change: CHANGED.coverage[at], ...figures(result.output!.changed![at]!) }))
+    case 'coverage': return result.output!.parts.flatMap((parts, at) => shape(parts, { ...(result.output!.metric && { measure: levelsOf(result).measure }), change: levelsOf(result).nearChanges[at], ...figures(result.output!.changed![at]!) }))
     case 'reach': return result.output!.changed!.flatMap(({ parts, ...counts }, at) => shape(parts, { change: CHANGED.reach[at], ...figures(counts) }))
     case 'frequency': {
       const { changes, change, text, heading } = levelsOf(result)
@@ -166,8 +165,8 @@ function fromResult(project: Project, inProject: Result, { route, stop }: Names)
       const { parts, gaps, sqMi, gapsSqMi, counts } = result.output!
       return [...shape(parts, { part: result.inputs.basis === 'all' ? 'all service hours' : 'peak extent', sq_miles: round(sqMi, 4), ...figures(counts) }), ...shape(gaps, { part: 'filled gaps', sq_miles: round(gapsSqMi, 4) })]
     }
-    // The figures are of everywhere near transit at least as frequent, though only what a more frequent class leaves is drawn.
-    case 'coverage': return result.output!.parts.flatMap((parts, at) => shape(parts, { near: at < EDGES.length ? `Every ${EDGES[at]} min or better` : 'Any', ...figures(result.output!.near[at]!) }))
+    // The figures are of everywhere near transit at least as good, though only what a better class leaves is drawn.
+    case 'coverage': return result.output!.parts.flatMap((parts, at) => shape(parts, { ...(result.output!.metric && { measure: levelsOf(result).measure }), near: levelsOf(result).upTo[at], ...figures(result.output!.near[at]!) }))
     case 'frequency': {
       const { text, heading } = levelsOf(result)
       return result.output!.streets.flatMap((street) => street.paths.map((path): FileShape => ({

@@ -42,7 +42,7 @@ A gate is a point where work stopped until the lead made a choice.
 
 The lead also made these decisions:
 
-- **Route Access counts residents and jobs.** It does not give a score. It also does not use the current level of service. Agencies run more service where more people ride, so a figure that used both would be circular ([reasons](archive/8a-after-studies.md#the-route-score-without-the-timetable)).
+- **Routes in Market Analysis counts residents and jobs.** This was Route Access. It does not give a score. It also does not use the current level of service. Agencies run more service where more people ride, so a figure that used both would be circular ([reasons](archive/8a-after-studies.md#the-route-score-without-the-timetable)).
 - **Every figure has a unit or a named class.** Units are people, jobs, trips, minutes, miles or dollars. The app does not show a score without a unit.
 - **A transfer takes at least 2 minutes** in every analysis that includes transfers.
 - **Only slow analyses wait for Run.** The others update when an input changes.
@@ -132,7 +132,7 @@ On December 28, 2026, the lead approved the [third set of app issues](plans/issu
 
 | Subject | Decision |
 |---|---|
-| Travel Times (D1) | Travelshed is its first view. **Jobs** stays, because Transit Coverage counts who is near a stop and not where a ride goes |
+| Travel Times (D1) | Travelshed is its first view. **Jobs** stays, because **People** in Service Levels counts who is near a stop and not where a ride goes |
 | Market Analysis (D2) | One area block: around what, how far, how the map is divided. Separate areas replace walksheds |
 | Arrows (D3) | The 10 largest first. They end partly inside the borders of a place and need not meet at its center, because some places have odd shapes or very large borders. The lead changed the recommendation in this point |
 | Workers (D4) | Commute Flows counts one job for each worker, and says workers |
@@ -142,6 +142,18 @@ On December 28, 2026, the lead approved the [third set of app issues](plans/issu
 | Shared trips (D8) | The result shows the share of trips that are shared. Sharing is part of trips per revenue hour, and can be turned off |
 | Paratransit (D9) | The ADA service area is its first view, **Area**. **Demand** and **Cost** share its settings |
 | Change in coverage (D10) | What is gained and lost has residents, groups, jobs and trips. A piece can be clicked, and two distances can be compared |
+
+### Two analyses in place of four
+
+On December 28, 2026, the lead approved joining four analyses that repeated each other's tables:
+
+| Subject | Decision |
+|---|---|
+| Service Levels (D1) | It takes in Transit Coverage. **People**, **Streets** and **Corridors** share one set of controls. Residents and jobs are only in People, and revenue hours and miles only in Streets |
+| Market Analysis (D2) | It takes in Route Access as the view **Routes**, beside **Places** |
+| Frequency of a transit route (D3) | The average of both directions in the chosen part of the day, in every table. Before, three rules gave different figures for the same route |
+| Words (D4) | **Scheduled** is what runs and **Supported** is what density allows. **Residents reached** and **Jobs reached** are for a ride, and **near** is for a walk to a stop |
+| Time of day (D5) | Midday is the starting time everywhere |
 
 ### Area Profile over time
 

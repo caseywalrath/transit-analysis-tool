@@ -525,7 +525,7 @@ test('each analysis says what it is on hover, also one that cannot be chosen', a
   await page.evaluate(() => window.session.openNew())
   await page.getByRole('button', { name: 'Analyze' }).click()
   const items = page.getByRole('menuitem')
-  for (const [name, words] of [['Transit Coverage', 'residents and jobs'], ['Operating Cost', 'vehicles, hours and funding']] as const) {
+  for (const [name, words] of [['Service Levels', 'who is near it'], ['Operating Cost', 'vehicles, hours and funding']] as const) {
     await items.filter({ hasText: name }).hover()
     await expect(page.locator('.c-tooltip')).toContainText(words)
   }

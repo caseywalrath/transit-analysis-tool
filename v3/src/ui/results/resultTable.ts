@@ -1,7 +1,6 @@
 // The rows and columns behind a result.
 import { densityOf, frequencies, frequencyOf, minutesSupported, SHADES } from '../../analyses/shades.ts'
 import { SPACINGS, spacingOf } from '../../analyses/stopShades.ts'
-import { EDGES } from '../../engines/frequency.ts'
 import { DAY_TYPES } from '../../engines/schedule.ts'
 import { middleOf } from '../../engines/hexagons.ts'
 import { CHANGES_OF_TRIP, togetherIn as commutesIn } from '../../engines/connected.ts'
@@ -26,7 +25,7 @@ import { mappedParatransit, whoIn, whoLabel } from '../../project/paratransit.ts
 import { changeShown, NO_TRANSFER } from '../../project/transfers.ts'
 import { hasOwnAreas, placesOf } from '../../project/travelshed.ts'
 import { riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
-import type { AdaArea, AdaAreaResult, AdaRoute, AreaProfileResult, ComminglingResult, CommuteFlows, Connections, CorridorWay, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FlowsResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkCost, OverTime, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RouteService, RoutesChosen, ServiceFigures, RouteCrossing, StopsResult, TimesResult, TransferPlace, TransfersFound, WaitEnd } from '../../project/types.ts'
+import type { AdaArea, AdaAreaResult, AdaRoute, AreaProfileResult, ComminglingResult, CommuteFlows, Connections, CorridorWay, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FlowsResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkCost, OverTime, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RouteService, RoutesChosen, ServiceFigures, ServiceMeasure, RouteCrossing, StopsResult, TimesResult, TransferPlace, TransfersFound, WaitEnd } from '../../project/types.ts'
 import { hasTwoNetworks } from '../../project/routes.ts'
 import { countOf, ridersFor, ridersInAll, roughly, SCENARIOS, type RiderEstimate } from '../../ridership.ts'
 import { store } from '../../session.ts'
@@ -133,6 +132,8 @@ function pairColumns(project: Project, pairOf: (row: Line) => Pair, status: (row
   ]
 }
 
+/** How often a transit route runs at that time says nothing of the first trip or the days. */
+const isOften = ({ metric = 'frequency' }: ServiceMeasure) => metric === 'frequency' || metric === 'standard'
 function coverageChange(project: Project, { inputs, output }: CoverageResult): ResultTable {
   const { before, near, routes: after } = output!
   const { rows, columns, of } = pairRows(project, inputs, before!.routes, after, ({ every, residents }) => [every, residents.value])
@@ -141,7 +142,7 @@ function coverageChange(project: Project, { inputs, output }: CoverageResult): R
     label: 'Transit routes', rows,
     columns: [
       ...columns,
-      ...beforeAfter('every', 'Every (min)', (row, side) => of(row, side)?.every ?? null, 0, 150),
+      ...(isOften(output!) ? beforeAfter('every', 'Every (min)', (row, side) => of(row, side)?.every ?? null, 0, 150) : []),
       ...beforeAfter('residents', 'Residents', (row, side) => of(row, side)?.residents.value ?? null, 0, 150),
       ...beforeAfter('jobs', 'Jobs', (row, side) => of(row, side)?.jobs.value ?? null),
       ...beforeAfter('alone', 'Residents near no other', (row, side) => of(row, side)?.alone ?? null, 0, 220),
@@ -150,17 +151,19 @@ function coverageChange(project: Project, { inputs, output }: CoverageResult): R
     more: [],
   }
 }
-/** Who is near transit at least as frequent as each class, in both. */
-function groupsChange({ output }: CoverageResult): ResultTable {
+/** Who is near transit at least as good as each class, in both. */
+function groupsChange(result: CoverageResult): ResultTable {
+  const { output } = result
   const before = output!.before!
   const counted = (['residents', 'jobs'] as const).map((id) => ({ label: id === 'jobs' ? 'Jobs' : 'Residents', before: before.near.map((one) => one[id].value), after: output!.near.map((one) => one[id].value) }))
   const all = [...counted, ...output!.groups.map(({ id, near }, i) => ({ label: figureOf(id).label, before: before.groups[i]?.near ?? [], after: near }))]
   const last = output!.near.length - 1
+  const { upTo } = levelsOf(result)
   return {
     label: 'Equity populations', rows: all.map((_, i) => ({ id: String(i) })),
     columns: [
       { id: 'group', label: 'Group', width: 160, value: ({ id }) => all[Number(id)]!.label },
-      ...output!.near.flatMap((_, at) => beforeAfter(`near${at}`, at < last ? `Every ${EDGES[at]} min or better` : 'Near', ({ id }, side) => all[Number(id)]![side][at] ?? null, 0, at < last ? 230 : 130)),
+      ...output!.near.flatMap((_, at) => beforeAfter(`near${at}`, at < last ? upTo[at]! : 'Near', ({ id }, side) => all[Number(id)]![side][at] ?? null, 0, at < last ? 230 : 130)),
     ],
     more: [],
   }
@@ -228,7 +231,7 @@ function coverageTable(project: Project, result: CoverageResult): ResultTable {
     label: 'Transit routes',
     columns: [
       ...columns,
-      number('every', 'Every (min)', ({ every }) => round(every)),
+      ...(isOften(result.output!) ? [number('every', 'Every (min)', ({ every }) => round(every))] : []),
       number('residents', 'Residents', ({ residents }) => round(residents.value)),
       number('jobs', 'Jobs', ({ jobs }) => round(jobs.value)),
       number('alone', 'Residents near no other', ({ alone }) => round(alone), 180),
@@ -239,8 +242,10 @@ function coverageTable(project: Project, result: CoverageResult): ResultTable {
   }
 }
 
-/** Who is near transit at least as frequent as each class. */
-function groupsTable({ output }: CoverageResult): ResultTable {
+/** Who is near transit at least as good as each class. */
+function groupsTable(result: CoverageResult): ResultTable {
+  const { output } = result
+  const { upTo } = levelsOf(result)
   const { near, whole, groups } = output!
   const counted = (['residents', 'jobs'] as const).map((id) => ({ id, label: id === 'jobs' ? 'Jobs' : 'Residents', near: near.map((one) => one[id].value), whole: whole?.[id].value ?? null }))
   const { rows, of } = rowsOf([...counted, ...groups.map(({ id, ...one }) => ({ id, label: figureOf(id).label, ...one }))])
@@ -249,7 +254,7 @@ function groupsTable({ output }: CoverageResult): ResultTable {
     label: 'Equity populations',
     columns: [
       of('group', 'Group', ({ label }) => label, { width: 160 }),
-      ...near.map((_, at) => of(`near${at}`, at < last ? `Every ${EDGES[at]} min or better` : 'Near', (one) => round(one.near[at]), { ...number, width: at < last ? 170 : 110 })),
+      ...near.map((_, at) => of(`near${at}`, at < last ? upTo[at]! : 'Near', (one) => round(one.near[at]), { ...number, width: at < last ? 170 : 110 })),
       ...(whole ? [of('whole', 'All', (one) => round(one.whole), number), of('share', 'Near (%)', (one) => (one.whole ? round(((one.near[last] ?? 0) / one.whole) * 100, 1) : null), { decimals: 1 })] : []),
     ],
     rows, more: [],
@@ -815,9 +820,9 @@ function routeReachTable(project: Project, { inputs: { minutes }, output }: Rout
       of('rank', 'Rank', ({ reached }, at) => (reached ? at + 1 : null), { ...number, width: 80 }),
       of('number', 'Number', ({ key }) => routeShown(project, key)?.number ?? '', { width: 90 }),
       of('name', 'Name', ({ key }) => routeShown(project, key)?.name ?? nameByKey(project, key), { width: 220 }),
-      of('residents', `Residents within ${minutes} min`, ({ reached }) => reached?.residents ?? null, { ...number, width: 180 }),
-      of('jobs', `Jobs within ${minutes} min`, ({ reached }) => reached?.jobs ?? null, { ...number, width: 150 }),
-      of('every', 'Every (min)', ({ every }) => round(every), number),
+      of('residents', `Residents reached in ${minutes} min`, ({ reached }) => reached?.residents ?? null, { ...number, width: 200 }),
+      of('jobs', `Jobs reached in ${minutes} min`, ({ reached }) => reached?.jobs ?? null, { ...number, width: 170 }),
+      of('every', 'Scheduled every (min)', ({ every }) => round(every), { ...number, width: 160 }),
       of('supported', 'Supported every (min)', ({ supports }) => minutesSupported(supports, output?.tenMinute), { ...number, width: 160 }),
       of('from', 'First trip', ({ from }) => time(from), { width: 100 }),
       of('to', 'Last trip', ({ to }) => time(to), { width: 100 }),

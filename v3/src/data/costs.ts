@@ -1,10 +1,9 @@
 // What some transit routes take to run. Runs in the worker.
 import { costRoute, type CostRoute } from '../engines/cost.ts'
-import { togetherAt, type Hours } from '../engines/frequency.ts'
+import { everyOfRoute, type Hours } from '../engines/frequency.ts'
 import { waysIn, type Dates } from '../engines/gtfs/copy.ts'
 import { linesIn } from '../engines/gtfs/figures.ts'
 import { serviceYear } from '../engines/gtfs/service.ts'
-import { leastOf } from '../engines/often.ts'
 import { DAY_TYPES } from '../engines/schedule.ts'
 import type { TransitLine } from '../engines/transitLines.ts'
 import type { LinkedCosts } from '../project/costing.ts'
@@ -52,7 +51,7 @@ export async function networkCost({ drawn, feeds, midday, settings, linked = {} 
   /** What to add up. Those of a feed share vehicles, so they come as one. */
   const parts: Days[] = []
   const others: ReturnType<typeof beyond>[] = []
-  const everyOf = (lines: readonly TransitLine[]) => leastOf(togetherAt(lines, { parts: [], hours: midday, at: () => undefined }).values())
+  const everyOf = (lines: readonly TransitLine[]) => everyOfRoute(lines, { parts: [], hours: midday })
   for (const { id, runs, perHour, lines } of drawn) {
     const { perDay } = costRoute(runs, { ...settings, perHour })
     const days = byDay((day) => { const { trips, revenueHours, cost: dollars, vehicles } = perDay[day]; return trips ? { trips, hours: tidy(revenueHours), cost: tidy(dollars), vehicles } : null })

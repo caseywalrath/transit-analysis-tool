@@ -5,7 +5,7 @@ import { futureOf } from './project/forecast.ts'
 import { membersOf } from './project/items.ts'
 import { feedKey, feedsIn, networkMeant, routeKey, routesOf } from './project/routes.ts'
 import { parentArea } from './project/studyAreas.ts'
-import type { AnalysisKind, FlowsResult, FutureYear, Id, ParatransitResult, Project, ReachResult, Result, RoutesChosen, TimesResult } from './project/types.ts'
+import type { AnalysisKind, FlowsResult, FrequencyResult, FutureYear, Id, ParatransitResult, Project, ReachResult, Result, RouteReachResult, RoutesChosen, TimesResult } from './project/types.ts'
 
 type About = Pick<Result, 'kind' | 'inputs'> & { shows?: ParatransitResult['shows'] }
 /** More numbers than this hide the name of the analysis. */
@@ -61,10 +61,20 @@ const titled = (text: string) => text.split(' ').map((word) => (SMALL.has(word) 
 /** The year that its residents and jobs are for, unless that is today. */
 export const yearOf = (project: Project, about: About): number | undefined => (hasPeople(about) && !('overTime' in about.inputs && about.inputs.overTime) ? futureOf(project, (about.inputs as { future?: FutureYear | null }).future)?.year : undefined)
 /** What an analysis was called before. Results in saved projects still have that name. */
-const FORMER: Partial<Record<AnalysisKind, string>> = { demand: 'Transit Demand', flows: 'Commute Flows', adaArea: 'ADA Service Area', reach: 'Travelshed', times: 'Travel Times' }
-const formerIn = ({ kind, name }: Result): string | undefined => (kind === 'times' && /Travel Times (From|To|Between) /.test(name) ? undefined : kind === 'paratransit' ? (/Paratransit(?! (Demand|Cost))/.test(name) ? 'Paratransit' : undefined) : FORMER[kind] && name.includes(FORMER[kind]) ? FORMER[kind] : undefined)
+const FORMER: Partial<Record<AnalysisKind, string>> = { demand: 'Transit Demand', flows: 'Commute Flows', adaArea: 'ADA Service Area', reach: 'Travelshed', times: 'Travel Times', coverage: 'Transit Coverage', frequency: 'Service Levels', routeReach: 'Route Access' }
+const formerIn = ({ kind, name }: Result): string | undefined => (kind === 'times' && /Travel Times (From|To|Between) /.test(name) ? undefined : kind === 'paratransit' ? (/Paratransit(?! (Demand|Cost))/.test(name) ? 'Paratransit' : undefined) : kind === 'frequency' && /(Street|Corridor) Service Levels/.test(name) ? undefined : FORMER[kind] && name.includes(FORMER[kind]) ? FORMER[kind] : undefined)
 /** What an analysis with several views is called in each. */
-const viewName = ({ kind, shows }: About): string => (kind === 'adaArea' ? 'Paratransit Area' : kind === 'paratransit' ? `Paratransit ${shows === 'demand' ? 'Demand' : 'Cost'}` : titled(ANALYSES[kind].name))
+function viewName({ kind, inputs, shows }: About): string {
+  const name = titled(ANALYSES[kind].name)
+  switch (kind) {
+    case 'adaArea': return 'Paratransit Area'
+    case 'paratransit': return `Paratransit ${shows === 'demand' ? 'Demand' : 'Cost'}`
+    case 'frequency': return `${(inputs as FrequencyResult['inputs']).lines ? 'Corridor' : 'Street'} ${name}`
+    // One that is about some transit routes or lines says so already.
+    case 'routeReach': { const { routes, lines = [] } = inputs as RouteReachResult['inputs']; return routes === 'all' && !lines.length ? `Route ${name}` : name }
+    default: return name
+  }
+}
 /** They say which way the commutes go. */
 function flowsName({ show, between = [] }: FlowsResult['inputs'], subject: string): string {
   if (!subject) return 'Commute Flows'
@@ -83,6 +93,8 @@ const plainName = (project: Project, about: About, called?: string) => {
   // What paratransit takes is always beside today.
   const title = network === 'compare' && about.kind !== 'equity' && about.kind !== 'paratransit' ? `${name} Change` : network === 'existing' && chosen!.network && chosen!.routes === 'all' ? `Existing ${name}` : name
   if ((about.kind === 'reach' || about.kind === 'times') && !called) return `${title.startsWith('Existing ') ? 'Existing ' : ''}${travelName(about as ReachResult | TimesResult, subject, network === 'compare')}`
+  // A line that is called a corridor says so itself.
+  if (/\bcorridor$/i.test(subject)) return `${subject} ${title.replace(/^Corridor /, '')}`
   // The stops of a stop are itself.
   return about.kind === 'stops' && /\bStops$/.test(subject) ? subject : [subject, title].filter(Boolean).join(' ')
 }

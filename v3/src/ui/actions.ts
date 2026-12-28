@@ -243,8 +243,8 @@ const transitMenu = (project: Project, ids: readonly Id[]): (MenuItem | false)[]
   ]
 }
 
-/** From points, Travel Times has what is within reach. For anything else, the jobs that people there reach. */
-const meantBy = (project: Project, kind: AnalysisKind, keys: readonly string[]): AnalysisKind => (kind === 'reach' && keys.length > 0 && hasRoutes(project) && !keys.every((key) => isPoint(project, key)) && keys.every((key) => isPlace(project, key)) ? 'times' : kind)
+/** From points, Travel Times has what is within reach. For anything else, the jobs that people there reach. With a line, Service Levels is about what runs along it. */
+const meantBy = (project: Project, kind: AnalysisKind, keys: readonly string[]): AnalysisKind => (kind === 'coverage' && keys.some((key) => isPath(project.features[key])) ? 'frequency' : kind === 'reach' && keys.length > 0 && hasRoutes(project) && !keys.every((key) => isPoint(project, key)) && keys.every((key) => isPlace(project, key)) ? 'times' : kind)
 /** Adds a result about what is selected and shows it. `area` limits it, where the selection does not say. */
 function analyze(listed: AnalysisKind, area: Id | null = null): void {
   const project = store.get()
@@ -259,18 +259,18 @@ function analyze(listed: AnalysisKind, area: Id | null = null): void {
   // The whole network may be far more than someone had in mind.
   if (!isLarge(store.get(), store.get().results[id]!)) runResult(id)
 }
-const ICONS: Record<AnalysisKind, LucideIcon> = { adaArea: Accessibility, paratransit: Van, microtransit: BusFront, commingling: Combine, flows: ArrowRightLeft, areaProfile: UsersRound, coverage: Percent, reach: Timer, equity: Scale, demand: Hexagon, routeReach: ChartNoAxesColumn, times: Timer, frequency: Repeat2, cost: CircleDollarSign, ridership: TicketCheck, stops: CircleDot }
+const ICONS: Record<AnalysisKind, LucideIcon> = { adaArea: Accessibility, paratransit: Van, microtransit: BusFront, commingling: Combine, flows: ArrowRightLeft, areaProfile: UsersRound, coverage: Repeat2, reach: Timer, equity: Scale, demand: Hexagon, routeReach: ChartNoAxesColumn, times: Timer, frequency: Repeat2, cost: CircleDollarSign, ridership: TicketCheck, stops: CircleDot }
 const analysisItem = (kind: AnalysisKind) => ({ label: ANALYSES[kind].name, about: ABOUT[kind], icon: ICONS[kind], onSelect: () => { noteUse(`analysis.${kind}`); analyze(kind) } })
 /** Those that make sense for all of these things. */
 function analysesOf(project: Project, ids: readonly Id[]): MenuItem[] {
   const keys = keysChosen(project, ids, view.get().shapes)
   const every = (test: (project: Project, key: string) => boolean) => keys.length > 0 && keys.every((key) => test(project, key))
-  const fits: Record<AnalysisKind, boolean> = { adaArea: every(isRoute), paratransit: false, microtransit: every((_, key) => project.features[key]?.type === 'polygon'), commingling: keys.length === 1 && every((_, key) => project.features[key]?.type === 'polygon'), flows: keys.length === 1 && every((_, key) => project.features[key]?.type === 'polygon'), areaProfile: every(isPlace), coverage: every(isRoute) || (keys.length === 1 && isStudyArea(project, keys[0]!) && hasRoutes(project)), reach: every(isPoint) || (hasRoutes(project) && every(isPlace)), equity: every(isRoute), demand: every(isPlace), routeReach: every((_, key) => isRoute(project, key) || isPath(project.features[key])), times: false, frequency: hasRoutes(project) && every((_, key) => isRoute(project, key) || isPath(project.features[key])), cost: every(isRoute), ridership: every(isRoute), stops: every(isRoute) || every(isStop) }
+  const fits: Record<AnalysisKind, boolean> = { adaArea: every(isRoute), paratransit: false, microtransit: every((_, key) => project.features[key]?.type === 'polygon'), commingling: keys.length === 1 && every((_, key) => project.features[key]?.type === 'polygon'), flows: keys.length === 1 && every((_, key) => project.features[key]?.type === 'polygon'), areaProfile: every(isPlace), coverage: hasRoutes(project) && (every((_, key) => isRoute(project, key) || isPath(project.features[key])) || (keys.length === 1 && isStudyArea(project, keys[0]!))), reach: every(isPoint) || (hasRoutes(project) && every(isPlace)), equity: every(isRoute), demand: every(isPlace), routeReach: false, times: false, frequency: false, cost: every(isRoute), ridership: every(isRoute), stops: every(isRoute) || every(isStop) }
   const area = project.features[activeArea(project) ?? '']
   // The last study area used says where only when its name is on the choice.
   const within = area && !keys.includes(area.id) ? (kind: AnalysisKind): MenuItem => ({ ...analysisItem(kind), label: `${ANALYSES[kind].name} in ${area.name}`, onSelect: () => { noteUse(`analysis.${kind}`); analyze(kind, area.id) } }) : null
   return HEADINGS.flatMap(({ kinds }) => kinds.filter((kind) => fits[kind]).flatMap((kind): MenuItem[] => {
-    if (within && kind === 'coverage') return [analysisItem(kind), within(kind)]
+    if (within && kind === 'coverage' && every(isRoute)) return [analysisItem(kind), within(kind)]
     return [analysisItem(kind)]
   }))
 }

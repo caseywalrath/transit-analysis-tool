@@ -219,10 +219,10 @@ const bare = (text: string) => text.replace(/\s+/g, ' ').trim()
 test('a figure in Search says what its panel says', async ({ page }) => {
   test.setTimeout(120_000)
   await openDenver(page)
-  for (const name of ['Operating Cost', 'Area Profile', 'Transit Coverage', 'Paratransit', 'Service Levels', 'Stop Analysis', 'Market Analysis', 'Service Equity']) await run(page, name)
+  for (const name of ['Operating Cost', 'Area Profile', 'Service Levels', 'Paratransit', 'Stop Analysis', 'Market Analysis', 'Service Equity']) await run(page, name)
   const known = figureEntries(await page.evaluate(() => window.session.store.get()))
   const ids = [...new Set(known.map(({ from }) => from.id))]
-  expect(ids).toHaveLength(8)
+  expect(ids).toHaveLength(7)
   for (const id of ids) {
     const own = known.filter(({ from }) => from.id === id)
     await field(page).fill(own[0]!.name)
@@ -273,7 +273,7 @@ for (const theme of ['light', 'dark'] as const) test(`screenshots of figures wit
   test.setTimeout(120_000)
   await useTheme(page, theme)
   await openDenver(page)
-  for (const name of ['Operating Cost', 'Area Profile', 'Transit Coverage', 'Paratransit', 'Market Analysis']) await run(page, name)
+  for (const name of ['Operating Cost', 'Area Profile', 'Service Levels', 'Paratransit', 'Market Analysis']) await run(page, name)
   await page.evaluate(() => window.session.store.edit('Copy results', (draft) => {
     for (const one of Object.values(draft.results)) for (const n of [2, 3, 4]) {
       const id = `${one.id}-${n}`

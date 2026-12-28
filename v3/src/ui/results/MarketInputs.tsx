@@ -1,21 +1,60 @@
-// What a result of Market Analysis is about: where, how far around it, and what the map shows.
-import { Footprints, MapPinned, Ruler } from 'lucide-react'
-import { isPlace, isPoint, middayOf } from '../../analyses/index.ts'
+// What a result of Market Analysis is about: where, how far around it, and what the map shows. It is about the places on a map, or about
+// what each transit route or line connects. Those are two kinds of result.
+import { Footprints, Hexagon, MapPinned, Route, Ruler } from 'lucide-react'
+import { ANALYSES, isPlace, isPoint, isRoute, middayOf } from '../../analyses/index.ts'
 import { yearsAhead } from '../../project/forecast.ts'
 import { hasRoutes } from '../../project/routes.ts'
 import { amountOf, isAllPolygons, measureOf, MOST, nearOf, remeasured, ruleOf, USUAL_WITHIN } from '../../project/near.ts'
-import type { DemandResult, Id, NearRule, Project } from '../../project/types.ts'
+import { isPath } from '../../project/shape.ts'
+import type { DemandResult, Id, NearRule, Project, RouteReachResult } from '../../project/types.ts'
+import { showAs } from '../../results.ts'
+import { store } from '../../session.ts'
 import { AmountField } from '../controls/AmountField.tsx'
 import { ChoiceField } from '../controls/Choice.tsx'
+import { Picker } from '../controls/Picker.tsx'
 import { Switch } from '../controls/Switch.tsx'
 import { useField } from '../details/useField.ts'
 import { useProject } from '../hooks.ts'
-import { AddPoint, DayField, edit, FieldGroup, PartField, PlacesPicker, RoutesFields, setDay, setTime, withUsed, YearField } from './fields.tsx'
+import { AddPoint, DayField, edit, FieldGroup, optionsOf, ownRoutes, PartField, PlacesPicker, RoutesFields, setDay, setTime, withUsed, YearField } from './fields.tsx'
 import { allocationsOf, GeographyFields, GeographySettings } from './Geography.tsx'
-import { Inputs, LEAST } from './inputs.tsx'
+import { Inputs, LEAST, WithinField } from './inputs.tsx'
 import { addPointTo } from './setupDraft.ts'
 
 type Inputs = DemandResult['inputs']
+const VIEWS = [{ value: 'places', label: 'Places', icon: Hexagon }, { value: 'routes', label: 'Routes', icon: Route }] as const
+/** What each view was asked before it showed the other, for when it goes back. Undo has the rest. */
+const views = new Map<Id, { places?: Pick<DemandResult, 'inputs' | 'shade'>; routes?: RouteReachResult['inputs'] }>()
+function showView(result: DemandResult | RouteReachResult, view: (typeof VIEWS)[number]['value']): void {
+  const { id } = result
+  const project = store.get()
+  const known = views.get(id)
+  if (result.kind === 'demand' && view === 'routes') {
+    const { inputs, shade } = result
+    views.set(id, { ...known, places: { inputs, shade } })
+    const { without, future, around = [] } = inputs
+    const own = known?.routes ?? (ANALYSES.routeReach.start(project, around)?.inputs ?? { routes: 'all', minutes: 45 })
+    return showAs('Show routes', result, 'routeReach', (next) => {
+      delete (next as { shade?: string }).shade
+      const { future: _, ...rest } = own
+      next.inputs = structuredClone({ ...rest, ...(without?.day && { day: without.day }), ...(without?.time && { time: without.time }), ...(without?.network === 'existing' && { network: 'existing' as const }), ...(future !== undefined && { future }) })
+    })
+  }
+  if (result.kind !== 'routeReach' || view !== 'places') return
+  views.set(id, { ...known, routes: result.inputs })
+  const { routes, lines = [], future } = result.inputs
+  const { inputs, shade } = known?.places ?? ANALYSES.demand.start(project, [...routes === 'all' ? [] : routes, ...lines]) ?? { inputs: {}, shade: 'supported' }
+  showAs('Show places', result, 'demand', (next) => {
+    const { future: _, ...rest } = inputs
+    next.inputs = structuredClone({ ...rest, ...(future !== undefined && { future }) })
+    next.shade = shade
+  })
+}
+/** Places are all there is without a transit route or a line. */
+function ViewField({ result }: { result: DemandResult | RouteReachResult }) {
+  const project = useProject((current) => current)
+  if (result.kind === 'demand' && !ANALYSES.routeReach.start(project, [])) return null
+  return <ChoiceField label="Show" look="icons" value={result.kind === 'demand' ? 'places' : 'routes'} options={VIEWS} onChange={(view) => showView(result, view)} />
+}
 /** A polygon by itself is the area of the result, which is then listed under it. */
 function setPlaces(inputs: Inputs, chosen: readonly string[], project: Project): void {
   delete inputs.areaId
@@ -89,12 +128,13 @@ export function DemandSubject({ result }: { result: DemandResult }) {
     const { inputs } = draft
     // What a place could have says more there than how much demand it has.
     if (value === 'under') draft.shade = 'supported'
-    const { routes = 'all', network, day } = inputs.without ?? {}
+    const { routes = 'all', network, day, time } = inputs.without ?? { time: middayOf(project.study) }
     if (value === 'all') delete inputs.without
-    else inputs.without = { routes, ...(network && { network }), ...(day && { day }), ...(value === 'under' && { under: true as const, time: middayOf(project.study) }) }
+    else inputs.without = { routes, ...(network && { network }), ...(day && { day }), ...(value === 'under' && { under: true as const }), ...(time && { time }) }
   })
   return (
     <>
+      <ViewField result={result} />
       <FieldGroup title="Area"><AreaFields result={result} /></FieldGroup>
       <FieldGroup title="Results">
         {!result.inputs.separate && <GeographyFields result={result} />}
@@ -117,6 +157,41 @@ export function DemandInputs({ result }: { result: DemandResult }) {
           {!without.under && <ChoiceField label="Frequency" unit="min" value={String(without.frequentMin ?? 'any')} options={LEAST} onChange={(value) => change('Set frequency', (own) => { if (value === 'any') delete own.frequentMin; else own.frequentMin = Number(value) })} />}
           <DayField day={without.day} onChange={(day) => change('Set day', (own) => setDay(own, day))} />
           <PartField time={without.time} onChange={(time) => change('Set time', (own) => setTime(own, time))} />
+        </>
+      )}
+      <YearField result={result} />
+    </Inputs>
+  )
+}
+
+export function RouteReachSubject({ result }: { result: RouteReachResult }) {
+  const project = useProject((current) => current)
+  const { lines = [] } = result.inputs
+  const sections = optionsOf(project, (id) => isPath(project.features[id]))
+  return (
+    <>
+      <ViewField result={result} />
+      <WithinField result={result} />
+      {hasRoutes(project) && <RoutesFields result={result} of={ownRoutes} canCompare={false} />}
+      {(sections.length > 0 || lines.length > 0) && (
+        <Picker label="Lines" sections={sections} chosen={lines} onChange={(next) => edit('Set lines', result, ({ inputs }) => {
+          if (next.length) inputs.lines = next as string[]
+          else delete inputs.lines
+        })} />
+      )}
+    </>
+  )
+}
+export function RouteReachInputs({ result }: { result: RouteReachResult }) {
+  const project = useProject((current) => current)
+  const { day, time } = result.inputs
+  if (!hasRoutes(project) && !yearsAhead(project).length) return null
+  return (
+    <Inputs result={result}>
+      {hasRoutes(project) && (
+        <>
+          <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />
+          <PartField time={time} onChange={(value) => edit('Set time', result, ({ inputs }) => setTime(inputs, value))} />
         </>
       )}
       <YearField result={result} />

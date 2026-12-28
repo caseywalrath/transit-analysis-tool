@@ -4,9 +4,9 @@ What each analysis counts, by which rules, and where that is in the code. Read t
 
 | Population and Equity | Access | Market and Ridership | Operations | Demand Response |
 |---|---|---|---|---|
-| [Area Profile](#area-profile) | [Travel Times](#travel-times) | [Market Analysis](#market-analysis) | [Service Levels](#service-levels) | [Paratransit](#paratransit) |
-| [Transit Coverage](#transit-coverage) | [Route Access](#route-access) | [Commute Flows](#commute-flows) | [Operating Cost](#operating-cost) | [Microtransit](#microtransit) |
-| [Service Equity](#service-equity) | | [Ridership Forecast](#ridership-forecast) | [Stop Analysis](#stop-analysis) | [Commingling](#commingling) |
+| [Area Profile](#area-profile) | [Service Levels](#service-levels) | [Market Analysis](#market-analysis) | [Operating Cost](#operating-cost) | [Paratransit](#paratransit) |
+| [Service Equity](#service-equity) | [Travel Times](#travel-times) | [Commute Flows](#commute-flows) | [Stop Analysis](#stop-analysis) | [Microtransit](#microtransit) |
+| | | [Ridership Forecast](#ridership-forecast) | | [Commingling](#commingling) |
 
 For every analysis, the question it asks is in `src/analyses/index.ts`, the colors and classes in `src/analyses/looks.ts`, its panel and table in `src/ui/results/`. The files below are what is special to it.
 
@@ -63,9 +63,9 @@ For every analysis, the question it asks is in `src/analyses/index.ts`, the colo
 - **Edit a copy** has exactly as many trips as the original and takes its place in the proposed network.
 - **Where a feed allows no boarding or alighting,** as at an operator relief point, a layover or on part of an express route, the analyses follow it. They read `pickup_type` and `drop_off_type` for each trip at each stop. A value of 1 means that riders cannot get on or off. Values of 2 and 3, where riders phone the agency or ask the driver, are no restriction.
   - A stop where a trip allows neither is no stop of that trip. If no trip serves it, it is not on the map, in stop counts and spacing, or in access areas. The vehicle still passes it, so times, revenue hours and distances stay the same, and the timetable of the transit route still shows it.
-  - Where riders can only get off, a trip does not count as a departure or toward the frequency at that stop. The area around the stop still counts as near transit. In Transit Coverage at a chosen time of day it does not, because nothing can be boarded there.
+  - Where riders can only get off, a trip does not count as a departure or toward the frequency at that stop. The area around the stop still counts as near transit. In **People** of Service Levels at a chosen time of day it does not, because nothing can be boarded there.
   - The last stop of a trip is as it was, since many agencies mark it and others do not.
-  - Route Access leaves out stops that no rider can use, but it does not tell boarding from alighting.
+  - **Routes** in Market Analysis leaves out stops that no rider can use, but it does not tell boarding from alighting.
 - **Times in a feed** may be missing, unreadable, backward or impossibly fast. The feed's details say so.
 
 ### Frequency of a transit route
@@ -139,19 +139,6 @@ Other differences from 2.x are in [CHANGELOG.md](../CHANGELOG.md).
 
 **Code:** `src/engines/profile.ts`, `areaProfile` in `src/data/answers.ts`. Over time: `src/engines/overTime.ts`, `src/data/overTime.ts`, `src/data/jobsHistory.ts`, `src/project/overTime.ts`, `src/ui/OverTimeline.tsx`. **Tests:** `test/analyses.test.ts`, `test/overTime.test.ts`, `test/e2e/results.spec.ts`, `test/e2e/overTime.spec.ts`.
 
-## Transit Coverage
-
-**Answers:** what share of people and jobs is near transit?
-
-**Shows** the percent of residents and of jobs, each as a bar by how often transit comes, then the same for five groups: minority residents, those in poverty, 65 and over, under 18, and households without a vehicle. The table has the residents near each transit route and near no other.
-
-- Percentages are of the study area, or of another polygon chosen in the result. Without one there are only counts.
-- A transit route that does not run that day covers nothing. One without a timetable counts as less often.
-- **Time** starts as midday. With **Best frequency of day**, the reference project gives 2.x's figures.
-- Pieces between classes that are thinner than 30 feet are counted but not drawn.
-
-**Code:** `coverage` in `src/data/answers.ts`, `src/engines/byTransit.ts`. **Tests:** `test/analyses.test.ts`, `test/compare.test.ts`, `test/e2e/results.spec.ts`.
-
 ## Service Equity
 
 **Answers:** who gains and who loses service?
@@ -164,32 +151,49 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **Code:** `src/engines/serviceEquity.ts`, `src/data/equity.ts`, `src/project/equity.ts`, `src/ui/results/EquityAnswer.tsx`. **Tests:** `test/serviceEquity.test.ts`, `test/e2e/compare.spec.ts`.
 
-## Market Analysis
+## Service Levels
 
-**Answers:** where is transit demand likely highest?
+**Answers:** how often does transit run, and who is near it?
 
-**Shows** hexagons of 0.3 square miles on a fixed grid, cut at the boundary, and the residents and jobs in each class. It opens on supported frequency. Transit demand, residents, jobs or one group can be shown instead.
+Three views share the transit routes, the network, the area, the measure, the day and the time, so a view can be changed without starting again.
 
-- Each block's people and jobs go to the hexagon that holds its inside point. Only blocks inside the boundary count. Densities and classes are those of the whole hexagon ([geography](geography.md)). Hexagons without anybody are not drawn.
-- **Not near transit** counts only the blocks that a network does not reach, by Coverage's distances.
-- **Underserved** counts those with half of the trips that their place supports, or fewer.
-- **Entire project** covers everything drawn and every transit route. Otherwise **Around** has the routes, places and study areas that the map is about.
-- **Distance** is a straight line in miles or a walk along streets in minutes, 1 mile to start with. It applies to points, lines and transit routes. A polygon counts as it is. Places that already have different distances can each keep their own.
-- **Separate areas** gives each place an area with totals of its own, in place of hexagons, census areas or polygons. Areas may overlap. The total for all of them counts shared land once.
+| View | What it has |
+|---|---|
+| **People** | The residents and jobs near transit of each class, and the same for five groups |
+| **Streets** | Each street once, colored by all trips that go the same way on it, with the miles, revenue hours and revenue miles of each class |
+| **Corridors** | The service along one or more drawn lines, in each direction |
 
-**Code:** `src/engines/demand.ts`, `src/engines/hexagons.ts`, `src/data/demand.ts`, `src/analyses/shades.ts` (what it can be colored by), `src/data/geography.ts` (how the area is divided), `src/ui/results/MarketInputs.tsx`. **Tests:** `test/demand.test.ts`, `test/analyses.test.ts`, `test/nearData.test.ts`, `test/e2e/demand.spec.ts`, `test/e2e/firstUse.spec.ts`.
+**Measure** is frequency, first trip, last trip, span, hours with trips, trips per day, days of service or a frequency target. **Time** starts as midday.
 
-## Route Access
+**The frequency of a transit route** is the average of both directions in the chosen part of the day. The tables of People and Streets, the routes of Market Analysis, and Operating Cost at midday all have this one figure (`everyOfRoute` and `everyBothWays` in `src/engines/frequency.ts`). A street or a stop goes by all trips together, so its class can be better than that of any route on it.
 
-**Answers:** how many residents and jobs can someone get to on this transit route or line alone?
+**People**
 
-**Shows** transit routes and lines ranked by residents and jobs within a time limit, with the frequency each runs and the one its homes and jobs support. The table adds transit demand, trips, directness, how much runs both ways, and speed.
+- **Shows** the percent of residents and of jobs, each as a bar by class, then the same for minority residents, those in poverty, 65 and over, under 18, and households without a vehicle. The table has the residents near each transit route and near no other.
+- Each person counts once, in the best class near them. Percentages are of the study area, or of another polygon chosen in the result. Without one there are only counts.
+- **For frequency and a target,** a stop has the class of the trips that leave it the same way. **For any other measure,** it has the best class of the streets of its route within 90 feet. The total near transit is the same for every measure.
+- A transit route that does not run that day covers nothing. One without a timetable counts in the last class.
+- With **Best frequency of day**, the reference project gives 2.x's figures.
+- Pieces between classes that are thinner than 30 feet are counted but not drawn.
 
-- **Every transit route is taken to run the same,** every 15 minutes at 12 mph. So it says where a transit route goes, not how it runs. Agencies run more where more people ride, and more people ride where they run more. With the timetable in it, this would partly measure itself ([the test](archive/8a-after-studies.md#the-route-score-without-the-timetable)).
-- The time is the walk, half of the 15 minutes, the ride and the walk. Stops within 0.13 miles of each other are one place.
-- A loop reaches little, because the way back is long. Transfers are left out, so one that feeds rail looks weak.
+**Streets and Corridors**
 
-**Code:** `src/engines/connections.ts`, `src/data/routeReach.ts`. **Tests:** `test/demand.test.ts` (places and what is reached), `test/analyses.test.ts`, `test/e2e/demand.spec.ts`.
+- **Shows** also the miles of street with service in each hour. The table has the streets with their transit routes, each transit route by itself with its span from the start of its first trip to the end of its last, and the hours of the day.
+- The app treats parallel paths within 90 feet as one street and keeps buses and trains separate. Frequency adds trips going the same way, then uses the direction with more frequent service. A target includes trips exactly at the selected headway.
+- **First trip, last trip, span and hours with trips** are those of the worse direction where trips run both ways, because riders also need the way back. That is the later first trip, the earlier last trip, the shorter span and the fewer hours. The two do not have to be the same direction for each measure.
+- **Trips per day and days of service** combine both directions.
+- **Hours with trips** counts clock hours with at least one trip, so breaks in service matter.
+- **Frequency target** starts at the most frequent class of the project's standards, or at 15 minutes without any. The legend says which part of the day it tests.
+- **Revenue hours** by class divide each route's revenue hours of the day, layover included, by how much of the running time of its trips is on each street. The sum over all classes is the total of Operating Cost for that day, unless an area leaves some out. Speed is taken as even along a trip, so a slow downtown street gets too few hours and a fast road too many. **Revenue miles** are trips times the length of their path. Days of service has neither, because its trips are of three days.
+- **By hour** takes the trips of one clock hour together, as on the map. A street counts in an hour when at least one trip passes in it.
+- **An area** cuts streets to within about 130 feet of its edge.
+- **A corridor** is a drawn line in place of an area. Transit runs along it where its path is within 90 feet of the line and points within 30 degrees of it. A route counts when it does so for about 800 feet or more, which leaves out routes that cross or turn. The line is taken in pieces of about 260 feet, and each piece has a frequency, a first trip, a last trip and a number of trips for each direction. The panel shows the value that at least half of the pieces have or do better than. Buses and trains are not added together, and the better of the two counts. First and last trip are when a trip passes, so the span is from the first pass to the last.
+- **Street names** are those of the closest street within 60 feet that points the same way. A row has no name when less than half of it has one, as with a train on its own tracks. In central Denver, 98% of the miles got a name. A name counts when it holds for about 800 feet, or when it is the longest.
+- A pass time uses the departure plus the share of the average trip duration corresponding to the distance traveled. Times after midnight stay with the original service day. A new weekend day replacing another day appears as Days shifted.
+
+**In code** the analysis is of two kinds, `coverage` for **People** and `frequency` for the rest. The menu, the setup and the names treat them as one, and `src/ui/results/ServiceInputs.tsx` changes a result from one to the other. Until version 22 of the project files they were two analyses, Transit Coverage and Service Levels.
+
+**Code:** `coverage` in `src/data/answers.ts`, `src/data/serviceNear.ts`, `src/engines/byTransit.ts`, `src/engines/sharedStreets.ts`, `src/data/frequency.ts`, `src/data/streetRuns.ts`, `src/project/serviceLevels.ts`. **Tests:** `test/analyses.test.ts`, `test/serviceLevels.test.ts`, `test/frequency.test.ts`, `test/compare.test.ts`, `test/e2e/results.spec.ts`, `test/e2e/resultPanel.spec.ts`, `test/e2e/demand.spec.ts`.
 
 ## Travel Times
 
@@ -227,30 +231,6 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **Code:** `reach` in `src/data/answers.ts`, `src/data/times.ts`, `src/data/tripTo.ts` and `src/tripTo.ts` (the trip to a place), `src/project/travelshed.ts`, `src/engines/walkShape.ts`, `src/engines/walkCost.ts`, `src/ui/results/TravelInputs.tsx`. **Tests:** `test/analyses.test.ts`, `test/near.test.ts`, `test/timetables.test.ts` (by transit, and each place), `test/demand.test.ts` (transfers, the router), `test/e2e/results.spec.ts`, `test/e2e/feeds.spec.ts`, `test/e2e/demand.spec.ts`. (`test/times.test.ts` is about clock times in schedules.)
 
-## Service Levels
-
-**Answers:** how often does something come along each street?
-
-**Shows** each street once, colored by all trips that go the same way on it, with the miles, residents, jobs, revenue hours and revenue miles in each class, and the miles of street with service in each hour. The table has the streets with their transit routes, each transit route by itself, and the hours of the day.
-
-- The app treats parallel paths within 90 feet as one street and keeps buses and trains separate. Frequency adds trips going the same way, then uses the direction with more frequent service. A target includes trips exactly at the selected headway.
-- **First trip, last trip, span and hours with trips** are those of the worse direction where trips run both ways, because riders also need the way back. That is the later first trip, the earlier last trip, the shorter span and the fewer hours. The two do not have to be the same direction for each measure.
-- **The table of transit routes** has the span of each route by itself, from the start of its first trip to the end of its last trip.
-- **Residents and jobs** are counted within the distances for bus stops and rail stations in Settings, as in Transit Coverage. The panel shows those distances.
-- **Trips per day and days of service** combine both directions.
-- **Hours with trips** counts clock hours with at least one trip, so breaks in service matter.
-- **Frequency target** starts at the most frequent class of the project's standards, or at 15 minutes without any. The legend says which part of the day it tests.
-- **Residents and jobs** are near the stops of the transit routes, with the distances of Buffers, as in Transit Coverage. Each person counts once, in the best class. For frequency and a target, a stop has the class of the trips that leave it the same way. For any other measure, it has the best class of the streets of its route within 90 feet. If the census data cannot be loaded or the area is too large for it, the rest of the result still shows.
-- **Revenue hours** by class divide each route's revenue hours of the day, layover included, by how much of the running time of its trips is on each street. The sum over all classes is the total of Operating Cost for that day, unless an area leaves some out. Speed is taken as even along a trip, so a slow downtown street gets too few hours and a fast road too many. **Revenue miles** are trips times the length of their path. Days of service has neither, because its trips are of three days.
-- **By hour** takes the trips of one clock hour together, as on the map. A street counts in an hour when at least one trip passes in it.
-- **Each transit route by itself** goes by when its trips start. Its frequency is the average of both directions.
-- **An area** cuts streets to within about 130 feet of its edge.
-- **A corridor** is a drawn line in place of an area. Transit runs along it where its path is within 90 feet of the line and points within 30 degrees of it. A route counts when it does so for about 800 feet or more, which leaves out routes that cross or turn. The line is taken in pieces of about 260 feet, and each piece has a frequency, a first trip, a last trip and a number of trips for each direction. The panel shows the value that at least half of the pieces have or do better than. Buses and trains are not added together, and the better of the two counts. First and last trip are when a trip passes, so the span is from the first pass to the last.
-- **Street names** are those of the closest street within 60 feet that points the same way. A row has no name when less than half of it has one, as with a train on its own tracks. In central Denver, 98% of the miles got a name. A name counts when it holds for about 800 feet, or when it is the longest.
-- A pass time uses the departure plus the share of the average trip duration corresponding to the distance traveled. Times after midnight stay with the original service day. A new weekend day replacing another day appears as Days shifted.
-
-**Code:** `src/engines/sharedStreets.ts`, `src/data/frequency.ts`, `src/data/serviceNear.ts`. **Tests:** `test/serviceLevels.test.ts`, `test/e2e/resultPanel.spec.ts`, `test/frequency.test.ts`, `test/analyses.test.ts`, `test/e2e/demand.spec.ts`.
-
 ## Operating Cost
 
 **Answers:** what does this network take to run?
@@ -267,6 +247,35 @@ The method, what agencies do, and the federal position: [Service equity: method]
 - **A linked side** shows the costing tool's figures instead ([Costing link](costing-link.md#costs)).
 
 **Code:** `src/engines/cost.ts`, `src/engines/gtfs/`, `src/data/costs.ts`, `costOf` in `src/project/transit.ts`, `src/engines/standards.ts`, `src/ui/results/RidersChart.tsx`. **Tests:** `test/cost.test.ts` (drawn), `test/gtfsSchedule.test.ts` (vehicles in a feed), `test/timetables.test.ts`, `test/standards.test.ts`, `test/costingLink.test.ts`.
+
+## Market Analysis
+
+**Answers:** where can homes and jobs support frequent transit, and which transit routes and lines reach the most of them?
+
+Two views are at the top, **Places** and **Routes**. They share the study area, the transit routes and the time of day.
+
+**Places**
+
+**Shows** hexagons of 0.3 square miles on a fixed grid, cut at the boundary, and the residents and jobs in each class. It opens on supported frequency. Transit demand, residents, jobs or one group can be shown instead.
+
+- Each block's people and jobs go to the hexagon that holds its inside point. Only blocks inside the boundary count. Densities and classes are those of the whole hexagon ([geography](geography.md)). Hexagons without anybody are not drawn.
+- **Not near transit** counts only the blocks that a network does not reach, by the distances of Buffers. Its time of day starts as midday, as in Service Levels.
+- **Underserved** counts those with half of the trips that their place supports, or fewer.
+- **Entire project** covers everything drawn and every transit route. Otherwise **Around** has the routes, places and study areas that the map is about.
+- **Distance** is a straight line in miles or a walk along streets in minutes, 1 mile to start with. It applies to points, lines and transit routes. A polygon counts as it is. Places that already have different distances can each keep their own.
+- **Separate areas** gives each place an area with totals of its own, in place of hexagons, census areas or polygons. Areas may overlap. The total for all of them counts shared land once.
+
+**Routes**
+
+**Shows** transit routes and lines ranked by the residents and jobs that a rider reaches within a time limit without a transfer. **Scheduled** is the frequency that each runs in the chosen part of the day, and **Supported** is the one that its homes and jobs support. The table adds transit demand, trips, directness, how much runs both ways, and speed.
+
+- **Residents reached and Jobs reached take every transit route to run the same,** every 15 minutes at 12 mph. So they say where a transit route goes, not how it runs. Agencies run more where more people ride, and more people ride where they run more. With the timetable in it, this would partly measure itself ([the test](archive/8a-after-studies.md#the-route-score-without-the-timetable)).
+- The time is the walk, half of the 15 minutes, the ride and the walk. Stops within 0.13 miles of each other are one place.
+- A loop reaches little, because the way back is long. Transfers are left out, so one that feeds rail looks weak.
+
+**In code** the analysis is of two kinds, `demand` for **Places** and `routeReach` for **Routes**, which was an analysis of its own, Route Access, until version 22 of the project files.
+
+**Code:** `src/engines/demand.ts`, `src/engines/hexagons.ts`, `src/data/demand.ts`, `src/engines/connections.ts` and `src/data/routeReach.ts` (Routes), `src/analyses/shades.ts` (what it can be colored by), `src/data/geography.ts` (how the area is divided), `src/ui/results/MarketInputs.tsx`. **Tests:** `test/demand.test.ts`, `test/analyses.test.ts`, `test/nearData.test.ts`, `test/e2e/demand.spec.ts`, `test/e2e/firstUse.spec.ts`.
 
 ## Commute Flows
 

@@ -29,7 +29,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 21
+  version: 22
   id: Id
   name: string
   study: Study
@@ -400,23 +400,26 @@ export interface RoutesChosen { routes: RouteChoice; network?: NetworkChoice }
 /** For what says little about two networks side by side. */
 export interface RoutesOfOne { routes: RouteChoice; network?: 'existing' }
 
-export interface CoverageResult extends Answered<InYear & AtTime & RoutesChosen & {
+/** What the service of a place is judged by, and the least of a frequency target in minutes. Without either, it is the frequency. */
+export type ServiceMetric = 'frequency' | AllDay | 'standard'
+export interface ServiceMeasure { metric?: ServiceMetric; target?: number }
+export interface CoverageResult extends Answered<InYear & AtTime & RoutesChosen & ServiceMeasure & {
   /** Omitted for unbounded coverage. */
   areaId?: Id
   near?: Partial<Record<'bus' | 'rail', NearRule>>
 }, Coverage> { kind: 'coverage' }
-export interface Coverage extends Walked, Compared<Coverage> {
-  /** What is drawn: near transit of each class of frequency, without what is near a more frequent one. See engines/frequency.ts. For two networks, what changed instead. */
+export interface Coverage extends Walked, Compared<Coverage>, ServiceMeasure {
+  /** What is drawn: near transit of each class of the measure, without what is near a better one. The best comes first: see `best` in project/serviceLevels.ts. For two networks, what changed instead. */
   parts: Parts[]
   /** Who is in each part of what changed. */
   changed?: Counts[]
-  /** Near transit of each class or a more frequent one, so the last is near any. */
+  /** Near transit of each class or a better one, so the last is near any. */
   near: Counts[]
   /** Of the whole area. Null without one. */
   whole: Counts | null
   /** Residents and households of some kinds, by their figures in the area profile, counted like the others. Empty when the survey has none. */
   groups: { id: string; near: number[]; whole: number | null }[]
-  /** `alone` are the residents near no other of them. `every` is null when it does not run that day. */
+  /** `alone` are the residents near no other of them. `every` is the average of both directions at the time asked about, and null when it does not run then. */
   routes: Record<RouteKey, { every: number | null; residents: Figure; jobs: Figure; alone: number | null }>
 }
 
@@ -747,12 +750,11 @@ export interface Demand extends Walked, Compared<Demand>, ReportingAreas {
   ratios: [none: number, one: number, more: number][]
 }
 
-export interface RouteReachResult extends Answered<InYear & RoutesOfOne & {
+export interface RouteReachResult extends Answered<InYear & RoutesOfOne & AtTime & {
   /** Lines that are no transit routes. */
   lines?: Id[]
+  /** What is within them does not depend on the day and the time, which are of what runs. */
   minutes: number
-  /** Of what runs. What is within the minutes does not depend on it. */
-  day?: DayType
 }, RouteReach> { kind: 'routeReach' }
 export interface RouteReach extends Walked {
   tenMinute?: true
@@ -769,6 +771,7 @@ export interface RouteReached {
   /** Near it. */
   residents: number
   jobs: number
+  /** The average of both directions at the time asked about. */
   every: number | null
   trips: number
   /** When its first and last trips leave. */
@@ -813,9 +816,7 @@ export interface Times extends Compared<Times>, ReportingAreas {
 /** In minutes. Null when nobody gets there. */
 export interface TravelTime { from: StopKey; to: StopKey; minutes: number | null; walk: number; wait: number; ride: number; transfers: number }
 
-export type ServiceMetric = 'frequency' | AllDay | 'standard'
-export interface ServiceMeasure { metric?: ServiceMetric; target?: number }
-export interface FrequencyResult extends Answered<AtTime & RoutesChosen & ServiceMeasure & { areaId?: Id; /** Only what runs along these lines, in place of an area. */ lines?: Id[]; /** Counts who is near as well, which takes longer. */ people?: boolean; /** Finds the names of streets as well, which takes longer. */ names?: boolean }, Frequencies> { kind: 'frequency' }
+export interface FrequencyResult extends Answered<AtTime & RoutesChosen & ServiceMeasure & { areaId?: Id; /** Only what runs along these lines, in place of an area. None are chosen yet when it is empty. */ lines?: Id[]; /** Finds the names of streets as well, which takes longer. */ names?: boolean }, Frequencies> { kind: 'frequency' }
 export interface Frequencies extends ServiceMeasure {
   /** Each street once, the most frequent first. */
   streets: Street[]
@@ -829,10 +830,6 @@ export interface Frequencies extends ServiceMeasure {
   byHour?: number[][]
   /** What runs along each line that was asked about. */
   corridors?: Corridor[]
-  people?: PeopleNear
-  /** Of the walks to stops, where people were counted. */
-  streetsFrom?: Walked['streetsFrom']
-  far?: Id[]
 }
 /** The answer has both directions and both kinds of jobs, so choosing among them asks nothing. Connections are another question. */
 export interface FlowsResult extends Answered<{
@@ -925,8 +922,6 @@ export interface CommuteSide extends JobCount {
 
 /** Why there is no answer. `streets` or `failed`: something could not be downloaded. `feed` or `forecast`: the file of one is not in this browser. */
 export type Unanswered = 'streets' | 'failed' | 'tooLarge' | 'feed' | 'forecast'
-/** Everyone near transit of each level or a better one, from the best. Or why there is nobody to say. */
-export type PeopleNear = { near: Counts[]; before?: Counts[] } | { problem: Unanswered }
 /** Of all trips of a day: revenue hours with layover, and miles with riders. */
 /** What runs along a line, on the day and in the hours asked about. Everything runs along at least half of it. */
 export interface Corridor {

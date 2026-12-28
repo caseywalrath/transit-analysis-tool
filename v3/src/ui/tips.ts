@@ -156,6 +156,21 @@ const COMMON: Tips = {
   'Apportion by': APPORTION,
   Forecast: 'Adds the growth in a forecast layer to today’s residents and jobs.',
 }
+/** Of all views of Service Levels. */
+const SERVICE: Tips = {
+  Target: 'A street or a stop meets the target when trips come at least this often.',
+  Measure: 'What the classes are of. A stop has the best class of the streets that its transit routes run along there.',
+  Corridors: 'Lines drawn along streets. The result is then only about what runs along them. Turn on Follow streets to keep a line on its street.',
+  'Street names': 'Adds the names of the streets to the table and the panel. For a whole region, this takes about half a minute more the first time.',
+  'Every (min)': 'All transit routes on the corridor together. At least half of its length has this frequency or a better one.',
+  'Best to worst': 'The most and the least frequent stretches of the corridor.',
+  'First trip': 'When the first trip of the day comes by, along at least half of the corridor.',
+  'Last trip': 'When the last trip of the day comes by, along at least half of the corridor.',
+  'Span (h)': 'From the first trip that comes by to the last one.',
+  Trips: 'Trips in a day this way, along at least half of the corridor.',
+  'Meets target': 'The share of the corridor with trips at least as often as the target.',
+  Time: TIME,
+}
 /** The inputs of each analysis that need a word. */
 const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
   areaProfile: {
@@ -164,13 +179,20 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
     Period: 'Over time compares surveys five years apart, and the jobs of each year since 2010. The map then has hexagons.',
     'Map units': 'Percent colors the map by share, and Number by how many people there are.',
   },
-  coverage: { Time: TIME },
+  coverage: SERVICE,
   reach: { Leaving: 'The result uses the middle travel time of trips that leave during this period.', Minutes: 'Up to three time limits, each with an area of its own.',
     Place: 'Click a place in the area to see the trip there: each walk, wait and ride.',
     'Travel time': 'The middle one of the trips that leave during the period, as on the map. The steps below are those of that trip.',
     Range: 'From the quickest departure to the slowest of nine in ten.',
     Existing: 'The middle travel time to the same place on the existing network.' },
-  routeReach: { Within: 'The longest trip on one transit route, including the walk and an average wait of half of 15 minutes.' },
+  routeReach: {
+    Within: 'The longest trip on one transit route, including the walk and an average wait of half of 15 minutes.',
+    'Residents reached': 'Residents along the route that the average resident near it gets to within the minutes, without a transfer.',
+    'Jobs reached': 'Jobs along the route that the average resident near it gets to within the minutes, without a transfer.',
+    Scheduled: 'The minutes between trips on this day and at this time, as the average of both directions.',
+    Supported: 'The frequency that the households and jobs near its stops can support.',
+    Time: 'When the scheduled frequency is taken. What the route reaches does not depend on it.',
+  },
   times: {
     'Travel time limit': 'A job counts when the trip takes no longer than this.',
     Leaving: 'The result uses the middle travel time of trips that leave during this period.',
@@ -184,20 +206,7 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
     Frequency: 'Only service at least this frequent counts as near transit.',
     Time: TIME,
   },
-  frequency: {
-    'Residents and jobs': 'Counts who lives and works near transit of each class, from the same walks as Transit Coverage. Each person counts once, in the best class. The result is ready sooner without them.',
-    Target: 'A street meets the target when trips come at least this often.',
-    Corridors: 'Lines drawn along streets. The result is then only about what runs along them. Turn on Follow streets to keep a line on its street.',
-    'Street names': 'Adds the names of the streets to the table and the panel. For a whole region, this takes about half a minute more the first time.',
-    'Every (min)': 'All transit routes on the corridor together. At least half of its length has this frequency or a better one.',
-    'Best to worst': 'The most and the least frequent stretches of the corridor.',
-    'First trip': 'When the first trip of the day comes by, along at least half of the corridor.',
-    'Last trip': 'When the last trip of the day comes by, along at least half of the corridor.',
-    'Span (h)': 'From the first trip that comes by to the last one.',
-    Trips: 'Trips in a day this way, along at least half of the corridor.',
-    'Meets target': 'The share of the corridor with trips at least as often as the target.',
-    Time: TIME,
-  },
+  frequency: SERVICE,
   stops: { 'Near threshold': 'Two stops closer than this are listed as candidates to combine. The map calls them close when it is colored by spacing.',
     'Far threshold': 'Stops farther than this from the next one, in a straight line, count as far apart. A quarter mile is a starting point, not a standard.',
     'Color by': 'Spacing is the distance to the closest next stop. Transfer routes counts the other transit routes of the network within the walk to transfer in Settings.',

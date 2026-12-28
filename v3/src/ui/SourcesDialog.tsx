@@ -46,7 +46,7 @@ import { VEHICLES } from './results/resultTable.ts'
 import { timeLabel } from './schedule/times.ts'
 import { countsOf } from './warnings.ts'
 
-/** What is near a stop, by the distances of the project. Coverage has its own. */
+/** What is near a stop, by the distances of the project. Service Levels has its own. */
 const NEAR_STOPS: AnalysisKind[] = ['equity', 'ridership', 'routeReach']
 /** A trip to one place ends with a walk as long as the first. */
 const BOTH_ENDS: Partial<Record<AssumptionId, AssumptionId>> = { walkFromStop: 'walkToStop' }
@@ -69,12 +69,14 @@ function MethodSection({ result }: { result: Result }) {
   const over = result.kind === 'areaProfile' ? overOf(result) : null
   const isIn = (routes: RouteChoice, inFeed: boolean) => (routes === 'all' ? inFeed ? feedsIn(project).length > 0 : Object.keys(project.transitRoutes).length > 0 : routes.some((key) => !!feedKey(key) === inFeed))
   const isWalked = !!streetsOf(result) || result.kind === 'times' || result.kind === 'routeReach' || isTripped(result) || (result.kind === 'reach' && !!result.inputs.transit) || (result.kind === 'stops' && !!result.output?.waits)
-  const isNear = NEAR_STOPS.includes(result.kind) || (result.kind === 'demand' && !!result.inputs.without) || (result.kind === 'frequency' && !!result.inputs.people && !result.inputs.lines?.length)
+  const isOften = (result.kind === 'coverage' || result.kind === 'frequency') && ['frequency', 'standard'].includes(result.inputs.metric ?? 'frequency')
+  const isNear = NEAR_STOPS.includes(result.kind) || (result.kind === 'demand' && !!result.inputs.without)
   return (
     <div className="c-section">
       {result.kind === 'coverage' && (
         <>
-          <Together stop time={result.inputs.time} />
+          {isOften ? <Together stop time={result.inputs.time} /> : <><Value label="Measure">{METRICS[result.inputs.metric!]}</Value><Value label="At a stop">Streets of each transit route there</Value></>}
+          {result.inputs.metric === 'standard' && <Value label="Target">{'Every ' + (result.inputs.target ?? TARGET) + ' min or better'}</Value>}
           <Value label="Counted once">Places near several transit routes</Value>
           <Value label="Equity populations">Whole census areas</Value>
         </>
@@ -153,9 +155,9 @@ function MethodSection({ result }: { result: Result }) {
       )}
       {result.kind === 'frequency' && (
         <>
-          {(!result.inputs.metric || result.inputs.metric === 'frequency' || result.inputs.metric === 'standard') ?
+          {isOften ?
             <Together time={result.inputs.time} /> : <>
-              <Value label="Measure">{METRICS[result.inputs.metric]}</Value>
+              <Value label="Measure">{METRICS[result.inputs.metric!]}</Value>
               <Value label="Directions">Both directions combined</Value>
             </>}
           {result.inputs.metric === 'standard' && <Value label="Target">{'Every ' + (result.inputs.target ?? TARGET) + ' min or better'}</Value>}
@@ -164,7 +166,6 @@ function MethodSection({ result }: { result: Result }) {
           {(result.inputs.names || !!result.output?.corridors) && <Value label="Street names">Closest parallel street within 60 ft</Value>}
           <Value label="Modes">Buses and BRT together, rail separately</Value>
           <SettingsRow label="Revenue hours" section="cost">Layover included, by running time</SettingsRow>
-          {result.inputs.people && !result.inputs.lines?.length && <Value label="Residents and jobs">Best class near a stop</Value>}
         </>
       )}
       {result.kind === 'flows' && result.output && (

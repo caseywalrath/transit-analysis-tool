@@ -21,16 +21,16 @@ const perAcre = (id: string, label: string, of: (hexagon: PeopleFigures) => numb
 })
 const [MANY, FEW] = [[5, 10, 20, 40], [1, 2, 4, 8]]
 export const frequencyOf = ({ supports, ...one }: HexagonFigures & { supports?: number }): number => supports ?? supportedBy(densityOf(one, ({ homes }) => homes), densityOf(one, ({ jobs }) => jobs))
-/** The classes of engines/frequency.ts. */
-export { HOW_OFTEN } from '../project/serviceLevels.ts'
 /** What a place can support. */
-export const FREQUENCIES = [...SUPPORTED.map(({ every }) => `Every ${every} min`), 'Less often']
+const FREQUENCIES = [...SUPPORTED.map(({ every }) => `Every ${every} min`), 'Less often']
 const WITH_TEN = ['Every 10 min or better', ...FREQUENCIES]
 export const frequencies = (tenMinute?: boolean) => tenMinute ? WITH_TEN : FREQUENCIES
+/** Of a whole map, where the same words as those of the service would be taken for it. */
+const supporting = (labels: readonly string[]) => labels.map((label) => `Supports ${label[0]!.toLowerCase()}${label.slice(1)}`)
 export const minutesSupported = (index: number, tenMinute?: boolean) => tenMinute && index === 0 ? 10 : SUPPORTED[index - (tenMinute ? 1 : 0)]?.every ?? null
 export const SHADES: readonly Shade[] = [
   perAcre('demand', 'Transit demand', ({ riders, jobs }) => demandOf(riders, jobs), MANY),
-  { id: 'supported', label: 'Supported frequency', unit: 'Supported frequency', labels: FREQUENCIES, classOf: frequencyOf },
+  { id: 'supported', label: 'Supported frequency', unit: 'Supported frequency', labels: supporting(FREQUENCIES), classOf: frequencyOf },
   perAcre('residents', 'Residents', ({ residents }) => residents, MANY),
   perAcre('jobs', 'Jobs', ({ jobs }) => jobs, MANY),
   perAcre('homes', 'Households', ({ homes }) => homes, MANY),
@@ -41,5 +41,5 @@ export const SHADES: readonly Shade[] = [
 ]
 export function shadeOf(id: string, tenMinute?: boolean): Shade {
   const shade = SHADES.find((one) => one.id === id) ?? SHADES[0]!
-  return id === 'supported' && tenMinute ? { ...shade, labels: WITH_TEN } : shade
+  return id === 'supported' && tenMinute ? { ...shade, labels: supporting(WITH_TEN) } : shade
 }

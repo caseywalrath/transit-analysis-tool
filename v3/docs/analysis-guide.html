@@ -32,15 +32,6 @@ header { padding: var(--sp-16) }
 </ul>
 <p><b>Keep in mind.</b> Every figure is an estimate from a five-year survey. Shares of a small area have wide margins of error, which the panel shows when you hover over a figure. The map colors whole census areas, even where only a part is inside. A straight-line distance ignores rivers and freeways, so choose a walking distance where they matter.</p>
 <p>Over time, a change that is within the margin of error reads Unclear and is gray on the map. A single hexagon is less certain than a group of hexagons that changed in the same direction. Jobs have no published margin of error. The survey of 2020 to 2024 includes the pandemic, which changed how people commute.</p></section>
-<section id="coverage"><h2>Transit Coverage</h2>
-<p>The share of residents and jobs near transit, by how often it comes.</p>
-<p><b>Use it to:</b></p>
-<ul>
-<li>Report how much of a city has service at least every 15 minutes.</li>
-<li>See which groups are covered less than others.</li>
-<li>Compare the reach of two networks.</li>
-</ul>
-<p><b>Keep in mind.</b> It counts who is near a stop, and not where the service takes them. For that, use Travel Times. A result without a study area has counts and no percentages.</p></section>
 <section id="equity"><h2>Service Equity</h2>
 <p>Who gains and who loses trips when the network changes.</p>
 <p><b>Use it to:</b></p>
@@ -51,6 +42,23 @@ header { padding: var(--sp-16) }
 <li>Map service in the areas with an above-average share of minority or low-income residents.</li>
 </ul>
 <p><b>Keep in mind.</b> It measures trips near where people live, and not who rides. Many agencies use rider surveys, and FTA allows either. The result is a screening and cannot establish compliance. Set the limit and the major change rules to your adopted policy first.</p></section>
+<section id="coverage"><h2>Service Levels</h2>
+<p>How often transit runs, and who is near it. The three choices at the top share the transit routes, the area, the measure, the day and the time:</p>
+<ul>
+<li><b>People</b> counts the residents and jobs near transit of each class. This was Transit Coverage.</li>
+<li><b>Streets</b> maps the service on each street, with the miles, revenue hours and revenue miles of each class.</li>
+<li><b>Corridors</b> looks at one or more lines that you draw along a street.</li>
+</ul>
+<p><b>Use it to:</b></p>
+<ul>
+<li>Report how much of a city has service at least every 15 minutes, or for at least 16 hours a day.</li>
+<li>See which groups are covered less than others.</li>
+<li>Map the frequent network, and find streets that lose evening or weekend service.</li>
+<li>Check streets against a frequency target.</li>
+<li>Look at all routes of one corridor together, in each direction.</li>
+<li>See where revenue hours go.</li>
+</ul>
+<p><b>Keep in mind.</b> It shows scheduled service. Trips of different routes that go the same way count together, even if they are not evenly spaced, so riders who need one particular route may wait longer. People counts who is near a stop, and not where the service takes them. For that, use Travel Times. A result without a study area has counts and no percentages.</p></section>
 <section id="reach"><h2>Travel Times</h2>
 <p>How far people can get in a given time, and how long trips take. The four choices at the top share the places and the transit settings:</p>
 <ul>
@@ -68,24 +76,22 @@ header { padding: var(--sp-16) }
 </ul>
 <p><b>Keep in mind.</b> Trips follow the schedule, so delays and crowding are not included. The map shows a middle result for the period you choose. Some departures do better and others worse. In To and Jobs, each area is measured from where its middle resident lives, and trips over two hours are not shown.</p>
 <p>From several places, the main figures are for all of them together. Click an area on the map to see the figures of one. By transit, a click also shows the trip to that spot: each walk, wait and ride.</p></section>
-<section id="routeReach"><h2>Route Access</h2>
-<p>How many residents and jobs each transit route connects without a transfer.</p>
-<p><b>Use it to:</b></p>
-<ul>
-<li>Rank alignments before there is a schedule.</li>
-<li>Find routes that pass many people but connect them to little.</li>
-</ul>
-<p><b>Keep in mind.</b> Every route is taken to run every 15 minutes at 12 miles per hour, so the ranking is about where a route goes and not how it runs. Transfers are left out. A route that mainly feeds rail therefore looks weaker than it is.</p></section>
 <section id="demand"><h2>Market Analysis</h2>
-<p>Where homes and jobs are dense enough for frequent transit.</p>
+<p>Where homes and jobs are dense enough for frequent transit, and what each transit route connects. The two choices at the top are about different things:</p>
+<ul>
+<li><b>Places</b> maps the frequency that each part of an area can support, and other figures such as residents and jobs per acre.</li>
+<li><b>Routes</b> ranks transit routes and lines by the residents and jobs that a rider reaches without a transfer. It also puts the frequency that each route has beside the one that its surroundings support. This was Route Access.</li>
+</ul>
 <p><b>Use it to:</b></p>
 <ul>
 <li>Find places that could support more service than they have.</li>
-<li>Choose corridors to study.</li>
+<li>Choose corridors to study, and rank alignments before there is a schedule.</li>
+<li>Find routes that run more or less often than their surroundings support.</li>
+<li>Find routes that pass many people but connect them to little.</li>
 <li>Compare several places side by side, each with the residents and jobs within the same distance or walk.</li>
-<li>Explain why frequency differs between neighborhoods.</li>
 </ul>
-<p><b>Keep in mind.</b> Density is a planning guide and not a forecast of riders. Agencies use different thresholds, so choose a set and name it. The size of the hexagons or census areas moves people between classes, although the totals stay the same. Use one geography throughout a study, and report a range when it matters.</p></section>
+<p><b>Keep in mind.</b> Density is a planning guide and not a forecast of riders. Agencies use different thresholds, so choose a set and name it. The size of the hexagons or census areas moves people between classes, although the totals stay the same. Use one geography throughout a study, and report a range when it matters.</p>
+<p>In Routes, <b>Residents reached</b> and <b>Jobs reached</b> take every route to run every 15 minutes at 12 miles per hour. This ranking is about where a route goes and not how often it runs. Transfers are left out. A route that mainly feeds rail therefore looks weaker than it is.</p></section>
 <section id="flows"><h2>Commute Flows</h2>
 <p>Who commutes into a place, where its residents commute to, and how many people commute between places. The three choices at the top are <b>Into</b>, <b>Out of</b> and <b>Between</b>.</p>
 <p><b>Use it to:</b></p>
@@ -106,17 +112,6 @@ header { padding: var(--sp-16) }
 <li>Give a range for a grant application or a board report.</li>
 </ul>
 <p><b>Keep in mind.</b> It needs current boardings. The three cases are a range of plausible answers, and none of them is a prediction. The method is weakest for a new type of service, or where trips more than double or fall below half. A new route is compared with similar routes that you already run.</p></section>
-<section id="frequency"><h2>Service Levels</h2>
-<p>How often transit comes along each street, when all transit routes on it are counted together.</p>
-<p><b>Use it to:</b></p>
-<ul>
-<li>Map the frequent network.</li>
-<li>Find streets that lose evening or weekend service.</li>
-<li>Check streets against a frequency target.</li>
-<li>Look at one corridor: all of its routes, and the frequency and hours of service in each direction.</li>
-<li>See where revenue hours go.</li>
-</ul>
-<p><b>Keep in mind.</b> It shows scheduled service. Trips of different routes on one street count together, even if they are not evenly spaced. Riders who need one particular route may wait longer.</p></section>
 <section id="cost"><h2>Operating Cost</h2>
 <p>The vehicles, revenue hours and yearly cost that a network needs.</p>
 <p><b>Use it to:</b></p>
