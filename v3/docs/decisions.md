@@ -52,8 +52,8 @@ On December 25, 2026, the lead approved the study areas of format 11, after a re
 
 | Subject | Decision |
 |---|---|
-| Names and menu | The analyses keep their new names. **Analyze** groups them by Population and Equity, Access, Demand and Operations. ADA Service Area later added a fifth group, [Demand Response](#paratransit-and-microtransit) |
-| Before an analysis runs | Most analyses run at once, from the selection or the entire network. Travel Times and Travelshed always open a setup panel first, because the kind of travel decides what the answer is. Area Profile does without a selection or a study area |
+| Names and menu | The analyses keep their new names. **Analyze** groups them by Population and Equity, Access, Demand and Operations. Paratransit later added a fifth group, [Demand Response](#paratransit-and-microtransit) |
+| Before an analysis runs | Most analyses run at once, from the selection or the entire network. Travel Times always opens a setup panel first, because the kind of question decides what the answer is. Area Profile does without a selection or a study area |
 | Study areas | A project can have several. Each result keeps its own boundary |
 | Edge of a study area | Maps count only who is inside. Density and supported frequency are those of the whole hexagon or census area |
 | Areas that overlap | Each area is counted in full. Totals count shared land once |
@@ -120,13 +120,28 @@ On December 26, 2026, the lead asked for a [plan](plans/commute-flows.md) for co
 
 | Subject | Decision |
 |---|---|
-| One analysis | Commute Flows, under Market and Ridership. **Show** switches between where residents work, where workers live, and Connections |
+| One analysis | Commute Flows, under Market and Ridership. **Show** switches between **Into**, **Out of** and **Between** |
 | Small numbers | Below 50 as <50. Others have two digits |
 | Longest acceptable trip | 60 minutes from door to door. It is a round number, and each result can change it |
 | Walk to and from a stop | Half a mile at each end, as in Travel Times between places |
 | What a gap is | A commute without a trip within the limit. The result says whether the trip is too slow or a stop is missing. A trip with a transfer is not a gap |
 | Areas that are compared | Cities, or polygons in the project |
 | Movement on the map | Only the chosen line moves. Dashes run along it from home to work, and the other lines step back |
+
+On December 28, 2026, the lead approved the [third set of app issues](plans/issues-3.md) with the recommended answers to D1 to D10:
+
+| Subject | Decision |
+|---|---|
+| Travel Times (D1) | Travelshed is its first view. **Jobs** stays, because Transit Coverage counts who is near a stop and not where a ride goes |
+| Market Analysis (D2) | One area block: around what, how far, how the map is divided. Separate areas replace walksheds |
+| Arrows (D3) | The 10 largest first. They end partly inside the borders of a place and need not meet at its center, because some places have odd shapes or very large borders. The lead changed the recommendation in this point |
+| Workers (D4) | Commute Flows counts one job for each worker, and says workers |
+| Shares (D5) | Each flow has the share of the workers of the place where it starts. The survey's share of people who work in their own city stands beside it with its margin |
+| Commute Flows (D6) | Into, Out of and Between, with one list of locations |
+| Controls (D7) | [Rules](design.md) for when a choice is buttons, a switch, a slider or a dropdown |
+| Shared trips (D8) | The result shows the share of trips that are shared. Sharing is part of trips per revenue hour, and can be turned off |
+| Paratransit (D9) | The ADA service area is its first view, **Area**. **Demand** and **Cost** share its settings |
+| Change in coverage (D10) | What is gained and lost has residents, groups, jobs and trips. A piece can be clicked, and two distances can be compared |
 
 ### Area Profile over time
 

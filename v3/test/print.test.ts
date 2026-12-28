@@ -31,7 +31,8 @@ test('every kind of result says what it is about, and nothing is adjusted in a n
     assert.equal(new Set(said.map(([label]) => label)).size, said.length, kind)
   }
   assert.deepEqual(about(project, 'reach', { ids: [place.id] }).From, place.name)
-  assert.equal(about(withChange(({ study }) => { delete (study as { areaId?: Id | null }).areaId }), 'demand', {}, []).Area, '1 mi around the project')
+  const all = about(withChange(({ study }) => { delete (study as { areaId?: Id | null }).areaId }), 'demand', {}, [])
+  assert.deepEqual([all.Area, all.Around, all.Distance], [undefined, 'Entire project', '1 mi straight'])
   const frequency = about(project, 'frequency', { routes: 'all', time: 'Midday' })
   assert.deepEqual([frequency['Transit routes'], frequency.Day, frequency.Time], ['All', 'Weekday', 'Midday, 9 AM–3 PM'])
 })

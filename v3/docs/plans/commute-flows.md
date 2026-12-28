@@ -72,7 +72,7 @@ We ran the method on the 2024 commutes of seven Denver-area counties, about 1.48
 - **Most suburban pairs are gaps at 60 minutes.** Of 345 pairs between different cities, half have a trip for less than 1% of their commutes. The ranking by jobs, the reasons and the comparison of networks will therefore be more useful than the count of gaps.
 - **Speed is workable.** The seven counties would take about 45 seconds outside a browser. One city takes less.
 
-**The checks are done.** We compared 24 trips with a public trip planner, repeated the Denver figures above, tested a second agency, and compared 750 tracts with the transit commuters in the Census survey. The [method](../methods/commute-flows.md#checks-of-connections) has the results.
+**The checks are done.** We compared 24 trips with a public trip planner, repeated the Denver figures above, tested a second agency, and compared 750 tracts with the transit commuters in the Census survey. The [method](../methods/commute-flows.md#checks-of-transit-trips) has the results.
 
 ## Data
 

@@ -45,17 +45,16 @@ This table shows what you can change for each analysis. Inputs are in the result
 |---|---|---|
 | Area Profile | Places, transit routes, distance, stops or the whole line, future year, latest or over time | Buffers, Walking, Census data |
 | Transit Coverage | Area, transit routes, network, distances, day, time, future year | Buffers, Walking, Service bands, Census data |
-| Travelshed | Places, times, on foot, by transit or both, transit routes, network, day, time of leaving, future year | Walking, Transit trip assumptions, Census data |
-| Travel Times | Kind of times, places, area, time limit, transit routes, network, day, time of leaving, future year | Walking, Transit trip assumptions, Census data |
-| Market Analysis | Area or the buffers of points and lines, geography (hexagons of 96, 192 or 320 acres, block groups, tracts, polygons or walksheds), what to leave out, frequency that counts, day, time, future year, figure and colors | Buffers, Walking, Service bands, Census data, Supported frequency |
-| Commute Flows | Area, direction, what the lines stand for, all jobs or those up to $1,250 a month. For lines by transit trip: transit routes, time limit, day, time of leaving. For Connections: cities or polygons, one city, network | Walking, Transit trip assumptions, Census data |
+| Travel Times | From, to, between or jobs, places, up to three times or a time limit, on foot, by transit or both, area, how the map is divided, transit routes, network, day, time of leaving or arriving, future year | Walking, Transit trip assumptions, Census data |
+| Market Analysis | The entire project or the places it is around, distance in a straight line or walk along streets, whether each place is an area of its own, how the map is divided (hexagons of 96, 192 or 320 acres, block groups, tracts or polygons), what to leave out, frequency that counts, day, time, future year, figure and colors | Buffers, Walking, Service bands, Census data, Supported frequency |
+| Commute Flows | Into, out of or between, locations, all commutes or those with or without a transit trip, number of arrows, all pay or up to $1,250 a month. For commutes by transit trip: transit routes, network, time limit, day, time of leaving | Walking, Transit trip assumptions, Census data |
 | Route Access | Transit routes, lines, time limit, day, future year | Buffers, Walking, Service bands, Census data, Supported frequency |
 | Service Levels | Transit routes, network, measure, target, corridors, area, day, time, whether residents and jobs are counted, street names | Buffers, Walking, Service bands, Census data, Cost |
 | Operating Cost | Transit routes, network; a rate of its own on any transit route | Service bands, Cost |
 | Stop Analysis | Transit routes, stops, stops or transfers, day, distance that makes two stops one, distance that is far apart, how close the stops of a transfer place are, figure on the map | Walking, Transit trip assumptions, Service bands |
 | Ridership Forecast | Transit routes, similar transit routes to leave out, future year | Buffers, Walking, Service bands, Census data, Ridership elasticity, Cost |
 | Paratransit | What it shows, transit routes and which are exempt, network, distance, distance to compare with, basis, size of the gaps that are filled, area, out-of-service gap, growth per year, year, whether current riders are kept, who the map is about, future year | Service bands, Census data, Paratransit, Paratransit demand |
-| Microtransit | Zones and future year. Hours for each type of day, target wait or number of vehicles, where trips go, hubs or set points, trips per 1,000 people for those, rate per hour and minimum vehicles in service are in the details of each microtransit zone, or in the result for other polygons | Census data, Cost, Microtransit demand, Demand-response vehicles |
+| Microtransit | Zones and future year. Hours for each type of day, target wait or number of vehicles, where trips go, hubs or set points, trips per 1,000 people for those, whether rides are shared, rate per hour and minimum vehicles in service are in the details of each microtransit zone, or in the result for other polygons | Census data, Cost, Microtransit demand, Demand-response vehicles |
 | Commingling | Zone, weekday ADA trips in the zone and future year. The service of the zone is set as for Microtransit | Service bands, Census data, Cost, Paratransit, Microtransit demand, Demand-response vehicles, Commingling |
 | Service Equity | Transit routes, network, future year | Buffers, Walking, Service bands, Census data, Cost, Service equity, Major changes |
 
@@ -68,10 +67,10 @@ These are the assumptions behind the methods, with their usual values:
 | Section | Number | Usual value | Source |
 |---|---|---|---|
 | Transit trip assumptions | Walk to a stop | 0.5 mi. For trips between places, this applies at both ends | Version 2 |
-| | Walk from a stop | 0.25 mi. This applies to Travelshed and to jobs within reach | Version 2 |
-| | Longest first wait | 10 min of the wait before the first ride count in the travel time. An empty field counts the whole wait. This applies to Travelshed, Travel Times and Connections in Commute Flows | [Transit trip assumptions](analyses.md#transit-trip-assumptions) |
+| | Walk from a stop | 0.25 mi. This applies to From and Jobs in Travel Times | Version 2 |
+| | Longest first wait | 10 min of the wait before the first ride count in the travel time. An empty field counts the whole wait. This applies to Travel Times and to transit trips in Commute Flows | [Transit trip assumptions](analyses.md#transit-trip-assumptions) |
 | | Walk to transfer | 0.25 mi. It also says how near another transit route has to stop to count in Stop Analysis and on route sheets | Version 2 |
-| | Transfer time | 2 min, or the walking time if that is longer. This applies to Travelshed, Travel Times, Connections in Commute Flows, and Stop Analysis | Version 2 uses it for stops. The project lead chose it for all trips |
+| | Transfer time | 2 min, or the walking time if that is longer. This applies to Travel Times, to transit trips in Commute Flows, and to Stop Analysis | Version 2 uses it for stops. The project lead chose it for all trips |
 | | Transfers | 2 | Version 2 |
 | Supported frequency | Every 15 min, Every 30 min, Every 60 min | 12, 6 and 3 households or 13, 8 and 4 jobs per acre | [Demand per acre](analyses.md#demand-per-acre) |
 | Ridership elasticity | Trips | 0.65 (0.3 to 1) | [Ridership Forecast](methods/ridership.md) |

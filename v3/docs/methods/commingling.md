@@ -16,7 +16,7 @@ The method was approved with the [plan](../archive/12-demand-response.md#decisio
 If you know how many ADA trips have both ends in the zone during its hours, type the weekday number. It is better than any estimate. Otherwise the app estimates it from the trips per year in **Settings**, under **Paratransit**:
 
 1. **An average weekday** is the trips of a year divided by 294 with the usual days per year. That number is 255 weekdays, 52 Saturdays at 42% and 58 Sundays at 30% of a weekday. The shares are the national medians of ADA services in the [National Transit Database](https://www.transit.dot.gov/ntd) for 2025.
-2. **Trips begin** in proportion to the residents who have difficulty walking, in the area where paratransit is required today. This is the peak area of [ADA Service Area](../analyses.md#ada-service-area) at the distance in use.
+2. **Trips begin** in proportion to the residents who have difficulty walking, in the area where paratransit is required today. This is the peak area of the [ADA service area](../analyses.md#ada-service-area) at the distance in use.
 3. **Trips end** in proportion to jobs, with fewer trips to jobs that are farther away. The app finds how fast trips fall off, so that the average trip is 7.5 miles by street. That is the national average for 2025. If the area is too small for such long trips, distance has no effect.
 4. **Only trips with both ends in the zone count.** If part of the zone is outside the ADA area, nothing there counts.
 5. **Only trips during the zone's hours count.** The app spreads a day's ADA trips over 6 AM to 9 PM, so zone hours outside that time add none. All others stay on paratransit in both columns, and they are not in the figures.
