@@ -19,7 +19,7 @@ import { hasRoutes, isFeed, isShapes } from '../project/routes.ts'
 import { editable, handlesOf, isPath, isShape, legNear, mergePaths, mergePolygons, nearestOn, removeHandle, setBend, setFollows, sideNear, splitPath, USUAL_BEND, type PathFeature } from '../project/shape.ts'
 import { addPath, addPattern, drawingAt, drawingsOf, makeTransitRoute, patternsIn, removePattern, scopeIn, setStops, splitTransitRoute, unmakeTransitRoute, WHOLE, type Scope } from '../project/transit.ts'
 import type { AnalysisKind, Feature, Id, LngLat, PolygonFeature, Project } from '../project/types.ts'
-import { addResult, runResult } from '../results.ts'
+import { addResult, isLarge, runResult } from '../results.ts'
 import { store } from '../session.ts'
 import { keepLegends } from '../legendState.ts'
 import { mapCommands, select, view, type Street, type Tool } from '../view.ts'
@@ -253,7 +253,8 @@ function analyze(kind: AnalysisKind, area: Id | null = null): void {
   stopAdding()
   leaveDrawing()
   select([id])
-  runResult(id)
+  // The whole network may be far more than someone had in mind.
+  if (!isLarge(store.get(), store.get().results[id]!)) runResult(id)
 }
 const ICONS: Record<AnalysisKind, LucideIcon> = { adaArea: Accessibility, paratransit: Van, microtransit: BusFront, commingling: Combine, flows: ArrowRightLeft, areaProfile: UsersRound, coverage: Percent, reach: Footprints, equity: Scale, demand: Hexagon, routeReach: ChartNoAxesColumn, times: Timer, frequency: Repeat2, cost: CircleDollarSign, ridership: TicketCheck, stops: CircleDot }
 const analysisItem = (kind: AnalysisKind) => ({ label: ANALYSES[kind].name, about: ABOUT[kind], icon: ICONS[kind], onSelect: () => { noteUse(`analysis.${kind}`); analyze(kind) } })

@@ -109,3 +109,38 @@ test('a worker with nothing to do can be let go, and the next job starts another
   assert.equal(await run('double', 4), 8)
   assert.equal(open.length, 4)
 })
+
+test('a worker stuck in one long step is ended, and whatever else waits is asked of a fresh one', async () => {
+  const [ended, sent]: [number[], unknown[][]] = [[], []]
+  const { run } = createClient<typeof jobs>(() => {
+    const at = sent.push([]) - 1
+    let answer: (event: MessageEvent) => void = () => {}
+    return {
+      // The first never says a word.
+      postMessage(message) { sent[at]!.push(message); if (at && 'job' in (message as object)) queueMicrotask(() => answer({ data: { id: (message as { id: number }).id, output: 8 } } as MessageEvent)) },
+      addEventListener(_, listener) { answer = listener },
+      terminate() { ended.push(at) },
+    }
+  })
+  const control = new AbortController()
+  const stuck = run('double', 1, { signal: control.signal })
+  control.abort()
+  await assert.rejects(stuck, isCanceled)
+  const behind = run('double', 4)
+  await wait(500)
+  assert.deepEqual([ended, sent.length], [[], 1])
+  assert.equal(await behind, 8)
+  assert.deepEqual([ended, sent[1]], [[0], [{ id: 2, job: 'double', input: 4 }]])
+})
+
+test('a worker that hears a cancel stays, however long the job takes to stop', async () => {
+  const { run } = client()
+  const control = new AbortController()
+  const job = run('stubborn', undefined as never, { signal: control.signal })
+  await wait(5)
+  control.abort()
+  await assert.rejects(job, isCanceled)
+  await wait(2200)
+  assert.equal(await run('double', 4), 8)
+  assert.equal(open.length, 2)
+})

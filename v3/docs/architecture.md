@@ -103,7 +103,8 @@ A new optional field that older code would ignore safely, and that a missing val
 
 - **`METHOD` in `src/results.ts`** is part of the fingerprint. Raise it when a calculation changes, or saved answers stay as they were. Method 12 counts poverty out of all residents and places households by homes. Method 10 adds demographic numerators to whole census areas for map shading and export. The selected map unit uses the existing shade field.
 - The selected result goes first, then those that show. A hidden one waits until it shows.
-- An answer that takes over 5 seconds waits for **Run**, and says **Out of date** until then. Jobs within reach waits from the start.
+- An answer that takes over 5 seconds waits for **Run**, and says **Out of date** until then. Jobs within reach waits from the start. So does a map of more than 10,000 hexagons, and a map around more than about 300 square miles of transit routes and places (`src/mapSize.ts`), also when it was just added from the menu. A feed is read before the app decides.
+- What a tab was working on when it crashed waits for **Run** after a reload. The tab notes it in its session storage while it works, and clears the note when it is done or the page is left.
 - The last 20 answers of the open project are kept in memory, so going back to a setting shows its answer at once. **Run** and **Retry** work it out again. An answer that lacks a download is not kept.
 - An answer that compares has `before` in its output.
 - **Ridership** is worked out on the page from its answer and the counts (`src/ridership.ts`), so a new count asks nothing again.
@@ -129,6 +130,8 @@ A new analysis needs the lead's approval first ([what to ask](decisions.md#what-
 - **What stays open in the worker** is on one shelf, `src/data/shelf.ts`: feeds, jobs by state and tables of the survey, up to a size in megabytes together. What was used longest ago goes first. All of it can be read again from the browser's storage.
 - **What no layer uses any more** is let go 20 seconds after the layer was removed, on the page and in the worker (`src/release.ts`). A layer that comes back with Undo is read again.
 - **In the background,** a tab finishes the result it is on and starts only those that someone told to run. After five minutes without work the worker ends, and the next job starts a new one. The map draws nothing meanwhile, because browsers do not ask a hidden page for frames.
+- **Stop, or a newer job in the slot,** cancels the older one, which ends at its next `pause()`. A worker that does not even hear this within 2 seconds is stuck in one long step. It is ended, and whatever else waits is asked of a new one.
+- **Very many areas** are joined in halves by `joinAreas` in `src/engines/clip.ts`. Joining thousands of overlapping circles at once takes minutes and gigabytes.
 - **A crash,** usually for lack of memory, starts a new worker and fails what was running. The result says **Calculation failed** with **Copy details**: the analysis, the build, the error and the browser, and nothing of the project.
 
 ## The map

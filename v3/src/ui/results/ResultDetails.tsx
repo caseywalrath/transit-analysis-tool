@@ -7,7 +7,7 @@ import { ANALYSES } from '../../analyses/index.ts'
 import { HEXAGON_ACRES } from '../../engines/hexagons.ts'
 import { manyHexagons } from '../../project/geography.ts'
 import type { AnalysisKind, DemandResult, Id, Project, Result, TimesResult } from '../../project/types.ts'
-import { isFrozen, runResult } from '../../results.ts'
+import { isFrozen, runResult, wideOf } from '../../results.ts'
 import { view } from '../../view.ts'
 import { Button } from '../controls/Button.tsx'
 import { Notice } from '../controls/Notice.tsx'
@@ -103,9 +103,11 @@ function RunBar({ id, isOld }: { id: Id; isOld: boolean }) {
   const project = useProject((current) => current)
   const result = project.results[id]!
   const many = manyHexagons(project, result)
+  const wide = wideOf(project, result)
+  const large = many ? warnings.manyHexagons(many.count) : typeof wide === 'number' ? warnings.wideMap(wide) : null
   return (
     <div className="run-bar">
-      {(many || isOld) && <span>{many ? warnings.manyHexagons(many.count) : warnings.outOfDate}</span>}
+      {(large || isOld) && <span>{large ?? warnings.outOfDate}</span>}
       {many?.lighter && <Button onClick={() => setCells(result as DemandResult | TimesResult, many.lighter!)}>{`Use ${many.lighter} acres`}</Button>}
       <Button kind="main" onClick={() => runResult(id)}>Run</Button>
     </div>

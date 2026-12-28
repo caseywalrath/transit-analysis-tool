@@ -317,3 +317,17 @@ for (const theme of ['light', 'dark'] as const) {
     await checkAccess(page)
   })
 }
+
+test('a map around a large network says how large it is and waits for Run, also when it was just added', async ({ page }) => {
+  await openApp(page)
+  await page.evaluate(() => window.session.store.edit('Add points', (draft) => {
+    for (let i = 0; i < 400; i++) {
+      draft.features[`far${i}`] = { id: `far${i}`, type: 'point', name: '', at: [-105.5 + (i % 20) * 0.04, 39.5 + Math.floor(i / 20) * 0.03] } as never
+      draft.order.push(`far${i}`)
+    }
+  }))
+  await analyze(page, 'Market Analysis')
+  // Anything it would download on its own would fail the test.
+  await expect(details(page)).toContainText(/About 1,\d{3} square miles/)
+  await expect(details(page).getByRole('button', { name: 'Run' })).toBeEnabled()
+})

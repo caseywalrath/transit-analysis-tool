@@ -8,7 +8,8 @@ export interface JobTools {
 // Inputs differ per job; client.ts restores the exact types from the job list.
 export type JobList = Record<string, (input: never, tools: JobTools) => unknown>
 export type Request = { id: number; job: string; input: unknown } | { cancel: number }
-export type Reply = { id: number; progress: number } | { id: number; output: unknown } | { id: number; error: { name: string; message: string } }
+/** `heard` answers a cancel at once, whatever the job does next. A worker that is stuck in one long step does not say it. */
+export type Reply = { id: number; heard: true } | { id: number; progress: number } | { id: number; output: unknown } | { id: number; error: { name: string; message: string } }
 
 /** The parts of Worker, a worker's global scope and MessagePort that both sides use. */
 export interface Port {
@@ -59,6 +60,7 @@ export function serve(port: Port, jobs: JobList, ours = true): void {
     if ('cancel' in data) {
       const job = running.get(data.cancel)
       if (job) job.canceled = true
+      reply({ id: data.cancel, heard: true })
     } else void start(data.id, data.job, data.input)
   })
 }

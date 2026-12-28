@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { areaSqMi, circle } from '../src/engines/areas.ts'
-import { beyond, rounded, without } from '../src/engines/clip.ts'
+import { beyond, joinAreas, rounded, without } from '../src/engines/clip.ts'
 import type { LngLat } from '../src/engines/paths.ts'
 
 const side = ([ax, ay]: LngLat, [bx, by]: LngLat, [px, py]: LngLat) => Math.sign((bx - ax) * (py - ay) - (by - ay) * (px - ax))
@@ -36,4 +36,21 @@ test('what is not thin stays as it is', () => {
   // A real wedge has a sharp corner too.
   const wedge: LngLat[][][] = [[[[-111.9, 40.7], [-111.8, 40.7], [-111.8, 40.71], [-111.9, 40.7]]]]
   assert.deepEqual(beyond(wedge, []), wedge)
+})
+
+test('very many circles that overlap join into the same area as all at once, holes too', async () => {
+  const { default: fast } = await import('polygon-clipping')
+  // Stops 0.2 miles apart around an empty middle, each with a mile around it.
+  const circles = Array.from({ length: 300 }, (_, i): LngLat => [-105 + 0.06 * Math.cos(i / 24), 39.7 + 0.05 * Math.sin(i / 24) + (i % 7) * 0.001]).map((at) => [circle(at, 1)])
+  const [mine, whole] = [joinAreas(circles), fast.union([circles[0]!], ...circles.slice(1).map((one) => [one])) as LngLat[][][]]
+  assert.deepEqual([mine.length, mine.flat().length, mine.flat(2).length], [whole.length, whole.flat().length, whole.flat(2).length])
+  assert.ok(mine.flat().length > 1)
+  assert.ok(Math.abs(areaSqMi(mine) - areaSqMi(whole)) < 1e-6)
+})
+test('the stops of a large region join in seconds', () => {
+  const stops = Array.from({ length: 7500 }, (_, i): LngLat => [-105.2 + (i % 100) * 0.005, 39.5 + Math.floor(i / 100) * 0.005])
+  const before = performance.now()
+  assert.equal(joinAreas(stops.map((at) => [circle(at, 1)])).length, 1)
+  // All at once it takes minutes, and more memory than a tab has.
+  assert.ok(performance.now() - before < 20_000)
 })

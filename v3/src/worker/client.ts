@@ -8,6 +8,7 @@ export interface RunOptions {
   slot?: string
 }
 interface Waiting {
+  request: Request
   resolve: (output: never) => void
   reject: (error: unknown) => void
   onProgress?: (share: number) => void
@@ -23,6 +24,9 @@ export interface JobClient<Jobs extends JobList> {
   reset: (error: Error) => void
 }
 
+/** A worker that has not heard a cancel after this long is stuck in one long step, which can fill the memory. It is ended. */
+const DEAF_MS = 2000
+
 const canceled = () => new DOMException('Canceled', 'AbortError')
 export const isCanceled = (error: unknown): boolean => error instanceof DOMException && error.name === 'AbortError'
 
@@ -31,10 +35,13 @@ export function createClient<Jobs extends JobList>(open: () => Port): JobClient<
   let lastId = 0
   const waiting = new Map<number, Waiting>()
   const slots = new Map<string, () => void>()
+  let deaf: ReturnType<typeof setTimeout> | undefined
 
   function connect(): Port {
     const opened = open()
     opened.addEventListener('message', ({ data }: MessageEvent<Reply>) => {
+      if (opened !== port) return
+      if ('heard' in data) { clearTimeout(deaf); deaf = undefined; return }
       // Nothing waits for a canceled job, so an answer already on its way is dropped here.
       const job = waiting.get(data.id)
       if (!job) return
@@ -45,20 +52,32 @@ export function createClient<Jobs extends JobList>(open: () => Port): JobClient<
     })
     return opened
   }
+  function end(): void {
+    clearTimeout(deaf)
+    deaf = undefined
+    port?.terminate?.()
+    port = null
+  }
+  /** Whatever else waits is asked of a fresh worker, from the start. */
+  function startOver(): void {
+    end()
+    for (const { request } of waiting.values()) send(request)
+  }
+  const send = (message: Request) => { port ??= connect(); port.postMessage(message) }
 
   return {
     run(name, input, { signal, onProgress, slot } = {}) {
       return new Promise((resolve, reject) => {
         if (signal?.aborted) return reject(canceled())
         const id = ++lastId
-        const send = (message: Request) => { port ??= connect(); port.postMessage(message) }
         const cancel = () => {
           job.done()
+          deaf ??= setTimeout(startOver, DEAF_MS)
           send({ cancel: id })
           reject(canceled())
         }
         const job: Waiting = {
-          resolve, reject, onProgress,
+          request: { id, job: name, input }, resolve, reject, onProgress,
           done() {
             waiting.delete(id)
             signal?.removeEventListener('abort', cancel)
@@ -71,18 +90,17 @@ export function createClient<Jobs extends JobList>(open: () => Port): JobClient<
         }
         signal?.addEventListener('abort', cancel)
         waiting.set(id, job)
-        send({ id, job: name, input })
+        send(job.request)
       })
     },
     warmUp() { port ??= connect() },
     rest() {
       if (waiting.size) return false
-      port?.terminate?.()
-      port = null
+      end()
       return true
     },
     reset(error) {
-      port = null
+      end()
       for (const job of [...waiting.values()]) {
         job.done()
         job.reject(error)

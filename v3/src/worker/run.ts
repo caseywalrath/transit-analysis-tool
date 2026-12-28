@@ -8,7 +8,6 @@ const client = createClient<Jobs>(() => {
   const worker = new Worker(`dist/worker.js?${BUILD}`, { name: BUILD })
   // A crash (usually out of memory) sends no reply. Without this, whatever was running would wait forever.
   worker.addEventListener('error', () => {
-    worker.terminate()
     client.reset(new Error('The calculation stopped unexpectedly'))
   })
   return worker

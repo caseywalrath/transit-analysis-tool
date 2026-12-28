@@ -87,6 +87,10 @@ This page lists what has changed in version 3.
 
 ### Memory and speed
 
+- **Market Analysis** of a whole regional feed no longer runs out of memory and crashes the tab. With about 7,500 stops it now takes seconds. Other analyses that join many areas gain as well, and the figures stay the same.
+- A map around more than about 300 square miles of transit routes waits for **Run**, and the panel says about how large it is.
+- **Stop** now ends a calculation that is stuck in one long step. A smaller analysis no longer waits behind a large one that you left.
+- After a crash, the calculation that was running waits for **Run** when the page loads again.
 - The app keeps feeds, jobs files and census tables open for calculations up to a size in megabytes, which is lower on devices with little memory. Before, it kept three feeds whatever their size, and every jobs file and census table. What was used longest ago goes first and is read again from the browser when it is needed.
 - About 20 seconds after you remove a layer or feed, the app gives its memory back. **Undo** still brings it back.
 - A tab in the background finishes the calculation it is on and any that you started with **Run**. Other results wait until you return to the tab.

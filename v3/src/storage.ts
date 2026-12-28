@@ -51,6 +51,13 @@ export function readTabValue(name: string): string | null {
     return null
   }
 }
+export function removeTabValue(name: string): void {
+  try {
+    sessionStorage.removeItem(PREFIX + name)
+  } catch {
+    // Nothing was kept there either.
+  }
+}
 export function writeTabValue(name: string, value: string): void {
   try {
     sessionStorage.setItem(PREFIX + name, value)
