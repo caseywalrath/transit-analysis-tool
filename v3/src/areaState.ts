@@ -2,12 +2,14 @@
 import { readValue, writeValue } from './storage.ts'
 import { createStore, view } from './view.ts'
 import { isStudyArea, studyAreas } from './project/studyAreas.ts'
-import type { Project, Id, AnalysisKind } from './project/types.ts'
+import type { Project, Id, AnalysisKind, ReachResult } from './project/types.ts'
 
 type Request = { type: 'add' } | { type: 'remove'; ids: readonly Id[] } | { type: 'demote'; id: Id }
 /** The analyses that can ask what they are about before they run. */
 export type SetUp = Extract<AnalysisKind, 'areaProfile' | 'reach' | 'times' | 'microtransit' | 'commingling' | 'flows'>
-export const areaState = createStore<{ request: Request | null; drawing: Id | null; setup: SetUp | null }>({ request: null, drawing: null, setup: null })
+/** What was chosen in the setup of a Travelshed before something had to be added for it. */
+export interface SetupDraft { inputs: ReachResult['inputs'] }
+export const areaState = createStore<{ request: Request | null; drawing: Id | null; setup: SetUp | null; draft: SetupDraft | null }>({ request: null, drawing: null, setup: null, draft: null })
 export const closeArea = () => areaState.set({ request: null })
 export const addArea = () => {
   view.set({ tool: 'select', settingsOpen: false, linkOpen: false, menu: null })

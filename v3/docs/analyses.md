@@ -142,12 +142,14 @@ Other differences from 2.x are in [CHANGELOG.md](../CHANGELOG.md).
 
 **Answers:** how far can people get from here?
 
-**Shows** residents, jobs and square miles within up to three times, on foot or also [by transit](#transit-trip-assumptions), and the areas on the map. The table has the figures from each place.
+**Shows** residents, jobs and square miles within up to three times, on foot, [by transit](#transit-trip-assumptions) or both, and the areas on the map. The table has the figures from each place.
 
-- Several places make one area, each spot once.
-- By transit it includes those who could simply walk, which 2.x leaves out.
+- Several places make one area, each spot once. The area of each place is kept too, for up to 100 places, so that one can be chosen on the map or in the table. Its figures come from its own area, so the places add up to more than all of them where they overlap.
+- **On foot and transit** includes those who could simply walk, which 2.x leaves out.
+- **Transit** has only what is around stops that a ride reaches sooner than a walk would. The walk to the first stop, the wait and the walk from the last stop are part of the travel time. It can include spots that are also in walking distance, where a ride goes there too.
+- A trip by transit uses GTFS feeds and transit routes drawn in the app. It does not use routes from OpenStreetMap, because those have no schedule. Without any transit route there is no answer.
 
-**Code:** `reach` in `src/data/answers.ts`, `src/engines/walkShape.ts`, `src/engines/walkCost.ts`. **Tests:** `test/analyses.test.ts`, `test/near.test.ts`, `test/timetables.test.ts` (by transit), `test/e2e/results.spec.ts`, `test/e2e/feeds.spec.ts`.
+**Code:** `reach` in `src/data/answers.ts`, `src/project/travelshed.ts`, `src/engines/walkShape.ts`, `src/engines/walkCost.ts`. **Tests:** `test/analyses.test.ts`, `test/near.test.ts`, `test/timetables.test.ts` (by transit, and each place), `test/e2e/results.spec.ts`, `test/e2e/feeds.spec.ts`.
 
 ## Service Equity
 

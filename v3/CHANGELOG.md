@@ -97,6 +97,16 @@ This page lists what has changed in version 3.
 - The menus of the + buttons in the left panel have their normal size again.
 - A long route number, such as MetroRide, no longer covers the figures beside it. Hold the pointer over it to see the full name.
 
+### Travelshed
+
+- **Travelshed** now asks how people travel and for how many minutes before it runs, also when a point is selected. From a point's own menu it still runs at once.
+- **Travel** has a third choice, **Transit**. It shows only the places that a ride reaches, with the walks to and from the stops in the travel time. **On foot and transit** also has what is as near on foot, as before.
+- Without a point, the setup has **Add point**. It starts the Point tool, and the setup comes back with the new point. You can also open Travelshed in an empty project now.
+- Without a transit route, the setup has **Add GTFS feed** and **Draw transit route**, and Run stays off until there is a route.
+- A travelshed by transit that loses its transit routes shows a warning. Before, it showed the area on foot without saying so. There is also a warning when no ride leaves in time from one of the places.
+- With several places, you can choose one travelshed. Select the result, then click its area on the map or its row in the table. The map outlines each of its time limits and fades the others, and the panel has its own residents, jobs and area. Where several overlap, another click at the same spot goes to the next one. This works for up to 100 places. Run a travelshed from before again to use it.
+- Project files are now version 18. The app before this one cannot open them.
+
 ### Side panel
 
 - You can widen the panel on the right by dragging its left edge. The app remembers the width, and a double-click on the edge brings back the usual one.

@@ -17,14 +17,15 @@ import { demandPairs, isCompared, timesPairs } from '../../project/changes.ts'
 import { SUPPORTED } from '../../engines/demand.ts'
 import { amount, feet, percent, short, shortDollars, shortWay, squareMiles, whole, signed } from '../../format.ts'
 import { changeIn, figureShown, isWorked, periodsOf, periodsShown, totalIn, type PeriodsShown } from '../../project/overTime.ts'
-import type { AreaProfile, AreaProfileResult, CostResult, Coverage, CoverageResult, Demand, DemandResult, Frequencies, FrequencyResult, Id, NetworkCost, OverTime, Project, Reach, ReachResult, Result, RouteCostFigures, RouteReach, RouteReachResult, StopsFound, StopsResult, Street, Times, TimesResult, TransferWait } from '../../project/types.ts'
+import type { AreaProfile, AreaProfileResult, CostResult, Coverage, CoverageResult, Demand, DemandResult, Frequencies, FrequencyResult, Id, NetworkCost, OverTime, Project, Reach, Reached, ReachResult, Result, RouteCostFigures, RouteReach, RouteReachResult, StopsFound, StopsResult, Street, Times, TimesResult, TransferWait } from '../../project/types.ts'
+import { hasOwnAreas, placesOf } from '../../project/travelshed.ts'
 import { store } from '../../session.ts'
 import { select, view } from '../../view.ts'
 import { Strip } from '../controls/RampField.tsx'
 import { nextIndex } from '../controls/roving.ts'
 import { FigureName } from '../FigureName.tsx'
 import { Section } from '../controls/Section.tsx'
-import { useView } from '../hooks.ts'
+import { useProject, useView } from '../hooks.ts'
 import { leaveDrawing } from '../actions.ts'
 import { useTooltip } from '../controls/Tooltip.tsx'
 import { Swatch, usePaper } from '../Legend.tsx'
@@ -241,23 +242,32 @@ function ReachChange({ result, output: { changed, before, times } }: { result: R
 }
 export const ReachAnswer = (props: { result: ReachResult; output: Reach }) => (props.output.before ? <ReachChange {...props} /> : <ReachNow {...props} />)
 function ReachNow({ result, output }: { result: ReachResult; output: Reach }) {
+  const project = useProject((current) => current)
+  const chosen = useChosen(result.id)
+  const own = hasOwnAreas(result) && chosen.length === 1 ? placesOf(result)[chosen[0]!] : undefined
+  return (
+    <>
+      <div className="c-section"><ReachTable result={result} times={output.times} /></div>
+      {own !== undefined && <Section name="Chosen" title={nameByKey(project, own)}><ReachTable result={result} times={output.times.map(({ minutes }, i) => ({ minutes, ...output.each[own]![i]! }))} /></Section>}
+    </>
+  )
+}
+function ReachTable({ result, times }: { result: ReachResult; times: readonly ({ minutes: number } & Reached)[] }) {
   const classes = classesOn(result, usePaper())
   return (
-    <div className="c-section">
-      <table className="figures">
-        <thead><tr><td /><th scope="col">Residents</th><th scope="col">Jobs</th><th scope="col">Area</th></tr></thead>
-        <tbody>
-          {output.times.map(({ minutes, residents, jobs, sqMi }, i) => (
-            <tr key={minutes}>
-              <th scope="row"><ClassName id={result.id} at={i} color={classes[i]!.color} label={classes[i]!.label} /></th>
-              <td>{count(residents)}</td>
-              <td>{count(jobs)}</td>
-              <td><Num>{squareMiles(sqMi)}</Num></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <table className="figures">
+      <thead><tr><td /><th scope="col">Residents</th><th scope="col">Jobs</th><th scope="col">Area</th></tr></thead>
+      <tbody>
+        {times.map(({ minutes, residents, jobs, sqMi }, i) => (
+          <tr key={minutes}>
+            <th scope="row"><ClassName id={result.id} at={i} color={classes[i]!.color} label={classes[i]!.label} /></th>
+            <td>{count(residents)}</td>
+            <td>{count(jobs)}</td>
+            <td><Num>{squareMiles(sqMi)}</Num></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
 

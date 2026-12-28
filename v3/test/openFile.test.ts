@@ -12,8 +12,9 @@ import { newProject } from '../src/project/create.ts'
 import { readProject } from '../src/project/open.ts'
 import { shapesOut } from '../src/project/shapesOut.ts'
 import { costOf, stopsOf } from '../src/project/transit.ts'
+import { hasOwnAreas, travelOf } from '../src/project/travelshed.ts'
 import { isFeed, routeKey } from '../src/project/routes.ts'
-import type { CostResult, CoverageResult, DemandResult, EquityResult, FrequencyResult, MicrotransitResult, ParatransitResult, PointFeature, Project, RouteReachResult, RidershipResult, ShapesSource, StopsResult, TimesResult } from '../src/project/types.ts'
+import type { CostResult, CoverageResult, DemandResult, EquityResult, FrequencyResult, MicrotransitResult, ParatransitResult, PointFeature, Project, ReachResult, RouteReachResult, RidershipResult, ShapesSource, StopsResult, TimesResult } from '../src/project/types.ts'
 import { adjustedFor } from '../src/ui/print/said.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
@@ -199,7 +200,9 @@ test('project files of every version open with all they held', async () => {
     }
     if (name.startsWith('version-15')) assert.deepEqual([project.results.share!.kind, project.results.share!.inputs], ['commingling', { zones: (project.results.micro as MicrotransitResult).inputs.zones.slice(0, 1), hours: (project.results.micro as MicrotransitResult).inputs.hours, adaTrips: 25 }], name)
     // Every legend showed until version 16.
-    assert.deepEqual([...Object.values(project.results), ...Object.values(project.layers)].filter(({ keepsLegend }) => !keepsLegend).map(({ id }) => id), name.startsWith('version-16') ? ['cover'] : [], name)
+    assert.deepEqual([...Object.values(project.results), ...Object.values(project.layers)].filter(({ keepsLegend }) => !keepsLegend).map(({ id }) => id), name.startsWith('version-16') ? ['cover'] : name.startsWith('version-17') ? ['cover', 'away'] : [], name)
+    // Until version 18 a Travelshed by transit always had what is as near on foot, and no area of each place.
+    if (name.startsWith('version-17')) assert.deepEqual([travelOf((project.results.away as ReachResult).inputs), hasOwnAreas(project.results.away)], ['both', false], name)
     if (name.startsWith('version-16')) assert.equal(project.features.label!.look!.atZoom, 12.5, name)
     if (name.startsWith('version-13') || name.startsWith('version-14')) {
       const para = project.results.para as ParatransitResult

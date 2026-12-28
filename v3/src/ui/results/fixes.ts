@@ -7,8 +7,10 @@ import { store } from '../../session.ts'
 import { openSettings } from '../../view.ts'
 import { reloadApp } from '../../worker/run.ts'
 import { chooseFiles, replaceFeed } from '../add/adding.ts'
+import { runCommand } from '../commands.ts'
 import { showCounts } from '../add/counts.ts'
 import type { Fix } from '../warnings.ts'
+import { LACKS } from './setupDraft.ts'
 
 /** Opens the first choice of what a result is about. */
 function change(): void {
@@ -37,5 +39,7 @@ export async function fixResult(id: Id, fix: Fix): Promise<void> {
     case 'agency': return openSettings('paratransit')
     case 'countsTable': return showCounts()
     case 'countsFile': return chooseFiles()
+    case 'addFeed': return runCommand(LACKS.feed)
+    case 'drawRoute': return runCommand(LACKS.route)
   }
 }

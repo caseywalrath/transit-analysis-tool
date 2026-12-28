@@ -21,6 +21,7 @@ import { CHANGE_NAMES, isConnections, mappedFlows, pairsOf, payOf, SHOWS, sideOf
 import { mappedMicrotransit } from '../../project/microtransit.ts'
 import { changeIn, figureShown, isWorked, periodsOf, periodsShown, totalIn } from '../../project/overTime.ts'
 import { mappedParatransit } from '../../project/paratransit.ts'
+import { hasOwnAreas, placesOf } from '../../project/travelshed.ts'
 import { riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
 import type { AdaArea, AdaRoute, AreaProfileResult, ComminglingResult, CommuteFlows, Connections, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FlowsResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkChoice, NetworkCost, OverTime, ParatransitArea, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RouteService, RoutesChosen, ServiceFigures, StopsResult, TimesResult } from '../../project/types.ts'
 import { hasTwoNetworks } from '../../project/routes.ts'
@@ -300,7 +301,7 @@ function byHourTable({ output }: FrequencyResult): ResultTable[] {
 
 function reachTable(project: Project, result: ReachResult): ResultTable {
   const { times, each, before } = result.output!
-  const ids = result.inputs.ids.filter((id) => each[id])
+  const ids = placesOf(result)
   const count = (figure: Figure) => round(figure.value)
   const parts: { key: string; label: string; of: (one: Reached) => number | null; decimals: number }[] = [
     { key: 'residents', label: 'Residents', of: ({ residents }) => count(residents), decimals: 0 },
@@ -318,7 +319,7 @@ function reachTable(project: Project, result: ReachResult): ResultTable {
   return {
     label: 'Places',
     columns: [nameColumn(project), ...cells.map(({ id, label, of, at, decimals }): Column<Line> => ({ id, label, decimals, value: (row) => { const one = each[row.id]?.[at]; return one ? of(one) : null } }))],
-    rows: ids.map((id) => ({ id })),
+    rows: ids.map((id) => ({ id })), ...(hasOwnAreas(result) && { isShapes: true }),
     ...(ids.length > 1 && { total: { name: 'All', ...Object.fromEntries(cells.map(({ id, of, at }) => [id, of(times[at]!)])) } }),
     more: [],
   }

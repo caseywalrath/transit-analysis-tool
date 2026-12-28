@@ -316,6 +316,8 @@ button.shade:hover{background:var(--hover)}
 .times{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-8)}
 .times .c-field{margin:0}
 .times-two{grid-template-columns:1fr 1fr}
+.setup-travel>.c-notice{margin-block:var(--sp-8)}
+.setup-more{display:flex;justify-content:flex-end}
 .columns{min-height:0;color:var(--muted);font-size:var(--fs-12)}
 .columns .times{align-items:end}
 .more-values{margin-top:var(--sp-12)}

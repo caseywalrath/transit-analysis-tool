@@ -16,8 +16,8 @@ import { flowJobs, isConnections } from '../project/flows.ts'
 import { isInside, zonesOf } from '../project/microtransit.ts'
 import { agencyOf } from '../project/paratransit.ts'
 import { countedIn } from '../project/riders.ts'
-import { hasRoutes } from '../project/routes.ts'
-import type { AdaArea, AdaAreaResult, AreaProfileResult, ComminglingResult, DemandResult, FeedSource, FlowsResult, MicrotransitResult, Paratransit, ParatransitResult, Project, Result, RouteKey, TimesResult, TransitRoute } from '../project/types.ts'
+import { chosenIn, hasRoutes, networkMeant, NETWORKS } from '../project/routes.ts'
+import type { AdaArea, AdaAreaResult, AreaProfileResult, ComminglingResult, DemandResult, FeedSource, FlowsResult, Id, MicrotransitResult, Paratransit, ParatransitResult, Project, ReachResult, Result, RouteKey, TimesResult, TransitRoute } from '../project/types.ts'
 import type { ResultProblem } from '../results.ts'
 import { ridersFor, type Doubt, type RiderEstimate } from '../ridership.ts'
 
@@ -57,6 +57,8 @@ export const warnings = {
   tooLarge: 'Area is too large',
   timetablesFailed: 'GTFS feeds could not be loaded',
   noTimetables: 'No GTFS feeds here',
+  noRoutes: 'No transit routes to ride',
+  noStart: 'No starting point',
   downloadFailed: 'Download failed',
   notHere: 'Not on this computer',
   linkFailed: 'Costing link could not be loaded',
@@ -120,8 +122,8 @@ export function nearProblems(area: 'failed' | 'tooLarge' | 'far' | null, counts:
 }
 
 /** What the buttons beside a warning about a result do. */
-export type Fix = 'retry' | 'reload' | 'change' | 'replaceFeed' | 'removeForecast' | 'copyDetails' | 'countsTable' | 'countsFile' | 'agency'
-export const FIXES: Record<Fix, string> = { retry: 'Retry', reload: 'Reload', change: 'Change', replaceFeed: 'Replace', removeForecast: 'Remove', copyDetails: 'Copy details', countsTable: 'Table', countsFile: 'File', agency: 'Settings' }
+export type Fix = 'retry' | 'reload' | 'change' | 'replaceFeed' | 'removeForecast' | 'copyDetails' | 'countsTable' | 'countsFile' | 'agency' | 'addFeed' | 'drawRoute'
+export const FIXES: Record<Fix, string> = { retry: 'Retry', reload: 'Reload', change: 'Change', replaceFeed: 'Replace', removeForecast: 'Remove', copyDetails: 'Copy details', countsTable: 'Table', countsFile: 'File', agency: 'Settings', addFeed: 'Add GTFS feed', drawRoute: 'Draw transit route' }
 export interface Fixable { text: string; fixes?: readonly Fix[] }
 /** Each with what can help. Trying again only does where a download failed. */
 const PROBLEMS: Record<ResultProblem, { text: string; fixes: readonly Fix[] }> = {
@@ -170,6 +172,19 @@ function missingFrom(project: Project, result: Result): Fixable[] {
     found.set(reason, [...found.get(reason) ?? [], number || name])
   }
   return [...found].map(([reason, names]) => ({ text: `${reason}: ${fewOf(names)}` }))
+}
+/** Of points and stops. */
+const namesOf = (project: Project, ids: readonly Id[]) => ids.flatMap((id) => { const item = itemOf(project, id); return item ? [nameOf(item)] : stopShown(project, id)?.name ?? [] })
+/** Without a transit route there is no answer. Without a ride from a place, it only has what is near on foot, or nothing. */
+function rideProblems(project: Project, { inputs: { ids, transit }, output }: ReachResult): Fixable[] {
+  if (!ids.length) return [{ text: warnings.noStart, fixes: ['change'] }]
+  if (!transit) return []
+  const meant = networkMeant(project, transit.network)
+  const chosen = (meant === 'compare' ? NETWORKS : [meant]).map((one) => chosenIn(project, transit.routes, one))
+  // One that is locked keeps its answer.
+  if (!output && !chosen.some(({ drawn, feeds }) => drawn.length || feeds.length)) return [{ text: warnings.noRoutes, fixes: hasRoutes(project) ? ['change'] : ['addFeed', 'drawRoute'] }]
+  const names = namesOf(project, output?.idle ?? [])
+  return names.length ? [{ text: `No rides in time from ${fewOf(names)}` }] : []
 }
 /** Areas that people chose can overlap, or not be chosen yet. */
 function geographyProblems({ inputs: { geography }, output }: DemandResult | TimesResult): Fixable[] {
@@ -264,7 +279,7 @@ function flowProblems(project: Project, { inputs: { show, areaId, between }, out
 }
 /** What is wrong with a result. */
 export function resultProblems(project: Project, result: Result, problem: ResultProblem | null): Fixable[] {
-  const far = (result.output && 'far' in result.output ? result.output.far ?? [] : []).flatMap((id) => { const item = itemOf(project, id); return item ? [nameOf(item)] : stopShown(project, id)?.name ?? [] })
+  const far = namesOf(project, result.output && 'far' in result.output ? result.output.far ?? [] : [])
   return [
     ...(problem ? [PROBLEMS[problem]] : []),
     ...(far.length ? [{ text: `No street near ${far.length > 3 ? `${far.slice(0, 3).join(', ')} and ${far.length - 3} more` : far.join(', ')}, straight line used` }] : []),
@@ -272,6 +287,7 @@ export function resultProblems(project: Project, result: Result, problem: Result
     ...(result.kind === 'frequency' && result.output?.people && 'problem' in result.output.people ? [PEOPLE_PROBLEMS[result.output.people.problem] ?? PROBLEMS[result.output.people.problem]] : []),
     ...nearProblems(null, countsOf(result)).map(({ text, canRetry }) => ({ text, ...(canRetry && { fixes: ['retry'] as const }) })),
     ...missingFrom(project, result),
+    ...(result.kind === 'reach' ? rideProblems(project, result) : []),
     ...(result.kind === 'areaProfile' ? periodProblems(result) : []),
     ...(result.kind === 'adaArea' ? corridorProblems(project, result) : []),
     ...(result.kind === 'paratransit' ? paratransitProblems(project, result) : []),

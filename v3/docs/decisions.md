@@ -53,7 +53,7 @@ On December 25, 2026, the lead approved the study areas of format 11, after a re
 | Subject | Decision |
 |---|---|
 | Names and menu | The analyses keep their new names. **Analyze** groups them by Population and Equity, Access, Demand and Operations. ADA Service Area later added a fifth group, [Demand Response](#paratransit-and-microtransit) |
-| Before an analysis runs | Most analyses run at once, from the selection or the entire network. Travel Times always opens a setup panel first. Travelshed does without a selected point or stop, and Area Profile does without a selection or a study area |
+| Before an analysis runs | Most analyses run at once, from the selection or the entire network. Travel Times and Travelshed always open a setup panel first, because the kind of travel decides what the answer is. Area Profile does without a selection or a study area |
 | Study areas | A project can have several. Each result keeps its own boundary |
 | Edge of a study area | Maps count only who is inside. Density and supported frequency are those of the whole hexagon or census area |
 | Areas that overlap | Each area is counted in full. Totals count shared land once |

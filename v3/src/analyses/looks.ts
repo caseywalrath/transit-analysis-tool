@@ -15,6 +15,7 @@ import { mappedMicrotransit } from '../project/microtransit.ts'
 import { figureShown, isWorked, mappedAs, mappedName, overOf, partsOfHexagon, periodsShown, shownText, valueIn, type PeriodsShown } from '../project/overTime.ts'
 import { mappedParatransit } from '../project/paratransit.ts'
 import { reachOf } from '../project/reached.ts'
+import { travelLabel } from '../project/travelshed.ts'
 import { HOW_OFTEN, shadeOf } from './shades.ts'
 import { spacingLabels, spacingOf, TRANSFERS, transfersOf } from './stopShades.ts'
 
@@ -221,7 +222,7 @@ function drawnOf(result: Result): DrawnResult {
       return { unit: result.output?.metric ? heading : '', labels, lines: result.output?.streets.map((street, i) => ({ key: String(i), at: at(street), paths: street.paths })) ?? [] }
     }
     case 'reach': return {
-      unit: result.inputs.transit ? 'On foot and transit' : 'Walking',
+      unit: result.inputs.transit ? travelLabel(result.inputs) : 'Walking',
       labels: result.output?.times.map(({ minutes }) => `${minutes} min`) ?? [],
       shapes: result.output?.times.map(({ minutes, parts }, at) => ({ key: String(minutes), at, parts })) ?? [],
     }

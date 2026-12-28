@@ -45,7 +45,7 @@ This table shows what you can change for each analysis. Inputs are in the result
 |---|---|---|
 | Area Profile | Places, transit routes, distance, stops or the whole line, future year, latest or over time | Buffers, Walking, Census data |
 | Transit Coverage | Area, transit routes, network, distances, day, time, future year | Buffers, Walking, Service bands, Census data |
-| Travelshed | Places, times, on foot or by transit, transit routes, network, day, time of leaving, future year | Walking, Transit trip assumptions, Census data |
+| Travelshed | Places, times, on foot, by transit or both, transit routes, network, day, time of leaving, future year | Walking, Transit trip assumptions, Census data |
 | Travel Times | Kind of times, places, area, time limit, transit routes, network, day, time of leaving, future year | Walking, Transit trip assumptions, Census data |
 | Market Analysis | Area or the buffers of points and lines, geography (hexagons of 96, 192 or 320 acres, block groups, tracts, polygons or walksheds), what to leave out, frequency that counts, day, time, future year, figure and colors | Buffers, Walking, Service bands, Census data, Supported frequency |
 | Commute Flows | Area, direction, all jobs or those up to $1,250 a month. For Connections: cities or polygons, transit routes, network, time limit, day, time of leaving | Walking, Transit trip assumptions, Census data |

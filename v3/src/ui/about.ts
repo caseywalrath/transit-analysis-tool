@@ -26,5 +26,5 @@ const POLYGON = 'Needs a polygon'
 export const NEEDS: Record<AnalysisKind, string> = {
   adaArea: ROUTE, paratransit: ROUTE, coverage: ROUTE, equity: ROUTE, times: ROUTE, frequency: ROUTE, cost: ROUTE, ridership: ROUTE, stops: ROUTE,
   microtransit: POLYGON, commingling: POLYGON, flows: POLYGON,
-  areaProfile: 'Needs a feature or transit route', demand: 'Needs a feature or transit route', reach: 'Needs a point or transit route', routeReach: 'Needs a transit route or line',
+  areaProfile: 'Needs a feature or transit route', demand: 'Needs a feature or transit route', reach: 'Needs a point or stop', routeReach: 'Needs a transit route or line',
 }
