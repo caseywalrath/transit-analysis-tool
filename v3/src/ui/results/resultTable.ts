@@ -21,11 +21,12 @@ import { ENDS } from './flowWords.ts'
 import { arrowTo, CHANGE_NAMES, isConnections, isRidden, linesOf, mappedFlows, payOf, sideOf, tripKinds } from '../../project/flows.ts'
 import { dayShown, mappedMicrotransit } from '../../project/microtransit.ts'
 import { changeIn, figureShown, isWorked, periodsOf, periodsShown, totalIn } from '../../project/overTime.ts'
-import { mappedParatransit } from '../../project/paratransit.ts'
+import { adaSides } from '../../project/ada.ts'
+import { mappedParatransit, whoIn, whoLabel } from '../../project/paratransit.ts'
 import { changeShown, NO_TRANSFER } from '../../project/transfers.ts'
 import { hasOwnAreas, placesOf } from '../../project/travelshed.ts'
 import { riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
-import type { AdaArea, AdaRoute, AreaProfileResult, ComminglingResult, CommuteFlows, Connections, CorridorWay, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FlowsResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkChoice, NetworkCost, OverTime, ParatransitArea, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RouteService, RoutesChosen, ServiceFigures, RouteCrossing, StopsResult, TimesResult, TransferPlace, TransfersFound, WaitEnd } from '../../project/types.ts'
+import type { AdaArea, AdaAreaResult, AdaRoute, AreaProfileResult, ComminglingResult, CommuteFlows, Connections, CorridorWay, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FlowsResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkChoice, NetworkCost, OverTime, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RouteService, RoutesChosen, ServiceFigures, RouteCrossing, StopsResult, TimesResult, TransferPlace, TransfersFound, WaitEnd } from '../../project/types.ts'
 import { hasTwoNetworks } from '../../project/routes.ts'
 import { countOf, ridersFor, ridersInAll, roughly, SCENARIOS, type RiderEstimate } from '../../ridership.ts'
 import { store } from '../../session.ts'
@@ -38,7 +39,7 @@ import { timeLabel } from '../schedule/times.ts'
 import type { Cell, Column } from '../table/tableModel.ts'
 import { CASES, ZONE_ROWS } from './microtransitRows.ts'
 import { SHARING_ROWS } from './comminglingRows.ts'
-import { casesNamed, PARATRANSIT_ROWS, perResident } from './paratransitRows.ts'
+import { AREA_ROWS, casesNamed, changeRows, PARATRANSIT_ROWS, perResident } from './paratransitRows.ts'
 
 export interface Line { id: string }
 export interface ResultTable {
@@ -79,10 +80,10 @@ function routeRows(project: Project, routes: RoutesChosen, found: Record<RouteKe
 
 const STATUSES: Record<Status, string> = { new: 'New', discontinued: 'Discontinued', changed: 'Changed', same: 'Same' }
 /** One figure of both, and what changed. */
-const beforeAfter = (id: string, label: string, value: (row: Line, side: 'before' | 'after') => number | null, digits = 0, width?: number): Column<Line>[] => {
+const beforeAfter = (id: string, label: string, value: (row: Line, side: 'before' | 'after') => number | null, digits = 0, width?: number, [was, is] = ['existing', 'proposed']): Column<Line>[] => {
   const column = (part: string, get: (row: Line) => number | null): Column<Line> => ({ id: `${id}${part}`, label: `${label}, ${part}`, width, decimals: digits, value: (row) => round(get(row), digits) })
   return [
-    column('existing', (row) => value(row, 'before')), column('proposed', (row) => value(row, 'after')),
+    column(was, (row) => value(row, 'before')), column(is, (row) => value(row, 'after')),
     column('change', (row) => { const [before, after] = [value(row, 'before'), value(row, 'after')]; return before === null || after === null ? null : after - before }),
   ]
 }
@@ -188,12 +189,23 @@ function adaTable(project: Project, label: string, { routes }: AdaArea): ResultT
   }
 }
 
+/** What is gained, kept and lost between two areas. */
+function changeTable(result: AdaAreaResult): ResultTable {
+  const rows = changeRows(result)
+  return {
+    label: 'Change in area', more: [], rows: rows.map((_, i) => ({ id: String(i) })),
+    columns: [{ id: 'figure', label: 'Figure', width: 200, value: ({ id }) => rows[Number(id)]!.label }, ...CHANGED.adaArea.map((label, i): Column<Line> => ({ id: label.toLowerCase(), label, width: 120, value: ({ id }) => { const { values, digits } = rows[Number(id)]!; return round(values[i], digits) } }))],
+  }
+}
 /** Every stretch of the days worked out so far, with what is in service in it. */
-function byTimeTable(days: TimesByDay, { sqMi: extent, before }: AdaArea, isAll: boolean): ResultTable {
+function byTimeTable(days: TimesByDay, result: AdaAreaResult): ResultTable {
+  const { sqMi: extent, before } = result.output!
+  const isAll = result.inputs.basis === 'all'
+  const names = adaSides(result).map((name) => name.toLowerCase()) as [string, string]
   const steps = DAY_TYPES.flatMap((day) => days[day]?.steps.map((step) => ({ day, ...step })) ?? [])
   const of = (id: string, label: string, value: (one: (typeof steps)[number]) => Cell, more: Partial<Column<Line>> = {}): Column<Line> => ({ id, label, value: (row) => value(steps[Number(row.id)]!), ...more })
   const both = (id: string, label: string, value: (one: AdaMoment) => number | null, digits = 0, width = 170) => (before
-    ? beforeAfter(id, label, (row, side) => value(steps[Number(row.id)]![side === 'after' ? 'now' : 'before']!), digits, width)
+    ? beforeAfter(id, label, (row, side) => value(steps[Number(row.id)]![side === 'after' ? 'now' : 'before']!), digits, width, names)
     : [of(id, label, ({ now }) => round(value(now), digits), { decimals: digits, width: 120 })])
   return {
     label: 'By time', rows: steps.map((_, i) => ({ id: String(i) })), more: [],
@@ -491,12 +503,12 @@ function paratransitTable(project: Project, { output, estimate }: ParatransitRes
   const cases = casesNamed(estimate?.cases ?? [])
   // An area is the same in every case.
   const beside = cases.length ? cases.map(({ name }) => name) : isSame ? [] : ['Scenario']
-  const area = (label: string, of: (one: ParatransitArea) => number | null, digits = 0) => ({ label, values: [of(base), ...beside.map(() => of(scenario))].map((value) => round(value, digits)) })
+  const area = ({ label, of, digits }: (typeof AREA_ROWS)[number]) => ({ label, values: [of(base), ...beside.map(() => of(scenario))].map((value) => round(value, digits)) })
   const rows: { label: string; values: Cell[] }[] = [
     ...(estimate ? PARATRANSIT_ROWS.map(({ column, of, digits }) => ({ label: column, values: [estimate.base, ...cases.map(({ one }) => one)].map((one) => round(of(one), digits)) })) : []),
-    area('Square miles', ({ sqMi }) => sqMi, 1),
+    ...AREA_ROWS.slice(0, 1).map(area),
     ...(keepsRiders ? [{ label: 'Square miles with current riders', values: [round(base.sqMi, 1), ...beside.map(() => round(servedSqMi, 1))] }] : []),
-    area('Residents', ({ residents }) => residents.value), area(figureOf('ambulatory').label, ({ walking }) => walking), area('Jobs', ({ jobs }) => jobs.value),
+    ...AREA_ROWS.slice(1).map(area),
     { label: 'Trips per resident per year', values: [round(perResident(output!, estimate?.base.trips ?? null), 2)] },
   ]
   const at = (row: Line) => rows[Number(row.id)]!
@@ -513,9 +525,9 @@ function paratransitMap(result: ParatransitResult): ResultTable {
     label: 'Hexagons', rows, more: middles(result.output!.grid, found), isShapes: true,
     columns: [
       of('rank', 'Rank', (_, at) => at + 1, { ...number, width: 80 }),
-      of('walking', result.output!.byResidents ? 'Residents' : figureOf('ambulatory').label, ({ walking }) => round(walking), { ...number, width: 160 }),
-      ...(result.estimate ? [of('trips', 'Paratransit trips per year', ({ trips }) => round(trips), { ...number, width: 190 })] : []),
-      of('perSqMi', `${result.estimate ? 'Trips' : 'People'} per sq mi`, ({ perSqMi }) => round(perSqMi), { ...number, width: 150 }), of('acres', 'Acres', ({ acres }) => round(acres, 1), { decimals: 1, width: 100 }),
+      of('count', whoLabel(result), ({ count }) => round(count), { ...number, width: 160 }),
+      ...(result.shows === 'cost' && result.estimate ? [of('trips', 'Paratransit trips per year', ({ trips }) => round(trips), { ...number, width: 190 })] : []),
+      of('perSqMi', `${result.shows === 'cost' && result.estimate ? 'Trips' : whoIn(result) === 'jobs' ? 'Jobs' : 'People'} per sq mi`, ({ perSqMi }) => round(perSqMi), { ...number, width: 150 }), of('acres', 'Acres', ({ acres }) => round(acres, 1), { decimals: 1, width: 100 }),
     ],
   }
 }
@@ -990,8 +1002,8 @@ export function resultTables(project: Project, inProject: Result, times: TimesBy
   if (!result.output) return []
   switch (result.kind) {
     case 'adaArea': return [
-      ...(isCompared(result) ? [adaTable(project, 'Proposed', result.output), adaTable(project, 'Existing', result.output.before!)] : [adaTable(project, 'Transit routes', result.output)]),
-      ...(times ? [byTimeTable(times, result.output, result.inputs.basis === 'all')] : []),
+      ...(isCompared(result) ? [changeTable(result), ...adaSides(result).map((name, i) => adaTable(project, name, i ? result.output! : result.output!.before!)).reverse()] : [adaTable(project, 'Transit routes', result.output)]),
+      ...(times ? [byTimeTable(times, result)] : []),
     ]
     case 'paratransit': return [paratransitTable(project, result), paratransitMap(result)]
     case 'microtransit': return microtransitTables(project, result)

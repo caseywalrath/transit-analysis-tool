@@ -12,6 +12,7 @@ import { demandPairs, isCompared } from '../../project/changes.ts'
 import { GROUP_NAMES, limitText, policyOf } from '../../project/equity.ts'
 import { CHANGE_NAMES, isConnections, isRidden, payOf, sideOf as flowSide, tripKinds } from '../../project/flows.ts'
 import { accessDistribution, mappedAcres, togetherIn } from '../../project/geography.ts'
+import { adaSides } from '../../project/ada.ts'
 import type { Pay } from '../../engines/flows.ts'
 import type { Figure } from '../../engines/people.ts'
 import type { AdaArea, ComminglingEstimate, Connections, CostResult, Coverage, Demand, DemandResult, Equity, EquityGroup, FlowsResult, Frequencies, FrequencyResult, MicrotransitResult, ParatransitResult, PeopleFigures, Project, Result, RidershipResult, RouteCostFigures, StopsFound, Street, StreetTrips, TimesResult } from '../../project/types.ts'
@@ -77,7 +78,7 @@ export const coverageFigures = ({ near, whole: all, before }: Coverage): ResultF
   return before ? [two(id, label, short, before.near.at(-1)![id].value, value)] : [one(id, label, (some) => `${whole(some)}${everyone ? ` · ${percent((some / everyone) * 100)}` : ''}`, value)]
 })
 
-export function adaFigures(output: AdaArea): ResultFigure[] {
+export function adaFigures(output: AdaArea, names?: readonly [string, string]): ResultFigure[] {
   const { before, sqMi, gapsSqMi, counts, groups } = output
   const count = before ? short : whole
   return [
@@ -86,7 +87,7 @@ export function adaFigures(output: AdaArea): ResultFigure[] {
     either('residents', 'Residents', count, before?.counts.residents.value, counts.residents.value),
     ...groups.map(({ id, value }, i) => either(id, figureOf(id).label, count, before && (before.groups[i]?.value ?? null), before || counts.residents.value !== null ? value : null)),
     either('jobs', 'Jobs', count, before?.counts.jobs.value, counts.jobs.value),
-  ].filter(isKnown)
+  ].filter(isKnown).map((figure) => (names && before ? { ...figure, sides: figure.sides.map((side, i) => ({ ...side, name: names[i]! })) } : figure))
 }
 
 /** Said beside a label that does not say it. */
@@ -219,7 +220,7 @@ export function figuresOf(project: Project, asked: Result): ResultFigure[] {
       case 'cost': return costFigures(project, result)
       case 'areaProfile': return profileFigures(result.output)
       case 'coverage': return coverageFigures(result.output)
-      case 'adaArea': return adaFigures(result.output)
+      case 'adaArea': return adaFigures(result.output, adaSides(result))
       case 'paratransit': return paratransitFigures(result)
       case 'microtransit': return microtransitFigures(result)
       case 'commingling': return comminglingFigures(result.estimate)

@@ -227,10 +227,10 @@ function periodProblems({ output }: AreaProfileResult): Fixable[] {
   return [jobs.problem === 'failed' ? { text: 'Jobs by year could not be loaded', fixes: ['retry'] } : { text: 'No jobs by year here' }]
 }
 /** Why there is no estimate, or what it goes by instead. */
-function paratransitProblems(project: Project, { output, estimate }: ParatransitResult): Fixable[] {
+function paratransitProblems(project: Project, { output, estimate, shows }: ParatransitResult): Fixable[] {
   if (!output) return []
   return [
-    ...(estimate ? [] : agencyOf(project.study).trips === null ? [{ text: 'Paratransit trips per year needed', fixes: ['agency'] as const }] : output.base.sqMi ? [] : [{ text: 'Nothing requires paratransit today, no estimate' }]),
+    ...(estimate || shows !== 'cost' ? [] : agencyOf(project.study).trips === null ? [{ text: 'Paratransit trips per year needed', fixes: ['agency'] as const }] : output.base.sqMi ? [] : [{ text: 'Nothing requires paratransit today, no estimate' }]),
     ...basisProblems(project, output),
   ]
 }

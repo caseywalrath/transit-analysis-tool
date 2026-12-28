@@ -69,7 +69,7 @@ export function NumberField(props: NumberFieldProps) {
           onBlur={draft.finish}
           onKeyDown={onKeyDown}
         />
-        {unit && (
+        {unit && !(placeholder && !text) && (
           <span id={unitId} className="c-unit" data-before={unit === '$' || undefined}>
             {unit}
           </span>

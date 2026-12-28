@@ -3,6 +3,7 @@ import { Check } from 'lucide-react'
 import { ClassName } from './ClassName.tsx'
 import { useState } from 'react'
 import { figureOf } from '../../engines/profile.ts'
+import { isToday, tripsOfPiece } from '../../paratransit.ts'
 import { USUAL_ADA, type Run } from '../../engines/serviceHours.ts'
 import { corridors } from '../../corridors.ts'
 import { routeShown, routesMeant, titleOf, type RouteShown } from '../../feeds.ts'
@@ -10,10 +11,11 @@ import { kindOfMode } from '../../project/near.ts'
 import { view } from '../../view.ts'
 import { DAYS } from '../days.ts'
 import { useChosen } from './answers.tsx'
-import { oneMile as size, percent, short, timeLabel } from '../../format.ts'
+import { oneMile as size, percent, short, threeDigits, timeLabel } from '../../format.ts'
 import { classesOn, momentText } from '../../legend.ts'
-import { adaOf, setAda } from '../../project/ada.ts'
-import { isCompared } from '../../project/changes.ts'
+import { adaOf, adaSides, setAda } from '../../project/ada.ts'
+import { CHANGED, isCompared } from '../../project/changes.ts'
+import { agencyOf } from '../../project/paratransit.ts'
 import { membershipOf } from '../../project/routes.ts'
 import type { AdaArea, AdaAreaResult, AdaRoute, AdaStatus, Project, RouteKey } from '../../project/types.ts'
 import { isFrozen } from '../../results.ts'
@@ -27,7 +29,9 @@ import { Badge } from '../list/Mark.tsx'
 import { FigureName } from '../FigureName.tsx'
 import { Estimate, Num } from '../Num.tsx'
 import { ComparedTable, type ComparedRow } from './ComparedTable.tsx'
+import { SettingsRow } from '../details/SettingsSection.tsx'
 import { adaFigures, comparedRow } from './figures.ts'
+import { ADA_GROUPS, changeRows, tripsLabel } from './paratransitRows.ts'
 
 export function AdaAnswer({ project, result, output }: { project: Project; result: AdaAreaResult; output: AdaArea }) {
   const { before } = output
@@ -40,9 +44,10 @@ export function AdaAnswer({ project, result, output }: { project: Project; resul
   const [routes, olds] = [shown.filter(({ key }) => key in output.routes), shown.filter(({ key }) => !(key in output.routes))]
   return (
     <>
+      <Piece result={result} output={output} />
       <MadeBy project={project} result={result} output={output} />
-      {before && isCompared(result) ? <Change result={result} output={output} moment={moment} /> : <Now result={result} output={output} moment={moment} />}
-      {routes.length > 0 && <RouteList key={`${result.id} now`} title={before ? 'Proposed transit routes' : 'Transit routes'} project={project} routes={routes} found={output.routes} isFixed={isFrozen(result)} />}
+      {before && isCompared(result) ? <Change project={project} result={result} output={output} moment={moment} /> : <Now result={result} output={output} moment={moment} />}
+      {routes.length > 0 && <RouteList key={`${result.id} now`} title={before && result.inputs.network === 'compare' ? 'Proposed transit routes' : 'Transit routes'} project={project} routes={routes} found={output.routes} isFixed={isFrozen(result)} />}
       {olds.length > 0 && <RouteList key={`${result.id} before`} title="Existing transit routes" project={project} routes={olds} found={before!.routes} isFixed={isFrozen(result)} />}
     </>
   )
@@ -54,6 +59,7 @@ const wholeSpan = (runs: readonly Run[]) => (runs.length ? spanText([{ from: run
 /** The transit routes that make the part of the area that was clicked, with when each is in service. One of them can be looked at by itself. */
 function MadeBy({ project, result, output }: { project: Project; result: AdaAreaResult; output: AdaArea }) {
   const { id, all, here, isGap } = useStore(corridors)
+  const [was, is] = adaSides(result)
   const chosen = useChosen(result.id)
   if (id !== result.id || !here.length || !chosen.length) return null
   const only = chosen.length === 1 ? all[chosen[0]!] : undefined
@@ -65,13 +71,14 @@ function MadeBy({ project, result, output }: { project: Project; result: AdaArea
         <thead><tr><td /><th scope="col">Weekday</th></tr></thead>
         <tbody>
           {here.map((at) => {
-            const { key, only: side } = all[at]!
+            const { key, only, of: own } = all[at]!
+            const side = only ?? own
             const [shown, runs, isOnly] = [routeShown(project, key), runsOf(key), chosen.length === 1 && chosen[0] === at]
             return shown && (
               <tr key={key}>
                 <th scope="row">
                   <button type="button" className="ranked-name" aria-pressed={isOnly} title={titleOf(shown)} onClick={() => view.set({ shapes: isOnly ? here : [at] })}>
-                    <Badge route={shown} /><span>{shown.name}{side && <small>{side === 'existing' ? 'Existing only' : 'Proposed only'}</small>}</span>
+                    <Badge route={shown} /><span>{shown.name}{side && <small>{`${side === 'existing' ? was : is} only`}</small>}</span>
                   </button>
                 </th>
                 <td className="num">{runs === null ? 'No schedule' : runs ? wholeSpan(runs.weekday) : ''}</td>
@@ -83,7 +90,7 @@ function MadeBy({ project, result, output }: { project: Project; result: AdaArea
       {only && route && (
         <table className="figures">
           <tbody>
-            <tr><th scope="row">Buffer</th><td>{`${result.inputs.miles ?? USUAL_ADA.miles} mi around ${kindOfMode(route.mode) === 'rail' ? 'stations' : 'route'}`}</td></tr>
+            <tr><th scope="row">Buffer</th><td>{`${(only.of ?? only.only) === 'existing' ? output.before?.miles ?? USUAL_ADA.miles : output.miles ?? USUAL_ADA.miles} mi around ${kindOfMode(route.mode) === 'rail' ? 'stations' : 'route'}`}</td></tr>
             {own && DAYS.map(({ value, label }) => <tr key={value}><th scope="row">{label}</th><td className="num">{own[value].length ? spanText(own[value]) : 'No service'}</td></tr>)}
           </tbody>
         </table>
@@ -117,36 +124,52 @@ function Now({ result, output, moment }: { result: AdaAreaResult; output: AdaAre
   )
 }
 
-function Change({ result, output, moment }: { result: AdaAreaResult; output: AdaArea; moment: Shown | null }) {
+/** The piece of what is gained or lost that was clicked on the map. */
+function Piece({ result, output }: { result: AdaAreaResult; output: AdaArea }) {
+  const { id, piece } = useStore(corridors)
+  if (id !== result.id || !piece) return null
+  const { found, at } = piece
+  if (found === 'failed') return null
+  const { estimate } = result
+  const rows: [string, number | null | undefined, (value: number) => string][] = [
+    ['Square miles', found?.sqMi, size], ['Residents', found?.residents.value, short], ...ADA_GROUPS.map((group, i): [string, number | null | undefined, typeof short] => [figureOf(group).label, found?.groups[i], short]), ['Jobs', found?.jobs.value, short],
+    ...(estimate && output.shift ? [[tripsLabel(result), found && tripsOfPiece(estimate, output.shift, found, at === 0), threeDigits] as [string, number | null, typeof short]] : []),
+  ]
+  return (
+    <Section name="Chosen area" title={`${CHANGED.adaArea[at]!} here`}>
+      <table className="figures" aria-busy={!found || undefined}>
+        <tbody>{rows.map(([label, value, text]) => <tr key={label}><th scope="row"><FigureName label={label} /></th><td className="num">{value == null ? '' : text(value)}</td></tr>)}</tbody>
+      </table>
+    </Section>
+  )
+}
+function Change({ project, result, output, moment }: { project: Project; result: AdaAreaResult; output: AdaArea; moment: Shown | null }) {
+  const [was, is] = adaSides(result)
   const of = result.inputs.basis === 'all' ? ADA_BASIS.all : 'Peak extent'
-  const { now, before: was } = moment?.step ?? {}
-  const then: ComparedRow[] = now && was ? [
-    { label: 'Square miles', before: was.sqMi, after: now.sqMi, text: size },
-    { label: 'Residents', before: was.residents, after: now.residents },
-    ...output.groups.map(({ id }, i) => ({ label: figureOf(id).label, before: was.groups[i] ?? null, after: now.groups[i] ?? null })),
-    { label: 'Jobs', before: was.jobs, after: now.jobs },
+  const { now, before: then } = moment?.step ?? {}
+  const timed: ComparedRow[] = now && then ? [
+    { label: 'Square miles', before: then.sqMi, after: now.sqMi, text: size },
+    { label: 'Residents', before: then.residents, after: now.residents },
+    ...output.groups.map(({ id }, i) => ({ label: figureOf(id).label, before: then.groups[i] ?? null, after: now.groups[i] ?? null })),
+    { label: 'Jobs', before: then.jobs, after: now.jobs },
   ] : []
   const isKnown = (row: ComparedRow) => row.before !== null || row.after !== null
   const classes = classesOn(result, usePaper())
   return (
     <>
-      <div className="c-section"><ComparedTable of={of} rows={adaFigures(output).map((figure) => comparedRow(figure))} /></div>
-      {then.length > 0 && <div className="c-section"><ComparedTable of={momentText(moment!)} rows={then.filter(isKnown)} /></div>}
       <Section title="Change in area">
-        <table className="figures">
-          <thead><tr><td>{of}</td><th scope="col">Sq mi</th><th scope="col">Residents</th><th scope="col">Jobs</th></tr></thead>
+        <table className="figures changed">
+          <thead><tr><td />{CHANGED.adaArea.map((label, i) => <th key={label} scope="col"><ClassName id={result.id} at={i} color={classes[i]?.color} label={label} /></th>)}</tr></thead>
           <tbody>
-            {output.changed!.map(({ sqMi, residents, jobs }, i) => (
-              <tr key={classes[i]!.label}>
-                <th scope="row"><ClassName id={result.id} at={i} color={classes[i]!.color} label={classes[i]!.label} /></th>
-                <td className="num">{size(sqMi)}</td>
-                <td className="num">{residents.value === null ? '' : short(residents.value)}</td>
-                <td className="num">{jobs.value === null ? '' : short(jobs.value)}</td>
-              </tr>
+            {changeRows(result).map(({ label, values, text }) => (
+              <tr key={label}><th scope="row"><FigureName label={label} /></th>{values.map((value, i) => <td key={CHANGED.adaArea[i]} className="num">{value === null ? '' : text(value)}</td>)}</tr>
             ))}
           </tbody>
         </table>
+        {!result.estimate && agencyOf(project.study).trips === null && isToday(result, project) && <SettingsRow label="Trips per year" section="paratransit">None</SettingsRow>}
       </Section>
+      <div className="c-section"><ComparedTable of={of} first={was} beside={is} rows={adaFigures(output).map((figure) => comparedRow(figure))} /></div>
+      {timed.length > 0 && <div className="c-section"><ComparedTable of={momentText(moment!)} first={was} beside={is} rows={timed.filter(isKnown)} /></div>}
     </>
   )
 }

@@ -1,7 +1,7 @@
 import { parentArea, resultHidden } from './project/studyAreas.ts'
 // Keeps every result that can be seen up to date: whenever anything one depends on changes, it is worked out again and stored
 // in the project. What waits, runs or failed is kept here, and is not saved.
-import { ANALYSES, questionOf } from './analyses/index.ts'
+import { ANALYSES, isSameAnalysis, questionOf } from './analyses/index.ts'
 import { isFilled } from './analyses/looks.ts'
 import { hashOf } from './engines/hash.ts'
 import { feeds, keysChosen, readFeed, withPairs } from './feeds.ts'
@@ -11,12 +11,12 @@ import { listFirst } from './project/arrange.ts'
 import { newId } from './project/create.ts'
 import { sharingEstimated } from './commingling.ts'
 import { zonesEstimated } from './microtransit.ts'
-import { estimateOf } from './paratransit.ts'
+import { estimateOf, shiftEstimated } from './paratransit.ts'
 import { feedsIn, hasRoutes } from './project/routes.ts'
 import { saidOf } from './project/asAnswered.ts'
 import { hasTrips } from './project/flows.ts'
 import { manyHexagons } from './project/geography.ts'
-import { nameWithYear, newName } from './resultNames.ts'
+import { hasUsualName, nameWithYear, newName } from './resultNames.ts'
 import { store } from './session.ts'
 import { readTabValue, removeTabValue, writeTabValue } from './storage.ts'
 import { createStore, view } from './view.ts'
@@ -69,7 +69,7 @@ function remember(kind: AnalysisKind, hash: string, output: Answered): void {
   kept.set(name, output)
   for (const old of [...kept.keys()].slice(0, Math.max(0, kept.size - MOST_KEPT))) kept.delete(old)
 }
-let running: { id: Id; hash: string; since: number; stop: AbortController; late: ReturnType<typeof setTimeout> } | null = null
+let running: { id: Id; kind: AnalysisKind; hash: string; since: number; stop: AbortController; late: ReturnType<typeof setTimeout> } | null = null
 let next: ReturnType<typeof setTimeout> | undefined
 /** What this tab was working on, which only a crash leaves behind. The same is not started again by itself, or it would crash again. */
 const WORKING = 'working'
@@ -83,7 +83,7 @@ const sameSources = (a: Project, b: Project) => a.features === b.features && a.t
 
 function ask(project: Project, result: Result): Asked {
   const last = asked.get(result.id)
-  if (last && last.result.inputs === result.inputs && sameSources(last.project, project)) return last
+  if (last && last.result.kind === result.kind && last.result.inputs === result.inputs && sameSources(last.project, project)) return last
   const question = questionOf(project, result)
   const now = { result, project, question, hash: question ? hashOf(JSON.stringify([METHOD, question])) : '' }
   asked.set(result.id, now)
@@ -91,7 +91,7 @@ function ask(project: Project, result: Result): Asked {
 }
 
 /** What a result is about, apart from how it is worked out. */
-const aboutOf = ({ inputs }: Result): string => JSON.stringify(Object.entries(inputs).filter(([name]) => !KEPT.includes(name) && name !== 'day'))
+const aboutOf = ({ kind, inputs }: Result): string => JSON.stringify([kind, ...Object.entries(inputs).filter(([name]) => !KEPT.includes(name) && name !== 'day')])
 /** What makes a map large, before it is worked out. */
 export const wideOf = (project: Project, result: Result): ReturnType<typeof wideMap> =>
   (result.kind === 'demand' || result.kind === 'times' ? wideMap(ask(project, result).question as ReturnType<typeof questionOf<(DemandResult | TimesResult)['kind']>>) : null)
@@ -107,11 +107,11 @@ function isSlow(project: Project, result: Result): boolean {
 /** Its answer is kept. One without an answer gets its first. */
 export const isFrozen = ({ locked, output }: Pick<Result, 'locked' | 'output'>): boolean => !!locked && !!output
 
-type Worked = 'paratransit' | 'microtransit' | 'commingling'
+type Worked = 'adaArea' | 'paratransit' | 'microtransit' | 'commingling'
 /** What the page works out from an answer, for those that do. Settings of an agency and rates are not part of the question. */
-const estimated = (project: Project, result: ResultOf<Worked>) => (result.kind === 'paratransit' ? estimateOf(result, project.study) : result.kind === 'microtransit' ? zonesEstimated(result, project) : sharingEstimated(result, project))
+const estimated = (project: Project, result: ResultOf<Worked>) => (result.kind === 'adaArea' ? shiftEstimated(result, project) : result.kind === 'paratransit' ? estimateOf(result, project.study) : result.kind === 'microtransit' ? zonesEstimated(result, project) : sharingEstimated(result, project))
 /** Whether that has changed since. */
-const isOtherEstimate = (project: Project, result: Result): result is ResultOf<Worked> => (result.kind === 'paratransit' || result.kind === 'microtransit' || result.kind === 'commingling') && JSON.stringify(estimated(project, result)) !== JSON.stringify(result.estimate)
+const isOtherEstimate = (project: Project, result: Result): result is ResultOf<Worked> => (result.kind === 'adaArea' || result.kind === 'paratransit' || result.kind === 'microtransit' || result.kind === 'commingling') && JSON.stringify(estimated(project, result)) !== JSON.stringify(result.estimate)
 
 /** In the background a tab finishes what it is doing and what someone told it to run. The rest waits until it shows again. */
 const resting = () => typeof document !== 'undefined' && document.hidden
@@ -174,10 +174,10 @@ function update(): void {
   const first = mayStart.find((id) => selected.includes(id)) ?? project.order.find((id) => mayStart.includes(id))
   clearTimeout(next)
   if (running) {
-    const { id, hash, since } = running
+    const { id, kind, hash, since } = running
     if (wanted.includes(id) && now.get(id)!.hash === hash && (id === first || !selected.includes(first!))) return
     // Its answer is still worth a look while the question keeps changing, unless it takes long or another one matters more.
-    const isOld = wanted.includes(id) && id === first
+    const isOld = wanted.includes(id) && id === first && project.results[id]!.kind === kind
     const left = isOld ? since + SLOW_MS - performance.now() : 0
     if (left > 0) return void (next = setTimeout(update, left))
     halt()
@@ -206,11 +206,11 @@ function halt(): void {
   results.set({ working: null })
 }
 async function begin(id: Id, { result: asking, question, hash }: Asked): Promise<void> {
+  const { kind } = store.get().results[id]!
   const own = running = {
-    id, hash, since: performance.now(), stop: new AbortController(),
+    id, kind, hash, since: performance.now(), stop: new AbortController(),
     late: setTimeout(() => { results.set({ working: id }); writeTabValue(WORKING, workingOn(id, hash)) }, results.get().working === id ? 0 : QUICK_MS),
   }
-  const { kind } = store.get().results[id]!
   const answer = await run(kind, question as never, { signal: own.stop.signal }).catch((error: unknown) => {
     if (isOtherBuild(error)) return { problem: 'updated' as const }
     if (running === own) console.error(error)
@@ -271,10 +271,10 @@ export function stopResult(id: Id): void {
 export const crashDetails = (id: Id): string => given.get(id)?.details ?? ''
 
 /** What people set and then want again: distances and limits, but not what a result is about. */
-const KEPT = ['near', 'whole', 'people', 'minutes', 'transit', 'time', 'closeFt', 'farFt', 'future', 'basis', 'miles', 'gapSqMi', 'breakMin', 'growth', 'year', 'keepsRiders', 'hours', 'waitMin', 'perHour', 'leastVehicles']
+const KEPT = ['near', 'whole', 'people', 'minutes', 'transit', 'time', 'closeFt', 'farFt', 'future', 'basis', 'miles', 'wasMiles', 'gapSqMi', 'breakMin', 'growth', 'year', 'keepsRiders', 'hours', 'waitMin', 'perHour', 'leastVehicles']
 /** Of the last one like it, so that a quick answer is seldom to the wrong question. */
 function lastUsed(project: Project, kind: AnalysisKind, begun: object): object {
-  const last = project.order.find((id) => project.results[id]?.kind === kind)
+  const last = project.order.find((id) => project.results[id] && isSameAnalysis(project.results[id].kind, kind))
   if (!last) return {}
   const own = Object.fromEntries(Object.entries(project.results[last]!.inputs).filter(([name]) => KEPT.includes(name)))
   const { transit, ...others } = own as { transit?: ReachByTransit }
@@ -298,6 +298,25 @@ export function showResult(draft: Project, id: Id): void {
   delete result.hidden
   const area = parentArea(draft, result)
   if (area) delete draft.features[area]!.hidden
+}
+/** Shows the same as another kind of result, where an analysis has more than one: each has its own answer, and what is set stays. */
+export function showAs<K extends AnalysisKind>(label: string, { id }: Result, kind: K, change: (result: ResultOf<K>, draft: Project) => void): void {
+  const result = store.get().results[id]
+  if (!result || isFrozen(result)) return
+  const isOther = result.kind !== kind
+  // Going back shows it at once.
+  if (isOther && result.output && !results.get().stale.has(id)) remember(result.kind, result.inputsHash, result.output)
+  store.edit(label, (draft) => {
+    const own = draft.results[id] as Result & { estimate?: unknown }
+    const isUsual = hasUsualName(draft, own)
+    if (isOther) {
+      Object.assign(own, { kind, output: null, inputsHash: '' })
+      for (const name of ['estimate', 'said', 'look'] as const) delete own[name]
+    }
+    change(own as unknown as ResultOf<K>, draft)
+    if (isUsual) own.name = newName(draft, own, id)
+  })
+  if (isOther) dropShapes(id)
 }
 /** Adds a result about what is selected. Null when there is nothing for it. `set` has the last word about its inputs. */
 export function addResult(kind: AnalysisKind, selection?: readonly string[], area?: Id | null, set?: (inputs: object) => void): Id | null {

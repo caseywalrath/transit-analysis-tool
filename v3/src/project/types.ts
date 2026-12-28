@@ -421,19 +421,34 @@ export interface Coverage extends Walked, Compared<Coverage> {
 }
 
 /** Without `basis` it is what weekday peak service requires, otherwise that of all service hours. The rest is saved only when it is not as usual: see engines/serviceHours.ts. */
-export interface AdaAreaResult extends Answered<InYear & RoutesChosen & {
+/** The settings of a result about paratransit, which are the same in all of its views. */
+export type AdaInputs = InYear & AdaGrowth & RoutesChosen & {
   basis?: 'all'
-  /** On each side of a bus route, and around a rail station. */
+  /** On each side of a bus route, and around a rail station. That of today, when none is chosen. */
   miles?: number
+  /** What the area is compared with: the same at this distance, or for two networks the existing one. */
+  wasMiles?: number
   /** Gaps between corridors up to this size are filled. */
   gapSqMi?: number
   /** Minutes without a trip after which a transit route is out of service. */
   breakMin?: number
   /** The area is limited to it. */
   areaId?: Id
-}, AdaArea> { kind: 'adaArea' }
-export type AdaGroup = 'disability' | 'over64'
+  /** For trips and costs: whoever rides today still does, outside the new area too. */
+  keepsRiders?: true
+}
+/** The area itself. How many are in it, and what its trips come to, is another view of the same: see ParatransitResult. */
+export interface AdaAreaResult extends Answered<AdaInputs, AdaArea> {
+  kind: 'adaArea'
+  /** From the answer and Settings, where two areas are compared and the trips were counted in the first. src/results.ts keeps it up to date. */
+  estimate?: ShiftEstimate
+}
+/** Trips a year in what is gained, kept and lost, and what a piece of it is worked out with: all trips of today, and for each part of those who have difficulty walking today how many come for one that is gained. */
+export interface ShiftEstimate { trips: [gained: number, kept: number, lost: number]; all: number; response: number }
+export type AdaGroup = 'ambulatory' | 'disability' | 'over64'
 export interface AdaArea extends Compared<AdaArea> {
+  /** The distance that it is for. */
+  miles?: number
   /** All that is required, with the gaps filled. Empty where two networks are compared. */
   parts: Parts
   /** What of that was filled. */
@@ -449,8 +464,12 @@ export interface AdaArea extends Compared<AdaArea> {
   /** Those that are without a path or a station, so they have no corridor. */
   bare: RouteKey[]
   /** What two networks do not share, and what they do. In the order of `CHANGED.adaArea`. */
-  changed?: ({ parts: Parts; sqMi: number } & Counts)[]
+  changed?: ({ parts: Parts; sqMi: number; /** In the order of `groups`. */ groups?: (number | null)[] } & Counts)[]
+  /** Between the two, for trips. */
+  shift?: TripShift
 }
+/** Out of what is inside today: residents who have difficulty walking in what is gained and in what is lost, and jobs in what is lost. */
+export interface TripShift { homes: number; jobs: number; gained: number; lostHomes: number; lostJobs: number }
 export interface AdaRoute {
   ada: AdaStatus
   /** Of its own corridor, when the area is for. */
@@ -468,10 +487,12 @@ export interface AdaGrowth {
   year?: number
 }
 /** Always about the agency's paratransit of today beside what is chosen here. Distances that are not chosen are that of today. */
-export interface ParatransitResult extends Answered<InYear & AdaGrowth & RoutesOfOne & Pick<AdaAreaResult['inputs'], 'basis' | 'miles' | 'gapSqMi' | 'breakMin' | 'areaId'> & {
-  keepsRiders?: true
-}, Paratransit> {
+export interface ParatransitResult extends Answered<AdaInputs, Paratransit> {
   kind: 'paratransit'
+  /** Who is in the area, or what its trips come to. Both have the same answer. */
+  shows: 'demand' | 'cost'
+  /** Who the map is about, when it shows them. */
+  who: ParatransitWho
   /** From the answer, the inputs and Settings. src/results.ts keeps it up to date. None without a count of trips. */
   estimate?: ParatransitEstimate
 }
@@ -501,12 +522,14 @@ export interface Paratransit {
   untimed: RouteKey[]
   grid: LngLat
   /** Residents who have difficulty walking in what is served, the most first. `perSqMi` is that of all of the hexagon. */
-  hexagons: { id: number; kept: number; gained: number; perSqMi: number }[]
+  hexagons: { id: number; kept: number; gained: number; perSqMi: number; over64?: ParatransitCount; residents?: ParatransitCount; jobs?: ParatransitCount }[]
   /** What is inside of the hexagons at the edge. */
   cuts?: Record<number, { parts: Parts; acres: number }>
 }
-/** `walking` are residents who have difficulty walking. */
-export interface ParatransitArea { sqMi: number; residents: Figure; jobs: Figure; walking: number | null }
+export interface ParatransitArea { sqMi: number; residents: Figure; jobs: Figure; /** In the order of those of an AdaArea. */ groups: (number | null)[] }
+export type ParatransitWho = 'walking' | 'over64' | 'residents' | 'jobs'
+/** In a hexagon: in the area of today, and in what is new. */
+export interface ParatransitCount { kept: number; gained?: number; perSqMi: number }
 export interface ParatransitEstimate {
   base: ParatransitCase
   /** Low, typical and high, or one where they are the same. None where nothing changes. */

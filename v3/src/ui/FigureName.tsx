@@ -14,7 +14,9 @@ export function FigureName({ label, inButton }: { label: string; inButton?: bool
   const isBlockGroups = useProject(({ study }) => study.census.level === 'blockGroup')
   if (tip) return <span {...tooltip} data-tip="" {...(!inButton && { tabIndex: 0 })}>{label}</span>
   if (!isBlockGroups || !isTractOnly(label)) return label
-  return <>{label}<TractWarning inButton={inButton} /></>
+  // It stays on the line of the last word.
+  const at = label.lastIndexOf(' ') + 1
+  return <>{label.slice(0, at)}<span className="with-caution">{label.slice(at)}<TractWarning inButton={inButton} /></span></>
 }
 /** In the head of a table, whose cells are focused themselves. */
 export const figureName = (label: string) => <FigureName label={label} inButton />

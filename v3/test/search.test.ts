@@ -2,7 +2,7 @@
 import './fixtures/fakeDb.ts'
 import assert from 'node:assert/strict'
 import { beforeEach, test } from 'node:test'
-import { ANALYSES } from '../src/analyses/index.ts'
+import { HEADINGS } from '../src/analyses/index.ts'
 import { find } from '../src/engines/find.ts'
 import { assume, GROUPS } from '../src/project/assumptions.ts'
 import { newProject } from '../src/project/create.ts'
@@ -29,7 +29,7 @@ test('names and planners’ words are found from the start of a word', () => {
   assert.equal(namesOf('par dem')[0], 'Paratransit demand')
   assert.equal(namesOf('Title VI')[0], 'Service Equity')
   assert.equal(namesOf('title 6')[0], 'Service Equity')
-  assert.equal(namesOf('3/4 mile')[0], 'ADA Service Area')
+  assert.equal(namesOf('3/4 mile')[0], 'Paratransit')
   assert.equal(namesOf('o&m')[0], 'Operating Cost')
   assert.equal(namesOf('pullout')[0], 'Deadhead')
   assert.equal(namesOf('per 1,000')[0], 'Trips per 1,000 residents and jobs')
@@ -53,7 +53,7 @@ test('every word leads to something, and every analysis has some', () => {
     assert.ok(linkless.has(id), id)
     assert.equal(new Set(words.map((word) => word.toLowerCase())).size, words.length, id)
   }
-  for (const kind of Object.keys(ANALYSES)) assert.ok((WORDS[`analysis.${kind}`]?.length ?? 0) >= 2, kind)
+  for (const { kinds } of HEADINGS) for (const kind of kinds) assert.ok((WORDS[`analysis.${kind}`]?.length ?? 0) >= 2, kind)
   assert.equal(new Set(entries.map(({ id }) => id)).size, entries.length)
 })
 

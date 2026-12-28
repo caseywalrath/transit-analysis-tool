@@ -15,7 +15,7 @@ import { gainedIn, isConnections, linesBy, linesOf, lostIn, mappedFlows, pairNam
 import { averageShare, isShownFor } from '../project/equity.ts'
 import { dayShown, mappedMicrotransit } from '../project/microtransit.ts'
 import { figureShown, isWorked, mappedAs, mappedName, overOf, partsOfHexagon, periodsShown, shownText, valueIn, type PeriodsShown } from '../project/overTime.ts'
-import { mappedParatransit } from '../project/paratransit.ts'
+import { mappedParatransit, whoLabel } from '../project/paratransit.ts'
 import { reachOf } from '../project/reached.ts'
 import { NO_TRANSFER, transferDots, WAIT_CLASSES } from '../project/transfers.ts'
 import { travelLabel } from '../project/travelshed.ts'
@@ -289,7 +289,7 @@ function drawnOf(result: Result): DrawnResult {
     case 'paratransit': {
       const found = mappedParatransit(result)
       const { classOf, ...classes } = classesOf(result, found.map(({ perSqMi }) => perSqMi))
-      const unit = result.estimate ? 'Paratransit trips per year' : result.output?.byResidents ? 'Residents' : figureOf('ambulatory').label
+      const unit = result.shows === 'cost' && result.estimate ? 'Paratransit trips per year' : whoLabel(result)
       return { unit: `${unit} per sq mi`, ...classes, shapes: found.map(({ id, parts, perSqMi }) => ({ key: String(id), at: classOf(perSqMi), parts })) }
     }
     case 'microtransit': {

@@ -77,15 +77,17 @@ export function askedOf(project: Project, of: Result): Said[] {
     case 'adaArea': case 'paratransit': {
       const { inputs } = result
       routes(inputs)
-      add('Distance', `${inputs.miles ?? (result.kind === 'paratransit' ? agencyOf(study) : USUAL_ADA).miles} mi`)
-      if (result.kind === 'paratransit') for (const { label, text } of agencySaid(study)) add(label, text)
+      const isCost = result.kind === 'paratransit' ? result.shows === 'cost' : !!result.estimate
+      add('Distance', `${inputs.miles ?? agencyOf(study).miles} mi`)
+      if (result.kind === 'adaArea') add('Compared with', inputs.wasMiles !== undefined && `${inputs.wasMiles} mi`)
+      if (isCost) for (const { label, text } of agencySaid(study)) add(label, text)
       add('Basis', ADA_BASIS[inputs.basis ?? 'peak'])
       if (!inputs.basis) add('Peaks', peaksOf(study).map(({ from, to }) => period(from, to)).join(', '))
       add('Filled gaps', `Up to ${inputs.gapSqMi ?? USUAL_ADA.gapSqMi} sq mi`)
       area(inputs)
       add('Out-of-service gap', `${inputs.breakMin ?? USUAL_ADA.breakMin} min, between trips`)
-      tractRate(result.kind === 'paratransit' ? 'Difficulty walking' : 'Disability')
-      if (result.kind === 'paratransit') {
+      tractRate('Disability, difficulty walking')
+      if (isCost) {
         const { growth, keepsRiders } = result.inputs
         add('Growth', !!growth && `${growth}% per year to ${countedTo(result.inputs, study)}`)
         add('Current riders', !!keepsRiders && 'Kept')
@@ -233,7 +235,7 @@ function rowsOf(study: Study): Row[] {
     { label: 'Limit', value: limitText(limit), onPage: pageOf('equity'), reset: policy((own) => { own.limit = { ...usualPolicy.limit } }) },
     ...(['miles', 'hours', 'span'] as const).map((rule): Row => ({ label: `Major change, ${RULE_NAMES[rule].toLowerCase()}`, value: major[rule] === null ? 'None' : percent(major[rule]), onPage: pageOf('major'), reset: policy((own) => { own.major[rule] = usualPolicy.major[rule] }) })),
     { label: 'Major change, whole transit route', value: major.whole ? 'Yes' : 'No', onPage: pageOf('major'), reset: policy((own) => { own.major.whole = usualPolicy.major.whole }) },
-    ...agencySaid(study).map(({ name, label, text }): Row => ({ label: `Paratransit, ${label.toLowerCase()}`, value: text, saidBy: ['paratransit', 'commingling'], reset: (draft) => setAgency({ study: draft }, name, null) })),
+    ...agencySaid(study).map(({ name, label, text }): Row => ({ label: `Paratransit, ${label.toLowerCase()}`, value: text, saidBy: ['paratransit', 'commingling'], onPage: ['adaArea'], reset: (draft) => setAgency({ study: draft }, name, null) })),
     ...(Object.keys(GROUPS) as AssumptionGroupId[]).flatMap((group) => GROUPS[group].rows.map((row): Row => ({
       label: group === 'riding' ? row.label : `${GROUPS[group].title}, ${row.label.toLowerCase()}`, value: assumedText(study, group, row), ...((group === 'elasticity' || group === 'paratransitDemand' || row.ids.includes('savedLow')) && { onPage: pageOf(group) }), ...(row.ids.includes('vehicleAllowance') && { onPage: pageOf(group) }),
       reset: (draft) => { for (const id of row.ids) if (assumed(draft, id) !== ASSUMPTIONS[id].usual) assume({ study: draft }, id, ASSUMPTIONS[id].usual) },
@@ -242,7 +244,7 @@ function rowsOf(study: Study): Row[] {
 }
 /** Of what a result is asked, those in its folded settings. */
 const FOLDED: Partial<Record<AnalysisKind, readonly string[]>> = {
-  microtransit: ['Rate per hour', 'Minimum vehicles'], commingling: ['Rate per hour', 'Minimum vehicles'], adaArea: ['Basis', 'Filled gaps', 'Area'], paratransit: ['Basis', 'Filled gaps', 'Area', 'Growth'], areaProfile: ['Within', 'From'], coverage: ['Day', 'Time', 'Near bus stops', 'Near rail stations'], reach: ['Day', 'Leaving'], equity: ['Low-income', 'Limit'],
+  microtransit: ['Rate per hour', 'Minimum vehicles'], commingling: ['Rate per hour', 'Minimum vehicles'], adaArea: ['Basis', 'Filled gaps', 'Area', 'Growth'], paratransit: ['Basis', 'Filled gaps', 'Area', 'Growth'], areaProfile: ['Within', 'From'], coverage: ['Day', 'Time', 'Near bus stops', 'Near rail stations'], reach: ['Day', 'Leaving'], equity: ['Low-income', 'Limit'],
   demand: ['Frequency', 'Day', 'Time'], routeReach: ['Day'], times: ['Day', 'Leaving', 'Arriving'], flows: ['Day', 'Leaving'], frequency: ['Day', 'Time'], stops: ['Day', 'Near threshold'],
 }
 /** How large the places of a map are, where that is one of its settings. */

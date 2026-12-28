@@ -357,6 +357,8 @@ tr:has(>th>.class-name[data-off])>*{opacity:.45}
 /* A name with room for only a letter or two is left out: it wraps below, where nothing shows. */
 .ranked-name:not([role]):has(>.badge){flex-wrap:wrap;gap:0 var(--sp-4);height:28px;overflow:hidden}
 .ranked-name:not([role]):has(>.badge)>*{margin-block:5px}
+.ranked-name:not([role]):has(>.badge):has(small){height:auto;min-height:28px;flex-wrap:nowrap}
+.with-caution,.figures tbody th>.with-caution{display:inline;white-space:nowrap}
 .ranked-name:not([role])>.badge{max-width:calc(100% - 20px)}
 .ranked-name:not([role])>.badge+*{flex:1 0 40px}
 .ranked thead th{white-space:nowrap}

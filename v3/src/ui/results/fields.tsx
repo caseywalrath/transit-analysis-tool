@@ -86,10 +86,10 @@ export const NETWORK_CHOICES: { value: NetworkChoice | 'proposed'; label: string
 export const AddPoint = ({ onClick }: { onClick: () => void }) => <IconButton icon={MapPin} label="Add point" onClick={onClick} />
 export const AddLine = ({ onClick }: { onClick: () => void }) => <IconButton icon={Slash} label="Draw line" onClick={onClick} />
 /** Which transit routes it is about, and in which network where there are two. */
-export function RoutesFields({ result, of, canCompare = true, then }: { result: Result; /** What else changes with them. */ then?: (own: Result, draft: Project) => void; /** Where its inputs have them. */ of: (inputs: Result['inputs']) => RoutesChosen | undefined; canCompare?: boolean }) {
+export function RoutesFields({ result, of, canCompare = true, compareLabel = 'Compare', then }: { result: Result; /** Where both of them are only one thing: what is different. */ compareLabel?: string; /** What else changes with them. */ then?: (own: Result, draft: Project) => void; /** Where its inputs have them. */ of: (inputs: Result['inputs']) => RoutesChosen | undefined; canCompare?: boolean }) {
   const project = useProject((current) => current)
   const { routes, network } = of(result.inputs)!
-  const meant = networkMeant(project, network)
+  const meant = networkMeant(project, canCompare || network !== 'compare' ? network : undefined)
   const set = (label: string, change: Partial<RoutesChosen>) => edit(label, result, (draft, all) => {
     const own = of(draft.inputs)!
     if ('network' in change && (change.network === 'compare') !== (own.network === 'compare') && draft.look) {
@@ -106,7 +106,7 @@ export function RoutesFields({ result, of, canCompare = true, then }: { result: 
     <>
       {(hasTwoNetworks(project) || !!network) && (
         <ChoiceField
-          label="Network" value={network ?? 'proposed'} options={canCompare ? NETWORK_CHOICES : NETWORK_CHOICES.slice(0, 2)}
+          label="Network" value={canCompare || network !== 'compare' ? network ?? 'proposed' : 'proposed'} options={NETWORK_CHOICES.slice(0, canCompare ? 3 : 2).map((one) => (one.value === 'compare' ? { ...one, label: compareLabel } : one))}
           onChange={(value) => { const next = value === 'proposed' ? undefined : value; set('Set network', { network: next, routes: routesFor(project, routes, next) }) }}
         />
       )}

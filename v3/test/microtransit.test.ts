@@ -145,7 +145,7 @@ test('the table has a row for each zone and a total that is worked out from the 
   const [zones, waits, days, hexagons] = resultTables(three, result)
   const at = (row: Record<string, unknown>) => ['weekdayTrips1', 'vehicles1', 'hours1', 'perRevenueHour1', 'cost1', 'perTrip1'].map((id) => row[id])
   assert.deepEqual(zones!.columns.slice(0, 5).map(({ label }) => label), ['Zone', 'Area (sq mi)', 'Residents', 'Jobs', 'Weekday trips, low'])
-  assert.deepEqual(zones!.columns.map(({ label }) => label).filter((label) => label.endsWith('typical')).length, 8)
+  assert.deepEqual(zones!.columns.map(({ label }) => label).filter((label) => label.endsWith('typical')).length, 7)
   assert.deepEqual(at(zones!.total!), [120, 5, 17_850, 1.71, 1_606_500, 52.5])
   const [, a, b] = toCSV(zones!.columns, zones!.rows).split(/\r?\n/)
   for (const [line, figures] of [[a!, '80,3,4,10710,963900,1.9,47.25'], [b!, '40,2,3,7140,642600,1.43,63']] as const) assert.ok(line.includes(figures), line)

@@ -1,5 +1,6 @@
 import { brokenLinks } from './check.ts'
-import type { FlowsResult, Id, Layer, Look, NearRule, Project, Result, RouteKey, ShapesSource, Study, TransitRoute } from './types.ts'
+import { USUAL_ADA } from '../engines/serviceHours.ts'
+import type { FlowsResult, Id, Layer, Look, NearRule, ParatransitArea, Project, Result, RouteKey, ShapesSource, Study, TransitRoute } from './types.ts'
 
 export type OpenProblem = 'notProject' | 'newer' | 'damaged'
 export class OpenError extends Error {
@@ -146,8 +147,15 @@ function fromVersion20(project: Project): Project {
   const commutes = ({ areaId, lines, ...inputs }: FlowsResult['inputs']): FlowsResult['inputs'] => (inputs.show === 'connections'
     ? { ...inputs, ...(lines && { lines }), between: inputs.between ?? (areaId ? [areaId] : []) }
     : { ...inputs, ...(areaId && { areaId }), ...(lines ? { lines } : { lines: 'all', arrows: 0 }) })
-  return {
-    ...project, version: 21,
-    results: Object.fromEntries(Object.entries(project.results).map(([id, result]) => [id, result.kind === 'flows' ? { ...result, inputs: commutes(result.inputs) } : result])),
+  // Paratransit has one distance for all of its views, that of today. A service area had its own.
+  const { miles = USUAL_ADA.miles } = project.study.paratransit ?? {}
+  type OldArea = ParatransitArea & { walking?: number | null }
+  const counted = ({ walking = null, ...area }: OldArea): ParatransitArea => ({ ...area, groups: [walking, null, null] })
+  const next = (result: Result): Result => {
+    if (result.kind === 'flows') return { ...result, inputs: commutes(result.inputs) }
+    if (result.kind === 'adaArea') return miles === USUAL_ADA.miles ? result : { ...result, inputs: { miles: USUAL_ADA.miles, ...result.inputs } }
+    if (result.kind === 'paratransit') return { ...result, shows: 'cost', who: 'walking', output: result.output && { ...result.output, base: counted(result.output.base), scenario: counted(result.output.scenario) } }
+    return result
   }
+  return { ...project, version: 21, results: Object.fromEntries(Object.entries(project.results).map(([id, result]) => [id, next(result)])) }
 }

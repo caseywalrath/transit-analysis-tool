@@ -11,13 +11,16 @@ import { areaSqMi } from '../src/engines/areas.ts'
 import { joinAreas, sharedBy } from '../src/engines/clip.ts'
 import { corridorOf, fillGaps } from '../src/engines/serviceArea.ts'
 import { unpack } from '../src/engines/packed.ts'
-import { aroundGap, setAda } from '../src/project/ada.ts'
+import { adaSides, aroundGap, setAda } from '../src/project/ada.ts'
 import { asAnswered, saidOf } from '../src/project/asAnswered.ts'
 import { removeItems } from '../src/project/arrange.ts'
 import { setMembership } from '../src/project/routes.ts'
 import { shapesOut } from '../src/project/shapesOut.ts'
 import { tripPath } from '../src/project/transit.ts'
-import type { AdaArea, AdaAreaResult, Id, Project } from '../src/project/types.ts'
+import { adaPiece, type AdaPiece, type AdaQuestion } from '../src/data/adaArea.ts'
+import { paratransit } from '../src/data/paratransit.ts'
+import { estimateOf, shiftEstimated } from '../src/paratransit.ts'
+import type { AdaArea, AdaAreaResult, Id, Paratransit, ParatransitResult, Project } from '../src/project/types.ts'
 import { resultTables } from '../src/ui/results/resultTable.ts'
 import { askedOf, settingsText } from '../src/ui/print/said.ts'
 import { resultProblems } from '../src/ui/warnings.ts'
@@ -69,7 +72,7 @@ test('an exempt transit route takes away what only it has', async () => {
   }
   assert.ok(some > 0)
   const none = await answer(exempt(...routes.map(({ number }) => number)))
-  assert.deepEqual([none.sqMi, none.gapsSqMi, people(none), none.counts.jobs.value, none.parts, none.groups.map(({ value }) => value)], [0, 0, 0, 0, [], [0, 0]])
+  assert.deepEqual([none.sqMi, none.gapsSqMi, people(none), none.counts.jobs.value, none.parts, none.groups.map(({ value }) => value)], [0, 0, 0, 0, [], [0, 0, 0]])
   assert.equal(Object.keys(none.routes).length, routes.length)
 })
 
@@ -135,6 +138,54 @@ test('two networks have what was gained, kept and lost', async () => {
   assert.deepEqual([Object.keys(both.routes).includes(idOf('15')), Object.keys(both.before!.routes).includes(idOf('15'))], [false, true])
 })
 
+test('each part says who is there, and what trips it stands for', () => {
+  const [gained, kept, lost] = both.changed!
+  for (const i of [0, 1, 2]) {
+    close(gained!.groups![i]! + kept!.groups![i]!, both.groups[i]!.value!, 0.03 * both.groups[i]!.value!)
+    close(lost!.groups![i]! + kept!.groups![i]!, both.before!.groups[i]!.value!, 0.03 * both.before!.groups[i]!.value!)
+  }
+  const counted = structuredClone(two)
+  counted.study.paratransit = { trips: 120_000 }
+  const result = { ...made(counted, { network: 'compare' }), output: both }
+  const { trips, all: every } = shiftEstimated(result, counted)!
+  assert.ok(every === 120_000 && trips.every((some) => some > 0))
+  close(trips[1] + trips[2], 120_000, 1e-6)
+  close(trips[0], 60_000 * both.shift!.gained, 1e-6)
+  // Whoever rides today is kept, and only trips of the area of today can be counted.
+  assert.deepEqual(shiftEstimated({ ...result, inputs: { ...result.inputs, keepsRiders: true } }, counted)!.trips.slice(1), [120_000, 0])
+  counted.study.paratransit = { trips: 120_000, miles: 1 }
+  assert.equal(shiftEstimated(result, counted), undefined)
+  assert.equal(shiftEstimated(result, two), undefined)
+})
+test('its trips are those of the cost of the same change', async () => {
+  const counted = structuredClone(two)
+  counted.study.paratransit = { trips: 120_000 }
+  const cost: ParatransitResult = { ...ANALYSES.paratransit.start(counted, [])!, id: 'cost', name: '', kind: 'paratransit', inputsHash: '', output: null, inputs: { routes: 'all', network: 'compare' } }
+  const found = await (paratransit as (question: unknown, use: typeof tools) => Promise<Answer<Paratransit>>)(questionOf(counted, cost), tools)
+  assert.ok('output' in found)
+  const { trips } = shiftEstimated({ ...made(counted, { network: 'compare' }), output: both }, counted)!
+  close(trips[0] + trips[1], estimateOf({ ...cost, output: found.output }, counted.study)!.cases[1]!.trips, 0.01)
+})
+test('one network has what a second distance adds', async () => {
+  const [wide, narrow, compared] = [await answer(project, { miles: 1.5 }), all, await answer(project, { miles: 1.5, wasMiles: 0.75 })]
+  assert.deepEqual([compared.sqMi, compared.before!.sqMi, compared.miles, compared.before!.miles], [wide.sqMi, narrow.sqMi, 1.5, 0.75])
+  close(compared.changed![0]!.sqMi, wide.sqMi - narrow.sqMi, 1e-2)
+  close(compared.changed![2]!.sqMi, 0, 1e-2)
+  assert.deepEqual(adaSides({ ...made(project, { miles: 1.5, wasMiles: 0.75 }), output: compared }), ['0.75 mi', '1.5 mi'])
+  assert.deepEqual([adaSides({ ...made(two, { network: 'compare' }), output: both }), adaSides({ ...made(two, { network: 'compare' }), output: { ...both, miles: 1.5 } })], [['Existing', 'Proposed'], ['Existing, 0.75 mi', 'Proposed, 1.5 mi']])
+  // The same distance twice is no comparison.
+  assert.equal((await answer(project, { miles: 1.5, wasMiles: 1.5 })).before, undefined)
+})
+test('a piece of what is gained has its own figures', async () => {
+  const { area, census } = (questionOf(two, made(two)) as AdaQuestion)
+  const pieces = both.changed![0]!.parts
+  const each = await Promise.all(pieces.map((part) => adaPiece({ parts: [part], area, census }, tools as never)))
+  const sum = (of: (one: AdaPiece) => number) => each.reduce((total, one) => total + ('output' in one ? of(one.output) : NaN), 0)
+  close(sum(({ sqMi }) => sqMi), both.changed![0]!.sqMi, 0.05)
+  close(sum(({ residents }) => residents.value!), both.changed![0]!.residents.value!, 0.02 * both.changed![0]!.residents.value! + 5)
+  close(sum(({ homes }) => homes) / both.shift!.homes, both.shift!.gained, 0.02 * both.shift!.gained + 1e-4)
+})
+
 test('the table, the shapes and the words say what was asked', () => {
   const now: AdaAreaResult = { ...made(project), output: all, said: saidOf(made(project))! }
   const [table, ...others] = resultTables(project, now)
@@ -142,7 +193,7 @@ test('the table, the shapes and the words say what was asked', () => {
   assert.equal(others.length, 0)
   assert.equal(head, 'Number,Name,ADA paratransit,Peak only,Weekday first,Weekday last,Saturday first,Saturday last,Sunday first,Sunday last,Area (sq mi),Only this transit route (sq mi),Only this transit route (residents)')
   assert.match(first!, /^0,Broadway,Required,,5:00 AM,\d+:\d\d AM,6:00 AM,/)
-  assert.deepEqual(resultTables(two, { ...made(two, { network: 'compare' }), output: both }).map(({ label, rows }) => [label, rows.length]), [['Proposed', 4], ['Existing', 4]])
+  assert.deepEqual(resultTables(two, { ...made(two, { network: 'compare' }), output: both }).map(({ label, rows }) => [label, rows.length]), [['Change in area', 6], ['Proposed', 4], ['Existing', 4]])
 
   // It lists what it was asked about, also when that is in another network by now.
   const gone = changed((draft) => { draft.transitRoutes[idOf('0')]!.network = 'existing' })
@@ -159,7 +210,7 @@ test('the table, the shapes and the words say what was asked', () => {
   assert.equal(asAnswered(asked).inputs.basis, undefined)
   assert.equal(asAnswered(JSON.parse(JSON.stringify(asked)) as AdaAreaResult).inputs.basis, undefined)
   assert.deepEqual([shownResult(asked).classes[0]!.label, shownResult({ ...asked, said: { basis: 'all' } }).classes[0]!.label], ['Peak extent', 'All service hours'])
-  assert.deepEqual(askedOf(project, now), [['Transit routes', 'All'], ['Distance', '0.75 mi'], ['Basis', 'Weekday peak'], ['Peaks', '6 AM–9 AM, 3 PM–6 PM'], ['Filled gaps', 'Up to 1 sq mi'], ['Out-of-service gap', '120 min, between trips'], ['Disability', 'Rate of the tract']])
+  assert.deepEqual(askedOf(project, now), [['Transit routes', 'All'], ['Distance', '0.75 mi'], ['Basis', 'Weekday peak'], ['Peaks', '6 AM–9 AM, 3 PM–6 PM'], ['Filled gaps', 'Up to 1 sq mi'], ['Out-of-service gap', '120 min, between trips'], ['Disability, difficulty walking', 'Rate of the tract']])
   assert.equal(settingsText(project, asked), 'All service hours, gaps up to 1 sq mi')
 })
 
@@ -184,6 +235,9 @@ test('of two networks, a corridor says which one has it', async () => {
   const both = changed((draft) => { for (const { id, number } of routes) setMembership(draft, id, number === '15' ? 'existing' : number === '24' ? 'proposed' : 'both') })
   const only = Object.fromEntries((await corridorsIn(both, { network: 'compare' })).map(({ key, only: side }) => [key, side]))
   assert.deepEqual([only[idOf('15')], only[idOf('24')], only[idOf('0')]], ['existing', 'proposed', undefined])
+  // At another distance every corridor is there twice.
+  const wider = await corridorsIn(project, { miles: 1.5, wasMiles: 0.75 })
+  assert.deepEqual(wider.filter(({ key }) => key === idOf('0')).map(({ of, only: side }) => [of, side]), [['proposed', undefined], ['existing', undefined]])
 })
 test('a gap belongs to the corridors around it', () => {
   const box = (west: number, south: number, east: number, north: number) => [[[[west, south], [east, south], [east, north], [west, north], [west, south]]]] as AdaArea['parts']

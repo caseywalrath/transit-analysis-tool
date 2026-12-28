@@ -204,8 +204,10 @@ export const coverage = comparing(covered, async ({ answer, classes }, before, {
   const changed = await changedIn(before.classes, classes, census, area ?? undefined, pause)
   return { ...answer, parts: changed.map(({ parts }) => parts), changed: changed.map(({ parts: _, ...counts }) => counts), before: { ...before.answer, parts: [] } }
 })
+/** What else is asked of each part, from the share of every census area in it. */
+type Also = (field: Awaited<ReturnType<typeof fieldOf>>, shares: ReadonlyMap<string, number>, residents: number | null) => Promise<{ groups: (number | null)[] }>
 /** What changed between two sets of areas, and who is there. */
-export async function changedIn(before: readonly Upto[], after: readonly Upto[], census: CensusAsked, within: Parts | undefined, pause: Tools['pause'], boxes?: readonly Box[]): Promise<({ parts: Parts } & Counts)[]> {
+export async function changedIn(before: readonly Upto[], after: readonly Upto[], census: CensusAsked, within: Parts | undefined, pause: Tools['pause'], boxes?: readonly Box[], also?: Also): Promise<({ parts: Parts; groups?: (number | null)[] } & Counts)[]> {
   await pause()
   const partsOf = (some: readonly Upto[]) => some.map(({ parts }) => parts)
   const all = changedAreas(partsOf(before), partsOf(after))
@@ -216,11 +218,13 @@ export async function changedIn(before: readonly Upto[], after: readonly Upto[],
     const [was, is] = [before, after].map((some) => some.findIndex(({ blocks }) => blocks.has(block.geoid))) as [number, number]
     if (was >= 0 || is >= 0) insides[was < 0 ? 0 : is < 0 ? 4 : is < was ? 1 : is > was ? 3 : 2]!.push(block)
   }
-  const found: ({ parts: Parts } & Counts)[] = []
+  const found: ({ parts: Parts; groups?: (number | null)[] } & Counts)[] = []
   for (const [at, parts] of all.entries()) {
     await pause()
     const inside = insides[at]!
-    found.push({ parts, residents: parts.length || inside.length ? field.residents(parts, inside, within) : nobody(), jobs: inside.length ? await field.jobs(inside) : nobody() })
+    const shares = field.share(parts, inside, within)
+    const residents = parts.length || inside.length ? field.residents(parts, inside, within, shares) : nobody()
+    found.push({ parts, residents, jobs: inside.length ? await field.jobs(inside) : nobody(), ...await also?.(field, shares, residents.value) })
   }
   return found
 }

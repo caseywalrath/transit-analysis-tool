@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { isDrawn } from '../../analyses/looks.ts'
 import { useAllFeeds, useResults } from '../hooks.ts'
 import { asAnswered } from '../../project/asAnswered.ts'
-import { ANALYSES } from '../../analyses/index.ts'
+import { ANALYSES, listedAs } from '../../analyses/index.ts'
 import { HEXAGON_ACRES } from '../../engines/hexagons.ts'
 import { manyHexagons } from '../../project/geography.ts'
 import type { AnalysisKind, DemandResult, Id, Project, Result, TimesResult } from '../../project/types.ts'
@@ -30,7 +30,7 @@ import { MicrotransitAnswer } from './MicrotransitAnswer.tsx'
 import { MicrotransitInputs, MicrotransitSubject } from './MicrotransitInputs.tsx'
 import { ParatransitAnswer } from './ParatransitAnswer.tsx'
 import { ParatransitInputs, ParatransitSubject } from './ParatransitInputs.tsx'
-import { AdaInputs, AdaSubject, CostInputs, CoverageInputs, CoverageSubject, DemandInputs, DemandSubject, EquityInputs, EquitySubject, FrequencyInputs, FrequencySubject, ProfileInputs, ProfileSubject, ReachInputs, ReachSubject, RidershipInputs, RidershipSubject, RouteReachInputs, RouteReachSubject, RoutesSubject, StopsInputs, StopsSubject, TimesInputs, TimesSubject } from './inputs.tsx'
+import { CostInputs, CoverageInputs, CoverageSubject, DemandInputs, DemandSubject, EquityInputs, EquitySubject, FrequencyInputs, FrequencySubject, ProfileInputs, ProfileSubject, ReachInputs, ReachSubject, RidershipInputs, RidershipSubject, RouteReachInputs, RouteReachSubject, RoutesSubject, StopsInputs, StopsSubject, TimesInputs, TimesSubject } from './inputs.tsx'
 import { RidershipAnswer } from './RidershipAnswer.tsx'
 import { ResultLookSection } from './ResultLook.tsx'
 import { StopsAnswer } from './StopsAnswer.tsx'
@@ -59,8 +59,7 @@ export function answerOf(project: Project, result: Result): ReactNode {
 }
 function subjectOf(result: Result): ReactNode {
   switch (result.kind) {
-    case 'adaArea': return <AdaSubject result={result} />
-    case 'paratransit': return <ParatransitSubject result={result} />
+    case 'adaArea': case 'paratransit': return <ParatransitSubject result={result} />
     case 'microtransit': return <MicrotransitSubject result={result} />
     case 'commingling': return <ComminglingSubject result={result} />
     case 'flows': return <FlowsSubject result={result} />
@@ -79,8 +78,7 @@ function subjectOf(result: Result): ReactNode {
 }
 function inputsOf(result: Result): ReactNode {
   switch (result.kind) {
-    case 'adaArea': return <AdaInputs result={result} />
-    case 'paratransit': return <ParatransitInputs result={result} />
+    case 'adaArea': case 'paratransit': return <ParatransitInputs result={result} />
     case 'microtransit': return <MicrotransitInputs result={result} />
     case 'commingling': return <ComminglingInputs result={result} />
     case 'flows': return <FlowsInputs result={result} />
@@ -100,7 +98,7 @@ function inputsOf(result: Result): ReactNode {
 
 /** What the analysis is for, what to decide with it, and its limits. */
 export const GuideLink = ({ kind }: { kind: AnalysisKind }) => (
-  <a className="link" href={`dist/analysis-guide.html#${kind}`} target="_blank" rel="noopener" title="Opens in a new tab">{`${ANALYSES[kind].name} Guide`}</a>
+  <a className="link" href={`dist/analysis-guide.html#${listedAs(kind)}`} target="_blank" rel="noopener" title="Opens in a new tab">{`${ANALYSES[kind].name} Guide`}</a>
 )
 /** Of one that is not worked out until someone says so. */
 function RunBar({ id, isOld }: { id: Id; isOld: boolean }) {

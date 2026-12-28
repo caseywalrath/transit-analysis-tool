@@ -1,7 +1,7 @@
 // Which transit routes carry the requirement of ADA complementary paratransit (49 CFR 37.121 and 37.131).
 import { isInside } from './microtransit.ts'
 import { feedKey, isFeed } from './routes.ts'
-import type { AdaStatus, LngLat, Mode, Parts, Project, RouteKey } from './types.ts'
+import type { AdaAreaResult, AdaStatus, LngLat, Mode, Parts, Project, RouteKey } from './types.ts'
 
 /** The rule exempts commuter rail, intercity rail and commuter bus. Of those, only commuter rail is a mode here. */
 export const usualAda = (mode: Mode): AdaStatus => (mode === 'commuterRail' ? 'exempt' : 'required')
@@ -34,6 +34,12 @@ export function setAda(draft: Project, key: RouteKey, mode: Mode, status: AdaSta
 
 /** Degrees past the edge of a gap, about 200 feet: more than the outlines are thinned by. */
 const PAST = 0.0006
+/** What two areas that are compared are called: by network, by distance, or by both. */
+export function adaSides({ inputs, output }: Pick<AdaAreaResult, 'inputs' | 'output'>): [string, string] {
+  const [was, is] = [output?.before?.miles, output?.miles]
+  if (was === is) return ['Existing', 'Proposed']
+  return inputs.network === 'compare' ? [`Existing, ${was} mi`, `Proposed, ${is} mi`] : [`${was} mi`, `${is} mi`]
+}
 /** The corridors around a gap that the area fills, by their place in the list. */
 export function aroundGap([edge = []]: Parts[number], corridors: readonly Parts[]): number[] {
   const beside = edge.flatMap(([lng, lat]): LngLat[] => [[lng + PAST, lat], [lng - PAST, lat], [lng, lat + PAST], [lng, lat - PAST]]).filter((at) => !isInside([[edge]], at))

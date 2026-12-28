@@ -2,7 +2,7 @@
 import { BusFront, Footprints } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { isPlace, isStop, middayOf } from '../../analyses/index.ts'
-import { MOST_ADA_MILES, USUAL_ADA } from '../../engines/serviceHours.ts'
+import { USUAL_ADA } from '../../engines/serviceHours.ts'
 import { canMapCount } from '../../engines/profile.ts'
 import { forgetBreaks, shadeBy } from '../../analyses/looks.ts'
 import { FAR_FT, farOf, STOP_SHADES } from '../../analyses/stopShades.ts'
@@ -106,33 +106,16 @@ export function ProfileInputs({ result }: { result: AreaProfileResult }) {
   )
 }
 
-type AdaNumber = 'miles' | 'gapSqMi' | 'breakMin'
-type AdaLike = AdaAreaResult | ParatransitResult
+type AdaNumber = 'gapSqMi' | 'breakMin'
+export type AdaLike = AdaAreaResult | ParatransitResult
 /** One of its numbers. Only one that is not the usual is saved. */
-export const useAdaNumber = (label: string, { id }: AdaLike, name: AdaNumber, usual: (project: Project) => number = () => USUAL_ADA[name]) =>
-  useField<number | null>(label, [id], (project) => (project.results[id] as AdaLike | undefined)?.inputs[name] ?? usual(project), (draft, _, value) => {
+const useAdaNumber = (label: string, { id }: AdaLike, name: AdaNumber) =>
+  useField<number | null>(label, [id], (project) => (project.results[id] as AdaLike | undefined)?.inputs[name] ?? USUAL_ADA[name], (draft, _, value) => {
     const { inputs } = draft.results[id] as AdaLike
-    if (value === usual(draft)) delete inputs[name]
+    if (value === USUAL_ADA[name]) delete inputs[name]
     else if (value !== null) inputs[name] = value
   })
-export function AdaSubject({ result }: { result: AdaAreaResult }) {
-  const miles = useAdaNumber('Set distance', result, 'miles')
-  return (
-    <>
-      <RoutesFields result={result} of={ownRoutes} />
-      <AmountField label="Distance" numberLabel="Distance in miles" unit="mi" min={USUAL_ADA.miles} max={MOST_ADA_MILES} from={USUAL_ADA.miles} to={MOST_ADA_MILES} step={0.25} decimals={2} {...miles} />
-    </>
-  )
-}
 const BASES = (Object.keys(ADA_BASIS) as (keyof typeof ADA_BASIS)[]).map((value) => ({ value, label: value === 'peak' ? 'Peak' : 'All hours', full: ADA_BASIS[value] }))
-export function AdaInputs({ result }: { result: AdaAreaResult }) {
-  return (
-    <Inputs result={result} onReset={hasAdaRules(result) && (() => edit('Reset inputs', result, ({ inputs }) => resetAdaRules(inputs)))}>
-      <AdaRules result={result} />
-      <YearField result={result} />
-    </Inputs>
-  )
-}
 export const hasAdaRules = ({ inputs: { basis, gapSqMi, breakMin, areaId } }: AdaLike): boolean => !!(basis || areaId) || gapSqMi !== undefined || breakMin !== undefined
 export const resetAdaRules = (inputs: AdaLike['inputs']): void => { delete inputs.basis; delete inputs.areaId; delete inputs.gapSqMi; delete inputs.breakMin }
 /** How the area is drawn, besides the distance. */

@@ -120,12 +120,18 @@ export const settingsTips = (id: SettingsId): Tips =>
   Object.fromEntries(Object.entries(SETTINGS_TIPS[id]).map(([label, tip]) => [label, `${tip} ${id === 'standards' ? JUDGED : usedBySaid(id, label)}`.trim()]))
 
 const TIME = 'The part of the day whose frequency counts.'
+const GROWTH = 'The yearly change in ADA trips, from the year of the count to the year below.'
 const AREA_RULES: Tips = {
   Basis: 'Peak extent covers routes in service at either weekday peak. All service hours covers every route with trips.',
   Distance: 'How far the area reaches from bus routes and rail stations. The federal minimum is ¾ mile.',
   'Fill gaps to': 'Pockets up to this size, surrounded by the area, count as inside it.',
   'Out-of-service gap': 'Applies only when trips resume later, as on commuter or split routes. During a wait longer than this, the route’s corridor leaves the area. After the last trip, service simply ends.',
   Within: 'Counts only the part of the area inside this polygon.',
+  'Compared with': 'Another distance to set against this one. With two networks, it is the distance of the existing one.',
+  'Growth per year': GROWTH,
+  Year: 'The year of the estimate.',
+  'Keep current riders': 'Keeps serving today’s riders in a part of the area that is lost.',
+  'Trips per year': 'Estimated as in the cost: from the trips of today, by who has difficulty walking in what is gained, and by homes and jobs in what is lost.',
 }
 export const ZONE_TIPS: Tips = {
   'Target wait': 'The longest average wait to plan for, from the request to the pickup. A shorter wait takes more vehicles. Setting it clears the vehicles, which then follow from it.',
@@ -143,7 +149,6 @@ export const ZONE_TIPS: Tips = {
 export const ROUTE_TIPS: Tips = {
   Replaces: 'The timetable routes that this one stands in for. They leave the networks it is in, and comparisons treat it as a change of them. Several are also compared as a group.',
 }
-const GROWTH = 'The yearly change in ADA trips, from the year of the count to the year below.'
 const COMMON: Tips = {
   ...FIGURE_TIPS,
   Geography: 'The units that the map is divided into. Totals stay the same, but density differs with the size of the units.',
@@ -199,12 +204,7 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
   },
   equity: { 'Show on map': 'Only hexagons where the share of the group is at or above its average near the network. The figures stay those of everyone.' },
   adaArea: AREA_RULES,
-  paratransit: {
-    ...AREA_RULES,
-    'Growth per year': GROWTH,
-    Year: 'The year of the estimate.',
-    'Keep current riders': 'Keeps serving today’s riders in a part of the area that is lost.',
-  },
+  paratransit: AREA_RULES,
   flows: {
     Locations: 'A location counts as one place, or as the cities in it. One alone always stands for its cities.',
     Transit: 'Which commutes the arrows stand for. The widest arrow is the pair of places with the most, so widths do not compare between two maps.',
