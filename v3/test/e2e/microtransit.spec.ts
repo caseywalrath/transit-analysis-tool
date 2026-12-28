@@ -51,6 +51,33 @@ for (const theme of ['light', 'dark'] as const) {
     await wait.press('Enter')
     await expect.poll(async () => (await kept()).inputs.waitMin).toBe(5)
     await expect.poll(cost).not.toBe(saturday)
+    // The vehicles follow from the wait, and the other way around.
+    const vehicles = panel.getByRole('textbox', { name: 'Vehicles in service' })
+    await expect(vehicles).toHaveAttribute('placeholder', `${(await kept()).typical!.vehicles}, estimated`)
+    await vehicles.fill('1')
+    await vehicles.press('Enter')
+    await expect(panel.getByRole('textbox', { name: 'Average wait' })).toHaveAttribute('placeholder', /^\d+, estimated$/)
+    await expect(figure(/^Trips served/)).toBeVisible()
+    await page.screenshot({ path: info.outputPath(`vehicles-${theme}.png`) })
+    await checkAccess(page)
+    await panel.getByRole('textbox', { name: 'Average wait' }).fill('5')
+    await page.keyboard.press('Enter')
+    await expect.poll(async () => { const { waitMin, vehicles: own } = (await kept()).inputs; return [waitMin, own] }).toEqual([5, undefined])
+    await expect(vehicles).toHaveValue('')
+
+    // A simulated day plays over the map and ends by itself.
+    const play = panel.getByRole('button', { name: 'Simulated weekday' })
+    const drawn = () => page.evaluate(() => window.map.querySourceFeatures('replay').length)
+    await play.click()
+    await expect.poll(drawn).toBeGreaterThan(3)
+    await page.screenshot({ path: info.outputPath(`replay-${theme}.png`) })
+    await expect.poll(drawn, { timeout: 15000 }).toBe(0)
+
+    // Every trip has an end at a hub, once there is one.
+    await panel.getByRole('combobox', { name: 'Trips' }).selectOption('To or from hubs')
+    await expect(panel.getByText('No hub chosen')).toBeVisible()
+    await panel.getByRole('combobox', { name: 'Trips' }).selectOption('Anywhere')
+    await expect(panel.getByText('No hub chosen')).toHaveCount(0)
     await panel.getByRole('button', { name: 'Analysis settings' }).click()
     const rate = panel.getByRole('textbox', { name: 'Rate per hour' })
     const before = (await kept()).typical!

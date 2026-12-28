@@ -30,7 +30,7 @@ const TEXT_SIZE = ['interpolate', ['exponential', 2], ['zoom'], ...Array.from({ 
 const from = (source: SourceName) => ({ source })
 const isArea: ExpressionSpecification = ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]]
 const isLine: ExpressionSpecification = ['in', ['geometry-type'], ['literal', ['LineString', 'MultiLineString']]]
-export const SOURCES: readonly SourceName[] = ['results', 'flow', 'near', 'polygons', 'lines', 'points', 'texts', 'glow', 'preview', 'draft', 'handles']
+export const SOURCES: readonly SourceName[] = ['results', 'flow', 'replay', 'near', 'polygons', 'lines', 'points', 'texts', 'glow', 'preview', 'draft', 'handles']
 export const LAYERS: LayerSpecification[] = [
   { id: 'result-fill', type: 'fill', ...from('results'), filter: isArea, layout: { 'fill-sort-key': get('sort') }, paint: { 'fill-color': get('color'), 'fill-opacity': seen(get('fill')), 'fill-antialias': false } },
   { id: 'result-edge', type: 'line', ...from('results'), filter: isArea, layout: { 'line-sort-key': get('sort'), 'line-join': 'round' }, paint: { 'line-color': get('edge'), 'line-width': ['interpolate', ['linear'], ['zoom'], 10, ['case', ['<', get('width'), 1], 0, get('width')], 12, get('width')], 'line-opacity': seen(0.8) } },
@@ -48,6 +48,9 @@ export const LAYERS: LayerSpecification[] = [
   // flow.ts gives it its dashes.
   { id: 'flow', type: 'line', ...from('flow'), layout: { 'line-join': 'round' }, paint: { 'line-width': get('width'), 'line-gradient': ['step', ['line-progress'], 'rgba(255,255,255,0)', 1, 'rgba(255,255,255,0)'] } },
   { id: 'result-direction', type: 'symbol', ...from('results'), filter: kindIs('direction'), layout: { 'symbol-sort-key': get('sort'), 'icon-image': get('icon'), 'icon-size': ['/', get('size'), ARROW_PX], 'icon-rotate': get('turn'), 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: { 'icon-opacity': lineSeen(1) } },
+  // replay.ts moves them, and fades them with the opacities that it has for them.
+  { id: 'replay-line', type: 'line', ...from('replay'), filter: isLine, layout: { 'line-cap': 'round' }, paint: { 'line-color': get('color'), 'line-width': 1.75, 'line-opacity': get('fill'), 'line-opacity-transition': { duration: 0 } } },
+  { id: 'replay-dot', type: 'circle', ...from('replay'), filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 4, 'circle-color': get('color'), 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5 } },
   { id: 'glow-point', type: 'circle', ...from('glow'), filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': ['+', ['/', get('size'), 2], 6], 'circle-color': GLOW, 'circle-opacity': glowOpacity } },
   { id: 'stop', type: 'circle', ...from('points'), filter: kindIs('stop'), layout: { 'circle-sort-key': get('sort') }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, ['*', get('size'), 0.22], 14, ['/', get('size'), 2]], 'circle-color': '#ffffff', 'circle-stroke-color': get('color'), 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 14, 2], 'circle-opacity': get('opacity'), 'circle-stroke-opacity': get('opacity') } },
   { id: 'dot', type: 'circle', ...from('points'), filter: kindIs('dot'), layout: { 'circle-sort-key': get('sort') }, paint: { 'circle-radius': ['/', get('size'), 2], 'circle-color': get('color'), 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2, 'circle-opacity': get('opacity'), 'circle-stroke-opacity': get('opacity') } },

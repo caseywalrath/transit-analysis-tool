@@ -33,7 +33,7 @@ export function brokenLinks(project: Project): string[] {
       need([...straight, ...pending, ...bends.map(({ leg }) => leg)].every((leg) => leg >= 0 && leg < waypoints.length - 1), `${id} has a missing leg`)
     }
   }
-  for (const feature of Object.values(features)) if (feature.type === 'polygon' && feature.zone?.hub) need(features[feature.zone.hub]?.type === 'point', `${feature.id} has a missing hub`)
+  for (const feature of Object.values(features)) if (feature.type === 'polygon') for (const id of feature.zone?.points ?? []) need(features[id]?.type === 'point', `${feature.id} has a missing hub`)
   for (const route of Object.values(transitRoutes)) {
     for (const key of route.replaces ?? []) need(isThere(project, key, 'route') && feedKey(key), `${route.id} replaces something missing`)
     need(route.directions.length === 1 || route.directions.length === 2, `${route.id} has the wrong number of directions`)
@@ -54,7 +54,7 @@ export function brokenLinks(project: Project): string[] {
     if (kind === 'areaProfile') for (const one of inputs.ids) need(features[one] || isThere(project, one, 'route') || isThere(project, one, 'stop'), `${id} is about something missing`)
     if (kind === 'microtransit' || kind === 'commingling') {
       for (const one of inputs.zones) need(features[one]?.type === 'polygon', `${id} has a missing zone`)
-      need(!inputs.hub || features[inputs.hub]?.type === 'point', `${id} has a missing hub`)
+      for (const one of inputs.points ?? []) need(features[one]?.type === 'point', `${id} has a missing hub`)
     }
     if (kind === 'flows') for (const one of inputs.between ?? []) need(features[one]?.type === 'polygon', `${id} has a missing polygon`)
     if (kind === 'reach' || kind === 'times') for (const one of inputs.ids) need(features[one] || isThere(project, one, 'stop'), `${id} is about something missing`)

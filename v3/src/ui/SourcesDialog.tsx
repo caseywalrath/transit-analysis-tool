@@ -18,7 +18,7 @@ import { DETOUR } from '../engines/paths.ts'
 import { WALKED_MIN } from '../engines/connected.ts'
 import { FEWEST } from '../engines/flows.ts'
 import { isConnections, tripsIn } from '../project/flows.ts'
-import { designOf, serviceFor } from '../project/microtransit.ts'
+import { serviceFor, waitFor } from '../project/microtransit.ts'
 import { SPAN } from '../engines/overTime.ts'
 import { overOf } from '../project/overTime.ts'
 import { yearsText } from '../legend.ts'
@@ -114,10 +114,11 @@ function MethodSection({ result }: { result: Result }) {
       {result.kind === 'microtransit' && (
         <>
           <Value label="Trips">Residents and jobs × trip rate</Value>
+          {result.inputs.zones.some((id) => serviceFor(project, id, result.inputs).pattern) && <Value label="Rate for hubs, set points">Your judgment, no published rate</Value>}
           <Value label="Shorter days">Fewer trips, by hour</Value>
           <Value label="Places of trips">{DEMAND}</Value>
           <Value label="Vehicles in service">Three simulated days, every trip dispatched</Value>
-          <Value label="Longest wait">{[...new Set(result.inputs.zones.map((id) => `${showNumber(longestWaitOf(designOf(serviceFor(project, id, result.inputs)).waitMin))} min`))].join(', ')}</Value>
+          <Value label="Longest wait">{[...new Set(result.inputs.zones.map((id) => `${showNumber(longestWaitOf(waitFor(serviceFor(project, id, result.inputs))))} min`))].join(', ')}</Value>
           <Value label="Average wait">About 4 min longer in operation</Value>
           <Value label="Vehicles during the day">The same at all hours</Value>
           <Value label="Travel">{`Straight line × ${DETOUR}`}</Value>

@@ -30,6 +30,9 @@ for (const theme of ['light', 'dark'] as const) {
     await page.screenshot({ path: info.outputPath(`bar-${theme}.png`) })
     await trace(-1)
     await expect(zones.getByRole('treeitem', { name: 'Zone 1' })).toBeVisible()
+    // A zone that is only shown asks for nothing.
+    await expect(panel.getByText('Weekday 6 AM–8 PM, 15 min wait')).toBeVisible()
+    await panel.getByRole('button', { name: 'Zone settings' }).click()
     await panel.getByRole('switch', { name: 'Saturday service' }).click()
     await panel.getByRole('textbox', { name: 'Target wait' }).fill('20')
     await page.keyboard.press('Enter')

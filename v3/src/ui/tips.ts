@@ -92,7 +92,7 @@ export const SETTINGS_TIPS: Readonly<Record<SettingsId, Tips>> = {
     'Trips per 1,000 residents and jobs': 'Weekday trips in a zone that runs from 6 AM to 8 PM or longer.',
     'Saturday trips, of a weekday': 'Saturday trips as a share of weekday trips.',
     'Sunday trips, of a weekday': 'Sunday trips as a share of weekday trips.',
-    'Trip ends at the hub': 'The share of all trip starts and ends that are at the hub, where a zone has one.',
+    'Trip ends at the hub': 'The share of all trip starts and ends that are at a hub, where trips can go anywhere and a zone has one.',
   },
   zoneVehicles: {
     'Average speed': 'The speed between stops, including traffic.',
@@ -127,8 +127,13 @@ const AREA_RULES: Tips = {
   Within: 'Counts only the part of the area inside this polygon.',
 }
 export const ZONE_TIPS: Tips = {
-  'Target wait': 'The longest average wait to plan for, from the request to the pickup. A shorter wait takes more vehicles.',
-  Hub: 'A point where many trips start or end, such as a station.',
+  'Target wait': 'The longest average wait to plan for, from the request to the pickup. A shorter wait takes more vehicles. Setting it clears the vehicles, which then follow from it.',
+  'Average wait': 'What the wait would be with these vehicles, from the request to the pickup, over the trips that are served. Setting a wait clears the vehicles, which then follow from it.',
+  'Vehicles in service': 'How many are out at the same time, without spares. If you set it, the wait follows from it. Clear it to go back to a target wait.',
+  Trips: 'Anywhere lets riders go between any two places in the zone. To or from hubs has one end of every trip at a hub. Between set points takes riders only from one point to another.',
+  Hubs: 'Points where many trips start or end, such as a station. They can be up to a mile outside the zone.',
+  'Set points': 'The only places where riders get on and off. People within ¼ mile of one can use the service.',
+  'Trips per 1,000 people': 'Weekday trips for each 1,000 residents and jobs that can use the service. No published rate was found for this pattern, so it is your judgment.',
   'Rate per hour': 'What a revenue hour in the zone costs.',
   'Minimum vehicles in service': 'The fewest vehicles in service while the zone runs, however few trips there are.',
 }

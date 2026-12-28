@@ -10,10 +10,10 @@ import { DAY_END } from '../../engines/schedule.ts'
 import { keysChosen } from '../../feeds.ts'
 import { isRidden, SHOWS, USUAL_MINUTES, USUAL_PERIOD } from '../../project/flows.ts'
 import { hasRoutes, hasTwoNetworks } from '../../project/routes.ts'
-import { isZone, microtransitZones } from '../../project/microtransit.ts'
+import { isZone, leastPlaces, microtransitZones, patternOf, placesOf, zonesOf } from '../../project/microtransit.ts'
 import { agencyOf, setAgency } from '../../project/paratransit.ts'
 import { mostMinutes, setTravel, TRAVELS, travelOf } from '../../project/travelshed.ts'
-import type { FlowsResult, NetworkChoice, Project, ReachResult, ResultOf } from '../../project/types.ts'
+import type { FlowsResult, NetworkChoice, Project, ReachResult, ResultOf, ZoneService } from '../../project/types.ts'
 import { addResult, runResult, usualInputs } from '../../results.ts'
 import { store } from '../../session.ts'
 import { select } from '../../view.ts'
@@ -36,7 +36,7 @@ import { AreaField, DayField, NETWORK_CHOICES, optionsOf, PeriodField, setArea, 
 import { BETWEEN, LINES } from './flowWords.ts'
 import { PolygonField } from './PolygonField.tsx'
 import { MEASURES, MinutesFields, PERIODS } from './inputs.tsx'
-import { ZoneField } from './MicrotransitInputs.tsx'
+import { PatternFields, SizeFields, ZoneField } from './MicrotransitInputs.tsx'
 import { leaveSetup, type Lack } from './setupDraft.ts'
 
 /** Until someone sets it. */
@@ -69,6 +69,8 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
   const set = (change: Partial<SetupChoices>) => setChoices((now) => ({ ...now, ...change }))
   const { travel, field: chosenField, minutes, network, ride, show, between, overTime, service, perYear } = choices
   const changeTravel = (change: (inputs: ReachResult['inputs']) => void) => setChoices((now) => { const next = structuredClone(now.travel); change(next); return { ...now, travel: next } })
+
+  const changeService = (_: string, to: (service: ZoneService) => void) => setChoices((now) => { const next = structuredClone(now.service); to(next); return { ...now, service: next } })
 
   const isConnections = isFlows && show === 'connections'
   const isBetween = isConnections && between === 'polygons'
@@ -114,7 +116,8 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
   const close = () => areaState.set({ setup: null })
   useBack(close)
   const least = isTimes ? { jobs: 0, to: 1, between: 2 }[measure] : isBetween ? 2 : 1
-  const canRun = ids.length >= least && (!hasField || field.around?.length !== 0) && (!((isTimes && measure === 'jobs') || isRiding) || !!minutes) && !lacksRoutes && (!isReach || travel.minutes.length > 0)
+  const lacksPlaces = isShared && zonesOf(project, ids).some((zone) => !zone.zone && placesOf(project, zone.parts, service).length < leastPlaces(patternOf(service)))
+  const canRun = ids.length >= least && !lacksPlaces && (!hasField || field.around?.length !== 0) && (!((isTimes && measure === 'jobs') || isRiding) || !!minutes) && !lacksRoutes && (!isReach || travel.minutes.length > 0)
   const add = (lack: Lack) => leaveSetup(kind, { ...choices, ids: choices.ids ?? ids }, lack)
   const start = () => {
     if (lacksTrips && perYear !== null) store.edit('Set paratransit trips', (draft) => setAgency(draft, 'trips', perYear))
@@ -194,7 +197,8 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
           {isShared && (
             <>
               {weekday && <PeriodField label="Weekday hours" from={weekday.from} to={weekday.to} onChange={(from, to) => set({ service: { ...service, hours: { ...service.hours, weekday: { from: Math.min(DAY_END - 60, from), to: Math.min(DAY_END, to) } } } })} />}
-              <NumberField label="Target wait" unit="min" min={5} max={60} step={5} decimals={0} value={service.waitMin ?? USUAL_ZONE.waitMin} onChange={(value) => { if (value !== null) set({ service: { ...service, waitMin: value } }) }} />
+              <SizeFields service={service} onChange={changeService} />
+              <PatternFields service={service} onChange={changeService} areas={zonesOf(project, ids).filter(({ zone }) => !zone)} onAdd={() => add('point')} />
             </>
           )}
           {lacksTrips && <NumberField label="Paratransit trips/yr" optional min={1} max={100_000_000} decimals={0} value={perYear} onChange={(value) => set({ perYear: value })} />}

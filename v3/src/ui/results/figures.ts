@@ -93,7 +93,7 @@ const yearIn = ({ label, column }: { label: string; column: string }) => (/per y
 export const paratransitFigures = ({ estimate }: Pick<ParatransitResult, 'estimate'>): ResultFigure[] => (!estimate ? [] : PARATRANSIT_ROWS.map(({ id, label, column, of, text }) =>
   ({ id, label, part: yearIn({ label, column }), write: text, sides: [{ name: EXISTING, one: estimate.base }, ...casesNamed(estimate.cases)].map(({ name, one: own }) => sideOf(text, of(own), name)) })))
 export const microtransitFigures = ({ estimate }: Pick<MicrotransitResult, 'estimate'>): ResultFigure[] => (!estimate ? [] : ZONE_ROWS.map(({ id, label, of, text }) =>
-  ({ id, label, write: text, sides: estimate.total.map((own, i) => sideOf(text, of(own), CASES[i])) })).filter((figure) => figure.id !== 'weekdayTrips' || isKnown(figure)))
+  ({ id, label, write: text, sides: estimate.total.map((own, i) => sideOf(text, of(own), CASES[i])) })).filter((figure) => !['weekdayTrips', 'averageWait', 'served'].includes(figure.id) || isKnown(figure)))
 export const comminglingFigures = (estimate: ComminglingEstimate | null | undefined): ResultFigure[] => (!estimate ? [] : SHARING_ROWS.map(({ id, label, column, text }) =>
   two(id, label, text, estimate.apart[id], middleOf(estimate)[id], yearIn({ label, column }), ['Separate', 'Commingled'])))
 

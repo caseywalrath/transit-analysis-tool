@@ -86,15 +86,15 @@ export function drawBooked(count: number, from: number, to: number, random: () =
     return { at: hour.from + random() * (hour.to - hour.from), from: start, to: end, ...ride }
   }).sort((a, b) => a.at - b.at)
 }
-/** The trips of a day in the order of their times. `place` finds one end of a trip. */
-export function drawRequests(count: number, from: number, to: number, random: () => number, place: () => Place, ride: Pick<Request, 'boardMin' | 'rideShare' | 'rideExtra'> = USUAL_RIDE): Request[] {
+/** The trips of a day in the order of their times. `trip` finds both ends of one. */
+export function drawRequests(count: number, from: number, to: number, random: () => number, trip: () => readonly [Place, Place], ride: Pick<Request, 'boardMin' | 'rideShare' | 'rideExtra'> = USUAL_RIDE): Request[] {
   const hours = hoursWithin(from, to)
   const all = hours.reduce((sum, { weight }) => sum + weight, 0)
   if (!all) return []
   const found: Request[] = []
   for (let tries = 1; found.length < count; tries++) {
     const hour = oneOf(hours, all, random)
-    const [start, end] = [place(), place()]
+    const [start, end] = trip()
     if (between(start, end) < WALKED_MI && tries < MOST_TRIES) continue
     tries = 0
     found.push({ at: hour.from + random() * (hour.to - hour.from), from: start, to: end, ...ride })

@@ -80,7 +80,7 @@ const CONNECTED = { ramp: 'olive', reverse: true, opacity: 0.85 }
 /** Lines of all commutes, which stand out from the colors of a map under them. */
 const COMMUTES = { ramp: 'indigo', reverse: false, opacity: 0.85 }
 /** The darkest on a light base map, and the lightest on a dark one. */
-const markColor = (dark: boolean): string => classColors(COMMUTES.ramp, 5, false, dark)!.at(-1)!
+export const markColor = (dark: boolean): string => classColors(COMMUTES.ramp, 5, false, dark)!.at(-1)!
 /** Better is blue, worse is orange, and gray is the same. */
 const CHANGE = { ramp: 'change', reverse: false, opacity: 0.65 }
 type Looked = Pick<Result, 'kind' | 'output' | 'look'>

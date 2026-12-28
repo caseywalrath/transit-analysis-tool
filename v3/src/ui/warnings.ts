@@ -10,10 +10,12 @@ import { notDrawn } from '../project/costing.ts'
 import type { RouteGap } from '../project/costingRecord.ts'
 import { hasOverlaps } from '../project/geography.ts'
 import { itemOf, nameOf } from '../project/items.ts'
-import { LARGE_SQ_MI } from '../engines/microtransit.ts'
+import { LARGE_SQ_MI, PLACE_MI, type TripPattern } from '../engines/microtransit.ts'
+import { whole } from '../format.ts'
+import { assumed } from '../project/assumptions.ts'
 import { MOST_VEHICLES } from '../engines/dispatch.ts'
 import { flowJobs, hasTrips, isConnections } from '../project/flows.ts'
-import { isInside, runs, serviceFor, zonesOf } from '../project/microtransit.ts'
+import { isNearZone, leastPlaces, patternOf, placesOf, runs, serviceFor, zonesOf } from '../project/microtransit.ts'
 import { agencyOf } from '../project/paratransit.ts'
 import { countedIn } from '../project/riders.ts'
 import { chosenIn, hasRoutes, networkMeant, NETWORKS } from '../project/routes.ts'
@@ -29,6 +31,7 @@ export const warnings = {
   notSaved: 'Not saved',
   updated: 'App was updated',
   outOfDate: 'Out of date',
+  noReplay: 'No trips to show',
   manyHexagons: (count: number) => `About ${(Math.round(count / 1000) * 1000).toLocaleString('en-US')} hexagons`,
   wideMap: (sqMi: number) => `About ${(Math.round(sqMi / 10) * 10).toLocaleString('en-US')} square miles`,
   lockedOld: 'Locked. These figures are out of date.',
@@ -237,12 +240,17 @@ function paratransitProblems(project: Project, { output, estimate }: Paratransit
 function serviceProblems(project: Project, { inputs }: MicrotransitResult | ComminglingResult, where: string): Fixable[] {
   const zones = zonesOf(project, inputs.zones)
   const idle = zones.filter(({ id }) => !runs(serviceFor(project, id, inputs)))
-  const outside = (zone: PolygonFeature, hub = '') => { const point = project.features[hub]; return point?.type === 'point' && !isInside(zone.parts, point.at) }
-  const [own, shared] = [zones.filter(({ zone }) => zone), zones.filter(({ zone }) => !zone)]
-  const isOutside = own.some((zone) => outside(zone, zone.zone!.hub)) || (shared.length > 0 && shared.every((zone) => outside(zone, inputs.hub)))
+  /** Each with what it goes by. */
+  const services = zones.map((zone) => ({ zone, service: serviceFor(project, zone.id, inputs) }))
+  const lacks = (pattern: TripPattern) => services.some(({ zone, service }) => patternOf(service) === pattern && placesOf(project, zone.parts, service).length < leastPlaces(pattern))
+  // A hub that several zones share only has to be near one of them.
+  const far = [...new Set(services.flatMap(({ service }) => service.points ?? []))].flatMap((id) => { const point = project.features[id]; return point?.type === 'point' && !services.some(({ zone, service }) => service.points?.includes(id) && isNearZone(zone.parts, point.at)) ? [nameOf(point)] : [] })
   return [
     ...(zones.length ? idle.length ? [{ text: idle.length < zones.length ? `No hours of service: ${fewOf(idle.map(nameOf))}` : 'No hours of service' }] : [] : runs(inputs) ? [] : [{ text: 'No hours of service' }]),
-    ...(isOutside ? [{ text: `Hub is outside the ${where}, left out` }] : []),
+    ...(far.length ? [{ text: `Over ${PLACE_MI} mile from the ${where}, left out: ${fewOf(far)}` }] : []),
+    ...(lacks('hubs') ? [{ text: 'No hub chosen' }] : []),
+    ...(lacks('points') ? [{ text: 'Two or more set points needed' }] : []),
+    ...(services.some(({ service }) => service.pattern && service.per1000 === undefined) ? [{ text: 'Trip rate is for trips anywhere, set your own' }] : []),
   ]
 }
 /** Zones without an answer, and those that the method suits less. */
@@ -250,10 +258,12 @@ function zoneProblems(project: Project, result: MicrotransitResult): Fixable[] {
   const { inputs: { zones }, output } = result
   const say = (text: string, some: readonly string[]) => (some.length ? [{ text: `${text}: ${fewOf(some)}` }] : [])
   const named = (test: (zone: NonNullable<typeof output>['zones'][number]) => boolean) => output?.zones.flatMap((zone) => { const feature = project.features[zone.id]; return feature && test(zone) ? [nameOf(feature)] : [] }) ?? []
+  const least = assumed(project.study, 'tripsServed') / 100
   return [
     ...(zones.length ? [] : [{ text: 'No zones chosen' }]),
     ...serviceProblems(project, result, 'zones'),
     ...say(`Over ${MOST_VEHICLES} vehicles needed, no estimate`, named(({ cases }) => cases.some((one) => Object.values(one).some(({ vehicles }) => vehicles === null)))),
+    ...say(`Under ${whole(100 * least)}% of typical trips served`, named(({ cases }) => Object.values(cases[1] ?? {}).some(({ served }) => served !== undefined && served < least))),
     ...say('No residents or jobs', output?.counts.residents.value === null ? [] : named(({ residents, jobs }) => !residents.value && !jobs.value)),
     ...say(`Over ${LARGE_SQ_MI} sq mi, fewer trips per hour are likely`, named(({ sqMi }) => sqMi > LARGE_SQ_MI)),
     ...(output && output.counts.jobs.value === null && output.counts.residents.value !== null ? [{ text: 'Trips count residents only' }] : []),

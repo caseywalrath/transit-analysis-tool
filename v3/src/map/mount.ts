@@ -1,5 +1,6 @@
 // The map. It draws the open project and reports what is clicked; panels never touch it directly.
 import { AttributionControl, Map as LibreMap, ScaleControl, setWorkerUrl, type LngLatBoundsLike } from 'maplibre-gl'
+import { markColor } from '../analyses/looks.ts'
 import { baseMapFor, isDark, paperOf, refuseCarto } from '../baseMaps.ts'
 import { parseImageId } from '../engines/pointIcons.ts'
 import { boundsOf } from '../engines/paths.ts'
@@ -14,6 +15,7 @@ import type { ProjectStore } from '../project/store.ts'
 import { chosenCorridors, corridors, mappedMoment } from '../corridors.ts'
 import { hasOwnAreas } from '../project/travelshed.ts'
 import type { Feature, LngLat, Project } from '../project/types.ts'
+import { endReplay, replay } from '../replay.ts'
 import { creditOf, SOURCES } from '../sources.ts'
 import { readValue, writeValue } from '../storage.ts'
 import { theme } from '../theme.ts'
@@ -25,6 +27,7 @@ import { arrowImage } from './arrow.ts'
 import { LAYERS, raised, RESULT_LAYERS } from './layers.ts'
 import { layerBounds, shapeGlow, showLayers } from './layerShapes.ts'
 import { takePicture } from './picture.ts'
+import { createReplay } from './replay.ts'
 import { drawRouteMaps } from './routeMaps.ts'
 import { buildChosen, buildGlow, buildCorridors, buildMoment, buildNear, buildOwnAreas, buildOwnGlow, buildPreview, buildScene, buildShapeGlow, type Drawn, type Scene } from './scene.ts'
 import { createSources } from './sources.ts'
@@ -183,6 +186,10 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
       credit()
     }
     drawProject()
+    stops.push(createReplay(map, send, CALM, (owner) => ({ items: scene!.results.filter(({ properties }) => properties.owner === owner), color: markColor(dark) })))
+    // Another project, another version of the result or another selection ends it.
+    const keepsReplay = () => { const { one } = replay.get(); if (one && (view.get().presenting ? !store.get().results[one.id] : view.get().selected.join() !== one.id)) endReplay() }
+    stops.push(view.subscribe(keepsReplay), store.subscribe(endReplay))
     stops.push(store.subscribe(drawProject), nearby.subscribe(drawNear), view.subscribe(drawGlow), view.subscribe(drawProject), timeline.subscribe(drawProject), corridors.subscribe(drawProject), view.subscribe(drawBand), view.subscribe(drawPreview), ground.subscribe(drawProject), showLayers(map, store, ground))
     const tools = { map, store, send, scene: () => scene!, clicked: '' }
     stops.push(editTool(tools), drawTool(tools), showSmallAreas(tools), mapCommands.receive((command) => {
@@ -190,7 +197,7 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
     }))
   })
 
-  stops.push(followGround(), showBaseMap(map), keepCamera(map, store), followCommands(map, store, (is) => { if (is) fades.finish(); flow?.hold(is); drawOver(is) }), panWithMiddleButton(map), followPanels(map), followPresenting(map))
+  stops.push(followGround(), showBaseMap(map), keepCamera(map, store), followCommands(map, store, (is) => { if (is) { fades.finish(); endReplay() } flow?.hold(is); drawOver(is) }), panWithMiddleButton(map), followPanels(map), followPresenting(map))
   if (TESTING) Object.assign(window, { map })
   return () => {
     for (const stop of stops) stop()

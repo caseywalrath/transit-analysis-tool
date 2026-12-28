@@ -3,7 +3,7 @@
 import { areaSqMi } from '../engines/areas.ts'
 import { joinAreas, sharedBy } from '../engines/clip.ts'
 import { ADA_DAYS, adaDayOf, adaWithin, insideShare, type AdaRules, type TripEnd } from '../engines/commingling.ts'
-import { drawBooked, fleetFor, randomFrom, type DispatchFound, type Place, type Request } from '../engines/dispatch.ts'
+import { drawBooked, fleetFor, randomFrom, servedBy, type DispatchFound, type Place, type Request } from '../engines/dispatch.ts'
 import { tripsOn, type ZoneDemand, type ZoneHours } from '../engines/microtransit.ts'
 import { DETOUR } from '../engines/paths.ts'
 import { blocksInside } from '../engines/people.ts'
@@ -15,11 +15,11 @@ import { requiredArea, type AdaQuestion } from './adaArea.ts'
 import { answering, tidyNumber } from './answering.ts'
 import { boxesAround, grownBox } from './demand.ts'
 import { livingNear, type LivingBlock } from './living.ts'
-import { blocksOf, drawing, peopleIn, planeAt, SEEDS, serviceOf, TYPICAL, type ZoneRules } from './microtransit.ts'
+import { blocksOf, drawing, peopleIn, planeAt, ridersIn, SEEDS, serviceOf, TYPICAL, type ZoneRules, type ZoneTrips } from './microtransit.ts'
 import { leftOutOf, walkingIn } from './paratransit.ts'
 
 export interface ComminglingQuestion {
-  zone: { id: Id; parts: Parts; /** Only where it is inside. */ hub: LngLat | null }
+  zone: { id: Id; parts: Parts; trips: ZoneTrips }
   hours: ZoneHours
   demand: ZoneDemand
   rules: ZoneRules
@@ -60,7 +60,7 @@ function squaresOf(blocks: readonly LivingBlock[], placed: (at: LngLat) => Place
   }
 }
 
-export const commingling = answering(async ({ zone: { id, parts, hub }, hours, demand, rules, census, ada, adaRules, perWeekday, typed }: ComminglingQuestion, pause): Promise<Commingling> => {
+export const commingling = answering(async ({ zone: { id, parts, trips: going }, hours, demand, rules, census, ada, adaRules, perWeekday, typed }: ComminglingQuestion, pause): Promise<Commingling> => {
   const required = ada ? await requiredArea(ada, pause) : null
   const total = required?.total ?? []
   const living = await livingNear([...boxesAround(parts), ...(required?.boxes ?? []).map((box) => grownBox(box, 0.1))], census, pause)
@@ -96,20 +96,25 @@ export const commingling = answering(async ({ zone: { id, parts, hub }, hours, d
   }
 
   async function dayOf(day: DayType, own: Run): Promise<ComminglingDay> {
-    const trips = tripsOn(peopleIn(blocks), demand.per1000[TYPICAL], day, own, demand)
+    const riding = ridersIn(blocks, going)
+    const trips = tripsOn(peopleIn(riding), (going.per1000 ?? demand.per1000)[TYPICAL], day, own, demand)
     // As many on another day as the whole country has, in the hours that the zone runs then.
     const adaHere = trip ? adaTrips * ADA_DAYS[day] * adaWithin(adaHours(own)) : 0
     const found = { hours: (own.to - own.from) / 60, trips: tidyNumber(trips), adaTrips: tidyNumber(adaHere) }
-    const idle: Fleet = { vehicles: rules.leastVehicles, averageWait: 0 }
+    const { vehicles: given } = rules
+    const idle: Fleet = { vehicles: given ?? rules.leastVehicles, averageWait: 0 }
     if (!blocks.length) return { ...found, apart: idle, shared: idle }
-    const { dispatching, drawn } = serviceOf(blocks, hub, demand.hub, rules, placed)
+    const { dispatching, drawn } = serviceOf(riding.length ? riding : blocks, riding.length ? going : { ...going, pattern: 'anywhere' }, demand.hub, rules, placed)
     const requests = trips > 0 ? drawn(trips, own) : SEEDS.map((): Request[] => [])
-    const apart: Fleet | null = trips > 0 ? await fleetFor(requests, dispatching, pause, rules.leastVehicles) : idle
+    const alone = given && trips > 0 ? servedBy(given, requests, dispatching) : null
+    const apart: Fleet | null = alone ?? (trips > 0 ? await fleetFor(requests, dispatching, pause, rules.leastVehicles) : idle)
+    // With a given number of vehicles, ADA trips may not make the zone's own service worse than those give it.
+    const kept = alone ? { ...dispatching, served: Math.min(dispatching.served, alone.served), averageWait: Math.max(dispatching.averageWait, alone.averageWait) } : dispatching
     const { averageMi: _, ...ride } = adaRules
     const { from, to } = adaHours(own)
     const booked = adaHere > 0 ? SEEDS.map((seed) => { const random = randomFrom(ADA_SEED + seed); return drawBooked(Math.max(1, Math.round(adaHere)), from, to, random, () => trip!(random), ride) }) : null
     // More trips never take fewer vehicles.
-    const shared: Fleet | null = apart && booked ? await fleetFor(requests.map((some, i) => [...some, ...booked[i]!].sort((a, b) => a.at - b.at)), dispatching, pause, apart.vehicles) : apart
+    const shared: Fleet | null = apart && booked ? await fleetFor(requests.map((some, i) => [...some, ...booked[i]!].sort((a, b) => a.at - b.at)), kept, pause, apart.vehicles) : apart
     const short = (one: Fleet | null) => ({ vehicles: one?.vehicles ?? null, averageWait: tidyNumber(one?.averageWait ?? 0) })
     const rides = shared?.booked
     return { ...found, apart: short(apart), shared: { ...short(shared), ...(rides && { averageRide: tidyNumber(rides.averageRide), longestRide: tidyNumber(rides.longestRide) }) } }

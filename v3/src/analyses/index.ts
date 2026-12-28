@@ -9,7 +9,7 @@ import type { DrawnRuns, EquityQuestion } from '../data/equity.ts'
 import type { FrequencyQuestion } from '../data/frequency.ts'
 import type { PeopleAsked } from '../data/serviceNear.ts'
 import type { ComminglingQuestion } from '../data/commingling.ts'
-import type { MicrotransitQuestion } from '../data/microtransit.ts'
+import type { MicrotransitQuestion, ZoneTrips } from '../data/microtransit.ts'
 import type { ParatransitQuestion } from '../data/paratransit.ts'
 import type { DrawnRidden, RidershipQuestion } from '../data/ridership.ts'
 import type { DrawnConnecting, RouteReachQuestion } from '../data/routeReach.ts'
@@ -28,7 +28,7 @@ import { aroundOf, aroundRoute, delaysOf, stopIdsOf, usualRule, walkedWays, ways
 import { linkedCosts } from '../project/costing.ts'
 import { geographyOf, type Geography } from '../project/geography.ts'
 import { censusFor } from '../project/forecast.ts'
-import { designOf, isInside, microtransitZones, runs, serviceFor, zonesOf } from '../project/microtransit.ts'
+import { designOf, leastPlaces, microtransitZones, patternOf, placesOf, runs, serviceFor, waitFor, zonesOf } from '../project/microtransit.ts'
 import { weekdayAda } from '../engines/commingling.ts'
 import { USUAL_ZONE } from '../engines/microtransit.ts'
 import { agencyOf, growthOf } from '../project/paratransit.ts'
@@ -257,14 +257,25 @@ const microtransit: Analysis<'microtransit'> = {
 function zonesAsked(project: Project, { zones: ids, future, ...shared }: ResultOf<'microtransit'>['inputs']): MicrotransitQuestion | null {
   const zones = zonesOf(project, ids).map((zone) => ({ ...zone, service: serviceFor(project, zone.id, shared) }))
   if (!zones.some(({ service }) => runs(service))) return null
-  const promised = (service: ZoneService) => { const { waitMin, leastVehicles } = designOf(service); return { hours: service.hours, averageWait: waitMin, leastVehicles } }
-  const hubIn = ({ parts, service: { hub } }: (typeof zones)[number]) => { const point = project.features[hub ?? '']; return point?.type === 'point' && isInside(parts, point.at) ? point.at : null }
+  const demand = zoneDemandOf(project.study)
+  const promised = (service: ZoneService) => {
+    const { leastVehicles } = designOf(service)
+    return { hours: service.hours, averageWait: waitFor(service), leastVehicles: service.vehicles ? 1 : leastVehicles, ...(service.vehicles && { vehicles: service.vehicles }) }
+  }
+  const going = ({ parts, service }: (typeof zones)[number]): ZoneTrips => {
+    const pattern = patternOf(service)
+    const [low, typical, high] = demand.per1000
+    const { per1000 } = service
+    // The other cases stay as far from a typed rate as they are from the usual one.
+    return { pattern, places: placesOf(project, parts, service).map(({ at }) => at), ...(pattern !== 'anywhere' && per1000 !== undefined && { per1000: [(per1000 * low) / typical, per1000, (per1000 * high) / typical] }) }
+  }
+  if (zones.some((zone) => runs(zone.service) && going(zone).places.length < leastPlaces(patternOf(zone.service)))) return null
   // Said once for all zones, and again only for one that runs in another way.
   const most = promised((zones.find(({ zone }) => !zone) ?? zones[0]!).service)
   const { hours, ...rules } = most
   return {
-    zones: zones.map((zone) => { const own = promised(zone.service); return { id: zone.id, parts: zone.parts, hub: hubIn(zone), ...(JSON.stringify(own) !== JSON.stringify(most) && { own }) } }),
-    hours, demand: zoneDemandOf(project.study), rules: { ...vehicleRulesOf(project.study), ...rules }, census: censusFor(project, future),
+    zones: zones.map((zone) => { const own = promised(zone.service); return { id: zone.id, parts: zone.parts, trips: going(zone), ...(JSON.stringify(own) !== JSON.stringify(most) && { own }) } }),
+    hours, demand, rules: { ...vehicleRulesOf(project.study), ...rules }, census: censusFor(project, future),
   }
 }
 

@@ -31,6 +31,13 @@ export function keepOnly(path: Pattern['path'], stopIds: Id[], stays: (id: Id) =
   if (path.to && !stays(path.to)) delete path.to
 }
 
+/** Hubs or set points of a microtransit zone. */
+function dropPoints(service: { points?: Id[] }, gone: ReadonlySet<Id>): void {
+  const left = service.points?.filter((id) => !gone.has(id))
+  if (left?.length) service.points = left
+  else delete service.points
+}
+
 /** Takes things out of what a result is about. False when it is about nothing any more. */
 function leaveOut(draft: Project, { kind, inputs }: Result, gone: ReadonlySet<Id>): boolean {
   /** What stays of a list, and whether that is still something. */
@@ -45,7 +52,7 @@ function leaveOut(draft: Project, { kind, inputs }: Result, gone: ReadonlySet<Id
     return keep(inputs.ids, (kept) => { inputs.ids = kept })
   }
   if (kind === 'microtransit' || kind === 'commingling') {
-    if (inputs.hub && gone.has(inputs.hub)) delete inputs.hub
+    dropPoints(inputs, gone)
     return keep(inputs.zones, (kept) => { inputs.zones = kept })
   }
   if ('areaId' in inputs && inputs.areaId && gone.has(inputs.areaId)) delete inputs.areaId
@@ -177,7 +184,7 @@ function removeUnchecked(draft: Project, ids: readonly Id[]): void {
     const kind = kindOf(draft, id)
     if (kind) delete tableOf(draft, kind)[id]
   }
-  for (const feature of Object.values(draft.features)) if (feature.type === 'polygon' && feature.zone?.hub && gone.has(feature.zone.hub)) delete feature.zone.hub
+  for (const feature of Object.values(draft.features)) if (feature.type === 'polygon' && feature.zone) dropPoints(feature.zone, gone)
   clearResults(draft, gone)
   dropPairs(draft, gone)
   unlink(draft, gone)

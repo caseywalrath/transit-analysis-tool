@@ -9,7 +9,7 @@ import type { CostSettings as CostRates } from '../engines/cost.ts'
 import type { Filter } from '../engines/gpkgFilter.ts'
 import type { JobCount, Pay } from '../engines/flows.ts'
 import type { Forecast } from '../engines/forecast.ts'
-import type { ZoneDays, ZoneFigures, ZoneHours } from '../engines/microtransit.ts'
+import type { TripPattern, ZoneDays, ZoneFigures, ZoneHours } from '../engines/microtransit.ts'
 import type { ParatransitCase } from '../engines/paratransit.ts'
 import type { Counts, Figure } from '../engines/people.ts'
 import type { LngLat } from '../engines/paths.ts'
@@ -29,7 +29,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 19
+  version: 20
   id: Id
   name: string
   study: Study
@@ -519,8 +519,14 @@ export interface ParatransitEstimate {
 export interface ZoneService {
   hours: ZoneHours
   waitMin?: number
-  /** A point that more trips go to and from. */
-  hub?: Id
+  /** In service, when someone chose them. The wait is then what comes of it, and `waitMin` and `leastVehicles` say nothing. */
+  vehicles?: number
+  /** Anywhere when it is not there. */
+  pattern?: Exclude<TripPattern, 'anywhere'>
+  /** Points that many trips, or with a pattern all of them, go to and from. */
+  points?: Id[]
+  /** Weekday trips for each 1,000 people in the typical case of a pattern, which is a judgment. */
+  per1000?: number
   /** Dollars per revenue hour. */
   perHour?: number
   leastVehicles?: number
@@ -554,6 +560,8 @@ export interface MicrotransitZone {
   sqMi: number
   residents: Figure
   jobs: Figure
+  /** Residents and jobs within a walk of a set point, where trips only go between those. */
+  near?: number
   /** Low, typical and high. */
   cases: ZoneDays[]
   /** What other numbers of vehicles would do in the typical case, on a weekday or else on the first day with service. Shares are from 0 to 1. */

@@ -30,12 +30,12 @@ export function leaveSetup(setup: SetUp, draft: SetupChoices, lack: Lack): void 
   areaState.set({ setup: null })
   bring(lack, () => areaState.set({ setup, draft }))
 }
-/** Draws a point for a result, which gets it and shows again. */
+/** Draws a point for a result or a zone, which gets it and shows again. */
 export function addPointTo(id: Id, take: (draft: Project, points: string[]) => void): void {
   bring('point', () => {
     const [project, { selected, shapes }] = [store.get(), view.get()]
     const points = keysChosen(project, selected, shapes).filter((key) => isPoint(project, key))
-    if (!project.results[id]) return
+    if (!project.results[id] && !project.features[id]) return
     if (points.length) store.edit('Set inputs', (draft) => take(draft, points))
     select([id])
   })

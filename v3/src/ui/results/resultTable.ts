@@ -499,7 +499,7 @@ function microtransitTables(project: Project, result: MicrotransitResult): Resul
   const name = (id: Id) => nameByKey(project, id)
   const each = zones.map((zone, i) => ({ ...zone, figures: estimate?.zones[i]?.cases ?? [], costs: estimate?.zones[i]?.waitCosts ?? [] }))
   const own = rowsOf(each)
-  const columns = CASES.flatMap((title, i) => ZONE_ROWS.map((row) => ({ ...row, i, id: `${row.id}${i}`, label: `${row.column}, ${title.toLowerCase()}` })))
+  const columns = CASES.flatMap((title, i) => ZONE_ROWS.filter(({ id, of }) => (id !== 'averageWait' && id !== 'served') || estimate?.zones.some(({ cases }) => cases.some((one) => of(one) !== null))).map((row) => ({ ...row, i, id: `${row.id}${i}`, label: `${row.column}, ${title.toLowerCase()}` })))
   const waits = each.flatMap(({ id, waits: some, costs }) => some.map((one, i) => ({ zone: id, day: DAY_NAMES[dayShown({ zones: zones.filter((zone) => zone.id === id) })], ...one, cost: costs[i] })))
   const waitDays = [...new Set(waits.map(({ day }) => day))]
   const days = each.flatMap(({ id, cases }) => cases.flatMap((one, i) => DAY_TYPES.flatMap((type) => (one[type] ? [{ zone: id, title: CASES[i]!, type, ...one[type] }] : []))))
