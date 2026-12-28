@@ -120,7 +120,7 @@ On December 26, 2026, the lead asked for a [plan](plans/commute-flows.md) for co
 
 | Subject | Decision |
 |---|---|
-| One analysis | Commute Flows, under Market and Ridership. **Show** switches between **Into**, **Out of** and **Between** |
+| One analysis | Commute Flows, under Market and Ridership. **Commutes** switches between **Into**, **Out of** and **Between** |
 | Small numbers | Below 50 as <50. Others have two digits |
 | Longest acceptable trip | 60 minutes from door to door. It is a round number, and each result can change it |
 | Walk to and from a stop | Half a mile at each end, as in Travel Times between places |

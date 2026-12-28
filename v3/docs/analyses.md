@@ -272,7 +272,7 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **Answers:** who commutes into a place, where do its residents commute to, and how large are the flows between places? Which of these commutes have a transit trip?
 
-**Show** has three views:
+**Commutes** has three views:
 
 | View | What it has |
 |---|---|
