@@ -145,13 +145,22 @@ test('the table has a row for each zone and a total that is worked out from the 
   const [zones, waits, days, hexagons] = resultTables(three, result)
   const at = (row: Record<string, unknown>) => ['weekdayTrips1', 'vehicles1', 'hours1', 'perRevenueHour1', 'cost1', 'perTrip1'].map((id) => row[id])
   assert.deepEqual(zones!.columns.slice(0, 5).map(({ label }) => label), ['Zone', 'Area (sq mi)', 'Residents', 'Jobs', 'Weekday trips, low'])
-  assert.deepEqual(zones!.columns.map(({ label }) => label).filter((label) => label.endsWith('typical')).length, 7)
+  assert.deepEqual(zones!.columns.map(({ label }) => label).filter((label) => label.endsWith('typical')).length, 8)
   assert.deepEqual(at(zones!.total!), [120, 5, 17_850, 1.71, 1_606_500, 52.5])
   const [, a, b] = toCSV(zones!.columns, zones!.rows).split(/\r?\n/)
   for (const [line, figures] of [[a!, '80,3,4,10710,963900,1.9,47.25'], [b!, '40,2,3,7140,642600,1.43,63']] as const) assert.ok(line.includes(figures), line)
   assert.deepEqual([waits!.rows.length, days!.rows.length, hexagons!.isShapes], [2, 6, true])
   // One zone needs no total.
   assert.equal(resultTables(three, await answer(three))[0]!.total, undefined)
+})
+
+test('a zone without shared rides takes riders one at a time, and says so', async () => {
+  const [usual, alone] = [await answer(three), await answer(three, { alone: true })]
+  const shared = ({ estimate }: MicrotransitResult) => estimate!.zones[0]!.cases[1]!.shared
+  assert.ok(shared(usual)! > 0 && shared(alone) === 0)
+  assert.ok(alone.estimate!.total[1]!.vehicles! >= usual.estimate!.total[1]!.vehicles!)
+  // An answer from before says nothing about it.
+  assert.equal(zoneFigures({ weekday: { hours: 14, trips: 80, vehicles: 2, averageWait: 8 } }, RATES).shared, undefined)
 })
 
 test('another rate, days per year or allowance changes the year without asking again', async () => {

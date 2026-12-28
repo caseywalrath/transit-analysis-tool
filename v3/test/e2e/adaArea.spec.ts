@@ -35,7 +35,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(broadway).toBeChecked()
     await expect.poll(() => figure('Square miles')).toBe(size)
 
-    await panel.getByRole('combobox', { name: 'Network' }).selectOption('compare')
+    await panel.getByRole('radio', { name: 'Compare', exact: true }).click()
     await expect(panel.getByRole('heading', { name: 'Change in area' })).toBeVisible()
     await expect(page.getByRole('region', { name: 'Legend' })).toContainText('Gained')
     const [, existing, proposed, change] = (await panel.getByRole('row', { name: /^Square miles/ }).first().innerText()).split(/\s*\t\s*/).map((text) => Number(text.replace('−', '-').replace('+', '')))

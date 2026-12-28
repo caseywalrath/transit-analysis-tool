@@ -22,7 +22,7 @@ import type { Tools } from './near.ts'
 
 /** What the vehicles of a zone can do and what its riders are promised. */
 export interface ZoneRules { mph: number; seats: number; served: number; averageWait: number; boardMin: number; rideShare: number; rideExtra: number; leastVehicles: number; /** When someone chose how many are in service, whatever the wait. */ vehicles?: number }
-type Promised = Pick<ZoneRules, 'averageWait' | 'leastVehicles' | 'vehicles'>
+type Promised = Pick<ZoneRules, 'averageWait' | 'leastVehicles' | 'vehicles' | 'seats'>
 /** Where the trips of a zone go. */
 export interface ZoneTrips { pattern: TripPattern; /** Hubs or set points, in or near the zone. */ places: LngLat[]; /** In place of the usual rates. */ per1000?: Cases }
 export interface MicrotransitQuestion {
@@ -134,7 +134,7 @@ async function servedIn(blocks: readonly LivingBlock[], trips: ZoneTrips, days: 
       if (!(count > 0)) { own[day] = idle({ run }); continue }
       const requests = drawn(count, run)
       const found = given ? servedBy(given, requests, dispatching) : await fleetFor(requests, dispatching, pause, leastVehicles)
-      own[day] = { ...idle({ run }), trips: tidyNumber(count), vehicles: found?.vehicles ?? null, averageWait: tidyNumber(found?.averageWait ?? 0), ...(given && { served: tidyNumber(found!.served) }) }
+      own[day] = { ...idle({ run }), trips: tidyNumber(count), vehicles: found?.vehicles ?? null, averageWait: tidyNumber(found?.averageWait ?? 0), ...(found && { shared: tidyNumber(found.shared) }), ...(given && { served: tidyNumber(found!.served) }) }
       // What one vehicle less or more would do, on the first type of day that has service.
       if (at !== TYPICAL || day !== days[0]!.day || !found) continue
       const sizes = [-1, 0, 1, 2].map((more) => found.vehicles + more).filter((vehicles) => vehicles >= 1 && vehicles <= MOST_VEHICLES)

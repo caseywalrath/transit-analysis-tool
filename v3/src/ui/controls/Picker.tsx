@@ -1,7 +1,6 @@
-import { Check, ChevronDown, Minus, Plus } from 'lucide-react'
+import { Check, ChevronDown, Minus } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
-import { Button } from './Button.tsx'
 import { Popover } from './Popover.tsx'
 import { nextIndex } from './roving.ts'
 import { Field } from './Row.tsx'
@@ -28,8 +27,8 @@ interface PickerProps {
   all?: readonly string[]
   /** The list is not whole yet. */
   disabled?: boolean
-  /** At the end of the list. */
-  action?: { label: string; onClick: () => void } | undefined
+  /** A button that adds to the list, in the same line. */
+  beside?: ReactNode
   onChange: (chosen: string[] | 'all') => void
 }
 
@@ -39,7 +38,7 @@ const MANY = 12
 const MOST = 200
 
 /** Any number of things out of a list, by name. */
-export function Picker({ label, hideLabel, sections, chosen, withAll, all: meant, disabled, action, onChange }: PickerProps) {
+export function Picker({ label, hideLabel, sections, chosen, withAll, all: meant, disabled, beside, onChange }: PickerProps) {
   const id = useId()
   const button = useRef<HTMLButtonElement>(null)
   const [at, setAt] = useState<DOMRect | null>(null)
@@ -101,7 +100,7 @@ export function Picker({ label, hideLabel, sections, chosen, withAll, all: meant
     )
   }
   return (
-    <Field label={label} htmlFor={id} hideLabel={!!hideLabel}>
+    <Field label={label} htmlFor={id} hideLabel={!!hideLabel} beside={beside}>
       <button
         ref={button}
         id={id}
@@ -145,7 +144,6 @@ export function Picker({ label, hideLabel, sections, chosen, withAll, all: meant
               </div>
             ))}
           </div>
-          {action && <div className="c-pick-action"><Button kind="quiet" icon={Plus} onClick={() => { setAt(null); action.onClick() }}>{action.label}</Button></div>}
         </Popover>
       )}
     </Field>

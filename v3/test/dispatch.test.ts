@@ -1,7 +1,7 @@
 // The dispatcher against the prototype that the plan was made with, and against its own limits.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { dispatch, drawRequests, fleetFor, hoursWithin, randomFrom, servedBy, type Place, type Request } from '../src/engines/dispatch.ts'
+import { dispatch, drawRequests, fleetFor, hoursWithin, randomFrom, servedBy, sharing, type Place, type Request } from '../src/engines/dispatch.ts'
 import { rulesFor, square, threeDays } from './fixtures/squareZone.ts'
 
 test('fleets are those of the prototype', async () => {
@@ -42,8 +42,19 @@ test('nobody is kept over a limit, no vehicle is overfull, and each has time for
   }
 })
 
+test('riders share where they are on board at the same time, and never with one seat', () => {
+  const rider = (vehicle: number, pickup: number, dropoff: number) => ({ request: { at: pickup, from: [0, 0], to: [1, 0], boardMin: 1, rideShare: 1.5, rideExtra: 5 } as Request, vehicle, pickup, dropoff })
+  // The first three overlap in a chain. The next begins as the last of them ends, and the other is in another vehicle.
+  assert.equal(sharing([rider(0, 0, 20), rider(0, 5, 10), rider(0, 15, 30), rider(0, 30, 40), rider(1, 5, 25)]), 3)
+  // One long ride around two short ones.
+  assert.equal(sharing([rider(0, 0, 30), rider(0, 5, 8), rider(0, 20, 25)]), 3)
+  const [many, alone] = [6, 1].map((seats) => servedBy(4, threeDays(10, 200), { ...rulesFor(10), seats }))
+  assert.ok(many!.shared > 0.2 && alone!.shared === 0, `${many!.shared}`)
+  assert.ok(many!.served >= alone!.served)
+})
+
 test('no trips need no vehicles, and too many have no answer', async () => {
-  assert.deepEqual(await fleetFor([[], []], rulesFor(10)), { vehicles: 0, served: 1, averageWait: 0, longestRide: 0 })
+  assert.deepEqual(await fleetFor([[], []], rulesFor(10)), { vehicles: 0, served: 1, averageWait: 0, longestRide: 0, shared: 0 })
   // Rides of 20 miles that all begin within the same minutes.
   const far = Array.from({ length: 70 }, (_, i): Request => ({ at: 600 + i / 100, from: [0, i], to: [20, i], boardMin: 1, rideShare: 1, rideExtra: 0 }))
   assert.equal(await fleetFor([far], { ...rulesFor(10), starts: [[0, 0]] }), null)

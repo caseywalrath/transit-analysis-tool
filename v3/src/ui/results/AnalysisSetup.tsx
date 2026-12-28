@@ -12,13 +12,14 @@ import { isRidden, SHOWS, USUAL_MINUTES, USUAL_PERIOD } from '../../project/flow
 import { hasRoutes, hasTwoNetworks } from '../../project/routes.ts'
 import { isZone, leastPlaces, microtransitZones, patternOf, placesOf, zonesOf } from '../../project/microtransit.ts'
 import { agencyOf, setAgency } from '../../project/paratransit.ts'
-import { mostMinutes, setTravel, TRAVELS, travelOf } from '../../project/travelshed.ts'
+import { mostMinutes, setTravel } from '../../project/travelshed.ts'
 import type { FlowsResult, NetworkChoice, Project, ReachResult, ResultOf, ZoneService } from '../../project/types.ts'
 import { addResult, runResult, usualInputs } from '../../results.ts'
 import { store } from '../../session.ts'
 import { select } from '../../view.ts'
 import { AmountField } from '../controls/AmountField.tsx'
 import { Button } from '../controls/Button.tsx'
+import { ChoiceField } from '../controls/Choice.tsx'
 import { IconButton } from '../controls/IconButton.tsx'
 import { Notice } from '../controls/Notice.tsx'
 import { NumberField } from '../controls/NumberField.tsx'
@@ -32,10 +33,10 @@ import { useBack } from '../back.ts'
 import { AROUND } from '../details/words.ts'
 import { useProject, useView } from '../hooks.ts'
 import { warnings } from '../warnings.ts'
-import { AreaField, DayField, NETWORK_CHOICES, optionsOf, PeriodField, setArea, setDay, useFeedOptions, withUsed, type Area } from './fields.tsx'
+import { AddPoint, AreaField, DayField, NETWORK_CHOICES, optionsOf, PeriodField, setArea, setDay, useFeedOptions, withUsed, type Area } from './fields.tsx'
 import { BETWEEN, LINES } from './flowWords.ts'
 import { PolygonField } from './PolygonField.tsx'
-import { MEASURES, MinutesFields, PERIODS } from './inputs.tsx'
+import { MEASURES, MinutesFields, PERIODS, TravelField } from './inputs.tsx'
 import { PatternFields, SizeFields, ZoneField } from './MicrotransitInputs.tsx'
 import { leaveSetup, type Lack } from './setupDraft.ts'
 
@@ -170,12 +171,9 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
           {isFlows && <SelectField label="Lines" value={lines} options={choicesOf(LINES)} onChange={(value) => set({ lines: value })} />}
           {hasPicker && !isOne && (
             <Picker label={label} sections={isZones || isFlows ? optionsOf(project, fits) : [...withUsed(project, fits), ...feeds]} chosen={ids} onChange={(next) => { if (next !== 'all') set({ ids: next }) }}
-              {...(canAddPoint && { action: { label: 'Add point', onClick: () => add('point') } })} />
+              {...(canAddPoint && { beside: <AddPoint onClick={() => add('point')} /> })} />
           )}
-          {canAddPoint && (ids.length > 0
-            ? <div className="setup-more"><Button onClick={() => add('point')}>Add point</Button></div>
-            : <Notice kind="warn" text={isReach ? warnings.noStart : warnings.noPlaceChosen} action={{ label: 'Add point', onClick: () => add('point') }} />)}
-          {isReach && <SelectField label="Travel" value={travelOf(travel)} options={[...TRAVELS]} onChange={(value) => changeTravel((inputs) => setTravel(inputs, value))} />}
+          {isReach && <TravelField inputs={travel} onChange={(value) => changeTravel((inputs) => setTravel(inputs, value))} />}
           {lacksRoutes && <Notice kind="warn" text={warnings.noRoutes} actions={[{ label: 'Add GTFS feed', onClick: () => add('feed') }, { label: 'Draw transit route', onClick: () => add('route') }]} />}
           {isReach && <MinutesFields minutes={travel.minutes} max={mostMinutes(travel)} onChange={(change) => changeTravel(({ minutes }) => change(minutes))} />}
           {hasField && <AreaField label="Origin area" canBeNear inputs={field} none={AROUND} onChange={(value) => set({ field: value })} />}
@@ -188,7 +186,7 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
             </>
           )}
           {isByTransit && (!isFlows || isConnections) && hasTwoNetworks(project) && (
-            <SelectField label="Network" value={isReach ? travel.transit!.network ?? 'proposed' : network} options={NETWORK_CHOICES} onChange={(value: NetworkChoice | 'proposed') => {
+            <ChoiceField label="Network" value={isReach ? travel.transit!.network ?? 'proposed' : network} options={NETWORK_CHOICES} onChange={(value: NetworkChoice | 'proposed') => {
               if (isReach) changeTravel(({ transit }) => { if (value === 'proposed') delete transit!.network; else transit!.network = value })
               else set({ network: value })
             }} />

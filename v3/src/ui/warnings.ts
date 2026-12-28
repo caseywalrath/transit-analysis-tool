@@ -19,7 +19,7 @@ import { isNearZone, leastPlaces, patternOf, placesOf, runs, serviceFor, zonesOf
 import { agencyOf } from '../project/paratransit.ts'
 import { countedIn } from '../project/riders.ts'
 import { chosenIn, hasRoutes, networkMeant, NETWORKS } from '../project/routes.ts'
-import type { AdaArea, AdaAreaResult, AreaProfileResult, ComminglingResult, DemandResult, FeedSource, FlowsResult, Id, MicrotransitResult, Paratransit, ParatransitResult, PolygonFeature, Project, ReachResult, Result, RouteKey, TimesResult, TransitRoute } from '../project/types.ts'
+import type { AdaArea, AdaAreaResult, AreaProfileResult, ComminglingResult, DemandResult, FeedSource, FlowsResult, Id, MicrotransitResult, Paratransit, ParatransitResult, Project, ReachResult, Result, RouteKey, TimesResult, TransitRoute } from '../project/types.ts'
 import type { ResultProblem } from '../results.ts'
 import { ridersFor, type Doubt, type RiderEstimate } from '../ridership.ts'
 
@@ -63,8 +63,6 @@ export const warnings = {
   timetablesFailed: 'GTFS feeds could not be loaded',
   noTimetables: 'No GTFS feeds here',
   noRoutes: 'No transit routes to ride',
-  noStart: 'No starting point',
-  noPlaceChosen: 'No place chosen',
   downloadFailed: 'Download failed',
   notHere: 'Not on this computer',
   linkFailed: 'Costing link could not be loaded',
@@ -183,8 +181,7 @@ function missingFrom(project: Project, result: Result): Fixable[] {
 const namesOf = (project: Project, ids: readonly Id[]) => ids.flatMap((id) => { const item = itemOf(project, id); return item ? [nameOf(item)] : stopShown(project, id)?.name ?? [] })
 /** Without a transit route there is no answer. Without a ride from a place, it only has what is near on foot, or nothing. */
 function rideProblems(project: Project, { inputs: { ids, transit }, output }: ReachResult): Fixable[] {
-  if (!ids.length) return [{ text: warnings.noStart, fixes: ['change'] }]
-  if (!transit) return []
+  if (!ids.length || !transit) return []
   const meant = networkMeant(project, transit.network)
   const chosen = (meant === 'compare' ? NETWORKS : [meant]).map((one) => chosenIn(project, transit.routes, one))
   // One that is locked keeps its answer.

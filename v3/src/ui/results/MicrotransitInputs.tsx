@@ -13,6 +13,7 @@ import { store } from '../../session.ts'
 import { select } from '../../view.ts'
 import { Button } from '../controls/Button.tsx'
 import { NumberField } from '../controls/NumberField.tsx'
+import { ChoiceField } from '../controls/Choice.tsx'
 import { Picker } from '../controls/Picker.tsx'
 import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
@@ -23,11 +24,11 @@ import { useField } from '../details/useField.ts'
 import { Value } from '../details/Value.tsx'
 import { useProject, useResults } from '../hooks.ts'
 import { ZONE_TIPS } from '../tips.ts'
-import { edit, optionsOf, PeriodField, withUsed, YearField } from './fields.tsx'
+import { AddPoint, edit, optionsOf, PeriodField, withUsed, YearField } from './fields.tsx'
 import { Inputs } from './inputs.tsx'
 import { GrowthFields } from './ParatransitInputs.tsx'
 import { addPointTo } from './setupDraft.ts'
-import { PATTERNS, serviceSaid, serviceText } from './zoneWords.ts'
+import { PATTERNS, SHORT_PATTERNS, serviceSaid, serviceText } from './zoneWords.ts'
 
 type ZoneResult = MicrotransitResult | ComminglingResult
 type Own = 'perHour' | 'leastVehicles'
@@ -128,10 +129,10 @@ export function PatternFields({ service, onChange, typing: spell, areas, onAdd }
   const usual = zoneDemandOf(project.study).per1000[1]
   return (
     <>
-      <SelectField label="Trips" value={pattern} options={(Object.keys(PATTERNS) as TripPattern[]).map((value) => ({ value, label: PATTERNS[value] }))} onChange={(next) => onChange('Set trips', (own) => {
+      <ChoiceField label="Trips" value={pattern} options={(Object.keys(PATTERNS) as TripPattern[]).map((value) => ({ value, label: SHORT_PATTERNS[value], full: PATTERNS[value] }))} onChange={(next) => onChange('Set trips', (own) => {
         if (next === 'anywhere') { delete own.pattern; delete own.per1000 } else own.pattern = next
       })} />
-      <Picker label={pattern === 'points' ? 'Set points' : 'Hubs'} sections={withUsed(project, fits)} chosen={points} action={{ label: 'Add point', onClick: onAdd }} onChange={(next) => onChange('Set points', (own) => { if (next === 'all' || !next.length) delete own.points; else own.points = next })} />
+      <Picker label={pattern === 'points' ? 'Set points' : 'Hubs'} sections={withUsed(project, fits)} chosen={points} beside={<AddPoint onClick={onAdd} />} onChange={(next) => onChange('Set points', (own) => { if (next === 'all' || !next.length) delete own.points; else own.points = next })} />
       {pattern !== 'anywhere' && <NumberField label="Trips per 1,000 people" min={0.1} max={50} decimals={1} optional placeholder={`${usual}, not measured`} value={per1000 ?? null} onChange={(value) => onChange('Set trip rate', (own) => { if (value === null) delete own.per1000; else own.per1000 = value })} {...spell?.('Set trip rate')} />}
     </>
   )
@@ -160,6 +161,7 @@ function ServiceFields({ id, areas }: { id: Id; areas: readonly PolygonFeature[]
       {DAY_TYPES.map((day) => <HoursField key={day} id={id} day={day} />)}
       <SizeFields {...props} zones={answersFor(project, id)} estimate={project.features[id] && <EstimateButton id={id} />} />
       <PatternFields {...props} areas={areas} onAdd={() => addPointTo(id, (draft, points) => { const own = serviceOf(draft, id); if (own) own.points = [...new Set([...own.points ?? [], ...points])] })} />
+      <Switch label="Shared rides" checked={!service.alone} onChange={(isOn) => change('Set shared rides', id, (own) => { if (isOn) delete own.alone; else own.alone = true })} />
     </>
   )
 }

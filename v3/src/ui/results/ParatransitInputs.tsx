@@ -2,6 +2,7 @@
 import { USUAL_ADA } from '../../engines/serviceHours.ts'
 import { agencyOf, MOST_PARATRANSIT_MILES, yearOf } from '../../project/paratransit.ts'
 import type { ComminglingResult, ParatransitResult, Study } from '../../project/types.ts'
+import { AmountField } from '../controls/AmountField.tsx'
 import { NumberField } from '../controls/NumberField.tsx'
 import { Section } from '../controls/Section.tsx'
 import { Switch } from '../controls/Switch.tsx'
@@ -18,7 +19,7 @@ export function ParatransitSubject({ result }: { result: ParatransitResult }) {
   return (
     <>
       <RoutesFields result={result} of={ownRoutes} canCompare={false} />
-      <NumberField label="Distance" unit="mi" min={USUAL_ADA.miles} max={MOST_PARATRANSIT_MILES} step={0.25} decimals={2} {...miles} />
+      <AmountField label="Distance" numberLabel="Distance in miles" unit="mi" min={USUAL_ADA.miles} max={MOST_PARATRANSIT_MILES} from={USUAL_ADA.miles} to={3} step={0.25} decimals={2} {...miles} />
     </>
   )
 }

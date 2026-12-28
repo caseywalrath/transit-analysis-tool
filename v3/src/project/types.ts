@@ -527,6 +527,8 @@ export interface ZoneService {
   points?: Id[]
   /** Weekday trips for each 1,000 people in the typical case of a pattern, which is a judgment. */
   per1000?: number
+  /** Nobody rides with anyone else. */
+  alone?: true
   /** Dollars per revenue hour. */
   perHour?: number
   leastVehicles?: number

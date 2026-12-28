@@ -42,7 +42,7 @@ import { isRidden, ridesFor, USUAL_MINUTES } from '../project/flows.ts'
 import { chosenIn, chosenRoutes, feedKey, hasRoutes, hasTwoNetworks, isFeed, isInNetwork, isThere, membershipOf, networkMeant, NETWORKS, stopsIn, type Chosen, type FeedPart } from '../project/routes.ts'
 import { costRouteOf, drawingsOf, isClosed, patternsOf, runMinutesOf, scheduleOf, speedOf, stopsOf, tripPath } from '../project/transit.ts'
 import { placeFtOf } from '../project/transfers.ts'
-import type { AnalysisKind, DayType, Feature, Id, LngLat, NearRule, NetworkName, Project, ReachByTransit, Result, ResultOf, RouteChoice, RoutesChosen, RoutesOfOne, StopKey, Study, TimesMeasure, TransitRoute, ZoneService } from '../project/types.ts'
+import type { AnalysisKind, DayType, Feature, Id, LngLat, NearRule, NetworkName, Project, ReachByTransit, Result, ResultOf, RoutesChosen, RoutesOfOne, StopKey, Study, TimesMeasure, TransitRoute, ZoneService } from '../project/types.ts'
 
 interface Questions { adaArea: AdaQuestion; paratransit: ParatransitQuestion; microtransit: MicrotransitQuestion; commingling: ComminglingQuestion; flows: CommutesQuestion; areaProfile: ProfileQuestion; coverage: CoverageQuestion; reach: ReachQuestion; equity: EquityQuestion; demand: DemandQuestion; routeReach: RouteReachQuestion; times: TimesQuestion; frequency: FrequencyQuestion; cost: CostQuestion; ridership: RidershipQuestion; stops: StopsQuestion }
 type Start<K extends AnalysisKind> = Omit<ResultOf<K>, 'id' | 'name' | 'kind' | 'inputsHash' | 'output'>
@@ -261,7 +261,8 @@ function zonesAsked(project: Project, { zones: ids, future, ...shared }: ResultO
   const demand = zoneDemandOf(project.study)
   const promised = (service: ZoneService) => {
     const { leastVehicles } = designOf(service)
-    return { hours: service.hours, averageWait: waitFor(service), leastVehicles: service.vehicles ? 1 : leastVehicles, ...(service.vehicles && { vehicles: service.vehicles }) }
+    // With one seat, nobody rides with anyone else.
+    return { hours: service.hours, seats: service.alone ? 1 : vehicleRulesOf(project.study).seats, averageWait: waitFor(service), leastVehicles: service.vehicles ? 1 : leastVehicles, ...(service.vehicles && { vehicles: service.vehicles }) }
   }
   const going = ({ parts, service }: (typeof zones)[number]): ZoneTrips => {
     const pattern = patternOf(service)

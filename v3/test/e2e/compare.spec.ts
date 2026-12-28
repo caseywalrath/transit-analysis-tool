@@ -38,7 +38,7 @@ test('a transit route is put in a network, and coverage of both says who gains a
   }
 
   await row(page, 'Transit Coverage').click()
-  await details(page).getByLabel('Network').selectOption('Compare')
+  await details(page).getByRole('radio', { name: 'Compare', exact: true }).click()
   await expect(row(page, 'Transit Coverage Change')).toBeVisible()
   await expect(details(page).locator('.figures').first().locator('tbody tr')).toHaveText([/^Newly near[\d,]{5,}/, /^More often/, /^Same[\d,]{5,}/, /^Less often/, /^No longer near[\d,]{5,}/], ANSWERED)
   await expect(section(page, 'Residents').getByRole('columnheader')).toHaveText(['Existing', 'Proposed', 'Change'])
@@ -74,7 +74,7 @@ for (const theme of ['light', 'dark'] as const) {
     // The map can leave only where a group lives. What the panel says does not change.
     const hexagons = () => page.evaluate(() => window.map.querySourceFeatures('results').length)
     const [all, said] = [await hexagons(), await verdict('Minority residents').innerText()]
-    await details(page).getByLabel('Show on map').selectOption('minority')
+    await details(page).getByRole('radio', { name: 'Minority above average', exact: true }).click()
     await expect(page.getByRole('region', { name: 'Legend' })).toContainText(/at least [\d.]+% minority/)
     await expect.poll(hexagons).toBeLessThan(all)
     await expect(verdict('Minority residents')).toHaveText(said)

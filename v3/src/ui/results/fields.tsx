@@ -1,5 +1,6 @@
 // The fields that more than one analysis has.
-import { useId, useMemo } from 'react'
+import { MapPin, Slash } from 'lucide-react'
+import { useId, useMemo, type ReactNode } from 'react'
 import { isPlace } from '../../analyses/index.ts'
 import { openedFeed, routesFor, routeShown, routesMeant, titleOf, withPairs } from '../../feeds.ts'
 import { futureOf } from '../../project/forecast.ts'
@@ -10,10 +11,12 @@ import type { AdaAreaResult, AreaProfileResult, CoverageResult, DayType, DemandR
 import { hasUsualName, newName } from '../../resultNames.ts'
 import { isFrozen } from '../../results.ts'
 import { store } from '../../session.ts'
+import { ChoiceField } from '../controls/Choice.tsx'
+import { IconButton } from '../controls/IconButton.tsx'
 import { Picker, type PickerOption } from '../controls/Picker.tsx'
 import { Row } from '../controls/Row.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
-import { DAYS } from '../days.ts'
+import { DAY_BUTTONS } from '../days.ts'
 import { ForecastField } from '../details/ForecastSection.tsx'
 import { useAllFeeds, useProject } from '../hooks.ts'
 import { Badge, Mark } from '../list/Mark.tsx'
@@ -78,7 +81,10 @@ export const withUnlisted = (project: Project, sections: Sections, before: reado
   const known = new Set(sections.flatMap(({ options }) => options.map(({ id }) => id)))
   return [...chosen, ...before.filter((key) => feedKey(key) && !known.has(key) && isThere(project, key, feedKey(key)!.kind))]
 }
-export const NETWORK_CHOICES: { value: NetworkChoice | 'proposed'; label: string }[] = [{ value: 'proposed', label: 'Proposed' }, { value: 'existing', label: 'Existing' }, { value: 'compare', label: 'Compare' }]
+export const NETWORK_CHOICES: { value: NetworkChoice | 'proposed'; label: string }[] = [{ value: 'existing', label: 'Existing' }, { value: 'proposed', label: 'Proposed' }, { value: 'compare', label: 'Compare' }]
+/** The icons of the tools that draw them. */
+export const AddPoint = ({ onClick }: { onClick: () => void }) => <IconButton icon={MapPin} label="Add point" onClick={onClick} />
+export const AddLine = ({ onClick }: { onClick: () => void }) => <IconButton icon={Slash} label="Draw line" onClick={onClick} />
 /** Which transit routes it is about, and in which network where there are two. */
 export function RoutesFields({ result, of, canCompare = true, then }: { result: Result; /** What else changes with them. */ then?: (own: Result, draft: Project) => void; /** Where its inputs have them. */ of: (inputs: Result['inputs']) => RoutesChosen | undefined; canCompare?: boolean }) {
   const project = useProject((current) => current)
@@ -99,7 +105,7 @@ export function RoutesFields({ result, of, canCompare = true, then }: { result: 
   return (
     <>
       {(hasTwoNetworks(project) || !!network) && (
-        <SelectField
+        <ChoiceField
           label="Network" value={network ?? 'proposed'} options={canCompare ? NETWORK_CHOICES : NETWORK_CHOICES.slice(0, 2)}
           onChange={(value) => { const next = value === 'proposed' ? undefined : value; set('Set network', { network: next, routes: routesFor(project, routes, next) }) }}
         />
@@ -125,24 +131,24 @@ export function RoutesPicker({ network, chosen, onChange }: { network: NetworkCh
   )
 }
 /** Any number of places, drawn or in a feed. */
-export function PlacesPicker({ label, sections: drawn, chosen, withRoutes = false, hideLabel, action, onChange }: { action?: { label: string; onClick: () => void }; label: string; sections: Sections; chosen: readonly string[]; withRoutes?: boolean; hideLabel?: boolean; onChange: (chosen: string[]) => void }) {
+export function PlacesPicker({ label, sections: drawn, chosen, withRoutes = false, hideLabel, beside, onChange }: { beside?: ReactNode; label: string; sections: Sections; chosen: readonly string[]; withRoutes?: boolean; hideLabel?: boolean; onChange: (chosen: string[]) => void }) {
   const project = useProject((current) => current)
   const sections = [...drawn, ...useFeedOptions({ withRoutes, withStops: true })]
-  return <Picker label={label} hideLabel={hideLabel} action={action} sections={sections} chosen={chosen} onChange={(next) => onChange(withUnlisted(project, sections, chosen, next as string[]))} />
+  return <Picker label={label} hideLabel={hideLabel} beside={beside} sections={sections} chosen={chosen} onChange={(next) => onChange(withUnlisted(project, sections, chosen, next as string[]))} />
 }
 /** The project's day, unless another was chosen. */
 export function DayField({ day, onChange }: { day: DayType | undefined; onChange: (day: DayType | null) => void }) {
   const usual = useProject((project) => project.study.day)
-  return <SelectField label="Day" value={day ?? usual} options={DAYS} onChange={(value) => onChange(value === usual ? null : value)} />
+  return <ChoiceField label="Day" value={day ?? usual} options={DAY_BUTTONS} onChange={(value) => onChange(value === usual ? null : value)} />
 }
 /** A part of the project's day. Without one, it is whichever each transit route runs most often in. */
 export function PartField({ time, onChange }: { time: string | undefined; onChange: (time: string | null) => void }) {
   const parts = useProject((project) => project.study.dayParts)
   const short = (minutes: number) => timeLabel(minutes).replace(':00', '')
   return (
-    <SelectField
-      label="Time" value={parts.some(({ name }) => name === time) ? time! : ANY}
-      options={[{ value: ANY, label: 'Best frequency of day' }, ...parts.map(({ name, from }, i) => ({ value: name, label: `${name}, ${short(from)}–${short(parts[i + 1]?.from ?? 1440)}` }))]}
+    <ChoiceField
+      label="Time" look="strip" value={parts.some(({ name }) => name === time) ? time! : ANY}
+      options={[{ value: ANY, label: 'Best', full: 'Best frequency of day' }, ...parts.map(({ name, from }, i) => ({ value: name, label: name, full: `${name}, ${short(from)}–${short(parts[i + 1]?.from ?? 1440)}` }))]}
       onChange={(value) => onChange(value === ANY ? null : value)}
     />
   )

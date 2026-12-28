@@ -14,4 +14,5 @@ export const ZONE_ROWS: { id: string; label: string; column: string; of: (one: Z
   { id: 'cost', label: 'Cost per year', column: 'Cost per year ($)', of: ({ cost }) => cost, digits: 0, text: (value) => `$${threeDigits(value)}` },
   { id: 'perRevenueHour', label: 'Trips/rev hr', column: 'Trips/rev hr', of: ({ perRevenueHour }) => perRevenueHour, digits: 2, text: (value) => value.toFixed(2) },
   { id: 'perTrip', label: 'Cost per trip', column: 'Cost per trip ($)', of: ({ perTrip }) => perTrip, digits: 2, text: (value) => `$${value.toFixed(2)}` },
+  { id: 'shared', label: 'Shared trips', column: 'Shared trips (%)', of: ({ shared }) => (shared === undefined ? null : 100 * shared), digits: 1, text: (value) => `${whole(value)}%` },
 ]

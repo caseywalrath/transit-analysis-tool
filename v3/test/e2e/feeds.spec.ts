@@ -192,14 +192,14 @@ test('stops have their spacing and trips, and transfers show for the chosen ones
   await analyze(page, 'Stop Analysis')
   await expect(details(page)).toContainText('Median spacing', READ)
   // One stop has its own figures, and what is around it.
-  await page.getByRole('radio', { name: 'Stops', exact: true }).click()
+  await page.getByRole('region', { name: 'Table' }).getByRole('radio', { name: 'Stops', exact: true }).click()
   await cell(page, 'Broadway & Colfax').click()
   const one = details(page).getByRole('region', { name: 'Broadway & Colfax' })
   await expect(one).toBeVisible()
   await expect(details(page).getByRole('region', { name: 'Distance along each route' }).getByRole('row').nth(1)).toHaveText(/ft/, READ)
   await expect(details(page).getByRole('region', { name: 'Transfer routes' })).toContainText('Within transfer distance')
   // Transfers have a view of their own, with each place and its connections.
-  await details(page).getByRole('combobox', { name: 'Show', exact: true }).selectOption('Transfers')
+  await details(page).getByRole('radio', { name: 'Transfers' }).click()
   await expect(details(page).getByRole('heading', { name: 'Busiest transfer places' })).toBeVisible(READ)
   await details(page).getByRole('region', { name: 'Busiest transfer places' }).getByRole('button').nth(1).click()
   await expect(details(page).getByRole('row', { name: /1 SB 2 EB/ })).toBeVisible()
@@ -218,7 +218,7 @@ test('reach by transit goes farther than on foot', async ({ page }) => {
   const area = () => project(page).then(({ results }) => { const [reach] = Object.values(results); return reach?.kind === 'reach' ? reach.output?.times.at(-1) : undefined })
   await expect.poll(area, READ).toBeTruthy()
   const foot = (await area())!
-  await details(page).getByRole('combobox', { name: 'Travel' }).selectOption('transit')
+  await details(page).getByRole('button', { name: 'Transit', exact: true }).click()
   await expect.poll(async () => { const now = await area(); return !!now && (now.minutes > foot.minutes || now.sqMi > foot.sqMi * 1.5) }, READ).toBe(true)
   // A click in it says how to get there, and one elsewhere on the map ends that.
   const trip = details(page).getByRole('region', { name: 'Trip to a place' })
@@ -305,7 +305,7 @@ test('coverage counts what a feed runs, and another date answers again', async (
   const found = () => project(page).then(({ results }) => (Object.values(results)[0] as CoverageResult | undefined)?.output)
   await expect.poll(async () => Object.keys((await found())?.routes ?? {}).length, READ).toBe(3)
   await details(page).getByRole('button', { name: 'Analysis settings' }).click()
-  await details(page).getByRole('combobox', { name: 'Day' }).selectOption('sunday')
+  await details(page).getByRole('radio', { name: 'Sunday', exact: true }).click()
   await expect.poll(async () => Object.values((await found())?.routes ?? {}).map(({ every }) => every), READ).toEqual([20])
 })
 

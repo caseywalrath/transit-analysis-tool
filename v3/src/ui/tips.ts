@@ -135,6 +135,7 @@ export const ZONE_TIPS: Tips = {
   Hubs: 'Points where many trips start or end, such as a station. They can be up to a mile outside the zone.',
   'Set points': 'The only places where riders get on and off. People within ¼ mile of one can use the service.',
   'Trips per 1,000 people': 'Weekday trips for each 1,000 residents and jobs that can use the service. No published rate was found for this pattern, so it is your judgment.',
+  'Shared rides': 'Whether riders can share a vehicle. The longest shared ride and the seats are in Settings.',
   'Rate per hour': 'What a revenue hour in the zone costs.',
   'Minimum vehicles in service': 'The fewest vehicles in service while the zone runs, however few trips there are.',
 }

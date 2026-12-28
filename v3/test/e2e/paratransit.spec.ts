@@ -48,7 +48,7 @@ for (const theme of ['light', 'dark'] as const) {
     await checkAccess(page)
 
     // The network of today needs no cases.
-    await panel.getByRole('combobox', { name: 'Network' }).selectOption('existing')
+    await panel.getByRole('radio', { name: 'Existing', exact: true }).click()
     await expect(panel.getByRole('columnheader', { name: 'Typical' })).toHaveCount(0)
     await expect(panel.getByRole('row', { name: /^Trips 120,000/ })).toBeVisible()
     await panel.getByRole('button', { name: 'Method and sources' }).click()
