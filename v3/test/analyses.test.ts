@@ -278,6 +278,27 @@ test('what a transit route connects is the same whatever it runs', async () => {
   // Given long enough it is about everyone who lives and works near it.
   assert.ok(Math.abs(one(long, of).reached!.jobs - one(long, of).jobs) < one(long, of).jobs * 0.01)
 })
+test('the stretches of a route add up to the route, and one stretch as long as the route is the route', async () => {
+  const [whole, own] = [await answer(project, 'routeReach'), await answer(project, 'routeReach', { segments: { leastMi: 1 } })]
+  const costs = await answer(project, 'cost')
+  assert.deepEqual(own.routes.map(({ key }) => key).sort(), whole.routes.map(({ key }) => key).sort())
+  for (const { key, segments, ...rest } of own.routes) {
+    const same = whole.routes.find((one) => one.key === key)!
+    assert.deepEqual({ key, ...rest }, same)
+    const { all, off = { residents: 0, jobs: 0 } } = segments!
+    assert.ok(all.length > 0)
+    for (const people of ['residents', 'jobs'] as const) assert.ok(Math.abs(all.reduce((sum, one) => sum + one[people], off[people]) - same[people]) <= all.length, `${people} of ${key}`)
+    assert.ok(Math.abs(all.reduce((sum, { hours }) => sum + hours!, 0) - costs.routes[key]!.year.hours) <= all.length, `hours of ${key}`)
+    all.forEach(({ from, to }, i) => { assert.ok(all.length === 1 || to - from >= 0.99); if (i) assert.equal(from, all[i - 1]!.to) })
+    // Drawn without short turns, so that every stretch has the frequency of the route.
+    assert.deepEqual([...new Set(all.map(({ every }) => every))], [same.every])
+  }
+  const long = await answer(project, 'routeReach', { segments: { leastMi: 100 } })
+  for (const { segments, supports } of long.routes) assert.deepEqual(segments!.all.map((one) => one.supports), [supports])
+  assert.ok(own.routes.some(({ segments }) => segments!.all.length > 1))
+  const [line] = (await answer(project, 'routeReach', { segments: { leastMi: 1 } }, [named('Speer–Leetsdale concept')])).routes
+  assert.deepEqual([line!.segments!.all[0]!.start, line!.segments!.all[0]!.every, line!.segments!.all[0]!.hours], ['', null, null])
+})
 const withNear = (miles: number) => { const changed = structuredClone(project); changed.study.near.bus = straight(miles); return changed }
 
 test('a line connects as much as a transit route along it before it has stops', async () => {

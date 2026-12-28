@@ -1,4 +1,5 @@
 // The rows and columns behind a result.
+import { segmentsIn } from '../../project/reached.ts'
 import { densityOf, frequencies, frequencyOf, minutesSupported, SHADES } from '../../analyses/shades.ts'
 import { SPACINGS, spacingOf } from '../../analyses/stopShades.ts'
 import { DAY_TYPES } from '../../engines/schedule.ts'
@@ -25,7 +26,7 @@ import { mappedParatransit, whoIn, whoLabel } from '../../project/paratransit.ts
 import { changeShown, NO_TRANSFER } from '../../project/transfers.ts'
 import { hasOwnAreas, placesOf } from '../../project/travelshed.ts'
 import { riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
-import type { AdaArea, AdaAreaResult, AdaRoute, AreaProfileResult, ComminglingResult, CommuteFlows, Connections, CorridorWay, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FlowsResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkCost, OverTime, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RouteService, RoutesChosen, ServiceFigures, ServiceMeasure, RouteCrossing, StopsResult, TimesResult, TransferPlace, TransfersFound, WaitEnd } from '../../project/types.ts'
+import type { AdaArea, AdaAreaResult, AdaRoute, AreaProfileResult, ComminglingResult, CommuteFlows, Connections, CorridorWay, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FlowsResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkCost, OverTime, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReach, RouteReachResult, RouteService, RoutesChosen, ServiceFigures, ServiceMeasure, RouteCrossing, StopsResult, TimesResult, TransferPlace, TransfersFound, WaitEnd } from '../../project/types.ts'
 import { hasTwoNetworks } from '../../project/routes.ts'
 import { countOf, ridersFor, ridersInAll, roughly, SCENARIOS, type RiderEstimate } from '../../ridership.ts'
 import { store } from '../../session.ts'
@@ -810,7 +811,29 @@ function demandTable({ output }: DemandResult): ResultTable {
   }
 }
 
+/** Each stretch of each route, with its share of the hours. */
+function segmentsTable(project: Project, output: RouteReach, segments: NonNullable<ReturnType<typeof segmentsIn>>): ResultTable {
+  const { rows, of } = rowsOf(segments)
+  return {
+    label: 'Segments',
+    columns: [
+      of('number', 'Number', ({ route }) => routeShown(project, route)?.number ?? '', { width: 90 }),
+      of('name', 'Name', ({ route }) => routeShown(project, route)?.name ?? nameByKey(project, route), { width: 200 }),
+      of('start', 'From', ({ start, from }) => start || `${from.toFixed(1)} mi`, { width: 200 }),
+      of('end', 'To', ({ end, to }) => end || `${to.toFixed(1)} mi`, { width: 200 }),
+      of('every', 'Scheduled every (min)', ({ every }) => every, { ...number, width: 160 }),
+      of('supported', 'Supported every (min)', ({ supports }) => (supports === null ? null : minutesSupported(supports, output.tenMinute)), { ...number, width: 160 }),
+      of('miles', 'Miles', ({ from, to }) => round(to - from, 2), { decimals: 2 }),
+      of('residents', 'Residents nearby', ({ residents }) => residents, { ...number, width: 140 }),
+      of('jobs', 'Jobs nearby', ({ jobs }) => jobs, number),
+      of('hours', 'Revenue hours per year', ({ hours }) => hours, { ...number, width: 170 }),
+    ],
+    rows, more: [], isShapes: true,
+  }
+}
 function routeReachTable(project: Project, { inputs: { minutes }, output }: RouteReachResult): ResultTable {
+  const segments = segmentsIn(output)
+  if (segments) return segmentsTable(project, output!, segments)
   const { rows, of } = rowsOf(output!.routes)
   const share = (value: number | null) => round(value === null ? null : value * 100)
   const time = (value: number | null) => (value === null ? '' : timeLabel(Math.round(value)))

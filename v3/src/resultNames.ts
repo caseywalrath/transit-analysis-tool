@@ -72,7 +72,7 @@ function viewName({ kind, inputs, shows }: About): string {
     case 'paratransit': return `Paratransit ${shows === 'demand' ? 'Demand' : 'Cost'}`
     case 'frequency': return `${(inputs as FrequencyResult['inputs']).lines ? 'Corridor' : 'Street'} ${name}`
     // One that is about some transit routes or lines says so already.
-    case 'routeReach': { const { routes, lines = [] } = inputs as RouteReachResult['inputs']; return routes === 'all' && !lines.length ? `Route ${name}` : name }
+    case 'routeReach': { const { routes, lines = [], segments } = inputs as RouteReachResult['inputs']; return segments ? `Segment ${name}` : routes === 'all' && !lines.length ? `Route ${name}` : name }
     default: return name
   }
 }

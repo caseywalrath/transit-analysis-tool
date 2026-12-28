@@ -1,6 +1,6 @@
 // What a result of Market Analysis is about: where, how far around it, and what the map shows. It is about the places on a map, or about
 // what each transit route or line connects. Those are two kinds of result.
-import { Footprints, Hexagon, MapPinned, Route, Ruler } from 'lucide-react'
+import { Footprints, Hexagon, MapPinned, Route, Ruler, Spline } from 'lucide-react'
 import { ANALYSES, isPlace, isPoint, isRoute, middayOf } from '../../analyses/index.ts'
 import { yearsAhead } from '../../project/forecast.ts'
 import { hasRoutes } from '../../project/routes.ts'
@@ -21,25 +21,31 @@ import { Inputs, LEAST, WithinField } from './inputs.tsx'
 import { addPointTo } from './setupDraft.ts'
 
 type Inputs = DemandResult['inputs']
-const VIEWS = [{ value: 'places', label: 'Places', icon: Hexagon }, { value: 'routes', label: 'Routes', icon: Route }] as const
+const VIEWS = [{ value: 'places', label: 'Places', icon: Hexagon }, { value: 'routes', label: 'Routes', icon: Route }, { value: 'segments', label: 'Segments', icon: Spline }] as const
+/** The shortest segment, at first. */
+const LEAST_MI = 1
 /** What each view was asked before it showed the other, for when it goes back. Undo has the rest. */
 const views = new Map<Id, { places?: Pick<DemandResult, 'inputs' | 'shade'>; routes?: RouteReachResult['inputs'] }>()
 function showView(result: DemandResult | RouteReachResult, view: (typeof VIEWS)[number]['value']): void {
   const { id } = result
   const project = store.get()
   const known = views.get(id)
-  if (result.kind === 'demand' && view === 'routes') {
+  if (result.kind === 'demand' && view !== 'places') {
     const { inputs, shade } = result
     views.set(id, { ...known, places: { inputs, shade } })
     const { without, future, around = [] } = inputs
     const own = known?.routes ?? (ANALYSES.routeReach.start(project, around)?.inputs ?? { routes: 'all', minutes: 45 })
-    return showAs('Show routes', result, 'routeReach', (next) => {
+    return showAs(`Show ${view}`, result, 'routeReach', (next) => {
       delete (next as { shade?: string }).shade
-      const { future: _, ...rest } = own
-      next.inputs = structuredClone({ ...rest, ...(without?.day && { day: without.day }), ...(without?.time && { time: without.time }), ...(without?.network === 'existing' && { network: 'existing' as const }), ...(future !== undefined && { future }) })
+      const { future: _, segments = { leastMi: LEAST_MI }, ...rest } = own
+      next.inputs = structuredClone({ ...rest, ...(view === 'segments' && { segments }), ...(without?.day && { day: without.day }), ...(without?.time && { time: without.time }), ...(without?.network === 'existing' && { network: 'existing' as const }), ...(future !== undefined && { future }) })
     })
   }
-  if (result.kind !== 'routeReach' || view !== 'places') return
+  if (result.kind !== 'routeReach') return
+  if (view !== 'places') {
+    if ((view === 'segments') === !!result.inputs.segments) return
+    return edit(`Show ${view}`, result, ({ inputs }) => { if (view === 'segments') inputs.segments = { leastMi: LEAST_MI }; else delete inputs.segments })
+  }
   views.set(id, { ...known, routes: result.inputs })
   const { routes, lines = [], future } = result.inputs
   const { inputs, shade } = known?.places ?? ANALYSES.demand.start(project, [...routes === 'all' ? [] : routes, ...lines]) ?? { inputs: {}, shade: 'supported' }
@@ -53,7 +59,7 @@ function showView(result: DemandResult | RouteReachResult, view: (typeof VIEWS)[
 function ViewField({ result }: { result: DemandResult | RouteReachResult }) {
   const project = useProject((current) => current)
   if (result.kind === 'demand' && !ANALYSES.routeReach.start(project, [])) return null
-  return <ChoiceField label="Show" look="icons" value={result.kind === 'demand' ? 'places' : 'routes'} options={VIEWS} onChange={(view) => showView(result, view)} />
+  return <ChoiceField label="Show" look="icons" value={result.kind === 'demand' ? 'places' : result.inputs.segments ? 'segments' : 'routes'} options={VIEWS} onChange={(view) => showView(result, view)} />
 }
 /** A polygon by itself is the area of the result, which is then listed under it. */
 function setPlaces(inputs: Inputs, chosen: readonly string[], project: Project): void {
@@ -181,12 +187,16 @@ export function RouteReachSubject({ result }: { result: RouteReachResult }) {
     </>
   )
 }
+function LeastField({ result }: { result: RouteReachResult }) {
+  const least = useField<number | null>('Set shortest segment', [result.id], ({ results }, id) => (results[id] as RouteReachResult).inputs.segments?.leastMi ?? LEAST_MI, ({ results }, id, value) => { const { segments } = (results[id] as RouteReachResult).inputs; if (value && segments) segments.leastMi = value })
+  return <AmountField label="Shortest segment" numberLabel="Shortest segment in miles" unit="mi" min={0.5} max={10} from={0.5} to={5} step={0.5} decimals={1} {...least} />
+}
 export function RouteReachInputs({ result }: { result: RouteReachResult }) {
   const project = useProject((current) => current)
   const { day, time } = result.inputs
   return (
     <Inputs result={result}>
-      <WithinField result={result} />
+      {result.inputs.segments ? <LeastField result={result} /> : <WithinField result={result} />}
       {hasRoutes(project) && (
         <>
           <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />

@@ -8,7 +8,7 @@ import { jobsText } from '../engines/flows.ts'
 import { changeClass, changeSteps, differenceOf } from '../engines/overTime.ts'
 import { figureOf, SHADED_BY, type Unit } from '../engines/profile.ts'
 import { amount, DAY_NAMES, exactly } from '../format.ts'
-import type { AnalysisKind, AreaProfileResult, DemandResult, EquityResult, FlowsResult, LngLat, OverTime, Parts, Result, ResultLook, ServiceMeasure, StopFigures, StopsResult } from '../project/types.ts'
+import type { AnalysisKind, AreaProfileResult, DemandResult, EquityResult, FlowsResult, LngLat, OverTime, Parts, Result, ResultLook, RouteReach, ServiceMeasure, StopFigures, StopsResult } from '../project/types.ts'
 import { asAnswered } from '../project/asAnswered.ts'
 import { CHANGED, demandPairs, equityPairs, isCompared, nearLabels, timesPairs } from '../project/changes.ts'
 import { gainedIn, isConnections, linesBy, linesOf, lostIn, mappedFlows, pairName, payOf, sharesSaid, sideOf, widthOf, type LinesShown, type PairShown, type Sized } from '../project/flows.ts'
@@ -16,7 +16,7 @@ import { averageShare, isShownFor } from '../project/equity.ts'
 import { dayShown, mappedMicrotransit } from '../project/microtransit.ts'
 import { figureShown, isWorked, mappedAs, mappedName, overOf, partsOfHexagon, periodsShown, shownText, valueIn, type PeriodsShown } from '../project/overTime.ts'
 import { mappedParatransit, whoLabel } from '../project/paratransit.ts'
-import { reachOf } from '../project/reached.ts'
+import { reachOf, segmentsIn } from '../project/reached.ts'
 import { NO_TRANSFER, transferDots, WAIT_CLASSES } from '../project/transfers.ts'
 import { travelLabel } from '../project/travelshed.ts'
 import { shadeOf } from './shades.ts'
@@ -76,6 +76,7 @@ const DEFAULTS: Record<AnalysisKind, Required<Pick<ResultLook, 'ramp' | 'reverse
 }
 /** The most frequent supported service stands out the most: darkest on a light base map, lightest on a dark one. */
 const EVERY = { ramp: 'greens', reverse: true, opacity: 0.65 }
+const EVERY_LINE = { ...EVERY, opacity: 1 }
 /** Lines between places. The fewer commutes have a trip, the more they stand out. */
 const CONNECTED = { ramp: 'olive', reverse: true, opacity: 0.85 }
 /** Lines of all commutes, which stand out from the colors of a map under them. */
@@ -93,6 +94,7 @@ function usualLook(result: Pick<Looked, 'kind' | 'output'>) {
   }
   if (isCompared(result)) return { ...CHANGE, ...(own.opacity === 1 && { opacity: 1 }) }
   if (result.kind === 'coverage' || result.kind === 'frequency') return { ...own, reverse: bestIsFirst(result.output as ServiceMeasure | null) }
+  if (result.kind === 'routeReach' && segmentsIn(result.output as RouteReach | null)) return EVERY_LINE
   return result.kind === 'demand' && (result as { shade?: string }).shade === 'supported' ? EVERY : own
 }
 /** Colors its map by another of its figures. Where classes of the last one ended means nothing for this one. */
@@ -129,7 +131,7 @@ export function isBetweenPeriods(result: Looked): boolean {
 export function colorsOf(result: Looked, count: number, dark = false): string[] {
   const { ramp, reverse, colors = [] } = resultLook(result)
   // Reserve the first color for projects with an optional 10-minute tier.
-  const all = usualLook(result) === EVERY ? EDGES.length + 1 : count
+  const all = [EVERY, EVERY_LINE].includes(usualLook(result) as typeof EVERY) ? EDGES.length + 1 : count
   const own = (classColors(ramp, all, reverse, dark) ?? classColors(usualLook(result).ramp, all, reverse, dark)!).slice(...(reverse ? [all - count] : [0, count]))
   return own.map((color, i) => colors[i] ?? color)
 }
@@ -329,6 +331,11 @@ function drawnOf(result: Result): DrawnResult {
       return { unit: equityUnit(result), ...classes, shapes: hexagons.map((one) => ({ key: String(one.id), at: classOf(one.trips), parts: isShown(one) ? partsOfZone(result.output!, one.id) : [] })) }
     }
     case 'routeReach': {
+      const segments = segmentsIn(result.output)
+      if (segments) {
+        const { labels } = shadeOf('supported', result.output!.tenMinute)
+        return { unit: 'Supported frequency', labels, lines: segments.map(({ route, supports, path }, i) => ({ key: `${route} ${i}`, at: supports, paths: [path] })) }
+      }
       const routes = result.output?.routes ?? []
       const { classOf, ...classes } = classesOf(result, routes.filter(({ reached }) => reached).map(reachOf))
       return { unit: `Residents and jobs within ${result.inputs.minutes} min`, ...classes, lines: routes.map((one) => ({ key: one.key, at: classOf(one.reached && reachOf(one)), paths: one.paths })) }

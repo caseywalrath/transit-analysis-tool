@@ -12,6 +12,7 @@ import type { ComminglingQuestion } from '../data/commingling.ts'
 import type { MicrotransitQuestion, ZoneTrips } from '../data/microtransit.ts'
 import type { ParatransitQuestion } from '../data/paratransit.ts'
 import type { DrawnRidden, RidershipQuestion } from '../data/ridership.ts'
+import type { Along } from '../data/segments.ts'
 import type { DrawnConnecting, RouteReachQuestion } from '../data/routeReach.ts'
 import type { StopQuestion, StopsQuestion } from '../data/stops.ts'
 import type { TimesQuestion } from '../data/times.ts'
@@ -21,6 +22,7 @@ import { everyOfRoute, partsAsHours, type Hours } from '../engines/frequency.ts'
 import { runsOf as serviceRuns, USUAL_ADA } from '../engines/serviceHours.ts'
 import { FT_PER_MI, lengthMi } from '../engines/paths.ts'
 import { bandsOn, DAY_TYPES, DAYS_A_WEEK, tripsOn } from '../engines/schedule.ts'
+import { placesOn } from '../engines/segments.ts'
 import { pointAlong } from '../engines/stopPlacing.ts'
 import { adaOf } from '../project/ada.ts'
 import { adaRulesOf, assumed, limitsOf, ridingOf, vehicleRulesOf, zoneDemandOf } from '../project/assumptions.ts'
@@ -464,6 +466,23 @@ function drawnPlaces(id: Id, patterns: readonly (DrawnPattern & { path: readonly
   }
 }
 const isLine = (feature: Feature | undefined) => feature?.type === 'line' || feature?.type === 'route'
+/** Its path with the most trips one way, and all that runs along it. */
+function alongRoute(project: Project, route: TransitRoute, day: DayType): Along | null {
+  const dayCounts = project.study.cost.days
+  const all = route.directions.flatMap(({ id: way, patterns }) => patterns.map((pattern) => {
+    const { path, stops, runMinutes, miles } = patternOut(project, route, way, pattern, [])
+    const schedule = scheduleOf(route, pattern)
+    return { way, path, stops, runMinutes, miles, starts: startsOf(bandsOn(schedule, day)), trips: DAY_TYPES.reduce((sum, on) => sum + tripsOn(bandsOn(schedule, on)) * dayCounts[on], 0) }
+  }))
+  const main = all.filter(({ way }) => way === all[0]!.way).reduce<(typeof all)[number] | null>((best, one) => (best && best.trips >= one.trips ? best : one), null)
+  if (!main || main.path.length < 2) return null
+  const at = (id: Id): LngLat[] => { const point = project.features[id]; return point?.type === 'point' ? [point.at] : [] }
+  const placed = (stops: typeof main.stops, path: readonly LngLat[]) => (stops.length > 1 ? placesOn(main.path, stops.flatMap(({ id }) => at(id))) : placesOn(main.path, [path[0]!, path.at(-1)!]))
+  return {
+    path: [...main.path], stops: main.stops.map(({ id, mi }) => ({ name: project.features[id]?.name ?? '', feet: mi * FT_PER_MI })),
+    runs: all.map(({ way, path, stops, runMinutes, miles, starts, trips }) => ({ way: String(way), starts, trips, places: placed(stops, path), after: stops.length > 1 ? stops.map(({ mi }) => (miles > 0 ? (mi / miles) * runMinutes : 0)) : [0, runMinutes] })),
+  }
+}
 function connectingRoute(project: Project, route: TransitRoute, day: DayType, hours: Hours | null, ruleFor: RuleFor): DrawnConnecting {
   const patterns = patternsOf(route)
   const bands = patterns.flatMap((pattern) => bandsOn(scheduleOf(route, pattern), day).filter((band) => tripsOn([band])))
@@ -497,16 +516,21 @@ const routeReach: Analysis<'routeReach'> = {
     const all = listed(project, (_, id) => isAlone(id))
     return all.length ? { inputs: { routes: [], lines: all, ...asked } } : null
   },
-  ask(project, { inputs: { routes, network, lines = [], minutes, day = project.study.day, time, future } }) {
+  ask(project, { inputs: { routes, network, lines = [], minutes, day = project.study.day, time, future, segments } }) {
     const { drawn, feeds } = chosenRoutes(project, routes, networkMeant(project, network))
     const ruleFor = usualRule(project)
     const hours = hoursOf(project.study, time)
-    const own = [...drawn.map((route) => connectingRoute(project, route, day, hours, ruleFor)), ...lines.flatMap((id) => connectingLine(project, id, ruleFor))]
+    const own = [...drawn.map((route) => connectingRoute(project, route, day, hours, ruleFor)), ...lines.flatMap((id) => connectingLine(project, id, ruleFor))].map((one) => {
+      const route = project.transitRoutes[one.key]
+      const along = segments && (route ? alongRoute(project, route, day) : { path: one.paths[0]!, stops: [], runs: [] })
+      return along ? { ...one, along } : one
+    })
     if (!own.length && !feeds.length) return null
     const near = nearsOf(project, ruleFor)
     return {
       drawn: own, feeds: feeds.length ? { feeds, near } : null, day, hours, within: minutes, parts: partsOf(project.study), mph: project.study.walking.speedMph, limits: limitsOf(project.study),
       ways: waysFor(project, own.map(({ around }) => around), feeds.length ? near : undefined), census: censusFor(project, future),
+      ...(segments && { segments: { leastMi: segments.leastMi, cost: costAsked(project, { drawn, feeds }, 1) } }),
     }
   },
 }

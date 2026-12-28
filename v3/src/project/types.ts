@@ -764,12 +764,38 @@ export interface RouteReachResult extends Answered<InYear & RoutesOfOne & AtTime
   lines?: Id[]
   /** What is within them does not depend on the day and the time, which are of what runs. */
   minutes: number
+  /** Each of them in stretches, with none shorter than these miles. */
+  segments?: { leastMi: number }
 }, RouteReach> { kind: 'routeReach' }
 export interface RouteReach extends Walked {
   tenMinute?: true
   counts: Counts
-  /** Those that reach the most first. */
+  /** Those that reach the most first. In stretches, in their own order. */
   routes: RouteReached[]
+}
+/** The stretches of the path that most of a route's trips take one way. */
+export interface RouteSegments {
+  all: RouteSegment[]
+  /** Near its branches, which are in none of the stretches. */
+  off?: { residents: number; jobs: number }
+}
+export interface RouteSegment {
+  /** The stops where it starts and ends, or nothing without any. */
+  start: string
+  end: string
+  /** Miles from the start of the path. */
+  from: number
+  to: number
+  /** Each person and job near the route is on the stretch closest to them. */
+  residents: number
+  jobs: number
+  /** Null for a long way without stops. */
+  supports: number | null
+  /** Of every trip that rides at least half of it. */
+  every: number | null
+  /** In service in a year. Null for a line that is no transit route. */
+  hours: number | null
+  path: LngLat[]
 }
 export interface RouteReached {
   key: RouteKey
@@ -792,6 +818,7 @@ export interface RouteReached {
   direct: number | null
   mph: number | null
   paths: LngLat[][]
+  segments?: RouteSegments
 }
 
 export type TimesMeasure = 'between' | 'to' | 'jobs'

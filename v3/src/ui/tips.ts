@@ -191,6 +191,7 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
     Range: 'From the quickest departure to the slowest of nine in ten.',
     Existing: 'The middle travel time to the same place on the existing network.' },
   routeReach: {
+    'Shortest segment': 'A shorter stretch joins the neighbor that supports the most similar service.',
     'One-seat trip up to': 'How long a trip on one transit route may take. Every route has the same 7.5 minute wait and 12 mph, and the walks count. It compares where routes go, not how fast or how often they run.',
     'Residents reached': 'Residents along the route that the average resident near it gets to within the minutes, without a transfer.',
     'Jobs reached': 'Jobs along the route that the average resident near it gets to within these minutes, without a transfer.',

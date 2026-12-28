@@ -5,6 +5,7 @@ import { Segmented as Choice } from '../controls/Segmented.tsx'
 import { useTip } from '../controls/tips.ts'
 // What each analysis found.
 import type { KeyboardEvent, ReactNode } from 'react'
+import { segmentsIn } from '../../project/reached.ts'
 import { isDarkPaper } from '../../baseMaps.ts'
 import { classesOn } from '../../legend.ts'
 import { noDataOn } from '../../project/colorBy.ts'
@@ -502,7 +503,85 @@ function classTotals(result: DemandResult, { hexagons, overlaps }: Demand) {
 
 /** On paper. The rest are in the table. */
 const FEW_ROUTES = 12
-export function RouteReachAnswer({ project, result, output: { routes } }: { project: Project; result: RouteReachResult; output: RouteReach }) {
+const NO_STOPS = 'No stops'
+type RouteReachProps = { project: Project; result: RouteReachResult; output: RouteReach }
+export const RouteReachAnswer = (props: RouteReachProps) => { const segments = segmentsIn(props.output); return segments ? <SegmentsAnswer {...props} segments={segments} /> : <RoutesAnswer {...props} /> }
+const supportedText = (supports: number | null, tenMinute?: boolean) => { if (supports === null) return NO_STOPS; const supported = minutesSupported(supports, tenMinute); return supported ? `${supported} min` : `Over ${SUPPORTED.at(-1)!.every}` }
+/** Each route as a strip of its stretches, all to one scale, and the stretches of one of them. */
+function SegmentsAnswer({ project, result, output, segments }: RouteReachProps & { segments: NonNullable<ReturnType<typeof segmentsIn>> }) {
+  const chosen = useChosen(result.id)
+  const listed = useRows(output.routes, FEW_ROUTES)
+  const paper = usePaper()
+  const classes = classesOn(result, paper)
+  const longest = Math.max(...output.routes.map(({ segments: own }) => own?.all.at(-1)?.to ?? 0))
+  const one = chosen.length === 1 ? segments[chosen[0]!] : undefined
+  const shown = output.routes.find(({ key }) => key === (one?.route ?? segments[chosen[0] ?? 0]?.route))
+  const first = shown ? segments.findIndex(({ route }) => route === shown.key) : 0
+  const placeOf = (name: string, mi: number) => name || `${mi.toFixed(1)} mi`
+  const nameOf = ({ start, end, from, to }: (typeof segments)[number]) => `${placeOf(start, from)} to ${placeOf(end, to)}`
+  const open = (rows: readonly number[]) => { leaveDrawing(); select([result.id], rows) }
+  const lookOf = (supports: number | null) => (supports === null ? { label: NO_STOPS, color: noDataOn(isDarkPaper(paper)) } : classes[supports]!)
+  let before = 0
+  return (
+    <>
+      <div className="c-section">
+        <LongList count={output.routes.length} few={FEW_ROUTES} of="All segments"><div className="strips">
+          {listed.map(({ key, segments: own }) => {
+            const route = routeShown(project, key)
+            const name = route ? route.name : nameByKey(project, key)
+            const [all, start] = [own?.all ?? [], before]
+            before += all.length
+            return (
+              <div key={key} className="strip-row" aria-current={key === shown?.key || undefined}>
+                <button type="button" className="ranked-name" title={route ? titleOf(route) : name} onClick={() => open(all.map((_, i) => start + i))}>{route && <Badge route={route} />}<span>{name}</span></button>
+                <span className="num">{`${(all.at(-1)?.to ?? 0).toFixed(1)} mi`}</span>
+                <div className="strip-track">
+                  {all.map((segment, i) => <Stretch key={i} label={`${nameOf({ ...segment, route: key })}, ${lookOf(segment.supports).label}`} width={(100 * (segment.to - segment.from)) / longest} color={lookOf(segment.supports).color} isChosen={chosen.includes(start + i)} onClick={() => chooseRow(result.id, start + i)} />)}
+                </div>
+              </div>
+            )
+          })}
+        </div></LongList>
+      </div>
+      {shown?.segments && (
+        <Section title={nameByKey(project, shown.key)}>
+          <table className="figures ranked">
+            <thead><tr><td /><th scope="col">Scheduled</th><th scope="col">Supported</th></tr></thead>
+            <tbody>
+              {shown.segments.all.map((segment, i) => (
+                <tr key={i} aria-selected={chosen.includes(first + i)}>
+                  <th scope="row"><button type="button" className="ranked-name segment-name" title={nameOf({ ...segment, route: shown.key })} onClick={() => chooseRow(result.id, first + i)}><Swatch color={lookOf(segment.supports).color} /><span>{placeOf(segment.start, segment.from)}<small>{placeOf(segment.end, segment.to)}</small></span></button></th>
+                  <td className="num">{segment.every === null ? '' : `${whole(segment.every)} min`}</td>
+                  <td className="num">{supportedText(segment.supports, output.tenMinute)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Section>
+      )}
+      {one && (
+        <Section name="Chosen" title="Segment">
+          <Value label="From">{placeOf(one.start, one.from)}</Value>
+          <Value label="To">{placeOf(one.end, one.to)}</Value>
+          <Value label="Length">{`${(one.to - one.from).toFixed(1)} mi`}</Value>
+          <Value label="Residents nearby">{whole(one.residents)}</Value>
+          <Value label="Jobs nearby">{whole(one.jobs)}</Value>
+          {one.hours !== null && <Value label="Revenue hours per year">{whole(one.hours)}</Value>}
+        </Section>
+      )}
+      {shown?.segments?.off && (
+        <Section title="Other branches">
+          <Value label="Residents nearby">{whole(shown.segments.off.residents)}</Value>
+          <Value label="Jobs nearby">{whole(shown.segments.off.jobs)}</Value>
+        </Section>
+      )}
+    </>
+  )
+}
+function Stretch({ label, width, color, isChosen, onClick }: { label: string; width: number; color: string; isChosen: boolean; onClick: () => void }) {
+  return <button type="button" {...useTooltip(label)} aria-label={label} aria-pressed={isChosen} style={{ width: `${width}%`, background: color }} onClick={onClick} />
+}
+function RoutesAnswer({ project, result, output: { routes } }: RouteReachProps) {
   const chosen = useChosen(result.id)
   const listed = useRows(routes, FEW_ROUTES)
   const paper = usePaper()
@@ -532,7 +611,6 @@ export function RouteReachAnswer({ project, result, output: { routes } }: { proj
             {listed.map(({ key, reached, every, supports }, i) => {
               const route = routeShown(project, key)
               const name = route ? route.name : nameByKey(project, key)
-              const supported = minutesSupported(supports, result.output?.tenMinute)
               const at = lines[i]?.at ?? null
               return (
                 <tr key={key} aria-selected={chosen.includes(i)}>
@@ -544,7 +622,7 @@ export function RouteReachAnswer({ project, result, output: { routes } }: { proj
                     </button>
                   </th>
                   <td className="num">{every === null ? '' : `${whole(every)} min`}</td>
-                  <td className="num">{supported ? `${supported} min` : `Over ${SUPPORTED.at(-1)!.every}`}</td>
+                  <td className="num">{supportedText(supports, result.output?.tenMinute)}</td>
                   <td className="num">{reached && whole(reached.residents)}</td>
                   <td className="num">{reached && whole(reached.jobs)}</td>
                 </tr>
