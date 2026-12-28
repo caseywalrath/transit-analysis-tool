@@ -2,6 +2,7 @@
 import { USUAL_RIDING } from '../byTransit.ts'
 import { DETOUR, distMi, FT_PER_MI } from '../paths.ts'
 import { median } from './bands.ts'
+import { NO_ALIGHTING, NO_BOARDING } from './feed.ts'
 import type { Network } from './network.ts'
 
 export interface Wait {
@@ -30,14 +31,15 @@ export interface Passing { route: string; directionId: string; arrivals: { stop:
 export function waitsAt({ stops, trips }: Network, places: readonly number[], { leastSec = USUAL_RIDING.transferMin * 60, mph = 3, mostSec = 7200, through }: WaitOptions = {}): Wait[] {
   const here = new Set(places)
   const lines = new Map<string, Passing>()
-  for (const { route, directionId, stops: own, arr, dep } of trips) {
+  for (const { route, directionId, stops: own, arr, dep, not } of trips) {
     own.forEach((stop, i) => {
       if (!here.has(stop)) return
       const key = `${route}\u0001${directionId}`
       let line = lines.get(key)
       if (!line) lines.set(key, (line = { route, directionId, arrivals: [], departures: new Map() }))
-      if (i > 0) line.arrivals.push({ stop, sec: arr[i]! })
-      if (i === own.length - 1) return
+      const closed = not?.[i] ?? 0
+      if (i > 0 && !(closed & NO_ALIGHTING)) line.arrivals.push({ stop, sec: arr[i]! })
+      if (i === own.length - 1 || closed & NO_BOARDING) return
       const at = line.departures.get(stop)
       if (at) at.push(dep[i]!)
       else line.departures.set(stop, [dep[i]!])

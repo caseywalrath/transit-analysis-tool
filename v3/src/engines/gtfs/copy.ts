@@ -4,9 +4,9 @@ import { distFt, lengthMi, simplify, type LngLat } from '../paths.ts'
 import { along } from '../stopPlacing.ts'
 import { median } from './bands.ts'
 import { shapePath, stopPath } from './drawing.ts'
-import type { Feed, Trip } from './feed.ts'
+import { NO_BOARDING, type Feed, type Trip } from './feed.ts'
 import { stopLabels } from './names.ts'
-import { filteredEntries, tripStopIds } from './trips.ts'
+import { filteredEntries, riderRows, stopAt, tripStopIds } from './trips.ts'
 
 const DAY = 1440
 /** The longest time between trips that a schedule can say. */
@@ -148,7 +148,7 @@ export interface CopyPlan {
   stops: { id: string; name: string; code: string; at: LngLat }[]
 }
 
-/** The trips one way that make the same stops. */
+/** The trips one way that make the same stops. Those where riders can neither get on nor off are left out. */
 export interface Way {
   stopIds: string[]
   /** The row of one of them in the feed's trips. */
@@ -165,7 +165,8 @@ export function waysIn(feed: Feed, routeId: string, dates: Dates): Way[][] {
     const date = dates[day]
     if (!date) continue
     for (const { ti, trip } of filteredEntries(feed, date, { routeIds: [routeId] })) {
-      const stopIds = tripStopIds(feed, ti)
+      const stopIds = riderRows(feed, ti).map((row) => stopAt(feed, row))
+      if (!stopIds.length) continue
       const key = `${trip.directionId}|${stopIds.join('\u0001')}`
       let one = found.get(key)
       if (!one) found.set(key, (one = { directionId: trip.directionId, stopIds, ti, days: { weekday: [], saturday: [], sunday: [] }, shapes: new Map(), trips: 0 }))
@@ -185,6 +186,24 @@ export function waysIn(feed: Feed, routeId: string, dates: Dates): Way[][] {
     return !!(out && back && from && to) && distFt(from, back) + distFt(to, out) < distFt(from, out) + distFt(to, back)
   }
   return [all.filter((one) => !goesBack(one)), all.filter(goesBack)].filter((way) => way.length)
+}
+
+/** Trips of a way, those together where riders cannot get on at the same stops. The last stop is never one of them. */
+export function byBoarding(feed: Feed, trips: readonly Trip[]): { trips: Trip[]; closed?: ReadonlySet<string> }[] {
+  if (!feed.st.isRestricted) return trips.length ? [{ trips: [...trips] }] : []
+  const found = new Map<string, { trips: Trip[]; closed?: ReadonlySet<string> }>()
+  for (const trip of trips) {
+    const rows = riderRows(feed, feed.tripsById.get(trip.templateId ?? trip.tripId)!.ti).slice(0, -1)
+    const isOpen = (row: number) => !(feed.st.not[row]! & NO_BOARDING)
+    // A loop can pass a stop twice, and riders may get on only once.
+    const open = new Set(rows.filter(isOpen).map((row) => stopAt(feed, row)))
+    const closed = rows.filter((row) => !isOpen(row)).map((row) => stopAt(feed, row)).filter((id) => !open.has(id))
+    const key = closed.join('\u0001')
+    const one = found.get(key)
+    if (one) one.trips.push(trip)
+    else found.set(key, { trips: [trip], ...(closed.length && { closed: new Set(closed) }) })
+  }
+  return [...found.values()]
 }
 
 /** What its trips take on average over a week, so that a year's hours come out like the timetable's. */
@@ -218,7 +237,7 @@ export function copyPlan(feed: Feed, routeId: string, dates: Dates, parts: reado
     for (const one of [...way].sort((a, b) => b.stopIds.length - a.stopIds.length || way.indexOf(a) - way.indexOf(b))) {
       const stopIds = [...new Set(one.stopIds)].filter(placeOf)
       const [shapeId = ''] = [...one.shapes].filter(([id]) => (feed.shapes.get(id)?.length ?? 0) > 2).sort((a, b) => b[1] - a[1])[0] ?? []
-      const path = shapeId ? shapePath(feed, shapeId) : stopPath(feed, one.stopIds)
+      const path = shapeId ? shapePath(feed, shapeId) : stopPath(feed, tripStopIds(feed, one.ti))
       if (path.length < 2) continue
       const key = shapeId || one.stopIds.join('\u0001')
       const same = made.find(({ drawing }) => drawing === known.get(key))

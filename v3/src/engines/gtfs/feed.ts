@@ -14,6 +14,10 @@ export interface StopTimes {
   dep: Int32Array
   /** 1 or 0 as the feed says, 255 when it does not. */
   tp: Uint8Array
+  /** What riders cannot do there: NO_BOARDING, NO_ALIGHTING, both or neither. */
+  not: Uint8Array
+  /** Whether they cannot do something anywhere. */
+  isRestricted: boolean
   /** Rows of trip i run from tripStart[i] up to tripStart[i + 1]. */
   tripStart: Int32Array
   rowCount: number
@@ -22,6 +26,12 @@ export interface StopTimes {
   badTimes: number
   duplicateRows: number
 }
+
+/** A `pickup_type` or `drop_off_type` of 1. Where riders have to phone or ask the driver, they still can. */
+export const NO_BOARDING = 1
+export const NO_ALIGHTING = 2
+/** Only the vehicle stops there, as for a layover or a change of drivers. */
+export const NOT_FOR_RIDERS = NO_BOARDING | NO_ALIGHTING
 
 export interface Stop {
   id: string
@@ -130,17 +140,18 @@ export class StopTimesBuilder {
   private arr = new Int32Array(this.cap)
   private dep = new Int32Array(this.cap)
   private tp = new Uint8Array(this.cap)
+  private not = new Uint8Array(this.cap)
   private tripIds: string[] = []
   private stopIds: string[] = []
   private tripLookup = new Map<string, number>()
   private stopLookup = new Map<string, number>()
   private badRows = 0
   private badTimes = 0
-  private col: { trip: number; arr: number; dep: number; stop: number; seq: number; tp: number } | null = null
+  private col: { trip: number; arr: number; dep: number; stop: number; seq: number; tp: number; on: number; off: number } | null = null
 
   header(fields: string[]) {
     const at = (name: string) => fields.indexOf(name)
-    this.col = { trip: at('trip_id'), arr: at('arrival_time'), dep: at('departure_time'), stop: at('stop_id'), seq: at('stop_sequence'), tp: at('timepoint') }
+    this.col = { trip: at('trip_id'), arr: at('arrival_time'), dep: at('departure_time'), stop: at('stop_id'), seq: at('stop_sequence'), tp: at('timepoint'), on: at('pickup_type'), off: at('drop_off_type') }
   }
 
   private grow() {
@@ -155,6 +166,7 @@ export class StopTimesBuilder {
     this.arr = widen(this.arr, new Int32Array(this.cap))
     this.dep = widen(this.dep, new Int32Array(this.cap))
     this.tp = widen(this.tp, new Uint8Array(this.cap))
+    this.not = widen(this.not, new Uint8Array(this.cap))
   }
 
   row(v: string[]) {
@@ -196,6 +208,7 @@ export class StopTimesBuilder {
     this.arr[k] = a
     this.dep[k] = d
     this.tp[k] = tp
+    this.not[k] = (c.on >= 0 && v[c.on]!.trim() === '1' ? NO_BOARDING : 0) | (c.off >= 0 && v[c.off]!.trim() === '1' ? NO_ALIGHTING : 0)
   }
 
   finish(): StopTimes {
@@ -240,7 +253,7 @@ export class StopTimesBuilder {
     const out: StopTimes = {
       tripIds: this.tripIds, stopIds: this.stopIds,
       trip: new Int32Array(kept), stop: new Int32Array(kept), seq: new Int32Array(kept),
-      arr: new Int32Array(kept), dep: new Int32Array(kept), tp: new Uint8Array(kept),
+      arr: new Int32Array(kept), dep: new Int32Array(kept), tp: new Uint8Array(kept), not: new Uint8Array(kept), isRestricted: false,
       tripStart: new Int32Array(nTrips + 1),
       rowCount: kept, badRows: this.badRows, badTimes: this.badTimes, duplicateRows,
     }
@@ -256,6 +269,7 @@ export class StopTimesBuilder {
         out.arr[w] = this.arr[r]!
         out.dep[w] = this.dep[r]!
         out.tp[w] = this.tp[r]!
+        if ((out.not[w] = this.not[r]!)) out.isRestricted = true
         w++
       }
     }

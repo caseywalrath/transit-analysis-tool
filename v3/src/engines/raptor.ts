@@ -2,7 +2,10 @@
 // at the start and once after each ride, so a trip is a walk, a ride, a walk, a ride and so on.
 // Times are seconds after midnight. Stops that cannot be reached have Infinity.
 
-export interface RoutedTrip { id: string; stops: readonly number[]; arr: ArrayLike<number>; dep: ArrayLike<number> }
+import { NO_ALIGHTING, NO_BOARDING } from './gtfs/feed.ts'
+
+/** `not` is what riders cannot do at each stop. */
+export interface RoutedTrip { id: string; stops: readonly number[]; arr: ArrayLike<number>; dep: ArrayLike<number>; not?: ArrayLike<number> }
 export interface RoutedNetwork { stops: readonly unknown[]; trips: readonly RoutedTrip[] }
 /** The first walk, to a stop. */
 export interface Access { stop: number; sec: number }
@@ -56,13 +59,13 @@ export function route({ count, trips }: Prepared, access: readonly Access[], tra
     isImproved = false
     const ridden = new Float64Array(count).fill(Infinity)
     const reached: number[] = []
-    for (const { stops, arr, dep } of trips) {
+    for (const { stops, arr, dep, not } of trips) {
       if (dep[0]! > limit) break
       let on = 0
-      while (on < stops.length && before[stops[on]!]! > dep[on]!) on++
+      while (on < stops.length && (before[stops[on]!]! > dep[on]! || (not && not[on]! & NO_BOARDING))) on++
       for (let i = on + 1; i < stops.length; i++) {
         const [stop, time] = [stops[i]!, arr[i]!]
-        if (!(time <= limit)) continue
+        if (!(time <= limit) || (not && not[i]! & NO_ALIGHTING)) continue
         if (time < ridden[stop]!) {
           if (ridden[stop] === Infinity) reached.push(stop)
           ridden[stop] = time

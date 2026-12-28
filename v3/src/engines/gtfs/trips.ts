@@ -2,7 +2,7 @@
 import { activeServices, addDays, DAY_TYPES, dateRange, dayType } from './calendar.ts'
 import type { DayType } from './calendar.ts'
 import { formatTime, parseTime } from './csv.ts'
-import type { DayTrips, Feed, Stop, Trip } from './feed.ts'
+import { NOT_FOR_RIDERS, type DayTrips, type Feed, type Stop, type Trip } from './feed.ts'
 
 /** Limits a query to some transit routes; absent means all. */
 export interface RouteOptions {
@@ -166,6 +166,13 @@ export const tripStopIds = (feed: Feed, ti: number) => {
   const ids: string[] = []
   for (let r = feed.st.tripStart[ti]!; r < feed.st.tripStart[ti + 1]!; r++) ids.push(stopAt(feed, r))
   return ids
+}
+
+/** The rows of a trip where riders can get on or off. */
+export const riderRows = ({ st }: Feed, ti: number): number[] => {
+  const rows: number[] = []
+  for (let row = st.tripStart[ti]!; row < st.tripStart[ti + 1]!; row++) if (st.not[row] !== NOT_FOR_RIDERS) rows.push(row)
+  return rows
 }
 
 // Arrival and departure arrays for the rows of store trip `ti`, optionally with blank intermediate times filled by

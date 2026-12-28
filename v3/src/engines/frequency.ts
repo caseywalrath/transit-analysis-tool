@@ -48,7 +48,7 @@ export function togetherAt(lines: readonly TransitLine[], { parts, hours, at }: 
       const key = `${line.route} ${line.way}`
       const group = groups.get(key) ?? { route: line.route, lines: [], heading: null }
       groups.set(key, group)
-      group.lines.push(line)
+      if (!line.closed?.has(stop)) group.lines.push(line)
       const here = places[i]
       if (here) for (let next = i + 1; group.heading === null && next < places.length; next++) if (places[next]) group.heading = bearing(here, places[next]!)
     })
@@ -72,8 +72,8 @@ export function togetherAt(lines: readonly TransitLine[], { parts, hours, at }: 
     const all = [...groups.values()]
     let least = own?.get(stop) ?? Infinity
     for (const group of all) {
-      if (hours) least = Math.min(least, over(stop, [group]))
-      if (group.heading === null) continue
+      if (hours) least = Math.min(least, group.lines.length ? over(stop, [group]) : Infinity)
+      if (group.heading === null || !group.lines.length) continue
       const alike = oneEach([group, ...all.filter(({ route, heading }) => route !== group.route && heading !== null && bearingGap(heading, group.heading!) <= SAME_WAY)])
       if (alike.length > 1) least = Math.min(least, over(stop, alike))
     }

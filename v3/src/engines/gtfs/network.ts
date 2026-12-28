@@ -5,7 +5,7 @@ import { dayPartList, isOffPeakPart, isPeakPart, partHeadways, pooledHeadway } f
 import type { DayPart } from './bands.ts'
 import { drawnTrips, inOrder } from './drawn.ts'
 import type { DrawnPattern } from './drawn.ts'
-import type { Feed } from './feed.ts'
+import { NO_BOARDING, NOT_FOR_RIDERS, type Feed } from './feed.ts'
 import { stopLabels } from './names.ts'
 import { filteredEntries, stopAt, timesFor } from './trips.ts'
 
@@ -19,6 +19,8 @@ export interface NetworkTrip {
   stops: number[]
   arr: ArrayLike<number>
   dep: ArrayLike<number>
+  /** At each of its stops, what riders cannot do there. Without it, they can get on and off everywhere. */
+  not?: ArrayLike<number>
 }
 export interface Network {
   stops: NetworkStop[]
@@ -41,8 +43,10 @@ export function buildNetwork({ feeds, drawn, day }: { feeds: readonly FeedPart[]
     const labels = stopLabels(feed)
     for (const { ti, off, trip } of filteredEntries(feed, date, { routeIds })) {
       const times = timesFor(feed, ti, true)
-      const [ids, arr, dep]: [string[], number[], number[]] = [[], [], []]
+      const [ids, arr, dep, not]: [string[], number[], number[], number[]] = [[], [], [], []]
       for (let i = 0; i < times.n; i++) {
+        const closed = feed.st.not[times.a + i]!
+        if (closed === NOT_FOR_RIDERS) continue
         const [a, d] = [times.arr[i]!, times.dep[i]!]
         if (a < 0 && d < 0) { dropped++; continue }
         const stopId = stopAt(feed, times.a + i)
@@ -52,10 +56,11 @@ export function buildNetwork({ feeds, drawn, day }: { feeds: readonly FeedPart[]
           stops.set(id, { id, name: labels.get(stopId)?.name || stopId, at: stop?.lat == null || stop.lon == null ? null : [stop.lon, stop.lat] })
         }
         ids.push(id)
+        not.push(closed)
         arr.push((a < 0 ? d : a) + off)
         dep.push((d < 0 ? a : d) + off)
       }
-      if (ids.length > 1) trips.push({ id: `${key}:${trip.tripId}`, route: `${key}:${trip.routeId}`, directionId: trip.directionId, ids, arr, dep })
+      if (ids.length > 1) trips.push({ id: `${key}:${trip.tripId}`, route: `${key}:${trip.routeId}`, directionId: trip.directionId, ids, arr, dep, ...(not.some(Boolean) && { not }) })
     }
   }
   for (const { id: routeId, patterns, stops: places } of drawn) {
@@ -85,8 +90,9 @@ export interface StopFigures {
 export function stopFigures({ stops, trips }: Network, dayParts?: readonly DayPart[] | null): StopFigures[] {
   const parts = dayPartList(dayParts)
   const departures = stops.map((): { times: number[]; routes: Set<string> } => ({ times: [], routes: new Set() }))
-  for (const { stops: own, dep, route } of trips) {
+  for (const { stops: own, dep, route, not } of trips) {
     for (let i = 0; i < own.length - 1; i++) {
+      if (not && not[i]! & NO_BOARDING) continue
       const at = departures[own[i]!]!
       at.times.push(dep[i]!)
       at.routes.add(route)

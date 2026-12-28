@@ -31,6 +31,11 @@ This page lists what has changed in version 3.
 - When two networks are compared, the panel also has the travel time on the existing one.
 - A Travelshed by transit can now go up to 120 minutes. Before, the most was 90.
 
+### Stops where riders cannot get on or off
+
+- The analyses now follow the boarding and alighting restrictions of a GTFS feed. An operator relief point, a layover or a garage no longer counts as a stop, and it is no longer on the map. Riders on an express route can only get on and off where the feed says so.
+- This changes travel times, transfers, frequency, stop counts and coverage slightly for feeds with such stops. Results are worked out again when you open a project. Run times, revenue hours and distances stay the same.
+
 ### Numbers above the limit
 
 - A number above what a field allows now becomes the highest number allowed. Before, the field kept the first digits, so typing 120 with a limit of 90 left 12.

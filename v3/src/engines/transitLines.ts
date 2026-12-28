@@ -54,9 +54,9 @@ export function stopRows(lines: readonly TransitLine[], { only, parts, closeFt, 
     if (!row) rows.set(id, (row = { id, routes: [], trips: 0, every: null, next: null }))
     return row
   }
-  for (const { stops, bands } of running) {
+  for (const { stops, bands, closed } of running) {
     const trips = tripsOn(bands)
-    stops.forEach((id, i) => { const row = rowOf(id); if (i < stops.length - 1) row.trips += trips })
+    stops.forEach((id, i) => { const row = rowOf(id); if (i < stops.length - 1 && !closed?.has(id)) row.trips += trips })
   }
   const mains: (readonly string[])[] = []
   for (const [route, own] of byRoute(running)) {

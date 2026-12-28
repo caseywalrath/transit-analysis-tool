@@ -61,6 +61,11 @@ For every analysis, the question it asks is in `src/analyses/index.ts`, the colo
 - Both become trips and are treated the same from there on, so a copy gives the same answers as its original.
 - **A day** stands for each type of day: the busiest weekday, Saturday and Sunday of a feed, which can be changed for each feed.
 - **Edit a copy** has exactly as many trips as the original and takes its place in the proposed network.
+- **Where a feed allows no boarding or alighting,** as at an operator relief point, a layover or on part of an express route, the analyses follow it. They read `pickup_type` and `drop_off_type` for each trip at each stop. A value of 1 means that riders cannot get on or off. Values of 2 and 3, where riders phone the agency or ask the driver, are no restriction.
+  - A stop where a trip allows neither is no stop of that trip. If no trip serves it, it is not on the map, in stop counts and spacing, or in access areas. The vehicle still passes it, so times, revenue hours and distances stay the same, and the timetable of the transit route still shows it.
+  - Where riders can only get off, a trip does not count as a departure or toward the frequency at that stop. The area around the stop still counts as near transit. In Transit Coverage at a chosen time of day it does not, because nothing can be boarded there.
+  - The last stop of a trip is as it was, since many agencies mark it and others do not.
+  - Route Access leaves out stops that no rider can use, but it does not tell boarding from alighting.
 - **Times in a feed** may be missing, unreadable, backward or impossibly fast. The feed's details say so.
 
 ### Frequency of a transit route

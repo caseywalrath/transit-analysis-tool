@@ -1,6 +1,7 @@
 // The stops of some transit routes: how often something leaves, how far apart they are, and where riders change between transit routes.
 // Runs in the worker.
 import { DRAWN, buildNetwork, type DrawnPart, type Network } from '../engines/gtfs/network.ts'
+import { NO_BOARDING } from '../engines/gtfs/feed.ts'
 import { waysIn } from '../engines/gtfs/copy.ts'
 import { wayPath } from '../engines/gtfs/figures.ts'
 import { waitsAt } from '../engines/gtfs/waits.ts'
@@ -112,9 +113,9 @@ async function transfersIn(opened: readonly OpenPart[], { day, only, mph, transf
   const leaving = network.stops.map(() => 0)
   const byStop = network.stops.map(() => new Set<string>())
   const tripsOf = new Map<string, number>()
-  for (const { route, stops: own } of network.trips) {
+  for (const { route, stops: own, not } of network.trips) {
     tripsOf.set(route, (tripsOf.get(route) ?? 0) + 1)
-    own.forEach((stop, i) => { byStop[stop]!.add(route); if (i < own.length - 1) leaving[stop]!++ })
+    own.forEach((stop, i) => { byStop[stop]!.add(route); if (i < own.length - 1 && !((not?.[i] ?? 0) & NO_BOARDING)) leaving[stop]!++ })
   }
   const placed = network.stops.flatMap(({ at }, stop) => (at && byStop[stop]!.size ? [{ at, stop, routes: [...byStop[stop]!] }] : []))
   const [isAbout, isChosen] = [about && new Set(about), only && new Set(only)]
