@@ -5,7 +5,7 @@ import { futureOf } from './project/forecast.ts'
 import { membersOf } from './project/items.ts'
 import { feedKey, feedsIn, networkMeant, routeKey, routesOf } from './project/routes.ts'
 import { parentArea } from './project/studyAreas.ts'
-import type { AnalysisKind, FutureYear, Id, Project, Result, RoutesChosen } from './project/types.ts'
+import type { AnalysisKind, FlowsResult, FutureYear, Id, Project, Result, RoutesChosen } from './project/types.ts'
 
 type About = Pick<Result, 'kind' | 'inputs'>
 /** More numbers than this hide the name of the analysis. */
@@ -33,7 +33,7 @@ function nameOfAll(project: Project, keys: readonly string[]): string {
 const namesOf = (project: Project, { routes, network }: RoutesChosen) =>
   nameOfAll(project, network === 'compare' ? pairsMeant(project, routes).map(({ existing, proposed }) => proposed ?? existing!) : routes as string[])
 /** Empty for the whole project. */
-function subjectOf(project: Project, about: About): string {
+function subjectOf(project: Project, about: About, called?: string): string {
   const { kind, inputs } = about as Result
   const area = (id: Id | undefined) => (id ? project.features[id]?.name ?? '' : '')
   const place = ({ areaId, around }: { areaId?: Id; around?: Id[] }) => (around ? nameOfAll(project, around) : area(areaId))
@@ -45,7 +45,7 @@ function subjectOf(project: Project, about: About): string {
     case 'cost': case 'equity': return inputs.routes === 'all' ? '' : namesOf(project, inputs)
     case 'ridership': return inputs.routes === 'all' ? '' : namesOf(project, { routes: inputs.routes, network: 'compare' })
     case 'demand': return place(inputs)
-    case 'flows': return inputs.show === 'connections' && inputs.between ? inputs.between.length > 1 ? `${inputs.between.length} Areas` : area(inputs.between[0]) : area(inputs.areaId)
+    case 'flows': return inputs.show !== 'connections' ? area(inputs.areaId) : (inputs.between ?? []).length > 1 ? `${inputs.between!.length} ${called ? 'Areas' : 'Locations'}` : area(inputs.between?.[0])
     case 'routeReach': return inputs.routes === 'all' && !inputs.lines?.length ? '' : nameOfAll(project, [...inputs.routes === 'all' ? [] : inputs.routes, ...inputs.lines ?? []])
     case 'times': return inputs.measure === 'jobs' ? place(inputs) : nameOfAll(project, inputs.ids)
     case 'stops': return inputs.stops ? nameOfAll(project, inputs.stops) : inputs.routes === 'all' ? '' : nameOfAll(project, inputs.routes)
@@ -61,10 +61,16 @@ const titled = (text: string) => text.split(' ').map((word) => (SMALL.has(word) 
 /** The year that its residents and jobs are for, unless that is today. */
 export const yearOf = (project: Project, about: About): number | undefined => (hasPeople(about) && !('overTime' in about.inputs && about.inputs.overTime) ? futureOf(project, (about.inputs as { future?: FutureYear | null }).future)?.year : undefined)
 /** What an analysis was called before. Results in saved projects still have that name. */
-const FORMER: Partial<Record<AnalysisKind, string>> = { demand: 'Transit Demand' }
+const FORMER: Partial<Record<AnalysisKind, string>> = { demand: 'Transit Demand', flows: 'Commute Flows' }
 const formerIn = ({ kind, name }: Result): string | undefined => (FORMER[kind] && name.includes(FORMER[kind]) ? FORMER[kind] : undefined)
-const plainName = (project: Project, about: About, called = titled(ANALYSES[about.kind].name)) => {
-  const [subject, name, chosen] = [subjectOf(project, about), called, routesOf(about)]
+/** They say which way the commutes go. */
+function flowsName({ show, between = [] }: FlowsResult['inputs'], subject: string): string {
+  if (!subject) return 'Commute Flows'
+  return show === 'connections' ? `Commutes ${between.length > 1 ? 'Between' : 'in'} ${subject}` : `Workers ${show === 'home' ? 'Into' : 'Out of'} ${subject}`
+}
+const plainName = (project: Project, about: About, called?: string) => {
+  const [subject, name, chosen] = [subjectOf(project, about, called), called ?? titled(ANALYSES[about.kind].name), routesOf(about)]
+  if (about.kind === 'flows' && !called) return flowsName(about.inputs as FlowsResult['inputs'], subject)
   const network = chosen && networkMeant(project, chosen.network)
   const title = network === 'compare' && about.kind !== 'equity' ? `${name} Change` : network === 'existing' && chosen!.network && chosen!.routes === 'all' ? `Existing ${name}` : name
   // The stops of a stop are itself.

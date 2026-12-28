@@ -80,23 +80,28 @@ const drawResult = remember((result: Result, sort: number, dark: boolean, isUnde
     ...shapes.map(({ key, at, parts, row: shape }) =>
       draw(`${result.id}|${key}`, result.id, { type: 'MultiPolygon', coordinates: parts }, { sort, shape, at, color: colorOf(at), fill: isUnder ? opacity * FAINT : opacity, edge: isUnder && result.kind === 'adaArea' ? edgeOf(colorOf(at), dark) : isMosaic ? (dark ? '#23262a' : '#ffffff') : colorOf(at), width: isUnder ? (result.kind === 'adaArea' ? 2 : 0) : isMosaic ? 0.6 : 1.2 })),
     // The best on top.
-    ...drawn.flatMap(({ key, at, paths, width, ends, shape }) => (width === undefined ? [] : [directionOf(paths[0]!, draw(`${result.id}|${key} to`, result.id, { type: 'Point', coordinates: [0, 0] }, { sort: sort - shape / 10_000, shape, at, ends, kind: 'direction', icon: arrowId(colorOf(at)), fill: lineOpacity, size: Math.max(ARROW, 1.6 * widthOf(width)) }))])),
+    ...drawn.flatMap(({ key, at, paths, width, ends, shape }) => (width === undefined ? [] : [directionOf(paths[0]!, draw(`${result.id}|${key} to`, result.id, { type: 'Point', coordinates: [0, 0] }, { sort: sort - shape / 10_000, shape, at, ends, kind: 'direction', icon: arrowId(colorOf(at)), fill: lineOpacity * strengthOf(width), size: Math.max(ARROW, 1.7 * widthOf(width)) }))])),
+    ...drawn.flatMap(({ key, paths, amount, said, ends, shape }) => { const [path] = paths; const place = { type: 'Point' as const, coordinates: path![Math.floor(path!.length / 2)]! }; return [
+      ...(amount ? [draw(`${result.id}|${key} amount`, result.id, place, { sort: sort - shape / 10_000, shape, ends, kind: 'amount', text: amount })] : []),
+      ...(said ? [draw(`${result.id}|${key} said`, result.id, place, { shape, ends, kind: 'said', text: said })] : []),
+    ] }),
     ...places.map(({ key, name, at, shape }, i) => draw(`${result.id}|${key}`, result.id, { type: 'Point', coordinates: at }, { sort: sort - i / 10_000, shape, kind: 'place', name, id: key, fill: opacity })),
-    ...drawn.map(({ key, at, paths, width, ends, shape }) => draw(`${result.id}|${key}`, result.id, { type: 'MultiLineString', coordinates: paths }, { sort: sort - shape / 10_000, shape, at, ...(ends && { ends }), color: colorOf(at), fill: lineOpacity, width: width !== undefined ? widthOf(width) : result.kind === 'frequency' ? WIDTHS[at!]! : LINE })),
+    ...drawn.map(({ key, at, paths, width, ends, shape }) => draw(`${result.id}|${key}`, result.id, { type: 'MultiLineString', coordinates: paths }, { sort: sort - shape / 10_000, shape, at, ...(ends && { ends }), color: colorOf(at), fill: width === undefined ? lineOpacity : lineOpacity * strengthOf(width), width: width !== undefined ? widthOf(width) : result.kind === 'frequency' ? WIDTHS[at!]! : LINE })),
   ]
 })
 /** Of a line that stands for an amount, at least and at most. */
-const AMOUNT = [2, 20] as const
+const AMOUNT = [2, 16] as const
 const widthOf = (share: number) => Math.max(AMOUNT[0], AMOUNT[1] * share)
+/** The smaller ones are lighter, so that the largest are seen first. */
+const strengthOf = (share: number) => 0.45 + 0.55 * Math.sqrt(share)
 /** How opaque lines are at least, over areas with colors. */
 const OVER_AREAS = 0.85
 /** At least this wide. */
 const ARROW = 11
-/** Along a line, past its middle, where fewer lines cross than at the place they lead to. */
+/** Where the line ends. */
 function directionOf(path: readonly LngLat[], arrow: Drawn): Drawn {
-  const at = Math.floor(0.6 * (path.length - 1))
-  const [from, to] = [path[at]!, path[at + 1]!]
-  return { ...arrow, geometry: { type: 'Point', coordinates: [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2] }, properties: { ...arrow.properties, turn: bearing(from, to) ?? 0 } }
+  const [from, to] = [path.at(-2)!, path.at(-1)!]
+  return { ...arrow, geometry: { type: 'Point', coordinates: to }, properties: { ...arrow.properties, turn: bearing(from, to) ?? 0 } }
 }
 /** What is in service at the time that the timeline is at, over the peak extent. */
 export function buildMoment({ results }: Scene, { result, step }: Shown, dark: boolean): Drawn[] {
@@ -192,11 +197,13 @@ export function buildScene(project: Project, network: NetworkView = 'all', dark 
 const LISTS = { point: 'points', text: 'texts', polygon: 'polygons', line: 'lines', route: 'lines' } as const
 
 /** The halo around what is selected, and a fainter one around what the pointer is on. Of one transit route, only the part in scope. */
+/** What is written at an arrow, and its head, have no halo of their own. */
+const UNLIT = new Set(['direction', 'amount', 'said'])
 /** The halo around some shapes of a result. */
 export const buildShapeGlow = ({ results }: Scene, id: Id, shapes: readonly number[]): Drawn[] =>
-  results.flatMap((item) => (item.properties.owner === id && shapes.includes(item.properties.shape as number) && item.properties.kind !== 'direction' ? [glowOf(item, true)] : []))
+  results.flatMap((item) => (item.properties.owner === id && shapes.includes(item.properties.shape as number) && !UNLIT.has(String(item.properties.kind)) ? [glowOf(item, true)] : []))
 /** One line between two places that someone chose, and the keys of the others. `line` is null when several are chosen. */
-export interface Chosen { line: { item: Drawn; path: LngLat[]; width: number; color: string } | null; back: string[] }
+export interface Chosen { line: { item: Drawn; path: LngLat[]; width: number; color: string } | null; /** What is written at it. */ said: Drawn | null; back: string[] }
 /** Null unless they are lines that lead somewhere. */
 export function buildChosen({ results }: Scene, id: Id, shapes: readonly number[]): Chosen | null {
   const own = results.filter(({ properties }) => properties.owner === id && properties.shape !== undefined)
@@ -211,7 +218,9 @@ export function buildChosen({ results }: Scene, id: Id, shapes: readonly number[
   const isChosen = (item: Drawn) => shapes.includes(item.properties.shape as number) || isTo(item) || (item.properties.kind === 'place' && near.has(item.properties.id as string))
   const [line, ...more] = own.filter((item) => isChosen(item) && item.geometry.type === 'MultiLineString')
   if (!line) return null
-  return { line: more.length ? null : flowOf(line), back: own.filter((item) => !isChosen(item)).map(({ properties }) => properties.key) }
+  const said = more.length ? undefined : own.find((item) => item.properties.kind === 'said' && isChosen(item))
+  // Its own amount is in that text.
+  return { line: more.length ? null : flowOf(line), said: said ?? null, back: own.filter((item) => !isChosen(item) || (said && item.properties.kind === 'amount')).map(({ properties }) => properties.key) }
 }
 /** A third as wide as the line, in what shows on its color. */
 const flowOf = remember((line: Drawn): NonNullable<Chosen['line']> => {

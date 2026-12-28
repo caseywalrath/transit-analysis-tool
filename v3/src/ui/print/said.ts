@@ -14,7 +14,7 @@ import { GROUP_NAMES, limitText, LOW_INCOME, policyOf, RULE_NAMES, setPolicy } f
 import { linkedSide } from '../../project/costing.ts'
 import { futureOf } from '../../project/forecast.ts'
 import { kindOfMode, nearOf } from '../../project/near.ts'
-import { hasTrips, PAYS, payOf, ridesFor, SHOWS, sideOf, sizedOf, tripsIn, USUAL_MINUTES } from '../../project/flows.ts'
+import { hasTrips, PAYS, payOf, ridesFor, SHOWS, sideOf, sizedOf, splitOf, tripsIn, USUAL_MINUTES } from '../../project/flows.ts'
 import { serviceFor } from '../../project/microtransit.ts'
 import { overOf, periodsShown, shownText } from '../../project/overTime.ts'
 import { agencyOf, setAgency, yearOf as countedTo } from '../../project/paratransit.ts'
@@ -152,13 +152,14 @@ export function askedOf(project: Project, of: Result): Said[] {
       break
     }
     case 'flows': {
-      const { show, between, minutes = USUAL_MINUTES, ...inputs } = result.inputs
-      if (show === 'connections' && between) add('Between', names(project, between))
-      else area(inputs)
-      add('Show', SHOWS[show === 'connections' ? show : sideOf(result)])
-      add('Jobs', PAYS[payOf(result)])
+      const { show, between = [], split: _, minutes = USUAL_MINUTES, ...inputs } = result.inputs
+      const parts = splitOf(result.inputs)
+      add('Commutes', SHOWS[show === 'connections' ? show : sideOf(result)])
+      add(between.length > 1 ? 'Locations' : 'Location', names(project, show === 'connections' ? between.filter((id) => !parts.includes(id)) : inputs.areaId ? [inputs.areaId] : []))
+      if (show === 'connections') add('Each city in', names(project, parts))
+      add('Pay', PAYS[payOf(result)])
       const sized = sizedOf(result)
-      if (sized && sized !== 'change') add('Lines', LINES[sized])
+      if (sized && sized !== 'change') add('Transit', LINES[sized])
       const trips = tripsIn(result.output)
       if (!hasTrips(result.inputs) || (result.output && !trips)) break
       add('Travel time limit', `${trips?.minutes ?? minutes} min`)

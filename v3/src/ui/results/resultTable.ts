@@ -17,7 +17,8 @@ import { CHANGED, demandPairs, equityPairs, isCompared, nearLabels, timesPairs }
 import { HOW_OFTEN, levelsOf } from '../../project/serviceLevels.ts'
 import { changeOf, GROUP_NAMES, limitText, majorText, policyOf, runsTogether } from '../../project/equity.ts'
 import { itemOf, nameOf } from '../../project/items.ts'
-import { CHANGE_NAMES, isConnections, isRidden, linesOf, mappedFlows, payOf, SHOWS, sideOf, tripKinds } from '../../project/flows.ts'
+import { ENDS } from './flowWords.ts'
+import { arrowTo, CHANGE_NAMES, isConnections, isRidden, linesOf, mappedFlows, payOf, sideOf, tripKinds } from '../../project/flows.ts'
 import { dayShown, mappedMicrotransit } from '../../project/microtransit.ts'
 import { changeIn, figureShown, isWorked, periodsOf, periodsShown, totalIn } from '../../project/overTime.ts'
 import { mappedParatransit } from '../../project/paratransit.ts'
@@ -49,6 +50,8 @@ export interface ResultTable {
   more: Column<Line>[]
   /** Each row is a shape on the map, in the same order. */
   isShapes?: boolean
+  /** The arrow on the map of each row, which stands out while the pointer is on the row. */
+  arrowOf?: (row: number) => number | undefined
 }
 
 const round = (value: number | null | undefined, digits = 0): number | null => (value == null ? null : Number(value.toFixed(digits)))
@@ -929,8 +932,8 @@ function connectionsTable(result: FlowsResult, output: Connections): ResultTable
   const [kinds, total] = [tripKinds(output), commutesIn(all)]
   const label = `Within ${output.minutes} min (%)`
   const [name, percent] = [{ width: 200 }, { ...number, width: 150 }]
-  const columns = [of('home', 'Home', ({ from }) => from.name, name), of('work', 'Work', ({ to }) => to.name, name), of('jobs', 'Jobs', (pair) => jobs(pair.all), number)]
-  const base = { label: first ? 'Transit trips' : 'Connections', rows, more: [], ...(!first && { isShapes: true }) }
+  const columns = [of('home', 'Home', ({ from }) => from.name, name), of('work', 'Work', ({ to }) => to.name, name), of('jobs', 'Workers', (pair) => jobs(pair.all), number), of('share', 'Share of workers there (%)', ({ share }) => (share ? Number(share.slice(0, -1)) : null), { ...number, width: 190 })]
+  const base = { label: first ? 'Transit trips' : 'Connections', rows, more: [], arrowOf: (row: number) => first + row, ...(!first && { isShapes: true }) }
   // The total is of all places.
   const sum = (own: Record<string, Cell>) => (city ? {} : { total: { home: 'Total', jobs: jobs(total.all), ...own } })
   if (output.isPlain) return { ...base, columns, ...sum({}) }
@@ -948,7 +951,7 @@ function connectionsTable(result: FlowsResult, output: Connections): ResultTable
   return {
     ...base,
     columns: [
-      ...columns, of('gap', 'Jobs without a trip', (pair) => jobs(pair.gap), percent), of('connected', label, (pair) => partOf(pair.connected, pair.all), percent),
+      ...columns, of('gap', 'Workers without a trip', (pair) => jobs(pair.gap), percent), of('connected', label, (pair) => partOf(pair.connected, pair.all), percent),
       ...kinds.map((kind) => of(kind.id, `${kind.label} (%)`, (pair) => partOf(pair.jobs[kind.at]!, pair.all), { ...number, width: 80 + 7 * kind.label.length })),
     ],
     ...sum({ gap: jobs(total.gap), connected: partOf(total.connected, total.all), ...Object.fromEntries(kinds.map(({ id, at }) => [id, partOf(all[at]!, total.all)])) }),
@@ -956,23 +959,25 @@ function connectionsTable(result: FlowsResult, output: Connections): ResultTable
 }
 /** Every place at the other end, and the tracts of the map. */
 function flowTables(result: FlowsResult, output: CommuteFlows): ResultTable[] {
-  const { places, ...total } = output[sideOf(result)]
+  const side = sideOf(result)
+  const { places, ...total } = output[side]
   const found = mappedFlows(result)
   const [byPlace, byTract] = [rowsOf(places), rowsOf(found)]
   return [
     {
-      label: 'Places', rows: byPlace.rows, more: [byPlace.of('id', 'Census ID', ({ id }) => id)],
+      label: 'Places', arrowOf: (row) => arrowTo(result, places[row]!.id), rows: byPlace.rows, more: [byPlace.of('id', 'Census ID', ({ id }) => id)],
       columns: [
-        byPlace.of('place', SHOWS[sideOf(result)], ({ name }) => name, { width: 240 }), byPlace.of('jobs', 'Jobs', ({ all }) => jobs(all), number), byPlace.of('share', 'Share (%)', ({ all }) => shareOf(all, total.all), { width: 110 }),
-        byPlace.of('low', 'Jobs to $1,250 a month', ({ low }) => jobs(low), { ...number, width: 180 }), byPlace.of('lowShare', 'Share of those (%)', ({ low }) => shareOf(low, total.low), { width: 150 }),
+        byPlace.of('place', ENDS[side], ({ name }) => name, { width: 240 }), byPlace.of('jobs', 'Workers', ({ all }) => jobs(all), number), byPlace.of('share', 'Share (%)', ({ all }) => shareOf(all, total.all), { width: 110 }),
+        ...(side === 'home' ? [byPlace.of('own', 'Share of its workers (%)', ({ all, workers }) => (workers ? shareOf(all, workers.all) : null), { ...number, width: 180 })] : []),
+        byPlace.of('low', 'Workers to $1,250 a month', ({ low }) => jobs(low), { ...number, width: 180 }), byPlace.of('lowShare', 'Share of those (%)', ({ low }) => shareOf(low, total.low), { width: 150 }),
       ],
       total: { place: 'Total', jobs: jobs(total.all), low: jobs(total.low) },
     },
     ...(found.length ? [{
       label: 'Tracts', rows: byTract.rows, more: [], isShapes: true,
       columns: [
-        byTract.of('tract', 'Census tract', ({ geoid }) => geoid, { width: 130 }), byTract.of('jobs', 'Jobs', ({ all }) => jobs(all), number), byTract.of('low', 'Jobs to $1,250 a month', ({ low }) => jobs(low), { ...number, width: 180 }),
-        byTract.of('perSqMi', 'Jobs per sq mi', ({ perSqMi, ...own }) => (own[payOf(result)] < FEWEST ? null : twoDigits(perSqMi)), { width: 130 }),
+        byTract.of('tract', 'Census tract', ({ geoid }) => geoid, { width: 130 }), byTract.of('jobs', 'Workers', ({ all }) => jobs(all), number), byTract.of('low', 'Workers to $1,250 a month', ({ low }) => jobs(low), { ...number, width: 180 }),
+        byTract.of('perSqMi', 'Workers per sq mi', ({ perSqMi, ...own }) => (own[payOf(result)] < FEWEST ? null : twoDigits(perSqMi)), { width: 130 }),
       ],
     }] : []),
     ...(output.links && isRidden(result.inputs.lines) ? [connectionsTable(result, output.links)] : []),

@@ -56,7 +56,7 @@ export function brokenLinks(project: Project): string[] {
       for (const one of inputs.zones) need(features[one]?.type === 'polygon', `${id} has a missing zone`)
       for (const one of inputs.points ?? []) need(features[one]?.type === 'point', `${id} has a missing hub`)
     }
-    if (kind === 'flows') for (const one of inputs.between ?? []) need(features[one]?.type === 'polygon', `${id} has a missing polygon`)
+    if (kind === 'flows') for (const one of [...inputs.between ?? [], ...inputs.split ?? []]) need(features[one]?.type === 'polygon', `${id} has a missing polygon`)
     if (kind === 'reach' || kind === 'times') for (const one of inputs.ids) need(features[one] || isThere(project, one, 'stop'), `${id} is about something missing`)
     if (kind === 'routeReach' || kind === 'frequency') for (const one of inputs.lines ?? []) need(features[one], `${id} is about something missing`)
     if (kind === 'demand' || kind === 'times') for (const one of inputs.around ?? []) need(features[one] || isThere(project, one, 'route') || isThere(project, one, 'stop'), `${id} is around something missing`)

@@ -13,7 +13,7 @@ export function boundaryOf(result: Result): Id | undefined {
     case 'areaProfile': return result.inputs.ids.length === 1 ? result.inputs.ids[0] : undefined
     case 'microtransit': case 'commingling': return result.inputs.zones.length === 1 ? result.inputs.zones[0] : undefined
     case 'adaArea': case 'paratransit': case 'coverage': case 'frequency': return result.inputs.areaId
-    case 'flows': return result.inputs.show === 'connections' && result.inputs.between ? undefined : result.inputs.areaId
+    case 'flows': return result.inputs.show === 'connections' ? result.inputs.between?.length === 1 ? result.inputs.between[0] : undefined : result.inputs.areaId
     case 'times': if (result.inputs.measure === 'between') return
     // Both maps can also use a buffer around places.
     case 'demand': return result.inputs.around ? undefined : result.inputs.areaId
@@ -58,7 +58,7 @@ export function moveToArea(result: Result, id: Id): void {
     case 'microtransit': result.inputs.zones = [id]; break
     case 'commingling': setZone(result, id); break
     case 'adaArea': case 'paratransit': case 'coverage': case 'frequency': result.inputs.areaId = id; break
-    case 'flows': delete result.inputs.between; result.inputs.areaId = id; break
+    case 'flows': if (result.inputs.show === 'connections') result.inputs.between = [id]; else result.inputs.areaId = id; break
     case 'times': case 'demand':
       delete result.inputs.around
       if (result.kind === 'demand') delete result.inputs.buffers

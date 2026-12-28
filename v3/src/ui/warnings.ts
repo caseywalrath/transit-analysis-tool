@@ -287,12 +287,12 @@ function sharingProblems(project: Project, result: ComminglingResult): Fixable[]
   ]
 }
 /** What connections are missing, or cannot tell apart. */
-function flowProblems(project: Project, { inputs: { show, areaId, between, ...inputs }, output }: FlowsResult): Fixable[] {
+function flowProblems(project: Project, { inputs: { show, areaId, between, split: _, ...inputs }, output }: FlowsResult): Fixable[] {
   const isConnected = show === 'connections'
   return [
-    ...(isConnected && between ? between.length ? [] : [{ text: 'No polygons chosen' }] : areaId ? [] : [{ text: 'No area chosen' }]),
+    ...((isConnected ? between?.length : areaId) ? [] : [{ text: 'No location chosen' }]),
     ...(hasTrips({ ...(show && { show }), ...inputs }) && !hasRoutes(project) ? [{ text: 'No transit routes' }] : []),
-    ...(isConnections(output) && output.overlap ? [{ text: 'Polygons overlap, commutes there count in each' }] : []),
+    ...(isConnections(output) && output.overlap ? [{ text: 'Locations overlap, commutes there count in each' }] : []),
   ]
 }
 /** What is wrong with a result. */
@@ -312,7 +312,7 @@ export function resultProblems(project: Project, result: Result, problem: Result
     ...(result.kind === 'microtransit' ? zoneProblems(project, result) : []),
     ...(result.kind === 'commingling' ? sharingProblems(project, result) : []),
     ...(result.kind === 'flows' ? flowProblems(project, result) : []),
-    ...(result.kind === 'flows' && !isConnections(result.output) && result.output?.fromHome.problem === 'failed' ? [{ text: 'Work from home could not be loaded', fixes: ['retry'] as const }] : []),
+    ...(result.kind === 'flows' && !isConnections(result.output) && result.inputs.show !== 'home' && result.output?.fromHome.problem === 'failed' ? [{ text: 'Survey figures could not be loaded', fixes: ['retry'] as const }] : []),
     ...(result.kind === 'demand' || result.kind === 'times' ? geographyProblems(result) : []),
     ...(result.kind === 'ridership' && result.output ? doubtsAbout(project, ridersFor(project, result)) : []),
   ]

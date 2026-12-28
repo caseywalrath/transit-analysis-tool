@@ -1,4 +1,4 @@
-// Copies where people live and work, by census tract and city. The Census Bureau's server does not let web pages read it, so the
+// Copies where workers live and work, by census tract and city, with only the main job of each worker ("primary jobs", JT01). The Census Bureau's server does not let web pages read it, so the
 // site serves its own copy. .github/workflows/jobs-data.yml runs this. For a local preview, from v3/: node tools/flows.mjs data/flows co wy
 // It downloads about 200 MB before the first state, because the workers of any state live in all of them.
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -8,7 +8,7 @@ import { get, newestYear, SERVER, STATES } from './lodes.mjs'
 
 const AT_ONCE = 4
 /** src/data/flows.ts reads no other. */
-const VERSION = 1
+const VERSION = 2
 /** Where the Census Bureau counts towns and townships as governments. Land outside cities goes by their name there, and by the county's elsewhere. */
 const TOWN_STATES = new Set(['ct', 'me', 'ma', 'mi', 'mn', 'nh', 'nj', 'ny', 'pa', 'ri', 'vt', 'wi'])
 const NO_PLACE = '9999999'
@@ -100,7 +100,7 @@ const byCode = Object.entries(STATES).reduce((all, [state, code]) => { all[Numbe
  * workplace's block, so what belongs to one tract is together.
  */
 async function readPairs(state, year, part) {
-  const name = `${state}_od_${part}_JT00_${year}.csv.gz`
+  const name = `${state}_od_${part}_JT01_${year}.csv.gz`
   const file = await get(`${SERVER}/${state}/od/${name}`)
   if (!file) throw new Error(`${name} is missing`)
   const bytes = gunzipSync(file)
@@ -187,7 +187,7 @@ function varints(values) {
 }
 /**
  * A line of JSON, then columns of whole numbers. For each unit, how many homes its workers have. For each pair, by workplace and then
- * home: the step from the home before it, all jobs, and those paying up to $1,250 a month. For each block of a tract of this state
+ * home: the step from the home before it, all workers, and those with a job paying up to $1,250 a month. For each block of a tract of this state
  * that is in several units: the step from the block before it, and which of the tract's units it is in.
  */
 function fileOf(state, year, { key, all, low }) {
@@ -238,7 +238,7 @@ const years = {}
 await eachOf(Object.keys(STATES), async (state) => {
   files[state] = await get(`${SERVER}/${state}/${state}_xwalk.csv.gz`)
   if (!files[state]) throw new Error(`${state} has no crosswalk`)
-  const year = await newestYear(state, 'od', 'od_main_JT00')
+  const year = await newestYear(state, 'od', 'od_main_JT01')
   if (year) years[state] = year
 })
 // In the order of their codes, so that the units are in order as well.
@@ -255,6 +255,6 @@ await eachOf(chosen.length ? chosen.filter((state) => years[state]) : Object.key
   const incoming = Object.keys(elsewhere).flatMap((other) => elsewhere[other].parts[state] ?? [])
   await writeFile(join(folder, `${STATES[state]}.bin.gz`), fileOf(state, years[state], merged([pairs, elsewhere[state].pairs, merged(incoming)])))
   const from = incoming.reduce((sum, { all }) => sum + all.reduce((a, b) => a + b, 0), 0)
-  console.log(state, years[state], `${total.all} jobs with both ends here, ${elsewhere[state].total.all} held from elsewhere, ${from} held elsewhere`)
+  console.log(state, years[state], `${total.all} workers with both ends here, ${elsewhere[state].total.all} held from elsewhere, ${from} held elsewhere`)
 })
 await writeFile(join(folder, 'years.json'), JSON.stringify(Object.fromEntries(Object.entries(years).filter(([state]) => !chosen.length || chosen.includes(state)).map(([state, year]) => [STATES[state], year]).sort())))

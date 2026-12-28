@@ -168,8 +168,10 @@ function MethodSection({ result }: { result: Result }) {
         <>
           <Row label="Source"><Link {...SOURCES.jobs} /></Row>
           <Value label="Year">{result.output.years.join(', ')}</Value>
-          <Value label="Counted">Unemployment-insured jobs and federal jobs</Value>
-          <Value label="One worker, two jobs">Two commutes</Value>
+          <Value label="Counted">Workers by main job, with unemployment insurance or a federal job</Value>
+          <Value label="One worker, two jobs">The job that pays more</Value>
+          <Value label="Share of workers">Of all workers who live in the place</Value>
+          {!isConnections(result.output) && result.inputs.show !== 'home' && <Value label="Survey figures">American Community Survey, tables B08008 and B08301, 90% margin of error</Value>}
           <Value label="Workplaces">Address the employer reports</Value>
           <Value label="Tracts cut by the area, homes">By residents in each block</Value>
           <Value label="Tracts cut by the area, workplaces">By jobs in each block</Value>

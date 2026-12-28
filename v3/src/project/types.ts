@@ -29,7 +29,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 20
+  version: 21
   id: Id
   name: string
   study: Study
@@ -814,13 +814,17 @@ export interface FlowsResult extends Answered<{
   show?: 'home' | 'connections'
   /** Only jobs paying up to $1,250 a month. */
   pay?: Exclude<Pay, 'all'>
-  /** Connections are between these polygons. Otherwise, between the cities of the area. */
+  /** Connections are between these polygons. */
   between?: Id[]
+  /** Those of them that stand for every city in them, such as a county. */
+  split?: Id[]
   /** The longest trip that connects home and work. Unset, it is the usual one, as the transit routes and hours are. */
   minutes?: number
   transit?: ReachByTransit
-  /** What the width of a line between two places stands for. Unset, a map of areas has no lines, and Connections has those without a trip, or what changes. */
+  /** What the width of an arrow between two places stands for. Unset, Connections has those without a trip, or what changes. */
   lines?: FlowLines
+  /** How many arrows the map has at most. Unset, it is the usual number. */
+  arrows?: number
   /** Of Connections: only what leads to and from this one of its places. */
   city?: string
 }, CommuteFlows | Connections> { kind: 'flows' }
@@ -831,7 +835,7 @@ export interface Connections {
   /** The longest trip that counts. */
   minutes: number
   /** `id` is of a place, or a polygon. `at` is where its residents and jobs are. */
-  areas: { id: string; name: string; at: LngLat; /** Every commute, also of pairs with too few jobs to list. */ sums?: Record<'out' | 'in' | 'within', JobCount> }[]
+  areas: FlowPlace[]
   /** Nothing is known of transit: each list has all jobs in its first place. */
   isPlain?: true
   /** From home to work, by their place in `areas`. Without those that have too few jobs to say anything about. */
@@ -844,6 +848,17 @@ export interface Connections {
   overlap?: true
   /** With the existing network, when two were compared. */
   before?: { total: Record<Pay, number[]> }
+}
+export interface FlowPlace {
+  id: string
+  name: string
+  at: LngLat
+  /** How far its border is in each direction, in miles, by `DIRECTIONS`. Without it, arrows end in the middle. */
+  edge?: number[]
+  /** All workers who live there, wherever they work. Unknown for a place in a state whose commutes were not read. */
+  workers?: JobCount
+  /** Every commute, also of pairs with too few workers to list. */
+  sums?: Record<'out' | 'in' | 'within', JobCount>
 }
 export interface ConnectedJobs extends Record<Pay, number[]> {
   /** Of the proposed network, compared with the existing one. In the order of `CHANGES_OF_TRIP`. */
@@ -860,12 +875,15 @@ export interface CommuteFlows {
   areas: ({ geoid: string; parts: Parts; sqMi: number } & Record<'work' | 'home', JobCount>)[]
   /** Percent of the workers who live there. */
   fromHome: Figure
+  /** Percent of those who live in a city that work in that city, by the American Community Survey. Unset in answers from before it was asked. */
+  ownCity?: Figure
   /** One for each state of the area. */
   years: number[]
   /** Leaves out a state without figures. */
   isPartial?: true
   /** Where the area is, for lines. */
   at?: LngLat
+  edge?: number[]
   /** Between the area, which is the first, and the places at the other end, with the transit trips. Only of the side that was asked about. */
   links?: Connections
 }
@@ -874,7 +892,8 @@ export interface CommuteSide extends JobCount {
   beyond: JobCount
   /** The most first. */
   /** `line` is of the commutes with one end outside of the area, and in the middle of those ends. A place beyond the map has none. */
-  places: ({ id: string; name: string; line?: { at: LngLat; out: JobCount } } & JobCount)[]
+  /** `workers` are all who live there, wherever they work. Only of places where workers live, and in the states that were read. */
+  places: ({ id: string; name: string; workers?: JobCount; line?: { at: LngLat; edge?: number[]; out: JobCount } } & JobCount)[]
 }
 
 /** Why there is no answer. `streets` or `failed`: something could not be downloaded. `feed` or `forecast`: the file of one is not in this browser. */

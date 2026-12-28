@@ -1,15 +1,18 @@
 // The name of a figure, with what it means where that is the project's own, and with a warning on one that the census publishes only for larger areas than those in use.
 import { TriangleAlert } from 'lucide-react'
 import { isTractOnly } from '../engines/profile.ts'
+import { useTip } from './controls/tips.ts'
 import { useTooltip } from './controls/Tooltip.tsx'
 import { useProject } from './hooks.ts'
 import { FIGURE_TIPS, TRACT_TIP } from './tips.ts'
 
 /** `inButton` is inside something that is focused itself. */
 export function FigureName({ label, inButton }: { label: string; inButton?: boolean }) {
-  const tooltip = useTooltip(FIGURE_TIPS[label])
+  const own = useTip(label)
+  const tip = FIGURE_TIPS[label] ?? own
+  const tooltip = useTooltip(tip)
   const isBlockGroups = useProject(({ study }) => study.census.level === 'blockGroup')
-  if (FIGURE_TIPS[label]) return <span {...tooltip} data-tip="" {...(!inButton && { tabIndex: 0 })}>{label}</span>
+  if (tip) return <span {...tooltip} data-tip="" {...(!inButton && { tabIndex: 0 })}>{label}</span>
   if (!isBlockGroups || !isTractOnly(label)) return label
   return <>{label}<TractWarning inButton={inButton} /></>
 }

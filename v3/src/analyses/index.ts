@@ -38,7 +38,7 @@ import { hasBuffer, kindOfMode, milesOf } from '../project/near.ts'
 import { countedIn } from '../project/riders.ts'
 import type { SettingsId } from '../project/settings.ts'
 import { drawnParts, everyOf, hasStops, linesOf, partsOf, patternOut, runsOf } from '../project/network.ts'
-import { isRidden, ridesFor, USUAL_MINUTES } from '../project/flows.ts'
+import { isRidden, ridesFor, splitOf, USUAL_MINUTES } from '../project/flows.ts'
 import { chosenIn, chosenRoutes, feedKey, hasRoutes, hasTwoNetworks, isFeed, isInNetwork, isThere, membershipOf, networkMeant, NETWORKS, stopsIn, type Chosen, type FeedPart } from '../project/routes.ts'
 import { costRouteOf, drawingsOf, isClosed, patternsOf, runMinutesOf, scheduleOf, speedOf, stopsOf, tripPath } from '../project/transit.ts'
 import { placeFtOf } from '../project/transfers.ts'
@@ -221,10 +221,10 @@ const flows: Analysis<'flows'> = {
   start(project, selected) {
     const areaId = areaFrom(project, selected) ?? project.study.areaId
     // Without a polygon, a city or the area around the network can be chosen first.
-    return { inputs: { ...(areaId && { areaId }), lines: 'all' } }
+    return { inputs: { ...(areaId && { areaId }), show: 'home', lines: 'all' } }
   },
   // The answer has every direction and pay, so neither is part of the question.
-  ask(project, { inputs: { areaId, show, between, minutes = USUAL_MINUTES, ...inputs } }) {
+  ask(project, { inputs: { areaId, show, between = [], split, minutes = USUAL_MINUTES, ...inputs } }) {
     const area = areaId ? project.features[areaId] : undefined
     const transitOf = ({ drawn, feeds }: Chosen, { day = project.study.day, from, to }: ReachByTransit) => ({ drawn: drawnParts(project, drawn, day), feeds, day, from, to, mph: project.study.walking.speedMph, riding: ridingOf(project.study) })
     if (show !== 'connections') {
@@ -236,9 +236,11 @@ const flows: Analysis<'flows'> = {
       const chosen = chosenRoutes(project, rides.routes, network === 'compare' ? 'proposed' : network)
       return { ...asked, links: { side: show === 'home' ? 'home' : 'work', area: { id: area.id, name: area.name, parts: area.parts }, minutes, transit: transitOf(chosen, rides) } }
     }
-    const polygons = (between ?? []).flatMap((id) => { const one = project.features[id]; return one?.type === 'polygon' ? [{ id, name: one.name, parts: one.parts }] : [] })
-    const within = !between && area?.type === 'polygon' ? area.parts : null
-    if (!within && !polygons.length) return null
+    const parts = splitOf({ between, ...(split && { split }) })
+    const cities = parts.flatMap((id) => { const one = project.features[id]; return one?.type === 'polygon' ? one.parts : [] })
+    const polygons = between.filter((id) => !parts.includes(id)).flatMap((id) => { const one = project.features[id]; return one?.type === 'polygon' ? [{ id, name: one.name, parts: one.parts }] : [] })
+    const within = cities.length ? cities : null
+    if (!within && polygons.length < 1) return null
     // How many commutes there are says nothing of transit.
     if (inputs.lines === 'all' && !inputs.transit) return { within, polygons, minutes: 0, transit: null }
     const transit = ridesFor(inputs)

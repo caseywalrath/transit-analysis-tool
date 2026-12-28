@@ -30,7 +30,7 @@ export function flowsFile({ state, year, places: names, pairs, split = {} }: Mad
   const steps = (values: readonly number[], startsAgain: (at: number) => boolean) => values.map((value, i) => value - (i === 0 || startsAgain(i) ? 0 : values[i - 1]!))
   const blocks = cut.flatMap(([tract, own]) => own.map(([block, place]) => ({ tract, block: Number(block), unit: parts.filter(([one]) => one === tract).findIndex(([, one]) => one === place) })))
   const head = {
-    version: 1, state, year, tracts, unitsIn: tracts.map((tract) => parts.filter(([one]) => one === tract).length), placeOf: parts.map(([, place]) => places.indexOf(place)),
+    version: 2, state, year, tracts, unitsIn: tracts.map((tract) => parts.filter(([one]) => one === tract).length), placeOf: parts.map(([, place]) => places.indexOf(place)),
     places: places.map((id) => [id, names[id]]), pairs: sorted.length, split: cut.map(([tract, own]) => [tract, own.length]),
   }
   const columns = [

@@ -20,9 +20,9 @@ export interface SetupChoices {
   travel: ReachResult['inputs']
   /** Of Commute Flows. */
   show: 'work' | 'home' | 'connections'
-  between: 'cities' | 'polygons'
-  /** Null until someone changes it: all commutes, or with transit routes those of Connections without a trip. */
-  lines: FlowLines | null
+  /** Locations that stand for the cities in them. */
+  split: Id[]
+  lines: FlowLines
   overTime: boolean
   /** Of polygons that are no microtransit zones. */
   service: ZoneService

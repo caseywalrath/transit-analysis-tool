@@ -136,10 +136,11 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
       }
     }
     const drawGlow = () => {
-      const { selected, hover, scope, shapes, presenting, hoverHit } = view.get()
+      const { selected, hover, scope, shapes, presenting, hoverHit, pointed } = view.get()
       const choice = hoverHit ? [hoverHit.id] : selected
       const rows = hoverHit ? (hoverHit.shape === undefined ? [] : [hoverHit.shape]) : shapes
-      flow!.show(choice.length === 1 && rows.length ? buildChosen(scene!, choice[0]!, rows) : null)
+      const near = hoverHit || presenting || pointed?.shape === undefined ? null : buildChosen(scene!, pointed.id, [pointed.shape])
+      flow!.show(near ?? (choice.length === 1 && rows.length ? buildChosen(scene!, choice[0]!, rows) : null))
       drawOver()
       if (presenting) return send('glow', [])
       const layer = choice.length === 1 ? project!.layers[choice[0]!] : undefined

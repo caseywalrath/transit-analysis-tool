@@ -57,14 +57,14 @@ export function createFlow(map: LibreMap, send: (name: SourceName, items: readon
     const shown = isHeld ? null : chosen
     stepBack(shown?.back ?? [])
     const line = isCalm ? null : shown?.line ?? null
-    send('flow', line ? [line.item] : [])
+    send('flow', [...(line ? [line.item] : []), ...(shown?.said ? [shown.said] : [])])
     if (!line) return
     drawDashes()
     frame = requestAnimationFrame(step)
   }
   return {
     show(next: Chosen | null): void {
-      if (next === chosen || (next && chosen && next.line?.item === chosen.line?.item && next.back.join() === chosen.back.join())) return
+      if (next === chosen || (next && chosen && next.line?.item === chosen.line?.item && next.said === chosen.said && next.back.join() === chosen.back.join())) return
       if (next?.line?.item.properties.key !== chosen?.line?.item.properties.key) moved = 0
       chosen = next
       draw()

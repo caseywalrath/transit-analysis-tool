@@ -95,6 +95,8 @@ export const openDenver = async (page: Page, project = denver()) => {
   for (const part of ['Tracts_Blocks/MapServer/', 'tigerWMS_Census2010/MapServer/', '/acs/acs5', '/data/jobs/years.json', '/data/jobs-history/years.json']) {
     await page.context().route((url) => url.href.includes(part), (route) => route.fulfill({ json: answerTo(new URL(route.request().url())), headers: { 'Access-Control-Allow-Origin': '*' } }))
   }
+  // Outlines of cities, for the ends of arrows.
+  await stub(page, 'Places_CouSub', { json: { type: 'FeatureCollection', features: [] } })
   await stub(page, '/data/jobs/08.csv.gz', { body: JOBS })
   await stub(page, '/data/jobs-history/08.csv.gz', { body: JOBS_BY_YEAR })
   await page.evaluate((one) => window.session.openNew(one), project)

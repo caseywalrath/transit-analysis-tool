@@ -8,7 +8,7 @@ import { activeArea, areaState, type SetUp, type SetupChoices } from '../../area
 import { USUAL_ZONE } from '../../engines/microtransit.ts'
 import { DAY_END } from '../../engines/schedule.ts'
 import { keysChosen } from '../../feeds.ts'
-import { isRidden, SHOWS, USUAL_MINUTES, USUAL_PERIOD } from '../../project/flows.ts'
+import { isRidden, splitOf, USUAL_MINUTES, USUAL_PERIOD } from '../../project/flows.ts'
 import { hasRoutes, hasTwoNetworks } from '../../project/routes.ts'
 import { isZone, leastPlaces, microtransitZones, patternOf, placesOf, zonesOf } from '../../project/microtransit.ts'
 import { agencyOf, setAgency } from '../../project/paratransit.ts'
@@ -34,8 +34,8 @@ import { AROUND } from '../details/words.ts'
 import { useProject, useView } from '../hooks.ts'
 import { warnings } from '../warnings.ts'
 import { AddPoint, AreaField, DayField, NETWORK_CHOICES, optionsOf, PeriodField, setArea, setDay, useFeedOptions, withUsed, type Area } from './fields.tsx'
-import { BETWEEN, LINES } from './flowWords.ts'
-import { PolygonField } from './PolygonField.tsx'
+import { SHOWN } from './flowWords.ts'
+import { LocationField, LocationsField, TransitField } from './LocationFields.tsx'
 import { MEASURES, MinutesFields, PERIODS, TravelField } from './inputs.tsx'
 import { PatternFields, SizeFields, ZoneField } from './MicrotransitInputs.tsx'
 import { leaveSetup, type Lack } from './setupDraft.ts'
@@ -44,7 +44,6 @@ import { leaveSetup, type Lack } from './setupDraft.ts'
 const MINUTES = 45
 const together = (some: readonly string[], more: readonly string[]) => [...new Set([...some, ...more])]
 const isPolygon = (project: Project, key: string | undefined) => project.features[key ?? '']?.type === 'polygon'
-const choicesOf = <T extends string>(names: Record<T, string>) => (Object.keys(names) as T[]).map((value) => ({ value, label: names[value] }))
 
 export function AnalysisSetup({ kind }: { kind: SetUp }) {
   const project = useProject((current) => current)
@@ -64,22 +63,20 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
   const own = begun.filter(fits)
   const [choices, setChoices] = useState<SetupChoices>(() => (draft ? { ...draft, ids: draft.ids && together(draft.ids, own) } : {
     ids: null, field: null, measure: null, minutes: isFlows ? USUAL_MINUTES : MINUTES, network: 'proposed', ride: USUAL_PERIOD,
-    travel: usualInputs('reach', { ids: [], minutes: [5, 10, 15] }), show: isFlows && own.length > 1 ? 'connections' : 'work', between: own.length > 1 ? 'polygons' : 'cities', lines: null,
+    travel: usualInputs('reach', { ids: [], minutes: [5, 10, 15] }), show: isFlows && own.length > 1 ? 'connections' : 'home', split: [], lines: 'all',
     overTime: false, service: { hours: { ...USUAL_ZONE.hours } }, perYear: null,
   }))
   const set = (change: Partial<SetupChoices>) => setChoices((now) => ({ ...now, ...change }))
-  const { travel, field: chosenField, minutes, network, ride, show, between, overTime, service, perYear } = choices
+  const { travel, field: chosenField, minutes, network, ride, show, split, lines, overTime, service, perYear } = choices
   const changeTravel = (change: (inputs: ReachResult['inputs']) => void) => setChoices((now) => { const next = structuredClone(now.travel); change(next); return { ...now, travel: next } })
 
   const changeService = (_: string, to: (service: ZoneService) => void) => setChoices((now) => { const next = structuredClone(now.service); to(next); return { ...now, service: next } })
 
-  const isConnections = isFlows && show === 'connections'
-  const isBetween = isConnections && between === 'polygons'
-  const lines = choices.lines ?? (isConnections && hasRoutes(project) ? 'without' : 'all')
+  const isBetween = isFlows && show === 'connections'
   /** Only one polygon. */
   const isOne = kind === 'commingling' || (isFlows && !isBetween)
   const area = activeArea(project)
-  const usual = own.length || isTimes || isBetween ? own
+  const usual = own.length || isTimes ? own
     : isFlows ? (area ? [area] : [])
       : isZones ? microtransitZones(project).slice(0, isOne ? 1 : undefined)
         : (ANALYSES[kind].start(project, []) as { inputs: { ids: string[] } } | null)?.inputs.ids ?? []
@@ -116,7 +113,7 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
 
   const close = () => areaState.set({ setup: null })
   useBack(close)
-  const least = isTimes ? { jobs: 0, to: 1, between: 2 }[measure] : isBetween ? 2 : 1
+  const least = isTimes ? { jobs: 0, to: 1, between: 2 }[measure] : isBetween && !splitOf({ between: ids, split }).length ? 2 : 1
   const lacksPlaces = isShared && zonesOf(project, ids).some((zone) => !zone.zone && placesOf(project, zone.parts, service).length < leastPlaces(patternOf(service)))
   const canRun = ids.length >= least && !lacksPlaces && (!hasField || field.around?.length !== 0) && (!((isTimes && measure === 'jobs') || isRiding) || !!minutes) && !lacksRoutes && (!isReach || travel.minutes.length > 0)
   const add = (lack: Lack) => leaveSetup(kind, { ...choices, ids: choices.ids ?? ids }, lack)
@@ -137,14 +134,14 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
           Object.assign(inputs, { ids, minutes, ...(transit && { transit }) })
         } else if (isFlows) {
           const own = inputs as FlowsResult['inputs']
+          delete own.show
           if (show !== 'work') own.show = show
-          if (isBetween) Object.assign(own, { between: ids, areaId: undefined })
+          if (isBetween) { delete own.areaId; Object.assign(own, { between: ids, split: splitOf({ between: ids, split }) }) }
           else own.areaId = ids[0]!
-          if (isBetween) delete own.areaId
           own.lines = lines
           if (isRiding) Object.assign(own, { minutes, transit: { routes: 'all', ...ridden() } })
           // What changes comes first when two networks are compared.
-          if (isRiding && isConnections && network === 'compare' && !choices.lines) delete own.lines
+          if (isRiding && isBetween && network === 'compare') delete own.lines
         } else if (kind === 'areaProfile') {
           if (overTime) Object.assign(inputs, { overTime })
         } else if (isShared) Object.assign(inputs, service)
@@ -154,7 +151,7 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
     select([id])
     runResult(id)
   }
-  const label = { areaProfile: 'Around', microtransit: 'Zones', commingling: 'Zone', flows: isBetween ? 'Polygons' : 'Area', reach: 'From', times: measure === 'to' ? 'To' : 'Places' }[kind]
+  const label = { areaProfile: 'Around', microtransit: 'Zones', commingling: 'Zone', flows: 'Locations', reach: 'From', times: measure === 'to' ? 'To' : 'Places' }[kind]
   const canAddPoint = isReach || (isTimes && hasPicker)
   const { weekday } = service.hours
   return (
@@ -164,13 +161,13 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
         <div className="c-section setup-fields">
           <TipsContext.Provider value={resultTips(kind)}>
           {isTimes && <SelectField label="Times" value={measure} options={MEASURES} onChange={(value) => set({ measure: value })} />}
-          {isFlows && <SelectField label="Show" value={show} options={choicesOf(SHOWS)} onChange={(value) => set({ show: value })} />}
-          {isConnections && <SelectField label="Between" value={between} options={choicesOf(BETWEEN)} onChange={(value) => set({ between: value })} />}
-          {isOne && isFlows && <PolygonField label={label} value={ids[0]} onChange={(id) => set({ ids: [id] })} />}
+          {isFlows && <ChoiceField label="Commutes" look="icons" value={show} options={SHOWN} onChange={(value) => set({ show: value })} />}
+          {isOne && isFlows && <LocationField value={ids[0]} onChange={(id) => set({ ids: [id] })} onDraw={() => add('polygon')} />}
+          {isBetween && <LocationsField between={ids} split={split} onChange={(locations) => set({ ids: locations.between, split: locations.split })} onDraw={() => add('polygon')} />}
           {isOne && !isFlows && <ZoneField label={label} value={ids[0]} onChange={(id) => set({ ids: [id] })} />}
-          {isFlows && <SelectField label="Lines" value={lines} options={choicesOf(LINES)} onChange={(value) => set({ lines: value })} />}
-          {hasPicker && !isOne && (
-            <Picker label={label} sections={isZones || isFlows ? optionsOf(project, fits) : [...withUsed(project, fits), ...feeds]} chosen={ids} onChange={(next) => { if (next !== 'all') set({ ids: next }) }}
+          {isFlows && <TransitField value={lines} onChange={(value) => set({ lines: value! })} />}
+          {hasPicker && !isOne && !isFlows && (
+            <Picker label={label} sections={isZones ? optionsOf(project, fits) : [...withUsed(project, fits), ...feeds]} chosen={ids} onChange={(next) => { if (next !== 'all') set({ ids: next }) }}
               {...(canAddPoint && { beside: <AddPoint onClick={() => add('point')} /> })} />
           )}
           {isReach && <TravelField inputs={travel} onChange={(value) => changeTravel((inputs) => setTravel(inputs, value))} />}
@@ -185,7 +182,7 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
                 onChange={(from, to) => { if (isReach) changeTravel(({ transit }) => { Object.assign(transit!, { from, to }) }); else set({ ride: { ...ride, from, to } }) }} />
             </>
           )}
-          {isByTransit && (!isFlows || isConnections) && hasTwoNetworks(project) && (
+          {isByTransit && (!isFlows || isBetween) && hasTwoNetworks(project) && (
             <ChoiceField label="Network" value={isReach ? travel.transit!.network ?? 'proposed' : network} options={NETWORK_CHOICES} onChange={(value: NetworkChoice | 'proposed') => {
               if (isReach) changeTravel(({ transit }) => { if (value === 'proposed') delete transit!.network; else transit!.network = value })
               else set({ network: value })

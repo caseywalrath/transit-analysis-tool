@@ -21,4 +21,15 @@ export async function boundaryAt(kind: BoundaryKind, name: string, [lng, lat]: L
   const found = await Promise.all(CITY_LAYERS.map(ask))
   return found.find((one) => one && plain(one.name) === plain(name)) ?? found[0] ?? null
 }
+/** Of drawings that only have to look right: about 100 yards. */
+const COARSE = '0.001'
+/** Cities and settlements by their seven digits, and towns by their ten. Leaves out any that is not found, and all while the server does not answer. */
+export async function outlinesOf(ids: readonly string[]): Promise<Map<string, LngLat[][][]>> {
+  const [cities, towns] = [7, 10].map((digits) => ids.filter(({ length }) => length === digits)) as [string[], string[]]
+  const asked = [[`${PLACES}4`, cities], [`${PLACES}5`, cities], [`${PLACES}1`, towns]] as const
+  const found = await Promise.all(asked.map(([layer, own]) => (own.length
+    ? askTigerweb<Shape>(layer, { where: `GEOID IN (${own.map((id) => `'${id}'`).join()})`, outFields: 'GEOID', maxAllowableOffset: COARSE, geometryPrecision: '4', f: 'geojson' }).catch(() => [])
+    : [])))
+  return new Map(found.flat().map((shape) => [String(shape.properties.GEOID), partsOf(shape)]))
+}
 const plain = (name: string) => name.toLowerCase().normalize('NFD').replace(/\bsaint\b/g, 'st').replace(/[^a-z0-9]/g, '')

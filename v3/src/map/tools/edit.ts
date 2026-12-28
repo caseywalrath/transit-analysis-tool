@@ -365,9 +365,14 @@ export function editTool(tools: MapTools): () => void {
 
   let frame = 0
   let hovered: Id | null = null
+  let onMap: MapHit | null = null
   const canvas = map.getCanvasContainer()
-  const point = (next: { hover: Id | null; ghost: LngLat | null; cursor: string }) => {
+  const point = (next: { hover: Id | null; ghost: LngLat | null; cursor: string; pointed?: MapHit | null }) => {
     canvas.style.cursor = next.cursor
+    const { pointed = null } = next
+    const now = view.get().pointed
+    // A row of a list is told before the map hears that the pointer has left.
+    if ((pointed || now === onMap) && (pointed?.id !== now?.id || pointed?.shape !== now?.shape)) view.set({ pointed: (onMap = pointed) })
     // A list row under the pointer is told before the map hears that the pointer has left.
     if (next.hover || view.get().hover === hovered) view.set({ hover: next.hover })
     hovered = next.hover
@@ -385,7 +390,8 @@ export function editTool(tools: MapTools): () => void {
       const top = held ? null : atPoint(at)[0] ?? null
       const isMovable = top !== null && view.get().selected.includes(top) && 'at' in (store.get().features[top] ?? {})
       const pull = held || isMovable || originalEvent.shiftKey ? null : middleAt(at) ?? pullAt(at)
-      point({ hover: top, ghost: view.get().boxing ? null : pull?.at ?? null, cursor: view.get().boxing ? 'crosshair' : held || isMovable || pull ? 'move' : 'default' })
+      const arrow = top && store.get().results[top]?.kind === 'flows' ? rowAt(top, at) : null
+      point({ hover: top, pointed: arrow === null ? null : { id: top!, shape: arrow }, ghost: view.get().boxing ? null : pull?.at ?? null, cursor: view.get().boxing ? 'crosshair' : held || isMovable || pull ? 'move' : 'default' })
     })
   })
   map.on('mouseout', () => {

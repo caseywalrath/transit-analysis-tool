@@ -13,6 +13,7 @@ import { GROUP_NAMES, limitText, policyOf } from '../../project/equity.ts'
 import { CHANGE_NAMES, isConnections, isRidden, payOf, sideOf as flowSide, tripKinds } from '../../project/flows.ts'
 import { accessDistribution, mappedAcres, togetherIn } from '../../project/geography.ts'
 import type { Pay } from '../../engines/flows.ts'
+import type { Figure } from '../../engines/people.ts'
 import type { AdaArea, ComminglingEstimate, Connections, CostResult, Coverage, Demand, DemandResult, Equity, EquityGroup, FlowsResult, Frequencies, FrequencyResult, MicrotransitResult, ParatransitResult, PeopleFigures, Project, Result, RidershipResult, RouteCostFigures, StopsFound, Street, StreetTrips, TimesResult } from '../../project/types.ts'
 import { ridersFor, ridersInAll, roughly, SCENARIOS, type RidersOfAll } from '../../ridership.ts'
 import { costPerYear } from '../costWords.ts'
@@ -113,19 +114,25 @@ function connectionFigures(output: Connections, pay: Pay): ResultFigure[] {
     ...CHANGES_OF_TRIP.map((id, i): ResultFigure => ({ id, label: CHANGE_NAMES[id], write: changeText, sides: [{ value: changed![pay][i]!, text: changeText(changed![pay][i]!) }] })),
   ]
 }
+/** With its margin of error, since another survey year can differ by that much. */
+const surveyed = (id: string, label: string, figure: Figure | undefined): ResultFigure => {
+  const { value, margin } = { margin: undefined, ...(figure ?? { value: null }) } as { value: number | null; margin?: number }
+  const text = value === null ? '' : `${whole(value)}%${margin === undefined ? '' : ` ±${Math.max(1, Math.round(margin))}`}`
+  return { id, label, write: (one) => `${whole(one)}%`, sides: [{ value, text }] }
+}
 /** The share with both ends in the area comes first. */
 export function flowFigures(result: Pick<FlowsResult, 'inputs' | 'output'>): ResultFigure[] {
   const { output } = result
   if (!output?.years.length) return []
   const [side, pay] = [flowSide(result), payOf(result)]
   if (isConnections(output)) return connectionFigures(output, pay)
-  const { [side]: { [pay]: total }, inside: { [pay]: inside }, work, home, fromHome } = output
+  const { [side]: { [pay]: total }, inside: { [pay]: inside }, fromHome, ownCity } = output
   const written = (id: string, label: string, write: ResultFigure['write'], value: number | null, text: string): ResultFigure => ({ id, label, write, sides: [{ value, text }] })
   return [
-    written('inside', side === 'work' ? 'Residents’ jobs in this area' : 'Jobs here held by residents', (value) => `${value}%`, total > 0 ? (100 * inside) / total : null, shareText(inside, total)),
-    written('held', 'Residents’ jobs', jobsText, work[pay], jobsText(work[pay])),
-    written('located', 'Jobs located here', jobsText, home[pay], jobsText(home[pay])),
-    one('fromHome', 'Work from home', (value) => `${whole(value)}%`, fromHome.value),
+    written('inside', side === 'work' ? 'Residents who also work here' : 'Workers who also live here', (value) => `${value}%`, total > 0 ? (100 * inside) / total : null, shareText(inside, total)),
+    written('total', side === 'work' ? 'Working residents' : 'Workers here', jobsText, total, jobsText(total)),
+    // The survey asks people where they live.
+    ...(side === 'work' ? [surveyed('ownCity', 'Work in own city, survey', ownCity), surveyed('fromHome', 'Work from home, survey', fromHome)] : []),
     // Of those with the other end in the region around it.
     ...(output.links && isRidden(result.inputs.lines) ? connectionFigures(output.links, pay).slice(0, 1) : []),
   ]
