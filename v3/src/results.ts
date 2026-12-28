@@ -274,7 +274,9 @@ export const crashDetails = (id: Id): string => given.get(id)?.details ?? ''
 const KEPT = ['near', 'whole', 'people', 'minutes', 'transit', 'time', 'closeFt', 'farFt', 'future', 'basis', 'miles', 'wasMiles', 'gapSqMi', 'breakMin', 'growth', 'year', 'keepsRiders', 'hours', 'waitMin', 'perHour', 'leastVehicles']
 /** Of the last one like it, so that a quick answer is seldom to the wrong question. */
 function lastUsed(project: Project, kind: AnalysisKind, begun: object): object {
-  const last = project.order.find((id) => project.results[id] && isSameAnalysis(project.results[id].kind, kind))
+  // The two kinds of Travel Times have other minutes.
+  const isLike = (one: AnalysisKind) => one === kind || (kind !== 'reach' && kind !== 'times' && isSameAnalysis(one, kind))
+  const last = project.order.find((id) => project.results[id] && isLike(project.results[id].kind))
   if (!last) return {}
   const own = Object.fromEntries(Object.entries(project.results[last]!.inputs).filter(([name]) => KEPT.includes(name)))
   const { transit, ...others } = own as { transit?: ReachByTransit }
@@ -300,7 +302,7 @@ export function showResult(draft: Project, id: Id): void {
   if (area) delete draft.features[area]!.hidden
 }
 /** Shows the same as another kind of result, where an analysis has more than one: each has its own answer, and what is set stays. */
-export function showAs<K extends AnalysisKind>(label: string, { id }: Result, kind: K, change: (result: ResultOf<K>, draft: Project) => void): void {
+export function showAs<K extends AnalysisKind>(label: string, { id }: Pick<Result, 'id'>, kind: K, change: (result: ResultOf<K>, draft: Project) => void): void {
   const result = store.get().results[id]
   if (!result || isFrozen(result)) return
   const isOther = result.kind !== kind

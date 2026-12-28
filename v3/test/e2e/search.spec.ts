@@ -185,7 +185,7 @@ test('what was used is offered before typing, and the list comes back', async ({
   await openSample(page)
   await page.keyboard.press('/')
   await expect(group(page, 'Recent').locator('.found')).toHaveText(['LayoverCost13%'])
-  await expect(group(page, 'Used before').locator('.found')).toHaveText(['TravelshedAccess'])
+  await expect(group(page, 'Used before').locator('.found')).toHaveText(['Travel TimesAccess'])
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('ArrowDown')
   await expect(group(page, 'Used before').locator('.found')).toBeFocused()

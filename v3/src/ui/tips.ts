@@ -166,7 +166,7 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
   },
   coverage: { Time: TIME },
   reach: { Leaving: 'The result uses the middle travel time of trips that leave during this period.', Minutes: 'Up to three time limits, each with an area of its own.',
-    Place: 'Click a place in the travelshed to see the trip there: each walk, wait and ride.',
+    Place: 'Click a place in the area to see the trip there: each walk, wait and ride.',
     'Travel time': 'The middle one of the trips that leave during the period, as on the map. The steps below are those of that trip.',
     Range: 'From the quickest departure to the slowest of nine in ten.',
     Existing: 'The middle travel time to the same place on the existing network.' },

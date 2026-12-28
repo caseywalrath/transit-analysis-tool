@@ -8,7 +8,7 @@ export const ABOUT: Record<AnalysisKind, string> = {
   commingling: 'Would ADA trips on a zone’s vehicles cost less?',
   areaProfile: 'Who lives and works here?',
   coverage: 'How many residents and jobs are near transit, by frequency?',
-  reach: 'How far can someone get from these places in a given time?',
+  reach: 'How far can people get in a given time, and how long do trips take?',
   equity: 'Who gains or loses service under the proposal?',
   demand: 'Where do households and jobs support more frequent service?',
   flows: 'Where do residents work, and where do workers live?',

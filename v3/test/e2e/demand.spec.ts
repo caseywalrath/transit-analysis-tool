@@ -120,7 +120,7 @@ test('standards mark the transit routes that fall short of their class', async (
 
 test('travel times are jobs within reach, times to one place or between places', async ({ page }) => {
   await openDenver(page)
-  await analyze(page, 'Travel Times')
+  await analyze(page, 'Travel Times', 'Jobs within reach')
   // Long ones wait until someone says so, with an old answer still about what it was asked.
   const [run, headline] = [details(page).getByRole('button', { name: 'Run' }), page.locator('.headline strong')]
 
@@ -128,17 +128,25 @@ test('travel times are jobs within reach, times to one place or between places',
   await expect(headline).toHaveText('46,140 jobs', ANSWERED)
   await expect(run).toHaveCount(0)
   await expect(legend(page)).toContainText('Jobs within 45 min')
-  const kind = details(page).getByRole('combobox', { name: 'Times' })
-  await kind.selectOption('To a place')
+  const show = (name: string) => details(page).getByRole('radio', { name, exact: true }).click()
+  await show('To places')
   await details(page).getByRole('button', { name: 'To', exact: true }).click()
   await page.getByRole('checkbox', { name: 'Evans Station' }).click()
   await page.keyboard.press('Escape')
   await expect(page.locator('.headline strong')).toHaveText(/\d+ min/, ANSWERED)
-  await kind.selectOption('Between places')
+  await show('Between places')
   await details(page).getByRole('button', { name: 'Places', exact: true }).click()
   await page.getByRole('checkbox', { name: 'Colfax & Colorado hub' }).click()
   await page.keyboard.press('Escape')
   await expect(details(page).locator('table')).toContainText(/\d+/, ANSWERED)
+  // From the same places it has the area within a time, and going back asks what it asked before.
+  await show('From places')
+  await expect(details(page).getByRole('button', { name: 'From', exact: true })).toContainText('Evans Station')
+  await expect(page.locator('.figures tbody tr').first()).toHaveText(/^30 min/, ANSWERED)
+  await expect(details(page).getByLabel('Name')).toHaveValue('Travel Times From 2 Features')
+  await show('Jobs within reach')
+  await expect(headline).toHaveText('46,140 jobs', ANSWERED)
+  await expect(details(page).getByLabel('Name')).toHaveValue('Job Access')
 })
 
 test('the Method of every analysis leads to what it goes by', async ({ page }) => {
@@ -167,7 +175,7 @@ test('the Method of every analysis leads to what it goes by', async ({ page }) =
 
 test('what a method takes as given can be changed from there, and put back', async ({ page }) => {
   await openDenver(page)
-  await analyze(page, 'Travel Times')
+  await analyze(page, 'Travel Times', 'Jobs within reach')
 
   const jobs = page.locator('.headline strong')
   await expect(jobs).toHaveText('46,140 jobs', ANSWERED)
@@ -336,7 +344,7 @@ for (const theme of ['light', 'dark'] as const) {
     await analyze(page, 'Route Access')
     await expect(page.locator('.figures tbody tr')).toHaveCount(5, ANSWERED)
     await checkAccess(page)
-    await analyze(page, 'Travel Times')
+    await analyze(page, 'Travel Times', 'Jobs within reach')
     await checkAccess(page)
 
     await expect(page.locator('.headline strong')).toHaveText('46,140 jobs', ANSWERED)

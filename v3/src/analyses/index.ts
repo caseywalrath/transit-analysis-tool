@@ -308,7 +308,7 @@ const commingling: Analysis<'commingling'> = {
 }
 
 const reach: Analysis<'reach'> = {
-  name: 'Travelshed',
+  name: 'Travel Times',
   start(project, selected) {
     const chosen = selected.filter((key) => isPoint(project, key))
     const visible = visibleIds(project)
@@ -632,7 +632,7 @@ export const hasPeople = ({ kind, inputs }: Pick<Result, 'kind' | 'inputs'>): bo
 /** By what they answer. */
 export const HEADINGS: { heading: string; kinds: AnalysisKind[] }[] = [
   { heading: 'Population and Equity', kinds: ['areaProfile', 'coverage', 'equity'] },
-  { heading: 'Access', kinds: ['reach', 'routeReach', 'times'] },
+  { heading: 'Access', kinds: ['reach', 'routeReach'] },
   { heading: 'Market and Ridership', kinds: ['demand', 'flows', 'ridership'] },
   { heading: 'Operations', kinds: ['frequency', 'cost', 'stops'] },
   { heading: 'Demand Response', kinds: ['adaArea', 'microtransit', 'commingling'] },

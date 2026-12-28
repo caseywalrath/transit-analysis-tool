@@ -1,9 +1,11 @@
-// How people travel in a Travelshed, and the area of each of its places.
+// How people travel in Travel Times from some places, and the area that each of those reaches.
 import { distMi } from '../engines/paths.ts'
 import { isInside } from './microtransit.ts'
-import type { Id, LngLat, ReachResult, Result } from './types.ts'
+import type { Id, LngLat, ReachResult, Result, TimesMeasure } from './types.ts'
 
 type Inputs = ReachResult['inputs']
+/** What Travel Times can show: what is within a time from some places, or how long trips take. */
+export type TravelView = 'from' | TimesMeasure
 /** `transit` leaves out what can only be reached on foot. */
 export type Travel = 'foot' | 'transit' | 'both'
 export const TRAVELS = [{ value: 'foot', label: 'On foot' }, { value: 'transit', label: 'Transit' }, { value: 'both', label: 'On foot and transit' }] as const satisfies readonly { value: Travel; label: string }[]
@@ -11,23 +13,24 @@ export const travelOf = ({ transit }: Pick<Inputs, 'transit'>): Travel => (!tran
 export const travelLabel = (inputs: Pick<Inputs, 'transit'>): string => TRAVELS.find(({ value }) => value === travelOf(inputs))!.label
 
 /** Minutes on foot, and with transit: a ride takes longer than most walks. */
-const USUAL = { foot: [5, 10, 15], transit: [30, 45, 60] }
+export const USUAL_TIMES = { foot: [5, 10, 15], transit: [30, 45, 60] }
+export const USUAL_RIDE = { routes: 'all', from: 420, to: 480 } as const
 const MOST = { foot: 60, transit: 120 }
 const speedOf = ({ transit }: Pick<Inputs, 'transit'>) => (transit ? 'transit' : 'foot')
 export const mostMinutes = (inputs: Pick<Inputs, 'transit'>): number => MOST[speedOf(inputs)]
 /** Times that nobody changed follow how people travel. */
 export function setTravel(inputs: Inputs, travel: Travel): void {
   const before = speedOf(inputs)
-  const isUsual = inputs.minutes.join() === USUAL[before].join()
+  const isUsual = inputs.minutes.join() === USUAL_TIMES[before].join()
   if (travel === 'foot') delete inputs.transit
   else {
-    inputs.transit ??= { routes: 'all', from: 420, to: 480 }
+    inputs.transit ??= { ...USUAL_RIDE }
     if (travel === 'transit') inputs.transit.only = true
     else delete inputs.transit.only
   }
   const now = speedOf(inputs)
   if (now === before) return
-  inputs.minutes = isUsual ? [...USUAL[now]] : inputs.minutes.map((one) => Math.min(one, MOST[now]))
+  inputs.minutes = isUsual ? [...USUAL_TIMES[now]] : inputs.minutes.map((one) => Math.min(one, MOST[now]))
 }
 
 /** Its places, in the order of its table. */

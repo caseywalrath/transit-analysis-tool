@@ -2,7 +2,6 @@ import type { LucideIcon } from 'lucide-react'
 import type { Mixed } from './mixed.ts'
 import { Row } from './Row.tsx'
 import { Segmented, type SegmentedProps } from './Segmented.tsx'
-import { useTooltip } from './Tooltip.tsx'
 
 /** A few choices that never change, as joined buttons in a row of their own. */
 export function ChoiceField<T extends string>({ unit, ...choice }: SegmentedProps<T> & { value: T | Mixed; /** Of all of them. */ unit?: string }) {
@@ -34,6 +33,5 @@ export function TogglesField<T extends string>({ label, options, value, onChange
   )
 }
 function Toggle({ label, icon: Icon, isOn, onClick }: { label: string; icon: LucideIcon; isOn: boolean; onClick: () => void }) {
-  const tooltip = useTooltip(label)
-  return <button {...tooltip} type="button" aria-pressed={isOn} aria-label={label} onClick={onClick}><Icon size={18} strokeWidth={1.75} aria-hidden /></button>
+  return <button type="button" aria-pressed={isOn} onClick={onClick}><Icon size={16} strokeWidth={1.75} aria-hidden /><span>{label}</span></button>
 }

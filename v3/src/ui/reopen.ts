@@ -1,5 +1,5 @@
 // Whether choosing an analysis goes back to the last result of its kind, or is about something else.
-import { isPlace, isPoint, isRoute, isSameAnalysis, isStop } from '../analyses/index.ts'
+import { isPlace, isRoute, isSameAnalysis, isStop } from '../analyses/index.ts'
 import { routesMeant } from '../feeds.ts'
 import { isPath } from '../project/shape.ts'
 import type { AnalysisKind, Id, Project, Result, RoutesChosen } from '../project/types.ts'
@@ -11,10 +11,9 @@ function suits(project: Project, kind: AnalysisKind, key: string): boolean {
     case 'adaArea': case 'cost': case 'ridership': case 'equity': return isRoute(project, key)
     case 'paratransit': return false
     case 'microtransit': case 'commingling': case 'flows': return isPolygon(project, key)
-    case 'areaProfile': case 'demand': case 'times': return isPlace(project, key)
+    case 'areaProfile': case 'demand': case 'reach': case 'times': return isPlace(project, key)
     case 'frequency': return isRoute(project, key) || isPolygon(project, key) || isPath(project.features[key])
     case 'coverage': return isRoute(project, key) || isPolygon(project, key)
-    case 'reach': return isPoint(project, key)
     case 'routeReach': return isRoute(project, key) || isPath(project.features[key])
     case 'stops': return isRoute(project, key) || isStop(project, key)
   }

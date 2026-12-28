@@ -5,7 +5,7 @@ import { futureOf } from './project/forecast.ts'
 import { membersOf } from './project/items.ts'
 import { feedKey, feedsIn, networkMeant, routeKey, routesOf } from './project/routes.ts'
 import { parentArea } from './project/studyAreas.ts'
-import type { AnalysisKind, FlowsResult, FutureYear, Id, ParatransitResult, Project, Result, RoutesChosen } from './project/types.ts'
+import type { AnalysisKind, FlowsResult, FutureYear, Id, ParatransitResult, Project, ReachResult, Result, RoutesChosen, TimesResult } from './project/types.ts'
 
 type About = Pick<Result, 'kind' | 'inputs'> & { shows?: ParatransitResult['shows'] }
 /** More numbers than this hide the name of the analysis. */
@@ -61,8 +61,8 @@ const titled = (text: string) => text.split(' ').map((word) => (SMALL.has(word) 
 /** The year that its residents and jobs are for, unless that is today. */
 export const yearOf = (project: Project, about: About): number | undefined => (hasPeople(about) && !('overTime' in about.inputs && about.inputs.overTime) ? futureOf(project, (about.inputs as { future?: FutureYear | null }).future)?.year : undefined)
 /** What an analysis was called before. Results in saved projects still have that name. */
-const FORMER: Partial<Record<AnalysisKind, string>> = { demand: 'Transit Demand', flows: 'Commute Flows', adaArea: 'ADA Service Area' }
-const formerIn = ({ kind, name }: Result): string | undefined => (kind === 'paratransit' ? (/Paratransit(?! (Demand|Cost))/.test(name) ? 'Paratransit' : undefined) : FORMER[kind] && name.includes(FORMER[kind]) ? FORMER[kind] : undefined)
+const FORMER: Partial<Record<AnalysisKind, string>> = { demand: 'Transit Demand', flows: 'Commute Flows', adaArea: 'ADA Service Area', reach: 'Travelshed', times: 'Travel Times' }
+const formerIn = ({ kind, name }: Result): string | undefined => (kind === 'times' && /Travel Times (From|To|Between) /.test(name) ? undefined : kind === 'paratransit' ? (/Paratransit(?! (Demand|Cost))/.test(name) ? 'Paratransit' : undefined) : FORMER[kind] && name.includes(FORMER[kind]) ? FORMER[kind] : undefined)
 /** What an analysis with several views is called in each. */
 const viewName = ({ kind, shows }: About): string => (kind === 'adaArea' ? 'Paratransit Area' : kind === 'paratransit' ? `Paratransit ${shows === 'demand' ? 'Demand' : 'Cost'}` : titled(ANALYSES[kind].name))
 /** They say which way the commutes go. */
@@ -70,12 +70,19 @@ function flowsName({ show, between = [] }: FlowsResult['inputs'], subject: strin
   if (!subject) return 'Commute Flows'
   return show === 'connections' ? `Commutes ${between.length > 1 ? 'Between' : 'in'} ${subject}` : `Workers ${show === 'home' ? 'Into' : 'Out of'} ${subject}`
 }
+/** They say which places a trip is to or from. */
+function travelName({ kind, inputs }: ReachResult | TimesResult, subject: string, isChange: boolean): string {
+  const view = kind === 'reach' ? 'From' : { to: 'To', between: 'Between', jobs: null }[inputs.measure]
+  if (!view) return [subject, 'Job Access', isChange && 'Change'].filter(Boolean).join(' ')
+  return [isChange ? 'Travel Time Change' : 'Travel Times', ...(subject ? [view, subject] : [])].join(' ')
+}
 const plainName = (project: Project, about: About, called?: string) => {
   const [subject, name, chosen] = [subjectOf(project, about, called), called ?? viewName(about), routesOf(about)]
   if (about.kind === 'flows' && !called) return flowsName(about.inputs as FlowsResult['inputs'], subject)
   const network = chosen && networkMeant(project, chosen.network)
   // What paratransit takes is always beside today.
   const title = network === 'compare' && about.kind !== 'equity' && about.kind !== 'paratransit' ? `${name} Change` : network === 'existing' && chosen!.network && chosen!.routes === 'all' ? `Existing ${name}` : name
+  if ((about.kind === 'reach' || about.kind === 'times') && !called) return `${title.startsWith('Existing ') ? 'Existing ' : ''}${travelName(about as ReachResult | TimesResult, subject, network === 'compare')}`
   // The stops of a stop are itself.
   return about.kind === 'stops' && /\bStops$/.test(subject) ? subject : [subject, title].filter(Boolean).join(' ')
 }

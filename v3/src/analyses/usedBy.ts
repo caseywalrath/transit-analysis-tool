@@ -34,8 +34,10 @@ export function usersOf(id: SettingsId, label?: string): AnalysisKind[] {
 const listed = (names: readonly string[]) => (names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
 /** Said the shorter way: by naming those that do, or those that do not. */
 export function usedBySaid(id: SettingsId, label?: string): string {
-  const [users, others] = [usersOf(id, label), KINDS.filter((kind) => !usersOf(id, label).includes(kind))]
-  const names = (kinds: readonly AnalysisKind[]) => listed(kinds.map((kind) => ANALYSES[kind].name))
+  // Views of one analysis have one name.
+  const names = (kinds: readonly AnalysisKind[]) => [...new Set(kinds.map((kind) => ANALYSES[kind].name))]
+  const users = names(usersOf(id, label))
+  const others = names(KINDS).filter((name) => !users.includes(name))
   if (!users.length) return ''
-  return others.length < users.length && others.length < 7 ? `Used by every analysis except ${names(others)}.` : `Used by ${names(users)}.`
+  return others.length < users.length && others.length < 7 ? `Used by every analysis except ${listed(others)}.` : `Used by ${listed(users)}.`
 }

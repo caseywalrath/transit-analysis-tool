@@ -214,7 +214,7 @@ test('reach by transit goes farther than on foot', async ({ page }) => {
   await openDenver(page, made)
   await addCity(page)
   await row(page, 'Capitol').click()
-  await analyze(page, 'Travelshed')
+  await analyze(page, 'Travel Times')
   const area = () => project(page).then(({ results }) => { const [reach] = Object.values(results); return reach?.kind === 'reach' ? reach.output?.times.at(-1) : undefined })
   await expect.poll(area, READ).toBeTruthy()
   const foot = (await area())!
@@ -236,7 +236,7 @@ test('reach by transit goes farther than on foot', async ({ page }) => {
   await expect.poll(async () => [...new Set(await drawn())].sort()).toEqual(['ride', 'spot', 'walk'])
   await row(page, 'Capitol').click()
   await expect.poll(drawn).toEqual([])
-  await row(page, /Travelshed/).click()
+  await row(page, /Travel Times/).click()
   await details(page).getByRole('button', { name: 'Analysis settings' }).click()
   await expect(details(page).getByLabel('Leaving from')).toHaveValue('7:00 AM')
   // Two hours at most. More than that is not cut short to its first digits.

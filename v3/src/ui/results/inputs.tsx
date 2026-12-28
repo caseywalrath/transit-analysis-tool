@@ -169,70 +169,6 @@ export function CoverageInputs({ result }: { result: CoverageResult }) {
   )
 }
 
-/** Draws one more point for it. */
-const pointFor = ({ id }: ReachResult | TimesResult) => <AddPoint onClick={() => addPointTo(id, ({ results }, points) => { const own = results[id] as ReachResult; own.inputs.ids = [...new Set([...own.inputs.ids, ...points])] })} />
-const WAYS = [{ value: 'foot', label: 'On foot', icon: Footprints }, { value: 'transit', label: 'Transit', icon: BusFront }] as const
-/** Transit alone leaves out what can only be reached on foot. */
-export function TravelField({ inputs, onChange }: { inputs: Pick<ReachResult['inputs'], 'transit'>; onChange: (travel: Travel) => void }) {
-  const travel = travelOf(inputs)
-  return <TogglesField label="Travel" options={WAYS} value={travel === 'both' ? ['foot', 'transit'] : [travel]} onChange={(ways) => onChange(ways.length > 1 ? 'both' : ways[0]!)} />
-}
-export function ReachSubject({ result }: { result: ReachResult }) {
-  const project = useProject((current) => current)
-  return (
-    <>
-      <PlacesPicker label="From" sections={withUsed(project, (id) => project.features[id]?.type === 'point')} chosen={result.inputs.ids} onChange={(chosen) => edit('Set inputs', result, ({ inputs }) => { inputs.ids = chosen })} beside={pointFor(result)} />
-      <TravelField inputs={result.inputs} onChange={(travel) => edit('Set travel', result, ({ inputs }) => setTravel(inputs, travel))} />
-      {result.inputs.transit && hasRoutes(project) && <RoutesFields result={result} of={transitOf} />}
-    </>
-  )
-}
-export function ReachInputs({ result }: { result: ReachResult }) {
-  const { minutes, transit } = result.inputs
-  const change = (label: string, set: (own: NonNullable<ReachResult['inputs']['transit']>) => void) => edit(label, result, ({ inputs }) => { if (inputs.transit) set(inputs.transit) })
-  return (
-    <Inputs result={result}>
-      {transit && (
-        <>
-          <DayField day={transit.day} onChange={(day) => change('Set day', (own) => setDay(own, day))} />
-          <PeriodField label="Leaving" from={transit.from} to={transit.to} onChange={(from, to) => change('Set period', (own) => Object.assign(own, { from, to }))} />
-        </>
-      )}
-      <MinutesFields minutes={minutes} max={mostMinutes(result.inputs)} onChange={(set) => edit('Set minutes', result, ({ inputs }) => set(inputs.minutes))} />
-      <YearField result={result} />
-    </Inputs>
-  )
-}
-const TIMES = [0, 1, 2]
-/** Up to three times. `onChange` gets what to do to the list of them. */
-export const MinutesFields = ({ minutes, max, onChange }: { minutes: readonly number[]; max: number; onChange: (set: (minutes: number[]) => void) => void }) => (
-  <Row label="Minutes">
-    <div className="times">
-      {TIMES.map((at) => <MinutesField key={at} at={at} value={minutes[at] ?? null} max={max} onChange={onChange} />)}
-    </div>
-  </Row>
-)
-/** One of them. An emptied one goes once the field is left, so that the others keep their places while typing. */
-function MinutesField({ at, value, max, onChange }: { at: number; value: number | null; max: number; onChange: (set: (minutes: number[]) => void) => void }) {
-  const names = ['First time', 'Second time', 'Third time']
-  const isEmptied = useRef(false)
-  /** A new one counts once the field is left: before, 15 would first be 1. */
-  const [added, setAdded] = useState<number | null>(null)
-  const change = (next: number | null) => {
-    if (value === null) return setAdded(next)
-    isEmptied.current = next === null
-    if (next !== null) onChange((minutes) => { minutes[at] = next })
-  }
-  const end = () => {
-    if (value === null && added !== null) onChange((minutes) => { minutes.push(added) })
-    setAdded(null)
-    if (isEmptied.current && value !== null) onChange((minutes) => { minutes.splice(at, 1) })
-    isEmptied.current = false
-    store.endGesture()
-  }
-  return <NumberField label={names[at]!} hideLabel min={1} max={max} step={5} decimals={0} optional value={value ?? added} onChange={change} onStart={() => store.beginGesture('Set minutes')} onEnd={end} onCancel={() => { setAdded(null); store.cancelGesture() }} />
-}
-
 /** Of those that are about transit routes alone. */
 export const RoutesSubject = ({ result }: { result: FrequencyResult | CostResult }) => <RoutesFields result={result} of={ownRoutes} />
 const SHOWN_FOR = [{ value: 'all', label: 'All', full: 'All residents' }, { value: 'minority', label: 'Minority', full: 'Minority above average' }, { value: 'lowIncome', label: 'Low-income', full: 'Low-income above average' }] as const
@@ -350,39 +286,11 @@ export function FrequencyInputs({ result }: { result: FrequencyResult }) {
   )
 }
 
-export const MEASURES: { value: TimesMeasure; label: string }[] = [{ value: 'jobs', label: 'Job access' }, { value: 'to', label: 'To a place' }, { value: 'between', label: 'Between places' }]
 /** How long a trip may take. */
 export function WithinField({ result }: { result: TimesResult | RouteReachResult | FlowsResult }) {
   const within = useField<number | null>('Set minutes', [result.id], ({ results }, id) => (results[id] as TimesResult | RouteReachResult | FlowsResult).inputs.minutes ?? USUAL_MINUTES, ({ results }, id, value) => { if (value) (results[id] as TimesResult | RouteReachResult).inputs.minutes = value })
   return <AmountField label={result.kind !== 'routeReach' ? 'Travel time limit' : 'Within'} numberLabel="Within minutes" unit="min" min={5} max={90} from={15} to={90} step={5} decimals={0} {...within} />
 }
-export function TimesSubject({ result }: { result: TimesResult }) {
-  const project = useProject((current) => current)
-  const { measure, ids } = result.inputs
-  return (
-    <>
-      <SelectField label="Times" value={measure} options={MEASURES} onChange={(value) => edit('Set times', result, ({ inputs }) => { inputs.measure = value })} />
-      {measure !== 'jobs' && <PlacesPicker label={measure === 'to' ? 'To' : 'Places'} sections={withUsed(project, (id) => project.features[id]?.type === 'point')} chosen={ids} onChange={(chosen) => edit('Set inputs', result, ({ inputs }) => { inputs.ids = chosen })} beside={pointFor(result)} />}
-      {measure === 'jobs' && <WithinField result={result} />}
-      {measure !== 'between' && <AreaField label="Origin area" canBeNear inputs={result.inputs} none={AROUND} onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />}
-      {measure !== 'between' && <GeographyFields result={result} />}
-      <RoutesFields result={result} of={transitOf} />
-    </>
-  )
-}
-export function TimesInputs({ result }: { result: TimesResult }) {
-  const { measure, transit } = result.inputs
-  const change = (label: string, set: (own: TimesResult['inputs']['transit']) => void) => edit(label, result, ({ inputs }) => set(inputs.transit))
-  return (
-    <Inputs result={result}>
-      {measure !== 'between' && <GeographySettings result={result} />}
-      <DayField day={transit.day} onChange={(day) => change('Set day', (own) => setDay(own, day))} />
-      <PeriodField label={measure === 'to' ? 'Arriving' : 'Leaving'} from={transit.from} to={transit.to} onChange={(from, to) => change('Set period', (own) => Object.assign(own, { from, to }))} />
-      {measure !== 'between' && <YearField result={result} />}
-    </Inputs>
-  )
-}
-
 export function RidershipSubject({ result }: { result: RidershipResult }) {
   const project = useProject((current) => current)
   const { routes } = result.inputs

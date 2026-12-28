@@ -53,7 +53,7 @@ test('classes end at round numbers, and how many and where can be set', async ({
 test('a long list of places can be searched', async ({ page }) => {
   await openDenver(page)
   await page.getByRole('button', { name: 'Analyze' }).click()
-  await page.getByRole('menuitem', { name: 'Travelshed', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Travel Times', exact: true }).click()
   await expect(details(page).getByRole('button', { name: 'Run' })).toBeEnabled()
   await details(page).getByRole('button', { name: 'From' }).click()
   const search = page.getByRole('textbox', { name: 'Search' }).or(page.getByRole('searchbox', { name: 'Search' })).last()
