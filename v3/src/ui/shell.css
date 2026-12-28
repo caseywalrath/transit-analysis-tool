@@ -364,7 +364,7 @@ tr:has(>th>.class-name[data-off])>*{opacity:.45}
 .ranked-name:not([role])>.badge{max-width:calc(100% - 20px)}
 .ranked-name:not([role])>.badge+*{flex:1 0 40px}
 .ranked thead th{white-space:nowrap}
-.ranked thead th.two-lines{min-width:62px;white-space:normal}
+.ranked thead th.two-lines{white-space:normal}
 .ranked tr:is([aria-selected="true"],:has([aria-pressed="true"])){background:var(--soft)}
 .ranked tbody tr:has(button:hover):not([aria-selected="true"]){background:var(--hover)}
 .condition{display:grid;grid-template-columns:1fr 116px var(--control);align-items:center;gap:var(--sp-4)}
