@@ -87,7 +87,8 @@ function leaveOut(draft: Project, { kind, inputs }: Result, gone: ReadonlySet<Id
     delete inputs.lines
     if (inputs.routes !== 'all' && !inputs.routes.length) return false
   }
-  if (kind === 'frequency' && inputs.lines && !keep(inputs.lines, (kept) => { inputs.lines = kept })) delete inputs.lines
+  // Without one of its corridors left, there is one to choose, and not all of the network to work out.
+  if (kind === 'frequency' && inputs.lines) keep(inputs.lines, (kept) => { inputs.lines = kept })
   if (kind === 'ridership' && inputs.without) {
     keep(inputs.without, (kept) => { inputs.without = kept })
     if (!inputs.without.length) delete inputs.without

@@ -15,7 +15,7 @@ export const USES: Readonly<Record<AnalysisKind, readonly SettingsId[]>> = {
   demand: [...PEOPLE, 'supported'],
   flows: ['walking', 'riding', 'census'],
   ridership: [...PEOPLE, 'elasticity', 'cost'],
-  frequency: [...PEOPLE, 'cost'],
+  frequency: ['dayParts', 'cost'],
   cost: ['dayParts', 'cost'],
   stops: ['walking', 'riding', 'dayParts'],
   adaArea: ['dayParts', 'census', 'paratransit', 'paratransitDemand'],

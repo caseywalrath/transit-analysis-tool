@@ -67,7 +67,7 @@ test('a click selects a result, the next one a hexagon, and a box those inside i
 
 test('the selected result lies over the others, which fade while it is selected', async ({ page }) => {
   await openDenver(page)
-  await analyze(page, 'Transit Coverage')
+  await analyze(page, 'Service Levels')
   await expect(details(page).locator('.answer')).toBeVisible(ANSWERED)
   await analyze(page, 'Market Analysis')
   await expect(summary(page, 'All hexagons')).toBeVisible(ANSWERED)
@@ -77,7 +77,7 @@ test('the selected result lies over the others, which fade while it is selected'
     return ids.filter(([id]) => order!.includes(id!)).map(([id, kind]) => `${kind}${opacity!.includes(id!) ? ', others faded' : ''}`)
   })
   await expect.poll(top).toEqual(['demand, others faded'])
-  await row(page, 'Transit Coverage').click()
+  await row(page, 'Service Levels').click()
   await expect.poll(top).toEqual(['coverage, others faded'])
   await page.keyboard.press('Escape')
   // It stays on top with its legend.
@@ -86,26 +86,26 @@ test('the selected result lies over the others, which fade while it is selected'
 
 test('the legend is that of what was selected last, and of those kept open', async ({ page }) => {
   await openDenver(page)
-  await analyze(page, 'Transit Coverage')
+  await analyze(page, 'Service Levels')
   await expect(details(page).locator('.answer')).toBeVisible(ANSWERED)
   await analyze(page, 'Market Analysis')
   await expect(summary(page, 'All hexagons')).toBeVisible(ANSWERED)
   const titles = legend(page).getByRole('heading', { level: 2 })
   await expect(titles).toHaveText([/Market Analysis/])
-  await row(page, 'Transit Coverage').click()
-  await expect(titles).toHaveText([/Transit Coverage/])
+  await row(page, 'Service Levels').click()
+  await expect(titles).toHaveText([/Service Levels/])
   // One that is on the map has nothing to open.
-  await row(page, 'Transit Coverage').click({ button: 'right' })
+  await row(page, 'Service Levels').click({ button: 'right' })
   await expect(page.getByRole('menuitem', { name: 'Open legend' })).toHaveCount(0)
   await page.keyboard.press('Escape')
   // The menu of another leaves the legends as they are, and opens its own beside them.
   await row(page, 'Market Analysis').click({ button: 'right' })
-  await expect(titles).toHaveText([/Transit Coverage/])
+  await expect(titles).toHaveText([/Service Levels/])
   await page.getByRole('menuitem', { name: 'Open legend' }).click()
   await expect(titles).toHaveCount(2)
-  await row(page, 'Transit Coverage').click()
+  await row(page, 'Service Levels').click()
   await expect(titles).toHaveCount(2)
-  await legend(page).getByRole('button', { name: /Close legend of .*Transit Coverage/ }).click()
+  await legend(page).getByRole('button', { name: /Close legend of .*Service Levels/ }).click()
   await expect(titles).toHaveText([/Market Analysis/])
   await legend(page).getByRole('button', { name: /Close legend of .*Market Analysis/ }).click()
   await expect(legend(page)).toHaveCount(0)

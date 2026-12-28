@@ -21,7 +21,7 @@ const closePrint = (page: Page) => page.evaluate(() => dispatchEvent(new Event('
 
 test('presenting leaves the map with its title and legend, and gives everything back', async ({ page }) => {
   await openDenver(page)
-  await analyze(page, 'Transit Coverage')
+  await analyze(page, 'Service Levels')
   const legend = page.getByRole('region', { name: 'Legend' })
   await expect(legend).toBeVisible(ANSWERED)
   const selected = await page.evaluate(() => window.session.store.get().order.find((id) => window.session.store.get().results[id]))
@@ -68,7 +68,7 @@ for (const theme of ['light', 'dark'] as const) test(`a result prints on one pag
   expect(await pagesOf(page)).toBe(1)
   await closePrint(page)
   await expect(sheet).toHaveCount(0)
-  await analyze(page, 'Transit Coverage')
+  await analyze(page, 'Service Levels')
   await expect(page.locator('.answer .headline').first()).toBeVisible(ANSWERED)
   await exportAs(page, 'Print or PDF')
   await expect.poll(() => prints(page), ANSWERED).toBe(2)
@@ -78,12 +78,18 @@ for (const theme of ['light', 'dark'] as const) test(`a result prints on one pag
   await expect(sheet.locator('footer')).toContainText('Near bus stops 0.5 mi straight')
   await expect(sheet.locator('footer')).toContainText('American Community Survey')
   await closePrint(page)
-  // What does not fit beside the map follows on a second page.
-  await analyze(page, 'Service Levels')
+  await analyze(page, 'Service Levels', 'Streets')
   await expect(page.locator('.answer').getByRole('figure', { name: 'Miles of street' })).toBeVisible(ANSWERED)
   await page.keyboard.press('Control+p')
   await expect.poll(() => prints(page), ANSWERED).toBe(3)
   await expect(sheet.locator('footer')).toContainText('Day Weekday')
+  await closePrint(page)
+  // What does not fit beside the map follows on a second page.
+  await analyze(page, 'Area Profile')
+  await expect(page.locator('.answer:not([data-stale])')).toContainText('Residents', ANSWERED)
+  await page.keyboard.press('Control+p')
+  await expect.poll(() => prints(page), ANSWERED).toBe(4)
+  await expect(sheet.locator('h1')).toContainText('Area Profile')
   expect(await pagesOf(page)).toBe(2)
   await closePrint(page)
 })

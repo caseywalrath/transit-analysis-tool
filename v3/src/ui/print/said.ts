@@ -128,7 +128,6 @@ export function askedOf(project: Project, of: Result): Said[] {
       tractRate('Disability, difficulty walking')
       break
     }
-    case 'coverage': { const { inputs } = result; routes(inputs); area(inputs); day(inputs.day); time(inputs.time); kinds(inputs, inputs.near); break }
     case 'reach': {
       const { ids, transit: own } = result.inputs
       add('From', names(project, ids))
@@ -169,7 +168,7 @@ export function askedOf(project: Project, of: Result): Said[] {
       transit(ridesFor(inputs), 'Leaving')
       break
     }
-    case 'routeReach': { const { inputs } = result; routes(inputs); add('Lines', names(project, inputs.lines ?? [])); add('Within', `${inputs.minutes} min`); day(inputs.day); break }
+    case 'routeReach': { const { inputs } = result; routes(inputs); add('Lines', names(project, inputs.lines ?? [])); add('Within', `${inputs.minutes} min`); day(inputs.day); time(inputs.time); break }
     case 'times': {
       const { measure, ids, minutes, transit: own, ...inputs } = result.inputs
       if (measure === 'between') add('Between', names(project, ids))
@@ -179,16 +178,16 @@ export function askedOf(project: Project, of: Result): Said[] {
       transit(own, measure === 'to' ? 'Arriving' : 'Leaving')
       break
     }
-    case 'frequency': {
+    case 'coverage': case 'frequency': {
       const { metric = 'frequency', target = TARGET } = result.inputs
       routes(result.inputs)
       if (metric !== 'frequency') add('Measure', METRICS[metric])
       if (metric !== 'days') day(result.inputs.day)
       if (metric === 'frequency' || metric === 'standard') time(result.inputs.time)
       if (metric === 'standard') add('Target', `Every ${target} min or better`)
-      if (result.inputs.lines?.length) { add('Corridors', names(project, result.inputs.lines)); break }
+      if (result.kind === 'frequency' && result.inputs.lines) { add('Corridors', names(project, result.inputs.lines)); break }
       area(result.inputs)
-      if (result.inputs.people) kinds(result.inputs)
+      if (result.kind === 'coverage') kinds(result.inputs, result.inputs.near)
       break
     }
     case 'cost': {
@@ -246,7 +245,7 @@ function rowsOf(study: Study): Row[] {
 /** Of what a result is asked, those in its folded settings. */
 const FOLDED: Partial<Record<AnalysisKind, readonly string[]>> = {
   microtransit: ['Rate per hour', 'Minimum vehicles'], commingling: ['Rate per hour', 'Minimum vehicles'], adaArea: ['Basis', 'Filled gaps', 'Area', 'Growth'], paratransit: ['Basis', 'Filled gaps', 'Area', 'Growth'], areaProfile: ['Within', 'From'], coverage: ['Day', 'Time', 'Near bus stops', 'Near rail stations'], reach: ['Day', 'Leaving'], equity: ['Low-income', 'Limit'],
-  demand: ['Frequency', 'Day', 'Time'], routeReach: ['Day'], times: ['Day', 'Leaving', 'Arriving'], flows: ['Day', 'Leaving'], frequency: ['Day', 'Time'], stops: ['Day', 'Near threshold'],
+  demand: ['Frequency', 'Day', 'Time'], routeReach: ['Day', 'Time'], times: ['Day', 'Leaving', 'Arriving'], flows: ['Day', 'Leaving'], frequency: ['Day', 'Time'], stops: ['Day', 'Near threshold'],
 }
 /** The settings of a result in a line, for when they are folded. */
 export function settingsText(project: Project, result: Result): string {

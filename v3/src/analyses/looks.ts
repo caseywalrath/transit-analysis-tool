@@ -1,14 +1,15 @@
 // How a result is drawn: its classes, their colors, and the shapes in each. The map, the legend, the panel and exports all come here.
 import { breaksFor, classLabels, decimalsIn } from '../engines/classBreaks.ts'
-import { levelsOf } from '../project/serviceLevels.ts'
+import { bestIsFirst, levelsOf } from '../project/serviceLevels.ts'
 import { partsOfZone } from '../project/geography.ts'
+import { EDGES } from '../engines/frequency.ts'
 import { ringOf } from '../engines/hexagons.ts'
 import { classColors } from '../engines/palettes.ts'
 import { jobsText } from '../engines/flows.ts'
 import { changeClass, changeSteps, differenceOf } from '../engines/overTime.ts'
 import { figureOf, SHADED_BY, type Unit } from '../engines/profile.ts'
 import { amount, DAY_NAMES, exactly } from '../format.ts'
-import type { AnalysisKind, AreaProfileResult, DemandResult, EquityResult, FlowsResult, LngLat, OverTime, Parts, Result, ResultLook, StopFigures, StopsResult } from '../project/types.ts'
+import type { AnalysisKind, AreaProfileResult, DemandResult, EquityResult, FlowsResult, LngLat, OverTime, Parts, Result, ResultLook, ServiceMeasure, StopFigures, StopsResult } from '../project/types.ts'
 import { asAnswered } from '../project/asAnswered.ts'
 import { CHANGED, demandPairs, equityPairs, isCompared, nearLabels, timesPairs } from '../project/changes.ts'
 import { gainedIn, isConnections, linesBy, linesOf, lostIn, mappedFlows, pairName, payOf, sharesSaid, sideOf, widthOf, type LinesShown, type PairShown, type Sized } from '../project/flows.ts'
@@ -19,7 +20,7 @@ import { mappedParatransit, whoLabel } from '../project/paratransit.ts'
 import { reachOf } from '../project/reached.ts'
 import { NO_TRANSFER, transferDots, WAIT_CLASSES } from '../project/transfers.ts'
 import { travelLabel } from '../project/travelshed.ts'
-import { HOW_OFTEN, shadeOf } from './shades.ts'
+import { shadeOf } from './shades.ts'
 import { spacingLabels, spacingOf, TRANSFERS, transfersOf } from './stopShades.ts'
 
 /** A color as it looks half transparent over another. */
@@ -92,6 +93,7 @@ function usualLook(result: Pick<Looked, 'kind' | 'output'>) {
     return by === 'share' ? CONNECTED : by === 'all' ? COMMUTES : { ...CHANGE, ...(by === 'way' && { opacity: CONNECTED.opacity }) }
   }
   if (isCompared(result)) return { ...CHANGE, ...(own.opacity === 1 && { opacity: 1 }) }
+  if (result.kind === 'coverage' || result.kind === 'frequency') return { ...own, reverse: bestIsFirst(result.output as ServiceMeasure | null) }
   return result.kind === 'demand' && (result as { shade?: string }).shade === 'supported' ? EVERY : own
 }
 /** Colors its map by another of its figures. Where classes of the last one ended means nothing for this one. */
@@ -128,7 +130,7 @@ export function isBetweenPeriods(result: Looked): boolean {
 export function colorsOf(result: Looked, count: number, dark = false): string[] {
   const { ramp, reverse, colors = [] } = resultLook(result)
   // Reserve the first color for projects with an optional 10-minute tier.
-  const all = usualLook(result) === EVERY ? HOW_OFTEN.length : count
+  const all = usualLook(result) === EVERY ? EDGES.length + 1 : count
   const own = (classColors(ramp, all, reverse, dark) ?? classColors(usualLook(result).ramp, all, reverse, dark)!).slice(...(reverse ? [all - count] : [0, count]))
   return own.map((color, i) => colors[i] ?? color)
 }
@@ -218,11 +220,11 @@ const equityUnit = ({ only, output }: EquityResult): string => `Trips per week${
 function changedOf(result: Result): DrawnResult | null {
   switch (result.kind) {
     case 'adaArea': return { unit: '', labels: CHANGED.adaArea, shapes: result.output!.changed!.map(({ parts }, at) => ({ key: String(at), at, parts })) }
-    case 'coverage': return { unit: '', labels: CHANGED.coverage, shapes: result.output!.parts.map((parts, at) => ({ key: String(at), at, parts })) }
+    case 'coverage': { const { measure, nearChanges } = levelsOf(result); return { unit: result.output!.metric ? measure : '', labels: nearChanges, shapes: result.output!.parts.map((parts, at) => ({ key: String(at), at, parts })) } }
     case 'reach': return { unit: '', labels: CHANGED.reach, shapes: result.output!.changed!.map(({ parts }, at) => ({ key: String(at), at, parts })) }
     case 'frequency': {
-      const { heading, changes, change } = levelsOf(result)
-      return { unit: result.output?.metric ? heading : '', labels: changes, lines: result.output!.streets.map((street, i) => ({ key: String(i), at: change(street), paths: street.paths })) }
+      const { measure, heading, changes, change } = levelsOf(result)
+      return { unit: !result.output?.metric ? '' : result.output.metric === 'span' ? measure : heading, labels: changes, lines: result.output!.streets.map((street, i) => ({ key: String(i), at: change(street), paths: street.paths })) }
     }
     case 'demand': return { unit: '', labels: nearLabels(!!result.inputs.without?.under), shapes: demandPairs(result.output!).map(({ id, at }) => ({ key: String(id), at, parts: partsOfZone(result.output!, id) })) }
     case 'times': {
@@ -249,10 +251,10 @@ function drawnOf(result: Result): DrawnResult {
       // The gaps are drawn over the area that they are part of.
       return { unit: '', labels: [result.inputs.basis === 'all' ? 'All service hours' : 'Peak extent', ...(gaps.length ? ['Filled gaps'] : [])], shapes: [{ key: '0', at: 0, parts }, { key: '1', at: 1, parts: gaps }] }
     }
-    case 'coverage': return { unit: '', labels: HOW_OFTEN, shapes: result.output?.parts.map((parts, at) => ({ key: String(at), at, parts })) ?? [] }
+    case 'coverage': { const { measure, labels, best } = levelsOf(result); return { unit: result.output?.metric ? measure : '', labels, shapes: result.output?.parts.map((parts, i) => ({ key: String(i), at: best[i]!, parts })) ?? [] } }
     case 'frequency': {
-      const { heading, labels, at } = levelsOf(result)
-      return { unit: result.output?.metric ? heading : '', labels, lines: result.output?.streets.map((street, i) => ({ key: String(i), at: at(street), paths: street.paths })) ?? [] }
+      const { measure, heading, labels, at } = levelsOf(result)
+      return { unit: !result.output?.metric ? '' : result.output.metric === 'span' ? measure : heading, labels, lines: result.output?.streets.map((street, i) => ({ key: String(i), at: at(street), paths: street.paths })) ?? [] }
     }
     case 'reach': return {
       unit: result.inputs.transit ? travelLabel(result.inputs) : 'Walking',

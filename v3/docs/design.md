@@ -72,8 +72,8 @@ The user can always see and use the map, the list and the menus.
 | **Frequency, Hours** | How often, and from when to when. "Headway" only in tables and exports |
 | **Network** | **Existing** or **Proposed**. Each transit route is in one or both |
 
-- **Names of analyses** are proper names in title case: Transit Coverage, Travel Times. Everything else on the screen is in sentence case: Analysis settings, Job access, Compare study areas.
-- **Service Levels** and **Service Equity** are analysis names. Service filter and Service change screening describe transit availability. Use “transit route” for a route and “near” for the area around a stop.
+- **Names of analyses** are proper names in title case: Service Levels, Travel Times. Everything else on the screen is in sentence case: Analysis settings, Job access, Compare study areas.
+- **Service Levels** and **Service Equity** are analysis names. Service filter and Service change screening describe transit availability. What runs is **Scheduled** or **Every 15 min**, and what density allows is **Supported** or **Supports every 15 min**. Use “transit route” for a route and “near” for the area around a stop.
 - **"CDI", "TPI", "MSC", "LODES", "ACS", "GEOID"** only in Method, Sources and exports.
 - **A drawing is never called a route.** "Route" alone is fine where it can only mean a transit route, as in "Route 1".
 - **Among people and agents:** "line feature" for a drawing, "transit route" for transit. In code a line feature is a `LineFeature`, or a `RouteFeature` when some of it follows streets.
@@ -133,7 +133,7 @@ Movement shows where something came from or that it changed. It never delays any
   - Enter chooses the first row, which is marked while the field has the focus. A typed coordinate always goes to the map, and Ctrl + Enter always searches places.
   - Names in the project match anywhere. The app's own names match from the start of a word, and so do planners' words such as "fleet" (`src/ui/search/words.ts`), which are never shown.
   - A figure shows its value, what the panel says above it and the full name of its result, which wraps and is never cut, because a number without its source can be misread. The dot for an out-of-date result and the warning for tract data are the same as elsewhere. Part of the result's name narrows the figures, but does not find them alone.
-  - Panels and Search take their main figures from one list, `figuresOf` in `src/ui/results/figures.ts`, so the two cannot differ. **From** in Travel Times and Route Access have no figures there, because theirs are each about one time or one route.
+  - Panels and Search take their main figures from one list, `figuresOf` in `src/ui/results/figures.ts`, so the two cannot differ. **From** in Travel Times and **Routes** in Market Analysis have no figures there, because theirs are each about one time or one route.
   - Each group shows five rows, then **Show all**. Of stops and layer values, at most the best hundred show, with how many there are. In a row, the place of a thing is cut first and its value never.
   - Entering the empty field shows **Recent**, used in the last four weeks, and **Used before**. Leaving the field or clearing a text brings the list back.
   - Menus and Search read the same commands from `src/ui/commands.ts`, so a new menu entry goes there.

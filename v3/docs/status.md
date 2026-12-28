@@ -19,7 +19,9 @@ The [plan](plans/switch-to-main-address.md) has the details.
 
 The [second set of app issues](plans/issues-2.md) is published. It changes how analyses open, transfers in Stop Analysis, arrows in Commute Flows, microtransit zones, trips in a Travelshed and corridors in Service Levels.
 
-The [third set of app issues](plans/issues-3.md) is built and not published yet. It joins Travelshed with Travel Times and ADA Service Area with Paratransit, and changes Commute Flows, the area of Market Analysis, and the controls of most panels. After it is merged, Commute Flows has no data until the workflow “Update jobs data” has finished.
+The [third set of app issues](plans/issues-3.md) is published. It joins Travelshed with Travel Times and ADA Service Area with Paratransit, and changes Commute Flows, the area of Market Analysis, and the controls of most panels.
+
+**Service Levels and Market Analysis** in place of four analyses is built and not published yet. Service Levels takes in Transit Coverage, and Market Analysis takes in Route Access ([decisions](decisions.md#two-analyses-in-place-of-four)). Frequencies of transit routes in tables change, because every analysis now uses one rule.
 
 The **Demand Response** analyses are published. **Paratransit**, **Microtransit** and **Commingling** need a test with an agency whose trips, hours, cost and zones are known. The [plan](archive/12-demand-response.md) is in the archive.
 
@@ -51,7 +53,7 @@ Nothing checks the outside data sources on a schedule. If a source changes, the 
 
 - **Ridership Forecast.** The estimate for a new route depends too much on its frequency. Do not use it to choose between frequencies. The ridership method [explains why](methods/ridership.md#frequency-of-a-new-transit-route).
 - **Service Equity.** The federal rules were last checked on December 24, 2026. Check [where they stand](methods/service-equity.md#where-the-federal-rules-stand) before each release.
-- **Route Access.** This analysis does not count transfers. A route that feeds a rail line will look weaker than it is.
+- **Market Analysis, Routes.** This view does not count transfers. A route that feeds a rail line will look weaker than it is.
 - **Area Profile over time.** The margin of error of a hexagon does not include the error of dividing block groups, so [a single hexagon](methods/change-over-time.md#whether-a-change-is-real) is less certain than it looks. The survey years also need a new price factor when a survey is added.
 - **Commute Flows.** It counts workers at the address that the employer reports, so remote workers and headquarters distort it. It is [not meant](methods/commute-flows.md#where-it-stops-being-valid) for pairs of small areas. It plans every transit trip in the morning and [does not count park-and-ride](methods/commute-flows.md#what-to-keep-in-mind).
 - **Paratransit.** The app does not know where riders travel. For a smaller service area, only the Low case came close to a [published plan](methods/paratransit.md#comparison-with-other-agencies-plans).
@@ -87,7 +89,7 @@ These are ideas, not commitments. Ask the project lead before building one.
 | Set a different hourly rate for each mode | This is probably the next number to make [adjustable](adjusting.md#fixed-and-why) |
 | Show ridership by route and hour | Few agencies share these data in the same format |
 | Show the share of grocery stores, clinics and schools near transit | You can already add places as layers, so this would add little |
-| More uses of commute data | [Travel pattern data](research/travel-patterns.md) has a list, such as an agency's own trip table or a column in Route Access |
+| More uses of commute data | [Travel pattern data](research/travel-patterns.md) has a list, such as an agency's own trip table or a column in **Routes** of Market Analysis |
 | Use addresses to place residents in hexagons | This would be more accurate than 2020 census blocks where homes are new. Overture publishes addresses |
 | Show on-time performance on route sheets | The app would only copy the figure, not calculate it |
 | Show sidewalk gaps along a route | This has been left out so far, but studies often include it |

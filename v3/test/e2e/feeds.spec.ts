@@ -301,7 +301,7 @@ test('a feed is exported as shapes, and a result without a place is not', async 
 test('coverage counts what a feed runs, and another date answers again', async ({ page }) => {
   await openDenver(page)
   await addCity(page)
-  await analyze(page, 'Transit Coverage')
+  await analyze(page, 'Service Levels')
   const found = () => project(page).then(({ results }) => (Object.values(results)[0] as CoverageResult | undefined)?.output)
   await expect.poll(async () => Object.keys((await found())?.routes ?? {}).length, READ).toBe(3)
   await details(page).getByRole('button', { name: 'Analysis settings' }).click()

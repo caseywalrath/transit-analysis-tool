@@ -357,6 +357,9 @@ test('an analysis starts with what is selected, and only with what it can be abo
   // The setup of a Travelshed offers to add a point.
   assert.deepEqual(ANALYSES.reach.start(empty, [])!.inputs.ids, [])
   for (const kind of ['areaProfile', 'coverage', 'demand', 'routeReach', 'times'] as const) assert.equal(ANALYSES[kind].start(empty, []), null)
+  // The frequency of a transit route starts with midday everywhere.
+  assert.deepEqual([ANALYSES.coverage, ANALYSES.frequency, ANALYSES.routeReach].map(({ start }) => (start(project, [])!.inputs as { time?: string }).time), ['Midday', 'Midday', 'Midday'])
+  assert.deepEqual(ANALYSES.frequency.start(project, [line])!.inputs.lines, [line])
 })
 
 test('a map of a profile has five classes, and says when an area has no figure', async () => {
@@ -410,22 +413,46 @@ test('a street has the frequency of what runs on it at that time', async () => {
   assert.deepEqual((await at({ routes: [idOf('24')], day: 'sunday', time: 'Early' })).length, 0)
 })
 
-test('service levels count people once, as many as coverage does, and all revenue hours of the day', async () => {
-  const found = await answer(project, 'frequency', { people: true })
-  const covered = await answer(project, 'coverage', { time: undefined })
-  assert.ok(found.people && 'near' in found.people)
-  assert.deepEqual(found.people.near.map(({ residents, jobs }) => [Math.round(residents.value!), jobs.value]), covered.near.map(({ residents, jobs }) => [Math.round(residents.value!), jobs.value]))
+test('the streets of service levels have all revenue hours of the day', async () => {
+  const found = await answer(project, 'frequency')
   const costs = await answer(project, 'cost', {})
   const hours = found.streets.reduce((sum, { trips }) => sum + trips!.hours, found.idle!.hours)
   assert.ok(Math.abs(hours - costs.days.weekday!.hours) < 0.2, `${hours} ${costs.days.weekday!.hours}`)
   assert.deepEqual(new Set(found.routes!.map(({ id }) => id)), new Set(Object.keys(costs.routes).filter((id) => costs.routes[id]!.days.weekday)))
-  // Everyone near is the same whatever is measured, and more people are near better service in no other class.
-  const last = await answer(project, 'frequency', { people: true, metric: 'last' })
-  assert.ok(last.people && 'near' in last.people && last.people.near.every(({ residents }, i, all) => residents.value! >= (all[i - 1]?.residents.value ?? 0)))
-  assert.equal(Math.round(last.people.near.at(-1)!.residents.value!), Math.round(covered.near.at(-1)!.residents.value!))
   const area = await answer(project, 'frequency', { areaId: project.study.areaId! })
   assert.ok(area.streets.length > 0 && area.streets.reduce((sum, { miles }) => sum + miles, 0) <= found.streets.reduce((sum, { miles }) => sum + miles, 0))
-  assert.ok(!('people' in await answer(project, 'frequency', { people: false })))
+  // Corridors are nothing until one is chosen.
+  assert.equal(questionOf(project, made(project, 'frequency', { lines: [] })), null)
+})
+
+test('as many people are near transit by any measure, each once and in the best class', async () => {
+  const often = await answer(project, 'coverage')
+  const people = ({ residents, jobs }: Counts) => [Math.round(residents.value!), jobs.value]
+  for (const [metric, count] of [['standard', 2], ['first', 5], ['last', 5], ['span', 5], ['active', 5], ['trips', 5], ['days', 7]] as const) {
+    const found = await answer(project, 'coverage', { metric, ...(metric === 'standard' && { target: 15 }) })
+    assert.deepEqual([found.metric, found.near.length, found.parts.length], [metric, count, count])
+    assert.ok(found.near.every(({ residents, jobs }, i, all) => residents.value! >= (all[i - 1]?.residents.value ?? 0) && jobs.value! >= (all[i - 1]?.jobs.value ?? 0)), metric)
+    assert.deepEqual(people(found.near.at(-1)!), people(often.near.at(-1)!), metric)
+    // A target of 15 minutes has those of the first two classes of the frequency.
+    if (metric === 'standard') assert.deepEqual(people(found.near[0]!), people(often.near[1]!))
+    // The map and the panel have the classes in the order of the streets, and the best of them stands out the most.
+    const shown = shownResult({ ...made(project, 'coverage', { metric }), output: found })
+    const streets = shownResult({ ...made(project, 'frequency', { metric }), output: { ...await answer(project, 'frequency', { metric }) } })
+    assert.deepEqual(shown.classes.map(({ label }) => label), streets.classes.map(({ label }) => label), metric)
+  }
+})
+
+test('a transit route is as frequent in the tables of every analysis: the average of both directions at midday', async () => {
+  const time = 'Midday'
+  const [people, streets, reached, costs] = [await answer(project, 'coverage', { time }), await answer(project, 'frequency', { time }), await answer(project, 'routeReach', { time }), await answer(project, 'cost', {})]
+  const all = Object.keys(people.routes)
+  assert.ok(all.length > 3 && all.some((id) => people.routes[id]!.every))
+  for (const id of all) {
+    const every = people.routes[id]!.every
+    assert.equal(streets.routes!.find((one) => one.id === id)?.every ?? null, every, id)
+    assert.equal(reached.routes.find(({ key }) => key === id)!.every, every, id)
+    assert.equal(costs.routes[id]!.every, every, id)
+  }
 })
 
 test('what is underserved supports transit that does not come, and nothing is with enough of it', async () => {

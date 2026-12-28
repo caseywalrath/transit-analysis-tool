@@ -44,17 +44,17 @@ The **Search** box is at the top of the left panel. Press / or Ctrl + K to open 
 |---|---|---|
 | Who lives and works here? | Area Profile | A point, line, polygon or transit route |
 | How have the residents and jobs here changed since 2010? | Area Profile, with **Period** set to **Over time** | The same |
-| How many people live or work near transit, and how frequent is it? | Transit Coverage | Transit routes with stops |
+| How many people live or work near transit, and how frequent is it? | Service Levels, **People** | Transit routes with stops |
 | How far can people travel from here? | Travel Times, **From** | A point or stop, which you can add from its setup. For trips by transit, also a GTFS feed or a transit route that you drew |
 | Who gains or loses transit service? | Service Equity | Transit routes. To study a change, you need both existing and proposed routes |
-| Where is there demand for transit? | Market Analysis | A study area, or something on the map |
+| Where is there demand for transit? | Market Analysis, **Places** | A study area, or something on the map |
 | Where do residents work, and where do workers live? | Commute Flows, **Out of** and **Into** | Nothing. You can choose a city or county by name |
 | How many people commute between these places? | Commute Flows, **Between** | Two or more cities, counties or polygons, or one that has several cities |
 | Which commutes lack a transit trip? | Commute Flows, with **Transit** set to **Without** | Transit routes with schedules |
-| How many people and jobs does each route connect? | Route Access | Transit routes, or lines without a schedule |
+| How many people and jobs does each route connect, and does it run as often as they support? | Market Analysis, **Routes** | Transit routes, or lines without a schedule |
 | How long do trips take? | Travel Times, **To** and **Between** | Transit routes and places |
 | How many jobs can people reach? | Travel Times, **Jobs** | Transit routes and an area |
-| How often does transit run on each street? | Service Levels | Transit routes with schedules |
+| How often does transit run on each street? | Service Levels, **Streets** and **Corridors** | Transit routes with schedules |
 | What does it take to run these routes? | Operating Cost | Transit routes with schedules |
 | How would ridership change? | Ridership Forecast | Weekday ridership for some of your routes |
 | What happens at each stop? | Stop Analysis | Transit routes with stops |
@@ -106,23 +106,29 @@ With **From** and **Transit**, the result can show how someone gets to a place. 
 
 ### Service Levels
 
-The panel lists, for each class on the map, the miles of street, the residents and jobs near it, and the revenue hours and miles that run on it. **By hour** shows how many miles of street have service in each hour of the day, by class of frequency. **Table** has the streets, each transit route by itself, and the hours of the day. Choose an **Area** to leave out everything outside a study area.
+Service Levels has three views at the top. They share the transit routes, the area, the measure, the day and the time, so you can change the view without setting them again.
 
-Each person counts once, in the best class near them. The walks are those of Transit Coverage, so with the same transit routes, day and time both have the same totals. The distances they are counted within are below the table, and you can change them in Settings. Turn off **Residents and jobs** under **Analysis settings** when you do not need them, and the result is ready sooner.
+- **People** has the residents and jobs near transit of each class. Each person counts once, in the best class near them. The table has each transit route.
+- **Streets** has the miles of street, the revenue hours and the revenue miles of each class. **By hour** shows how many miles of street have service in each hour of the day, by class of frequency. **Table** has the streets, each transit route by itself, and the hours of the day.
+- **Corridors** has the service along lines that you draw.
+
+Choose an **Area** to leave out everything outside a study area.
+
+The frequency of a transit route is the average of both directions in the part of the day that you chose. The tables of Service Levels and the routes of Market Analysis use the same figure, and so does Operating Cost at midday. All of them start with midday.
 
 Revenue hours are those of Operating Cost for the chosen day, layover included. Each street has the share of a route's hours that its trips spend there. The class is judged in the time period of the map, but the hours are of the whole day. **Not at this time** has the hours on streets without service in that period.
 
-Choose **Measure** to map frequency, first or last trip, service span, hours with trips, daily trips, days of service or a frequency target. **Analysis settings** offers a day for daily measures and a time period for frequency and its target. Days of service checks all three representative days.
+Choose **Measure** to go by frequency, first or last trip, service span, hours with trips, daily trips, days of service or a frequency target. **Analysis settings** offers a day for daily measures and a time period for frequency and its target. Days of service checks all three representative days.
 
 A trip at **1:00 +1** runs at 1 AM the following calendar day. Trips at 11 PM and 1 AM span two hours. The **Hours with trips** measure counts each clock hour with at least one pass, including partial hours.
 
 Where trips run both ways on a street, the first trip, last trip, span and hours with trips are those of the worse direction. **Trips per day, both directions** adds the two.
 
-A **Frequency target** tests scheduled service in the time period named in the legend. It starts at the most frequent class of your standards, or at 15 minutes if you have none. The optional 10-minute **Supported frequency** tier in Market Analysis estimates service from density. Set both local thresholds under **Settings** to enable it, or choose a published set under **Values from**. See [Adjustable settings](adjusting.md).
+A **Frequency target** tests scheduled service in the time period named in the legend. It starts at the most frequent class of your standards, or at 15 minutes if you have none. The optional 10-minute **Supported frequency** tier in Market Analysis estimates from density how much service a place supports. Its classes say **Supports every 15 min**, and scheduled service says **Every 15 min**. Set both local thresholds under **Settings** to enable it, or choose a published set under **Values from**. See [Adjustable settings](adjusting.md).
 
 #### Corridors
 
-To see the service on one street, draw a line along it and choose it under **Corridors**. **Follow streets** keeps the line on the street. You can also select the line first and then run Service Levels. You can choose several lines.
+To see the service on one street, choose **Corridors** and draw a line along it. **Follow streets** keeps the line on the street. You can also select the line first and then run Service Levels. You can choose several lines.
 
 For each direction, the panel shows the frequency of all routes together, the first and last trip, the span and the trips in a day. Service often changes along a street, so each of these holds for at least half of the corridor's length. **Best to worst** shows how much the frequency varies. **None** means that most of the corridor has no trips in that direction. This happens where a street runs one way. Draw a second line on the other street of the pair.
 
@@ -168,13 +174,13 @@ With two networks, set **Network** to **Compare** to see who gains or loses a tr
 
 Choose **Add → Study area** to draw a boundary, search for a city or county, use a project polygon or copy polygon records from a layer. Select an area to see its size, residents and jobs. The eye hides its maps together. Boundary hides just the outline. The last area used is the starting choice for a new analysis. In the list, results under an area leave out its name.
 
-With two or more study areas, select one and choose **Compare study areas**. The table includes hidden areas. Under **Compare**, choose size and people, Area Profile or Transit Coverage. Every area is calculated with the same settings. Sort by a column and choose **Export CSV** to keep that order. The file keeps unrounded values. Blank numbers indicate missing data or an undefined density. A **Data notes** column appears when an estimate is incomplete. Each boundary is counted independently, so adding overlapping areas would count some residents and jobs twice.
+With two or more study areas, select one and choose **Compare study areas**. The table includes hidden areas. Under **Compare**, choose size and people, Area Profile or Service Levels. Every area is calculated with the same settings. Sort by a column and choose **Export CSV** to keep that order. The file keeps unrounded values. Blank numbers indicate missing data or an undefined density. A **Data notes** column appears when an estimate is incomplete. Each boundary is counted independently, so adding overlapping areas would count some residents and jobs twice.
 
 Each result keeps its own boundary. Change Area to move it, or choose **Duplicate to study area** to keep both. Turning the study area switch off returns the polygon to Features. If results depend on it, review the list and choose **Keep results and convert**. When you delete a study area that has results, the results stay by default. Their figures depend on the boundary, so it stays too, as a plain polygon. You can also move the results to another study area or delete them. Unlock locked results before you move or delete them.
 
 To keep the figures of a result as they are, turn on **Locked** at the end of its details. It then no longer updates. If the project changes later, the result says so.
 
-Transit Coverage counts each location once under its best nearby headway. **Equity populations** has the same count for groups such as households without a vehicle and residents in poverty. The cumulative view includes everyone in faster bands. A trip contributes to combined service at a shared stop when it leaves in a similar direction. Area Profile shows estimated counts beside survey percentages when available. Select a demographic row, then choose **Percent** or **Number** under **Map units**. A map value describes the entire census area even when only part of it appears on the map. Use the panel for the study area total.
+**People** in Service Levels counts each location once under its best nearby headway. **Equity populations** has the same count for groups such as households without a vehicle and residents in poverty. The cumulative view includes everyone in faster bands. A trip contributes to combined service at a shared stop when it leaves in a similar direction. Area Profile shows estimated counts beside survey percentages when available. Select a demographic row, then choose **Percent** or **Number** under **Map units**. A map value describes the entire census area even when only part of it appears on the map. Use the panel for the study area total.
 
 See [Geography](geography.md), [Map controls](map-interaction.md) and [Adjustable settings](adjusting.md).
 

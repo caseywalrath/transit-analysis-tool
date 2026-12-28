@@ -11,8 +11,9 @@ import { newProject } from '../src/project/create.ts'
 import { readProject } from '../src/project/open.ts'
 import { isFeed, routeKey, stopKey, type FeedLayer } from '../src/project/routes.ts'
 import { feedShapesOut, hasShapes } from '../src/project/shapesOut.ts'
+import type { Result } from '../src/project/types.ts'
 import { addResult, followResults } from '../src/results.ts'
-import { newName } from '../src/resultNames.ts'
+import { hasUsualName, newName } from '../src/resultNames.ts'
 import { store } from '../src/session.ts'
 import { openDatabase } from '../src/storage.ts'
 import { addCounts } from '../src/ui/add/counts.ts'
@@ -70,13 +71,25 @@ test('riders in a file go to what has the name, one step to undo, and the table 
 
 test('a result is named for what it is about, and follows it until it has a name of its own', () => {
   const nameOf = (kind: Parameters<typeof addResult>[0], shapes: number[]) => { select([id], shapes); const made = addResult(kind)!; return store.get().results[made]!.name }
-  assert.equal(nameOf('coverage', [0]), 'Route 1 Transit Coverage')
-  assert.equal(nameOf('coverage', [0]), 'Route 1 Transit Coverage 2')
+  assert.equal(nameOf('coverage', [0]), 'Route 1 Service Levels')
+  assert.equal(nameOf('coverage', [0]), 'Route 1 Service Levels 2')
   assert.equal(nameOf('areaProfile', [0, 1]), 'Routes 1, 2 Area Profile')
   assert.equal(nameOf('cost', []), 'City Transit Operating Cost')
+  assert.equal(nameOf('frequency', [0]), 'Route 1 Street Service Levels')
+  assert.equal(nameOf('routeReach', [0]), 'Route 1 Market Analysis')
   assert.equal(nameOf('stops', [feed.stopAt.get('b3')!]), 'Broadway & Colfax Stop Analysis')
   assert.equal(nameOf('reach', [feed.stopAt.get('b3')!, feed.stopAt.get('c2')!]), 'Travel Times From 2 Stops')
-  assert.equal(newName(store.get(), { kind: 'coverage', inputs: { routes: 'all', time: 'Midday' } }, ''), 'Transit Coverage')
+  assert.equal(newName(store.get(), { kind: 'coverage', inputs: { routes: 'all', time: 'Midday' } }, ''), 'Service Levels')
+  assert.equal(newName(store.get(), { kind: 'routeReach', inputs: { routes: 'all', minutes: 45 } }, ''), 'Route Market Analysis')
+  assert.equal(newName(store.get(), { kind: 'frequency', inputs: { routes: 'all', lines: [] } }, ''), 'Corridor Service Levels')
+  // Names from before still follow what the result is about.
+  const own = (kind: 'coverage' | 'frequency' | 'routeReach', name: string) => { const made = addResult(kind)!; return { ...store.get().results[made]!, name } as Result }
+  for (const [kind, name] of [['coverage', 'Route 1 Transit Coverage'], ['frequency', 'Route 1 Service Levels'], ['routeReach', 'Route 1 Route Access'], ['frequency', 'Route 1 Street Service Levels 2']] as const) {
+    select([id], [0])
+    assert.ok(hasUsualName(store.get(), own(kind, name)), name)
+  }
+  select([id], [0])
+  assert.ok(!hasUsualName(store.get(), own('coverage', 'Midday, for the board')))
 })
 
 test('another of the same analysis starts with the distances of the last', () => {

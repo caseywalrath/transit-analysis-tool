@@ -5,7 +5,6 @@ import { reachedByTransit, ridesOf, walksBetween, type Riding } from '../engines
 import type { Circle } from '../engines/circles.ts'
 import { CHANGES, changedAreas } from '../engines/changedAreas.ts'
 import { beyond, joinAreas, rounded, sharedBy } from '../engines/clip.ts'
-import { EDGES } from '../engines/frequency.ts'
 import { buildNetwork, type DrawnPart } from '../engines/gtfs/network.ts'
 import { areasClose, blocksInside, cutAreas, homesInside, sharesInside, sumOf, type Block, type CensusArea, type Counts, type Figure } from '../engines/people.ts'
 import { squaresForBoxes, type Box } from '../engines/prefetchGrid.ts'
@@ -15,6 +14,7 @@ import type { Delays } from '../engines/streets.ts'
 import type { Around, Ways } from '../project/around.ts'
 import type { CensusAsked } from '../project/forecast.ts'
 import type { FeedPart } from '../project/routes.ts'
+import { serviceLevels } from '../project/serviceLevels.ts'
 import type { AreaProfile, Coverage, DayType, LngLat, Minutes, Parts, Reach, Reached, StopKey } from '../project/types.ts'
 import { answering, CannotAnswer, comparing, tidyNumber } from './answering.ts'
 import { areasNear, blocksNear, residentsOf, surveyOf } from './census.ts'
@@ -24,7 +24,8 @@ import { livingNear, MOST_SQUARES } from './living.ts'
 import { areasAround, FAILED, jobsInside, joinedOf, nullWhenRefused, piecesOf, residentsIn, type Measured, type Tools } from './near.ts'
 import { boxesOver, overTimeOf } from './overTime.ts'
 import { boxOf } from './squares.ts'
-import { aroundsOf, openParts, placesIn, routeArounds, type FeedStops, type NearFeeds, type OftenAsked } from './transit.ts'
+import { levelArounds, type LevelsAsked } from './serviceNear.ts'
+import { aroundsOf, openParts, placesIn, type FeedStops, type NearFeeds } from './transit.ts'
 
 export interface ProfileQuestion {
   /** What is around each. Null for those of feeds. */
@@ -34,8 +35,7 @@ export interface ProfileQuestion {
   census: CensusAsked
   overTime?: true
 }
-export interface CoverageQuestion {
-  transit: OftenAsked
+export interface CoverageQuestion extends LevelsAsked {
   /** What the percentages are of. */
   area: Parts | null
   ways: Ways
@@ -143,12 +143,12 @@ const GROUPS = ['minority', 'poverty', 'noVehicle', 'over64', 'under18']
 export interface Upto { parts: Parts; blocks: ReadonlySet<string> }
 export const idsOf = (blocks: readonly Block[]): ReadonlySet<string> => new Set(blocks.map(({ geoid }) => geoid))
 interface Covered { answer: Omit<Coverage, 'parts'>; classes: Upto[] }
-async function covered({ transit, area, ways, census }: CoverageQuestion, pause: Tools['pause']): Promise<Covered | null> {
-  const routes = await routeArounds(transit, EDGES, pause)
+async function covered({ area, ways, census, ...asked }: CoverageQuestion, pause: Tools['pause']): Promise<Covered | null> {
+  const routes = await levelArounds(asked, pause)
   const measured = await areasAround(routes.flatMap(({ bands }) => bands), ways, pause)
   if (!measured) return null
   const within = area ?? undefined
-  const classes = Array.from({ length: EDGES.length + 1 }, (_, i) => i)
+  const classes = serviceLevels(asked).best.map((_, i) => i)
   const near = routes.map(({ id, every }, i) => {
     const bands = measured.areas.slice(i * classes.length, (i + 1) * classes.length)
     return { id, every, bands, pieces: piecesOf(bands) }
@@ -191,8 +191,9 @@ async function covered({ transit, area, ways, census }: CoverageQuestion, pause:
     joined.push(isEmpty ? joined.at(-1) ?? { parts: [], blocks: new Set() } : { parts: area ? sharedBy(joinedOf(some), area) : joinedOf(some), blocks: idsOf(inside) })
   }
   const everyone = area && await count(area, blocks)
+  const { metric, target } = asked
   return { classes: joined, answer: {
-    ...walkedOf(measured), near: upTo.map(({ counts }) => counts), whole: everyone && everyone.counts,
+    ...(metric && { metric }), ...(metric === 'standard' && target && { target }), ...walkedOf(measured), near: upTo.map(({ counts }) => counts), whole: everyone && everyone.counts,
     groups: GROUPS.flatMap((id, i) => (all.groups[i] === null ? [] : [{ id, near: upTo.map(({ groups }) => groups[i] ?? 0), whole: everyone ? everyone.groups[i] ?? null : null }])),
     routes: answers,
   } }

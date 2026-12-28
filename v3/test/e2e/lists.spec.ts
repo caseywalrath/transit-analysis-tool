@@ -67,7 +67,7 @@ test('the menu of a transit route is short, and the rest is in the details', asy
   const menu = page.getByRole('menu')
   await expect(menu.getByRole('menuitem')).toHaveText([/^Zoom to/, /^Hide/, /^Rename/, /^Duplicate/, /^Edit path/, /^Analyze/, /^Delete/])
   await choice(page, 'Analyze').click()
-  await expect(choice(page, 'Transit Coverage')).toBeVisible()
+  await expect(choice(page, 'Service Levels')).toBeVisible()
   await page.keyboard.press('Escape')
   const ada = details(page).getByRole('switch', { name: 'ADA paratransit' })
   await expect(ada).toBeChecked()

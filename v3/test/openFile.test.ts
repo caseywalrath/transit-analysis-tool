@@ -17,6 +17,7 @@ import { hasOwnAreas, travelOf } from '../src/project/travelshed.ts'
 import { isFeed, routeKey } from '../src/project/routes.ts'
 import type { CostResult, CoverageResult, DemandResult, EquityResult, FlowsResult, FrequencyResult, MicrotransitResult, ParatransitResult, PointFeature, PolygonFeature, Project, ReachResult, RouteReachResult, RidershipResult, ShapesSource, StopsResult, TimesResult } from '../src/project/types.ts'
 import { adjustedFor } from '../src/ui/print/said.ts'
+import { hasUsualName, nameWithYear } from '../src/resultNames.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
 const fixture = (name: string) => readFileSync(new URL(`fixtures/${name}`, import.meta.url))
@@ -131,8 +132,8 @@ test('a project file holds the project and its files', async () => {
   assert.equal((await open(file('x', zipSync({ 'project.json': json!.slice(0, -9) })))).unread[0]!.problem, 'damaged')
 })
 
-/** Results that only the file of version 20 has. */
-const ADDED = ['fromHere', 'toHere', 'cities', 'districts', 'adaAll', 'walks', 'walksheds']
+/** Results that only the files of the last versions have. */
+const ADDED = ['levels', 'along', 'near', 'fromHere', 'toHere', 'cities', 'districts', 'adaAll', 'walks', 'walksheds']
 // Never made again: each file was written by the version it is named for, and has to open forever.
 test('project files of every version open with all they held', async () => {
   for (const name of readdirSync(new URL('fixtures/projects/', import.meta.url))) {
@@ -203,7 +204,7 @@ test('project files of every version open with all they held', async () => {
     }
     if (name.startsWith('version-15')) assert.deepEqual([project.results.share!.kind, project.results.share!.inputs], ['commingling', { zones: (project.results.micro as MicrotransitResult).inputs.zones.slice(0, 1), hours: (project.results.micro as MicrotransitResult).inputs.hours, adaTrips: 25 }], name)
     // Every legend showed until version 16.
-    assert.deepEqual([...Object.values(project.results), ...Object.values(project.layers)].filter(({ keepsLegend, id }) => !keepsLegend && !ADDED.includes(id)).map(({ id }) => id), name.startsWith('version-16') ? ['cover'] : ['version-17', 'version-18', 'version-19', 'version-20'].some((one) => name.startsWith(one)) ? ['cover', 'away'] : [], name)
+    assert.deepEqual([...Object.values(project.results), ...Object.values(project.layers)].filter(({ keepsLegend, id }) => !keepsLegend && !ADDED.includes(id)).map(({ id }) => id), name.startsWith('version-16') ? ['cover'] : ['version-17', 'version-18', 'version-19', 'version-20', 'version-21'].some((one) => name.startsWith(one)) ? ['cover', 'away'] : [], name)
     // Until version 18 a Travelshed by transit always had what is as near on foot, and no area of each place.
     if (name.startsWith('version-17')) assert.deepEqual([travelOf((project.results.away as ReachResult).inputs), hasOwnAreas(project.results.away)], ['both', false], name)
     // Until version 19 a polygon had no service of its own as a microtransit zone.
@@ -218,6 +219,14 @@ test('project files of every version open with all they held', async () => {
       // Areas around some points were a way to divide a map. They are now places that each have an area of their own.
       const around = (id: string) => (project.results[id] as DemandResult).inputs
       assert.deepEqual(around('walksheds'), { around: ['clinic', 's-york'], within: { along: 'streets', minutes: 10 }, separate: true }, name)
+    }
+    // Until version 22 the streets of Service Levels could have who is near them as well, and Market Analysis had no transit routes.
+    if (name.startsWith('version-21')) {
+      const [levels, along] = [project.results.levels, project.results.along] as FrequencyResult[]
+      assert.deepEqual([levels!.name, levels!.inputs, Object.keys(levels!.output!), along!.inputs], ['Downtown Service Levels, 2050', { routes: 'all', areaId: 'downtown', names: true, time: 'Midday' }, ['streets'], { routes: 'all', lines: ['link'], time: 'Midday' }], name)
+      // Without people it has no year to name.
+      assert.equal(nameWithYear(project, levels!), 'Downtown Service Levels')
+      assert.ok(hasUsualName(project, along!) && hasUsualName(project, project.results.near!), name)
     }
     if (name.startsWith('version-16')) assert.equal(project.features.label!.look!.atZoom, 12.5, name)
     if (name.startsWith('version-13') || name.startsWith('version-14')) {

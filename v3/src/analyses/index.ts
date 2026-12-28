@@ -8,7 +8,6 @@ import type { DemandQuestion, FieldAsked } from '../data/demand.ts'
 import type { CommutesQuestion, ConnectionsQuestion } from '../data/connections.ts'
 import type { DrawnRuns, EquityQuestion } from '../data/equity.ts'
 import type { FrequencyQuestion } from '../data/frequency.ts'
-import type { PeopleAsked } from '../data/serviceNear.ts'
 import type { ComminglingQuestion } from '../data/commingling.ts'
 import type { MicrotransitQuestion, ZoneTrips } from '../data/microtransit.ts'
 import type { ParatransitQuestion } from '../data/paratransit.ts'
@@ -18,7 +17,7 @@ import type { StopQuestion, StopsQuestion } from '../data/stops.ts'
 import type { TimesQuestion } from '../data/times.ts'
 import type { DrawnRoute, OftenAsked, StopNears } from '../data/transit.ts'
 import { startsOf, type DrawnPattern } from '../engines/gtfs/drawn.ts'
-import { partsAsHours, type Hours } from '../engines/frequency.ts'
+import { everyOfRoute, partsAsHours, type Hours } from '../engines/frequency.ts'
 import { runsOf as serviceRuns, USUAL_ADA } from '../engines/serviceHours.ts'
 import { FT_PER_MI, lengthMi } from '../engines/paths.ts'
 import { bandsOn, DAY_TYPES, DAYS_A_WEEK, tripsOn } from '../engines/schedule.ts'
@@ -38,12 +37,12 @@ import { isPath } from '../project/shape.ts'
 import { hasBuffer, kindOfMode, milesOf, nearOf, USUAL_WITHIN } from '../project/near.ts'
 import { countedIn } from '../project/riders.ts'
 import type { SettingsId } from '../project/settings.ts'
-import { drawnParts, everyOf, hasStops, linesOf, partsOf, patternOut, runsOf } from '../project/network.ts'
+import { drawnParts, hasStops, linesOf, partsOf, patternOut, runsOf } from '../project/network.ts'
 import { isRidden, ridesFor, splitOf, USUAL_MINUTES } from '../project/flows.ts'
 import { chosenIn, chosenRoutes, feedKey, hasRoutes, hasTwoNetworks, isFeed, isInNetwork, isThere, membershipOf, networkMeant, NETWORKS, stopsIn, type Chosen, type FeedPart } from '../project/routes.ts'
 import { costRouteOf, drawingsOf, isClosed, patternsOf, runMinutesOf, scheduleOf, speedOf, stopsOf, tripPath } from '../project/transit.ts'
 import { placeFtOf } from '../project/transfers.ts'
-import type { AdaInputs, AnalysisKind, DayType, Feature, Id, LngLat, NearRule, NetworkName, Project, ReachByTransit, Result, ResultOf, RoutesChosen, RoutesOfOne, StopKey, Study, TimesMeasure, TransitRoute, ZoneService } from '../project/types.ts'
+import type { AdaInputs, AnalysisKind, DayType, Feature, Id, LngLat, NearRule, NetworkName, Project, ReachByTransit, Result, ResultOf, RoutesChosen, RoutesOfOne, ServiceMetric, StopKey, Study, TimesMeasure, TransitRoute, ZoneService } from '../project/types.ts'
 
 interface Questions { adaArea: AdaQuestion; paratransit: ParatransitQuestion; microtransit: MicrotransitQuestion; commingling: ComminglingQuestion; flows: CommutesQuestion; areaProfile: ProfileQuestion; coverage: CoverageQuestion; reach: ReachQuestion; equity: EquityQuestion; demand: DemandQuestion; routeReach: RouteReachQuestion; times: TimesQuestion; frequency: FrequencyQuestion; cost: CostQuestion; ridership: RidershipQuestion; stops: StopsQuestion }
 type Start<K extends AnalysisKind> = Omit<ResultOf<K>, 'id' | 'name' | 'kind' | 'inputsHash' | 'output'>
@@ -156,19 +155,36 @@ function oftenAsked(project: Project, { drawn: chosen, feeds: parts }: Chosen, {
   }
 }
 const coverage: Analysis<'coverage'> = {
-  name: 'Transit Coverage',
+  name: 'Service Levels',
   start(project, selected) {
     const areaId = areaFrom(project, selected) ?? project.study.areaId
     return hasRoutes(project) ? { inputs: { ...routesFrom(project, selected), ...(areaId && { areaId }), time: middayOf(project.study) } } : null
   },
-  ask(project, { inputs: { areaId, near, future, ...inputs } }) {
+  ask(project, { inputs: { areaId, near, future, metric, target, time, ...inputs } }) {
     const usual = usualRule(project)
     const area = areaId ? project.features[areaId] : undefined
-    return perNetwork(project, inputs, (chosen) => ({
-      ...oftenAsked(project, chosen, inputs, (kind, id) => (kind === 'point' ? undefined : near?.[kind]) ?? usual(kind, id)), area: area?.type === 'polygon' ? area.parts : null, census: censusFor(project, future),
-    }))
+    const day = inputs.day ?? project.study.day
+    // The time only matters to how often something comes.
+    const isAllDay = !!metric && metric !== 'frequency' && metric !== 'standard'
+    const [first, ...others] = metric === 'days' ? DAY_TYPES : [day]
+    return perNetwork(project, inputs, (chosen) => {
+      const askedOn = (one: DayType) => oftenAsked(project, chosen, { day: one, ...(time && !isAllDay && { time }) }, (kind, id) => (kind === 'point' ? undefined : near?.[kind]) ?? usual(kind, id))
+      return {
+        ...askedOn(first!), ...(metric && metric !== 'frequency' && { metric }), ...(metric === 'standard' && target && { target }),
+        ...(isAllDay && { streets: { ...runsAsked(project, chosen, day, metric), more: others.map((one) => askedOn(one).transit) } }),
+        area: area?.type === 'polygon' ? area.parts : null, census: censusFor(project, future),
+      }
+    })
   },
 }
+
+/** The trips along the paths of the chosen transit routes. */
+const runsAsked = (project: Project, { drawn, feeds }: Chosen, day: DayType, metric: ServiceMetric | undefined) => ({
+  drawn: drawn.flatMap((route) => metric === 'days'
+    ? DAY_TYPES.flatMap((type) => runsOf(project, route, type).map((run) => ({ ...run, days: [type] })))
+    : runsOf(project, route, day)),
+  feeds, day, ...(metric && { metric }),
+})
 
 const adaArea: Analysis<'adaArea'> = {
   name: 'Paratransit',
@@ -444,7 +460,7 @@ function drawnPlaces(id: Id, patterns: readonly (DrawnPattern & { path: readonly
   }
 }
 const isLine = (feature: Feature | undefined) => feature?.type === 'line' || feature?.type === 'route'
-function connectingRoute(project: Project, route: TransitRoute, day: DayType, ruleFor: RuleFor): DrawnConnecting {
+function connectingRoute(project: Project, route: TransitRoute, day: DayType, hours: Hours | null, ruleFor: RuleFor): DrawnConnecting {
   const patterns = patternsOf(route)
   const bands = patterns.flatMap((pattern) => bandsOn(scheduleOf(route, pattern), day).filter((band) => tripsOn([band])))
   const starts = bands.flatMap((band) => { const trips = tripsOn([band]); return [band.from, band.from + (trips - 1) * band.everyMin] })
@@ -452,7 +468,7 @@ function connectingRoute(project: Project, route: TransitRoute, day: DayType, ru
     key: route.id,
     around: aroundRoute(project, route, stopIdsOf(project, patterns), patterns, ruleFor),
     part: hasStops(route) ? drawnParts(project, [route], day)[0]! : drawnPlaces(route.id, route.directions.flatMap(({ id, patterns: own }) => own.map((pattern) => patternOut(project, route, id, pattern, [day])))),
-    runs: { every: everyOf(project, route, day), trips: tripsOn(bands), from: starts.length ? Math.min(...starts) : null, to: starts.length ? Math.max(...starts) : null, mph: speedOf(project, route) },
+    runs: { every: everyOfRoute(linesOf(project, route, day), { parts: partsOf(project.study), hours }), trips: tripsOn(bands), from: starts.length ? Math.min(...starts) : null, to: starts.length ? Math.max(...starts) : null, mph: speedOf(project, route) },
     paths: drawingsOf(route).flatMap((id) => { const feature = project.features[id]; return feature?.type === 'line' || feature?.type === 'route' ? [feature.path] : [] }),
   }
 }
@@ -467,23 +483,25 @@ function connectingLine(project: Project, id: Id, ruleFor: RuleFor): DrawnConnec
   }]
 }
 const routeReach: Analysis<'routeReach'> = {
-  name: 'Route Access',
+  name: 'Market Analysis',
   start(project, selected) {
     const isAlone = (id: Id) => isLine(project.features[id]) && isOnItsOwn(project, id)
     const [routes, lines] = [selected.filter((key) => isRoute(project, key)), selected.filter(isAlone)]
-    if (lines.length) return { inputs: { routes, lines, minutes: 45 } }
-    if (hasRoutes(project)) return { inputs: { ...ofOne(routesFrom(project, selected)), minutes: 45 } }
+    const asked = { minutes: 45, ...(hasRoutes(project) && { time: middayOf(project.study) }) }
+    if (lines.length) return { inputs: { routes, lines, ...asked } }
+    if (hasRoutes(project)) return { inputs: { ...ofOne(routesFrom(project, selected)), ...asked } }
     const all = listed(project, (_, id) => isAlone(id))
-    return all.length ? { inputs: { routes: [], lines: all, minutes: 45 } } : null
+    return all.length ? { inputs: { routes: [], lines: all, ...asked } } : null
   },
-  ask(project, { inputs: { routes, network, lines = [], minutes, day = project.study.day, future } }) {
+  ask(project, { inputs: { routes, network, lines = [], minutes, day = project.study.day, time, future } }) {
     const { drawn, feeds } = chosenRoutes(project, routes, networkMeant(project, network))
     const ruleFor = usualRule(project)
-    const own = [...drawn.map((route) => connectingRoute(project, route, day, ruleFor)), ...lines.flatMap((id) => connectingLine(project, id, ruleFor))]
+    const hours = hoursOf(project.study, time)
+    const own = [...drawn.map((route) => connectingRoute(project, route, day, hours, ruleFor)), ...lines.flatMap((id) => connectingLine(project, id, ruleFor))]
     if (!own.length && !feeds.length) return null
     const near = nearsOf(project, ruleFor)
     return {
-      drawn: own, feeds: feeds.length ? { feeds, near } : null, day, within: minutes, parts: partsOf(project.study), mph: project.study.walking.speedMph, limits: limitsOf(project.study),
+      drawn: own, feeds: feeds.length ? { feeds, near } : null, day, hours, within: minutes, parts: partsOf(project.study), mph: project.study.walking.speedMph, limits: limitsOf(project.study),
       ways: waysFor(project, own.map(({ around }) => around), feeds.length ? near : undefined), census: censusFor(project, future),
     }
   },
@@ -515,21 +533,16 @@ const frequency: Analysis<'frequency'> = {
   start(project, selected) {
     const lines = some(selected.filter((id) => isPath(project.features[id])))
     const areaId = lines ? undefined : areaFrom(project, selected) ?? project.study.areaId
-    return hasRoutes(project) ? { inputs: { ...routesFrom(project, selected), ...(lines && { lines }), ...(areaId && { areaId, names: true }), time: middayOf(project.study), people: true } } : null
+    return hasRoutes(project) ? { inputs: { ...routesFrom(project, selected), ...(lines && { lines }), ...(areaId && { areaId, names: true }), time: middayOf(project.study) } } : null
   },
-  ask(project, { inputs: { day = project.study.day, time, metric, target, areaId, lines: ids = [], people, names, ...inputs } }) {
-    const lines = ids.flatMap((id) => { const line = project.features[id]; return isPath(line) ? [{ id, path: line.path }] : [] })
-    const area = areaId && !lines.length ? project.features[areaId] : undefined
-    const peopleAsked = (chosen: Chosen): PeopleAsked => {
-      const asked = (metric === 'days' ? DAY_TYPES : [day]).map((one) => oftenAsked(project, chosen, { day: one, ...(time && { time }) }, usualRule(project)))
-      return { transit: asked.map(({ transit }) => transit), ways: asked[0]!.ways, census: censusFor(project) }
-    }
-    return perNetwork(project, inputs, ({ drawn, feeds }): FrequencyQuestion => ({
-      drawn: drawn.flatMap((route) => metric === 'days'
-        ? DAY_TYPES.flatMap((type) => runsOf(project, route, type).map((run) => ({ ...run, days: [type] })))
-        : runsOf(project, route, day)),
-      feeds, day, parts: partsOf(project.study), hours: hoursOf(project.study, time), ...(metric && { metric }), ...(metric === 'standard' && target && { target }),
-      cost: costAsked(project, { drawn, feeds }, 0), area: area?.type === 'polygon' ? area.parts : null, ...(lines.length ? { lines } : people && { people: peopleAsked({ drawn, feeds }) }), ...((names || lines.length > 0) && { names: true }),
+  ask(project, { inputs: { day = project.study.day, time, metric, target, areaId, lines: ids, names, ...inputs } }) {
+    const lines = (ids ?? []).flatMap((id) => { const line = project.features[id]; return isPath(line) ? [{ id, path: line.path }] : [] })
+    // Corridors are nothing until one is chosen.
+    if (ids && !lines.length) return null
+    const area = areaId && !ids ? project.features[areaId] : undefined
+    return perNetwork(project, inputs, (chosen): FrequencyQuestion => ({
+      ...runsAsked(project, chosen, day, metric), parts: partsOf(project.study), hours: hoursOf(project.study, time), ...(metric === 'standard' && target && { target }),
+      cost: costAsked(project, chosen, 0), area: area?.type === 'polygon' ? area.parts : null, ...(lines.length > 0 && { lines }), ...((names || lines.length > 0) && { names: true }),
     }))
   },
 }
@@ -637,13 +650,13 @@ export const isSameAnalysis = (a: AnalysisKind, b: AnalysisKind): boolean => ANA
 /** Settings that a result goes by without asking again, since the page works that part out from the answer. */
 export const ON_THE_PAGE: Partial<Record<AnalysisKind, readonly SettingsId[]>> = { equity: ['equity', 'major'], ridership: ['elasticity'], adaArea: ['paratransit', 'paratransitDemand'], paratransit: ['paratransit', 'paratransitDemand'], microtransit: ['cost', 'zoneVehicles'], commingling: ['cost', 'paratransit', 'zoneVehicles', 'commingling'] }
 /** Whether residents and jobs are part of its answer. Commutes have no forecast. */
-export const hasPeople = ({ kind, inputs }: Pick<Result, 'kind' | 'inputs'>): boolean => kind !== 'cost' && kind !== 'flows' && kind !== 'stops' && !(kind === 'frequency' && (!(inputs as { people?: boolean }).people || (inputs as { lines?: Id[] }).lines?.length)) && !(kind === 'times' && (inputs as { measure: TimesMeasure }).measure === 'between')
+export const hasPeople = ({ kind, inputs }: Pick<Result, 'kind' | 'inputs'>): boolean => kind !== 'cost' && kind !== 'flows' && kind !== 'stops' && kind !== 'frequency' && !(kind === 'times' && (inputs as { measure: TimesMeasure }).measure === 'between')
 /** By what they answer. */
 export const HEADINGS: { heading: string; kinds: AnalysisKind[] }[] = [
-  { heading: 'Population and Equity', kinds: ['areaProfile', 'coverage', 'equity'] },
-  { heading: 'Access', kinds: ['reach', 'routeReach'] },
+  { heading: 'Population and Equity', kinds: ['areaProfile', 'equity'] },
+  { heading: 'Access', kinds: ['coverage', 'reach'] },
   { heading: 'Market and Ridership', kinds: ['demand', 'flows', 'ridership'] },
-  { heading: 'Operations', kinds: ['frequency', 'cost', 'stops'] },
+  { heading: 'Operations', kinds: ['cost', 'stops'] },
   { heading: 'Demand Response', kinds: ['adaArea', 'microtransit', 'commingling'] },
 ]
 /** The kind that stands for its analysis in menus and in the guide. */

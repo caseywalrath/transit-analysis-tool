@@ -77,7 +77,7 @@ test('Supported service requires both local thresholds, then either density qual
   const limits = limitsOf({ tenMinute: { homes: 18, jobs: 20 } })
   assert.deepEqual(limits.slice(1), usual)
   assert.deepEqual([supportedBy(18, 0, limits), supportedBy(0, 20, limits), supportedBy(17, 19, limits)], [0, 0, 1])
-  assert.deepEqual(shadeOf('supported', true).labels, frequencies(true))
+  assert.deepEqual(shadeOf('supported', true).labels, ['Supports every 10 min or better', 'Supports every 15 min', 'Supports every 30 min', 'Supports every 60 min', 'Supports less often'])
   assert.deepEqual(frequencies(true).map((_, i) => minutesSupported(i, true)), [10, 15, 30, 60, null])
   assert.deepEqual(frequencies().map((_, i) => minutesSupported(i)), [15, 30, 60, null])
 })

@@ -3,14 +3,12 @@
 
 export const WORDS: Readonly<Record<string, readonly string[]>> = {
   'analysis.areaProfile': ['demographics', 'census', 'population', 'who lives here', 'growth', 'change over time', 'land use', 'trend'],
-  'analysis.coverage': ['access to transit', 'walk access', 'population served', 'near transit'],
+  'analysis.coverage': ['coverage', 'transit coverage', 'access to transit', 'walk access', 'population served', 'near transit', 'headway', 'span', 'frequency', 'trips per hour'],
   'analysis.equity': ['Title VI', 'title 6', 'disparate impact', 'disproportionate burden', 'environmental justice', 'EJ', 'minority', 'low-income'],
   'analysis.reach': ['isochrone', 'travelshed', 'walkshed', 'catchment', 'how far', 'job access', 'accessibility', 'trip time'],
-  'analysis.routeReach': ['one-seat ride', 'destinations'],
-  'analysis.demand': ['transit propensity', 'density', 'TPI', 'demand', 'supported frequency'],
+  'analysis.demand': ['transit propensity', 'density', 'TPI', 'demand', 'supported frequency', 'route access', 'one-seat ride', 'destinations'],
   'analysis.flows': ['commuter', 'commute patterns', 'travel patterns', 'LODES', 'LEHD', 'OnTheMap', 'origin-destination', 'O-D', 'desire lines', 'connections', 'commute gaps', 'service gaps', 'transfers', 'journey to work'],
   'analysis.ridership': ['boardings', 'riders', 'elasticity'],
-  'analysis.frequency': ['headway', 'span', 'frequency', 'trips per hour'],
   'analysis.cost': ['fleet', 'peak vehicles', 'revenue hours', 'O&M', 'budget'],
   'analysis.stops': ['stop spacing', 'stop balancing', 'transfers', 'consolidation'],
   'analysis.adaArea': ['three-quarter mile', '3/4 mile', 'ADA service area', 'complementary paratransit', 'corridor', 'ADA trips', 'dial-a-ride', 'demand response', 'paratransit cost'],

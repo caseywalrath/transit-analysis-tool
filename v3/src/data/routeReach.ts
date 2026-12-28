@@ -2,6 +2,7 @@
 import { rounded } from '../engines/clip.ts'
 import { bothWays, directness, milesRidden, placesOf, reachedOn, walkMinutes, type Nearby } from '../engines/connections.ts'
 import { supportedBy, type Support } from '../engines/demand.ts'
+import { everyBothWays, type Hours } from '../engines/frequency.ts'
 import { waysIn, type Dates } from '../engines/gtfs/copy.ts'
 import { routePaths } from '../engines/gtfs/drawing.ts'
 import { routeFigures } from '../engines/gtfs/figures.ts'
@@ -26,6 +27,8 @@ export interface RouteReachQuestion {
   drawn: DrawnConnecting[]
   feeds: { feeds: FeedPart[]; near: StopNears } | null
   day: DayType
+  /** When it is asked how often they run. Otherwise in the best part of the day. */
+  hours: Hours | null
   /** In minutes. */
   within: number
   /** When each part of the day starts, in minutes. */
@@ -39,7 +42,7 @@ export interface RouteReachQuestion {
 }
 interface Connecting { key: string; around: Around; stops: { id: string; at: LngLat }[]; /** The stops of the main pattern each way. */ mains: string[][]; runs: Runs; paths: LngLat[][] }
 
-export const routeReach = answering(async ({ drawn, feeds, day, within, parts, mph, limits, ways, census }: RouteReachQuestion, pause): Promise<RouteReach | null> => {
+export const routeReach = answering(async ({ drawn, feeds, day, hours, within, parts, mph, limits, ways, census }: RouteReachQuestion, pause): Promise<RouteReach | null> => {
   const opened = await openParts(feeds?.feeds ?? [], pause)
   const arounds = feeds ? await aroundsOf({ feeds: feeds.feeds, stops: [], near: feeds.near }, pause) : new Map<string, Around>()
   const all: Connecting[] = drawn.map(({ key, around, part, runs, paths }) => ({
@@ -58,7 +61,7 @@ export const routeReach = answering(async ({ drawn, feeds, day, within, parts, m
       const figures = routeFigures(feed, id, only, parts)
       all.push({
         key, around, paths: rounded([drawings.get(id) ?? []])[0]!,
-        runs: figures ? { every: figures.every[day], trips: figures.trips[day], from: figures.span[day]?.[0] ?? null, to: figures.span[day]?.[1] ?? null, mph: figures.runMinutes > 0 ? (figures.miles / figures.runMinutes) * 60 : null } : { every: null, trips: 0, from: null, to: null, mph: null },
+        runs: figures ? { every: everyBothWays(waysIn(feed, id, only).map((way) => way.flatMap(({ days }) => days[day].map(({ start }) => start / 60))), { parts, hours }), trips: figures.trips[day], from: figures.span[day]?.[0] ?? null, to: figures.span[day]?.[1] ?? null, mph: figures.runMinutes > 0 ? (figures.miles / figures.runMinutes) * 60 : null } : { every: null, trips: 0, from: null, to: null, mph: null },
         stops: feedStops(around, layerId),
         // Of a whole week, so that a day with fewer trips changes nothing.
         mains: week.map(([main]) => main!.stopIds.map((stop) => `${layerId}:${stop}`)),

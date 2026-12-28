@@ -18,7 +18,7 @@ const ANSWERED = { timeout: 15000 }
 
 test('coverage of the reference project gives the current app\'s figures, and follows its inputs', async ({ page }) => {
   await openDenver(page)
-  await analyze(page, 'Transit Coverage')
+  await analyze(page, 'Service Levels')
   await expect(page.locator('.headline strong')).toHaveText([/20\.6%$/, /43\.3%$/], ANSWERED)
   await expect(page.locator('.figures tbody tr')).toHaveText([/50,607.*48,379$/, /53,740.*145,136$/, /34,728.*30,358$/, /^Every 60 min/, /^Less often/, /^Not near/])
   await expect(page.getByRole('region', { name: 'Legend' })).toContainText('Every 10 min or better')
@@ -36,22 +36,22 @@ test('coverage of the reference project gives the current app\'s figures, and fo
 
 test('its table lists the transit routes, and its Method names the sources', async ({ page }) => {
   await openDenver(page)
-  await analyze(page, 'Transit Coverage')
+  await analyze(page, 'Service Levels')
   await expect(page.locator('.headline strong')).toHaveCount(2, ANSWERED)
   await page.getByRole('button', { name: 'Table', exact: true }).click()
-  await expect(page.getByRole('tab', { selected: true })).toHaveText('Transit Coverage')
+  await expect(page.getByRole('tab', { selected: true })).toHaveText('Service Levels')
   await expect(page.getByRole('row', { name: /Colfax/ })).toContainText('50,607')
   await expect(page.getByRole('row', { name: /^All/ })).toContainText('139,074')
   await details(page).getByRole('button', { name: 'Method and sources' }).click()
   await expect(page.getByRole('dialog', { name: 'Method and sources' })).toContainText('LODES')
   await page.keyboard.press('Escape')
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export' }).click().then(() => page.getByRole('menuitem', { name: 'Table' }).click())])
-  expect(download.suggestedFilename()).toBe('East Denver study area Transit Coverage, Transit routes.csv')
+  expect(download.suggestedFilename()).toBe('East Denver study area Service Levels, Transit routes.csv')
 })
 
 test('dragging a stop refreshes a result on the way', async ({ page }) => {
   await openDenver(page)
-  await analyze(page, 'Transit Coverage')
+  await analyze(page, 'Service Levels')
   await expect(page.locator('.headline strong')).toHaveCount(2, ANSWERED)
   const total = () => project(page).then(({ results }) => (Object.values(results)[0] as CoverageResult).output!.near.at(-1)!.residents.value)
   const before = await total()
@@ -212,7 +212,7 @@ test('each analysis works with the keyboard only', async ({ page }) => {
   await openDenver(page, withCapitol())
   await page.getByRole('button', { name: 'Analyze' }).focus()
   await page.keyboard.press('Enter')
-  await page.getByRole('menuitem', { name: 'Transit Coverage', exact: true }).focus()
+  await page.getByRole('menuitem', { name: 'Service Levels', exact: true }).focus()
   await page.keyboard.press('Enter')
   await expect(page.locator('.headline strong')).toHaveCount(2, ANSWERED)
   await details(page).getByRole('button', { name: 'Transit routes' }).focus()
@@ -250,7 +250,7 @@ test('what fails is said once, with a way to try again', async ({ page }) => {
   await openDenver(page)
   let isDown = true
   await page.context().route((url) => url.href.includes('Tracts_Blocks'), (route) => (isDown ? route.fulfill({ status: 403 }) : route.fallback()))
-  await analyze(page, 'Transit Coverage')
+  await analyze(page, 'Service Levels')
   await expect(details(page).getByText('Census data could not be loaded')).toBeVisible(ANSWERED)
   isDown = false
   await details(page).getByRole('button', { name: 'Retry' }).click()
@@ -262,7 +262,7 @@ for (const theme of ['light', 'dark'] as const) {
   test(`no accessibility violations in results, ${theme}`, async ({ page }) => {
     await useTheme(page, theme)
     await openDenver(page, withCapitol())
-    await analyze(page, 'Transit Coverage')
+    await analyze(page, 'Service Levels')
     await expect(page.locator('.headline strong')).toHaveCount(2, ANSWERED)
     await details(page).getByRole('button', { name: 'Transit routes' }).click()
     await checkAccess(page)

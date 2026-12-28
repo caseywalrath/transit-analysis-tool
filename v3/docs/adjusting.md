@@ -44,12 +44,11 @@ This table shows what you can change for each analysis. Inputs are in the result
 | Analysis | Inputs, in the result | Sections of Settings that it uses |
 |---|---|---|
 | Area Profile | Places, transit routes, distance, stops or the whole line, future year, latest or over time | Buffers, Walking, Census data |
-| Transit Coverage | Area, transit routes, network, distances, day, time, future year | Buffers, Walking, Service bands, Census data |
+| Service Levels, People | Transit routes, network, area, measure, target, day, time, distances, future year | Buffers, Walking, Service bands, Census data |
 | Travel Times | From, to, between or jobs, places, up to three times or a time limit, on foot, by transit or both, area, how the map is divided, transit routes, network, day, time of leaving or arriving, future year | Walking, Transit trip assumptions, Census data |
-| Market Analysis | The entire project or the places it is around, distance in a straight line or walk along streets, whether each place is an area of its own, how the map is divided (hexagons of 96, 192 or 320 acres, block groups, tracts or polygons), what to leave out, frequency that counts, day, time, future year, figure and colors | Buffers, Walking, Service bands, Census data, Supported frequency |
+| Market Analysis | For **Places**: the entire project or the places it is around, distance in a straight line or walk along streets, whether each place is an area of its own, how the map is divided (hexagons of 96, 192 or 320 acres, block groups, tracts or polygons), what to leave out, frequency that counts, day, time, future year, figure and colors. For **Routes**: transit routes, network, lines, time limit, day, time, future year | Buffers, Walking, Service bands, Census data, Supported frequency |
 | Commute Flows | Into, out of or between, locations, all commutes or those with or without a transit trip, number of arrows, all pay or up to $1,250 a month. For commutes by transit trip: transit routes, network, time limit, day, time of leaving | Walking, Transit trip assumptions, Census data |
-| Route Access | Transit routes, lines, time limit, day, future year | Buffers, Walking, Service bands, Census data, Supported frequency |
-| Service Levels | Transit routes, network, measure, target, corridors, area, day, time, whether residents and jobs are counted, street names | Buffers, Walking, Service bands, Census data, Cost |
+| Service Levels, Streets and Corridors | Transit routes, network, area or corridors, measure, target, day, time, street names | Service bands, Cost |
 | Operating Cost | Transit routes, network; a rate of its own on any transit route | Service bands, Cost |
 | Stop Analysis | Transit routes, stops, stops or transfers, day, distance that makes two stops one, distance that is far apart, how close the stops of a transfer place are, figure on the map | Walking, Transit trip assumptions, Service bands |
 | Ridership Forecast | Transit routes, similar transit routes to leave out, future year | Buffers, Walking, Service bands, Census data, Ridership elasticity, Cost |
@@ -105,7 +104,7 @@ These numbers cannot be changed in the app. A developer can make one adjustable 
 | What | Value | Why it is fixed | In the code |
 |---|---|---|---|
 | How much a job counts toward demand, compared with a resident | 2 | Ask first (decision G5). With one fixed value, demand means the same thing in every region | `PER_JOB` in `engines/demand.ts` |
-| The service that Route Access assumes for every route | Every 15 min, at 12 mph | Ask first (phase 8a). Route Access is about where a route goes, not how often it runs. A fixed value also lets you compare projects | `EVEN` in `engines/connections.ts` |
+| The service that **Routes** in Market Analysis assumes for every route | Every 15 min, at 12 mph | Ask first (phase 8a). This view is about where a route goes, not how often it runs. A fixed value also lets you compare projects | `EVEN` in `engines/connections.ts` |
 | Similar routes used for a new route | 3 to 8 | This was tested on real counts. You can leave out any route by hand | `PEERS`, `FEWEST` in `engines/ridership.ts` |
 | Ridership range for a new route | At least half to twice the middle estimate | Ask first. This was tested on routes that were really launched. A narrower range was wrong half the time | `LAUNCH` in `engines/ridership.ts` |
 | Classes of frequency | 10, 15, 30, 60 min | Every map and chart uses the same classes. About ten places in the code depend on them | `EDGES` in `engines/frequency.ts` |
