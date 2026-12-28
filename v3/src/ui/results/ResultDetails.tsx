@@ -30,7 +30,7 @@ import { MicrotransitAnswer } from './MicrotransitAnswer.tsx'
 import { MicrotransitInputs, MicrotransitSubject } from './MicrotransitInputs.tsx'
 import { ParatransitAnswer } from './ParatransitAnswer.tsx'
 import { ParatransitInputs, ParatransitSubject } from './ParatransitInputs.tsx'
-import { AdaInputs, AdaSubject, CostInputs, CoverageInputs, CoverageSubject, DemandInputs, DemandSubject, EquityInputs, FrequencyInputs, FrequencySubject, ProfileInputs, ProfileSubject, ReachInputs, ReachSubject, RidershipInputs, RidershipSubject, RouteReachInputs, RouteReachSubject, RoutesSubject, StopsInputs, StopsSubject, TimesInputs, TimesSubject } from './inputs.tsx'
+import { AdaInputs, AdaSubject, CostInputs, CoverageInputs, CoverageSubject, DemandInputs, DemandSubject, EquityInputs, EquitySubject, FrequencyInputs, FrequencySubject, ProfileInputs, ProfileSubject, ReachInputs, ReachSubject, RidershipInputs, RidershipSubject, RouteReachInputs, RouteReachSubject, RoutesSubject, StopsInputs, StopsSubject, TimesInputs, TimesSubject } from './inputs.tsx'
 import { RidershipAnswer } from './RidershipAnswer.tsx'
 import { ResultLookSection } from './ResultLook.tsx'
 
@@ -66,7 +66,8 @@ function subjectOf(result: Result): ReactNode {
     case 'coverage': return <CoverageSubject result={result} />
     case 'reach': return <ReachSubject result={result} />
     case 'frequency': return <FrequencySubject result={result} />
-    case 'equity': case 'cost': return <RoutesSubject result={result} />
+    case 'equity': return <EquitySubject result={result} />
+    case 'cost': return <RoutesSubject result={result} />
     case 'demand': return <DemandSubject result={result} />
     case 'routeReach': return <RouteReachSubject result={result} />
     case 'times': return <TimesSubject result={result} />

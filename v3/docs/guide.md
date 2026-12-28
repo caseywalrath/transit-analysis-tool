@@ -77,7 +77,7 @@ Select map cells or table rows in **Market Analysis** or **Travel Times** to see
 
 The panel lists, for each class on the map, the miles of street, the residents and jobs near it, and the revenue hours and miles that run on it. **By hour** shows how many miles of street have service in each hour of the day, by class of frequency. **Table** has the streets, each transit route by itself, and the hours of the day. Choose an **Area** to leave out everything outside a study area.
 
-Each person counts once, in the best class near them. The walks are those of Transit Coverage, so with the same transit routes, day and time both have the same totals. Turn off **Residents and jobs** under **Analysis settings** when you do not need them, and the result is ready sooner.
+Each person counts once, in the best class near them. The walks are those of Transit Coverage, so with the same transit routes, day and time both have the same totals. The distances they are counted within are below the table, and you can change them in Settings. Turn off **Residents and jobs** under **Analysis settings** when you do not need them, and the result is ready sooner.
 
 Revenue hours are those of Operating Cost for the chosen day, layover included. Each street has the share of a route's hours that its trips spend there. The class is judged in the time period of the map, but the hours are of the whole day. **Not at this time** has the hours on streets without service in that period.
 
@@ -133,6 +133,8 @@ The map shows the area within ¾ mile of the transit routes that run in the week
 
 **Only this transit route** shows the area and residents that would no longer be covered without that route. **Filled gaps** are small places that corridors surround. Under **Analysis settings**, you can change the size of the gaps, use all service hours instead of the peaks, or limit the area to a polygon such as your jurisdiction. The result is a planning measurement. It does not determine whether an agency complies with the ADA.
 
+**To see why a place is covered,** select the result and click that place. The map highlights the transit routes whose buffers reach it, and the panel lists them with their weekday hours. Click a route in the list to see it alone, with its hours on every type of day. Click the same place again to go back. In a filled gap, you see the routes around it.
+
 **The timeline** at the bottom of the map shows the area in service at any time of day. Choose Weekday, Saturday or Sunday, and drag the handle. The peak extent stays on the map as a light area with an outline. The panel shows the figures for the chosen time and their share of the peak extent. With the keyboard, Left and Right move 15 minutes, Page Up and Page Down move an hour, and Home and End go to the first and last service. The timeline also works in **Present**. A print says the day and time. For a large timetable, a day can take several seconds to appear.
 
 ### Paratransit
@@ -159,7 +161,8 @@ Start with **Break-even**. It says which share of the paratransit hours the agen
 2. In **Settings**, check the low-income definition, major change rules and comparison limit against your agency’s policy.
 3. Run **Service Equity** on the routes being studied. Set **Network** to **Compare**.
 4. Review the change in weekly trips nearby per resident for each group and for other residents. A dash means the baseline did not support a percentage change. Review losses and gains separately and check which routes meet the major change rules.
-5. Export the Groups and route tables and record your assumptions. The screening alone cannot establish Title VI compliance. See the [Service Equity method](methods/service-equity.md).
+5. Choose **Show on map** to see only the hexagons with an above-average share of minority or low-income residents.
+6. Export the Groups and route tables and record your assumptions. The screening alone cannot establish Title VI compliance. See the [Service Equity method](methods/service-equity.md).
 
 ### Legend
 
@@ -175,7 +178,7 @@ Once your two networks differ, you can choose what each result shows. Pick **Exi
 
 ## Check how reliable a number is
 
-- **Census figures** are survey estimates. Point to a number to see its margin of error.
+- **Census figures** are survey estimates. Point to a number to see its margin of error. An amber number has medium or low reliability, and the stronger amber is the less reliable one. Use such a number with care, or look at a larger area.
 - **Costs** are estimates based on revenue hours, layover and your hourly rate. Enter your agency's own rate in **Settings** before you use them. If your project came from the costing tool, the costs come from there instead.
 - **Ridership Forecast** needs real ridership counts. The app always gives three scenarios: Conservative, Typical and Optimistic. Use them to compare options. They are not precise enough for a grant forecast. The method was [tested](methods/ridership-validation.md) against real service changes and new routes.
 

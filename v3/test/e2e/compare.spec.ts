@@ -71,6 +71,14 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(section(page, 'Major changes').getByRole('row')).toHaveText([/Colfax.*Discontinued/, /University.*New/])
     await checkAccess(page)
 
+    // The map can leave only where a group lives. What the panel says does not change.
+    const hexagons = () => page.evaluate(() => window.map.querySourceFeatures('results').length)
+    const [all, said] = [await hexagons(), await verdict('Minority residents').innerText()]
+    await details(page).getByLabel('Show on map').selectOption('minority')
+    await expect(page.getByRole('region', { name: 'Legend' })).toContainText(/at least [\d.]+% minority/)
+    await expect.poll(hexagons).toBeLessThan(all)
+    await expect(verdict('Minority residents')).toHaveText(said)
+
     // The limit is the agency's own, and what is said follows it at once.
     await details(page).getByRole('button', { name: 'Analysis settings' }).click()
     await details(page).getByRole('button', { name: '5 points' }).click()

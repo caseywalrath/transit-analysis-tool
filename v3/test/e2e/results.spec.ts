@@ -88,7 +88,7 @@ test('an area profile colors the map by the figure that is chosen', async ({ pag
   await expect(legend).toContainText('One vehicle')
   // A margin of error is there for whoever looks for it.
   await figure('In poverty').hover()
-  await expect(page.getByRole('tooltip', { includeHidden: true })).toHaveText(/^± [\d.]+%$/)
+  await expect(page.getByRole('tooltip', { includeHidden: true })).toHaveText(/^± [\d.]+%, high reliability$/)
 
   await details(page).getByRole('button', { name: 'Appearance' }).click()
   await details(page).getByRole('button', { name: 'Palette' }).click()

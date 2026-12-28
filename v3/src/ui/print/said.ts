@@ -9,7 +9,7 @@ import { asAnswered } from '../../project/asAnswered.ts'
 import { defaultStudy } from '../../project/create.ts'
 import { USUAL_ADA } from '../../engines/serviceHours.ts'
 import { HEXAGON_ACRES } from '../../engines/hexagons.ts'
-import { limitText, LOW_INCOME, policyOf, RULE_NAMES, setPolicy } from '../../project/equity.ts'
+import { GROUP_NAMES, limitText, LOW_INCOME, policyOf, RULE_NAMES, setPolicy } from '../../project/equity.ts'
 import { linkedSide } from '../../project/costing.ts'
 import { futureOf } from '../../project/forecast.ts'
 import { kindOfMode, nearOf } from '../../project/near.ts'
@@ -136,7 +136,7 @@ export function askedOf(project: Project, of: Result): Said[] {
       if (own) transit(own, 'Leaving')
       break
     }
-    case 'equity': routes(result.inputs); kinds(result.inputs); add('Low-income', LOW_INCOME[study.lowIncome]); if (networkMeant(project, result.inputs.network) === 'compare') add('Limit', limitText(policyOf(study).limit)); break
+    case 'equity': routes(result.inputs); kinds(result.inputs); add('Low-income', LOW_INCOME[study.lowIncome]); if (networkMeant(project, result.inputs.network) === 'compare') add('Limit', limitText(policyOf(study).limit)); add('Shown on map', !!result.only && `${GROUP_NAMES[result.only]} at or above average`); break
     case 'demand': {
       const { without, ...inputs } = result.inputs
       area(inputs, AROUND)

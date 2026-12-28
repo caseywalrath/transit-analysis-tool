@@ -236,7 +236,7 @@ test('where figures come from is at the end of the panel, and margins of error s
   await expect(value(page, 'Jobs')).not.toHaveText('')
   await expect(value(page, 'Residents')).not.toContainText('±')
   await value(page, 'Residents').hover()
-  await expect(page.getByRole('tooltip', { includeHidden: true })).toHaveText(/^± [\d,]+$/)
+  await expect(page.getByRole('tooltip', { includeHidden: true })).toHaveText(/^± [\d,]+, (high|medium|low) reliability$/)
   await details(page).getByRole('button', { name: 'Sources' }).click()
   const sources = page.getByRole('dialog', { name: 'Sources' })
   for (const text of ['American Community Survey', '2020–2024', 'LODES', 'Overture Maps', 'Self-employed']) await expect(sources).toContainText(text)

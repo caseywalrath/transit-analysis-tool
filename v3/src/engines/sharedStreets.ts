@@ -21,6 +21,8 @@ export interface StreetRun {
   days?: DayType[]
   /** What each takes. */
   minutes: number
+  /** When the last of them to end does, where they do not all take as long. */
+  end?: number
   /** Of the existing network, when two are compared. */
   isBefore?: boolean
 }

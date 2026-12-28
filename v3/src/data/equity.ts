@@ -24,7 +24,7 @@ import { aroundStops, openParts, type StopNears } from './transit.ts'
 
 /** Trips of a week that pass the same places. Where they end is none of them. */
 export interface WeekRun { trips: number; places: string[] }
-export interface DrawnRuns { id: Id; runs: WeekRun[]; paths: LngLat[][]; /** Hours from the first trip to the last on a weekday. */ span: number | null; from?: number }
+export interface DrawnRuns { id: Id; runs: WeekRun[]; paths: LngLat[][]; /** Hours from the start of the first trip to the end of the last on a weekday. */ span: number | null; from?: number }
 export interface EquityQuestion {
   drawn: DrawnRuns[]
   /** What is near each place that drawn transit routes pass. */
@@ -55,9 +55,9 @@ async function served({ drawn, places, near, ways, cost }: EquityQuestion, pause
       }
       runs.push({ trips, places: passed.map((stop) => `${kind} ${stopKey(layerId, stop)}`) })
     }
-    const starts = own.flatMap(({ days }) => days.weekday.map(({ start }) => start))
-    const [first, last] = [starts.reduce((a, b) => Math.min(a, b), Infinity), starts.reduce((a, b) => Math.max(a, b), -Infinity)]
-    known[routeKey(layerId, id)] = { miles: streetMiles(own.map((way) => wayPath(feed, way))), ...(starts.length ? { span: (last - first) / 3600, from: first / 3600 } : { span: null }) }
+    const weekday = own.flatMap(({ days }) => days.weekday)
+    const [first, last] = [weekday.reduce((least, { start }) => Math.min(least, start), Infinity), weekday.reduce((most, { end }) => Math.max(most, end), -Infinity)]
+    known[routeKey(layerId, id)] = { miles: streetMiles(own.map((way) => wayPath(feed, way))), ...(weekday.length ? { span: (last - first) / 3600, from: first / 3600 } : { span: null }) }
   }
   // Places that the same trips pass are measured as one, as along streets each takes a while.
   const passing = new Map<string, number[]>()

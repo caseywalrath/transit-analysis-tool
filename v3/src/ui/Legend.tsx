@@ -2,11 +2,12 @@ import { X } from 'lucide-react'
 import { createContext, useContext, useMemo } from 'react'
 import { IconButton } from './controls/IconButton.tsx'
 import { baseMapFor, isDarkPaper, paperOf } from '../baseMaps.ts'
+import { corridors, mappedMoment } from '../corridors.ts'
 import { legendOf } from '../legend.ts'
 import { closeLegends, legendsOpen } from '../legendState.ts'
 import { view } from '../view.ts'
 import { FigureName } from './FigureName.tsx'
-import { useFeeds, useMoment, useProject, useTheme, useView } from './hooks.ts'
+import { useFeeds, useMoment, useProject, useStore, useTheme, useView } from './hooks.ts'
 
 /** Several colors are beside each other. */
 export const Swatch = ({ color, colors = color ? [color] : [] }: { color?: string; colors?: string[] }) => {
@@ -30,11 +31,14 @@ export function Legend() {
   const project = useProject((current) => current)
   const paper = usePaper()
   const { opened } = useFeeds()
-  const moment = useMoment()
+  useMoment()
+  useStore(corridors)
+  useView(({ shapes }) => shapes)
+  const moment = mappedMoment(project)
   const band = useView((current) => current.band)
   const network = useView((current) => current.network)
   const lead = useView((current) => current.legendOf)
-  const parts = useMemo(() => legendOf(project, paper, network, moment, legendsOpen(project, lead)), [project.results, project.layers, project.features, project.transitRoutes, project.order, paper, opened, network, moment?.at, moment?.day, !!moment?.step, moment?.result, lead])
+  const parts = useMemo(() => legendOf(project, paper, network, moment, legendsOpen(project, lead)), [project.results, project.layers, project.features, project.transitRoutes, project.order, paper, opened, network, moment?.at, moment?.day, !!moment?.step, moment?.isCovered, moment?.result, lead])
   const presenting = useView((current) => current.presenting)
   if (!parts.length) return null
   return (

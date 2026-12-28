@@ -7,10 +7,11 @@ import { classColors } from '../engines/palettes.ts'
 import { changeClass, changeSteps, differenceOf } from '../engines/overTime.ts'
 import { figureOf, SHADED_BY, type Unit } from '../engines/profile.ts'
 import { amount, DAY_NAMES, exactly, whole } from '../format.ts'
-import type { AnalysisKind, AreaProfileResult, DemandResult, FlowsResult, LngLat, OverTime, Parts, Result, ResultLook, StopFigures, StopsResult } from '../project/types.ts'
+import type { AnalysisKind, AreaProfileResult, DemandResult, EquityResult, FlowsResult, LngLat, OverTime, Parts, Result, ResultLook, StopFigures, StopsResult } from '../project/types.ts'
 import { asAnswered } from '../project/asAnswered.ts'
 import { CHANGED, demandPairs, equityPairs, isCompared, nearLabels, timesPairs } from '../project/changes.ts'
 import { gainedIn, isConnections, lostIn, mappedFlows, pairsOf, payOf, SHOWS, sideOf, widthOf, type PairShown } from '../project/flows.ts'
+import { averageShare, isShownFor } from '../project/equity.ts'
 import { mappedMicrotransit } from '../project/microtransit.ts'
 import { figureShown, isWorked, mappedAs, mappedName, overOf, partsOfHexagon, periodsShown, shownText, valueIn, type PeriodsShown } from '../project/overTime.ts'
 import { mappedParatransit } from '../project/paratransit.ts'
@@ -38,7 +39,8 @@ export interface ShownResult {
   /** Where they end, from the least, when that can be changed. */
   breaks: { ends: number[]; decimals: number; unit: string } | null
   /** `at` is the class, or null for one without a figure. */
-  shapes: { key: string; at: number | null; parts: Parts }[]
+  /** `row` is that of its table, since a shape without anything to draw is left out. */
+  shapes: { key: string; at: number | null; parts: Parts; row: number }[]
   dots: { key: string; at: number | null; place: LngLat }[]
   /** `width` is from 0 to 1, for those that stand for an amount. They also have a direction. */
   lines: { key: string; at: number | null; paths: LngLat[][]; width?: number }[]
@@ -182,7 +184,8 @@ function linesBetween(pairs: readonly PairShown[], classOf: (pair: PairShown) =>
 }
 /** Minutes, up to and including each. */
 const TIMES = [15, 30, 45, 60]
-interface DrawnResult extends Partial<Pick<ShownResult, 'shapes' | 'dots' | 'lines' | 'places' | 'breaks'>> { unit: string; labels: string[] }
+interface DrawnResult extends Partial<Pick<ShownResult, 'dots' | 'lines' | 'places' | 'breaks'>> { unit: string; labels: string[]; shapes?: Omit<ShownResult['shapes'][number], 'row'>[] }
+const equityUnit = ({ only, output }: EquityResult): string => `Trips per week${only && output ? `, at least ${exactly('percent', averageShare(output, only) * 100)} ${only === 'minority' ? 'minority' : 'low-income'}` : ''}`
 /** What changed between two networks. */
 function changedOf(result: Result): DrawnResult | null {
   switch (result.kind) {
@@ -203,7 +206,10 @@ function changedOf(result: Result): DrawnResult | null {
       if (!isConnections(output)) return null
       return { unit: 'Change in commutes with a trip', labels: CHANGED.connections, ...linesBetween(pairsOf(output, payOf(result)), ({ changed }) => (gainedIn(changed) >= lostIn(changed) ? 0 : 1)) }
     }
-    case 'equity': return { unit: 'Trips per week', labels: CHANGED.jobs, shapes: equityPairs(result.output!).map(({ id, at }) => ({ key: String(id), at, parts: [[ringOf(result.output!.grid, id)]] })) }
+    case 'equity': {
+      const isShown = isShownFor(result.output!, result.only)
+      return { unit: equityUnit(result), labels: CHANGED.jobs, shapes: equityPairs(result.output!).map((one) => ({ key: String(one.id), at: one.at, parts: isShown(one) ? [[ringOf(result.output!.grid, one.id)]] : [] })) }
+    }
     default: return null
   }
 }
@@ -281,7 +287,8 @@ function drawnOf(result: Result): DrawnResult {
     case 'equity': {
       const { grid, hexagons } = result.output ?? { grid: [0, 0] as LngLat, hexagons: [] }
       const { classOf, ...classes } = classesOf(result, hexagons.map(({ trips }) => trips))
-      return { unit: 'Trips per week', ...classes, shapes: hexagons.map(({ id, trips }) => ({ key: String(id), at: classOf(trips), parts: [[ringOf(grid, id)]] })) }
+      const isShown = result.output ? isShownFor(result.output, result.only) : () => true
+      return { unit: equityUnit(result), ...classes, shapes: hexagons.map((one) => ({ key: String(one.id), at: classOf(one.trips), parts: isShown(one) ? [[ringOf(grid, one.id)]] : [] })) }
     }
     case 'routeReach': {
       const routes = result.output?.routes ?? []
@@ -317,7 +324,7 @@ export function shownResult(result: Result, dark = false): ShownResult {
     } else {
       const { unit, labels, breaks = null, shapes = [], dots = [], lines = [], places = [] } = drawnOf(asAnswered(result))
       const colors = colorsOf(result, labels.length)
-      shown = { unit, classes: labels.map((label, i) => ({ label, color: colors[i]! })), breaks, shapes: shapes.filter(({ parts }) => parts.length), dots, lines, places }
+      shown = { unit, classes: labels.map((label, i) => ({ label, color: colors[i]! })), breaks, shapes: shapes.flatMap((one, row) => (one.parts.length ? [{ ...one, row }] : [])), dots, lines, places }
     }
     of.set(result, shown)
   }

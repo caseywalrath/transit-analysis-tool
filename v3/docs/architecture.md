@@ -21,7 +21,7 @@ How version 3 is put together, and the rules the code does not show by itself. T
 | `map/` | MapLibre: layers, drawing, editing, hit testing. No React | Anything but `ui/` |
 | `ui/` | React: frame, panels, table, controls | Anything but `map/` |
 
-`map/` and `ui/` meet in the project store and in `src/view.ts` (selection, tool, open panels), which is neither saved nor undone. `src/timeline.ts` keeps the area in service at every time of day for the ADA Service Area that is selected. It is not saved either. Files directly in `src/` belong to the page and tie the folders together. `test/imports.test.ts` holds all of this, and which folder may use which package.
+`map/` and `ui/` meet in the project store and in `src/view.ts` (selection, tool, open panels), which is neither saved nor undone. `src/timeline.ts` keeps the area in service at every time of day for the ADA Service Area that is selected. It is not saved either. `src/corridors.ts` does the same for the corridor of each transit route in it. Files directly in `src/` belong to the page and tie the folders together. `test/imports.test.ts` holds all of this, and which folder may use which package.
 
 **Libraries** are bundled; nothing loads from elsewhere. A new one needs a reason, since GeoPackages, ZIPs and polygons already have small ones. The first load is held to 600 KB compressed without the map library.
 
@@ -101,7 +101,7 @@ A new optional field that older code would ignore safely, and that a missing val
 3. The question goes to the worker as a job named after the analysis (`src/worker/jobs.ts`), which is a function in `src/data/`. That gets what it needs and calls the engines.
 4. The answer, or a problem from `src/data/answering.ts`, comes back and is stored with `derive`.
 
-- **`METHOD` in `src/results.ts`** is part of the fingerprint. Raise it when a calculation changes, or saved answers stay as they were. Method 12 counts poverty out of all residents and places households by homes. Method 10 adds demographic numerators to whole census areas for map shading and export. The selected map unit uses the existing shade field.
+- **`METHOD` in `src/results.ts`** is part of the fingerprint. Raise it when a calculation changes, or saved answers stay as they were. Method 14 measures the span of a transit route to the end of its last trip. Method 12 counts poverty out of all residents and places households by homes. Method 10 adds demographic numerators to whole census areas for map shading and export. The selected map unit uses the existing shade field.
 - The selected result goes first, then those that show. A hidden one waits until it shows.
 - An answer that takes over 5 seconds waits for **Run**, and says **Out of date** until then. Jobs within reach waits from the start. So does a map of more than 10,000 hexagons, and a map around more than about 300 square miles of transit routes and places (`src/mapSize.ts`), also when it was just added from the menu. A feed is read before the app decides.
 - What a tab was working on when it crashed waits for **Run** after a reload. The tab notes it in its session storage while it works, and clears the note when it is done or the page is left.

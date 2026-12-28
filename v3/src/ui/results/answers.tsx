@@ -11,13 +11,18 @@ import { shadeBy, shownResult } from '../../analyses/looks.ts'
 import { changeText, exactChange } from './profileRows.ts'
 import { frequencies, frequencyOf, HOW_OFTEN, minutesSupported, SHADES, shadeOf } from '../../analyses/shades.ts'
 import { SPACINGS, spacingLabels, spacingOf, TRANSFERS, transfersOf } from '../../analyses/stopShades.ts'
+import { FT_PER_MI } from '../../engines/paths.ts'
+import { routesClose } from '../../engines/transfers.ts'
+import { assumed } from '../../project/assumptions.ts'
+import { ridersOf } from '../../project/riders.ts'
 import { EDGES, classOf as classOfEvery } from '../../engines/frequency.ts'
 import { accessDistribution, mappedAcres, togetherIn, zoneOf } from '../../project/geography.ts'
 import { demandPairs, isCompared, timesPairs } from '../../project/changes.ts'
 import { SUPPORTED } from '../../engines/demand.ts'
 import { amount, feet, percent, short, shortDollars, shortWay, squareMiles, whole, signed } from '../../format.ts'
 import { changeIn, figureShown, isWorked, periodsOf, periodsShown, totalIn, type PeriodsShown } from '../../project/overTime.ts'
-import type { AreaProfile, AreaProfileResult, CostResult, Coverage, CoverageResult, Demand, DemandResult, Frequencies, FrequencyResult, Id, NetworkCost, OverTime, Project, Reach, Reached, ReachResult, Result, RouteCostFigures, RouteReach, RouteReachResult, StopsFound, StopsResult, Street, Times, TimesResult, TransferWait } from '../../project/types.ts'
+import type { StopFigures, AreaProfile, AreaProfileResult, CostResult, Coverage, CoverageResult, Demand, DemandResult, Frequencies, FrequencyResult, Id, NetworkCost, OverTime, Project, Reach, Reached, ReachResult, Result, RouteCostFigures, RouteReach, RouteReachResult, StopsFound, StopsResult, Street, Times, TimesResult, TransferWait } from '../../project/types.ts'
+import { kindOfMode } from '../../project/near.ts'
 import { hasOwnAreas, placesOf } from '../../project/travelshed.ts'
 import { store } from '../../session.ts'
 import { select, view } from '../../view.ts'
@@ -29,9 +34,11 @@ import { useProject, useView } from '../hooks.ts'
 import { leaveDrawing } from '../actions.ts'
 import { useTooltip } from '../controls/Tooltip.tsx'
 import { Swatch, usePaper } from '../Legend.tsx'
-import { marginText, Num } from '../Num.tsx'
+import { doubtOf, Estimate, estimateText, Num } from '../Num.tsx'
 import { DAYS } from '../days.ts'
+import { SettingsRow } from '../details/SettingsSection.tsx'
 import { Value } from '../details/Value.tsx'
+import { ruleText } from '../details/words.ts'
 import { Badge } from '../list/Mark.tsx'
 import { timeLabel } from '../schedule/times.ts'
 import { levelsOf } from '../../project/serviceLevels.ts'
@@ -40,9 +47,9 @@ import { nameByKey, riddenBy } from './resultTable.ts'
 import { byId, comparedRow, costFigures, coverageFigures, demandChanges, demandText, idleHours, isKnown, profileFigures, serviceFigures, stopsFigures, timesFigures, timesText, withoutText, type ResultFigure } from './figures.ts'
 import { HoursChart } from './HoursChart.tsx'
 import { RidersChart, type Dot } from './RidersChart.tsx'
-import { routeShown, titleOf } from '../../feeds.ts'
+import { routeShown, routesMeant, titleOf } from '../../feeds.ts'
 
-const count = (figure: Figure) => (figure.value === null ? '' : <Num margin={marginText(figure.margin)}>{whole(figure.value)}</Num>)
+const count = (figure: Figure) => (figure.value === null ? '' : <Estimate of={figure}>{whole(figure.value)}</Estimate>)
 
 const COUNTED = [{ key: 'residents', label: 'Residents' }, { key: 'jobs', label: 'Jobs' }] as const
 /** What runs along streets without trips in the hours asked about. */
@@ -109,7 +116,7 @@ function CoverageNow({ result, output }: { result: CoverageResult; output: Cover
           return figure && (
             <div key={key} className="headline">
               <span>{figure.label}</span>
-              <strong className="num">{figure.sides[0]!.text}</strong>
+              <strong><Estimate of={last[key]}>{figure.sides[0]!.text}</Estimate></strong>
               {!!everyone && bar(near.map((one) => one[key].value ?? 0), everyone)}
             </div>
           )
@@ -149,6 +156,17 @@ const nearOnly = (near: readonly Counts[], best: readonly number[], at: number):
   const rank = best.indexOf(at)
   const [own, better] = [near[rank]!, near[rank - 1]]
   return { residents: lessOf(own.residents, better?.residents), jobs: lessOf(own.jobs, better?.jobs) }
+}
+/** How far from each kind of stop the residents and jobs are counted. */
+function NearRules({ project, result }: { project: Project; result: FrequencyResult }) {
+  const kinds = new Set(routesMeant(project, result.inputs).map(({ mode }) => kindOfMode(mode)))
+  const { near } = project.study
+  return (
+    <>
+      {kinds.has('bus') && <SettingsRow label="Near bus stops" section="near">{ruleText(near.bus)}</SettingsRow>}
+      {kinds.has('rail') && <SettingsRow label="Near rail stations" section="near">{ruleText(near.rail)}</SettingsRow>}
+    </>
+  )
 }
 export function FrequencyAnswer({ project, result, output }: { project: Project; result: FrequencyResult; output: Frequencies }) {
   const { streets, idle, byHour } = output
@@ -191,6 +209,7 @@ export function FrequencyAnswer({ project, result, output }: { project: Project;
             ))}
           </tbody>
         </table>
+        {people && <NearRules project={project} result={result} />}
       </div>
       {isChange && (
         <Section title={isFrequency ? 'Frequency' : heading}>
@@ -272,12 +291,12 @@ function ReachTable({ result, times }: { result: ReachResult; times: readonly ({
 }
 
 function ShadeRow({ figure, found, text, colors, isStop, onChoose }: { figure: FigureKind; found: Amount; text: string; /** Of the map, when it is colored by this. */ colors: readonly string[] | null; isStop: boolean; onChoose: () => void }) {
-  const tooltip = useTooltip(marginText(found.margin, (margin) => amount(figure.unit, margin)))
+  const tooltip = useTooltip(estimateText(found, (margin) => amount(figure.unit, margin)))
   return (
     <button {...tooltip} type="button" role="radio" aria-checked={colors !== null} tabIndex={isStop ? 0 : -1} className="shade" data-id={figure.id} onClick={onChoose}>
       <span><FigureName label={figure.label} inButton /></span>
       {colors && <Strip colors={colors} />}
-      <span className="num">{text}</span>
+      <span className="num" {...doubtOf(found)}>{text}</span>
     </button>
   )
 }
@@ -325,12 +344,12 @@ function OverRow({ figure, over, shown, colors, isStop, onChoose }: { figure: Fi
   const change = shown.from < shown.to ? changeIn(over, id, before, after) : null
   const margin = was.margin === undefined || is.margin === undefined ? undefined : Math.hypot(was.margin, is.margin)
   const text = ({ value }: Amount) => (value === null ? '' : amount(unit, value))
-  const tooltip = useTooltip(change ? exactChange(unit, change, margin) : marginText(is.margin, (some) => amount(unit, some)))
+  const tooltip = useTooltip(change ? exactChange(unit, change, margin) : estimateText(is, (some) => amount(unit, some)))
   return (
     <button {...tooltip} type="button" role="radio" aria-checked={colors !== null} tabIndex={isStop ? 0 : -1} className="shade shade-over" data-id={id} onClick={onChoose}>
       <span><FigureName label={figure.label} inButton />{colors && <Strip colors={colors} />}</span>
-      {shown.from < shown.to && <span className="num">{text(was)}</span>}
-      <span className="num">{text(is)}</span>
+      {shown.from < shown.to && <span className="num" {...doubtOf(was)}>{text(was)}</span>}
+      <span className="num" {...doubtOf(is)}>{text(is)}</span>
       {shown.from < shown.to && <span className="num" data-unclear={change?.isClear === false || undefined}>{change && was.value !== null ? changeText(unit, was.value, change) : ''}</span>}
     </button>
   )
@@ -416,7 +435,7 @@ function DemandNow({ result, output: { hexagons, counts } }: { result: DemandRes
   const of = chosen.length ? chosen : hexagons
   const ids = SHADES.map(({ id }) => id)
   const color = (id: string) => { if (id !== result.shade) store.edit('Color map', (draft) => { shadeBy(draft.results[result.id] as DemandResult, id) }) }
-  const margin = chosen.length || counts.residents.value === null ? undefined : marginText(counts.residents.margin)
+  const { residents } = counts
   const value = ({ id, of: figure }: (typeof SHADES)[number]) => {
     if (!figure) return of.length === 1 ? frequencies(result.output?.tenMinute)[frequencyOf(of[0]!)]! : ''
     return demandText(result.output!, of, { id, of: figure })
@@ -445,7 +464,7 @@ function DemandNow({ result, output: { hexagons, counts } }: { result: DemandRes
             <button key={shade.id} type="button" role="radio" aria-checked={shade.id === shown.id} tabIndex={shade.id === shown.id ? 0 : -1} className="shade" data-id={shade.id} onClick={() => color(shade.id)}>
               <span><FigureName label={shade.label} inButton /></span>
               {shade.id === shown.id && <Strip colors={classes.map(({ color: one }) => one)} />}
-              {shade.id === 'residents' ? <Num margin={margin}>{value(shade)}</Num> : <span className="num">{value(shade)}</span>}
+              {shade.id === 'residents' && !chosen.length && residents.value !== null ? <Estimate of={residents}>{value(shade)}</Estimate> : <span className="num">{value(shade)}</span>}
             </button>
           ))}
         </div>
@@ -628,7 +647,7 @@ function TimesNow({ project, result, output: { pairs, hexagons, overlaps } }: Ti
     )
   }
   const { shapes } = shownResult(result)
-  const residents = classes.map((_, own) => residentsOf(shapes.flatMap(({ at }, i) => (at === own ? hexagons[i]! : [])), overlaps))
+  const residents = classes.map((_, own) => residentsOf(shapes.flatMap(({ at, row }) => (at === own ? hexagons[row]! : [])), overlaps))
   const isJobs = result.inputs.measure === 'jobs'
   return (
     <div className="c-section">
@@ -730,14 +749,44 @@ function StopClasses({ result, shade, labels, counts }: { result: StopsResult; s
     </table>
   )
 }
+/** One stop, by the transit routes there: how far the stops before and after it are, and what else is a short walk away. */
+function StopChosen({ project, result, stop, stops }: { project: Project; result: StopsResult; stop: StopFigures; stops: readonly StopFigures[] }) {
+  const { key, at, routes, apart, trips, every, into, transfers } = stop
+  const riders = ridersOf(project, key)?.[result.inputs.day ?? project.study.day]
+  const others = stop.others ?? [...routesClose([at], stops, assumed(project.study, 'walkBetweenStops') * FT_PER_MI)].filter((route) => !routes.includes(route))
+  const away = (value: number | null | undefined) => (value == null ? '—' : feet(value))
+  return (
+    <Section name="Chosen" title={nameByKey(project, key)}>
+      <Value label="Trips per day">{whole(trips)}</Value>
+      {every !== null && <Value label="Best frequency">{`Every ${whole(every)} min`}</Value>}
+      {riders !== undefined && <Value label="Riders">{whole(riders)}</Value>}
+      {into && <Value label="Combine with">{nameByKey(project, into)}</Value>}
+      <table className="figures ranked">
+        <thead><tr><td>Transit route</td><th scope="col">From last stop</th><th scope="col">To next stop</th></tr></thead>
+        <tbody>
+          {routes.map((id, i) => {
+            const route = routeShown(project, id)
+            return route && <tr key={id}><th scope="row"><span title={titleOf(route)}><Badge route={route} /><span>{route.name}</span></span></th><td className="num">{away(apart?.[i]?.[0])}</td><td className="num">{away(apart?.[i]?.[1])}</td></tr>
+          })}
+        </tbody>
+      </table>
+      {transfers !== undefined && <Value label="Available transfers">{whole(transfers)}</Value>}
+      {others.length > 0 && <Value label="At nearby stops">{whole(others.length)}</Value>}
+      {others.length > 0 && <div className="badges">{others.map((id) => { const route = routeShown(project, id); return route && <span key={id} title={titleOf(route)}><Badge route={route} /></span> })}</div>}
+    </Section>
+  )
+}
 export function StopsAnswer({ project, result, output }: { project: Project; result: StopsResult; output: StopsFound }) {
   const { stops, waits } = output
   const listed = useRows(waits ?? [], FEW_WAITS)
   const spacings = SPACINGS.map((_, at) => stops.filter(({ next }) => spacingOf(next, result.inputs) === at).length)
   const others = TRANSFERS.map((_, at) => stops.filter(({ transfers }) => transfersOf(transfers) === at).length)
   const isKnown = stops.some(({ transfers }) => transfers !== undefined)
+  const chosen = useChosen(result.id)
+  const one = chosen.length === 1 ? stops[chosen[0]!] : undefined
   return (
     <>
+      {one && <StopChosen project={project} result={result} stop={one} stops={stops} />}
       <div className="c-section">
         {stopsFigures(output).map(({ id, label, sides }) => <Value key={id} label={label}>{sides[0]!.text}</Value>)}
       </div>

@@ -8,6 +8,7 @@ import { hasPeople, hoursOf, middayOf, peaksOf } from '../analyses/index.ts'
 import { METRICS, TARGET } from '../project/serviceLevels.ts'
 import { HEXAGON_ACRES } from '../engines/hexagons.ts'
 import type { Counts, Figure } from '../engines/people.ts'
+import { MOST } from '../engines/reliability.ts'
 import { deadheadText, dollars, layoverText, percent, whole } from '../format.ts'
 import { SOURCES, type Source } from '../sources.ts'
 import { asAnswered } from '../project/asAnswered.ts'
@@ -67,7 +68,7 @@ function MethodSection({ result }: { result: Result }) {
   const over = result.kind === 'areaProfile' ? overOf(result) : null
   const isIn = (routes: RouteChoice, inFeed: boolean) => (routes === 'all' ? inFeed ? feedsIn(project).length > 0 : Object.keys(project.transitRoutes).length > 0 : routes.some((key) => !!feedKey(key) === inFeed))
   const isWalked = !!streetsOf(result) || result.kind === 'times' || result.kind === 'routeReach' || isTripped(result) || (result.kind === 'reach' && !!result.inputs.transit) || (result.kind === 'stops' && !!result.output?.waits)
-  const isNear = NEAR_STOPS.includes(result.kind) || (result.kind === 'demand' && !!result.inputs.without)
+  const isNear = NEAR_STOPS.includes(result.kind) || (result.kind === 'demand' && !!result.inputs.without) || (result.kind === 'frequency' && !!result.inputs.people)
   return (
     <div className="c-section">
       {result.kind === 'coverage' && (
@@ -387,6 +388,8 @@ export function SourcesDialog() {
           <SettingsRow label="Areas" section="census">{countOf(residents, labelOf(LEVELS, level).toLowerCase())}</SettingsRow>
           {!(result && BY_BLOCK.includes(result.kind)) && <SettingsRow label="Apportion by" section="census">{labelOf(PARTIAL, partial)}</SettingsRow>}
           {!isAhead && <Value label="Margin of error">{margin ? `± ${whole(margin)}, 90% confidence` : '90% confidence'}</Value>}
+          {!isAhead && <Value label="High reliability">{`Standard error to ${100 * MOST.high}%`}</Value>}
+          {!isAhead && <Value label="Low reliability">{`Standard error over ${100 * MOST.medium}%`}</Value>}
         </Section>
         <Section title="Jobs">
           <Row label="Source"><Link {...SOURCES.jobs} /></Row>

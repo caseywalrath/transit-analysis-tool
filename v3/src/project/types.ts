@@ -641,7 +641,11 @@ export interface Reached extends Counts { sqMi: number }
 
 /** Whose share of what changes is compared with that of everyone else. */
 export type EquityGroup = 'minority' | 'lowIncome'
-export interface EquityResult extends Answered<InYear & RoutesChosen, Equity> { kind: 'equity' }
+export interface EquityResult extends Answered<InYear & RoutesChosen, Equity> {
+  kind: 'equity'
+  /** Whose hexagons the map shows: those where the group's share is at least its average. All of them without it. */
+  only?: EquityGroup
+}
 /** The trips of a week near those who live near one of the networks. */
 export interface Equity extends Walked {
   residents: Figure
@@ -661,7 +665,7 @@ export interface RouteRuns {
   /** Revenue hours in a year. */
   hours: number
   trips: number
-  /** Hours from the first trip to the last on a weekday. Null without trips that day. */
+  /** Hours from the start of the first trip to the end of the last on a weekday. Null without trips that day. */
   span: number | null
   /** The hour of the first trip, for the span of several together. */
   from?: number
@@ -856,6 +860,8 @@ export interface RouteService {
   /** When its first and last trips start. */
   first: Minutes
   last: Minutes
+  /** When the last trip to end does. */
+  end?: Minutes
   trips: number
   hours: number | null
   miles: number
@@ -940,6 +946,8 @@ export interface StopFigures {
   key: StopKey
   at: LngLat
   routes: RouteKey[]
+  /** Feet from the stop before it and to the one after it, on each of them. Null where one starts or ends. */
+  apart?: [last: number | null, next: number | null][]
   trips: number
   /** Minutes between trips one way, in the best part of the day. */
   every: number | null
@@ -949,6 +957,8 @@ export interface StopFigures {
   into?: StopKey
   /** Other transit routes of the result within a short walk. */
   transfers?: number
+  /** What those are, where the answer has only some of the stops and so cannot tell. */
+  others?: RouteKey[]
 }
 /** From arriving on one transit route to leaving on another, in minutes. */
 export interface TransferWait {

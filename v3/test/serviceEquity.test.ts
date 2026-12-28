@@ -107,6 +107,32 @@ test('trips are those that stop near a block, each once and not where they end',
   assert.equal(shownResult({ ...ANALYSES.equity.start(project, [])!, kind: 'equity', output: found } as unknown as EquityResult).classes.length, 5)
 })
 
+test('the map can leave only the hexagons where a group is at or above its average', async () => {
+  const project = denver()
+  const output = await answer(asked(project) as EquityQuestion)
+  const mapOf = (only?: 'minority' | 'lowIncome', found = output) => shownResult({ ...ANALYSES.equity.start(project, [])!, kind: 'equity', output: found, ...(only && { only }) } as unknown as EquityResult)
+  const all = mapOf()
+  assert.equal(all.shapes.length, output.hexagons.length)
+  for (const only of ['minority', 'lowIncome'] as const) {
+    const [some, least] = [mapOf(only), output.groups[only].residents / output.everyone.residents]
+    assert.ok(some.shapes.length > 0 && some.shapes.length < all.shapes.length)
+    // Each is still the row of its table, in the same class and color.
+    assert.deepEqual(some.shapes.map(({ row }) => row), output.hexagons.flatMap((one, i) => (one[only] >= Number(least.toFixed(3)) ? [i] : [])))
+    for (const { row, at, key } of some.shapes) assert.deepEqual([key, at], [String(output.hexagons[row]!.id), all.shapes[row]!.at])
+    assert.deepEqual(some.classes, all.classes)
+    assert.match(some.unit, new RegExp(`at least ${(least * 100).toFixed(1).replace('.0', '')}% ${only === 'minority' ? 'minority' : 'low-income'}`))
+  }
+})
+
+test('the span of a transit route is from the start of its first trip to the end of its last', async () => {
+  const project = denver()
+  const [route] = Object.values(project.transitRoutes)
+  route!.schedule = { weekday: [{ from: 360, to: 420, everyMin: 30 }], saturday: [], sunday: [] }
+  for (const { patterns } of route!.directions) for (const pattern of patterns) { delete pattern.schedule; pattern.runMinutes = 45 }
+  // Trips leave at 6:00 and 6:30.
+  near((asked(project) as EquityQuestion).drawn.find(({ id }) => id === route!.id)!.span!, 1.25, 1e-9)
+})
+
 test('swapping the networks turns every gain into the same loss, and the same network twice changes nothing', async () => {
   const project = denver()
   const ids = Object.keys(project.transitRoutes)

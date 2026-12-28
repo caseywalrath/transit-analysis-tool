@@ -31,6 +31,7 @@ For every analysis, the question it asks is in `src/analyses/index.ts`, the colo
 - **Only counts are scaled.** Percentages and densities are those of the whole census area.
 - **Jobs** are counted by whole block, where the block's inside point is.
 - **Margins of error** are at 90% confidence: the root of the summed squares, each by the area's share, with only the largest of those for areas where nobody lives.
+- **Reliability** goes by the coefficient of variation, which is the standard error divided by the figure. The standard error is the margin divided by 1.645. Up to 12% is high, up to 40% is medium, and more is low. These are the limits that [Esri uses](https://www.esri.com/news/arcuser/0611/enhanced-american-community-survey-data.html) for the same survey. Medium and low figures are amber in the panel and the table (`src/engines/reliability.ts`).
 - **A middle value,** such as income, comes from all households inside and is never averaged.
 - **What the survey gives by tract only,** such as disability, goes to block groups by the tract's rate.
 - **A figure that could not be downloaded is left out,** with a warning. It is never zero, and never part of a total.
@@ -157,6 +158,8 @@ Other differences from 2.x are in [CHANGELOG.md](../CHANGELOG.md).
 
 **Shows** for minority and low-income residents their share of the change in trips beside their share of residents, the change in trips for them and for others, and whether the difference passes the agency's limit. With one network, today's trips for each group. The table has the transit routes that change, and whether each is a major change.
 
+**Show on map** leaves only the hexagons where a group's share of residents is at or above its average among everyone near the networks. FTA defines a predominantly minority area in a similar way. The classes, the panel, the table and exports stay those of all hexagons.
+
 The method, what agencies do, and the federal position: [Service equity: method](methods/service-equity.md). The limit and what counts as a major change are in Settings.
 
 **Code:** `src/engines/serviceEquity.ts`, `src/data/equity.ts`, `src/project/equity.ts`, `src/ui/results/EquityAnswer.tsx`. **Tests:** `test/serviceEquity.test.ts`, `test/e2e/compare.spec.ts`.
@@ -207,6 +210,8 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 - The app treats parallel paths within 90 feet as one street and keeps buses and trains separate. Frequency adds trips going the same way, then uses the direction with more frequent service. A target includes trips exactly at the selected headway.
 - **First trip, last trip, span and hours with trips** are those of the worse direction where trips run both ways, because riders also need the way back. That is the later first trip, the earlier last trip, the shorter span and the fewer hours. The two do not have to be the same direction for each measure.
+- **The table of transit routes** has the span of each route by itself, from the start of its first trip to the end of its last trip.
+- **Residents and jobs** are counted within the distances for bus stops and rail stations in Settings, as in Transit Coverage. The panel shows those distances.
 - **Trips per day and days of service** combine both directions.
 - **Hours with trips** counts clock hours with at least one trip, so breaks in service matter.
 - **Frequency target** starts at the most frequent class of the project's standards, or at 15 minutes without any. The legend says which part of the day it tests.
@@ -285,6 +290,7 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **Shows** a dot for each stop, colored by trips and sized by boardings where there are counts. The table has trips, frequency, the distance to the next stop, and the neighbor it could be combined with.
 
+- **One stop** can be chosen on the map or in the table. The panel then has its transit routes, with the distance in a straight line from the stop before and to the stop after, by the pattern of each route that has the most trips there. **Available transfers** counts the other transit routes at the stop and within the walk to transfer.
 - **Transfers** show for chosen stops, with those up to 660 feet away: the middle wait from each arriving transit route to each departing one, by direction, with the shortest and longest. A wait over two hours is no connection.
 - **Drawn transit routes show no waits,** because their clock times are made up.
 - Compare is not offered: it has one network at a time.
@@ -296,6 +302,8 @@ The method, what agencies do, and the federal position: [Service equity: method]
 **Answers:** where does the fixed-route network require complementary paratransit, and who lives there?
 
 **Shows** square miles, residents, residents with a disability, residents 65 and over, and jobs. The map shows the area and the gaps that were filled. For each transit route, the panel has a checkbox for **ADA paratransit** and what only that transit route adds. **Compare** shows what is gained, kept and lost. The table also has the first and last time in service on each type of day.
+
+**A click in the area** shows the transit routes whose corridors contain that place, each with its own buffer, path and hours. In a filled gap, it shows the corridors that border the gap. The corridors are worked out again for this and are not saved (`src/corridors.ts`). The figures stay those of the whole area.
 
 **The timeline** along the bottom of the map shows the area in service at any time of a weekday, Saturday or Sunday. The panel has the figures for that time beside those of the peak extent. The table **By time** has every stretch of the days that are ready. A shape export also has the area for every stretch of the day that the timeline shows.
 

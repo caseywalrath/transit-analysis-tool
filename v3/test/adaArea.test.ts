@@ -5,12 +5,13 @@ import { mock, test } from 'node:test'
 import { answerTo, denver, JOBS } from './fixtures/denver/servers.ts'
 import { ANALYSES, peaksOf, questionOf } from '../src/analyses/index.ts'
 import { shownResult } from '../src/analyses/looks.ts'
-import { adaArea } from '../src/data/adaArea.ts'
+import { adaArea, adaCorridors, type AdaCorridor } from '../src/data/adaArea.ts'
 import type { Answer } from '../src/data/answering.ts'
 import { areaSqMi } from '../src/engines/areas.ts'
 import { joinAreas, sharedBy } from '../src/engines/clip.ts'
 import { corridorOf, fillGaps } from '../src/engines/serviceArea.ts'
-import { setAda } from '../src/project/ada.ts'
+import { unpack } from '../src/engines/packed.ts'
+import { aroundGap, setAda } from '../src/project/ada.ts'
 import { asAnswered, saidOf } from '../src/project/asAnswered.ts'
 import { removeItems } from '../src/project/arrange.ts'
 import { setMembership } from '../src/project/routes.ts'
@@ -160,4 +161,33 @@ test('the table, the shapes and the words say what was asked', () => {
   assert.deepEqual([shownResult(asked).classes[0]!.label, shownResult({ ...asked, said: { basis: 'all' } }).classes[0]!.label], ['Peak extent', 'All service hours'])
   assert.deepEqual(askedOf(project, now), [['Transit routes', 'All'], ['Distance', '0.75 mi'], ['Basis', 'Weekday peak'], ['Peaks', '6 AM–9 AM, 3 PM–6 PM'], ['Filled gaps', 'Up to 1 sq mi'], ['Out-of-service gap', '120 min, between trips'], ['Disability', 'Rate of the tract']])
   assert.equal(settingsText(project, asked), 'All service hours, gaps up to 1 sq mi')
+})
+
+async function corridorsIn(own: Project, inputs?: Partial<AdaAreaResult['inputs']>): Promise<AdaCorridor[]> {
+  const found = await (adaCorridors as (question: unknown, use: typeof tools) => Promise<Answer<AdaCorridor[]>>)(questionOf(own, made(own, inputs)), tools)
+  assert.ok('output' in found, JSON.stringify(found))
+  return found.output
+}
+test('every part of the area is made by the corridors of some transit routes', async () => {
+  const found = await corridorsIn(project)
+  assert.deepEqual(found.map(({ key }) => key).sort(), routes.filter(({ id }) => all.routes[id]!.sqMi > 0).map(({ id }) => id).sort())
+  for (const { key, parts, paths, only } of found) {
+    // The map has thinner outlines than the figures.
+    close(areaSqMi(unpack(parts)), all.routes[key]!.sqMi, all.routes[key]!.sqMi * 0.01)
+    assert.ok(unpack(paths).length > 0 && only === undefined)
+  }
+  const corridors = found.map(({ parts }) => unpack(parts))
+  close(areaSqMi(joinAreas(corridors.flat())), all.sqMi - all.gapsSqMi, all.sqMi * 0.01)
+  assert.ok(!(await corridorsIn(exempt('15'))).some(({ key }) => key === idOf('15')))
+})
+test('of two networks, a corridor says which one has it', async () => {
+  const both = changed((draft) => { for (const { id, number } of routes) setMembership(draft, id, number === '15' ? 'existing' : number === '24' ? 'proposed' : 'both') })
+  const only = Object.fromEntries((await corridorsIn(both, { network: 'compare' })).map(({ key, only: side }) => [key, side]))
+  assert.deepEqual([only[idOf('15')], only[idOf('24')], only[idOf('0')]], ['existing', 'proposed', undefined])
+})
+test('a gap belongs to the corridors around it', () => {
+  const box = (west: number, south: number, east: number, north: number) => [[[[west, south], [east, south], [east, north], [west, north], [west, south]]]] as AdaArea['parts']
+  const [gap] = box(-105, 39.7, -104.99, 39.71)
+  const corridors = [box(-105.02, 39.69, -105, 39.72), box(-104.99, 39.69, -104.97, 39.72), box(-104.9, 39.69, -104.8, 39.72), box(-105.02, 39.71, -104.97, 39.73)]
+  assert.deepEqual(aroundGap(gap!, corridors), [0, 1, 3])
 })

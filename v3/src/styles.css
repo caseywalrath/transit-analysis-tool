@@ -49,6 +49,9 @@
   --danger:light-dark(#b3363e,#f0959b);
   --warn:light-dark(#7a5210,#e8c77a);
   --caution:light-dark(#b27500,#f0c04a);
+  /* A number that is less reliable than it should be, and one that is much less so. */
+  --doubt:light-dark(#7d6430,#d8c08a);
+  --doubt-more:light-dark(#9c4d00,#f5ad55);
   --warn-soft:light-dark(#fbf3e0,#3a3220);
   /* The first for tools that stay on the map, the second for what opens over everything. */
   --shadow-1:0 1px 2px light-dark(rgb(38 50 69 / .1),rgb(0 0 0 / .35)),0 2px 8px light-dark(rgb(38 50 69 / .12),rgb(0 0 0 / .35));

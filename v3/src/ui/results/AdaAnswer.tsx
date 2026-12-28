@@ -3,7 +3,13 @@ import { Check } from 'lucide-react'
 import { ClassName } from './ClassName.tsx'
 import { useState } from 'react'
 import { figureOf } from '../../engines/profile.ts'
-import { routesMeant, titleOf, type RouteShown } from '../../feeds.ts'
+import { USUAL_ADA, type Run } from '../../engines/serviceHours.ts'
+import { corridors } from '../../corridors.ts'
+import { routeShown, routesMeant, titleOf, type RouteShown } from '../../feeds.ts'
+import { kindOfMode } from '../../project/near.ts'
+import { view } from '../../view.ts'
+import { DAYS } from '../days.ts'
+import { useChosen } from './answers.tsx'
 import { oneMile as size, percent, short, timeLabel } from '../../format.ts'
 import { classesOn, momentText } from '../../legend.ts'
 import { adaOf, setAda } from '../../project/ada.ts'
@@ -15,11 +21,11 @@ import { store } from '../../session.ts'
 import type { Shown } from '../../timeline.ts'
 import { Section } from '../controls/Section.tsx'
 import { ADA_BASIS } from '../details/ada.ts'
-import { useMoment } from '../hooks.ts'
+import { useMoment, useStore } from '../hooks.ts'
 import { Swatch, usePaper } from '../Legend.tsx'
 import { Badge } from '../list/Mark.tsx'
 import { FigureName } from '../FigureName.tsx'
-import { marginText, Num } from '../Num.tsx'
+import { Estimate, Num } from '../Num.tsx'
 import { ComparedTable, type ComparedRow } from './ComparedTable.tsx'
 import { adaFigures, comparedRow } from './figures.ts'
 
@@ -34,10 +40,55 @@ export function AdaAnswer({ project, result, output }: { project: Project; resul
   const [routes, olds] = [shown.filter(({ key }) => key in output.routes), shown.filter(({ key }) => !(key in output.routes))]
   return (
     <>
+      <MadeBy project={project} result={result} output={output} />
       {before && isCompared(result) ? <Change result={result} output={output} moment={moment} /> : <Now result={result} output={output} moment={moment} />}
       {routes.length > 0 && <RouteList key={`${result.id} now`} title={before ? 'Proposed transit routes' : 'Transit routes'} project={project} routes={routes} found={output.routes} isFixed={isFrozen(result)} />}
       {olds.length > 0 && <RouteList key={`${result.id} before`} title="Existing transit routes" project={project} routes={olds} found={before!.routes} isFixed={isFrozen(result)} />}
     </>
+  )
+}
+
+const spanText = (runs: readonly Run[]) => runs.map(({ from, to }) => `${timeLabel(from)}–${timeLabel(to)}`).join(', ')
+/** From its first trip to the end of its last, whatever is between them. */
+const wholeSpan = (runs: readonly Run[]) => (runs.length ? spanText([{ from: runs[0]!.from, to: runs.at(-1)!.to }]) : 'No service')
+/** The transit routes that make the part of the area that was clicked, with when each is in service. One of them can be looked at by itself. */
+function MadeBy({ project, result, output }: { project: Project; result: AdaAreaResult; output: AdaArea }) {
+  const { id, all, here, isGap } = useStore(corridors)
+  const chosen = useChosen(result.id)
+  if (id !== result.id || !here.length || !chosen.length) return null
+  const only = chosen.length === 1 ? all[chosen[0]!] : undefined
+  const runsOf = (key: RouteKey) => (output.routes[key] ?? output.before?.routes[key])?.runs
+  const [own, route] = only ? [runsOf(only.key), routeShown(project, only.key)] : []
+  return (
+    <Section name="Chosen" title={isGap ? 'Transit routes around this gap' : 'Transit routes here'}>
+      <table className="figures ranked">
+        <thead><tr><td /><th scope="col">Weekday</th></tr></thead>
+        <tbody>
+          {here.map((at) => {
+            const { key, only: side } = all[at]!
+            const [shown, runs, isOnly] = [routeShown(project, key), runsOf(key), chosen.length === 1 && chosen[0] === at]
+            return shown && (
+              <tr key={key}>
+                <th scope="row">
+                  <button type="button" className="ranked-name" aria-pressed={isOnly} title={titleOf(shown)} onClick={() => view.set({ shapes: isOnly ? here : [at] })}>
+                    <Badge route={shown} /><span>{shown.name}{side && <small>{side === 'existing' ? 'Existing only' : 'Proposed only'}</small>}</span>
+                  </button>
+                </th>
+                <td className="num">{runs === null ? 'No schedule' : runs ? wholeSpan(runs.weekday) : ''}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      {only && route && (
+        <table className="figures">
+          <tbody>
+            <tr><th scope="row">Buffer</th><td>{`${result.inputs.miles ?? USUAL_ADA.miles} mi around ${kindOfMode(route.mode) === 'rail' ? 'stations' : 'route'}`}</td></tr>
+            {own && DAYS.map(({ value, label }) => <tr key={value}><th scope="row">{label}</th><td className="num">{own[value].length ? spanText(own[value]) : 'No service'}</td></tr>)}
+          </tbody>
+        </table>
+      )}
+    </Section>
   )
 }
 
@@ -46,17 +97,16 @@ function Now({ result, output, moment }: { result: AdaAreaResult; output: AdaAre
   const now = moment?.step?.now
   const atMoment: Record<string, number | null | undefined> = { sqMi: now?.sqMi, residents: now?.residents, jobs: now?.jobs, ...Object.fromEntries(output.groups.map(({ id }, i) => [id, now?.groups[i]])) }
   const { residents } = output.counts
-  const margins: Record<string, string | undefined> = residents.value === null ? {} : { residents: marginText(residents.margin) }
   return (
     <div className="c-section">
       <table className="figures timed">
         <thead><tr><td /><th scope="col">{result.inputs.basis === 'all' ? ADA_BASIS.all : 'Peak extent'}</th>{moment && <><th scope="col">{timeLabel(moment.at)}</th><th scope="col">Share</th></>}</tr></thead>
         <tbody>
           {adaFigures(output).map(({ id, label, sides, write }) => {
-            const [{ text, value }, margin, at] = [sides[0]!, margins[id], atMoment[id]]
+            const [{ text, value }, at] = [sides[0]!, atMoment[id]]
             return (
               <tr key={id}>
-                <th scope="row"><FigureName label={label} /></th><td><Num {...(margin && { margin })}>{text}</Num></td>
+                <th scope="row"><FigureName label={label} /></th><td>{id === 'residents' ? <Estimate of={residents}>{text}</Estimate> : <Num>{text}</Num>}</td>
                 {moment && <><td className="num">{at == null ? '' : write(at)}</td><td className="num">{at == null || !value ? '' : percent((100 * at) / value)}</td></>}
               </tr>
             )

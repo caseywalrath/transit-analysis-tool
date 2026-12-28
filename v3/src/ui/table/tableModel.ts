@@ -13,6 +13,8 @@ export interface Column<R> {
   value: (row: R) => Cell
   /** What is drawn, when it differs from the value. */
   show?: (row: R) => ReactNode
+  /** The estimate that a number is, which is colored by how reliable it is. Without a row, that of the total. */
+  estimate?: (row: R | null) => { value: number | null; margin?: number | undefined } | undefined
   /** Several values with commas between them. */
   isList?: boolean
   /** Numbers only. */

@@ -276,7 +276,8 @@ function serviceByRoute(project: Project, result: FrequencyResult): ResultTable[
     label: 'Transit routes', rows, more: [],
     columns: [
       ...columns,
-      ...figure('every', 'Every (min)', ({ every }) => every), ...time('first', 'First trip', ({ first }) => first), ...time('last', 'Last trip', ({ last }) => last), ...figure('span', 'Span (h)', ({ first, last }) => (last - first) / 60, 1),
+      ...figure('every', 'Every (min)', ({ every }) => every), ...time('first', 'First trip', ({ first }) => first), ...time('last', 'Last trip', ({ last }) => last), ...time('end', 'Last trip ends', ({ last, end }) => end ?? last),
+      ...figure('span', 'Span (h)', ({ first, last, end = last }) => (end - first) / 60, 1),
       ...figure('trips', 'Trips', trips), ...figure('hours', 'Revenue hours', hours, 1, 130), ...figure('miles', 'Revenue miles', miles, 0, 130),
     ],
     ...(rows.length > 1 && { total: { number: 'All', ...(oldRoutes
@@ -335,7 +336,7 @@ function profileTable(project: Project, result: AreaProfileResult): ResultTable 
   const of = (profile: Profile | undefined, id: string, part: 'value' | 'margin', digits: number) => round(profile?.[id]?.[part], digits)
   return {
     label: 'Places',
-    columns: [nameColumn(project), ...known.map((figure): Column<Line> => ({ id: figure.id, label: `${figure.label}${UNITS[figure.unit] ?? ''}`, width: 150, decimals: digitsOf(figure), value: (row) => of(each[row.id], figure.id, 'value', digitsOf(figure)) }))],
+    columns: [nameColumn(project), ...known.map((figure): Column<Line> => ({ id: figure.id, label: `${figure.label}${UNITS[figure.unit] ?? ''}`, width: 150, decimals: digitsOf(figure), value: (row) => of(each[row.id], figure.id, 'value', digitsOf(figure)), estimate: (row) => (row ? each[row.id] : total)?.[figure.id] }))],
     rows: ids.map((id) => ({ id })),
     ...(ids.length > 1 && { total: { name: 'All', ...Object.fromEntries(known.flatMap((figure) => [[figure.id, of(total, figure.id, 'value', digitsOf(figure))], [`${figure.id}±`, of(total, figure.id, 'margin', digitsOf(figure))]])) } }),
     more: known.filter(({ id }) => total[id]!.margin !== undefined).map((figure): Column<Line> => ({ id: `${figure.id}±`, label: `${figure.label} ±`, value: (row) => of(each[row.id], figure.id, 'margin', digitsOf(figure)) })),

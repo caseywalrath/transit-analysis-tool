@@ -11,6 +11,7 @@ import { legendsNow } from '../legendState.ts'
 import { nearby, NOTHING, type Nearby } from '../nearby.ts'
 import { nearOf } from '../project/near.ts'
 import type { ProjectStore } from '../project/store.ts'
+import { chosenCorridors, corridors, mappedMoment } from '../corridors.ts'
 import { hasOwnAreas } from '../project/travelshed.ts'
 import type { Feature, LngLat, Project } from '../project/types.ts'
 import { creditOf, SOURCES } from '../sources.ts'
@@ -25,7 +26,7 @@ import { LAYERS, raised, RESULT_LAYERS } from './layers.ts'
 import { layerBounds, shapeGlow, showLayers } from './layerShapes.ts'
 import { takePicture } from './picture.ts'
 import { drawRouteMaps } from './routeMaps.ts'
-import { buildChosen, buildGlow, buildMoment, buildNear, buildOwnAreas, buildOwnGlow, buildPreview, buildScene, buildShapeGlow, type Drawn, type Scene } from './scene.ts'
+import { buildChosen, buildGlow, buildCorridors, buildMoment, buildNear, buildOwnAreas, buildOwnGlow, buildPreview, buildScene, buildShapeGlow, type Drawn, type Scene } from './scene.ts'
 import { createSources } from './sources.ts'
 import { drawTool } from './tools/draw.ts'
 import { editTool, xy, type MapTools } from './tools/edit.ts'
@@ -87,19 +88,22 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
       const result = id && !others.length && shapes.length ? store.get().results[id] : undefined
       return hasOwnAreas(result) ? { result, shapes } : null
     }
+    /** The rows whose own areas the map shows, of a Travelshed or an ADA service area. */
+    const ownRows = () => ownNow()?.shapes ?? (chosenCorridors() ? view.get().shapes : null)
     let ownShapes: readonly number[] | null = null
-    const underNow = () => { const moment = shownMoment(store.get()); return moment?.step ? moment.result.id : ownNow()?.result.id ?? null }
+    const underNow = () => { const moment = shownMoment(store.get()); return moment?.step ? moment.result.id : ownNow()?.result.id ?? chosenCorridors()?.result.id ?? null }
     const stepNow = () => shownMoment(store.get())?.step ?? null
     const drawResults = () => {
       const moment = shownMoment(store.get())
       step = moment?.step ?? null
       const own = ownNow()
-      ownShapes = own?.shapes ?? null
-      send('results', moment ? [...scene!.results, ...buildMoment(scene!, moment, dark)] : own ? [...scene!.results, ...buildOwnAreas(scene!, own.result, own.shapes, dark)] : scene!.results)
+      ownShapes = ownRows()
+      const made = chosenCorridors()
+      send('results', made ? [...scene!.results, ...buildCorridors(project!, scene!, made)] : moment ? [...scene!.results, ...buildMoment(scene!, moment, dark)] : own ? [...scene!.results, ...buildOwnAreas(scene!, own.result, own.shapes, dark)] : scene!.results)
     }
     /** At most once for each frame, however quickly the time is dragged. */
     const drawMoment = () => {
-      if ((ownNow()?.shapes ?? null) !== ownShapes) drawResults()
+      if (ownRows() !== ownShapes) drawResults()
       if (stepNow() !== step && !frame) frame = requestAnimationFrame(() => { frame = 0; if (stepNow() !== step) drawResults() })
     }
     stops.push(() => cancelAnimationFrame(frame))
@@ -135,7 +139,7 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
       if (presenting) return send('glow', [])
       const layer = choice.length === 1 ? project!.layers[choice[0]!] : undefined
       const own = hoverHit ? null : ownNow()
-      const chosen = !rows.length ? [] : own ? buildOwnGlow(scene!, own.result, rows) : layer ? shapeGlow(layer, rows, project!, network) : choice.length === 1 ? buildShapeGlow(scene!, choice[0]!, rows) : []
+      const chosen = !rows.length || project!.results[choice[0]!]?.kind === 'adaArea' ? [] : own ? buildOwnGlow(scene!, own.result, rows) : layer ? shapeGlow(layer, rows, project!, network) : choice.length === 1 ? buildShapeGlow(scene!, choice[0]!, rows) : []
       glowing = [...buildGlow(project!, scene!, choice, hoverHit ? null : hover, hoverHit ? undefined : scope), ...chosen]
       send('glow', glowing)
     }
@@ -179,7 +183,7 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
       credit()
     }
     drawProject()
-    stops.push(store.subscribe(drawProject), nearby.subscribe(drawNear), view.subscribe(drawGlow), view.subscribe(drawProject), timeline.subscribe(drawProject), view.subscribe(drawBand), view.subscribe(drawPreview), ground.subscribe(drawProject), showLayers(map, store, ground))
+    stops.push(store.subscribe(drawProject), nearby.subscribe(drawNear), view.subscribe(drawGlow), view.subscribe(drawProject), timeline.subscribe(drawProject), corridors.subscribe(drawProject), view.subscribe(drawBand), view.subscribe(drawPreview), ground.subscribe(drawProject), showLayers(map, store, ground))
     const tools = { map, store, send, scene: () => scene!, clicked: '' }
     stops.push(editTool(tools), drawTool(tools), showSmallAreas(tools), mapCommands.receive((command) => {
       if (command.do === 'drawn' && !CALM) fades.pulse(glowing.filter(({ properties }) => properties.owner === command.id))
@@ -372,7 +376,7 @@ function followCommands(map: LibreMap, { get }: ProjectStore, /** Before a pictu
         const { place, give } = command
         holdStill(true)
         const holder = map.getContainer()
-        const legend = place ? [] : legendOf(get(), paperOf(baseMapFor(view.get().baseMap, theme.get().theme)), view.get().network, shownMoment(), legendsNow())
+        const legend = place ? [] : legendOf(get(), paperOf(baseMapFor(view.get().baseMap, theme.get().theme)), view.get().network, mappedMoment(), legendsNow())
         if (place) {
           forPaper.set({ is: true })
           holder.style.colorScheme = 'light'

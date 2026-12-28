@@ -120,3 +120,33 @@ test('the service timeline moves the map, the legend, the panel and the table th
   await page.keyboard.press('Escape')
   await expect(page.getByRole('heading', { name: 'ADA Service Area' })).toBeVisible()
 })
+
+test('a click in the area shows the transit routes that make it, and one of them alone', async ({ page }, info) => {
+  await openDenver(page, denver())
+  await analyze(page, 'ADA Service Area')
+  const panel = page.getByRole('complementary', { name: 'Details' })
+  await expect(panel.getByRole('checkbox', { name: /Broadway/ })).toBeVisible({ timeout: 20000 })
+  const corridors = () => page.evaluate(() => (window as unknown as { map: { queryRenderedFeatures: (options: object) => { properties: { key: string } }[] } }).map.queryRenderedFeatures({ layers: ['result-fill'] }).filter(({ properties }) => properties.key.includes('|corridor')).length)
+  // The area is on the map, and the map is still.
+  await expect.poll(() => page.evaluate(() => { const { map } = window as unknown as { map: { isMoving: () => boolean; loaded: () => boolean; queryRenderedFeatures: (options: object) => unknown[] } }; return !map.isMoving() && map.loaded() && map.queryRenderedFeatures({ layers: ['result-fill'] }).length > 0 }), { timeout: 20000 }).toBe(true)
+  const { x, y } = await page.evaluate(() => {
+    const { map } = window as unknown as { map: { project: (at: [number, number]) => { x: number; y: number }; getCanvas: () => HTMLCanvasElement } }
+    const [at, box] = [map.project([-104.9835, 39.7355]), map.getCanvas().getBoundingClientRect()]
+    return { x: at.x + box.x, y: at.y + box.y }
+  })
+  await page.mouse.click(x, y)
+  const here = panel.getByRole('region', { name: 'Transit routes here' })
+  await expect(here.getByRole('button', { name: /Broadway/ })).toBeVisible({ timeout: 20000 })
+  await expect.poll(corridors).toBeGreaterThan(1)
+  await page.screenshot({ path: info.outputPath('here.png') })
+  await here.getByRole('button', { name: /Broadway/ }).click()
+  await expect(here.getByRole('button', { name: /Broadway/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(here.getByRole('row', { name: /^Buffer/ })).toHaveText(/0.75 mi around route/)
+  await expect(here.getByRole('row', { name: /^Sunday/ })).toBeVisible()
+  await expect.poll(corridors).toBe(1)
+  await checkAccess(page)
+  // The figures go back to all of the area, and so does the map.
+  await page.keyboard.press('Escape')
+  await expect(here).toHaveCount(0)
+  await expect.poll(corridors).toBe(0)
+})

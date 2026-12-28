@@ -308,6 +308,10 @@ test('drawn transit routes exported as a feed load back with the same trips, and
   }
   for (const [i, { residents }] of before.near.entries()) assert.ok(Math.abs(residents.value! - after.near[i]!.residents.value!) <= residents.value! * 1e-4, String(i))
   const [streets, readStreets] = [await answer(project, 'frequency'), await answer(loaded, 'frequency')]
+  for (const { id, number } of routes) {
+    const [was, is] = [streets.routes!.find((one) => one.id === id), readStreets.routes!.find((one) => one.id === idIn(number))]
+    assert.ok(was!.end! > was!.last && Math.abs(was!.end! - is!.end!) <= 1, `${number} ${was!.end} ${is!.end}`)
+  }
   for (const { routes: own, every, miles } of streets.streets) if (miles > 1) { const names = own.map((id) => idIn(routes.find((one) => one.id === id)!.number)).sort().join(); const other = readStreets.streets.find((one) => [...one.routes].sort().join() === names && one.every === every); assert.ok(other && Math.abs(other.miles - miles) < 0.3, `${names} ${every} ${miles}`) }
 })
 

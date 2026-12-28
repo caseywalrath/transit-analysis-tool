@@ -20,6 +20,7 @@ import { answerOf } from '../results/ResultDetails.tsx'
 import { Bar, Hours } from '../schedule/bars.tsx'
 import { timeLabel } from '../schedule/times.ts'
 import { shownMoment } from '../../timeline.ts'
+import { mappedMoment } from '../../corridors.ts'
 import { view } from '../../view.ts'
 import { warnings } from '../warnings.ts'
 import { donePrinting, printing, stopPrinting, type Page } from './printing.ts'
@@ -47,7 +48,7 @@ function MapPage({ project, picture, results }: { project: Project; picture: str
   const one = only && !others.length ? only : null
   const paper = paperOf(baseMapFor(view.get().baseMap, 'light'))
   const answer = one && <div className="answer"><Paper value={paper}>{answerOf(project, asAnswered(one))}</Paper></div>
-  const [parts, setParts] = useState(() => legendOf(project, paper, view.get().network, shownMoment(project), legendsNow(project)))
+  const [parts, setParts] = useState(() => legendOf(project, paper, view.get().network, mappedMoment(project), legendsNow(project)))
   const [moment] = useState(() => { const found = shownMoment(project); return found?.step && found.result.id === one?.id ? found : null })
   const [isLong, setIsLong] = useState(false)
   const side = useRef<HTMLDivElement>(null)
