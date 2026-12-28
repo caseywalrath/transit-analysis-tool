@@ -1,4 +1,4 @@
-// All four Demand Response analyses in one project: they answer beside each other, print, export, and come back from a project file.
+// Every view of the Demand Response analyses in one project: they answer beside each other, print, export, and come back from a project file.
 import { readFileSync } from 'node:fs'
 import type { Locator, Page } from '@playwright/test'
 import { unzipSync } from 'fflate'
@@ -12,7 +12,7 @@ function withAgency() {
   const project = denver()
   const area = Object.values(project.features).find((one): one is PolygonFeature => one.type === 'polygon')!
   const [west, south, east, north] = [-105, 39.68, -104.94, 39.74]
-  project.features.zone = { ...area, id: 'zone', name: 'Baker', parts: [[[[west, south], [east, south], [east, north], [west, north], [west, south]]]] }
+  project.features.zone = { ...area, id: 'zone', name: 'Baker', zone: { hours: { weekday: { from: 360, to: 1200 }, saturday: null, sunday: null } }, parts: [[[[west, south], [east, south], [east, north], [west, north], [west, south]]]] }
   project.order.unshift('zone')
   project.study.areaId = 'zone'
   project.study.paratransit = { trips: 120_000 }
@@ -29,16 +29,17 @@ async function exported(page: Page, name: string) {
 /** The result with this name, in the list. */
 const choose = (page: Page, name: string) => page.getByRole('tree').getByRole('treeitem', { name: new RegExp(`^${name}`) }).click()
 
-test('the four analyses of Demand Response are one project: answered, printed, exported and opened again', async ({ page }, info) => {
+test('the views and analyses of Demand Response are one project: answered, printed, exported and opened again', async ({ page }, info) => {
   test.setTimeout(60000)
   await page.addInitScript(() => { window.print = () => {} })
   await openDenver(page, withAgency())
   const panel = page.getByRole('complementary', { name: 'Details' })
   for (const [i, name] of NAMES.entries()) {
-    if (name === 'Paratransit Cost') {
+    if (name === 'Paratransit Cost' || name === 'Commingling') {
       // Another one about the same, in another view.
+      if (name === 'Commingling') await choose(page, 'Paratransit Area')
       await panel.getByRole('button', { name: 'New', exact: true }).click()
-      await panel.getByRole('radio', { name: 'Cost', exact: true }).click()
+      await panel.getByRole('radio', { name: name === 'Commingling' ? name : 'Cost', exact: true }).click()
     } else await analyze(page, name === 'Paratransit Area' ? 'Paratransit' : name)
     await expect.poll(() => answered(page), { timeout: 30000 }).toBe(i + 1)
   }

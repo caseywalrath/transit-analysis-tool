@@ -68,6 +68,7 @@ function viewName({ kind, inputs, shows }: About): string {
   const name = titled(ANALYSES[kind].name)
   switch (kind) {
     case 'adaArea': return 'Paratransit Area'
+    case 'commingling': return 'Commingling'
     case 'paratransit': return `Paratransit ${shows === 'demand' ? 'Demand' : 'Cost'}`
     case 'frequency': return `${(inputs as FrequencyResult['inputs']).lines ? 'Corridor' : 'Street'} ${name}`
     // One that is about some transit routes or lines says so already.

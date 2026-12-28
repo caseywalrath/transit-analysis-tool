@@ -11,18 +11,15 @@ import { keysChosen, routesFor } from '../../feeds.ts'
 import { isRidden, splitOf, USUAL_MINUTES, USUAL_PERIOD } from '../../project/flows.ts'
 import { hasRoutes, hasTwoNetworks, networkMeant } from '../../project/routes.ts'
 import { isZone, leastPlaces, microtransitZones, patternOf, placesOf, zonesOf } from '../../project/microtransit.ts'
-import { agencyOf, setAgency } from '../../project/paratransit.ts'
 import { mostMinutes, setTravel, USUAL_TIMES } from '../../project/travelshed.ts'
 import type { FlowsResult, NetworkChoice, Project, ReachResult, ResultOf, ZoneService } from '../../project/types.ts'
 import { addResult, resultToBe, runResult, usualInputs, type NewResult } from '../../results.ts'
-import { store } from '../../session.ts'
 import { select } from '../../view.ts'
 import { AmountField } from '../controls/AmountField.tsx'
 import { Button } from '../controls/Button.tsx'
 import { ChoiceField } from '../controls/Choice.tsx'
 import { IconButton } from '../controls/IconButton.tsx'
 import { Notice } from '../controls/Notice.tsx'
-import { NumberField } from '../controls/NumberField.tsx'
 import { Picker } from '../controls/Picker.tsx'
 import { Row } from '../controls/Row.tsx'
 import { Segmented } from '../controls/Segmented.tsx'
@@ -37,7 +34,7 @@ import { SHOWN } from './flowWords.ts'
 import { LocationField, LocationsField, TransitField } from './LocationFields.tsx'
 import { PERIODS } from './inputs.tsx'
 import { MinutesFields, TravelField, ViewField } from './TravelInputs.tsx'
-import { PatternFields, SizeFields, ZoneField } from './MicrotransitInputs.tsx'
+import { PatternFields, SizeFields } from './MicrotransitInputs.tsx'
 import { sizeOf } from './ResultDetails.tsx'
 import { leaveSetup, type Lack } from './setupDraft.ts'
 
@@ -52,7 +49,7 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
   const shapes = useView((current) => current.shapes)
   const isTravel = kind === 'reach' || kind === 'times'
   const isFlows = kind === 'flows'
-  const isZones = kind === 'microtransit' || kind === 'commingling'
+  const isZones = kind === 'microtransit'
   const fits = (key: string) => (isZones || isFlows ? isPolygon : kind === 'areaProfile' ? isPlace : isPoint)(project, key)
   const feeds = useFeedOptions({ withRoutes: kind === 'areaProfile', withStops: !isZones && !isFlows })
 
@@ -68,11 +65,11 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
     return {
       ids: null, field: null, measure: null, minutes: isFlows ? USUAL_MINUTES : MINUTES, network: 'proposed', ride: isTravel ? { ...(day && { day }), from, to } : USUAL_PERIOD,
       travel, routes: 'all', show: isFlows && own.length > 1 ? 'connections' : 'home', split: [], lines: 'all',
-      overTime: false, service: { hours: { ...USUAL_ZONE.hours } }, perYear: null,
+      overTime: false, service: { hours: { ...USUAL_ZONE.hours } },
     }
   })
   const set = (change: Partial<SetupChoices>) => setChoices((now) => ({ ...now, ...change }))
-  const { travel, field: chosenField, minutes, network, ride, routes, show, split, lines, overTime, service, perYear } = choices
+  const { travel, field: chosenField, minutes, network, ride, routes, show, split, lines, overTime, service } = choices
   const changeTravel = (change: (inputs: ReachResult['inputs']) => void) => setChoices((now) => { const next = structuredClone(now.travel); change(next); return { ...now, travel: next } })
 
   const changeService = (_: string, to: (service: ZoneService) => void) => setChoices((now) => { const next = structuredClone(now.service); to(next); return { ...now, service: next } })
@@ -84,11 +81,11 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
   const isTimes = isTravel && !isReach
   const isBetween = isFlows && show === 'connections'
   /** Only one polygon. */
-  const isOne = kind === 'commingling' || (isFlows && !isBetween)
+  const isOne = isFlows && !isBetween
   const area = activeArea(project)
   const usual = own.length ? own
     : isFlows ? (area ? [area] : [])
-      : isZones ? microtransitZones(project).slice(0, isOne ? 1 : undefined)
+      : isZones ? microtransitZones(project)
         : (ANALYSES[isTravel ? 'reach' : kind].start(project, []) as { inputs: { ids: string[] } } | null)?.inputs.ids ?? []
   const all = (choices.ids ?? (usual.length || !isZones || !area ? usual : [area])).filter(fits)
   const ids = isOne ? all.slice(0, 1) : all
@@ -103,7 +100,6 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
   const lacksRoutes = isByTransit && !hasRoutes(project)
   /** Polygons that say nothing of their own go by what is chosen here. */
   const isShared = isZones && ids.some((id) => !isZone(project, id))
-  const lacksTrips = kind === 'commingling' && agencyOf(project.study).trips === null
 
   const last = useRef({ selected, shapes })
   useEffect(() => {
@@ -154,14 +150,13 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
       }]
   }
   const start = () => {
-    if (lacksTrips && perYear !== null) store.edit('Set paratransit trips', (draft) => setAgency(draft, 'trips', perYear))
     const id = addResult(...toBe())
     if (!id) return
     close()
     select([id])
     runResult(id)
   }
-  const label = view ? { from: 'From', to: 'To', between: 'Places', jobs: '' }[view] : { areaProfile: 'Around', microtransit: 'Zones', commingling: 'Zone', flows: 'Locations', reach: '', times: '' }[kind]
+  const label = view ? { from: 'From', to: 'To', between: 'Places', jobs: '' }[view] : { areaProfile: 'Around', microtransit: 'Zones', flows: 'Locations', reach: '', times: '' }[kind]
   const { weekday } = service.hours
   const opened = useFeeds().opened
   const large = useMemo(() => {
@@ -176,9 +171,8 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
           <TipsContext.Provider value={resultTips(isTimes ? 'times' : kind === 'times' ? 'reach' : kind)}>
           {view && <ViewField value={view} onChange={(value) => set({ measure: value })} />}
           {isFlows && <ChoiceField label="Commutes" look="icons" value={show} options={SHOWN} onChange={(value) => set({ show: value })} />}
-          {isOne && isFlows && <LocationField value={ids[0]} onChange={(id) => set({ ids: [id] })} onDraw={() => add('polygon')} />}
+          {isOne && <LocationField value={ids[0]} onChange={(id) => set({ ids: [id] })} onDraw={() => add('polygon')} />}
           {isBetween && <LocationsField between={ids} split={split} onChange={(locations) => set({ ids: locations.between, split: locations.split })} onDraw={() => add('polygon')} />}
-          {isOne && !isFlows && <ZoneField label={label} value={ids[0]} onChange={(id) => set({ ids: [id] })} />}
           {isFlows && <TransitField value={lines} onChange={(value) => set({ lines: value! })} />}
           {hasPicker && !isOne && !isFlows && (
             <Picker label={label} sections={isZones ? optionsOf(project, fits) : [...withUsed(project, fits), ...feeds]} chosen={ids} onChange={(next) => { if (next !== 'all') set({ ids: next }) }}
@@ -207,7 +201,6 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
               <PatternFields service={service} onChange={changeService} areas={zonesOf(project, ids).filter(({ zone }) => !zone)} onAdd={() => add('point')} />
             </>
           )}
-          {lacksTrips && <NumberField label="Paratransit trips/yr" optional min={1} max={100_000_000} decimals={0} value={perYear} onChange={(value) => set({ perYear: value })} />}
           </TipsContext.Provider>
         </div>
         <div className="c-dialog-actions c-section">

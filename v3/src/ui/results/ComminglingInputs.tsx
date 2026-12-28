@@ -9,6 +9,7 @@ import { useField } from '../details/useField.ts'
 import { useProject } from '../hooks.ts'
 import { edit } from './fields.tsx'
 import { MicrotransitInputs, ResultService, ZoneField } from './MicrotransitInputs.tsx'
+import { ParatransitView } from './ParatransitInputs.tsx'
 import { agencySaid } from './paratransitRows.ts'
 
 const tenths = (value: number) => Math.round(value * 10) / 10
@@ -22,6 +23,7 @@ export function ComminglingSubject({ result }: { result: ComminglingResult }) {
   })
   return (
     <>
+      <ParatransitView result={result} />
       <ZoneField value={result.inputs.zones[0]} onChange={(zone) => edit('Set zone', result, (draft) => setZone(draft, zone))} />
       <ResultService result={result} />
       <NumberField label="Weekday ADA trips in zone" min={0} max={1000} decimals={1} optional {...(estimated !== null && { placeholder: `${showNumber(tenths(estimated))}, estimated` })} {...trips} />

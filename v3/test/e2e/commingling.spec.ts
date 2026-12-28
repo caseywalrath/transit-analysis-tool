@@ -7,23 +7,38 @@ const withZone = () => {
   const project = denver()
   const area = Object.values(project.features).find((one): one is PolygonFeature => one.type === 'polygon')!
   const [west, south, east, north] = [-105, 39.68, -104.94, 39.74]
-  project.features.zone = { ...area, id: 'zone', name: 'Baker', parts: [[[[west, south], [east, south], [east, north], [west, north], [west, south]]]] }
+  project.features.zone = { ...area, id: 'zone', name: 'Baker', zone: { hours: { weekday: { from: 360, to: 1200 }, saturday: null, sunday: null } }, parts: [[[[west, south], [east, south], [east, north], [west, north], [west, south]]]] }
   project.order.unshift('zone')
   project.study.areaId = null
   return project
 }
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`Commingling asks for a zone and the agency's trips, and compares both ways, in ${theme}`, async ({ page }, info) => {
+  test(`Paratransit shows commingling once there is a zone, asks for the agency's trips, and compares both ways, in ${theme}`, async ({ page }, info) => {
     await useTheme(page, theme)
     await openDenver(page, withZone())
     const panel = page.getByRole('complementary', { name: 'Details' })
     await page.getByRole('button', { name: 'Analyze', exact: true }).click()
-    await page.getByRole('menuitem', { name: 'Commingling', exact: true }).click()
-    await expect(panel.getByRole('button', { name: 'Run', exact: true })).toBeDisabled()
-    await panel.getByRole('combobox', { name: 'Zone' }).selectOption('Baker')
-    await page.screenshot({ path: info.outputPath(`setup-${theme}.png`) })
-    await panel.getByRole('button', { name: 'Run', exact: true }).click()
+    await expect(page.getByRole('menuitem', { name: 'Commingling', exact: true })).toHaveCount(0)
+    await page.getByRole('menuitem', { name: 'Paratransit', exact: true }).click()
+    const view = panel.getByRole('radiogroup', { name: 'Show', exact: true })
+    const choose = view.getByRole('radio', { name: 'Commingling' })
+    // Without a zone there is nothing to share vehicles with.
+    const mark = (isZone: boolean) => page.evaluate((own) => window.session.store.edit('Zone', ({ features }) => { const zone = features.zone as PolygonFeature; if (own) zone.zone = { hours: { weekday: { from: 360, to: 1200 }, saturday: null, sunday: null } }; else delete zone.zone }), isZone)
+    await mark(false)
+    await expect(choose).toHaveAttribute('aria-disabled', 'true')
+    await expect(choose).toHaveAttribute('title', 'Needs a microtransit zone')
+    await choose.click({ force: true })
+    await expect(view.getByRole('radio', { name: 'Area' })).toBeChecked()
+    await mark(true)
+    await panel.getByRole('textbox', { name: 'Distance in miles' }).fill('1')
+    await page.keyboard.press('Enter')
+    await choose.click()
+    await expect(panel.getByRole('combobox', { name: 'Zone' })).toHaveValue('zone')
+    // Going back and forth keeps what each was about.
+    await view.getByRole('radio', { name: 'Area' }).click()
+    await expect(panel.getByRole('textbox', { name: 'Distance in miles' })).toHaveValue('1.00')
+    await choose.click()
     await expect(panel).toContainText('Paratransit trips per year needed')
     await checkAccess(page)
 

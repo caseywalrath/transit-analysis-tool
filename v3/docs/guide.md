@@ -63,7 +63,7 @@ The **Search** box is at the top of the left panel. Press / or Ctrl + K to open 
 | Who gains or loses paratransit when the network changes? | Paratransit, **Area**, with **Network** set to **Change** | Existing and proposed transit routes |
 | What trips, hours and cost would ADA paratransit require after a change? | Paratransit, **Cost** | Transit routes, and the agency's paratransit trips per year |
 | What trips, vehicles and cost would an on-demand zone have? | Microtransit | A microtransit zone, polygon or study area |
-| Would ADA trips on a zone's vehicles cost less than separate service? | Commingling | A microtransit zone, polygon or study area, and the agency's paratransit trips per year |
+| Would ADA trips on a zone's vehicles cost less than separate service? | Paratransit, **Commingling** | A microtransit zone, transit routes, and the agency's paratransit trips per year |
 
 To see a short description of an analysis, point to its name in the **Analyze** menu.
 
@@ -238,7 +238,7 @@ A hub or set point can be up to a mile outside the zone. For the last two choice
 
 ### Commingling
 
-First type the agency's figures under **Settings**, **Paratransit**. Select one zone and run **Commingling**. It uses the service and rate of the zone. If you know how many ADA trips begin and end inside the zone, type them in **Weekday ADA trips in zone**. Clear the field to use the estimate again. The number belongs to one zone, so it is cleared when you choose another. For a later year, set **Growth per year** and **Year** under **Analysis settings**.
+First type the agency's figures under **Settings**, **Paratransit**. Run **Paratransit** and set **Show** to **Commingling**. The button is gray until a polygon is marked as a microtransit zone. Choose the zone under **Zone**. The result uses the service and rate of the zone. If you know how many ADA trips begin and end inside the zone, type them in **Weekday ADA trips in zone**. Clear the field to use the estimate again. The number belongs to one zone, so it is cleared when you choose another. For a later year, set **Growth per year** and **Year** under **Analysis settings**.
 
 Start with **Break-even**. It says which share of the paratransit hours the agency has to save. Ask someone who schedules paratransit whether that is realistic. A small change in the number of trips can add a whole vehicle, so try a few numbers. See the [Commingling method](methods/commingling.md).
 

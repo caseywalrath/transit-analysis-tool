@@ -262,7 +262,7 @@ test('the guide says which sections each analysis goes by', () => {
       return ON_THE_PAGE[kind]?.includes(id) || asked(other) !== usual
     })
     // Its views go by other sections.
-    const view = kind === 'coverage' ? ', People' : kind === 'frequency' ? ', Streets and Corridors' : ''
+    const view = kind === 'coverage' ? ', People' : kind === 'frequency' ? ', Streets and Corridors' : kind === 'commingling' ? ', Commingling' : ''
     const row = guide.split('\n').find((line) => line.startsWith(`| ${ANALYSES[kind].name}${view} |`))
     said[kind] = row?.split('|')[3]?.trim()
     found[kind] = used.map((id) => SETTINGS[id].title).join(', ')

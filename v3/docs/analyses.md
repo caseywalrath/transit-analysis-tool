@@ -6,7 +6,7 @@ What each analysis counts, by which rules, and where that is in the code. Read t
 |---|---|---|---|---|
 | [Area Profile](#area-profile) | [Service Levels](#service-levels) | [Market Analysis](#market-analysis) | [Operating Cost](#operating-cost) | [Paratransit](#paratransit) |
 | [Service Equity](#service-equity) | [Travel Times](#travel-times) | [Commute Flows](#commute-flows) | [Stop Analysis](#stop-analysis) | [Microtransit](#microtransit) |
-| | | [Ridership Forecast](#ridership-forecast) | | [Commingling](#commingling) |
+| | | [Ridership Forecast](#ridership-forecast) | | |
 
 For every analysis, the question it asks is in `src/analyses/index.ts`, the colors and classes in `src/analyses/looks.ts`, its panel and table in `src/ui/results/`. The files below are what is special to it.
 
@@ -420,6 +420,21 @@ The timeline is calculated in the background after the answer, and it waits whil
 
 **Code:** `src/data/adaArea.ts`, `src/engines/serviceArea.ts`, `src/engines/serviceHours.ts`, `src/engines/changedAreas.ts`, `src/project/ada.ts`, `src/timeline.ts`, `src/ui/Timeline.tsx`, `src/ui/results/AdaAnswer.tsx`. For trips and cost: `src/engines/paratransit.ts`, `src/project/paratransit.ts`, `src/paratransit.ts`, `src/data/paratransit.ts`, `src/ui/details/ParatransitSection.tsx`, `src/ui/results/ParatransitAnswer.tsx`, `src/ui/results/ParatransitInputs.tsx`, `src/ui/results/paratransitRows.ts`. **Tests:** `test/adaArea.test.ts`, `test/adaTimes.test.ts`, `test/serviceArea.test.ts`, `test/ada.test.ts`, `test/timetables.test.ts`, `test/e2e/adaArea.spec.ts`, `test/paratransit.test.ts`, `test/paratransitResult.test.ts`, `test/e2e/paratransit.spec.ts`.
 
+### Commingling
+
+The fourth view of Paratransit. It can be chosen once a polygon is marked as a microtransit zone. Results from before that are about an ordinary polygon still open.
+
+**Answers:** would ADA trips on the vehicles of a microtransit zone cost less than separate service?
+
+**Shows** vehicles, hours and cost for **Separate** and **Commingled** side by side, and the change. **Break-even** is the share of paratransit hours that has to be saved for the same cost. A second table has the change in cost if 50%, 75% or 100% of those hours are saved. Below that are the waits, the ADA rides, and the trips inside the zone. It has no map. The formulas, sources and limits are in [Commingling: method](methods/commingling.md).
+
+- **One zone** at a time. The service and the rate are those of the [microtransit zone](#microtransit), or else those of the result, and the zone's trips are its typical case.
+- **ADA trips in the zone** are estimated from the paratransit trips per year in Settings. You can type a count in their place. It is cleared when you choose another zone. **Growth per year** and **Year** take the estimate to a later year. Without either, the result asks for the trips per year.
+- **Only ADA trips with both ends in the zone** and in its hours are in the figures.
+- **The page works out the cost.** Rates, days per year and the shares of hours saved change the figures at once.
+
+**Code:** `src/engines/commingling.ts`, `src/engines/dispatch.ts`, `src/commingling.ts`, `src/data/commingling.ts`, `src/ui/results/ComminglingAnswer.tsx`, `src/ui/results/ComminglingInputs.tsx`, `src/ui/results/comminglingRows.ts`. **Tests:** `test/commingling.test.ts`, `test/comminglingResult.test.ts`, `test/e2e/commingling.spec.ts`.
+
 ## Microtransit
 
 **Answers:** what trips, vehicles and cost would an on-demand zone have?
@@ -441,16 +456,3 @@ The timeline is calculated in the background after the answer, and it waits whil
 - **Warnings** name zones over 15 square miles, zones that overlap, zones without residents or jobs, zones that would need over 60 vehicles in service, hubs that are too far away, trip patterns without a rate of their own, and a number of vehicles that serves under 95% of typical trips.
 
 **Code:** `src/engines/microtransit.ts`, `src/engines/dispatch.ts`, `src/project/microtransit.ts`, `src/microtransit.ts`, `src/data/microtransit.ts`, `src/replay.ts`, `src/map/replay.ts`, `src/ui/results/MicrotransitAnswer.tsx`, `src/ui/results/MicrotransitInputs.tsx`, `src/ui/results/microtransitRows.ts`, `src/ui/results/zoneWords.ts`. **Tests:** `test/microtransit.test.ts`, `test/replay.test.ts`, `test/dispatch.test.ts`, `test/zones.test.ts`, `test/e2e/microtransit.spec.ts`, `test/e2e/zones.spec.ts`.
-
-## Commingling
-
-**Answers:** would ADA trips on the vehicles of a microtransit zone cost less than separate service?
-
-**Shows** vehicles, hours and cost for **Separate** and **Commingled** side by side, and the change. **Break-even** is the share of paratransit hours that has to be saved for the same cost. A second table has the change in cost if 50%, 75% or 100% of those hours are saved. Below that are the waits, the ADA rides, and the trips inside the zone. It has no map. The formulas, sources and limits are in [Commingling: method](methods/commingling.md).
-
-- **One zone** at a time. The service and the rate are those of the [microtransit zone](#microtransit), or else those of the result, and the zone's trips are its typical case.
-- **ADA trips in the zone** are estimated from the paratransit trips per year in Settings. You can type a count in their place. It is cleared when you choose another zone. **Growth per year** and **Year** take the estimate to a later year. Without either, the result asks for the trips per year.
-- **Only ADA trips with both ends in the zone** and in its hours are in the figures.
-- **The page works out the cost.** Rates, days per year and the shares of hours saved change the figures at once.
-
-**Code:** `src/engines/commingling.ts`, `src/engines/dispatch.ts`, `src/commingling.ts`, `src/data/commingling.ts`, `src/ui/results/ComminglingAnswer.tsx`, `src/ui/results/ComminglingInputs.tsx`, `src/ui/results/comminglingRows.ts`. **Tests:** `test/commingling.test.ts`, `test/comminglingResult.test.ts`, `test/e2e/commingling.spec.ts`.

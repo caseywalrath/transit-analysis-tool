@@ -43,7 +43,7 @@ This table shows what you can change for each analysis. Inputs are in the result
 
 | Analysis | Inputs, in the result | Sections of Settings that it uses |
 |---|---|---|
-| Area Profile | Places, transit routes, distance, stops or the whole line, future year, latest or over time | Buffers, Walking, Census data |
+| Area Profile | Places, transit routes, distance, stops or the whole line, how the map is divided, future year, latest or over time | Buffers, Walking, Census data |
 | Service Levels, People | Transit routes, network, area, measure, target, day, time, distances, future year | Buffers, Walking, Service bands, Census data |
 | Travel Times | From, to, between or jobs, places, up to three times or a time limit, on foot, by transit or both, area, how the map is divided, transit routes, network, day, time of leaving or arriving, future year | Walking, Transit trip assumptions, Census data |
 | Market Analysis | For **Places**: the entire project or the places it is around, distance in a straight line or walk along streets, whether each place is an area of its own, how the map is divided (hexagons of 96, 192 or 320 acres, block groups, tracts or polygons), what to leave out, frequency that counts, day, time, future year, figure and colors. For **Routes**: transit routes, network, lines, time limit, day, time, future year | Buffers, Walking, Service bands, Census data, Supported frequency |
@@ -54,8 +54,8 @@ This table shows what you can change for each analysis. Inputs are in the result
 | Ridership Forecast | Transit routes, similar transit routes to leave out, future year | Buffers, Walking, Service bands, Census data, Ridership elasticity, Cost |
 | Paratransit | What it shows, transit routes and which are exempt, network, distance, distance to compare with, basis, size of the gaps that are filled, area, out-of-service gap, growth per year, year, whether current riders are kept, who the map is about, future year | Service bands, Census data, Paratransit, Paratransit demand |
 | Microtransit | Zones and future year. Hours for each type of day, target wait or number of vehicles, where trips go, hubs or set points, trips per 1,000 people for those, whether rides are shared, rate per hour and minimum vehicles in service are in the details of each microtransit zone, or in the result for other polygons | Census data, Cost, Microtransit demand, Demand-response vehicles |
-| Commingling | Zone, weekday ADA trips in the zone and future year. The service of the zone is set as for Microtransit | Service bands, Census data, Cost, Paratransit, Microtransit demand, Demand-response vehicles, Commingling |
-| Service Equity | Transit routes, network, future year | Buffers, Walking, Service bands, Census data, Cost, Service equity, Major changes |
+| Paratransit, Commingling | Zone, weekday ADA trips in the zone and future year. The service of the zone is set as for Microtransit | Service bands, Census data, Cost, Paratransit, Microtransit demand, Demand-response vehicles, Commingling |
+| Service Equity | Transit routes, network, how the map is divided, future year | Buffers, Walking, Service bands, Census data, Cost, Service equity, Major changes |
 
 The Walking settings apply whenever a distance is measured along streets.
 

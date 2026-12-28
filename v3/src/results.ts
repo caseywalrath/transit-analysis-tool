@@ -276,8 +276,8 @@ export const crashDetails = (id: Id): string => given.get(id)?.details ?? ''
 const KEPT = ['near', 'whole', 'minutes', 'transit', 'time', 'closeFt', 'farFt', 'future', 'basis', 'miles', 'wasMiles', 'gapSqMi', 'breakMin', 'growth', 'year', 'keepsRiders', 'hours', 'waitMin', 'perHour', 'leastVehicles']
 /** Of the last one like it, so that a quick answer is seldom to the wrong question. */
 function lastUsed(project: Project, kind: AnalysisKind, begun: object): object {
-  // Those of paratransit are the same in all of its views. In any other analysis with several, each view has some of its own.
-  const isLike = (one: AnalysisKind) => one === kind || ((kind === 'adaArea' || kind === 'paratransit') && isSameAnalysis(one, kind))
+  // Those of paratransit are the same in its views but commingling, which is about a zone. In any other analysis with several, each view has some of its own.
+  const isLike = (one: AnalysisKind) => one === kind || ((kind === 'adaArea' || kind === 'paratransit') && one !== 'commingling' && isSameAnalysis(one, kind))
   const last = project.order.find((id) => project.results[id] && isLike(project.results[id].kind))
   if (!last) return {}
   const own = Object.fromEntries(Object.entries(project.results[last]!.inputs).filter(([name]) => KEPT.includes(name)))

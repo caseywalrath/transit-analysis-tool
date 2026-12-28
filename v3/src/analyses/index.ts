@@ -304,7 +304,7 @@ function zonesAsked(project: Project, { zones: ids, future, ...shared }: ResultO
 }
 
 const commingling: Analysis<'commingling'> = {
-  name: 'Commingling',
+  name: 'Paratransit',
   start(project, selected) {
     const { areaId } = project.study
     const zone = zonesOf(project, selected)[0]?.id ?? microtransitZones(project)[0] ?? areaId
@@ -661,7 +661,7 @@ export const HEADINGS: { heading: string; kinds: AnalysisKind[] }[] = [
   { heading: 'Access', kinds: ['coverage', 'reach'] },
   { heading: 'Market and Ridership', kinds: ['demand', 'flows', 'ridership'] },
   { heading: 'Operations', kinds: ['cost', 'stops'] },
-  { heading: 'Demand Response', kinds: ['adaArea', 'microtransit', 'commingling'] },
+  { heading: 'Demand Response', kinds: ['adaArea', 'microtransit'] },
 ]
 /** The kind that stands for its analysis in menus and in the guide. */
 export const listedAs = (kind: AnalysisKind): AnalysisKind => HEADINGS.flatMap(({ kinds }) => kinds).find((one) => isSameAnalysis(one, kind)) ?? kind
