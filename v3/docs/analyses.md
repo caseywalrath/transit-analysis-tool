@@ -61,6 +61,11 @@ For every analysis, the question it asks is in `src/analyses/index.ts`, the colo
 - Both become trips and are treated the same from there on, so a copy gives the same answers as its original.
 - **A day** stands for each type of day: the busiest weekday, Saturday and Sunday of a feed, which can be changed for each feed.
 - **Edit a copy** has exactly as many trips as the original and takes its place in the proposed network.
+- **Where a feed allows no boarding or alighting,** as at an operator relief point, a layover or on part of an express route, the analyses follow it. They read `pickup_type` and `drop_off_type` for each trip at each stop. A value of 1 means that riders cannot get on or off. Values of 2 and 3, where riders phone the agency or ask the driver, are no restriction.
+  - A stop where a trip allows neither is no stop of that trip. If no trip serves it, it is not on the map, in stop counts and spacing, or in access areas. The vehicle still passes it, so times, revenue hours and distances stay the same, and the timetable of the transit route still shows it.
+  - Where riders can only get off, a trip does not count as a departure or toward the frequency at that stop. The area around the stop still counts as near transit. In Transit Coverage at a chosen time of day it does not, because nothing can be boarded there.
+  - The last stop of a trip is as it was, since many agencies mark it and others do not.
+  - Route Access leaves out stops that no rider can use, but it does not tell boarding from alighting.
 - **Times in a feed** may be missing, unreadable, backward or impossibly fast. The feed's details say so.
 
 ### Frequency of a transit route
@@ -94,6 +99,14 @@ For every analysis, the question it asks is in `src/analyses/index.ts`, the colo
 - A walk to a stop, the wait, up to three vehicles, and a walk. Walks to and between stops are in a straight line with 30% added.
 - Leaving at any time in a period, 7 to 8 AM to start with. The time is the median over departures every two minutes, or every five for a map in which every hexagon is a start.
 - A transfer takes two minutes at least, or the walk when that is longer.
+- At most 10 minutes of the first wait count in the travel time. Riders of infrequent service look up the timetable and leave home later. Without a limit, a trip that starts on an hourly train has a typical wait of 30 minutes, which hardly anyone spends at the station.
+  - The first wait is the time until the last moment to leave for the same arrival. This moment includes the slack at a later transfer, so a rider who can leave later and still catch the same train is counted as doing so.
+  - Waits for transfers count in full, because riders cannot avoid them.
+  - The limit applies to a departure within an hour. If the next one is further away, the period does not really have that service, and the whole wait counts.
+  - For trips to a place, the period is when people arrive. The limit then applies to how early they get there.
+  - Drawn transit routes follow the same rule.
+  - [TAG Unit M3.2](https://assets.publishing.service.gov.uk/media/664f4a03f34f9b5a56adcd6d/tag-m3-2-public-transport-assignment.pdf) of the UK Department for Transport uses half of the headway only up to headways of about 10 to 15 minutes, and shorter waits than that for longer ones. The exact figure of 10 minutes is a planning judgment, and Settings can change it.
+  - The limit hides part of what better frequency gives. When a longer headway becomes a shorter one, only the wait under 10 minutes changes. Clear the field in Settings to compare frequencies.
 - Drawn transit routes work too: their schedules become trips.
 
 ### Errors of 2.x that must not come back
@@ -143,7 +156,7 @@ Other differences from 2.x are in [CHANGELOG.md](../CHANGELOG.md).
 
 **Answers:** how far can people get from here?
 
-**Shows** residents, jobs and square miles within up to three times, on foot, [by transit](#transit-trip-assumptions) or both, and the areas on the map. The table has the figures from each place.
+**Shows** residents, jobs and square miles within up to three times, on foot, [by transit](#transit-trip-assumptions) or both, and the areas on the map. The longest time is 60 minutes on foot and 120 by transit. The table has the figures from each place.
 
 - Several places make one area, each spot once. The area of each place is kept too, for up to 100 places, so that one can be chosen on the map or in the table. Its figures come from its own area, so the places add up to more than all of them where they overlap.
 - **On foot and transit** includes those who could simply walk, which 2.x leaves out.

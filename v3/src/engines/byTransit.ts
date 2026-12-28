@@ -1,14 +1,17 @@
 // How far people get by transit in some minutes: a walk to a stop, rides, and a walk from the last one.
 import type { Circle } from './circles.ts'
 import { DETOUR, distMi, type LngLat } from './paths.ts'
-import { profile, type Prepared, type RideOptions, type Transfers } from './raptor.ts'
+import { profile, TIMED_SEC, type Prepared, type RideOptions, type Transfers } from './raptor.ts'
 
-/** The longest walks, in miles as people walk, and the most changes from one ride to the next. `transferMin` is the least time of one, in minutes. */
-export interface Riding { toStop: number; fromStop: number; between: number; transfers: number; transferMin: number }
-/** As in the current app, which had the least time of a transfer only in its waits at stops. */
-export const USUAL_RIDING: Riding = { toStop: 0.5, fromStop: 0.25, between: 0.25, transfers: 2, transferMin: 2 }
+/** The longest walks, in miles as people walk, and the most changes from one ride to the next. `transferMin` is the least time of one, in minutes, and `firstWaitMin` the most of the first wait that counts, up to `NO_LIMIT`. */
+export interface Riding { toStop: number; fromStop: number; between: number; transfers: number; transferMin: number; firstWaitMin: number }
+/** Longer waits count in full anyway. */
+export const NO_LIMIT = TIMED_SEC / 60
+/** As in the current app, which had the least time of a transfer only in its waits at stops, and no limit for the first wait. docs/analyses.md says why 10 minutes. */
+export const USUAL_RIDING: Riding = { toStop: 0.5, fromStop: 0.25, between: 0.25, transfers: 2, transferMin: 2, firstWaitMin: 10 }
 /** As the router takes them. */
-export const ridesOf = ({ transfers, transferMin }: Riding): Pick<RideOptions, 'maxRounds' | 'minTransferSec'> => ({ maxRounds: transfers + 1, minTransferSec: transferMin * 60 })
+export const ridesOf = ({ transfers, transferMin, firstWaitMin }: Riding): Pick<RideOptions, 'maxRounds' | 'minTransferSec' | 'maxFirstWaitSec'> =>
+  ({ maxRounds: transfers + 1, minTransferSec: transferMin * 60, ...(firstWaitMin < NO_LIMIT && { maxFirstWaitSec: firstWaitMin * 60 }) })
 /** Between two times to leave, in seconds. */
 const STEP = 120
 /** Smaller areas around a stop say nothing. */

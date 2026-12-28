@@ -1,6 +1,6 @@
 // Numbers that a method takes as given and that a planner may see another way. Each is here once: Settings, the Method of a result
 // and the questions of the analyses all read it from here. docs/adjusting.md says how to add one.
-import { USUAL_RIDING, type Riding } from '../engines/byTransit.ts'
+import { NO_LIMIT, USUAL_RIDING, type Riding } from '../engines/byTransit.ts'
 import { USUAL_RIDE, USUAL_RULES } from '../engines/dispatch.ts'
 import { USUAL_ADA_RIDE, USUAL_SAVED, type AdaRules } from '../engines/commingling.ts'
 import { USUAL_ALLOWANCE, USUAL_ZONE_DEMAND, type ZoneDemand } from '../engines/microtransit.ts'
@@ -9,7 +9,8 @@ import { USUAL_DEMAND, type Cases, type ParatransitDemand } from '../engines/par
 import { USUAL_ELASTICITIES, type Elasticities, type Range } from '../engines/ridership.ts'
 import type { AnalysisKind, Study } from './types.ts'
 
-export interface Assumption { usual: number; min: number; max: number; step: number; decimals?: number; unit?: string }
+/** `off` is what the most is called where it stands for no limit. An empty field means that too. */
+export interface Assumption { usual: number; min: number; max: number; step: number; decimals?: number; unit?: string; off?: string }
 const miles = (usual: number, max: number): Assumption => ({ usual, min: 0.05, max, step: 0.05, unit: 'mi' })
 const perAcre = (usual: number): Assumption => ({ usual, min: 0.1, max: 500, step: 1 })
 const elasticity = (usual: number): Assumption => ({ usual, min: usual < 0 ? -3 : 0, max: usual < 0 ? 0 : 3, step: 0.05 })
@@ -27,6 +28,7 @@ const EACH = {
   walkFromStop: miles(USUAL_RIDING.fromStop, 2),
   walkBetweenStops: miles(USUAL_RIDING.between, 1),
   transferTime: { usual: USUAL_RIDING.transferMin, min: 0, max: 30, step: 1, unit: 'min' },
+  firstWait: { usual: USUAL_RIDING.firstWaitMin, min: 0, max: NO_LIMIT, step: 1, unit: 'min', off: 'No limit' },
   transfers: { usual: USUAL_RIDING.transfers, min: 0, max: 4, step: 1, decimals: 0 },
   homes15: perAcre(quarter.homes), jobs15: perAcre(quarter.jobs),
   homes30: perAcre(half.homes), jobs30: perAcre(half.jobs),
@@ -77,7 +79,7 @@ export type AssumptionGroupId = 'riding' | 'supported' | 'elasticity' | 'paratra
 export const GROUPS: Readonly<Record<AssumptionGroupId, AssumptionGroup>> = {
   riding: {
     title: 'Transit trip assumptions', in: ['reach', 'times', 'flows'],
-    rows: [{ label: 'Walk to a stop', ids: ['walkToStop'] }, { label: 'Walk from a stop', ids: ['walkFromStop'] }, { label: 'Walk to transfer', ids: ['walkBetweenStops'], also: ['stops'] }, { label: 'Transfer time', ids: ['transferTime'], also: ['stops'] }, { label: 'Transfers', ids: ['transfers'] }],
+    rows: [{ label: 'Walk to a stop', ids: ['walkToStop'] }, { label: 'Longest first wait', ids: ['firstWait'] }, { label: 'Walk from a stop', ids: ['walkFromStop'] }, { label: 'Walk to transfer', ids: ['walkBetweenStops'], also: ['stops'] }, { label: 'Transfer time', ids: ['transferTime'], also: ['stops'] }, { label: 'Transfers', ids: ['transfers'] }],
   },
   supported: {
     title: 'Supported frequency', in: ['demand', 'routeReach'], columns: ['Households per acre', 'Jobs per acre'], order: 'down',
@@ -120,6 +122,8 @@ export const rowsIn = (id: AssumptionGroupId, kind: AnalysisKind): readonly Assu
 
 type Assuming = Pick<Study, 'assumptions' | 'tenMinute'>
 export const assumed = ({ assumptions }: Assuming, id: AssumptionId): number => assumptions?.[id] ?? ASSUMPTIONS[id].usual
+/** What stands for no limit, where the number does now. */
+export const offText = (study: Assuming, id: AssumptionId): string | null => { const { off, max } = ASSUMPTIONS[id]; return off && assumed(study, id) >= max ? off : null }
 /** Only what is not usual is saved, so that a better default reaches every project that never chose its own. */
 export function assume({ study }: { study: Study }, id: AssumptionId, value: number): void {
   const { [id]: _, ...others } = study.assumptions ?? {}
@@ -144,7 +148,7 @@ export function limitsNow(study: Assuming, { rows, order }: AssumptionGroup, row
 // ---- As the calculations take them ----
 
 export const ridingOf = (study: Assuming): Riding =>
-  ({ toStop: assumed(study, 'walkToStop'), fromStop: assumed(study, 'walkFromStop'), between: assumed(study, 'walkBetweenStops'), transfers: assumed(study, 'transfers'), transferMin: assumed(study, 'transferTime') })
+  ({ toStop: assumed(study, 'walkToStop'), fromStop: assumed(study, 'walkFromStop'), between: assumed(study, 'walkBetweenStops'), transfers: assumed(study, 'transfers'), transferMin: assumed(study, 'transferTime'), firstWaitMin: assumed(study, 'firstWait') })
 export function limitsOf(study: Assuming): Support[] {
   const limits = GROUPS.supported.rows.map(({ ids: [homes, jobs] }, i) => ({ every: SUPPORTED[i]!.every, homes: assumed(study, homes!), jobs: assumed(study, jobs!) }))
   const { homes, jobs } = study.tenMinute ?? {}

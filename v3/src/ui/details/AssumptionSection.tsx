@@ -1,5 +1,5 @@
 // What the methods take as given, from project/assumptions.ts: fields in Settings, and the same rows in the Method of a result.
-import { assume, assumed, ASSUMPTIONS, GROUPS, limitsNow, limitsOf, rowsIn, type AssumptionGroupId, type AssumptionId } from '../../project/assumptions.ts'
+import { assume, assumed, ASSUMPTIONS, GROUPS, limitsNow, limitsOf, offText, rowsIn, type AssumptionGroupId, type AssumptionId } from '../../project/assumptions.ts'
 import { addTen, applySupportedSet, SUPPORTED_SETS, supportedSet, TEN } from '../../project/supportedSets.ts'
 import { store } from '../../session.ts'
 import { SourceLink } from '../add/SourceLink.tsx'
@@ -22,9 +22,10 @@ interface FieldProps { group: AssumptionGroupId; row: number; column: number; la
 function AssumptionField({ group, row, column, ...labels }: FieldProps) {
   const project = useProject((current) => current)
   const id = GROUPS[group].rows[row]!.ids[column]!
-  const { step, decimals, unit } = ASSUMPTIONS[id]
-  const field = useField<number | null>(`Set ${GROUPS[group].rows[row]!.label.toLowerCase()}`, [project.id], ({ study }) => assumed(study, id), (draft, _, value) => { if (value !== null) assume(draft, id, value) })
-  return <NumberField {...labels} {...limitsNow(project.study, GROUPS[group], row, column)} step={step} decimals={decimals} unit={unit} {...field} />
+  const { step, decimals, unit, off, max } = ASSUMPTIONS[id]
+  const isOff = offText(project.study, id) !== null
+  const field = useField<number | null>(`Set ${GROUPS[group].rows[row]!.label.toLowerCase()}`, [project.id], ({ study }) => (offText(study, id) ? null : assumed(study, id)), (draft, _, value) => { if (value !== null || off) assume(draft, id, value ?? max) })
+  return <NumberField {...labels} {...limitsNow(project.study, GROUPS[group], row, column)} step={step} decimals={decimals} unit={isOff ? undefined : unit} optional={!!off} placeholder={off} {...field} />
 }
 const gridOf = (columns: readonly string[]) => (columns.length === 2 ? 'times times-two' : 'times')
 

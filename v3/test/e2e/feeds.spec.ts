@@ -239,6 +239,16 @@ test('reach by transit goes farther than on foot', async ({ page }) => {
   await row(page, /Travelshed/).click()
   await details(page).getByRole('button', { name: 'Analysis settings' }).click()
   await expect(details(page).getByLabel('Leaving from')).toHaveValue('7:00 AM')
+  // Two hours at most. More than that is not cut short to its first digits.
+  const longest = details(page).getByRole('textbox', { name: 'Third time' })
+  for (const [typed, shown] of [['120', '120'], ['45', '45'], ['150', '120']] as const) {
+    await longest.click()
+    await longest.press('ControlOrMeta+a')
+    await longest.pressSequentially(typed)
+    await longest.press('Tab')
+    await expect(longest).toHaveValue(shown)
+  }
+  await expect.poll(async () => (await area())?.minutes, READ).toBe(120)
 })
 
 test('a date can be typed, and is one step to undo', async ({ page }) => {

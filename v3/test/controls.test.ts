@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { readNumber, showNumber, stepNumber } from '../src/ui/controls/number.ts'
+import { readNumber, showNumber, stepNumber, typedNumber } from '../src/ui/controls/number.ts'
 import { place } from '../src/ui/controls/placement.ts'
 import { nextIndex } from '../src/ui/controls/roving.ts'
 
@@ -21,6 +21,13 @@ test('keeps numbers inside the range and allows a blank only when optional', () 
   assert.equal(readNumber('6', { max: 5 }), undefined)
   assert.equal(readNumber('5', { min: 5, max: 5 }), 5)
   assert.equal(readNumber('  ', { optional: true }), null)
+})
+
+test('a number above the most counts as the most while typing', () => {
+  assert.deepEqual(['1', '12', '120', '1200'].map((text) => typedNumber(text, { min: 1, max: 90 })), [1, 12, 90, 90])
+  assert.equal(typedNumber('3', { min: 5, max: 90 }), undefined)
+  assert.equal(typedNumber('', { max: -1, optional: true }), null)
+  assert.equal(typedNumber('abc', { max: 90 }), undefined)
 })
 
 test('steps without rounding tails and stops at the ends', () => {

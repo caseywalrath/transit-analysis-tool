@@ -4,7 +4,7 @@ import { dateRange, DAY_TYPES } from '../engines/gtfs/calendar.ts'
 import { copyPlan, type CopyPlan, type Dates } from '../engines/gtfs/copy.ts'
 import { field } from '../engines/gtfs/csv.ts'
 import { routePaths } from '../engines/gtfs/drawing.ts'
-import { readFeed as parseFeed, type Feed } from '../engines/gtfs/feed.ts'
+import { NOT_FOR_RIDERS, readFeed as parseFeed, type Feed } from '../engines/gtfs/feed.ts'
 import { feedFigures as figuresOf, type FeedFigures } from '../engines/gtfs/figures.ts'
 import { feedProblems, type FeedProblem } from '../engines/gtfs/health.ts'
 import { routeLabels, stopLabels } from '../engines/gtfs/names.ts'
@@ -93,7 +93,7 @@ export function textsIn(zip: Uint8Array): Record<string, string> | null {
 export const timesIn = (name: string): string | null => (/^(?!.*(?:^|\/)__MACOSX\/)(.*\/)?stop_times\.txt$/i.exec(name) ? name.slice(0, -'stop_times.txt'.length) : null)
 
 /** Raised when what is kept of a feed changes. */
-const KEPT = 1
+const KEPT = 2
 /** What the map, the list and the table need of a feed. Null when it cannot be read. */
 export async function readFeed({ fileId }: { fileId: Id }, tools: FeedTools): Promise<FeedDrawing | null> {
   const key = `feed:${fileId}:${KEPT}`
@@ -116,6 +116,7 @@ export async function drawingOf(feed: Feed, { pause }: Pick<FeedTools, 'pause'>)
     const route = place.get(routeId)
     if (route === undefined || ti < 0) continue
     for (let row = feed.st.tripStart[ti]!; row < feed.st.tripStart[ti + 1]!; row++) {
+      if (feed.st.not[row] === NOT_FOR_RIDERS) continue
       const stopId = feed.st.stopIds[feed.st.stop[row]!]!
       let own = serving.get(stopId)
       if (!own) serving.set(stopId, (own = new Set()))

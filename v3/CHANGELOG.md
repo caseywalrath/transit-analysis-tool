@@ -29,6 +29,23 @@ This page lists what has changed in version 3.
 
 - With a Travelshed by transit open, click a place on the map to see how someone gets there: the walk, the wait and each ride, with the routes and stops. The map draws the trip. **Travel time** is a typical departure in the period you chose, and **Range** shows how much it changes from one departure to the next.
 - When two networks are compared, the panel also has the travel time on the existing one.
+- A Travelshed by transit can now go up to 120 minutes. Before, the most was 90.
+
+### Longest first wait
+
+- **Travelshed**, **Travel Times** and **Connections** in Commute Flows now count at most 10 minutes of the wait before the first ride. Riders who know that a train leaves once an hour do not arrive at the station half an hour early. Before, the typical wait was half of the time between trips, however long that was.
+- Places that depend on infrequent service are now closer in travel time, so most travelsheds by transit are larger. Waits for transfers still count in full. If the next departure is more than an hour away, the whole wait counts as before.
+- The new setting is **Longest first wait** under **Transit trip assumptions** in Settings. Clear it to count the whole wait, for example when you compare frequencies.
+- The trip to a place that you click in a Travelshed follows the same rule, and **Leaves** is when the rider actually leaves.
+
+### Stops where riders cannot get on or off
+
+- The analyses now follow the boarding and alighting restrictions of a GTFS feed. An operator relief point, a layover or a garage no longer counts as a stop, and it is no longer on the map. Riders on an express route can only get on and off where the feed says so.
+- This changes travel times, transfers, frequency, stop counts and coverage slightly for feeds with such stops. Results are worked out again when you open a project. Run times, revenue hours and distances stay the same.
+
+### Numbers above the limit
+
+- A number above what a field allows now becomes the highest number allowed. Before, the field kept the first digits, so typing 120 with a limit of 90 left 12.
 
 ### Corridors in Service Levels
 

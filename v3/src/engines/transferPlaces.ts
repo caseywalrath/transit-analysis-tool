@@ -2,6 +2,7 @@
 // transit routes cross without one.
 import { USUAL_RIDING } from './byTransit.ts'
 import { bearing, bearingGap, distFt, FT_PER_MI, type LngLat } from './paths.ts'
+import { NO_ALIGHTING, NO_BOARDING } from './gtfs/feed.ts'
 import type { Network } from './gtfs/network.ts'
 import { waitsBetween, type Passing } from './gtfs/waits.ts'
 
@@ -62,15 +63,16 @@ export interface ChangeOptions { leastSec?: number; mph?: number; mostSec?: numb
 /** Every change between two transit routes, each way, at each place. `placeOf` has the place of each stop of the network, or -1. */
 export function changesAt({ stops, trips }: Network, placeOf: ArrayLike<number>, count: number, { leastSec = USUAL_RIDING.transferMin * 60, mph = 3, mostSec = 7200, isMadeUp = () => false }: ChangeOptions = {}): Change[][] {
   const lines: Map<string, Passing>[] = Array.from({ length: count }, () => new Map())
-  for (const { route, directionId, stops: own, arr, dep } of trips) {
+  for (const { route, directionId, stops: own, arr, dep, not } of trips) {
     own.forEach((stop, i) => {
       const at = placeOf[stop]!
       if (at < 0) return
       const key = `${route}\u0001${directionId}`
       let line = lines[at]!.get(key)
       if (!line) lines[at]!.set(key, (line = { route, directionId, arrivals: [], departures: new Map() }))
-      if (i > 0) line.arrivals.push({ stop, sec: arr[i]! })
-      if (i === own.length - 1) return
+      const closed = not?.[i] ?? 0
+      if (i > 0 && !(closed & NO_ALIGHTING)) line.arrivals.push({ stop, sec: arr[i]! })
+      if (i === own.length - 1 || closed & NO_BOARDING) return
       const times = line.departures.get(stop)
       if (times) times.push(dep[i]!)
       else line.departures.set(stop, [dep[i]!])

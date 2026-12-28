@@ -33,14 +33,17 @@ export interface Line {
   starts?: readonly number[]
   /** Minutes from there to each stop, when several lines may meet. */
   after?: readonly number[]
+  /** The stops where nobody can get on. */
+  closed?: ReadonlySet<string>
 }
-/** Minutes between trips at each stop, those of every line that serves it taken together. Parts of the day are when they start, in minutes. */
+/** Minutes between trips at each stop, those of every line that serves it taken together. Infinity where riders can only get off. Parts of the day are when they start, in minutes. */
 export function oftenAt(lines: readonly Line[], parts: readonly number[]): Map<string, number> {
   const running = lines.filter(({ bands }) => bands.some((band) => tripsIn(band)))
   const serving = new Map<string, number[]>()
-  running.forEach(({ stops }, i) => { for (const stop of new Set(stops)) serving.set(stop, [...(serving.get(stop) ?? []), i]) })
+  running.forEach(({ stops, closed }, i) => { for (const stop of new Set(stops)) serving.set(stop, [...(serving.get(stop) ?? []), ...(closed?.has(stop) ? [] : [i])]) })
   const known = new Map<string, number>()
   return new Map([...serving].map(([stop, own]) => {
+    if (!own.length) return [stop, Infinity]
     // Lines that start in different places are compared as if all had started where the first one does.
     const reached = own.map((i) => { const { stops, after } = running[i]!; return after?.[stops.indexOf(stop)] ?? 0 })
     const later = reached.map((minutes) => Math.round(minutes - reached[0]!))

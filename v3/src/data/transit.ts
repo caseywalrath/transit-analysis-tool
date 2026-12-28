@@ -1,7 +1,7 @@
 // What runs in feeds on a day, by the keys that results use. Runs in the worker.
 import { waysIn, type Dates } from '../engines/gtfs/copy.ts'
 import { field } from '../engines/gtfs/csv.ts'
-import type { Feed } from '../engines/gtfs/feed.ts'
+import { NOT_FOR_RIDERS, type Feed } from '../engines/gtfs/feed.ts'
 import { placesAlong } from '../engines/areas.ts'
 import { linesIn } from '../engines/gtfs/figures.ts'
 import { routePaths } from '../engines/gtfs/drawing.ts'
@@ -59,7 +59,7 @@ export async function linesOfFeeds(opened: readonly OpenPart[], day: DayType, pa
           const stop = feed.stops.get(id)!
           if (!places.has(at)) places.set(at, { name: names.get(id)?.name || id, at: [stop.lon!, stop.lat!], isStation: isStationStop(feed, id) })
         }
-        lines.push({ ...line, stops: placed.map(({ id }) => stopKey(layerId, id)), ...(line.after && { after: placed.map(({ after }) => after) }) })
+        lines.push({ ...line, stops: placed.map(({ id }) => stopKey(layerId, id)), ...(line.after && { after: placed.map(({ after }) => after) }), ...(line.closed && { closed: new Set([...line.closed].map((id) => stopKey(layerId, id))) }) })
       }
     }
   }
@@ -115,7 +115,7 @@ export async function aroundsOf({ feeds, stops, near, whole }: NearFeeds, pause:
     const served = new Set<string>()
     if (rails.size) for (const { routeId, ti } of feed.trips) {
       if (!rails.has(routeId) || ti < 0) continue
-      for (let row = feed.st.tripStart[ti]!; row < feed.st.tripStart[ti + 1]!; row++) { const id = stopAt(feed, row); if (wanted.has(id)) served.add(id) }
+      for (let row = feed.st.tripStart[ti]!; row < feed.st.tripStart[ti + 1]!; row++) { const id = stopAt(feed, row); if (feed.st.not[row] !== NOT_FOR_RIDERS && wanted.has(id)) served.add(id) }
     }
     for (const id of ids) { const stop = feed.stops.get(id); if (hasCoords(stop)) found.set(stopKey(layerId, id), aroundStops([{ id: stopKey(layerId, id), at: [stop.lon, stop.lat] }], near[served.has(id) ? 'rail' : 'bus'])) }
   }

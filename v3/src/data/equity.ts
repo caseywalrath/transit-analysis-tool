@@ -1,5 +1,7 @@
 // Who bears a change: the trips of a week near every census block, in one network or before and after. Runs in the worker.
-import { waysIn } from '../engines/gtfs/copy.ts'
+import { DAY_TYPES, DAYS_A_WEEK } from '../engines/schedule.ts'
+import { byBoarding, waysIn, type Way } from '../engines/gtfs/copy.ts'
+import type { Feed } from '../engines/gtfs/feed.ts'
 import { field } from '../engines/gtfs/csv.ts'
 import { wayPath } from '../engines/gtfs/figures.ts'
 import { hasCoords } from '../engines/gtfs/trips.ts'
@@ -37,6 +39,16 @@ export interface EquityQuestion {
   census: CensusAsked
 }
 
+/** The trips a week of a way, by the stops where nobody can get on. */
+function boardings(feed: Feed, { stopIds, days }: Way): { stopIds: string[]; trips: number; closed: ReadonlySet<string> | undefined }[] {
+  const found = new Map<string, { trips: number; closed: ReadonlySet<string> | undefined }>()
+  for (const day of DAY_TYPES) for (const { trips, closed } of byBoarding(feed, days[day])) {
+    const key = [...closed ?? []].join('\u0001')
+    found.set(key, { closed, trips: (found.get(key)?.trips ?? 0) + trips.length * DAYS_A_WEEK[day] })
+  }
+  return [...found.values()].map((one) => ({ stopIds, ...one }))
+}
+
 interface Served { trips: Map<string, number>; boxes: Box[]; routes: Record<RouteKey, RouteRuns>; streetsFrom: Equity['streetsFrom']; far: Id[] }
 async function served({ drawn, places, near, ways, cost }: EquityQuestion, pause: Tools['pause']): Promise<Served | null> {
   const arounds = new Map(Object.entries(places))
@@ -46,8 +58,8 @@ async function served({ drawn, places, near, ways, cost }: EquityQuestion, pause
     await pause()
     const kind = kindOfMode(modeOfType(field(feed.routes.get(id)!, 'route_type'))) === 'rail' ? 'rail' : 'bus'
     const own = waysIn(feed, id, dates).flat()
-    for (const { stopIds, trips } of own) {
-      const passed = [...new Set(stopIds.slice(0, -1))].filter((stop) => hasCoords(feed.stops.get(stop)))
+    for (const { stopIds, trips, closed } of own.flatMap((way) => boardings(feed, way))) {
+      const passed = [...new Set(stopIds.slice(0, -1))].filter((stop) => !closed?.has(stop) && hasCoords(feed.stops.get(stop)))
       for (const stop of passed) {
         const place = `${kind} ${stopKey(layerId, stop)}`
         const { lon, lat } = feed.stops.get(stop)!

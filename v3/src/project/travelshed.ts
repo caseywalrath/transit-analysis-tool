@@ -12,7 +12,7 @@ export const travelLabel = (inputs: Pick<Inputs, 'transit'>): string => TRAVELS.
 
 /** Minutes on foot, and with transit: a ride takes longer than most walks. */
 const USUAL = { foot: [5, 10, 15], transit: [30, 45, 60] }
-const MOST = { foot: 60, transit: 90 }
+const MOST = { foot: 60, transit: 120 }
 const speedOf = ({ transit }: Pick<Inputs, 'transit'>) => (transit ? 'transit' : 'foot')
 export const mostMinutes = (inputs: Pick<Inputs, 'transit'>): number => MOST[speedOf(inputs)]
 /** Times that nobody changed follow how people travel. */
