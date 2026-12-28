@@ -19,7 +19,7 @@ import { isNearZone, leastPlaces, patternOf, placesOf, runs, serviceFor, zonesOf
 import { agencyOf } from '../project/paratransit.ts'
 import { countedIn } from '../project/riders.ts'
 import { chosenIn, hasRoutes, networkMeant, NETWORKS } from '../project/routes.ts'
-import type { AdaArea, AdaAreaResult, AreaProfileResult, ComminglingResult, DemandResult, FeedSource, FlowsResult, Id, MicrotransitResult, Paratransit, ParatransitResult, PolygonFeature, Project, ReachResult, Result, RouteKey, TimesResult, TransitRoute } from '../project/types.ts'
+import type { AdaArea, AdaAreaResult, AreaProfileResult, ComminglingResult, DemandResult, FeedSource, FlowsResult, Id, MicrotransitResult, Paratransit, ParatransitResult, Project, ReachResult, Result, RouteKey, TimesResult, TransitRoute } from '../project/types.ts'
 import type { ResultProblem } from '../results.ts'
 import { ridersFor, type Doubt, type RiderEstimate } from '../ridership.ts'
 
@@ -63,8 +63,6 @@ export const warnings = {
   timetablesFailed: 'GTFS feeds could not be loaded',
   noTimetables: 'No GTFS feeds here',
   noRoutes: 'No transit routes to ride',
-  noStart: 'No starting point',
-  noPlaceChosen: 'No place chosen',
   downloadFailed: 'Download failed',
   notHere: 'Not on this computer',
   linkFailed: 'Costing link could not be loaded',
@@ -182,19 +180,20 @@ function missingFrom(project: Project, result: Result): Fixable[] {
 /** Of points and stops. */
 const namesOf = (project: Project, ids: readonly Id[]) => ids.flatMap((id) => { const item = itemOf(project, id); return item ? [nameOf(item)] : stopShown(project, id)?.name ?? [] })
 /** Without a transit route there is no answer. Without a ride from a place, it only has what is near on foot, or nothing. */
-function rideProblems(project: Project, { inputs: { ids, transit }, output }: ReachResult): Fixable[] {
-  if (!ids.length) return [{ text: warnings.noStart, fixes: ['change'] }]
-  if (!transit) return []
+function rideProblems(project: Project, { inputs, output }: ReachResult | TimesResult): Fixable[] {
+  const { transit } = inputs
+  if (!transit || (!inputs.ids.length && !('measure' in inputs && inputs.measure === 'jobs'))) return []
   const meant = networkMeant(project, transit.network)
   const chosen = (meant === 'compare' ? NETWORKS : [meant]).map((one) => chosenIn(project, transit.routes, one))
   // One that is locked keeps its answer.
   if (!output && !chosen.some(({ drawn, feeds }) => drawn.length || feeds.length)) return [{ text: warnings.noRoutes, fixes: hasRoutes(project) ? ['change'] : ['addFeed', 'drawRoute'] }]
-  const names = namesOf(project, output?.idle ?? [])
+  const names = namesOf(project, output && 'idle' in output ? output.idle ?? [] : [])
   return names.length ? [{ text: `No rides in time from ${fewOf(names)}` }] : []
 }
 /** Areas that people chose can overlap, or not be chosen yet. */
-function geographyProblems({ inputs: { geography }, output }: DemandResult | TimesResult): Fixable[] {
-  if (geography && 'ids' in geography && !geography.ids.length) return [{ text: geography.kind === 'walk' ? 'No origins chosen' : 'No polygons chosen' }]
+function geographyProblems({ inputs: { geography, around }, output }: DemandResult | TimesResult): Fixable[] {
+  if (around && !around.length) return [{ text: 'No places chosen' }]
+  if (geography && 'ids' in geography && !geography.ids.length) return [{ text: 'No polygons chosen' }]
   return output && hasOverlaps(output) ? [{ text: 'Areas overlap, shared land counted once in totals' }] : []
 }
 const LEFT_OUT = { bare: 'Without a path or stations, left out', untimed: 'Without a schedule, counted at all times', outside: 'Not in service at the weekday peaks, left out' }
@@ -230,10 +229,10 @@ function periodProblems({ output }: AreaProfileResult): Fixable[] {
   return [jobs.problem === 'failed' ? { text: 'Jobs by year could not be loaded', fixes: ['retry'] } : { text: 'No jobs by year here' }]
 }
 /** Why there is no estimate, or what it goes by instead. */
-function paratransitProblems(project: Project, { output, estimate }: ParatransitResult): Fixable[] {
+function paratransitProblems(project: Project, { output, estimate, shows }: ParatransitResult): Fixable[] {
   if (!output) return []
   return [
-    ...(estimate ? [] : agencyOf(project.study).trips === null ? [{ text: 'Paratransit trips per year needed', fixes: ['agency'] as const }] : output.base.sqMi ? [] : [{ text: 'Nothing requires paratransit today, no estimate' }]),
+    ...(estimate || shows !== 'cost' ? [] : agencyOf(project.study).trips === null ? [{ text: 'Paratransit trips per year needed', fixes: ['agency'] as const }] : output.base.sqMi ? [] : [{ text: 'Nothing requires paratransit today, no estimate' }]),
     ...basisProblems(project, output),
   ]
 }
@@ -290,12 +289,12 @@ function sharingProblems(project: Project, result: ComminglingResult): Fixable[]
   ]
 }
 /** What connections are missing, or cannot tell apart. */
-function flowProblems(project: Project, { inputs: { show, areaId, between, ...inputs }, output }: FlowsResult): Fixable[] {
+function flowProblems(project: Project, { inputs: { show, areaId, between, split: _, ...inputs }, output }: FlowsResult): Fixable[] {
   const isConnected = show === 'connections'
   return [
-    ...(isConnected && between ? between.length ? [] : [{ text: 'No polygons chosen' }] : areaId ? [] : [{ text: 'No area chosen' }]),
+    ...((isConnected ? between?.length : areaId) ? [] : [{ text: 'No location chosen' }]),
     ...(hasTrips({ ...(show && { show }), ...inputs }) && !hasRoutes(project) ? [{ text: 'No transit routes' }] : []),
-    ...(isConnections(output) && output.overlap ? [{ text: 'Polygons overlap, commutes there count in each' }] : []),
+    ...(isConnections(output) && output.overlap ? [{ text: 'Locations overlap, commutes there count in each' }] : []),
   ]
 }
 /** What is wrong with a result. */
@@ -308,14 +307,14 @@ export function resultProblems(project: Project, result: Result, problem: Result
     ...(result.kind === 'frequency' && result.output?.people && 'problem' in result.output.people ? [PEOPLE_PROBLEMS[result.output.people.problem] ?? PROBLEMS[result.output.people.problem]] : []),
     ...nearProblems(null, countsOf(result)).map(({ text, canRetry }) => ({ text, ...(canRetry && { fixes: ['retry'] as const }) })),
     ...missingFrom(project, result),
-    ...(result.kind === 'reach' ? rideProblems(project, result) : []),
+    ...(result.kind === 'reach' || result.kind === 'times' ? rideProblems(project, result) : []),
     ...(result.kind === 'areaProfile' ? periodProblems(result) : []),
     ...(result.kind === 'adaArea' ? corridorProblems(project, result) : []),
     ...(result.kind === 'paratransit' ? paratransitProblems(project, result) : []),
     ...(result.kind === 'microtransit' ? zoneProblems(project, result) : []),
     ...(result.kind === 'commingling' ? sharingProblems(project, result) : []),
     ...(result.kind === 'flows' ? flowProblems(project, result) : []),
-    ...(result.kind === 'flows' && !isConnections(result.output) && result.output?.fromHome.problem === 'failed' ? [{ text: 'Work from home could not be loaded', fixes: ['retry'] as const }] : []),
+    ...(result.kind === 'flows' && !isConnections(result.output) && result.inputs.show !== 'home' && result.output?.fromHome.problem === 'failed' ? [{ text: 'Survey figures could not be loaded', fixes: ['retry'] as const }] : []),
     ...(result.kind === 'demand' || result.kind === 'times' ? geographyProblems(result) : []),
     ...(result.kind === 'ridership' && result.output ? doubtsAbout(project, ridersFor(project, result)) : []),
   ]

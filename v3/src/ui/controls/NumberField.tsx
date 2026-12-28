@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import type { KeyboardEvent } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 import { useDraft } from './editing.ts'
 import type { Editing } from './editing.ts'
 import { MIXED } from './mixed.ts'
@@ -20,11 +20,12 @@ interface NumberFieldProps extends Editing, NumberRules {
   plain?: boolean
   /** A number above the most is refused, where the most is only the next one in order. */
   refusesAbove?: boolean
+  beside?: ReactNode
 }
 
 /** A number with an optional unit. Only valid numbers reach `onChange`, and the most for one that is above it. */
 export function NumberField(props: NumberFieldProps) {
-  const { label, value, onChange, unit, min, max, step, decimals, optional, hideLabel, placeholder, plain, refusesAbove, ...editing } = props
+  const { label, value, onChange, unit, min, max, step, decimals, optional, hideLabel, placeholder, plain, refusesAbove, beside, ...editing } = props
   const id = useId()
   const unitId = useId()
   const draft = useDraft(value, editing)
@@ -53,7 +54,7 @@ export function NumberField(props: NumberFieldProps) {
   }
 
   return (
-    <Field label={label} htmlFor={id} hideLabel={hideLabel}>
+    <Field label={label} htmlFor={id} hideLabel={hideLabel} beside={beside}>
       <div className="c-box" data-invalid={invalid || undefined}>
         <input
           id={id}
@@ -68,7 +69,7 @@ export function NumberField(props: NumberFieldProps) {
           onBlur={draft.finish}
           onKeyDown={onKeyDown}
         />
-        {unit && (
+        {unit && !(placeholder && !text) && (
           <span id={unitId} className="c-unit" data-before={unit === '$' || undefined}>
             {unit}
           </span>

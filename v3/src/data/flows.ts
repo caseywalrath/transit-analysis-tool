@@ -1,4 +1,4 @@
-// Where people live and work, as pairs of the parts of census tracts that cities cut them into. The Census Bureau's server does
+// Where workers live and work, as pairs of the parts of census tracts that cities cut them into. The Census Bureau's server does
 // not let web pages read them, so this site keeps its own copy of each state's newest year. tools/flows.mjs makes it.
 import { gunzipSync } from 'fflate'
 import { keep, readKept } from './cache.ts'
@@ -7,7 +7,7 @@ import { createShelf } from './shelf.ts'
 
 const address = (name: string) => new URL(`../data/flows/${name}`, location.href).href
 /** Of the files. */
-const VERSION = 1
+const VERSION = 2
 
 /**
  * Every commute with an end in a state. A unit is the part of a tract in one city, or outside all of them, and is known by its
@@ -24,7 +24,7 @@ export interface StateFlows {
   work: Int32Array
   home: Int32Array
   all: Int32Array
-  /** Those paying up to $1,250 a month. */
+  /** Those whose main job pays up to $1,250 a month. */
   low: Int32Array
   /** Where a block is. Null outside this state. */
   unitOf: (block: string) => number | null

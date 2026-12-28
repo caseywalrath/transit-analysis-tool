@@ -1,6 +1,7 @@
 // The analyses: what each is called, what it starts with, and the question that its answer depends on.
 import type { Both } from '../data/answering.ts'
 import type { AdaQuestion } from '../data/adaArea.ts'
+import { isBoth } from '../data/answering.ts'
 import type { CoverageQuestion, ProfileQuestion, ReachQuestion } from '../data/answers.ts'
 import type { CostQuestion } from '../data/costs.ts'
 import type { DemandQuestion, FieldAsked } from '../data/demand.ts'
@@ -26,7 +27,7 @@ import { adaOf } from '../project/ada.ts'
 import { adaRulesOf, assumed, limitsOf, ridingOf, vehicleRulesOf, zoneDemandOf } from '../project/assumptions.ts'
 import { aroundOf, aroundRoute, delaysOf, stopIdsOf, usualRule, walkedWays, waysOf, type Around, type RuleFor, type Ways } from '../project/around.ts'
 import { linkedCosts } from '../project/costing.ts'
-import { geographyOf, type Geography } from '../project/geography.ts'
+import { geographyOf, type Geography, type PlaceAsked } from '../project/geography.ts'
 import { censusFor } from '../project/forecast.ts'
 import { designOf, leastPlaces, microtransitZones, patternOf, placesOf, runs, serviceFor, waitFor, zonesOf } from '../project/microtransit.ts'
 import { weekdayAda } from '../engines/commingling.ts'
@@ -34,15 +35,15 @@ import { USUAL_ZONE } from '../engines/microtransit.ts'
 import { agencyOf, growthOf } from '../project/paratransit.ts'
 import { usedBy, visibleIds } from '../project/items.ts'
 import { isPath } from '../project/shape.ts'
-import { hasBuffer, kindOfMode, milesOf } from '../project/near.ts'
+import { hasBuffer, kindOfMode, milesOf, nearOf, USUAL_WITHIN } from '../project/near.ts'
 import { countedIn } from '../project/riders.ts'
 import type { SettingsId } from '../project/settings.ts'
 import { drawnParts, everyOf, hasStops, linesOf, partsOf, patternOut, runsOf } from '../project/network.ts'
-import { isRidden, ridesFor, USUAL_MINUTES } from '../project/flows.ts'
+import { isRidden, ridesFor, splitOf, USUAL_MINUTES } from '../project/flows.ts'
 import { chosenIn, chosenRoutes, feedKey, hasRoutes, hasTwoNetworks, isFeed, isInNetwork, isThere, membershipOf, networkMeant, NETWORKS, stopsIn, type Chosen, type FeedPart } from '../project/routes.ts'
 import { costRouteOf, drawingsOf, isClosed, patternsOf, runMinutesOf, scheduleOf, speedOf, stopsOf, tripPath } from '../project/transit.ts'
 import { placeFtOf } from '../project/transfers.ts'
-import type { AnalysisKind, DayType, Feature, Id, LngLat, NearRule, NetworkName, Project, ReachByTransit, Result, ResultOf, RouteChoice, RoutesChosen, RoutesOfOne, StopKey, Study, TimesMeasure, TransitRoute, ZoneService } from '../project/types.ts'
+import type { AdaInputs, AnalysisKind, DayType, Feature, Id, LngLat, NearRule, NetworkName, Project, ReachByTransit, Result, ResultOf, RoutesChosen, RoutesOfOne, StopKey, Study, TimesMeasure, TransitRoute, ZoneService } from '../project/types.ts'
 
 interface Questions { adaArea: AdaQuestion; paratransit: ParatransitQuestion; microtransit: MicrotransitQuestion; commingling: ComminglingQuestion; flows: CommutesQuestion; areaProfile: ProfileQuestion; coverage: CoverageQuestion; reach: ReachQuestion; equity: EquityQuestion; demand: DemandQuestion; routeReach: RouteReachQuestion; times: TimesQuestion; frequency: FrequencyQuestion; cost: CostQuestion; ridership: RidershipQuestion; stops: StopsQuestion }
 type Start<K extends AnalysisKind> = Omit<ResultOf<K>, 'id' | 'name' | 'kind' | 'inputsHash' | 'output'>
@@ -81,7 +82,7 @@ function routesFrom(project: Project, selected: readonly string[]): RoutesChosen
 }
 const ofOne = ({ routes, network }: RoutesChosen): RoutesOfOne => ({ routes, ...(network === 'existing' && { network }) })
 /** Asks about the network that is meant, or the same about both. Null without any transit route. */
-function perNetwork<Question>(project: Project, { routes, network }: RoutesChosen, ask: (chosen: Chosen) => Question): Question | Both<Question> | null {
+function perNetwork<Question>(project: Project, { routes, network }: RoutesChosen, ask: (chosen: Chosen, side?: NetworkName) => Question): Question | Both<Question> | null {
   const isAny = ({ drawn, feeds }: Chosen) => drawn.length > 0 || feeds.length > 0
   const meant = networkMeant(project, network)
   if (meant !== 'compare') {
@@ -89,7 +90,7 @@ function perNetwork<Question>(project: Project, { routes, network }: RoutesChose
     return isAny(chosen) ? ask(chosen) : null
   }
   const [existing, proposed] = NETWORKS.map((one) => chosenIn(project, routes, one)) as [Chosen, Chosen]
-  return isAny(existing) || isAny(proposed) ? { existing: ask(existing), proposed: ask(proposed) } : null
+  return isAny(existing) || isAny(proposed) ? { existing: ask(existing, 'existing'), proposed: ask(proposed, 'proposed') } : null
 }
 /** How far is near a stop of a feed. */
 function nearsOf(project: Project, ruleFor: (kind: 'bus' | 'rail') => NearRule): StopNears {
@@ -170,14 +171,15 @@ const coverage: Analysis<'coverage'> = {
 }
 
 const adaArea: Analysis<'adaArea'> = {
-  name: 'ADA Service Area',
+  name: 'Paratransit',
   // The study area is often smaller than the network, so it does not limit this one until someone says so.
   start: (project, selected) => (hasRoutes(project) ? { inputs: routesFrom(project, selected) } : null),
-  ask(project, { inputs: { routes, network, ...inputs } }) {
-    return perNetwork(project, { routes, ...(network && { network }) }, (chosen) => adaAsked(project, chosen, inputs))
+  ask(project, { inputs: { routes, network, miles = agencyOf(project.study).miles, wasMiles = miles, ...inputs } }) {
+    const found = perNetwork(project, { routes, ...(network && { network }) }, (chosen, side) => adaAsked(project, chosen, { ...inputs, miles: side === 'existing' ? wasMiles : miles }))
+    return found && !isBoth(found) && wasMiles !== miles ? { existing: { ...found, miles: wasMiles }, proposed: found } : found
   },
 }
-function adaAsked(project: Project, { drawn, feeds }: Chosen, { basis, miles = USUAL_ADA.miles, gapSqMi = USUAL_ADA.gapSqMi, breakMin = USUAL_ADA.breakMin, areaId, future }: Omit<ResultOf<'adaArea'>['inputs'], 'routes' | 'network'>): AdaQuestion {
+function adaAsked(project: Project, { drawn, feeds }: Chosen, { basis, miles, gapSqMi = USUAL_ADA.gapSqMi, breakMin = USUAL_ADA.breakMin, areaId, future }: Omit<AdaInputs, 'routes' | 'network' | 'miles'> & { miles: number }): AdaQuestion {
   const area = areaId ? project.features[areaId] : undefined
   const peaks = peaksOf(project.study)
   const stationsOf = (ids: readonly Id[]) => ids.flatMap((id): LngLat[] => { const point = project.features[id]; return point?.type === 'point' ? [point.at] : [] })
@@ -205,10 +207,10 @@ const sorted = <T,>(record: Record<string, T>): Record<string, T> => Object.from
 const paratransit: Analysis<'paratransit'> = {
   name: 'Paratransit',
   // Its trips were counted on all of the network, whatever is selected.
-  start: (project) => (hasRoutes(project) ? { inputs: { routes: 'all' } } : null),
+  start: (project) => (hasRoutes(project) ? { inputs: { routes: 'all' }, shows: 'cost', who: 'walking' } : null),
   ask(project, { inputs: { routes, network, miles, keepsRiders, growth: _, year: __, ...inputs } }) {
     const { miles: today } = agencyOf(project.study)
-    const [all, chosen] = [chosenRoutes(project, 'all', networkMeant(project, 'existing')), chosenRoutes(project, routes, networkMeant(project, network))]
+    const [all, chosen] = [chosenRoutes(project, 'all', networkMeant(project, 'existing')), network === 'compare' ? chosenIn(project, routes, 'proposed') : chosenRoutes(project, routes, networkMeant(project, network))]
     if (!chosen.drawn.length && !chosen.feeds.length) return null
     const [base, scenario] = [adaAsked(project, all, { ...inputs, miles: today }), adaAsked(project, chosen, { ...inputs, miles: miles ?? today })]
     const isSame = JSON.stringify(base) === JSON.stringify(scenario)
@@ -221,10 +223,10 @@ const flows: Analysis<'flows'> = {
   start(project, selected) {
     const areaId = areaFrom(project, selected) ?? project.study.areaId
     // Without a polygon, a city or the area around the network can be chosen first.
-    return { inputs: { ...(areaId && { areaId }), lines: 'all' } }
+    return { inputs: { ...(areaId && { areaId }), show: 'home', lines: 'all' } }
   },
   // The answer has every direction and pay, so neither is part of the question.
-  ask(project, { inputs: { areaId, show, between, minutes = USUAL_MINUTES, ...inputs } }) {
+  ask(project, { inputs: { areaId, show, between = [], split, minutes = USUAL_MINUTES, ...inputs } }) {
     const area = areaId ? project.features[areaId] : undefined
     const transitOf = ({ drawn, feeds }: Chosen, { day = project.study.day, from, to }: ReachByTransit) => ({ drawn: drawnParts(project, drawn, day), feeds, day, from, to, mph: project.study.walking.speedMph, riding: ridingOf(project.study) })
     if (show !== 'connections') {
@@ -236,9 +238,11 @@ const flows: Analysis<'flows'> = {
       const chosen = chosenRoutes(project, rides.routes, network === 'compare' ? 'proposed' : network)
       return { ...asked, links: { side: show === 'home' ? 'home' : 'work', area: { id: area.id, name: area.name, parts: area.parts }, minutes, transit: transitOf(chosen, rides) } }
     }
-    const polygons = (between ?? []).flatMap((id) => { const one = project.features[id]; return one?.type === 'polygon' ? [{ id, name: one.name, parts: one.parts }] : [] })
-    const within = !between && area?.type === 'polygon' ? area.parts : null
-    if (!within && !polygons.length) return null
+    const parts = splitOf({ between, ...(split && { split }) })
+    const cities = parts.flatMap((id) => { const one = project.features[id]; return one?.type === 'polygon' ? one.parts : [] })
+    const polygons = between.filter((id) => !parts.includes(id)).flatMap((id) => { const one = project.features[id]; return one?.type === 'polygon' ? [{ id, name: one.name, parts: one.parts }] : [] })
+    const within = cities.length ? cities : null
+    if (!within && polygons.length < 1) return null
     // How many commutes there are says nothing of transit.
     if (inputs.lines === 'all' && !inputs.transit) return { within, polygons, minutes: 0, transit: null }
     const transit = ridesFor(inputs)
@@ -261,7 +265,8 @@ function zonesAsked(project: Project, { zones: ids, future, ...shared }: ResultO
   const demand = zoneDemandOf(project.study)
   const promised = (service: ZoneService) => {
     const { leastVehicles } = designOf(service)
-    return { hours: service.hours, averageWait: waitFor(service), leastVehicles: service.vehicles ? 1 : leastVehicles, ...(service.vehicles && { vehicles: service.vehicles }) }
+    // With one seat, nobody rides with anyone else.
+    return { hours: service.hours, seats: service.alone ? 1 : vehicleRulesOf(project.study).seats, averageWait: waitFor(service), leastVehicles: service.vehicles ? 1 : leastVehicles, ...(service.vehicles && { vehicles: service.vehicles }) }
   }
   const going = ({ parts, service }: (typeof zones)[number]): ZoneTrips => {
     const pattern = patternOf(service)
@@ -303,7 +308,7 @@ const commingling: Analysis<'commingling'> = {
 }
 
 const reach: Analysis<'reach'> = {
-  name: 'Travelshed',
+  name: 'Travel Times',
   start(project, selected) {
     const chosen = selected.filter((key) => isPoint(project, key))
     const visible = visibleIds(project)
@@ -362,10 +367,13 @@ const equity: Analysis<'equity'> = {
 /** A polygon chosen by itself, including the active study area. */
 const areaFrom = (project: Project, selected: readonly string[]): Id | undefined =>
   (selected.length === 1 && project.features[selected[0]!]?.type === 'polygon' ? selected[0] : undefined)
-const MILE: NearRule = { along: 'straight', miles: 1 }
-interface MapOf { areaId?: Id | undefined; around?: Id[] | undefined; buffers?: true | undefined }
-/** Points and lines are looked at as far as their buffers reach, and anything else 1 mile. */
-const withBuffers = (project: Project, around: Id[]): MapOf => ({ around, ...(around.every((id) => hasBuffer(project, id)) && { buffers: true }) })
+interface MapOf { areaId?: Id | undefined; around?: Id[] | undefined; within?: NearRule | undefined; buffers?: true | undefined; separate?: true | undefined }
+/** Points and lines are looked at as far as their buffers reach, and anything else 1 mile. Only distances that differ stay with each of them. */
+function withBuffers(project: Project, around: Id[]): MapOf {
+  if (!around.every((id) => hasBuffer(project, id))) return { around }
+  const [rule, ...others] = around.map((id) => nearOf(project, id))
+  return { around, ...(others.every((one) => JSON.stringify(one) === JSON.stringify(rule)) ? { within: { ...rule! } } : { buffers: true }) }
+}
 /** Where a map of hexagons is of: a polygon chosen by itself, or what is around anything else that is. */
 function mapFrom(project: Project, selected: readonly string[]): MapOf {
   const areaId = areaFrom(project, selected)
@@ -373,20 +381,26 @@ function mapFrom(project: Project, selected: readonly string[]): MapOf {
   return areaId ? { areaId } : around ? withBuffers(project, around) : project.study.areaId ? { areaId: project.study.areaId } : {}
 }
 /** The same as a question, whichever network it is about. Null without any place. */
-function fieldOf(project: Project, { areaId, around, buffers }: MapOf): FieldAsked | null {
+function fieldOf(project: Project, { areaId, around, within, buffers, separate }: MapOf): FieldAsked | null {
   const area = areaId ? project.features[areaId] : undefined
   if (!around && area?.type === 'polygon') return { area: area.parts, around: null, feeds: null }
   const chosen = around?.filter((id) => isPlace(project, id))
   const ids = chosen?.filter((id) => !feedKey(id)) ?? listed(project, (_, id) => id in project.transitRoutes || (id in project.features && isOnItsOwn(project, id)))
   const stops = chosen ? stopsIn(project, chosen) : []
   const { feeds } = chosenRoutes(project, chosen ? chosen.filter((id) => feedKey(id)?.kind === 'route') : 'all', 'either')
-  const ruleFor = buffers ? usualRule(project) : () => MILE
+  const rule = within ?? USUAL_WITHIN
+  const ruleFor = buffers ? usualRule(project) : () => rule
   const inFeeds = feeds.length || stops.length ? { feeds, stops, near: nearsOf(project, ruleFor) } : null
-  return ids.length || inFeeds ? { area: null, around: ids.length ? aroundOf(project, ids, ruleFor, true) : null, feeds: inFeeds, ...(buffers && { fieldWays: walkedWays(project) }) } : null
+  return ids.length || inFeeds ? { area: null, around: ids.length ? aroundOf(project, ids, ruleFor, true) : null, feeds: inFeeds, ...((buffers || rule.along === 'streets') && { fieldWays: walkedWays(project) }),
+    ...(separate && chosen && { geography: { kind: 'places', places: chosen.map((key): PlaceAsked => (feedKey(key) ? { key } : { key, name: placeName(project, key), around: aroundOf(project, [key], ruleFor, true) })), ways: walkedWays(project) } }) } : null
+}
+function placeName({ features, transitRoutes }: Project, id: Id): string {
+  const route = transitRoutes[id]
+  return route ? [route.number, route.name].filter(Boolean).join(' ') : features[id]?.name ?? ''
 }
 /** An empty polygon or origin picker must wait for a choice instead of reverting to the grid. */
 function mappedField(project: Project, boundary: FieldAsked | null, selected?: Geography, allocation?: 'land' | 'whole'): FieldAsked | null {
-  if (!boundary || !selected) return boundary
+  if (!boundary || !selected || boundary.geography) return boundary && { ...boundary, ...(allocation === 'land' && boundary.geography && { allocation }) }
   const geography = geographyOf(project, selected)
   if (!geography) return null
   return { ...boundary, geography, ...(allocation && { allocation }) }
@@ -397,9 +411,9 @@ const demand: Analysis<'demand'> = {
     const inputs = mapFrom(project, selected)
     return fieldOf(project, inputs) && { inputs, shade: 'supported' }
   },
-  ask(project, { inputs: { areaId, around, buffers, without, future, geography, allocation } }) {
+  ask(project, { inputs: { areaId, around, within, buffers, separate, without, future, geography, allocation } }) {
     const census = censusFor(project, future)
-    const field = mappedField(project, fieldOf(project, { areaId, around, buffers }), geography, allocation === 'land' && (without || census.future) ? undefined : allocation)
+    const field = mappedField(project, fieldOf(project, { areaId, around, within, buffers, separate }), geography, allocation === 'land' && (without || census.future) ? undefined : allocation)
     if (!field) return null
     const everywhere = { ...field, limits: limitsOf(project.study), without: null, ways: { closed: [], links: [] }, census }
     return (without && perNetwork(project, without, (chosen): DemandQuestion => {
@@ -582,12 +596,13 @@ const stops: Analysis<'stops'> = {
     if ((!chosen.drawn.length && !chosen.feeds.length) || only?.length === 0) return null
     const { study } = project
     const shared = { day, parts: partsOf(study), only: only ? [...only].sort() : null, mph: study.walking.speedMph, transferMin: ridingOf(study).transferMin, transferMi: assumed(study, 'walkBetweenStops') }
-    if (inputs.show !== 'transfers') return { ...shared, drawn: linesAndStops(project, chosen.drawn, day), feeds: chosen.feeds, closeFt }
     // Riders change to any transit route, also to one that the result is not about.
     const drawn = [...all.drawn, ...chosen.drawn.filter((route) => !all.drawn.includes(route))]
+    const feeds = withParts(all.feeds, chosen.feeds)
     const about = routes === 'all' ? null : [...routes].sort()
+    if (inputs.show !== 'transfers') return { ...shared, drawn: linesAndStops(project, drawn, day), feeds, closeFt, ...(about && { about }) }
     return {
-      ...shared, drawn: { lines: [], stops: [] }, feeds: withParts(all.feeds, chosen.feeds), closeFt: 0,
+      ...shared, drawn: { lines: [], stops: [] }, feeds, closeFt: 0,
       transfers: { placeFt: placeFtOf(inputs), about, drawn: drawnParts(project, drawn, day).map((part, i) => ({ ...part, paths: drawn[i]!.directions.flatMap(({ patterns: [main] }) => { const path = main && tripPath(project, main); return path && path.length > 1 ? [[...path]] : [] }) })) },
     }
   },
@@ -617,17 +632,21 @@ export function stopQuestion(project: Project, key: StopKey, day: DayType): Stop
 }
 
 export const ANALYSES: { [K in AnalysisKind]: Analysis<K> } = { adaArea, paratransit, microtransit, commingling, flows, areaProfile, coverage, reach, equity, demand, routeReach, times, frequency, cost, ridership, stops }
+/** Whether two kinds of result are views of one analysis. */
+export const isSameAnalysis = (a: AnalysisKind, b: AnalysisKind): boolean => ANALYSES[a].name === ANALYSES[b].name
 /** Settings that a result goes by without asking again, since the page works that part out from the answer. */
-export const ON_THE_PAGE: Partial<Record<AnalysisKind, readonly SettingsId[]>> = { equity: ['equity', 'major'], ridership: ['elasticity'], paratransit: ['paratransit', 'paratransitDemand'], microtransit: ['cost', 'zoneVehicles'], commingling: ['cost', 'paratransit', 'zoneVehicles', 'commingling'] }
+export const ON_THE_PAGE: Partial<Record<AnalysisKind, readonly SettingsId[]>> = { equity: ['equity', 'major'], ridership: ['elasticity'], adaArea: ['paratransit', 'paratransitDemand'], paratransit: ['paratransit', 'paratransitDemand'], microtransit: ['cost', 'zoneVehicles'], commingling: ['cost', 'paratransit', 'zoneVehicles', 'commingling'] }
 /** Whether residents and jobs are part of its answer. Commutes have no forecast. */
 export const hasPeople = ({ kind, inputs }: Pick<Result, 'kind' | 'inputs'>): boolean => kind !== 'cost' && kind !== 'flows' && kind !== 'stops' && !(kind === 'frequency' && (!(inputs as { people?: boolean }).people || (inputs as { lines?: Id[] }).lines?.length)) && !(kind === 'times' && (inputs as { measure: TimesMeasure }).measure === 'between')
 /** By what they answer. */
 export const HEADINGS: { heading: string; kinds: AnalysisKind[] }[] = [
   { heading: 'Population and Equity', kinds: ['areaProfile', 'coverage', 'equity'] },
-  { heading: 'Access', kinds: ['reach', 'routeReach', 'times'] },
+  { heading: 'Access', kinds: ['reach', 'routeReach'] },
   { heading: 'Market and Ridership', kinds: ['demand', 'flows', 'ridership'] },
   { heading: 'Operations', kinds: ['frequency', 'cost', 'stops'] },
-  { heading: 'Demand Response', kinds: ['adaArea', 'paratransit', 'microtransit', 'commingling'] },
+  { heading: 'Demand Response', kinds: ['adaArea', 'microtransit', 'commingling'] },
 ]
+/** The kind that stands for its analysis in menus and in the guide. */
+export const listedAs = (kind: AnalysisKind): AnalysisKind => HEADINGS.flatMap(({ kinds }) => kinds).find((one) => isSameAnalysis(one, kind)) ?? kind
 /** The question of any result. */
 export const questionOf = <K extends AnalysisKind>(project: Project, result: ResultOf<K>): Questions[K] | Both<Questions[K]> | null => (ANALYSES[result.kind as K] as Analysis<K>).ask(project, result)

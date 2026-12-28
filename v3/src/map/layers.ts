@@ -57,6 +57,8 @@ export const LAYERS: LayerSpecification[] = [
   { id: 'result-dot', type: 'circle', ...from('results'), filter: ['all', ['==', ['geometry-type'], 'Point'], ['!', ['has', 'kind']]], layout: { 'circle-sort-key': get('sort') }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, ['*', get('size'), 0.2], 14, ['/', get('size'), 2]], 'circle-color': get('color'), 'circle-opacity': seen(get('fill')), 'circle-stroke-color': '#1f2937', 'circle-stroke-opacity': seen(['*', get('fill'), 0.7]), 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 9, 0.3, 14, 1] } },
   { id: 'result-place', type: 'circle', ...from('results'), filter: kindIs('place'), paint: { 'circle-radius': 4, 'circle-color': '#1f2937', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5, 'circle-opacity': seen(1), 'circle-stroke-opacity': seen(1) } },
   { id: 'result-name', type: 'symbol', ...from('results'), filter: kindIs('place'), layout: { 'symbol-sort-key': ['-', 0, get('sort')], 'text-field': get('name'), 'text-font': ['Inter'], 'text-size': 13, 'text-anchor': 'top', 'text-offset': [0, 0.55] }, paint: { 'text-color': '#1a202c', 'text-halo-color': '#ffffff', 'text-halo-width': 1.8, 'text-opacity': seen(1) } },
+  { id: 'result-amount', type: 'symbol', ...from('results'), filter: kindIs('amount'), layout: { 'symbol-sort-key': ['-', 0, get('sort')], 'text-field': get('text'), 'text-font': ['Inter'], 'text-size': 12 }, paint: { 'text-color': '#1a202c', 'text-halo-color': '#ffffff', 'text-halo-width': 2, 'text-opacity': seen(['case', ['boolean', ['feature-state', 'back'], false], 0, 1]) } },
+  { id: 'flow-said', type: 'symbol', ...from('flow'), filter: kindIs('said'), layout: { 'text-field': get('text'), 'text-font': ['Inter'], 'text-size': 13, 'text-anchor': get('anchor'), 'text-justify': 'auto', 'text-offset': ['match', get('anchor'), 'top', ['literal', [0, 0.9]], ['literal', [0.9, 0]]], 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': '#1a202c', 'text-halo-color': '#ffffff', 'text-halo-width': 2.5 } },
   // The trip to a spot in a Travelshed.
   { id: 'trip-casing', type: 'line', ...from('trip'), filter: kindIs('ride'), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 7 } },
   { id: 'trip-ride', type: 'line', ...from('trip'), filter: kindIs('ride'), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': get('color'), 'line-width': 4 } },
@@ -83,7 +85,7 @@ export const LAYERS: LayerSpecification[] = [
   { id: 'handle', type: 'circle', ...from('handles'), filter: kindIs('handle', 'active'), paint: { 'circle-radius': 5, 'circle-color': ['match', get('kind'), 'active', DRAFT, '#ffffff'], 'circle-stroke-color': ['match', get('kind'), 'active', '#ffffff', DRAFT], 'circle-stroke-width': 2 } },
 ]
 /** Where lines lead to, which belongs to no class. */
-const PLACES = ['result-place', 'result-name']
+const PLACES = ['result-place', 'result-name', 'result-amount']
 /** Those that show a result, with what each is without a chosen class. */
 export const RESULT_LAYERS = LAYERS.flatMap((layer) => ('source' in layer && layer.source === 'results' && !PLACES.includes(layer.id) ? [{ id: layer.id, filter: layer.filter as ExpressionSpecification }] : []))
 /** What puts one result over another in each of its layers, and how opaque it is there. */

@@ -89,14 +89,17 @@ function MethodSection({ result }: { result: Result }) {
           {!result.inputs.basis && peaksOf(project.study).map(({ from }) => <PartRow key={from} name={project.study.dayParts.findLast((part) => part.from === from)!.name} />)}
           <Value label="In service">First departure to last arrival</Value>
           <Value label="Only this transit route">Lost without it, gaps filled again</Value>
-          <Value label="Disability and age">Census rates of the residents inside</Value>
-          {level === 'blockGroup' && <Value label="Disability">{TRACT_RATE}</Value>}
+          <Value label="Disability, walking and age">Census rates of the residents inside</Value>
+          {level === 'blockGroup' && <Value label="Disability, difficulty walking">{TRACT_RATE}</Value>}
+          {result.estimate && <Value label="Trips gained">Difficulty walking gained × response</Value>}
+          {result.estimate && <Value label="Trips lost">Either end in what is lost</Value>}
           <Value label="Paratransit eligibility">Not measured</Value>
           <Value label="ADA compliance">Not determined</Value>
         </>
       )}
       {result.kind === 'paratransit' && (
         <>
+          {result.shows === 'demand' && <Value label="65 and over">Rate of the census area</Value>}
           <Value label="Rider destinations">Not known, jobs used instead</Value>
           <Value label="Rider homes">{result.output?.byResidents ? 'All residents' : 'Residents with difficulty walking'}</Value>
           <Value label="Trips kept">Both ends inside the area</Value>
@@ -168,8 +171,11 @@ function MethodSection({ result }: { result: Result }) {
         <>
           <Row label="Source"><Link {...SOURCES.jobs} /></Row>
           <Value label="Year">{result.output.years.join(', ')}</Value>
-          <Value label="Counted">Unemployment-insured jobs and federal jobs</Value>
-          <Value label="One worker, two jobs">Two commutes</Value>
+          <Value label="Counted">Workers, by main job</Value>
+          <Value label="Not counted">Self-employed, without unemployment insurance</Value>
+          <Value label="One worker, two jobs">The job that pays more</Value>
+          <Value label="Share of workers">Of the workers living there</Value>
+          {!isConnections(result.output) && result.inputs.show !== 'home' && <Value label="Survey figures">American Community Survey, B08008 and B08301</Value>}
           <Value label="Workplaces">Address the employer reports</Value>
           <Value label="Tracts cut by the area, homes">By residents in each block</Value>
           <Value label="Tracts cut by the area, workplaces">By jobs in each block</Value>

@@ -4,7 +4,7 @@ import { existsSync, globSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { ANALYSES } from '../src/analyses/index.ts'
+import { ANALYSES, HEADINGS } from '../src/analyses/index.ts'
 
 const V3 = fileURLToPath(new URL('../', import.meta.url))
 const documents = [...globSync('docs/**/*.md', { cwd: V3 }).map((path) => path.replaceAll('\\', '/')), 'README.md', 'CLAUDE.md', 'CHANGELOG.md'].sort()
@@ -64,5 +64,5 @@ test('every document is in the index of its folder', () => {
 test('every analysis has an entry in the guide that its result links to', () => {
   const guide = read(join(V3, 'docs/analysis-guide.html'))
   const entries = [...guide.matchAll(/<section id="(\w+)"><h2>([^<]+)<\/h2>/g)].map(([, id, name]) => [id, name])
-  assert.deepEqual(entries.toSorted(), Object.entries(ANALYSES).map(([id, { name }]) => [id, name]).toSorted())
+  assert.deepEqual(entries.toSorted(), HEADINGS.flatMap(({ kinds }) => kinds.map((kind) => [kind, ANALYSES[kind].name])).toSorted())
 })

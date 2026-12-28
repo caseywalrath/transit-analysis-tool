@@ -75,7 +75,7 @@ test('a result is named for what it is about, and follows it until it has a name
   assert.equal(nameOf('areaProfile', [0, 1]), 'Routes 1, 2 Area Profile')
   assert.equal(nameOf('cost', []), 'City Transit Operating Cost')
   assert.equal(nameOf('stops', [feed.stopAt.get('b3')!]), 'Broadway & Colfax Stop Analysis')
-  assert.equal(nameOf('reach', [feed.stopAt.get('b3')!, feed.stopAt.get('c2')!]), '2 Stops Travelshed')
+  assert.equal(nameOf('reach', [feed.stopAt.get('b3')!, feed.stopAt.get('c2')!]), 'Travel Times From 2 Stops')
   assert.equal(newName(store.get(), { kind: 'coverage', inputs: { routes: 'all', time: 'Midday' } }, ''), 'Transit Coverage')
 })
 

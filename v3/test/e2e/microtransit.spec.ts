@@ -66,7 +66,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(vehicles).toHaveValue('')
 
     // A simulated day plays over the map and ends by itself.
-    const play = panel.getByRole('button', { name: 'Simulated weekday' })
+    const play = page.getByRole('region', { name: 'Simulated weekday' }).getByRole('button', { name: 'Play' })
     const drawn = () => page.evaluate(() => window.map.querySourceFeatures('replay').length)
     await play.click()
     await expect.poll(drawn).toBeGreaterThan(3)
@@ -74,9 +74,9 @@ for (const theme of ['light', 'dark'] as const) {
     await expect.poll(drawn, { timeout: 15000 }).toBe(0)
 
     // Every trip has an end at a hub, once there is one.
-    await panel.getByRole('combobox', { name: 'Trips' }).selectOption('To or from hubs')
+    await panel.getByRole('radio', { name: 'To or from hubs', exact: true }).click()
     await expect(panel.getByText('No hub chosen')).toBeVisible()
-    await panel.getByRole('combobox', { name: 'Trips' }).selectOption('Anywhere')
+    await panel.getByRole('radio', { name: 'Anywhere', exact: true }).click()
     await expect(panel.getByText('No hub chosen')).toHaveCount(0)
     await panel.getByRole('button', { name: 'Analysis settings' }).click()
     const rate = panel.getByRole('textbox', { name: 'Rate per hour' })

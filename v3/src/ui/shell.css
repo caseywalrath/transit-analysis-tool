@@ -43,8 +43,10 @@
 .details-name .c-input{padding-block:2px;padding-inline:var(--sp-4);border-color:transparent;background:none;font-size:var(--fs-17);font-weight:var(--fw-600)}
 .details-name .c-input:hover,.details-name .c-input:focus{border-color:var(--control-edge)}
 .details-body{flex:1;min-height:0;overflow-y:auto}
-.details-body>.c-section+.c-section,.details-body>.c-section+.notes>.c-section,.details-body>.c-section+div,.details-body>div:not(.feed-back,:empty)+.c-section,.details-body>.answer+div:not(:empty){border-top:1px solid var(--rule)}
+.details-body>.c-section+.c-section,.details-body>.c-section+.notes>.c-section,.details-body>.c-section+div,.details-body>div:not(.feed-back,:empty)+.c-section,.details-body>.answer+div:not(:empty),.details-body>.answer+div:empty+.c-section{border-top:1px solid var(--rule)}
 .details .c-row .c-segmented{justify-self:start}
+.field-group>h3{margin-block-end:var(--sp-8);font-size:var(--fs-13)}
+.field-group+.field-group{margin:var(--sp-16) calc(-1 * var(--sp-16)) 0;padding:var(--sp-16) var(--sp-16) 0;border-top:1px solid var(--rule)}
 .details .row{margin-inline:calc(-1 * var(--sp-8));width:calc(100% + 2 * var(--sp-8))}
 .project{display:flex;align-items:center;gap:var(--sp-4)}
 .project>:first-child{flex:1;min-width:0;margin:0}
@@ -319,10 +321,8 @@ button.shade:hover{background:var(--hover)}
 .times .c-field{margin:0}
 .times-two{grid-template-columns:1fr 1fr}
 .setup-fields>.c-notice{margin-block:var(--sp-8)}
-.setup-more{display:flex;justify-content:flex-end}
 .columns{min-height:0;color:var(--muted);font-size:var(--fs-12)}
 .columns .times{align-items:end}
-.replay{display:flex;align-items:center;gap:var(--sp-12)}
 .more-values{margin-top:var(--sp-12)}
 .wait-end{display:flex;align-items:center;gap:var(--sp-4)}
 .wait-end>:last-child{white-space:nowrap}
@@ -359,6 +359,8 @@ tr:has(>th>.class-name[data-off])>*{opacity:.45}
 /* A name with room for only a letter or two is left out: it wraps below, where nothing shows. */
 .ranked-name:not([role]):has(>.badge){flex-wrap:wrap;gap:0 var(--sp-4);height:28px;overflow:hidden}
 .ranked-name:not([role]):has(>.badge)>*{margin-block:5px}
+.ranked-name:not([role]):has(>.badge):has(small){height:auto;min-height:28px;flex-wrap:nowrap}
+.with-caution,.figures tbody th>.with-caution{display:inline;white-space:nowrap}
 .ranked-name:not([role])>.badge{max-width:calc(100% - 20px)}
 .ranked-name:not([role])>.badge+*{flex:1 0 40px}
 .ranked thead th{white-space:nowrap}
@@ -438,6 +440,12 @@ button.legend-row:hover{background:var(--hover)}
 input:focus-visible+.timeline-grip::after{outline:2px solid var(--focus);outline-offset:1px}
 .timeline .c-progress{position:absolute;left:var(--r-float);right:var(--r-float);bottom:0}
 /* Its bars are periods, so a handle is always on one of them. */
+.timeline.replay{flex-direction:row;align-items:center;gap:var(--sp-12);max-width:560px;padding:var(--sp-8) var(--sp-16) var(--sp-8) var(--sp-8)}
+.replay-name{flex:none;font-weight:var(--fw-600)}
+.replay strong{flex:none;min-width:64px;font-weight:var(--fw-600);text-align:end}
+.replay-track{flex:1;min-width:40px;height:4px;overflow:hidden;border-radius:2px;background:var(--soft)}
+.replay-track span{display:block;height:100%;background:var(--navy-fill)}
+.replay-track[aria-busy]{opacity:.5}
 .timeline-periods{cursor:ew-resize;touch-action:none}
 .timeline-periods .timeline-chart{display:flex}
 .timeline-periods input{pointer-events:none}
@@ -479,3 +487,12 @@ input:focus-visible+.timeline-grip::after{outline:2px solid var(--focus);outline
 .trip-steps li{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-12);padding:var(--sp-8) 0;border-top:1px solid var(--rule)}
 .trip-steps li>span:first-child{display:flex;align-items:center;gap:var(--sp-8);min-width:0}
 .trip-steps small{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:var(--sp-4);margin:0;padding:0;list-style:none}
+.chips li{display:inline-flex;align-items:center;max-width:100%;min-height:28px;padding-inline-start:var(--sp-12);border-radius:var(--r-control);background:var(--soft);color:var(--ink)}
+.chips span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-inline-end:var(--sp-4)}
+.chips button{display:inline-flex;align-items:center;justify-content:center;flex:none;width:26px;height:28px;padding:0;border:0;border-radius:var(--r-control);background:none;color:var(--ink-2);cursor:pointer}
+.chips button:hover{color:var(--ink);background:var(--hover)}
+.chips button[aria-pressed="true"]{color:var(--navy)}
+.chips button[aria-pressed="false"]{opacity:.45}
+.chips button[aria-disabled]{cursor:default}
+.note{margin:var(--sp-8) 0 0;color:var(--ink-2)}

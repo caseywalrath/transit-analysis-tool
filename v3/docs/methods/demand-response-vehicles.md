@@ -54,6 +54,20 @@ The simulated wait is for the number of vehicles that the zone has in service. T
 
 The figures and their page numbers are in `test/fixtures/zones.json`, and `test/zones.test.ts` repeats the comparison. We read the reports for Washington and Utah through a tool that extracts answers from a page. The Calgary figures come from the software company. Check a figure in its source before you cite it.
 
+## Shared trips
+
+The simulation puts a second rider in a vehicle when nobody's ride becomes longer than the limit above. In the 14 zones, 7% to 84% of the simulated trips are shared for some of the way, and busy zones are at the high end. Without any sharing, 6 of the 14 zones need the same number of vehicles, and most others need one more. The two busiest need 4 and 5 more, for example 18 instead of 13.
+
+Agencies define a shared trip in different ways, so published figures are hard to compare. Two zones in Virginia report the share of the riders' time that is shared, which the simulation can give in the same way:
+
+| Zone | Reported | Simulated |
+|---|---:|---:|
+| [MetGo, Virginia](https://drpt.virginia.gov/wp-content/uploads/2023/05/drpt-rural-microtransit-case-study-and-report-final.pdf) | 37% of riders' time | 29% |
+| Bay Transit, Virginia (same study) | 21% of riders' time | 17% |
+| [Southern Salt Lake County, Utah](https://legacy.rideuta.com/-/media/Files/About-UTA/Reports/Via/Final_UTA_microtransit_pilot_Q1_report.pdf) | 13% to 29% of trips, definition not stated | 48% of trips |
+
+The simulation does not overstate sharing in the two small zones. In a large and busy zone it may. If you know an operator's own figure, compare it with the result before you rely on the number of vehicles.
+
 ## Vehicles in service and vehicles needed
 
 A zone needs more vehicles than it has in service on average. Drivers take breaks, vehicles charge, and an agency puts more vehicles out at busy times. We also compared the simulation with 99 zone designs in two published studies by Via for Utah, from [2021](https://www.rideuta.com/-/media/Files/About-UTA/Reports/2021/UTA_Microtransit_Consulting_Report_Final.pdf) and [2025](https://auth.rideuta.com/-/media/Files/About-UTA/Reports/2025/2030_Microtransit_Planning_Memo.pdf). It found 71% and 75% of the vehicles in those designs, in the median. Those designs are a company's model and not observed service.

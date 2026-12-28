@@ -27,6 +27,7 @@ import { handleShortcut } from './shortcuts.ts'
 import { SourcesDialog } from './SourcesDialog.tsx'
 import { BAR, clampHeight, savedHeight, TableArea } from './TableArea.tsx'
 import { OverTimeline, useOver } from './OverTimeline.tsx'
+import { ReplayBar, usePlayable } from './ReplayBar.tsx'
 import { Timeline } from './Timeline.tsx'
 import { DrawingBar } from './toolbar/DrawingBar.tsx'
 import { PanelResize, usePanelWidth } from './PanelResize.tsx'
@@ -75,8 +76,8 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
   const [stageHeight, setStageHeight] = useState(0)
   const [wanted, setWanted] = useState(savedHeight)
   const [timelineHeight, setTimelineHeight] = useState(0)
-  const [hasTimes, hasPeriods] = [!!useMoment(), !!useOver()]
-  const hasTimeline = hasTimes || hasPeriods
+  const [hasTimes, hasPeriods, hasReplay] = [!!useMoment(), !!useOver(), !!usePlayable()]
+  const hasTimeline = hasTimes || hasPeriods || hasReplay
 
   const { setup } = useStore(areaState)
   const drawing = useView(current => current.tool !== 'select')
@@ -142,6 +143,7 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
           {hasRows && <TableArea isOpen={table} height={height} max={clampHeight(Infinity, room)} onResize={(next) => setWanted(clampHeight(next, room))} />}
           {hasTimes && <Timeline onHeight={setTimelineHeight} />}
           {hasPeriods && <OverTimeline onHeight={setTimelineHeight} />}
+          {hasReplay && <ReplayBar onHeight={setTimelineHeight} />}
           <Legend />
           <MapControls />
           {presenting && <Present />}

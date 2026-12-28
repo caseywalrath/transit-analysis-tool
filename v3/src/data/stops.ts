@@ -25,6 +25,8 @@ export interface StopsQuestion {
   closeFt: number
   /** Only these, with the transfers at them. */
   only: StopKey[] | null
+  /** The transit routes that it is about, when those above are more: all that riders could change to. */
+  about?: RouteKey[]
   mph: number
   /** The least time of a transfer, in minutes. */
   transferMin: number
@@ -36,25 +38,27 @@ export interface StopsQuestion {
 const NONE: StopsFound = { spacing: null, stops: [], waits: null }
 
 export const stops = answering(async (question: StopsQuestion, pause): Promise<StopsFound> => {
-  const { drawn, feeds, day, parts, closeFt, only, mph, transferMin, transferMi } = question
+  const { drawn, feeds, day, parts, closeFt, only, about, mph, transferMin, transferMi } = question
   const opened = await openParts(feeds, pause)
   if (question.transfers) return { ...NONE, transfers: await transfersIn(opened, question, question.transfers, pause) }
   const { lines, places } = await linesOfFeeds(opened, day, parts, pause)
+  const every = [...drawn.lines, ...lines]
+  const isAbout = about && new Set(about)
   const own = new Map(drawn.stops.map(({ id, at }) => [id, at]))
   const placeOf = (key: StopKey) => own.get(key) ?? places.get(key)?.at
-  const found = stopRows([...drawn.lines, ...lines], {
+  const found = stopRows(isAbout ? every.filter(({ route }) => isAbout.has(route)) : every, {
     only: only && new Set(only), parts, closeFt,
     feet: (a, b) => { const [from, to] = [placeOf(a), placeOf(b)]; return from && to ? distFt(from, to) : null },
     isStation: (key) => places.get(key)?.isStation ?? false,
   })
   await pause()
-  const served = servedBy([...drawn.lines, ...lines], placeOf)
+  const served = servedBy(every, placeOf)
   const others = transfersAt(served, changeFt(transferMi))
   const transfers = new Map(served.map(({ key }, i) => [key, others[i]!]))
   return {
     spacing: found.spacing === null ? null : Math.round(found.spacing),
     stops: found.stops.map(({ id: key, routes, trips, every, next, into }) => ({ key, at: placeOf(key)!, routes, trips, every, next: next === null ? null : Math.round(next), transfers: transfers.get(key) ?? 0, ...(into && { into }) })),
-    waits: only && waitsAround(opened, only, day, mph, transferMin, changeFt(transferMi)),
+    waits: only && waitsAround(opened, only, day, mph, transferMin, changeFt(transferMi)).filter(({ from, to }) => !isAbout || isAbout.has(from.route) || isAbout.has(to.route)),
   }
 })
 /** Where each stop is and what runs there. */

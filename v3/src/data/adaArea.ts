@@ -28,6 +28,7 @@ import { growthOf } from './forecast.ts'
 import type { Tools } from './near.ts'
 import { boxOf, meets } from './squares.ts'
 import { openParts } from './transit.ts'
+import { sumBlocks, tripEnds } from './tripEnds.ts'
 
 /** Trips that follow the same path and stop at the same stations. */
 export interface DrawnCorridor { path: LngLat[]; stations: LngLat[]; runs: RunsByDay }
@@ -109,7 +110,7 @@ function boxesNear(places: readonly LngLat[], miles: number, gaps: Parts, area: 
   return [...boxes, ...gaps.map(([outer]) => boxOf(outer!))].filter((box) => !within || within.some((one) => meets(one, box)))
 }
 
-const GROUPS: AdaGroup[] = ['disability', 'over64']
+export const GROUPS: AdaGroup[] = ['ambulatory', 'disability', 'over64']
 /** Smaller than this is what rounding leaves where two outlines meet, in square miles. */
 const NOTHING = 1e-6
 type Field = Awaited<ReturnType<typeof fieldOf>>
@@ -124,9 +125,11 @@ function groupsIn(field: Field, surveys: Awaited<ReturnType<typeof surveysOf>>, 
   // Those who come are like those of today.
   const today = field.growth && residents !== null ? sumOf(shares, field.livedIn) : 0
   const more = today > 0 ? residents! / today : 1
-  // Both groups are of residents, not of households.
+  // These groups are of residents, not of households.
   return groupsByRate({ residents: shares, homes: shares }, surveys, GROUPS).map((value) => (value === null ? null : tidyNumber(value * more)))
 }
+/** The same for an area that nothing else is asked about. */
+export const groupsAmong = async (field: Field, census: CensusAsked, shares: ReadonlyMap<string, number>, residents: number | null): Promise<(number | null)[]> => groupsIn(field, await surveysOf([...shares.keys()], census), shares, residents)
 /** Blocks by the census area that they are in. */
 function byArea(blocks: readonly Block[], areas: Field['areas']): Map<string, Block[]> {
   const found = new Map<string, Block[]>()
@@ -163,7 +166,7 @@ export async function requiredArea(question: AdaQuestion, pause: Tools['pause'])
   }
 }
 /** What a transit route with a requirement adds, for the map: its corridor when the area is for, and the paths of its trips then. */
-export interface AdaCorridor { key: RouteKey; /** The only one of two networks that has it. */ only?: 'existing' | 'proposed'; parts: Packed; paths: Packed }
+export interface AdaCorridor { key: RouteKey; /** The only one of two networks that has it. */ only?: 'existing' | 'proposed'; /** Both have it, and this is its corridor in one of them. */ of?: 'existing' | 'proposed'; parts: Packed; paths: Packed }
 async function corridorsFor(question: AdaQuestion, pause: Tools['pause']): Promise<AdaCorridor[]> {
   const { hours, area } = question
   const isServed = (one: Pick<Corridor, 'runs'>) => (hours ? runsIn(one, 'weekday', hours) : runsEver(one))
@@ -184,11 +187,33 @@ export const adaCorridors = answering(async (question: AdaQuestion | Both<AdaQue
   if (!isBoth(question)) return corridorsFor(question, pause)
   const [now, before] = [await corridorsFor(question.proposed, pause), await corridorsFor(question.existing, pause)]
   const [is, was] = [now, before].map((some) => new Set(some.map(({ key }) => key))) as [Set<RouteKey>, Set<RouteKey>]
-  return [...now.map((one): AdaCorridor => (was.has(one.key) ? one : { ...one, only: 'proposed' })), ...before.filter(({ key }) => !is.has(key)).map((one): AdaCorridor => ({ ...one, only: 'existing' }))]
+  const own = new Map(before.map((one) => [one.key, one]))
+  // One whose corridor is another one in each network is there twice.
+  const same = new Set(now.flatMap((one) => { const old = own.get(one.key); return old && isSameShape(one.parts, old.parts) ? [one.key] : [] }))
+  return [
+    ...now.map((one): AdaCorridor => (was.has(one.key) ? same.has(one.key) ? one : { ...one, of: 'proposed' } : { ...one, only: 'proposed' })),
+    ...before.filter(({ key }) => !same.has(key)).map((one): AdaCorridor => (is.has(one.key) ? { ...one, of: 'existing' } : { ...one, only: 'existing' })),
+  ]
+})
+const isSameShape = (a: Packed, b: Packed) => a.places.length === b.places.length && a.places.every((value, i) => value === b.places[i])
+
+/** What is in one piece of an area that is gained or lost. */
+export interface AdaPieceQuestion { parts: Parts; area: Parts | null; census: CensusAsked }
+export interface AdaPiece extends Counts { sqMi: number; groups: (number | null)[]; /** Those with difficulty walking, block by block, or all residents without data on them, and jobs. */ homes: number; work: number }
+export const adaPiece = answering(async ({ parts, area, census }: AdaPieceQuestion, pause): Promise<AdaPiece> => {
+  const boxes = parts.map(([outer]) => boxOf(outer!))
+  const field = await fieldOf(parts, census, pause, boxes)
+  await pause()
+  const inside = blocksInside(parts, field.blocks)
+  const within = area ?? undefined
+  const shares = field.share(parts, inside, within)
+  const residents = field.residents(parts, inside, within, shares)
+  const ends = await tripEnds(parts, null, boxes, census, pause)
+  return { sqMi: tidyNumber(areaSqMi(parts)), residents, jobs: inside.length ? await field.jobs(inside) : nobody(), groups: await groupsAmong(field, census, shares, residents.value), homes: ends ? tidyNumber(sumBlocks(ends.inBase, ends.walking)) : 0, work: ends?.jobs ?? 0 }
 })
 interface Found { answer: AdaArea; upto: Upto; boxes: Box[] }
 async function found(question: AdaQuestion, pause: Tools['pause']): Promise<Found> {
-  const { peaks, gapSqMi, area, census } = question
+  const { peaks, gapSqMi, area, census, miles } = question
   const { around, own, inside, required, overlaid, all, total, gaps, boxes, outside, bare } = await requiredArea(question, pause)
   const routes: Record<RouteKey, AdaRoute> = Object.fromEntries(around.map(({ key, ada, corridors }, i) => {
     const runs = joinDays(corridors.map((one) => one.runs))
@@ -196,7 +221,7 @@ async function found(question: AdaQuestion, pause: Tools['pause']): Promise<Foun
   }))
   const answer: AdaArea = {
     parts: rounded(total), gaps: rounded(gaps), sqMi: tidyNumber(areaSqMi(total)), gapsSqMi: tidyNumber(areaSqMi(gaps)),
-    counts: { residents: nobody(), jobs: nobody() }, groups: GROUPS.map((id) => ({ id, value: 0 })), routes, outside, bare,
+    counts: { residents: nobody(), jobs: nobody() }, groups: GROUPS.map((id) => ({ id, value: 0 })), routes, outside, bare, miles,
   }
   if (!total.length) {
     for (const { key } of required) routes[key]!.alone = { sqMi: 0, residents: 0 }
@@ -210,7 +235,7 @@ async function found(question: AdaQuestion, pause: Tools['pause']): Promise<Foun
   const shares = field.share(piecesOf(required, all.gaps), blocks, within)
   const residents = field.residents(total, blocks, within, shares)
   answer.counts = { residents, jobs: await field.jobs(blocks) } satisfies Counts
-  const groups = groupsIn(field, await surveysOf([...shares.keys()], census), shares, residents.value)
+  const groups = await groupsAmong(field, census, shares, residents.value)
   answer.groups = groups.map((value, i) => ({ id: GROUPS[i]!, value }))
 
   // Asked for each transit route, among all the blocks of a region.
@@ -239,10 +264,12 @@ export const adaArea = comparing(found, async ({ answer, upto, boxes }, before, 
   if (!before) return answer
   const kept = areaSqMi(sharedBy(before.upto.parts, upto.parts))
   const sizes = [answer.sqMi - kept, kept, before.answer.sqMi - kept]
-  const all = await changedIn([before.upto], [upto], census, area ?? undefined, pause, [...before.boxes, ...boxes])
+  const all = await changedIn([before.upto], [upto], census, area ?? undefined, pause, [...before.boxes, ...boxes], async (field, shares, residents) => ({ groups: residents === 0 ? GROUPS.map(() => 0) : await groupsAmong(field, census, shares, residents) }))
+  const ends = before.upto.parts.length ? await tripEnds(before.upto.parts, upto.parts, [...before.boxes, ...boxes], census, pause) : null
   // The first, the middle and the last of the classes. An area has no better or worse.
   const changed = [all[0]!, all[2]!, all[4]!].map((one, i) => ({ ...one, parts: rounded(one.parts), sqMi: tidyNumber(Math.max(0, sizes[i]!)) }))
-  return { ...answer, parts: [], gaps: [], changed, before: { ...before.answer, parts: [], gaps: [] } }
+  const shift = ends && { shift: { homes: ends.homes, jobs: ends.jobs, gained: ends.gained, lostHomes: ends.lostHomes, lostJobs: ends.lostJobs } }
+  return { ...answer, parts: [], gaps: [], changed, ...shift, before: { ...before.answer, parts: [], gaps: [] } }
 })
 
 // ---- Every time of a day ----

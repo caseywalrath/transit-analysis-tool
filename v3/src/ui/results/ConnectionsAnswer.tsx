@@ -3,8 +3,8 @@ import type { ReactNode } from 'react'
 import { LongList, useRows } from './LongList.tsx'
 import { changeText, jobsText } from '../../engines/flows.ts'
 import { placeAt } from '../../analyses/looks.ts'
-import { gainedIn, isConnections, lineName, linesOf, lostIn, pairName, payOf, sideOf, tripKinds, widthOf, type LinesShown, type PairShown, type Sized } from '../../project/flows.ts'
-import type { Connections, FlowsResult } from '../../project/types.ts'
+import { gainedIn, isConnections, lineName, linesOf, lostIn, pairName, payOf, sharesSaid, sideOf, tripKinds, widthOf, type LinesShown, type PairShown, type Sized } from '../../project/flows.ts'
+import type { Connections, FlowsResult, Id } from '../../project/types.ts'
 import { view } from '../../view.ts'
 import { FigureName } from '../FigureName.tsx'
 import { Button } from '../controls/Button.tsx'
@@ -17,6 +17,11 @@ import { comparedRow, flowFigures, partText } from './figures.ts'
 
 /** On paper. */
 const FEW_PAIRS = 8
+/** A row that shows its arrow on the map while the pointer is on it. */
+export const pointing = (id: Id, shape: number) => ({
+  onPointerEnter: () => view.set({ pointed: { id, shape } }),
+  onPointerLeave: () => { if (view.get().pointed?.shape === shape) view.set({ pointed: null }) },
+})
 /** `null` is all of them. */
 export const setCity = (result: FlowsResult, city: string | null) => {
   edit('Set city', result, (draft) => {
@@ -29,20 +34,20 @@ export const setCity = (result: FlowsResult, city: string | null) => {
 }
 const TITLES: Record<Sized, string> = { all: 'Most commutes', without: 'Largest gaps', with: 'Most with a trip', change: 'Largest changes' }
 /** The pairs of places with the most of what the lines stand for. */
-export function PairsSection({ lines }: { lines: LinesShown }) {
+export function PairsSection({ id, lines }: { id: Id; lines: LinesShown }) {
   const { pairs, sized, first, isPlain } = lines
   const ranked = pairs.filter((pair) => pair.from !== pair.to && (sized === 'change' ? pair.changed.some((jobs) => jobs > 0) : widthOf(pair, sized) > 0))
   const shown = useRows(ranked, FEW_PAIRS)
   if (!shown.length) return null
   const columns: [name: string, of: (pair: PairShown) => string][] = sized === 'change' ? [['Gain', ({ changed }) => changeText(gainedIn(changed))], ['Lose', ({ changed }) => changeText(lostIn(changed))]]
-    : [['Jobs', ({ all }) => jobsText(all)], ...(isPlain ? [] : [sized === 'without' ? ['No trip', ({ gap }: PairShown) => changeText(gap)] : ['Trip', ({ connected }: PairShown) => changeText(connected)]] as [string, (pair: PairShown) => string][])]
+    : [['Workers', ({ all }) => jobsText(all)], ...(isPlain ? [['Share', ({ share }: PairShown) => share || '—']] as [string, (pair: PairShown) => string][] : [sized === 'without' ? ['No trip', ({ gap }: PairShown) => changeText(gap)] : ['Trip', ({ connected }: PairShown) => changeText(connected)]] as [string, (pair: PairShown) => string][])]
   return (
     <Section title={TITLES[sized]}>
       <LongList count={ranked.length} few={FEW_PAIRS} of="All pairs" part={first ? 2 : 0}><table className="figures">
         <thead><tr><td>Home to work</td>{columns.map(([name]) => <th key={name} scope="col">{name}</th>)}</tr></thead>
         <tbody>
           {shown.map((pair) => (
-            <tr key={`${pair.from.id} ${pair.to.id}`}>
+            <tr key={`${pair.from.id} ${pair.to.id}`} {...pointing(id, first + pairs.indexOf(pair))}>
               <th scope="row"><button type="button" className="link" onClick={() => view.set({ shapes: [first + pairs.indexOf(pair)] })}>{pairName(pair)}</button></th>
               {columns.map(([name, of]) => <td key={name} className="num">{of(pair)}</td>)}
             </tr>
@@ -63,10 +68,11 @@ export function ChosenPair({ result, lines }: { result: FlowsResult; lines: Line
     <Section name="Chosen" title={lineName(pair, lines, sideOf(result))}>
       {kinds.length ? (
         <table className="figures">
-          <thead><tr><td>{`${jobsText(pair.all)} jobs`}</td><th scope="col">Share</th></tr></thead>
+          <thead><tr><td>{`${jobsText(pair.all)} workers`}</td><th scope="col">Share</th></tr></thead>
           <tbody>{kinds.map(({ id, label, at }) => <tr key={id}><th scope="row"><FigureName label={label} /></th><td className="num">{partText(pair.jobs[at]!, pair.all)}</td></tr>)}</tbody>
         </table>
-      ) : <Value label="Jobs">{jobsText(pair.all)}</Value>}
+      ) : <Value label="Workers">{jobsText(pair.all)}</Value>}
+      {pair.share && <p className="note">{sharesSaid(pair)}</p>}
     </Section>
   )
 }
@@ -78,7 +84,7 @@ function CitySection({ result, city, isOnly }: { result: FlowsResult; city: Line
   return (
     <Section name="City" title={city.name} actions={<Button kind="quiet" onClick={() => setCity(result, isOnly ? null : city.id)}>{isOnly ? 'Show all' : 'Only this one'}</Button>}>
       <table className="figures">
-        <thead><tr><td /><th scope="col">Jobs</th></tr></thead>
+        <thead><tr><td /><th scope="col">Workers</th></tr></thead>
         <tbody>{WAYS.map(([way, label]) => <tr key={way}><th scope="row"><FigureName label={label} /></th><td className="num">{jobsText(city.sums![way][pay])}</td></tr>)}</tbody>
       </table>
     </Section>
@@ -99,13 +105,13 @@ export function ConnectionsAnswer({ result, output }: { result: FlowsResult; out
           ? <ComparedTable rows={[comparedRow(main!)]} />
           : <div className="headline"><span><FigureName label={main!.label} /></span><strong className="num">{main!.sides[0]!.text || '—'}</strong></div>}
         {others.length > 0 && <table className="figures">
-          <thead><tr><td /><th scope="col">{isCompared ? 'Jobs' : 'Share'}</th></tr></thead>
+          <thead><tr><td /><th scope="col">{isCompared ? 'Workers' : 'Share'}</th></tr></thead>
           <tbody>{others.map(({ id, label, sides: [one] }) => <tr key={id}><th scope="row"><FigureName label={label} /></th><td className="num">{one!.text}</td></tr>)}</tbody>
         </table>}
       </div>
       <ChosenPair result={result} lines={lines} />
       {city && <CitySection result={result} city={city} isOnly={city === lines.city} />}
-      <PairsSection lines={lines} />
+      <PairsSection id={result.id} lines={lines} />
     </>
   )
 }

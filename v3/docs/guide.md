@@ -12,7 +12,7 @@ Your projects are saved in your browser, on your computer. The app goes online t
 
 1. **Add some transit routes.** Click **Add**, then **GTFS feed**. You will see a list of the transit agencies in the area on your map. Click an agency to add its current timetable.
 2. **Choose a route.** Click it on the map or in the list.
-3. **Run an analysis.** Choose **Analyze** and pick one. Most run right away. They use what you selected, or the entire network if you selected nothing that fits. Travel Times and Travelshed first ask what you want to know, and Area Profile asks when it has nothing to start from. In that panel, click things on the map to choose them, then choose **Run**.
+3. **Run an analysis.** Choose **Analyze** and pick one. Most run right away. They use what you selected, or the entire network if you selected nothing that fits. Travel Times first asks what you want to know, and Area Profile asks when it has nothing to start from. In that panel, click things on the map to choose them, then choose **Run**.
 4. **Read the results.** They open on the right side of the screen. You can change the settings there, and the results will update. A few analyses take longer, and these wait until you click **Run**.
 
 You can also add your own files. Click **Add**, then **Data file**. The app opens GTFS timetables, saved projects, GeoJSON, KML, Shapefile, GeoPackage and CSV files.
@@ -45,20 +45,23 @@ The **Search** box is at the top of the left panel. Press / or Ctrl + K to open 
 | Who lives and works here? | Area Profile | A point, line, polygon or transit route |
 | How have the residents and jobs here changed since 2010? | Area Profile, with **Period** set to **Over time** | The same |
 | How many people live or work near transit, and how frequent is it? | Transit Coverage | Transit routes with stops |
-| How far can people travel from here? | Travelshed | A point or stop, which you can add from its setup. For trips by transit, also a GTFS feed or a transit route that you drew |
+| How far can people travel from here? | Travel Times, **From** | A point or stop, which you can add from its setup. For trips by transit, also a GTFS feed or a transit route that you drew |
 | Who gains or loses transit service? | Service Equity | Transit routes. To study a change, you need both existing and proposed routes |
 | Where is there demand for transit? | Market Analysis | A study area, or something on the map |
-| Where do residents work, and where do workers live? | Commute Flows | Nothing. You can choose a city or county by name |
-| Which commutes lack a transit trip? | Commute Flows, with **Show** set to **Connections** | Transit routes with schedules |
+| Where do residents work, and where do workers live? | Commute Flows, **Out of** and **Into** | Nothing. You can choose a city or county by name |
+| How many people commute between these places? | Commute Flows, **Between** | Two or more cities, counties or polygons, or one that has several cities |
+| Which commutes lack a transit trip? | Commute Flows, with **Transit** set to **Without** | Transit routes with schedules |
 | How many people and jobs does each route connect? | Route Access | Transit routes, or lines without a schedule |
-| How long do trips take? | Travel Times | Transit routes and places |
+| How long do trips take? | Travel Times, **To** and **Between** | Transit routes and places |
+| How many jobs can people reach? | Travel Times, **Jobs** | Transit routes and an area |
 | How often does transit run on each street? | Service Levels | Transit routes with schedules |
 | What does it take to run these routes? | Operating Cost | Transit routes with schedules |
 | How would ridership change? | Ridership Forecast | Weekday ridership for some of your routes |
 | What happens at each stop? | Stop Analysis | Transit routes with stops |
 | Where can riders change between routes, and how long do they wait? | Stop Analysis, with **Show** set to **Transfers** | Transit routes with schedules |
-| Where does the ADA require paratransit, and who lives there? | ADA Service Area | Transit routes. Rail lines need stations |
-| What trips, hours and cost would ADA paratransit require after a change? | Paratransit | Transit routes, and the agency's paratransit trips per year |
+| Where does the ADA require paratransit, and who lives there? | Paratransit, **Area** | Transit routes. Rail lines need stations |
+| Who gains or loses paratransit when the network changes? | Paratransit, **Area**, with **Network** set to **Change** | Existing and proposed transit routes |
+| What trips, hours and cost would ADA paratransit require after a change? | Paratransit, **Cost** | Transit routes, and the agency's paratransit trips per year |
 | What trips, vehicles and cost would an on-demand zone have? | Microtransit | A microtransit zone, polygon or study area |
 | Would ADA trips on a zone's vehicles cost less than separate service? | Commingling | A microtransit zone, polygon or study area, and the agency's paratransit trips per year |
 
@@ -70,15 +73,34 @@ If you already have a result of that kind, **Analyze** opens it again. To start 
 
 The top of the panel shows what you selected. You can change the area, routes, places or measure there. In Market Analysis, **Service filter** changes which places count. Click a figure in the answer to color the map by it.
 
-The answer and its breakdown come next. Below them, open **Analysis settings** for calculation choices such as day, time, cell size or allocation. While it is closed, a line under it shows the main choices. Open **Appearance** for map colors, breaks and opacity. Each section opens separately. **Reset** appears inside an open section when a reset is available. **Method and sources** explains the figures.
+The answer and its breakdown come next. Below them, open **Analysis settings** for calculation choices such as day, time or allocation. While it is closed, a line under it shows the main choices. Open **Appearance** for map colors, breaks and opacity. Each section opens separately. **Reset** appears inside an open section when a reset is available. **Method and sources** explains the figures.
 
 ### Geographic summaries
 
 Select map cells or table rows in **Market Analysis** or **Travel Times** to see their combined mapped area. Travel Times also shows the travel time or jobs within reach for at least 10%, 50% and 90% of residents. Clear the selection to see all origins. The map legend and headline figures continue to describe the whole result. See [Reporting geography](geography.md) for how the thresholds work.
 
-### Trips in a Travelshed
+### Market Analysis
 
-A Travelshed by transit can show how someone gets to a place. Open the result and click a place on the map. **Trip to a place** in the panel lists the walk, the wait at each stop and each ride with its route, and the map draws the trip. Click another place to see its trip.
+**Area** says what the map is about. Turn on **Entire project** for everything you have drawn and every transit route. Otherwise, choose routes, places and study areas under **Around**. **Distance** says how far the map reaches from points, lines and routes. **Straight** is in miles and **Walk** is in minutes along streets. Polygons count as they are.
+
+Below that, **Show as** divides the map into hexagons, census areas or your own polygons, with their size underneath.
+
+With two or more places, **Separate areas** gives each place one area with totals of its own. Use it to compare stations, or a transit route with a downtown. **Table** has a row for each. If two areas overlap, each one counts everybody in it, and the total for all of them counts shared land once.
+
+### Travel Times
+
+The four buttons at the top say what you want to know:
+
+- **From** maps how far people can get from one or more places, in up to three times.
+- **To** maps how long it takes to get to a place from everywhere.
+- **Between** lists the times between places.
+- **Jobs** maps how many jobs people can reach within a time limit.
+
+The places, the day and the transit routes stay when you change from one to another. Under **Travel**, turn on **On foot**, **Transit** or both. To see only what a ride adds, turn off **On foot**.
+
+#### The trip to a place
+
+With **From** and **Transit**, the result can show how someone gets to a place. Click a place on the map. **Trip to a place** in the panel lists the walk, the wait at each stop and each ride with its route, and the map draws the trip. Click another place to see its trip.
 
 **Travel time** is the middle one of all departures in the period you chose, two minutes apart. The steps are those of that departure, so another departure can use other routes. **Range** goes from the quickest departure to the slowest of nine in ten. Walks are drawn as straight lines. If you chose one place in the table, the trip starts there. Otherwise, it starts from the place that gets there first.
 
@@ -124,15 +146,21 @@ Run **Area Profile** and set **Period** to **Over time**. The map changes to hex
 
 ### Commute Flows
 
-Run **Commute Flows**. Under **Area**, choose a polygon or study area, **City or county** to find one by name, or **Around the network**. Under **Show**, choose **Where residents work** or **Where workers live**. The panel lists the places with the most jobs first. Open **Table** for more about each, or choose **Tracts** for the areas on the map. Under **Jobs**, you can choose only those that pay up to $1,250 a month.
+The three buttons at the top say what you want to know:
 
-**Lines** draws arrows from home to work, up to 30 of them. Their width stands for **All commutes**, for those **Without a transit trip**, or for those **With a transit trip**. The last two need transit routes with schedules, and you choose **Run** to calculate them. The widest arrow is always the pair with the most, so do not compare widths between two maps. Click an arrow, or a place in the list, to see its figures. Choose **None** for the map of tracts alone.
+- **Into** shows where the people who work in a location live.
+- **Out of** shows where the residents of a location work.
+- **Between** shows the flows between two or more locations.
 
-The figures are jobs from the Census Bureau, by home and workplace. They are not trips or riders. **<50** means that there are too few jobs to give a number. **Beyond the map** counts the jobs in tracts that are farther away than the map shows. See the [Commute Flows method](methods/commute-flows.md).
+Choose the location under **Location**. It can be a city or county that you find by name, a polygon, or the area around the network. For **Between**, you can mix cities, counties and polygons in one list. Each one is one place, or stands for all of its cities. If you choose only one, such as a county, you see the flows between its cities.
 
-To compare every pair of cities in an area, set **Show** to **Connections**. **Between** compares the cities of the area, or polygons that you choose. With **Lines** set to **All commutes**, you see how many people commute between them. With **Without a transit trip** or **With a transit trip**, choose **Run**. A city takes a few seconds and a large region about a minute. **Travel time limit** is from door to door, with the walks and the wait. The panel shows how many commutes have a trip, how many transfers they need, and why the others have none. Choose a pair in the list, or click its arrow, to see its own figures. Dashes then run along the arrow from home to work, and the others fade back.
+The figures are workers from the Census Bureau, by where they live and where their main job is. They are not trips or riders. The panel lists the largest flows first. **Share of its workers** says how much of a place this is. For example, 30% beside a city means that 30% of all workers who live in that city make this commute. **<50** means that there are too few workers to give a number. **Beyond the map** counts those who are farther away than the map shows. **Pay** can limit the figures to jobs that pay up to $1,250 a month. Open **Table** for every place, or choose **Tracts** for the areas on the map.
 
-To see one city, choose it under **City**, or click it on the map and choose **Only this one**. The arrows from the city and to it have different colors. The panel shows how many people live there and work elsewhere, work there and live elsewhere, or do both there.
+**Arrows** go from home to work. The map starts with the 10 largest, and the slider shows up to 50. An arrow ends inside the border of a place but not at its center, so that arrows from different sides stay apart. Its width stands for the number of workers. The widest arrow is always the largest flow of this map, so do not compare widths between two maps. Point at an arrow to see its figures and to fade the others. Click it, or a place in the list, to keep it.
+
+**Transit** says which commutes the arrows stand for: **All**, those **With** a transit trip, or those **Without** one. The last two need transit routes with schedules, and you choose **Run** to calculate them. A city takes a few seconds and a large region about a minute. **Travel time limit** is from door to door, with the walks and the wait. The panel shows how many commutes have a trip, how many transfers they need, and why the others have none.
+
+**Work in own city, survey** and **Work from home, survey** come from the American Community Survey and have a margin of error. The survey asks people where they work. The worker counts use the address that the employer reports. The two can differ by a lot, so say which one you quote. See the [Commute Flows method](methods/commute-flows.md).
 
 With two networks, set **Network** to **Compare** to see who gains or loses a trip.
 
@@ -154,7 +182,15 @@ You can drag the left edge of the side panel to widen it, and double-click the e
 
 Every result has a link to its entry in the [guide to the analyses](analysis-guide.html), which says what you can decide with it and where it stops being reliable. Hover over an underlined name to read what it means.
 
-### ADA Service Area
+### Paratransit
+
+The three buttons at the top share one set of transit routes, distance and rules:
+
+- **Area** shows where the ADA requires paratransit, who lives there and at what times.
+- **Demand** maps who is in the area: residents with difficulty walking, residents 65 and over, all residents, or jobs.
+- **Cost** estimates trips, revenue hours, vehicles and cost.
+
+#### Area
 
 The map shows the area within ¾ mile of the transit routes that run in the weekday peaks. Clear the checkbox beside a transit route to mark it exempt from the ADA paratransit requirement, for example a commuter bus. This changes the transit route itself, so every result uses it. You can also set **ADA paratransit** in the details of a transit route or in the table.
 
@@ -164,9 +200,13 @@ The map shows the area within ¾ mile of the transit routes that run in the week
 
 **The timeline** at the bottom of the map shows the area in service at any time of day. Choose Weekday, Saturday or Sunday, and drag the handle. The peak extent stays on the map as a light area with an outline. The panel shows the figures for the chosen time and their share of the peak extent. With the keyboard, Left and Right move 15 minutes, Page Up and Page Down move an hour, and Home and End go to the first and last service. The timeline also works in **Present**. A print says the day and time. For a large timetable, a day can take several seconds to appear.
 
-### Paratransit
+**To see what a change does,** set **Network** to **Change**. It is there as soon as your project has both an existing and a proposed network. The map shows what is gained, kept and lost, and the table counts the residents, those with difficulty walking, with a disability, and 65 and over, and the jobs in each part. **Trips per year** estimates the trips that this adds and takes away, once you have typed your agency's figures in Settings. Click a gained or lost piece to see who is there and which routes cause it. For a small piece these figures are rough.
 
-First type the agency's figures under **Settings**, **Paratransit**. Trips per year are required. Trips per revenue hour, cost per revenue hour and peak vehicles can stay blank, and the analysis then uses national medians. Run **Paratransit** and check that **Existing** matches what the agency reports. Then choose another network, leave out transit routes or change the distance. **Low**, **Typical** and **High** show the trips, revenue hours, vehicles and cost of that scenario. Under **Analysis settings**, **Keep current riders** continues to serve everyone who is covered today.
+**To compare two distances,** type the second one under **Compared with**. For example, set **Distance** to 1.5 and **Compared with** to 0.75.
+
+#### Demand and cost
+
+First type the agency's figures under **Settings**, **Paratransit**. Trips per year are required. Trips per revenue hour, cost per revenue hour and peak vehicles can stay blank, and the analysis then uses national medians. Choose **Cost** and check that **Existing** matches what the agency reports. Then choose another network, leave out transit routes or change the distance. **Low**, **Typical** and **High** show the trips, revenue hours, vehicles and cost of that scenario. Under **Analysis settings**, **Keep current riders** continues to serve everyone who is covered today.
 
 The analysis does not know where riders travel. Before you use an estimate, ask the agency about clinics and day programs in the area that is gained or lost. See the [Paratransit method](methods/paratransit.md).
 
@@ -174,9 +214,11 @@ The analysis does not know where riders travel. Before you use an estimate, ask 
 
 Choose the **Polygon** tool, turn on **Microtransit zone** and draw each zone. For a polygon that is already there, turn on **Microtransit zone** in its details. Then set the zone's hours for each type of day, its vehicles or its wait, and its rate per hour. **Microtransit** and **Commingling** both use these settings, so you enter them once.
 
-**Vehicles in service** and **Target wait** follow from each other. If you want riders to wait 10 minutes on average, type 10 as the target wait. After the analysis has run, **Vehicles in service** shows how many vehicles that takes. If you have 3 vehicles, type 3 there, and **Average wait** shows the wait to expect. Clear the vehicles to go back to a target wait. With a number of vehicles that you set, also look at **Trips served**. When it is well below 100%, many riders would get no ride, and the average wait covers only those who do.
+**Vehicles in service** and **Target wait** follow from each other. If you want riders to wait 10 minutes on average, type 10 as the target wait. Choose **Estimate** beside the empty field, or run Microtransit, and **Vehicles in service** shows how many vehicles that takes. If you have 3 vehicles, type 3 there, and **Average wait** shows the wait to expect. Clear the vehicles to go back to a target wait. With a number of vehicles that you set, also look at **Trips served**. When it is well below 100%, many riders would get no ride, and the average wait covers only those who do.
 
-Run **Microtransit** to see all zones together, or choose some of them first. **Low**, **Typical** and **High** show the trips, vehicles, revenue hours and cost. Compare **Trips/rev hr** with the range of zones in operation below it. The table of waits shows what one vehicle more or less would do, and what it costs. **Simulated weekday** plays one of the days that the estimate comes from. Each straight line is one trip from where it starts to where it ends. These are simulated trips and not a forecast of who will ride where.
+Run **Microtransit** to see all zones together, or choose some of them first. **Low**, **Typical** and **High** show the trips, vehicles, revenue hours and cost. Compare **Trips/rev hr** with the range of zones in operation below it. The table of waits shows what one vehicle more or less would do, and what it costs. The bar at the bottom of the map plays one of the simulated weekdays that the estimate comes from. Each straight line is one trip from where it starts to where it ends. These are simulated trips and not a forecast of who will ride where.
+
+**Shared trips** is the share of riders who have someone else on board for some of the way. Sharing is already part of the vehicles and of **Trips/rev hr**, so do not add it again. To see the cautious case, turn off **Shared rides** for the zone.
 
 You can also run Microtransit on a polygon or study area that is not a microtransit zone. Its hours, wait and rate are then in the panel of the result. The trip rate is the least certain number. If your agency has a zone in operation, enter its rate in **Settings**, under **Microtransit demand**. See the [Microtransit method](methods/microtransit.md).
 

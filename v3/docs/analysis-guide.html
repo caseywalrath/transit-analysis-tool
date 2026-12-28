@@ -40,7 +40,7 @@ header { padding: var(--sp-16) }
 <li>See which groups are covered less than others.</li>
 <li>Compare the reach of two networks.</li>
 </ul>
-<p><b>Keep in mind.</b> It counts who is near a stop, and not where the service takes them. For that, use Travelshed or Travel Times. A result without a study area has counts and no percentages.</p></section>
+<p><b>Keep in mind.</b> It counts who is near a stop, and not where the service takes them. For that, use Travel Times. A result without a study area has counts and no percentages.</p></section>
 <section id="equity"><h2>Service Equity</h2>
 <p>Who gains and who loses trips when the network changes.</p>
 <p><b>Use it to:</b></p>
@@ -51,15 +51,23 @@ header { padding: var(--sp-16) }
 <li>Map service in the areas with an above-average share of minority or low-income residents.</li>
 </ul>
 <p><b>Keep in mind.</b> It measures trips near where people live, and not who rides. Many agencies use rider surveys, and FTA allows either. The result is a screening and cannot establish compliance. Set the limit and the major change rules to your adopted policy first.</p></section>
-<section id="reach"><h2>Travelshed</h2>
-<p>How far someone can get from chosen places in a given time, on foot, by transit or both.</p>
+<section id="reach"><h2>Travel Times</h2>
+<p>How far people can get in a given time, and how long trips take. The four choices at the top share the places and the transit settings:</p>
+<ul>
+<li><b>From</b> maps how far someone can get from chosen places, on foot, by transit or both.</li>
+<li><b>To</b> maps how long the trip to a place takes from everywhere.</li>
+<li><b>Between</b> lists the times from each place to each other one.</li>
+<li><b>Jobs</b> maps how many jobs people in each area can reach within a time limit.</li>
+</ul>
 <p><b>Use it to:</b></p>
 <ul>
 <li>Compare sites for a clinic, a school or housing.</li>
 <li>Show what a new route makes reachable from a station.</li>
-<li>Count the jobs within 45 minutes of a neighborhood.</li>
+<li>Check whether a hospital can be reached from each neighborhood.</li>
+<li>Compare access to jobs under two networks.</li>
 </ul>
-<p><b>Keep in mind.</b> Trips follow the schedule, so delays and crowding are not included. The area shows a middle result for the period you choose. Some departures do better and others worse. With several places, the main figures are for all of them together. Click an area on the map to see the figures of one. By transit, a click also shows the trip to that spot: each walk, wait and ride.</p></section>
+<p><b>Keep in mind.</b> Trips follow the schedule, so delays and crowding are not included. The map shows a middle result for the period you choose. Some departures do better and others worse. In To and Jobs, each area is measured from where its middle resident lives, and trips over two hours are not shown.</p>
+<p>From several places, the main figures are for all of them together. Click an area on the map to see the figures of one. By transit, a click also shows the trip to that spot: each walk, wait and ride.</p></section>
 <section id="routeReach"><h2>Route Access</h2>
 <p>How many residents and jobs each transit route connects without a transfer.</p>
 <p><b>Use it to:</b></p>
@@ -68,36 +76,28 @@ header { padding: var(--sp-16) }
 <li>Find routes that pass many people but connect them to little.</li>
 </ul>
 <p><b>Keep in mind.</b> Every route is taken to run every 15 minutes at 12 miles per hour, so the ranking is about where a route goes and not how it runs. Transfers are left out. A route that mainly feeds rail therefore looks weaker than it is.</p></section>
-<section id="times"><h2>Travel Times</h2>
-<p>How long trips take between places, to one place from everywhere, or how many jobs each area can reach.</p>
-<p><b>Use it to:</b></p>
-<ul>
-<li>Compare access to jobs under two networks.</li>
-<li>Check whether a hospital can be reached from each neighborhood.</li>
-<li>Make a table of times between centers.</li>
-</ul>
-<p><b>Keep in mind.</b> Times come from schedules and walking distances. Each area is measured from where its middle resident lives. Trips over two hours are not shown.</p></section>
 <section id="demand"><h2>Market Analysis</h2>
 <p>Where homes and jobs are dense enough for frequent transit.</p>
 <p><b>Use it to:</b></p>
 <ul>
 <li>Find places that could support more service than they have.</li>
 <li>Choose corridors to study.</li>
+<li>Compare several places side by side, each with the residents and jobs within the same distance or walk.</li>
 <li>Explain why frequency differs between neighborhoods.</li>
 </ul>
 <p><b>Keep in mind.</b> Density is a planning guide and not a forecast of riders. Agencies use different thresholds, so choose a set and name it. The size of the hexagons or census areas moves people between classes, although the totals stay the same. Use one geography throughout a study, and report a range when it matters.</p></section>
 <section id="flows"><h2>Commute Flows</h2>
-<p>Where the residents of an area work, and where the people who work there live.</p>
+<p>Who commutes into a place, where its residents commute to, and how many people commute between places. The three choices at the top are <b>Into</b>, <b>Out of</b> and <b>Between</b>.</p>
 <p><b>Use it to:</b></p>
 <ul>
 <li>Find the cities that a new route or a regional service should connect.</li>
 <li>Describe the commute market of a city, a county or a job center.</li>
-<li>See how many residents could reach their job without leaving the area.</li>
+<li>Say which share of a city's workers commute to another city.</li>
 <li>Find the commutes between cities that have no transit trip, and see whether they lack a stop or a faster trip.</li>
-<li>Show a board where one city sends its workers and where it gets them from.</li>
+<li>Show a board where one city sends its workers, and where the people who work there come from.</li>
 <li>Compare how many commutes gain or lose a trip under a proposal.</li>
 </ul>
-<p><b>Keep in mind.</b> It counts jobs and not riders or trips. Remote workers are counted at the address of the employer, so read it beside the share who work from home. Some employers report every job at their headquarters. The figures are good for flows between cities or districts, and too uncertain for a pair of small areas.</p></section>
+<p><b>Keep in mind.</b> It counts workers by their main job, and not riders or trips. Remote workers are counted at the address of the employer, so read it beside the share who work from home. Some employers report every worker at their headquarters. The figures are good for flows between cities or districts, and too uncertain for a pair of small areas.</p></section>
 <section id="ridership"><h2>Ridership Forecast</h2>
 <p>How average weekday boardings could change under a proposal.</p>
 <p><b>Use it to:</b></p>
@@ -136,26 +136,21 @@ header { padding: var(--sp-16) }
 <li>Find where two routes cross without a place to change.</li>
 <li>Check one stop: its routes, the distance to its neighbors and its transfers.</li>
 </ul>
-<p><b>Color by</b> shows trips, spacing or transfer routes on the map. Spacing marks stops as close, typical or far from the next one, with limits that you set. Transfer routes counts the other transit routes that stop within a short walk.</p>
+<p><b>Color by</b> shows trips, spacing or transfer routes on the map. Spacing marks stops as close, typical or far from the next one, with limits that you set. Transfer routes counts every other transit route of the network that stops within a short walk.</p>
 <p><b>Show: Transfers</b> groups stops that are close together into transfer places. Each place has the median wait and its connections, with the walk between the stops. It also marks crossings without a transfer. An express route on a freeway crosses many routes that it has no reason to serve, so read that list with your knowledge of the network.</p>
 <p><b>Keep in mind.</b> Distances are in a straight line from one stop to the next, with the distance along the route where it is much longer. A nearby route may not run at the time a rider needs it. The app does not know about sidewalks, shelters, ramps or who uses a stop, so visit a stop before you propose to remove it. Drawn routes have no exact times, so their transfer waits are half of the headway.</p></section>
-<section id="adaArea"><h2>ADA Service Area</h2>
-<p>Where the federal rule requires complementary paratransit, and at what times.</p>
+<section id="adaArea"><h2>Paratransit</h2>
+<p>Where the federal rule requires complementary paratransit, who is inside, and what its trips take. The three views at the top, Area, Demand and Cost, share one set of settings.</p>
 <p><b>Use it to:</b></p>
 <ul>
-<li>See how a route or schedule change moves the boundary.</li>
-<li>Count the residents who would no longer be covered.</li>
-<li>Check which route a part of the area depends on.</li>
-</ul>
-<p><b>Keep in mind.</b> It is a planning measurement and does not determine whether you comply. Your plan may define the core area or the stations differently. Mark commuter service as exempt yourself, because a timetable does not identify it.</p></section>
-<section id="paratransit"><h2>Paratransit</h2>
-<p>The trips, revenue hours, vehicles and cost of ADA paratransit after a change.</p>
-<p><b>Use it to:</b></p>
-<ul>
-<li>Estimate what a wider or smaller area costs.</li>
+<li>See how a route or schedule change moves the boundary, and at what times of the day.</li>
+<li>Count who gains and who loses eligibility, with the residents who have difficulty walking, a disability, or are 65 and over.</li>
+<li>Click a gained or lost piece on the map to see who is there and which routes cause it.</li>
+<li>Compare a wider distance with the one in use, such as 1.5 miles with 0.75.</li>
+<li>Estimate the trips, revenue hours, vehicles and cost of a change.</li>
 <li>Compare keeping today’s riders with following the new boundary.</li>
 </ul>
-<p><b>Keep in mind.</b> It needs your trips per year. It does not know where riders travel, so one clinic near the edge can change the answer. For a smaller area, use the Low case, because agencies usually save less than the area suggests.</p></section>
+<p><b>Keep in mind.</b> It is a planning measurement and does not determine whether you comply. Your plan may define the core area or the stations differently. Mark commuter service as exempt yourself, because a timetable does not identify it. Trips and costs need your trips per year. The app does not know where riders travel, so one clinic near the edge can change the answer. For a smaller area, use the Low case, because agencies usually save less than the area suggests. Disability figures come from census tracts, so they are rough for a small piece.</p></section>
 <section id="microtransit"><h2>Microtransit</h2>
 <p>The trips, vehicles and cost of an on-demand zone.</p>
 <p><b>Use it to:</b></p>
@@ -165,7 +160,7 @@ header { padding: var(--sp-16) }
 <li>Test a zone that only serves hubs or set points.</li>
 <li>Check whether a fixed route would serve the area for less.</li>
 </ul>
-<p><b>Keep in mind.</b> The number of trips is the least certain part, because zones in operation differ by a factor of three. Use the rate of your own zone if you have one. For zones with hubs or set points only, the trip rate is your judgment. In 11 small zones in operation, the vehicle estimate was within one vehicle for 9.</p></section>
+<p><b>Keep in mind.</b> The number of trips is the least certain part, because zones in operation differ by a factor of three. Use the rate of your own zone if you have one. For zones with hubs or set points only, the trip rate is your judgment. In 11 small zones in operation, the vehicle estimate was within one vehicle for 9. Shared trips are already part of the estimate, so do not add them again.</p></section>
 <section id="commingling"><h2>Commingling</h2>
 <p>Whether ADA trips would cost less on the vehicles of a microtransit zone.</p>
 <p><b>Use it to:</b></p>

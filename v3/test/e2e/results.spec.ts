@@ -103,7 +103,7 @@ test('reach from a point has three times, and one can be added or taken out', as
   await row(page, 'Capitol').click()
   await details(page).getByRole('button', { name: 'More' }).click()
   await page.getByRole('menuitem', { name: 'Analyze' }).click()
-  await page.getByRole('menuitem', { name: 'Travelshed', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Travel Times', exact: true }).click()
   const rows = page.locator('.figures tbody tr')
   await expect(rows).toHaveText([/^5 min/, /^10 min/, /^15 min/], ANSWERED)
   await details(page).getByRole('button', { name: 'Analysis settings' }).click()
@@ -121,14 +121,14 @@ test('reach from a point has three times, and one can be added or taken out', as
   await expect(rows).toHaveText([/^8 min/, /^12 min/], ANSWERED)
 })
 
-test('one of several travelsheds is chosen on the map or in the table, with figures of its own', async ({ page }) => {
+test('the area of one of several places is chosen on the map or in the table, with figures of its own', async ({ page }) => {
   const made = withCapitol()
   made.features.park = { type: 'point', id: 'park', name: 'Park', at: [-104.972, 39.7395], role: null }
   made.order.unshift('park')
   await openDenver(page, made)
   await row(page, 'Capitol').click()
   await row(page, 'Park').click({ modifiers: ['ControlOrMeta'] })
-  await analyze(page, 'Travelshed')
+  await analyze(page, 'Travel Times')
   const rows = page.locator('.figures tbody tr')
   await expect(rows).toHaveText([/^5 min/, /^10 min/, /^15 min/], ANSWERED)
   const outlined = () => page.evaluate(() => new Set(window.map.querySourceFeatures('results').map(({ properties: { key } }) => String(key)).filter((key) => key.includes('|own '))).size)
@@ -157,13 +157,13 @@ test('one of several travelsheds is chosen on the map or in the table, with figu
   await expect(rows.last()).toContainText(Math.round(own).toLocaleString('en-US'))
 })
 
-test('a Travelshed offers to add the point and the transit routes that it lacks', async ({ page }) => {
+test('Travel Times offers to add the point and the transit routes that it lacks', async ({ page }) => {
   await plainLines(page)
   await openApp(page)
   await page.getByRole('button', { name: 'Analyze', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Travelshed', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Travel Times', exact: true }).click()
   const run = details(page).getByRole('button', { name: 'Run', exact: true })
-  await expect(details(page)).toContainText('No starting point')
+  await expect(details(page).getByRole('button', { name: 'From' })).toHaveText('None')
   await expect(run).toBeDisabled()
   await details(page).getByRole('button', { name: 'Add point' }).click()
   await expect(details(page)).toHaveCount(0)
@@ -173,13 +173,13 @@ test('a Travelshed offers to add the point and the transit routes that it lacks'
   // Back, with the new point in it.
   await expect(details(page).getByRole('button', { name: 'From' })).toHaveText('Point 1')
   await expect(run).toBeEnabled()
-  await details(page).getByRole('combobox', { name: 'Travel' }).selectOption('Transit')
+  await details(page).getByRole('button', { name: 'Transit', exact: true }).click()
   await expect(details(page).getByLabel('First time')).toHaveValue('30')
   await expect(details(page)).toContainText('No transit routes to ride')
   await expect(run).toBeDisabled()
   // Leaving the panel for feeds without adding one keeps what was chosen.
   await details(page).getByRole('button', { name: 'Add GTFS feed' }).click()
-  await expect(details(page).getByRole('heading', { name: 'Travelshed' })).toHaveCount(0)
+  await expect(details(page).getByRole('heading', { name: 'Travel Times' })).toHaveCount(0)
   await details(page).getByRole('button', { name: /^(Close|Back|Cancel)$/ }).first().click()
   await expect(details(page).getByLabel('First time')).toHaveValue('30')
   await details(page).getByRole('button', { name: 'Draw transit route' }).click()
@@ -226,20 +226,20 @@ test('each analysis works with the keyboard only', async ({ page }) => {
   await expect(details(page).getByRole('button', { name: 'Transit routes' })).toBeFocused()
   await expect.poll(async () => (Object.values((await project(page)).results)[0] as CoverageResult).inputs.routes.length).toBe(4)
 
-  for (const name of ['Area Profile', 'Travelshed']) {
+  for (const name of ['Area Profile', 'Travel Times']) {
     await row(page, 'Capitol').focus()
     await page.keyboard.press('Enter')
     await page.getByRole('button', { name: 'Analyze' }).focus()
     await page.keyboard.press('Enter')
     await page.getByRole('menuitem', { name, exact: true }).focus()
     await page.keyboard.press('Enter')
-    // A Travelshed is set up first.
-    if (name === 'Travelshed') {
+    // Travel Times is set up first.
+    if (name === 'Travel Times') {
       await details(page).getByRole('button', { name: 'Run', exact: true }).focus()
       await page.keyboard.press('Enter')
     }
     await expect(details(page).getByRole('button', { name: 'Cancel analysis' })).toHaveCount(0)
-    await expect(details(page).getByLabel('Name')).toHaveValue(`Capitol ${name}`)
+    await expect(details(page).getByLabel('Name')).toHaveValue(name === 'Travel Times' ? `${name} From Capitol` : `Capitol ${name}`)
     await expect(details(page).getByRole('button', { name: 'Method and sources' })).toBeVisible(ANSWERED)
     await row(page, 'Capitol').focus()
     await page.keyboard.press('Enter')
@@ -288,7 +288,7 @@ test('a distance can be dragged, a transit route taken whole, and the name follo
   await expect.poll(people, ANSWERED).toBeGreaterThan(0)
   const near = await people()
   await details(page).getByRole('button', { name: 'Analysis settings' }).click()
-  await details(page).getByRole('combobox', { name: 'From' }).selectOption('Whole line')
+  await details(page).getByRole('radio', { name: 'Whole line', exact: true }).click()
   await expect.poll(people, ANSWERED).toBeGreaterThan(near)
   const whole = await people()
   const slider = details(page).getByRole('slider', { name: 'Within' })

@@ -1,86 +1,68 @@
-// Where the residents of an area work, or where its workers live: how many stay inside, and the places with the most.
+// The commutes into a location or out of it: how many stay inside, and the places at the other end with the most.
 import type { ReactNode } from 'react'
 import { LongList, useRows } from './LongList.tsx'
 import { jobsText, shareText } from '../../engines/flows.ts'
 import { forgetBreaks } from '../../analyses/looks.ts'
-import { hasTrips, isConnections, isRidden, linesOf, payOf, PAYS, ridesFor, SHOWS, sideOf } from '../../project/flows.ts'
-import type { CommuteFlows, FlowLines, FlowsResult, ReachByTransit } from '../../project/types.ts'
+import { arrowTo, hasTrips, isRidden, linesOf, MOST_ARROWS, payOf, ridesFor, sideOf, USUAL_ARROWS } from '../../project/flows.ts'
+import type { CommuteFlows, FlowsResult, ReachByTransit } from '../../project/types.ts'
 import { FigureName } from '../FigureName.tsx'
-import { Section } from '../controls/Section.tsx'
-import { SelectField } from '../controls/SelectField.tsx'
+import { AmountField } from '../controls/AmountField.tsx'
+import { ChoiceField } from '../controls/Choice.tsx'
 import { Value } from '../details/Value.tsx'
-import { useProject } from '../hooks.ts'
-import { Picker } from '../controls/Picker.tsx'
-import { DayField, edit, optionsOf as listed, PeriodField, RoutesFields, setDay, transitOf } from './fields.tsx'
+import { DayField, edit, PeriodField, RoutesFields, setDay, transitOf } from './fields.tsx'
 import { flowFigures } from './figures.ts'
-import { ChosenPair, PairsSection, setCity } from './ConnectionsAnswer.tsx'
-import { BETWEEN, LINES } from './flowWords.ts'
+import { ChosenPair, PairsSection, pointing } from './ConnectionsAnswer.tsx'
+import { ENDS, PAY_CHOICES, SHOWN } from './flowWords.ts'
 import { Inputs, WithinField } from './inputs.tsx'
-import { PolygonField } from './PolygonField.tsx'
+import { LocationField, LocationsField, TransitField } from './LocationFields.tsx'
+import { addPolygonTo } from './setupDraft.ts'
 import { view } from '../../view.ts'
 
-const optionsOf = <T extends string>(names: Record<T, string>) => (Object.keys(names) as T[]).map((value) => ({ value, label: names[value] }))
-
-const [NO_LINES, CHANGE, ALL] = ['none', 'change', 'all'] as const
-/** What lines the map has, and how wide they are. A map of areas goes without them when nobody asked. */
-function LinesField({ result }: { result: FlowsResult }) {
-  const { show, lines } = result.inputs
-  const isBetween = show === 'connections'
-  const isCompared = isBetween && result.inputs.transit?.network === 'compare'
-  const usual = isCompared ? CHANGE : isBetween ? 'without' : NO_LINES
-  const options = [
-    ...(isBetween ? [] : [{ value: NO_LINES, label: 'None' }]), ...(isCompared ? [{ value: CHANGE, label: 'What changes' }] : []), ...optionsOf(LINES),
-  ]
-  return (
-    <SelectField<FlowLines | typeof NO_LINES | typeof CHANGE> label="Lines" value={lines ?? usual} options={options} onChange={(value) => edit('Set lines', result, (draft) => {
-      const { inputs } = draft
-      // Colors of one kind of line do not suit another.
-      if (isBetween) delete draft.look
-      if (value === NO_LINES || value === CHANGE) delete inputs.lines
-      else inputs.lines = value
-      if (isRidden(inputs.lines)) inputs.transit ??= ridesFor(inputs)
-    })} />
-  )
-}
-/** One place of Connections, with only its own lines. */
-function CityField({ result }: { result: FlowsResult }) {
-  const { inputs: { city, between }, output } = result
-  const areas = isConnections(output) ? output.areas : []
-  const options = areas.map(({ id, name }) => ({ value: id, label: name })).sort((a, b) => a.label.localeCompare(b.label))
-  if (options.length < 2) return null
-  return <SelectField label={between ? 'Polygon' : 'City'} value={city && areas.some(({ id }) => id === city) ? city : ALL} options={[{ value: ALL, label: 'All' }, ...options]} onChange={(value) => setCity(result, value === ALL ? null : value)} />
-}
+const chooseShow = (result: FlowsResult, show: FlowsShown) => edit('Set direction', result, (draft) => {
+  const { inputs } = draft
+  const [was, isBetween] = [inputs.show === 'connections', show === 'connections']
+  if (show === 'work') delete inputs.show
+  else inputs.show = show
+  // Colors of areas do not suit arrows.
+  if (was !== isBetween) delete draft.look
+  // The locations go along.
+  if (isBetween && !was) { if (!inputs.between?.length && inputs.areaId) inputs.between = [inputs.areaId]; delete inputs.areaId }
+  if (was && !isBetween) { const [first] = inputs.between ?? []; if (first) inputs.areaId = first; delete inputs.between; delete inputs.split; delete inputs.city }
+  // It starts with all commutes, since those by transit trip have to be calculated again.
+  if (was !== isBetween) { inputs.lines = 'all'; delete inputs.transit }
+  forgetBreaks(draft)
+})
+type FlowsShown = NonNullable<FlowsResult['inputs']['show']> | 'work'
 
 export function FlowsSubject({ result }: { result: FlowsResult }): ReactNode {
-  const project = useProject((current) => current)
-  const { show, between } = result.inputs
-  const isBetween = show === 'connections'
+  const { inputs: { areaId, between = [], split = [], lines, arrows }, id } = result
+  const isBetween = result.inputs.show === 'connections'
   const isByTransit = hasTrips(result.inputs)
   return (
     <>
-      <SelectField label="Show" value={isBetween ? 'connections' : sideOf(result)} options={optionsOf(SHOWS)} onChange={(show) => edit('Set direction', result, (draft) => {
+      <ChoiceField label="Commutes" look="icons" value={isBetween ? 'connections' : sideOf(result)} options={SHOWN} onChange={(show) => chooseShow(result, show)} />
+      {isBetween
+        ? <LocationsField between={between} split={split} onChange={(locations) => edit('Set locations', result, ({ inputs }) => { delete inputs.city; Object.assign(inputs, locations) })}
+            onDraw={() => addPolygonTo(id, ({ results }, drawn) => { const { inputs } = results[id] as FlowsResult; inputs.between = [...new Set([...inputs.between ?? [], ...drawn])] })} />
+        : <LocationField value={areaId} onChange={(area) => edit('Set location', result, ({ inputs }) => { inputs.areaId = area })} onDraw={() => addPolygonTo(id, ({ results }, [drawn]) => { (results[id] as FlowsResult).inputs.areaId = drawn! })} />}
+      <TransitField value={lines ?? (isBetween ? undefined : 'all')} canChange={isBetween && result.inputs.transit?.network === 'compare'} onChange={(value) => edit('Set transit', result, (draft) => {
         const { inputs } = draft
-        // Colors of areas do not suit lines.
-        if (isBetween !== (show === 'connections')) delete draft.look
-        if (show === 'work') delete inputs.show
-        else inputs.show = show
-        // A map of areas starts with all commutes, since those by transit trip have to be calculated again.
-        if (isBetween && show !== 'connections' && isRidden(inputs.lines)) inputs.lines = 'all'
-        if (hasTrips(inputs)) inputs.transit ??= ridesFor(inputs)
-        forgetBreaks(draft)
+        // Colors of one kind of arrow do not suit another.
+        if (isBetween) delete draft.look
+        if (value) inputs.lines = value
+        else delete inputs.lines
+        if (isRidden(inputs.lines)) inputs.transit ??= ridesFor(inputs)
       })} />
-      {isBetween && <SelectField label="Between" value={between ? 'polygons' : 'cities'} options={optionsOf(BETWEEN)} onChange={(value) => edit('Set between', result, ({ inputs }) => { delete inputs.city; if (value === 'polygons') inputs.between = []; else delete inputs.between })} />}
-      {isBetween && between
-        ? <Picker label="Polygons" sections={listed(project, (id) => project.features[id]?.type === 'polygon')} chosen={between} onChange={(ids) => { if (ids !== 'all') edit('Set polygons', result, ({ inputs }) => { inputs.between = ids }) }} />
-        : <PolygonField label="Area" value={result.inputs.areaId} onChange={(id) => edit('Set area', result, ({ inputs }) => { inputs.areaId = id })} />}
-      <LinesField result={result} />
-      {isBetween && <CityField result={result} />}
       {isByTransit && result.inputs.transit && <RoutesFields result={result} of={transitOf} canCompare={isBetween} />}
       {isByTransit && <WithinField result={result} />}
-      <SelectField label="Jobs" value={payOf(result)} options={optionsOf(PAYS)} onChange={(pay) => edit('Set jobs', result, (draft) => {
+      <ChoiceField label="Pay" unit="a month" value={payOf(result)} options={PAY_CHOICES} onChange={(pay) => edit('Set pay', result, (draft) => {
         if (pay === 'low') draft.inputs.pay = pay
         else delete draft.inputs.pay
         forgetBreaks(draft)
+      })} />
+      <AmountField label="Arrows" numberLabel="Most arrows" min={0} max={MOST_ARROWS} from={0} to={MOST_ARROWS} step={1} decimals={0} value={arrows ?? USUAL_ARROWS} onChange={(value) => edit('Set arrows', result, ({ inputs }) => {
+        if (value === null || value === USUAL_ARROWS) delete inputs.arrows
+        else inputs.arrows = value
       })} />
     </>
   )
@@ -109,8 +91,6 @@ export function FlowsAnswer({ result, output }: { result: FlowsResult; output: C
   if (!output.years.length) return null
   const { [pay]: total, beyond } = output[side]
   const [inside, ...others] = flowFigures(result)
-  /** The line of a place, if it has one on the map. */
-  const lineTo = (id: string) => { const at = lines?.isPlain ? lines.pairs.findIndex(({ from, to, path }) => path && (from.id === id || to.id === id)) : -1; return at < 0 ? undefined : lines!.first + at }
   return (
     <>
       <div className="c-section">
@@ -118,20 +98,25 @@ export function FlowsAnswer({ result, output }: { result: FlowsResult; output: C
         {others.map(({ id, label, sides: [one] }) => one!.text && <Value key={id} label={label}>{one!.text}</Value>)}
       </div>
       {lines && <ChosenPair result={result} lines={lines} />}
-      {lines && !lines.isPlain && <PairsSection lines={lines} />}
+      {lines && !lines.isPlain && <PairsSection id={result.id} lines={lines} />}
       {main.length > 0 && (
-        <Section title={SHOWS[side]}>
+        <div className="c-section">
           <LongList count={ranked.length} few={FEW_PLACES} of="All places"><table className="figures">
-            <thead><tr><td>Places</td><th scope="col">Jobs</th><th scope="col">Share</th></tr></thead>
+            <thead><tr><th scope="col">{ENDS[side]}</th><th scope="col">Workers</th><th scope="col">{side === 'home' ? <FigureName label="Share of its workers" /> : 'Share'}</th></tr></thead>
             <tbody>
-              {main.map(({ id, name, [pay]: jobs }) => {
-                const line = lineTo(id)
-                return <tr key={id}><th scope="row">{line === undefined ? name : <button type="button" className="link" onClick={() => view.set({ shapes: [line] })}>{name}</button>}</th><td className="num">{jobsText(jobs)}</td><td className="num">{shareText(jobs, total)}</td></tr>
+              {main.map(({ id, name, [pay]: count, workers }) => {
+                const line = arrowTo(result, id)
+                return (
+                  <tr key={id} {...(line !== undefined && pointing(result.id, line))}>
+                    <th scope="row">{line === undefined ? name : <button type="button" className="link" onClick={() => view.set({ shapes: [line] })}>{name}</button>}</th>
+                    <td className="num">{jobsText(count)}</td><td className="num">{shareText(count, side === 'work' ? total : workers?.[pay] ?? 0) || '—'}</td>
+                  </tr>
+                )
               })}
             </tbody>
           </table></LongList>
           {beyond[pay] > 0 && <div className="more-values"><Value label="Beyond the map">{jobsText(beyond[pay])}</Value></div>}
-        </Section>
+        </div>
       )}
     </>
   )

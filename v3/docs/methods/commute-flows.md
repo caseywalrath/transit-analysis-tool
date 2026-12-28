@@ -1,8 +1,8 @@
 # Commute Flows: method
 
-This analysis shows where the residents of an area work, and where the people who work there live. [Connections](#connections) shows which of these commutes have a transit trip. It counts jobs. It does not estimate trips or transit riders.
+This analysis shows where the residents of a location work (**Out of**), where the people who work there live (**Into**), and the flows between several locations (**Between**). It can also show which of these commutes [have a transit trip](#commutes-with-and-without-a-transit-trip). It counts workers. It does not estimate trips or transit riders.
 
-The project lead approved both parts on December 26, 2026, with the [plan](../plans/commute-flows.md).
+The project lead approved the analysis on December 26, 2026, with the [plan](../plans/commute-flows.md). On December 28, 2026, the lead approved counting workers instead of jobs, and the shares of each place's workers.
 
 ## Where the numbers come from
 
@@ -10,20 +10,25 @@ The commutes are from [LODES](https://lehd.ces.census.gov/data/#lodes), version 
 
 - **The year** is the newest one that a state has. In December 2026 that is 2024 in most states, 2021 in Michigan and 2016 in Alaska. The result says the year, and warns when an area lies in states with different years. Puerto Rico has no commute data.
 - **Jobs in another state** have the newest year of that state. Near Michigan, for example, an area in Ohio has commutes to Michigan from 2021 beside its own from 2024. The result shows the year of the state that the area is in.
-- **All jobs are counted,** so a worker with two jobs has two commutes. **Jobs** can be set to those that pay up to $1,250 a month, which is the lowest of the three pay groups that the file has.
+- **Each worker counts once.** The app uses the file of primary jobs (JT01), which has only the job that pays a worker the most. The Census Bureau says that the [number of primary jobs should equal the number of workers](https://lehd.ces.census.gov/doc/help/onthemap/OnTheMapDataOverview.pdf). The file of all jobs counts a person with two jobs twice. Its totals for Salt Lake City, Denver and Aurora are 7% to 8% higher, and the shares between places differ by 0.3 percentage points or less.
+- **Pay** can be set to jobs that pay up to $1,250 a month, which is the lowest of the three pay groups that the file has.
+- **Other analyses count all jobs.** The jobs in Area Profile and Market Analysis are therefore higher than the workers here.
+- **Work in own city** is the share of a city's residents with a job who work in that city, from the American Community Survey, table B08008. It has a [margin of error](#the-survey-and-the-worker-counts).
 - **Work from home** is the share of residents with a job who usually work from home. It comes from the American Community Survey, table B08301, for the five years that the project uses.
 
 ## The calculation
 
 1. **Commutes are added up** from blocks to census tracts. If a city boundary cuts a tract, each part is added up on its own. The totals of a city are therefore the same as in the block data.
-2. **A tract that your area cuts** is shared out. At the home end, the part inside has the same share of the tract's commutes as of its residents in the 2020 census. At the work end, it has the same share as of the tract's jobs. If a tract has no residents or jobs in those files, each of its blocks counts the same.
+2. **A tract that your area cuts** is shared out. At the home end, the part inside has the same share of the tract's commutes as of its residents in the 2020 census. At the work end, it has the same share as of the tract's workers by workplace. If a tract has no residents or workers in those files, each of its blocks counts the same.
 3. **A commute with both ends in the area** counts with the share of its home end times the share of its work end.
-4. **Residents' jobs in this area** = commutes with both ends in the area ÷ jobs of the residents. **Jobs here held by residents** = the same commutes ÷ jobs located in the area.
-5. **Places** are cities and census-designated places. Land outside them is listed as the rest of its county. In twelve states of the Northeast and Midwest, it is listed by town or township.
-6. **The map** shows the jobs per square mile of each tract at the other end, up to 30 miles around the area, or less around a large area. **Beyond the map** is the number of jobs in tracts farther away. They are in the table and in every share.
-7. **An arrow** joins the area with a place at the other end. It counts only commutes with one end outside of the area, so it can be smaller than the number in the list of places. It starts or ends at the block nearest to the middle of the residents and jobs of the area, and at the middle of the commutes in the other place. The map draws up to 30, from places with at least 100 jobs. A place beyond the map has none.
+4. **The share inside the location** = commutes with both ends in it ÷ all workers who live there (**Out of**) or who work there (**Into**).
+5. **The share of a place's workers** = the commutes from that place in this flow ÷ all workers who live in that place, wherever they work. The panel, the table and the details of an arrow show it. A place in another state can lack it, because its total is then not in the file.
+6. **Places** are cities and census-designated places. Land outside them is listed as the rest of its county. In twelve states of the Northeast and Midwest, it is listed by town or township.
+7. **The map** shows the workers per square mile of each tract at the other end, up to 30 miles around the area, or less around a large area. **Beyond the map** is the number of workers in tracts farther away. They are in the table and in every share.
+8. **An arrow** joins the location with a place at the other end. It counts only commutes with one end outside of the location, so it can be smaller than the number in the list of places. Only places with at least 100 workers have one, and a place beyond the map has none. The map draws the 10 largest to start with, and up to 50.
+9. **Where an arrow ends** is inside the border of a place and not at its center. Each end lies 60% of the way from the middle of the people and jobs there to the farthest part of the border in that direction. Arrows that come from much the same direction are moved apart. The ends therefore show the direction and the place, and not an address.
 
-The classes on the map start as **Geometric**. Each one ends at about the same multiple of the one before. Natural breaks put nearly the whole region into one class, because a few downtown tracts have a hundred times the jobs of the others.
+The classes on the map start as **Geometric**. Each one ends at about the same multiple of the one before. Natural breaks put nearly the whole region into one class, because a few downtown tracts have a hundred times the workers of the others.
 
 ## Rounding
 
@@ -34,13 +39,27 @@ The Census Bureau changes the numbers slightly to protect people, so a small num
 
 In a check of flows of 100 to 199 jobs in the Denver area, the typical change from one year to the next was 12%. The rounding is the same in the panel, the table, the exports and Search. The sums behind it are not rounded.
 
-## Connections
+## The survey and the worker counts
 
-**Connections** compares every pair of cities in an area, or of polygons that you choose. For each pair it shows how many commutes have a transit trip within a time limit, and why the others have none. The limit starts at 60 minutes from door to door. That is a round number that the project lead chose, and not a published standard.
+The commute file is made from employers' records and is not a sample, so it has no margin of error. [Census research](https://arxiv.org/abs/2007.13275) finds its totals by workplace very accurate once a count reaches 10 jobs. The weaker part is which site a worker is assigned to when an employer has several. [Another Census study](https://www2.census.gov/ces/wp/2017/CES-WP-17-34.pdf) finds that the file shows longer commutes than the survey below.
 
-**All commutes** needs no transit. It adds up the jobs from each place to each other place, as in step 1 to 3 above. The transit trips below sort the same jobs, so both have the same totals.
+The American Community Survey asks people where they work. It has a margin of error, but only gives the share who work in their own city, and not where the others go. The two differ clearly:
 
-**Where residents work** and **Where workers live** can have the same sorting. It then covers the commutes of the area to or from every census tract that lies whole within 30 miles of it, or less around a large area. A commute that ends farther away is not in the share with a trip.
+| Working in their own city | Survey, 2020 to 2024 | Survey, without people who work from home | Commute file, 2024 |
+|---|---:|---:|---:|
+| Salt Lake City | 68% (±1.2) | 60% | 49% |
+| Denver | 71% | 60% | 48% |
+| Aurora, Colorado | 43% | 32% | 23% |
+
+Use the commute file for the flow between two places, and say that it is from employers' records. Use the survey for the share who work in their own city. If a report needs a margin of error for a flow between two cities, the source is the Census Transportation Planning Products (CTPP), which the app does not have.
+
+## Commutes with and without a transit trip
+
+**Between** compares every pair of the chosen locations, or of the cities in them. With **Transit** set to **With** or **Without**, it shows for each pair how many commutes have a transit trip within a time limit, and why the others have none. The limit starts at 60 minutes from door to door. That is a round number that the project lead chose, and not a published standard.
+
+**All** needs no transit. It adds up the workers from each place to each other place, as in step 1 to 3 above. The transit trips below sort the same workers, so both have the same totals.
+
+**Into** and **Out of** can have the same sorting. It then covers the commutes of the location to or from every census tract that lies whole within 30 miles of it, or less around a large area. A commute that ends farther away is not in the share with a trip.
 
 ### Which group a commute is in
 
@@ -56,18 +75,18 @@ A **gap** is a commute in group 2 or 4. A trip with a transfer is not a gap.
 ### How trips are found
 
 1. **Homes.** The commutes of a tract are shared among its block groups by residents in the 2020 census. People start at the middle of the residents of each block group.
-2. **Workplaces.** They are shared among the blocks of the tract by jobs. Every block with jobs is a destination.
+2. **Workplaces.** They are shared among the blocks of the tract by all jobs there. Every block with jobs is a destination.
 3. **Trips** come from the trip planner of Travel Times, with the same [assumptions](../analyses.md#transit-trip-assumptions) for walks, transfers and waits. People leave every 5 minutes between 7 and 8 AM. You can change the day and the hour.
 4. **Travel time** is the median of those trips, from the moment people leave home. It is calculated separately for up to one ride, up to two rides and so on.
 
 ### Compare
 
-With an existing and a proposed network, each commute is sorted in both. It can **gain a trip**, **lose a trip**, **change to one seat** from a trip with transfers, or **change from one seat**. The pairs with the most gained and lost jobs come first.
+With an existing and a proposed network, each commute is sorted in both. It can **gain a trip**, **lose a trip**, **change to one seat** from a trip with transfers, or **change from one seat**. The pairs with the most gained and lost workers come first.
 
 ### Map and table
 
-- The table has every pair with 50 or more jobs. Smaller pairs are only in the totals.
-- The map draws up to 30 pairs, from those with at least 100 jobs. A line curves from home to work, and its arrow shows the direction. Its width stands for all jobs, for those without a trip or for those with one, as **Lines** says. The widest line is the pair with the most. Its color is the share that has a trip. With one city chosen, the color is the direction instead. In a comparison, the width is the difference between gained and lost jobs, and the color says which is larger. Commutes within one city have a row and no line.
+- The table has every pair with 50 or more workers. Smaller pairs are only in the totals.
+- The map draws the 10 largest pairs to start with, and up to 50, from those with at least 100 workers. A line curves from home to work, and its arrow shows the direction. Its width stands for all workers, for those without a trip or for those with one, as **Transit** says. The widest line is the pair with the most. Its color is the share that has a trip. With one place chosen on the map, the color is the direction instead. In a comparison, the width is the difference between gained and lost workers, and the color says which is larger. Commutes within one city have a row and no line.
 - An area can cover about as much land as the seven counties around Denver, and up to two thirds more. A larger one gets the message **Area too large**.
 
 ### What to keep in mind
@@ -82,7 +101,7 @@ With an existing and a proposed network, each commute is sorted in both. It can 
 
 - **Use it for flows between cities, counties or districts.** It is not made for a pair of small areas. The [research](../research/travel-patterns.md) has consultants' plans that use the data in this way.
 - **A commute is where someone lives and where the job is reported.** It does not say how often, when or how the person travels.
-- **Compare the size of a flow with the share who work from home.** The job counts place remote workers at the address of the employer.
+- **Compare the size of a flow with the share who work from home.** The worker counts place remote workers at the address of the employer.
 
 ## Where it stops being valid
 
@@ -94,6 +113,8 @@ With an existing and a proposed network, each commute is sorted in both. It can 
 
 ## How it was checked
 
+These checks were made with the file of all jobs, before the app changed to one job for each worker. The calculation is the same for both files.
+
 | Check | Result |
 |---|---|
 | Totals of the prepared files for all 51 states, against the Census Bureau's files | Equal in every state |
@@ -103,11 +124,11 @@ With an existing and a proposed network, each commute is sorted in both. It can 
 | Aurora in the app, with the current city boundary, against the prepared file: jobs of residents | 187,117 against 186,803. The difference is 0.2% |
 | Aurora in the app: residents' jobs located in Denver | 58,264 against 58,183. The difference is 0.1% |
 | An area that cuts tracts in two states, with made-up commutes | Equal to a calculation by hand (`test/flows.test.ts`) |
-| Connections on a made-up network, for every group, two states, overlapping polygons and two networks | Equal to a calculation by hand (`test/connections.test.ts`) |
+| Transit trips on a made-up network, for every group, two states, overlapping polygons and two networks | Equal to a calculation by hand (`test/connections.test.ts`) |
 
 The small differences for Aurora are from land that the city added after the boundaries in LODES.
 
-### Checks of Connections
+### Checks of transit trips
 
 These checks used the 2024 commutes of seven Denver-area counties, 1.48 million jobs, and RTD's timetable for January 8, 2027.
 
@@ -134,3 +155,5 @@ The rank correlation is 0.58. Tracts with more connected commutes do have more t
 **With a second agency.** For four counties around Salt Lake City with the timetable of the Utah Transit Authority for January 13, 2027, 13% of 1.19 million jobs have a trip within 60 minutes. We looked for implausible pairs and found none. There is no published figure to compare it with.
 
 **Speed.** The seven counties took 53 seconds in a browser, and Denver and Arapahoe counties took 23. Both include the downloads.
+
+**With one job for each worker.** Residents of Salt Lake City have 91,128 primary jobs in 2024, against 98,710 of all jobs. Denver has 339,978 against 363,372. We looked at the arrows into and out of Salt Lake City and Denver, and between the cities of Salt Lake County, with the new files.

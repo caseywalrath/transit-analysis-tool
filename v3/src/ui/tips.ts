@@ -120,12 +120,18 @@ export const settingsTips = (id: SettingsId): Tips =>
   Object.fromEntries(Object.entries(SETTINGS_TIPS[id]).map(([label, tip]) => [label, `${tip} ${id === 'standards' ? JUDGED : usedBySaid(id, label)}`.trim()]))
 
 const TIME = 'The part of the day whose frequency counts.'
+const GROWTH = 'The yearly change in ADA trips, from the year of the count to the year below.'
 const AREA_RULES: Tips = {
   Basis: 'Peak extent covers routes in service at either weekday peak. All service hours covers every route with trips.',
   Distance: 'How far the area reaches from bus routes and rail stations. The federal minimum is ¾ mile.',
   'Fill gaps to': 'Pockets up to this size, surrounded by the area, count as inside it.',
   'Out-of-service gap': 'Applies only when trips resume later, as on commuter or split routes. During a wait longer than this, the route’s corridor leaves the area. After the last trip, service simply ends.',
   Within: 'Counts only the part of the area inside this polygon.',
+  'Compared with': 'Another distance to set against this one. With two networks, it is the distance of the existing one.',
+  'Growth per year': GROWTH,
+  Year: 'The year of the estimate.',
+  'Keep current riders': 'Keeps serving today’s riders in a part of the area that is lost.',
+  'Trips per year': 'Estimated as in the cost: from the trips of today, by who has difficulty walking in what is gained, and by homes and jobs in what is lost.',
 }
 export const ZONE_TIPS: Tips = {
   'Target wait': 'The longest average wait to plan for, from the request to the pickup. A shorter wait takes more vehicles. Setting it clears the vehicles, which then follow from it.',
@@ -135,6 +141,7 @@ export const ZONE_TIPS: Tips = {
   Hubs: 'Points where many trips start or end, such as a station. They can be up to a mile outside the zone.',
   'Set points': 'The only places where riders get on and off. People within ¼ mile of one can use the service.',
   'Trips per 1,000 people': 'Weekday trips for each 1,000 residents and jobs that can use the service. No published rate was found for this pattern, so it is your judgment.',
+  'Shared rides': 'Whether riders can share a vehicle. The longest shared ride and the seats are in Settings.',
   'Rate per hour': 'What a revenue hour in the zone costs.',
   'Minimum vehicles in service': 'The fewest vehicles in service while the zone runs, however few trips there are.',
 }
@@ -142,7 +149,6 @@ export const ZONE_TIPS: Tips = {
 export const ROUTE_TIPS: Tips = {
   Replaces: 'The timetable routes that this one stands in for. They leave the networks it is in, and comparisons treat it as a change of them. Several are also compared as a group.',
 }
-const GROWTH = 'The yearly change in ADA trips, from the year of the count to the year below.'
 const COMMON: Tips = {
   ...FIGURE_TIPS,
   Geography: 'The units that the map is divided into. Totals stay the same, but density differs with the size of the units.',
@@ -160,7 +166,7 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
   },
   coverage: { Time: TIME },
   reach: { Leaving: 'The result uses the middle travel time of trips that leave during this period.', Minutes: 'Up to three time limits, each with an area of its own.',
-    Place: 'Click a place in the travelshed to see the trip there: each walk, wait and ride.',
+    Place: 'Click a place in the area to see the trip there: each walk, wait and ride.',
     'Travel time': 'The middle one of the trips that leave during the period, as on the map. The steps below are those of that trip.',
     Range: 'From the quickest departure to the slowest of nine in ten.',
     Existing: 'The middle travel time to the same place on the existing network.' },
@@ -171,6 +177,9 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
     Arriving: 'The result uses the middle travel time of trips that arrive during this period.',
   },
   demand: {
+    'Entire project': 'Everything drawn and every transit route in the project.',
+    Distance: 'How far the area reaches from points, lines and transit routes. Polygons count as they are.',
+    'Separate areas': 'Each place is an area with totals of its own. The total for all of them counts shared land once.',
     'Service filter': 'Not near transit leaves out places that the network reaches. Underserved keeps places with half of the trips they could support, or fewer.',
     Frequency: 'Only service at least this frequent counts as near transit.',
     Time: TIME,
@@ -191,25 +200,18 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
   },
   stops: { 'Near threshold': 'Two stops closer than this are listed as candidates to combine. The map calls them close when it is colored by spacing.',
     'Far threshold': 'Stops farther than this from the next one, in a straight line, count as far apart. A quarter mile is a starting point, not a standard.',
-    'Color by': 'Spacing is the distance to the closest next stop. Transfer routes counts the other transit routes of this result within the walk to transfer in Settings.',
+    'Color by': 'Spacing is the distance to the closest next stop. Transfer routes counts the other transit routes of the network within the walk to transfer in Settings.',
     Show: 'Transfers finds where riders change between transit routes, how long they wait there, and where two transit routes cross without a place to change.',
     'Transfer place': 'Stops of different transit routes within this distance of each other count as one place.',
     'Median wait': 'From each arrival to the next departure of each other transit route, with the walk between the stops. A connection counts as often as it is possible, and waits over 2 hours are left out.',
   },
   equity: { 'Show on map': 'Only hexagons where the share of the group is at or above its average near the network. The figures stay those of everyone.' },
   adaArea: AREA_RULES,
-  paratransit: {
-    ...AREA_RULES,
-    'Growth per year': GROWTH,
-    Year: 'The year of the estimate.',
-    'Keep current riders': 'Keeps serving today’s riders in a part of the area that is lost.',
-  },
+  paratransit: AREA_RULES,
   flows: {
-    Show: 'The map, the figures and the table follow this choice.',
-    Between: 'A large city is easier to read when you draw districts in it.',
-    Lines: 'How wide each arrow is. The widest is the pair of places with the most, so widths do not compare between two maps.',
-    City: 'Shows only the arrows from this city and to it. A click on a city on the map does the same.',
-    Polygon: 'Shows only the arrows from this polygon and to it.',
+    Locations: 'A location counts as one place, or as the cities in it. One alone always stands for its cities.',
+    Transit: 'Which commutes the arrows stand for. The widest arrow is the pair of places with the most, so widths do not compare between two maps.',
+    Arrows: 'The largest flows on the map. The table has all of them. Pairs with fewer than 100 workers have no arrow.',
     Trip: 'Commutes with a transit trip in the time limit.',
     'Travel time limit': 'Door to door, with the walks and the wait. Commutes that take longer count as without a trip.',
     Leaving: 'LODES does not say when people work, so every commute is planned at these hours.',
@@ -218,11 +220,11 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
     'No stop near work': 'Work is farther from every stop than the longest walk in the settings.',
     Walk: 'Up to 20 minutes on foot. These are not gaps.',
     'Change to one seat': 'Commutes that need a transfer in the existing network and none in the proposed one.',
-    Jobs: 'The lowest of three pay levels that the Census Bureau publishes. Part-time work is included.',
-    'Residents’ jobs in this area': 'The share of residents’ jobs that are also located in this area.',
-    'Jobs here held by residents': 'The share of the jobs in this area whose workers also live here.',
-    'Work from home': 'The share of residents with a job who usually work from home, from the American Community Survey. The job counts place each of them at the address that the employer reports.',
-    'Beyond the map': 'These jobs are in the table and in every share.',
+    Pay: 'The lowest of three pay levels that the Census Bureau publishes. Part-time work is included.',
+    'Share of its workers': 'Of all workers who live in that place, wherever they work. A place in another state can lack it.',
+    'Work in own city, survey': 'Of the residents who live in a city and have a job, those who say that they work in that city. The American Community Survey asks people, and the worker counts use the address that the employer reports, so the two differ.',
+    'Work from home, survey': 'Residents with a job who usually work from home, from the American Community Survey. The worker counts place each of them at the address that the employer reports.',
+    'Beyond the map': 'These workers are in the table and in every share.',
   },
   microtransit: ZONE_TIPS,
   commingling: { ...ZONE_TIPS, 'Weekday ADA trips in zone': 'ADA trips on a weekday with both ends in the zone. While it is blank, they are estimated from your agency’s trips.', 'Growth per year': GROWTH, Year: 'The year of the estimate.' },

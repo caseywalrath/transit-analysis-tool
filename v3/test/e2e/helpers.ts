@@ -95,6 +95,8 @@ export const openDenver = async (page: Page, project = denver()) => {
   for (const part of ['Tracts_Blocks/MapServer/', 'tigerWMS_Census2010/MapServer/', '/acs/acs5', '/data/jobs/years.json', '/data/jobs-history/years.json']) {
     await page.context().route((url) => url.href.includes(part), (route) => route.fulfill({ json: answerTo(new URL(route.request().url())), headers: { 'Access-Control-Allow-Origin': '*' } }))
   }
+  // Outlines of cities, for the ends of arrows.
+  await stub(page, 'Places_CouSub', { json: { type: 'FeatureCollection', features: [] } })
   await stub(page, '/data/jobs/08.csv.gz', { body: JOBS })
   await stub(page, '/data/jobs-history/08.csv.gz', { body: JOBS_BY_YEAR })
   await page.evaluate((one) => window.session.openNew(one), project)
@@ -120,10 +122,12 @@ export const checkAccess = async (page: Page) => {
 export const useTheme = (page: Page, theme: 'light' | 'dark') => page.addInitScript((value) => localStorage.setItem('mat3:theme', value), theme)
 
 /** From the Analyze menu. One that asks what it is about first runs with what it starts from. */
-export async function analyze(page: Page, name: string) {
+/** `view` is what to choose first in the setup of one that has several. */
+export async function analyze(page: Page, name: string, view?: string) {
   await page.getByRole('button', { name: 'Analyze', exact: true }).click()
   await page.getByRole('menuitem', { name, exact: true }).click()
   const panel = page.getByRole('complementary', { name: 'Details' })
   await expect(panel).toBeVisible()
+  if (view) await panel.getByRole('radio', { name: view, exact: true }).click()
   if (await panel.getByRole('button', { name: 'Cancel analysis' }).isVisible()) await panel.getByRole('button', { name: 'Run', exact: true }).click()
 }

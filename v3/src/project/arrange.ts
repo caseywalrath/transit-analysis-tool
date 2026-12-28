@@ -59,7 +59,7 @@ function leaveOut(draft: Project, { kind, inputs }: Result, gone: ReadonlySet<Id
   if ('areaId' in inputs && inputs.areaId && gone.has(inputs.areaId)) delete inputs.areaId
   if ((kind === 'demand' || kind === 'times') && inputs.around?.length && !keep(inputs.around, (kept) => { inputs.around = kept })) {
     delete inputs.around
-    if (kind === 'demand') delete inputs.buffers
+    if (kind === 'demand') for (const name of ['within', 'buffers', 'separate'] as const) delete inputs[name]
   }
   if ('geography' in inputs && inputs.geography && 'ids' in inputs.geography) {
     const geo = inputs.geography
@@ -68,8 +68,8 @@ function leaveOut(draft: Project, { kind, inputs }: Result, gone: ReadonlySet<Id
   if (kind === 'flows') {
     const { transit } = inputs
     if (transit && transit.routes !== 'all' && !keep(transit.routes, (kept) => { transit.routes = kept })) transit.routes = 'all'
-    if (inputs.between && !keep(inputs.between, (kept) => { inputs.between = kept })) delete inputs.between
-    return !!inputs.areaId || !!inputs.between?.length
+    for (const list of ['between', 'split'] as const) if (inputs[list] && !keep(inputs[list], (kept) => { inputs[list] = kept })) delete inputs[list]
+    return inputs.show === 'connections' ? !!inputs.between?.length : !!inputs.areaId
   }
   if (kind === 'demand') {
     const { without } = inputs
@@ -128,13 +128,13 @@ export function replaceInResults(draft: Project, old: readonly Id[], instead: re
     }
     const others = (ids: readonly Id[]) => [...new Set(ids.flatMap((id) => (gone.has(id) ? instead : [id])))]
     if ((kind === 'microtransit' || kind === 'commingling') && inputs.zones.some((id) => gone.has(id))) inputs.zones = others(inputs.zones).filter((id) => draft.features[id]?.type === 'polygon').slice(0, kind === 'commingling' ? 1 : undefined)
-    if (kind === 'flows' && inputs.between?.some((id) => gone.has(id))) inputs.between = others(inputs.between).filter((id) => draft.features[id]?.type === 'polygon')
+    if (kind === 'flows') for (const list of ['between', 'split'] as const) if (inputs[list]?.some((id) => gone.has(id))) inputs[list] = others(inputs[list]).filter((id) => draft.features[id]?.type === 'polygon')
     if ((kind === 'frequency' || kind === 'routeReach') && inputs.lines?.some((id) => gone.has(id))) inputs.lines = others(inputs.lines).filter((id) => isPath(draft.features[id]))
     if ('ids' in inputs && inputs.ids.some((id) => gone.has(id))) inputs.ids = others(inputs.ids)
     if ((kind === 'demand' || kind === 'times') && inputs.around?.some((id) => gone.has(id))) inputs.around = others(inputs.around)
     if ('geography' in inputs && inputs.geography && 'ids' in inputs.geography) {
       const geo = inputs.geography
-      if (geo.ids.some((id) => gone.has(id))) geo.ids = others(geo.ids).filter((id) => draft.features[id]?.type === (geo.kind === 'walk' ? 'point' : 'polygon'))
+      if (geo.ids.some((id) => gone.has(id))) geo.ids = others(geo.ids).filter((id) => draft.features[id]?.type === 'polygon')
     }
   }
   clearResults(draft, gone)

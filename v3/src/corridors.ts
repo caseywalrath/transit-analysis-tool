@@ -1,7 +1,8 @@
 // Which transit routes make each part of the ADA service area that is selected, with the corridor of each. Like its timeline, kept here
 // and not in the project.
 import { questionOf } from './analyses/index.ts'
-import type { AdaCorridor } from './data/adaArea.ts'
+import type { AdaCorridor, AdaPiece } from './data/adaArea.ts'
+import { isBoth } from './data/answering.ts'
 import { unpack } from './engines/packed.ts'
 import { asAnswered } from './project/asAnswered.ts'
 import { isInside } from './project/microtransit.ts'
@@ -14,7 +15,7 @@ import { createStore, select, view } from './view.ts'
 import { isCanceled } from './worker/client.ts'
 import { run } from './worker/run.ts'
 
-export interface CorridorShown extends Pick<AdaCorridor, 'key' | 'only'> { parts: Parts; paths: LngLat[][] }
+export interface CorridorShown extends Pick<AdaCorridor, 'key' | 'only' | 'of'> { parts: Parts; paths: LngLat[][] }
 export interface Corridors {
   /** The result that they are of. Null until they are known. */
   id: Id | null
@@ -23,8 +24,12 @@ export interface Corridors {
   here: readonly number[]
   /** Whether that place is in a filled gap, so that they are the ones around it. */
   isGap: boolean
+  /** The piece of what is gained or lost that was clicked, with its class. Its figures are null until they are known. */
+  piece: { at: number; parts: Parts; found: AdaPiece | 'failed' | null } | null
 }
-const NONE: Corridors = { id: null, all: [], here: [], isGap: false }
+const NONE: Corridors = { id: null, all: [], here: [], isGap: false, piece: null }
+/** Gained and lost, among the classes. What is kept is most of the area, and has its figures in the table. */
+const PIECES = [0, 2]
 export const corridors = createStore<Corridors>(NONE)
 
 let asked: { result: AdaAreaResult; stop: AbortController } | null = null
@@ -53,8 +58,8 @@ function update(): void {
   if (!result) { waiting = null; return forget() }
   if (waiting?.id !== result.id) waiting = null
   if (asked?.result.id === result.id && asked.result.output === result.output) {
-    if (!corridors.get().here.length) return
-    if (!view.get().shapes.length) corridors.set({ here: [], isGap: false })
+    if (!corridors.get().here.length && !corridors.get().piece) return
+    if (!view.get().shapes.length) corridors.set({ here: [], isGap: false, piece: null })
     // The timeline goes on with all of the area.
     else if (view.get().moment !== chosenAt) view.set({ shapes: [] })
     return
@@ -69,25 +74,37 @@ async function ask(result: AdaAreaResult): Promise<void> {
   try {
     const answer = await run('adaCorridors', question, { signal: own.stop.signal })
     if (asked !== own || !('output' in answer)) return
-    corridors.set({ id: result.id, here: [], isGap: false, all: answer.output.map(({ parts, paths, ...one }) => ({ ...one, parts: unpack(parts), paths: unpack(paths).map(([path]) => path!) })) })
+    corridors.set({ id: result.id, here: [], isGap: false, piece: null, all: answer.output.map(({ parts, paths, ...one }) => ({ ...one, parts: unpack(parts), paths: unpack(paths).map(([path]) => path!) })) })
     if (waiting) chooseAt(waiting.id, waiting.at)
   } catch (error) {
     if (!isCanceled(error)) console.error(error)
   }
 }
 
-/** Highlights the transit routes that make the area at a place. */
+/** Highlights the transit routes that make the area at a place, and asks who is in the piece of what is gained or lost there. */
 export function chooseAt(id: Id, at: LngLat): void {
   const { id: known, all } = corridors.get()
   if (known !== id) { waiting = { id, at }; return }
   waiting = null
-  const here = all.flatMap(({ parts }, i) => (isInside(parts, at) ? [i] : []))
-  const output = (store.get().results[id] as AdaAreaResult | undefined)?.output
+  const inside = all.flatMap(({ parts }, i) => (isInside(parts, at) ? [i] : []))
+  // One whose corridor is another one in each network is there once, as it will be.
+  const here = inside.filter((i) => all[i]!.of !== 'existing' || !inside.some((one) => one !== i && all[one]!.key === all[i]!.key))
+  const result = store.get().results[id] as AdaAreaResult | undefined
+  const output = result?.output
   const gap = here.length ? undefined : [...output?.gaps ?? [], ...output?.before?.gaps ?? []].find((part) => isInside([part], at))
   const found = gap ? aroundGap(gap, all.map(({ parts }) => parts)) : here
   chosenAt = view.get().moment
   select([id], found)
-  corridors.set({ here: found, isGap: !!gap })
+  const piece = PIECES.flatMap((one) => { const part = output?.changed?.[one]?.parts.find((own) => isInside([own], at)); return part ? [{ at: one, parts: [part], found: null }] : [] })[0] ?? null
+  corridors.set({ here: found, isGap: !!gap, piece })
+  if (result && piece) void askPiece(result, piece)
+}
+async function askPiece(result: AdaAreaResult, own: NonNullable<Corridors['piece']>): Promise<void> {
+  const question = questionOf(store.get(), asAnswered(result) as AdaAreaResult)
+  if (!question) return
+  const { area, census } = isBoth(question) ? question.proposed : question
+  const answer = await run('adaPiece', { parts: own.parts, area, census }).catch((error: unknown) => { if (!isCanceled(error)) console.error(error); return null })
+  if (corridors.get().piece === own) corridors.set({ piece: { ...own, found: answer && 'output' in answer ? answer.output : 'failed' } })
 }
 export interface ChosenCorridors { result: AdaAreaResult; chosen: CorridorShown[] }
 /** Those highlighted now. */

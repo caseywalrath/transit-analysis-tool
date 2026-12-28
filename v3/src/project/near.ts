@@ -30,6 +30,11 @@ export function setNear(draft: Project, id: Id, rule: NearRule): void {
 }
 const isSame = (a: NearRule, b: NearRule) => a.along === b.along && a.miles === b.miles && a.minutes === b.minutes
 
+/** How far a map goes from what it is around, unless someone says so. */
+export const USUAL_WITHIN: NearRule = { along: 'straight', miles: 1 }
+/** They count as they are, without any distance. */
+export const isAllPolygons = (project: Project, ids: readonly string[]): boolean => ids.length > 0 && ids.every((id) => project.features[id]?.type === 'polygon')
+
 /** How a distance is measured, as one choice. Minutes are always along streets. */
 export type Measure = 'straight' | 'streets' | 'minutes'
 export const measureOf = ({ along, minutes }: NearRule): Measure => (along === 'straight' ? 'straight' : minutes === undefined ? 'streets' : 'minutes')

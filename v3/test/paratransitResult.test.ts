@@ -58,11 +58,13 @@ test('both areas are those of ADA Service Area', async () => {
   const wide = await answer(project, { miles: 1.5 })
   for (const [found, wanted] of [[wide.base, await ada(0.75)], [wide.scenario, await ada(1.5)]] as const) {
     assert.deepEqual([found.sqMi, found.residents, found.jobs], [wanted.sqMi, wanted.counts.residents, wanted.counts.jobs])
-    assert.ok(found.walking! > 0 && found.walking! < found.residents.value! * 0.2, String(found.walking))
+    assert.deepEqual(found.groups, wanted.groups.map(({ value }) => value))
+    assert.ok(found.groups[0]! > 0 && found.groups[0]! < found.residents.value! * 0.2, String(found.groups))
   }
   assert.ok(!('isSame' in wide) && wide.gained > 0 && wide.servedSqMi === wide.scenario.sqMi)
   assert.deepEqual([wide.lostHomes, wide.lostJobs], [0, 0])
-  close(wide.gained, wide.scenario.walking! / wide.base.walking! - 1, 1e-6)
+  // Block by block, while the counts go by census area.
+  close(wide.gained, wide.scenario.groups[0]! / wide.base.groups[0]! - 1, 0.01)
 })
 
 test('the network of today at the distance of today is one column', () => {
@@ -103,7 +105,7 @@ test('without a count of trips there are areas and no estimate, and medians stan
   assert.equal(result.estimate, undefined)
   assert.deepEqual(resultProblems(project, result, null).map(({ text, fixes }) => [text, fixes]), [['Paratransit trips per year needed', ['agency']]])
   const [table] = resultTables(project, result)
-  assert.deepEqual([table!.columns.map(({ label }) => label), table!.rows.length], [['Figure', 'Existing', 'Scenario'], 4])
+  assert.deepEqual([table!.columns.map(({ label }) => label), table!.rows.length], [['Figure', 'Existing', 'Scenario'], 6])
   const some = changed((draft) => setAgency(draft, 'trips', 120_000))
   const { base } = kept(some, example).estimate!
   assert.deepEqual([base.perRevenueHour, Math.round(base.cost), base.vehicles], [1.9, 7_263_158, 33])
@@ -123,7 +125,7 @@ test('a scenario can gain and lose area, and current riders can stay', async () 
   }, agency)
   const [now, stay] = [await answer(two), await answer(two, { keepsRiders: true })]
   assert.ok(now.gained > 0 && now.lostHomes > 0 && now.lostJobs > 0, JSON.stringify([now.gained, now.lostHomes, now.lostJobs]))
-  close(now.scenario.walking!, now.base.walking! * (1 + now.gained - now.lostHomes), 1)
+  close(now.scenario.groups[0]!, now.base.groups[0]! * (1 + now.gained - now.lostHomes), 0.02 * now.base.groups[0]!)
   assert.equal(now.servedSqMi, now.scenario.sqMi)
   assert.ok(stay.servedSqMi > Math.max(now.base.sqMi, now.scenario.sqMi) && stay.scenario.sqMi === now.scenario.sqMi)
   const [less, more] = [kept(two, now).estimate!, kept(two, stay, { keepsRiders: true }).estimate!]
@@ -153,7 +155,7 @@ test('without data on difficulty walking, all residents count, and it says so', 
   const other = changed(({ study }) => { study.census.year = 2023 }, agency)
   hasSurvey = false
   const found = await answer(other, { miles: 1 }).finally(() => { hasSurvey = true })
-  assert.deepEqual([found.byResidents, found.base.walking, found.scenario.walking], [true, null, null])
+  assert.deepEqual([found.byResidents, found.base.groups[0], found.scenario.groups[0]], [true, null, null])
   close(found.gained, found.scenario.residents.value! / found.base.residents.value! - 1, 0.02)
   assert.deepEqual(resultProblems(other, kept(other, found), null).map(({ text }) => text), ['No data on difficulty walking, all residents used'])
   // The map goes by blocks, also when census areas count whole in the figures.
@@ -172,7 +174,17 @@ test('the map, its shapes and its words go by trips, or by people without them',
   assert.equal(shownResult(own.results.para).unit, 'Paratransit trips per year per sq mi')
   assert.equal(shownResult(kept(project, today)).unit, 'Difficulty walking per sq mi')
   const [, map] = resultTables(agency, own.results.para as ParatransitResult)
-  assert.deepEqual([map!.rows.length, map!.columns.map(({ label }) => label)], [today.hexagons.length, ['Rank', 'Difficulty walking', 'Paratransit trips per year', 'Trips per sq mi', 'Acres']])
+  assert.deepEqual([map!.rows.length, map!.columns.map(({ label }) => label)], [today.hexagons.filter(({ kept: some }) => some > 0).length, ['Rank', 'Difficulty walking', 'Paratransit trips per year', 'Trips per sq mi', 'Acres']])
+  // Who is in the area has the same answer, with a map of its own.
+  for (const [who, unit, column] of [['walking', 'Difficulty walking', 'difficulty_walking'], ['over64', '65 and over', 'age_65_and_over'], ['residents', 'Residents', 'residents'], ['jobs', 'Jobs', 'jobs']] as const) {
+    const demand: ParatransitResult = { ...kept(agency, today), shows: 'demand', who }
+    assert.equal(shownResult(demand).unit, `${unit} per sq mi`)
+    const mapped = mappedParatransit(demand)
+    const base = { walking: today.base.groups[0]!, over64: today.base.groups[2]!, residents: today.base.residents.value!, jobs: today.base.jobs.value! }[who]
+    close(mapped.reduce((sum, { count }) => sum + count, 0), base, base * 0.03)
+    own.results.para = demand
+    assert.ok((shapesOut(own, ['para'])[0]!.fields[column] as number) > 0)
+  }
   // Another number in Settings changes the estimate without another question.
   const strong = changed((draft) => assume(draft, 'responseMiddle', 0.9), agency)
   assert.deepEqual(questionOf(strong, made(strong)), questionOf(agency, made(agency)))

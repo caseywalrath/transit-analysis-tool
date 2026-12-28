@@ -6,6 +6,7 @@ import { groupsOf, pairRoutes, type RouteGroup, type RoutePair } from './engines
 import { layerLook } from './project/looks.ts'
 import { partsOf } from './project/network.ts'
 import { chosenIn, chosenRoutes, feedKey, isFeed, isInNetwork, networkMeant, replacedIn, routeKey, routesOf, stopKey, type Chosen, type FeedLayer } from './project/routes.ts'
+import { patternsOf } from './project/transit.ts'
 import type { Id, Layer, LngLat, Mode, NetworkChoice, NetworkName, Project, Riders, RouteChoice, RouteKey, RoutesChosen, StopKey } from './project/types.ts'
 import { createStore } from './view.ts'
 import { isCanceled } from './worker/client.ts'
@@ -141,6 +142,20 @@ export function stopShown(project: Project, key: StopKey): StopShown | null {
   const feed = isFeed(layer) && openedFeed(layer)
   const stop = feed && feed.stops[(feed.stopAt.get(inFeed.id) ?? -1) - feed.routes.length]
   return stop && isFeed(layer) ? { key, name: stop.name, code: stop.code, at: stop.at, riders: layer.source.riders?.stops[inFeed.id] } : null
+}
+/** The stops that some transit routes serve, or null for all of a network. Those of a feed that is not open yet are not known. */
+export function stopsServed(project: Project, routes: RouteChoice): Set<StopKey> | null {
+  if (routes === 'all') return null
+  const { drawn, feeds: parts } = chosenRoutes(project, routes)
+  const served = new Set<StopKey>(drawn.flatMap((route) => patternsOf(route).flatMap(({ stopIds }) => stopIds)))
+  for (const { layerId, only } of parts) {
+    const layer = project.layers[layerId]
+    const feed = isFeed(layer) && openedFeed(layer)
+    if (!feed) continue
+    const chosen = new Set(only!.flatMap((id) => feed.routeAt.get(id) ?? []))
+    for (const { id, routes: own } of feed.stops) if (own.some((at) => chosen.has(at))) served.add(stopKey(layerId, id))
+  }
+  return served
 }
 /** What selects a stop on the map and in the panel. */
 export function stopPlace(project: Pick<Project, 'layers'>, key: StopKey): [ids: Id[], shapes: number[]] {

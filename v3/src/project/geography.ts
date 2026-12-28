@@ -2,26 +2,24 @@
 import { areaSqMi } from '../engines/areas.ts'
 import { joinAreas } from '../engines/clip.ts'
 import { HEXAGON_ACRES, ringOf } from '../engines/hexagons.ts'
-import { aroundOf, waysOf, type Around, type Ways } from './around.ts'
-import type { Demand, Id, NearRule, Overlap, Parts, Project, Result, Study, Times } from './types.ts'
+import type { Around, Ways } from './around.ts'
+import type { Demand, Id, Overlap, Parts, Project, Result, Study, Times } from './types.ts'
 
 export const CELL_SIZES = [96, HEXAGON_ACRES, 320]
 interface Grid { kind: 'hex'; acres: number }
 interface Census { kind: 'census'; level: Study['census']['level'] }
-export type Geography = Grid | Census | { kind: 'custom'; ids: Id[] } | { kind: 'walk'; ids: Id[]; rule: NearRule }
-export type GeographyAsked = Grid | Census | { kind: 'custom'; polygons: { name: string; parts: Parts }[] } | { kind: 'walk'; origins: { name: string; around: Around }[]; ways: Ways }
+export type Geography = Grid | Census | { kind: 'custom'; ids: Id[] }
+export type GeographyAsked = Grid | Census | { kind: 'custom'; polygons: { name: string; parts: Parts }[] } | { kind: 'places'; places: PlaceAsked[]; ways: Ways }
+/** One of a feed is only known by its key until the feed is read. */
+export interface PlaceAsked { key: string; name?: string; around?: Around }
 export type Zone = NonNullable<Demand['areas']>[number]
 
 /** Only the relevant features and walking settings belong in the question's hash. */
 export function geographyOf(project: Project, geography?: Geography): GeographyAsked | null {
   if (!geography || geography.kind === 'hex' || geography.kind === 'census') return geography ?? null
   const features = geography.ids.map((id) => project.features[id])
-  if (geography.kind === 'custom') {
-    const polygons = features.flatMap((one) => one?.type === 'polygon' ? [{ name: one.name, parts: one.parts }] : [])
-    return polygons.length ? { kind: 'custom', polygons } : null
-  }
-  const origins = features.flatMap((one) => one?.type === 'point' ? [{ name: one.name, around: aroundOf(project, [one.id], () => geography.rule) }] : [])
-  return origins.length ? { kind: 'walk', origins, ways: waysOf(project, origins.map(({ around }) => around)) } : null
+  const polygons = features.flatMap((one) => one?.type === 'polygon' ? [{ name: one.name, parts: one.parts }] : [])
+  return polygons.length ? { kind: 'custom', polygons } : null
 }
 
 /** Hexagons in a study area from which a map takes noticeably long to work out and to draw. */

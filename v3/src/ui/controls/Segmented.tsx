@@ -4,16 +4,18 @@ import { MIXED } from './mixed.ts'
 import type { Mixed } from './mixed.ts'
 import { nextIndex } from './roving.ts'
 
-interface SegmentedProps<T extends string> {
+export interface SegmentedProps<T extends string> {
   label: string
-  /** With `iconOnly`, the label is the button's name and hover text instead of being drawn. */
-  options: { value: T; label: string; icon?: ComponentType<{ size?: number; strokeWidth?: number; 'aria-hidden'?: boolean }>; iconOnly?: boolean }[]
+  /** With `iconOnly`, the label is the button's name and hover text instead of being drawn. `full` is that where the label is short. */
+  options: readonly { value: T; label: string; full?: string; icon?: ComponentType<{ size?: number; strokeWidth?: number; 'aria-hidden'?: boolean }>; iconOnly?: boolean }[]
   value: T | Mixed
   onChange: (value: T) => void
+  /** Icons over their words, for the main choice of a panel. Or a strip as wide as the panel, for more choices than fit in a row. */
+  look?: 'icons' | 'strip' | undefined
 }
 
 /** A few exclusive choices drawn as joined buttons. */
-export function Segmented<T extends string>({ label, options, value, onChange }: SegmentedProps<T>) {
+export function Segmented<T extends string>({ label, options, value, onChange, look }: SegmentedProps<T>) {
   const row = useRef<HTMLDivElement>(null)
   useSlide(row, '[aria-checked="true"]', value)
   // With nothing chosen the first button still has to be reachable by Tab.
@@ -27,10 +29,10 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
     onChange(options[next]!.value)
   }
   return (
-    <div ref={row} role="radiogroup" aria-label={label} className="c-segmented" onKeyDown={onKeyDown}>
-      {options.map(({ value: option, label: name, icon: Icon, iconOnly }, index) => (
-        <button key={option} type="button" role="radio" aria-checked={option === value} aria-label={iconOnly ? name : undefined} title={iconOnly ? name : undefined} tabIndex={index === stop ? 0 : -1} onClick={() => onChange(option)}>
-          {Icon && <Icon size={16} strokeWidth={1.75} aria-hidden />}
+    <div ref={row} role="radiogroup" aria-label={label} className="c-segmented" data-look={look} onKeyDown={onKeyDown}>
+      {options.map(({ value: option, label: name, full = name, icon: Icon, iconOnly }, index) => (
+        <button key={option} type="button" role="radio" aria-checked={option === value} aria-label={iconOnly || full !== name ? full : undefined} title={iconOnly || full !== name ? full : undefined} tabIndex={index === stop ? 0 : -1} onClick={() => onChange(option)}>
+          {Icon && <Icon size={look === 'icons' ? 18 : 16} strokeWidth={1.75} aria-hidden />}
           {!iconOnly && name}
         </button>
       ))}

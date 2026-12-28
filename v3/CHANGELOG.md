@@ -4,6 +4,56 @@ This page lists what has changed in version 3.
 
 ## Unreleased
 
+### Travel Times and Travelshed are one analysis
+
+- **Travel Times** now has four buttons at the top. **From** is the former Travelshed. **To** and **Between** are times to a place and between places. **Jobs** is the former Job Access. The places, the day and the transit routes stay when you change from one to another.
+- **On foot** and **Transit** are two buttons that can be on together.
+- Saved results open as before. Their names follow the new wording unless you typed your own.
+
+### Commute Flows
+
+- **Commute Flows** now opens with **Into**, **Out of** and **Between**. They replace **Where workers live**, **Where residents work** and **Connections**.
+- **Location** replaces the area. **Between** has one list in which you can mix cities, counties and polygons. A county can count as one place or as all of its cities.
+- The numbers now count workers and not jobs. Each worker counts once, with their main job. Totals are 6% to 8% lower than before for Salt Lake City, Denver and Aurora, and shares between places stay within 0.3 percentage points.
+- **Share of its workers** says how much of a place's workers a flow is, in the panel, in the table and when you point at an arrow.
+- For a city, the panel also has the share who work in their own city from the American Community Survey, with its margin of error.
+- The map draws the 10 largest arrows, and a slider shows up to 50. Arrows end inside the borders of a place and not at its center. Smaller flows are lighter, and pointing at one fades the others.
+- **Transit** replaces **Lines**, with **All**, **With** and **Without** a transit trip.
+- The map moves to a location that you choose by name.
+
+### Paratransit and the ADA service area are one analysis
+
+- **Paratransit** now has three views. **Area** is the former ADA Service Area, with its timeline and list of routes. **Demand** maps who is inside. **Cost** has the trips, hours, vehicles and cost. All three use the same routes, distance and rules.
+- With an existing and a proposed network, **Change** shows for what is gained, kept and lost the residents, those with difficulty walking, with a disability, and 65 and over, and the jobs. With your agency's trips per year, it also estimates the trips.
+- Click a gained or lost piece to see who is there and which routes cause it.
+- **Compared with** sets a second distance beside the first, for example 1.5 miles and 0.75.
+
+### Market Analysis
+
+- The area now has one block. Turn on **Entire project**, or choose routes, places and study areas under **Around**. **Distance** is a straight line in miles or a walk along streets in minutes, with a slider. Before, the distance was fixed at 1 mile or that of each buffer.
+- **Separate areas** gives each place an area with totals of its own. It replaces **Walksheds**. Saved results with walksheds open with the same places and distance. They are no longer cut at the edge of another study area, so some of their totals grow.
+- **Cell size** and the choice of census areas are directly below **Show as**.
+
+### Stop Analysis
+
+- **Transfer routes** was too low whenever a result was about some transit routes only. With one route, it was always zero. It now counts every transit route of the network. Results with all routes stay the same.
+- **Stops** lists only the stops of the transit routes that you chose.
+
+### Microtransit
+
+- A zone has an **Estimate** button beside the empty field, which runs the analysis for that zone.
+- **Shared trips** shows the share of riders who have someone else on board for some of the way. Sharing was already part of the vehicles and of the trips per revenue hour. Turn off **Shared rides** in a zone to see what it takes without sharing.
+- **Simulated weekday** now takes 7.5 seconds. Its button is in a bar at the bottom of the map, with the clock and the progress of the day.
+
+### Controls
+
+- Short choices are now buttons, switches or sliders in place of dropdowns. **Network** and **Day** are buttons in every panel, so a comparison of existing and proposed is easier to find.
+- **Add point** is the same icon everywhere, at the right of the field.
+
+### Project files
+
+- Project files are now version 21. A copy of the app from before cannot open them.
+
 ### Opening analyses
 
 - **Analyze** now goes back to your last result of that kind when nothing else is selected. Select something different to start a new one. **New** in the panel always starts another.

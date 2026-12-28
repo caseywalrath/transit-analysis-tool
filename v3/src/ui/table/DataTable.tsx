@@ -19,6 +19,8 @@ export interface DataTableProps<R> {
   /** One call per paste, so it is one undo step. */
   onPaste?: (changes: CellChange<R>[]) => void
   onRowMenu?: (at: { x: number; y: number }, ids: string[]) => void
+  /** The row that the pointer is on, or null once it leaves. */
+  onPoint?: ((row: R | null) => void) | undefined
   /** A column to begin at, until it has. */
   goTo?: string | null
   onWent?: () => void
@@ -52,7 +54,7 @@ interface Edit<R> {
 const doubted = <R,>({ estimate }: Column<R>, row: R | null) => { const found = estimate?.(row); return found ? doubtOf(found) : {} }
 
 /** A grid with sorting, editing in place, copy and paste. It fills its parent, whose height must be bounded. */
-export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, onPaste, onRowMenu, total, goTo = null, onWent, isFiltering = false, order, heading }: DataTableProps<R>) {
+export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, onPaste, onRowMenu, onPoint, total, goTo = null, onWent, isFiltering = false, order, heading }: DataTableProps<R>) {
   const id = useId()
   const grid = useRef<HTMLDivElement>(null)
   const [sort, setSort] = useState<{ columnId: string; direction: SortDirection } | null>(null)
@@ -485,7 +487,7 @@ export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, 
               const row = shown[at]!
               const key = rowId(row)
               return (
-                <div key={key} role="row" aria-rowindex={at + headRows + 1} aria-selected={chosen.has(key)} className="c-table-row" style={{ top: at * ROW }}>
+                <div key={key} role="row" aria-rowindex={at + headRows + 1} aria-selected={chosen.has(key)} className="c-table-row" style={{ top: at * ROW }} onPointerEnter={onPoint && (() => onPoint(row))} onPointerLeave={onPoint && (() => onPoint(null))}>
                   {columns.map((column, index) => {
                     const editing = edit?.rowId === key && edit.columnId === column.id ? edit : null
                     const editable = canEditCell(column, row)

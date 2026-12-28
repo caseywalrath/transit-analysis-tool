@@ -6,7 +6,7 @@ import { denver } from '../fixtures/denver/servers.ts'
 import type { ParatransitResult, PolygonFeature } from '../../src/project/types.ts'
 import { analyze, expect, openDenver, test } from './helpers.ts'
 
-const NAMES = ['ADA Service Area', 'Paratransit', 'Microtransit', 'Commingling'] as const
+const NAMES = ['Paratransit Area', 'Paratransit Cost', 'Microtransit', 'Commingling'] as const
 /** With a zone of 13 square miles as the study area, and an agency that counts its trips. */
 function withAgency() {
   const project = denver()
@@ -35,13 +35,17 @@ test('the four analyses of Demand Response are one project: answered, printed, e
   await openDenver(page, withAgency())
   const panel = page.getByRole('complementary', { name: 'Details' })
   for (const [i, name] of NAMES.entries()) {
-    await analyze(page, name)
+    if (name === 'Paratransit Cost') {
+      // Another one about the same, in another view.
+      await panel.getByRole('button', { name: 'New', exact: true }).click()
+      await panel.getByRole('radio', { name: 'Cost', exact: true }).click()
+    } else await analyze(page, name === 'Paratransit Area' ? 'Paratransit' : name)
     await expect.poll(() => answered(page), { timeout: 30000 }).toBe(i + 1)
   }
   // A wider area, so that Paratransit has its three cases.
   await page.evaluate(() => window.session.store.edit('Set distance', (draft) => { (Object.values(draft.results).find(({ kind }) => kind === 'paratransit') as ParatransitResult).inputs.miles = 1 }))
   const isWider = () => page.evaluate(() => (Object.values(window.session.store.get().results).find(({ kind }) => kind === 'paratransit') as ParatransitResult).estimate?.cases.length)
-  await choose(page, 'Paratransit')
+  await choose(page, 'Paratransit Cost')
   await expect.poll(isWider, { timeout: 30000 }).toBe(3)
   // Nothing is wider than the panel, or than its column on paper, also with the widest figures that there are.
   const tooWide = (tables: Locator) => tables.evaluateAll((all) => all.filter((table) => table.getBoundingClientRect().width > table.parentElement!.getBoundingClientRect().width + 0.5).length)
@@ -66,7 +70,7 @@ test('the four analyses of Demand Response are one project: answered, printed, e
   }
 
   // Three have shapes. Commingling is about one zone and has none.
-  for (const [name, layers] of [['ADA Service Area', /ada|peak|area/i], ['Paratransit', /./], ['Microtransit', /./]] as const) {
+  for (const [name, layers] of [['Paratransit Area', /ada|peak|area/i], ['Paratransit Cost', /./], ['Microtransit', /./]] as const) {
     await choose(page, name)
     const { features } = JSON.parse((await exported(page, 'GeoJSON')).toString()) as { features: { properties: object }[] }
     expect(features.length, name).toBeGreaterThan(0)

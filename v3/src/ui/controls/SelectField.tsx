@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react'
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { MIXED } from './mixed.ts'
 import type { Mixed } from './mixed.ts'
 import { Field } from './Row.tsx'
@@ -12,14 +12,16 @@ interface SelectFieldProps<T extends string> {
   hideLabel?: boolean
   /** Of a label elsewhere. */
   id?: string
+  /** A button in the same line. */
+  beside?: ReactNode
 }
 
 /** One choice from a list, as the browser's own select. */
-export function SelectField<T extends string>({ label, options, value, onChange, hideLabel, id: given }: SelectFieldProps<T>) {
+export function SelectField<T extends string>({ label, options, value, onChange, hideLabel, id: given, beside }: SelectFieldProps<T>) {
   const own = useId()
   const id = given ?? own
   return (
-    <Field label={label} htmlFor={id} hideLabel={hideLabel} isLabeled={!!given}>
+    <Field label={label} htmlFor={id} hideLabel={hideLabel} isLabeled={!!given} beside={beside}>
       <div className="c-select">
         <select id={id} className="c-input" value={value === MIXED ? '' : value} onChange={(event) => onChange(event.target.value as T)}>
           {value === MIXED && (

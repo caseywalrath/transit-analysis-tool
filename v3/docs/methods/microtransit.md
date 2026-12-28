@@ -45,9 +45,15 @@ A hub or set point can be up to a mile outside the zone. Vehicles then drive the
 
 For the same number of trips, the pattern changes the vehicles little. In made-up square zones of 10 and 20 square miles with 80 to 400 trips, hubs and set points took from none to 2 fewer vehicles.
 
+## Shared trips
+
+**Shared trips** is the share of riders who have someone else on board for some of the way. The simulation puts riders together where nobody's ride becomes too long, so sharing is already part of the vehicles and of the trips per revenue hour. [Demand-response vehicles](demand-response-vehicles.md#shared-trips) compares it with zones in operation.
+
+Turn off **Shared rides** for the cautious case, in which every request rides alone.
+
 ## The simulated weekday on the map
 
-**Simulated weekday** plays the first of the three days of the typical case, with the number of vehicles in the result. Lines are straight because the simulation does not follow streets. Riders who get no ride are not drawn. A real day would have other trips, so use it to explain the calculation and not to show where people will ride.
+The bar at the bottom of the map plays the first of the three days of the typical case, with the number of vehicles in the result. It takes 7.5 seconds. Lines are straight because the simulation does not follow streets. Riders who get no ride are not drawn. A real day would have other trips, so use it to explain the calculation and not to show where people will ride.
 
 ## Where the starting numbers come from
 

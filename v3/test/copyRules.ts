@@ -28,7 +28,7 @@ const INSTRUCTION_ANYWHERE = /successfully|you can/i
 
 const normalize = (text: string) => text.replace(/\s+/g, ' ').trim()
 
-const bannedTerm = (all: string) => { const text = all.replace(ADA, ''); return (BANNED.test(text) && text !== 'Travelshed' && text !== 'Walksheds') || /\bServices\b/.test(text) || (/\bService\b/.test(text) && !SERVICE_OK.has(text)) }
+const bannedTerm = (all: string) => { const text = all.replace(ADA, ''); return (BANNED.test(text)) || /\bServices\b/.test(text) || (/\bService\b/.test(text) && !SERVICE_OK.has(text)) }
 
 function problemsIn(text: string): string[] {
   if (!/\p{L}/u.test(text)) return []

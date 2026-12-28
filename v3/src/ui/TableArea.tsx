@@ -19,7 +19,6 @@ import { timeline } from '../timeline.ts'
 import { select, view, type View } from '../view.ts'
 import { leaveDrawing } from './actions.ts'
 import { IconButton } from './controls/IconButton.tsx'
-import { Notice } from './controls/Notice.tsx'
 import { Progress } from './controls/Progress.tsx'
 import { Segmented } from './controls/Segmented.tsx'
 import { SelectField } from './controls/SelectField.tsx'
@@ -41,7 +40,6 @@ import { LayerTable } from './table/LayerTable.tsx'
 import { TimetableTable } from './table/TimetableTable.tsx'
 import { shownTable } from './table/shownTable.ts'
 import { toCSV } from './table/tableModel.ts'
-import { warnings } from './warnings.ts'
 
 export type TableKind = 'transitRoutes' | 'stops' | 'features'
 type Tab = TableKind | 'all' | 'layer' | 'result'
@@ -359,9 +357,9 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
       )
     }
     if (shown === 'result') {
-      const { columns: own, rows: all, total, isShapes: isOnMap } = found!
+      const { columns: own, rows: all, total, isShapes: isOnMap, arrowOf } = found!
       const chosen = !isOnMap ? lines : selected.length === 1 && selected[0] === result!.id ? shapes.flatMap((shape) => all[shape]?.id ?? []) : []
-      return <DataTable<Line> heading={figureName} key={`${result!.id} ${found!.label}`} label={label} isFiltering={isFiltering} columns={own} rows={all} total={total} order={order as never} rowId={({ id }) => id} selected={chosen} onSelect={(ids) => { if (!isOnMap) return setLines(ids); const at = new Map(all.map(({ id }, i) => [id, i])); choose([result!.id], ids.map((id) => at.get(id)!)) }} />
+      return <DataTable<Line> onPoint={arrowOf && ((row) => { const shape = row ? arrowOf(all.indexOf(row)) : undefined; view.set({ pointed: shape === undefined ? null : { id: result!.id, shape } }) })} heading={figureName} key={`${result!.id} ${found!.label}`} label={label} isFiltering={isFiltering} columns={own} rows={all} total={total} order={order as never} rowId={({ id }) => id} selected={chosen} onSelect={(ids) => { if (!isOnMap) return setLines(ids); const at = new Map(all.map(({ id }, i) => [id, i])); choose([result!.id], ids.map((id) => at.get(id)!)) }} />
     }
     return (
       <DataTable

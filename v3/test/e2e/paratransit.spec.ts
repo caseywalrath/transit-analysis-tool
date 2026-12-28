@@ -16,10 +16,9 @@ for (const theme of ['light', 'dark'] as const) {
     await analyze(page, 'Paratransit')
     const panel = page.getByRole('complementary', { name: 'Details' })
     const legend = page.getByRole('region', { name: 'Legend' })
+    await panel.getByRole('radio', { name: 'Cost', exact: true }).click()
     await expect(panel).toContainText('Paratransit trips per year needed', { timeout: 20000 })
     await expect(legend).toContainText('Difficulty walking per sq mi')
-    const size = panel.getByRole('row', { name: /^Square miles/ })
-    await expect(size).toBeVisible()
     await page.screenshot({ path: info.outputPath(`empty-${theme}.png`) })
     await checkAccess(page)
 
@@ -32,7 +31,7 @@ for (const theme of ['light', 'dark'] as const) {
     await checkAccess(page)
     await page.getByRole('button', { name: 'Back' }).first().click()
     await expect(panel.getByRole('row', { name: /^Trips 120,000/ })).toBeVisible()
-    await expect(panel.getByRole('columnheader')).toContainText(['Existing', 'Low', 'Typical', 'High', 'Existing', 'Scenario', 'Change'])
+    await expect(panel.getByRole('columnheader')).toContainText(['Existing', 'Low', 'Typical', 'High'])
     await expect(legend).toContainText('Paratransit trips per year per sq mi')
     await expect(panel).toContainText('$115, U.S. median')
     await page.screenshot({ path: info.outputPath(`now-${theme}.png`) })
@@ -48,7 +47,7 @@ for (const theme of ['light', 'dark'] as const) {
     await checkAccess(page)
 
     // The network of today needs no cases.
-    await panel.getByRole('combobox', { name: 'Network' }).selectOption('existing')
+    await panel.getByRole('radio', { name: 'Existing', exact: true }).click()
     await expect(panel.getByRole('columnheader', { name: 'Typical' })).toHaveCount(0)
     await expect(panel.getByRole('row', { name: /^Trips 120,000/ })).toBeVisible()
     await panel.getByRole('button', { name: 'Method and sources' }).click()

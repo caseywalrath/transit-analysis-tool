@@ -71,7 +71,6 @@ The user can always see and use the map, the list and the menus.
 | **Microtransit zone** | A project polygon with the hours, wait, hub and cost of an on-demand service |
 | **Frequency, Hours** | How often, and from when to when. "Headway" only in tables and exports |
 | **Network** | **Existing** or **Proposed**. Each transit route is in one or both |
-| **Travelshed** | Places reachable within a travel time. Walksheds are walking areas used in Market Analysis. |
 
 - **Names of analyses** are proper names in title case: Transit Coverage, Travel Times. Everything else on the screen is in sentence case: Analysis settings, Job access, Compare study areas.
 - **Service Levels** and **Service Equity** are analysis names. Service filter and Service change screening describe transit availability. Use “transit route” for a route and “near” for the area around a stop.
@@ -97,12 +96,12 @@ White surfaces, cool grays, one restrained navy, Inter. Navy marks what is activ
 Movement shows where something came from or that it changed. It never delays anyone, and it never says something that is not also there without it.
 
 - **Three lengths:** 120 ms for the pointer, 180 ms for what opens, 260 ms for whole panels (`--t-fast`, `--t-base`, `--t-slow`). What closes is gone at once.
-- **Nothing moves during a drag,** and nothing repeats, except the bar on what is being worked on and the chosen line of Connections.
+- **Nothing moves during a drag,** and nothing repeats, except the bar on what is being worked on and the chosen arrow of Commute Flows.
 - **People who ask their system for less motion** get none. The style sheet does that for its own part, and `src/ui/motion.ts` and `CALM` in `src/map/mount.ts` for the rest.
 - **A figure that changed** has a colored background for 700 ms. One that appears for the first time does not.
 - **A result's first map** fades in. Later ones replace the last at once, so that they can be compared.
 - **A finished drawing** glows once.
-- **The chosen line of Connections** has dashes that run from home to work, while the other lines step back. The project lead chose this on December 26, 2026, from a mock-up of four kinds. The arrow on the line says the same without movement. Exports, printed maps and people who ask for less motion have no dashes.
+- **The chosen arrow of Commute Flows** has dashes that run from home to work, while the other lines step back. The project lead chose this on December 26, 2026, from a mock-up of four kinds. The arrow on the line says the same without movement. Exports, printed maps and people who ask for less motion have no dashes.
 - **After an export** the button has a check mark for a moment. That is the only success message.
 - **Gray shapes** stand where an answer will be, once that takes over 400 ms. They have no words.
 
@@ -134,7 +133,7 @@ Movement shows where something came from or that it changed. It never delays any
   - Enter chooses the first row, which is marked while the field has the focus. A typed coordinate always goes to the map, and Ctrl + Enter always searches places.
   - Names in the project match anywhere. The app's own names match from the start of a word, and so do planners' words such as "fleet" (`src/ui/search/words.ts`), which are never shown.
   - A figure shows its value, what the panel says above it and the full name of its result, which wraps and is never cut, because a number without its source can be misread. The dot for an out-of-date result and the warning for tract data are the same as elsewhere. Part of the result's name narrows the figures, but does not find them alone.
-  - Panels and Search take their main figures from one list, `figuresOf` in `src/ui/results/figures.ts`, so the two cannot differ. Travelshed and Route Access have no figures there, because theirs are each about one time or one route.
+  - Panels and Search take their main figures from one list, `figuresOf` in `src/ui/results/figures.ts`, so the two cannot differ. **From** in Travel Times and Route Access have no figures there, because theirs are each about one time or one route.
   - Each group shows five rows, then **Show all**. Of stops and layer values, at most the best hundred show, with how many there are. In a row, the place of a thing is cut first and its value never.
   - Entering the empty field shows **Recent**, used in the last four weeks, and **Used before**. Leaving the field or clearing a text brings the list back.
   - Menus and Search read the same commands from `src/ui/commands.ts`, so a new menu entry goes there.
@@ -175,9 +174,20 @@ Several selected things show the fields they share, with "Mixed" where they diff
 | **Layer** | Forecast if it has one, filter, look with **Color by** any column |
 | **Result** | Name, primary selection, answer, breakdown, folded Analysis settings with a line that sums them up, folded Appearance, Method and sources |
 
-Keep the primary selection visible above the answer. For mapped analyses keep geography and required feature pickers together. Put cell size, census level, allocation and walking distance in **Analysis settings**. The output measure stays visible. Hide sections with no applicable controls. Start both settings sections closed for each newly selected result. A section's reset action appears only while it is open.
+Keep the primary selection visible above the answer. For mapped analyses keep geography and required feature pickers together. Put cell size and census level directly below **Show as**. Put allocation in **Analysis settings**. The output measure stays visible. Hide sections with no applicable controls. Start both settings sections closed for each newly selected result. A section's reset action appears only while it is open.
 
-**A new analysis** runs at once, from what is selected or from the entire network, in the last study area used. What it is about is at the top of its result, where it can be changed. A setup panel comes first only where the app would have to guess: always for Travel Times and Travelshed, and for Area Profile without a selection or a study area. In that panel the first click on the map or in the list replaces what it chose by itself, and later clicks add to it. A click on something that does not fit changes nothing.
+**A new analysis** runs at once, from what is selected or from the entire network, in the last study area used. What it is about is at the top of its result, where it can be changed. A setup panel comes first only where the app would have to guess: always for Travel Times, and for Area Profile without a selection or a study area. In that panel the first click on the map or in the list replaces what it chose by itself, and later clicks add to it. A click on something that does not fit changes nothing.
+
+**The kind of control follows the choice.** The lead approved these rules on December 28, 2026:
+
+- Two to four short, fixed choices are joined buttons, with an icon where a clear one exists.
+- Yes or no is a switch.
+- An amount is a slider with a number field.
+- A long list, or one that grows with the project, is a dropdown with search.
+- An icon has a word beside it or a tooltip.
+- **To add a point,** the point icon of the drawing tools stands at the right of the field, in the same row. A corridor has the line icon.
+
+**An analysis with several questions** starts with them as a row of icon buttons with a word each, such as **From**, **To**, **Between** and **Jobs**. What the questions have in common stays when the choice changes.
 
 **Schedule** is one control for a transit route, one direction or several at once: tabs for weekday, Saturday and Sunday over a bar of time periods. Drag an edge to change hours, click a period to set its frequency, click a gap to add one.
 

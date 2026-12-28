@@ -4,9 +4,9 @@ What each analysis counts, by which rules, and where that is in the code. Read t
 
 | Population and Equity | Access | Market and Ridership | Operations | Demand Response |
 |---|---|---|---|---|
-| [Area Profile](#area-profile) | [Travelshed](#travelshed) | [Market Analysis](#market-analysis) | [Service Levels](#service-levels) | [ADA Service Area](#ada-service-area) |
-| [Transit Coverage](#transit-coverage) | [Route Access](#route-access) | [Commute Flows](#commute-flows) | [Operating Cost](#operating-cost) | [Paratransit](#paratransit), [Microtransit](#microtransit), [Commingling](#commingling) |
-| [Service Equity](#service-equity) | [Travel Times](#travel-times) | [Ridership Forecast](#ridership-forecast) | [Stop Analysis](#stop-analysis) | |
+| [Area Profile](#area-profile) | [Travel Times](#travel-times) | [Market Analysis](#market-analysis) | [Service Levels](#service-levels) | [Paratransit](#paratransit) |
+| [Transit Coverage](#transit-coverage) | [Route Access](#route-access) | [Commute Flows](#commute-flows) | [Operating Cost](#operating-cost) | [Microtransit](#microtransit) |
+| [Service Equity](#service-equity) | | [Ridership Forecast](#ridership-forecast) | [Stop Analysis](#stop-analysis) | [Commingling](#commingling) |
 
 For every analysis, the question it asks is in `src/analyses/index.ts`, the colors and classes in `src/analyses/looks.ts`, its panel and table in `src/ui/results/`. The files below are what is special to it.
 
@@ -94,7 +94,7 @@ For every analysis, the question it asks is in `src/analyses/index.ts`, the colo
 
 ### Transit trip assumptions
 
-`src/engines/raptor.ts`, `src/engines/trips.ts`. Used by Travelshed, Travel Times and Connections in Commute Flows.
+`src/engines/raptor.ts`, `src/engines/trips.ts`. Used by Travel Times, and by Commute Flows for commutes with and without a transit trip.
 
 - A walk to a stop, the wait, up to three vehicles, and a walk. Walks to and between stops are in a straight line with 30% added.
 - Leaving at any time in a period, 7 to 8 AM to start with. The time is the median over departures every two minutes, or every five for a map in which every hexagon is a start.
@@ -152,20 +152,6 @@ Other differences from 2.x are in [CHANGELOG.md](../CHANGELOG.md).
 
 **Code:** `coverage` in `src/data/answers.ts`, `src/engines/byTransit.ts`. **Tests:** `test/analyses.test.ts`, `test/compare.test.ts`, `test/e2e/results.spec.ts`.
 
-## Travelshed
-
-**Answers:** how far can people get from here?
-
-**Shows** residents, jobs and square miles within up to three times, on foot, [by transit](#transit-trip-assumptions) or both, and the areas on the map. The longest time is 60 minutes on foot and 120 by transit. The table has the figures from each place.
-
-- Several places make one area, each spot once. The area of each place is kept too, for up to 100 places, so that one can be chosen on the map or in the table. Its figures come from its own area, so the places add up to more than all of them where they overlap.
-- **On foot and transit** includes those who could simply walk, which 2.x leaves out.
-- **Transit** has only what is around stops that a ride reaches sooner than a walk would. The walk to the first stop, the wait and the walk from the last stop are part of the travel time. It can include spots that are also in walking distance, where a ride goes there too.
-- **A click on a place** in a Travelshed by transit works out the trip there. It uses the same timetable, walking speed and transfer rules as the map, with a departure every two minutes. The panel shows the middle departure, the quickest, and the slowest of nine in ten. The steps are those of the middle departure, and the first ride starts at the stop with the shortest walk to it. Someone who would get there sooner on foot walks, unless the result is by transit alone. The trip is not saved with the project. On Denver's feed, the total fell in the same time band as the map at all 39 places that were tried.
-- A trip by transit uses GTFS feeds and transit routes drawn in the app. It does not use routes from OpenStreetMap, because those have no schedule. Without any transit route there is no answer.
-
-**Code:** `reach` in `src/data/answers.ts`, `src/data/tripTo.ts` and `src/tripTo.ts` (the trip to a place), `src/project/travelshed.ts`, `src/engines/walkShape.ts`, `src/engines/walkCost.ts`. **Tests:** `test/analyses.test.ts`, `test/near.test.ts`, `test/timetables.test.ts` (by transit, and each place), `test/e2e/results.spec.ts`, `test/e2e/feeds.spec.ts`.
-
 ## Service Equity
 
 **Answers:** who gains and who loses service?
@@ -187,9 +173,11 @@ The method, what agencies do, and the federal position: [Service equity: method]
 - Each block's people and jobs go to the hexagon that holds its inside point. Only blocks inside the boundary count. Densities and classes are those of the whole hexagon ([geography](geography.md)). Hexagons without anybody are not drawn.
 - **Not near transit** counts only the blocks that a network does not reach, by Coverage's distances.
 - **Underserved** counts those with half of the trips that their place supports, or fewer.
-- **Area** can be within a mile of what is chosen on the map.
+- **Entire project** covers everything drawn and every transit route. Otherwise **Around** has the routes, places and study areas that the map is about.
+- **Distance** is a straight line in miles or a walk along streets in minutes, 1 mile to start with. It applies to points, lines and transit routes. A polygon counts as it is. Places that already have different distances can each keep their own.
+- **Separate areas** gives each place an area with totals of its own, in place of hexagons, census areas or polygons. Areas may overlap. The total for all of them counts shared land once.
 
-**Code:** `src/engines/demand.ts`, `src/engines/hexagons.ts`, `src/data/demand.ts`, `src/analyses/shades.ts` (what it can be colored by). **Tests:** `test/demand.test.ts`, `test/analyses.test.ts`, `test/e2e/demand.spec.ts`.
+**Code:** `src/engines/demand.ts`, `src/engines/hexagons.ts`, `src/data/demand.ts`, `src/analyses/shades.ts` (what it can be colored by), `src/data/geography.ts` (how the area is divided), `src/ui/results/MarketInputs.tsx`. **Tests:** `test/demand.test.ts`, `test/analyses.test.ts`, `test/nearData.test.ts`, `test/e2e/demand.spec.ts`, `test/e2e/firstUse.spec.ts`.
 
 ## Route Access
 
@@ -205,16 +193,39 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 ## Travel Times
 
-**Answers:** how long does it take between these places, to this place from everywhere, or how many jobs are within reach?
+**Answers:** how far can people get from here, how long does it take to get there, and how many jobs are within reach?
 
-**Shows** a grid of times between places, or hexagons with the median resident as the headline. [Transit trip assumptions](#transit-trip-assumptions) has the rules.
+**Show** has four views. They share the places and the transit settings, so a view can be changed without starting again.
 
-- **To a place** counts back from arriving in the period, because people care when they get there.
-- **Jobs within reach** counts jobs up to a quarter mile from a stop, also beyond the edge of the map. It waits for **Run**.
+| View | What it has |
+|---|---|
+| **From** | The area that people can reach from one or more places within up to three times, with its residents, jobs and square miles |
+| **To** | The time from everywhere to one place, as a map |
+| **Between** | A grid of times from each place to each other one |
+| **Jobs** | The jobs that people in each part of an area can reach within a time limit, as a map |
+
+[Transit trip assumptions](#transit-trip-assumptions) has the rules for trips by transit.
+
+**From**
+
+- **Travel** is **On foot**, **Transit** or both. The longest time is 60 minutes on foot and 120 by transit. The table has the figures from each place.
+- Several places make one area, each spot once. The area of each place is kept too, for up to 100 places, so that one can be chosen on the map or in the table. Its figures come from its own area, so the places add up to more than all of them where they overlap.
+- **On foot and transit** includes those who could simply walk, which 2.x leaves out.
+- **Transit** has only what is around stops that a ride reaches sooner than a walk would. The walk to the first stop, the wait and the walk from the last stop are part of the travel time. It can include spots that are also in walking distance, where a ride goes there too.
+- **A click on a place** in an area by transit works out the trip there. It uses the same timetable, walking speed and transfer rules as the map, with a departure every two minutes. The panel shows the middle departure, the quickest, and the slowest of nine in ten. The steps are those of the middle departure, and the first ride starts at the stop with the shortest walk to it. Someone who would get there sooner on foot walks, unless the result is by transit alone. The trip is not saved with the project. On Denver's feed, the total fell in the same time band as the map at all 39 places that were tried.
+- A trip by transit uses GTFS feeds and transit routes drawn in the app. It does not use routes from OpenStreetMap, because those have no schedule. Without any transit route there is no answer.
+
+**To, Between and Jobs**
+
+- The headline of a map is the median resident.
+- **To** counts back from arriving in the period, because people care when they get there.
+- **Jobs** counts jobs up to a quarter mile from a stop, also beyond the edge of the map. It waits for **Run**.
 - Two hours is the longest shown.
 - **Compared,** the change for the average resident and for each group is the headline.
 
-**Code:** `src/data/times.ts`. **Tests:** `test/timetables.test.ts`, `test/demand.test.ts` (transfers, the router), `test/analyses.test.ts`, `test/e2e/demand.spec.ts`. (`test/times.test.ts` is about clock times in schedules.)
+**In code** the analysis is of two kinds, `reach` for **From** and `times` for the rest. The menu, the setup and the names treat them as one, and `showView` in `src/ui/results/TravelInputs.tsx` changes a result from one to the other.
+
+**Code:** `reach` in `src/data/answers.ts`, `src/data/times.ts`, `src/data/tripTo.ts` and `src/tripTo.ts` (the trip to a place), `src/project/travelshed.ts`, `src/engines/walkShape.ts`, `src/engines/walkCost.ts`, `src/ui/results/TravelInputs.tsx`. **Tests:** `test/analyses.test.ts`, `test/near.test.ts`, `test/timetables.test.ts` (by transit, and each place), `test/demand.test.ts` (transfers, the router), `test/e2e/results.spec.ts`, `test/e2e/feeds.spec.ts`, `test/e2e/demand.spec.ts`. (`test/times.test.ts` is about clock times in schedules.)
 
 ## Service Levels
 
@@ -259,28 +270,37 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 ## Commute Flows
 
-**Answers:** where do the residents of this area work, and where do the people who work here live? Which of these commutes have a transit trip?
+**Answers:** who commutes into a place, where do its residents commute to, and how large are the flows between places? Which of these commutes have a transit trip?
 
-**Shows** the share of residents' jobs in the area, or of the jobs there that residents hold, with both totals, the share who work from home, and the six main places at the other end. The table has every place and every tract of the map. The map shows jobs per square mile by tract, up to 30 miles around.
+**Commutes** has three views:
 
-- **Show** and **Jobs** choose from one answer, so neither asks again.
+| View | What it has |
+|---|---|
+| **Into** | Where the people who work in a location live |
+| **Out of** | Where the residents of a location work |
+| **Between** | The flows between two or more locations, or between the cities of one |
+
+**Shows** the number of workers, the share who live or work in the location itself, and the main places at the other end, each with the share of that place's workers that its flow is. The table has every place and every tract of the map. The map has arrows, and for **Into** and **Out of** also the workers per square mile by tract, up to 30 miles around.
+
+- **A worker counts once,** with their main job. The Census Bureau calls these primary jobs.
+- **Into, Out of** and **Pay** choose from one answer, so none of them asks again.
 - A commute between two states is in the files of both. Each end counts only from the file of its own state.
-- Every number of jobs goes through `jobsText`, `roundJobs` or `shareOf` in `src/engines/flows.ts`, which have the rounding.
-- **Lines** is what the width of an arrow stands for. All commutes come with the answer. Those with and without a transit trip are calculated for the places around the area, up to 30 miles away, and wait for **Run**.
-- **Connections**, the third choice under **Show**, is an answer of its own. With all commutes, it adds up the jobs between cities or polygons and needs no transit routes. With transit trips, it waits for **Run**. It then sorts the commutes by the fewest transfers within a time limit, or by why there is no trip. It works for one network or compares two.
-- **City** and the choice between commutes with and without a trip only change what is drawn, so they do not calculate again.
+- Every number of workers goes through `jobsText`, `roundJobs` or `shareOf` in `src/engines/flows.ts`, which have the rounding.
+- **Transit** says which commutes the arrows stand for: **All**, **With** a transit trip or **Without** one. All commutes come with the answer. The other two are calculated for the places around the location, up to 30 miles away, and wait for **Run**.
+- **Between** is an answer of its own. **Locations** can mix cities, counties and polygons. Each is one place, or stands for the cities in it. One location alone always stands for its cities. With **All**, it needs no transit routes. Otherwise it waits for **Run**. It then sorts the commutes by the fewest transfers within a time limit, or by why there is no trip. It works for one network or compares two.
+- **Arrows** sets how many of the largest flows are drawn, 10 to start with and up to 50. The table always has all of them. Changing the number, or choosing one place on the map, does not calculate again.
 - The method and its limits: [Commute Flows: method](methods/commute-flows.md).
 
 | When | It says |
 |---|---|
-| No polygon chosen | No area chosen, or No polygons chosen |
-| Lines with or without a transit trip, and no transit routes | No transit routes |
+| No location chosen | No location chosen |
+| Commutes with or without a transit trip, and no transit routes | No transit routes |
 | Two of the polygons overlap | Polygons overlap, commutes there count in each |
 | The area is too large for the blocks of its tracts | Area too large |
 | States with different years | The years, as for other jobs |
 | The survey cannot be loaded | Work from home could not be loaded |
 
-**Code:** `src/data/commuteFlows.ts`, `src/data/connections.ts`, `src/data/flows.ts`, `src/engines/flows.ts`, `src/engines/connected.ts`, `profileByRides` in `src/engines/raptor.ts`, `src/engines/sharedBorders.ts`, `src/project/flows.ts`, `src/ui/results/FlowsAnswer.tsx`, `src/ui/results/ConnectionsAnswer.tsx`, `src/ui/results/PolygonField.tsx`, `src/ui/PlaceSearch.tsx`, `src/map/arrow.ts`, `src/map/flow.ts`, `tools/flows.mjs`. **Tests:** `test/flows.test.ts`, `test/connections.test.ts`, `test/e2e/flows.spec.ts`.
+**Code:** `src/data/commuteFlows.ts`, `src/data/connections.ts`, `src/data/flows.ts`, `src/engines/flows.ts`, `src/engines/connected.ts`, `profileByRides` in `src/engines/raptor.ts`, `src/engines/arrows.ts` (where arrows end), `src/engines/sharedBorders.ts`, `src/project/flows.ts`, `src/ui/results/FlowsAnswer.tsx`, `src/ui/results/ConnectionsAnswer.tsx`, `src/ui/results/LocationFields.tsx`, `src/ui/PlaceSearch.tsx`, `src/map/arrow.ts`, `src/map/flow.ts`, `tools/flows.mjs`. **Tests:** `test/flows.test.ts`, `test/connections.test.ts`, `test/e2e/flows.spec.ts`.
 
 ## Ridership Forecast
 
@@ -306,7 +326,7 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **Answers:** are stops well spaced, which ones matter, where do riders change between transit routes, and how long do they wait?
 
-**Show** has two views. **Stops** draws a dot for each stop, colored by trips and sized by boardings where there are counts. The table has trips, frequency, the distance to the next stop, and the neighbor it could be combined with. **Transfers** draws the places where riders change.
+**Show** has two views. **Stops** draws a dot for each stop, colored by trips and sized by boardings where there are counts. The table has trips, frequency, the transit routes to transfer to, the distance to the next stop, and the neighbor it could be combined with. Transfers count every transit route of the network, also when the result is about a few of them. **Stops** offers only the stops of the chosen transit routes. **Transfers** draws the places where riders change.
 
 - **One stop** can be chosen on the map or in the table. The panel then has the stop before and after it on each transit route, each way, by the pattern with the most trips there. The distance is a straight line. The distance along the transit route shows where it is more than 10% longer. It is left out when the path passes the stop on another part of a loop. Below are the nearest four stops within half a mile, and the transit routes within transfer distance. A stop on the map has the same details without a result, for the network and the type of day of the project.
 - **Transfer distance** is the walk to transfer in Settings, divided by 1.3 for a straight line. A quarter mile comes to about 1,015 feet. Every analysis goes by it, and so do route sheets.
@@ -323,11 +343,15 @@ The method, what agencies do, and the federal position: [Service equity: method]
 
 **Code:** `src/engines/transferPlaces.ts`, `src/engines/transfers.ts`, `src/data/stops.ts`, `src/project/transfers.ts`, `src/stopDetails.ts` (one stop), `src/engines/stopPlacing.ts` (placing them on a drawing). **Tests:** `test/transferPlaces.test.ts`, `test/timetables.test.ts`, `test/gtfsNetwork.test.ts` (waits), `test/stopPlacing.test.ts`, `test/e2e/feeds.spec.ts`.
 
-## ADA Service Area
+## Paratransit
 
-**Answers:** where does the fixed-route network require complementary paratransit, and who lives there?
+**Answers:** where does the ADA require paratransit, who is inside, and what trips, hours and cost would a change bring?
 
-**Shows** square miles, residents, residents with a disability, residents 65 and over, and jobs. The map shows the area and the gaps that were filled. For each transit route, the panel has a checkbox for **ADA paratransit** and what only that transit route adds. **Compare** shows what is gained, kept and lost. The table also has the first and last time in service on each type of day.
+**Show** has three views, **Area**, **Demand** and **Cost**. They share the transit routes, the exemptions, the distance and the rules of the area, so these are set once.
+
+### ADA service area
+
+**Area** shows square miles, residents, those with difficulty walking, with a disability, and 65 and over, and jobs. The map shows the area and the gaps that were filled. For each transit route, the panel has a checkbox for **ADA paratransit** and what only that transit route adds. **Network** set to **Change** shows what is gained, kept and lost ([below](#what-a-change-gains-and-loses)). The table also has the first and last time in service on each type of day.
 
 **A click in the area** shows the transit routes whose corridors contain that place, each with its own buffer, path and hours. In a filled gap, it shows the corridors that border the gap. The corridors are worked out again for this and are not saved (`src/corridors.ts`). The figures stay those of the whole area.
 
@@ -340,12 +364,12 @@ The rule is [49 CFR 37.131](https://www.ecfr.gov/current/title-49/section-37.131
 | Bus: ¾ mile on each side of a fixed route, and around its ends | A corridor around the whole path, and not circles around stops |
 | Rail: ¾ mile around each station | Circles around the stations in service |
 | Small areas that corridors surround are served too | Gaps are filled up to a size that you can change. The rule gives no size |
-| An agency may widen a corridor to 1½ miles outside its core area | **Distance** can be raised for the whole result |
+| An agency may widen a corridor to 1½ miles outside its core area | **Distance** can be raised for the whole result, up to 3 miles for a study of a wider area |
 | No service where the agency has no legal authority | **Within** limits the area to a study area, such as a jurisdiction |
 | Commuter bus, commuter rail and intercity rail are exempt | You mark each transit route as required or exempt |
 | The same days and hours as the fixed route | The timeline. FTA says that a corridor needs no paratransit while its route is [not running](https://www.transit.dot.gov/faq/civil-rights-ada/how-are-operating-hours-complementary-paratransit-service-determined) |
 
-- **Corridors.** A bus route has ¾ mile on each side of its whole path, and a round end. In a timetable, trips that take another street count too, during the hours when they run. A rail line has a circle of ¾ mile around each station. Ferries and gondolas are treated as rail. The distance can be raised to 1½ miles.
+- **Corridors.** A bus route has ¾ mile on each side of its whole path, and a round end. In a timetable, trips that take another street count too, during the hours when they run. A rail line has a circle of ¾ mile around each station. Ferries and gondolas are treated as rail. The rule allows up to 1½ miles outside the core area, and the app goes up to 3.
 - **Classification.** Commuter rail starts as exempt. Every other transit route starts as required, until someone changes it. The choice belongs to the transit route, so every result uses the same one.
 - **Peak extent.** It is every corridor in service at any time in the weekday AM or PM peak. The peaks are the parts of the day in Settings that contain 7:30 AM and 4:30 PM. **All service hours** covers all three types of day instead. A warning names transit routes that run only outside the peaks.
 - **In service.** A pattern is in service from its first departure to its last arrival, rounded outward to 15 minutes. A break longer than 120 minutes ends a stretch of service. Each pattern counts by itself, so a branch counts only when it runs.
@@ -363,37 +387,46 @@ The rule is [49 CFR 37.131](https://www.ecfr.gov/current/title-49/section-37.131
 
 The timeline is calculated in the background after the answer, and it waits while other results are being calculated. For the same timetable, a weekday has 95 stretches and was ready about 10 seconds after the answer. In **Compare**, a weekday took about 30 seconds. At ten times of day on a made-up network, the area was within 0.001 square miles of one joined from the start. The figures use the exact areas. The shapes on the map and in exports are simplified to within 30 feet. The timeline is not saved with the project, so it is calculated again after you open one.
 
-**Code:** `src/data/adaArea.ts`, `src/engines/serviceArea.ts`, `src/engines/serviceHours.ts`, `src/project/ada.ts`, `src/timeline.ts`, `src/ui/Timeline.tsx`, `src/ui/results/AdaAnswer.tsx`. **Tests:** `test/adaArea.test.ts`, `test/adaTimes.test.ts`, `test/serviceArea.test.ts`, `test/ada.test.ts`, `test/timetables.test.ts`, `test/e2e/adaArea.spec.ts`.
+### What a change gains and loses
 
-## Paratransit
+**Change** compares the existing network with the proposed one. **Compared with** sets a second distance beside the first, so ¾ mile and 1½ miles can be compared with one network or with two.
 
-**Answers:** what trips, hours and cost would ADA paratransit require after a change?
+- **The table** has square miles, residents, those with difficulty walking, with a disability, and 65 and over, and jobs, for what is gained, kept and lost.
+- **Trips per year** estimates the trips that begin in what is gained and the trips that are lost, with the method of the **Cost** view. It needs the agency's trips per year in Settings. It is only shown for the whole network, because the agency's count is about all of it.
+- **A click on a gained or lost piece** shows who is there, its trips and the transit routes that cause it.
+- **Disability and difficulty walking** come from survey rates by census tract. For a small piece they are rough, and the yellow warning icon says so.
 
-**Shows** trips, revenue hours, cost, trips per revenue hour, peak vehicles and cost per trip in a year. **Existing** is what the agency counts today. **Low**, **Typical** and **High** are the scenario. Below that are the paratransit area with its residents and jobs, and trips per resident. The map shows where the trips would begin, per square mile. The formulas, sources and limits are in [Paratransit: method](methods/paratransit.md).
+### Trips and cost
+
+**Cost** shows trips, revenue hours, cost, trips per revenue hour, peak vehicles and cost per trip in a year. **Existing** is what the agency counts today. **Low**, **Typical** and **High** are the scenario. Below that are the paratransit area with its residents and jobs, and trips per resident. The map shows where the trips would begin, per square mile. **Demand** shows who is in the area on the map: residents with difficulty walking, residents 65 and over, all residents, or jobs. The formulas, sources and limits are in [Paratransit: method](methods/paratransit.md).
 
 - **Existing** is always the existing network, all of its transit routes and the distance in use. The scenario can differ from it in the network, the transit routes or the distance, which goes up to 3 miles. If nothing differs and there is no growth, there are no cases.
-- **The area** follows the rules of [ADA Service Area](#ada-service-area), and it uses the same exemptions.
+- **The area** is the one of the **Area** view, with the same exemptions.
 - **The agency's figures** are in Settings, under Paratransit, and every result uses them. Without trips per year, there is no estimate, and the map shows residents with difficulty walking.
 - **The page works out the estimate** from the areas in the answer. A new rate or count therefore changes the figures at once. A locked result keeps the estimate that it was locked with.
 - **Trips on the map** are shared out by residents with difficulty walking. The places where trips end are not known.
 - **No rider records.** The app has no place for names, addresses or trips of single riders.
 
-**Code:** `src/engines/paratransit.ts`, `src/project/paratransit.ts`, `src/paratransit.ts`, `src/data/paratransit.ts`, `src/ui/details/ParatransitSection.tsx`, `src/ui/results/ParatransitAnswer.tsx`, `src/ui/results/ParatransitInputs.tsx`, `src/ui/results/paratransitRows.ts`. **Tests:** `test/paratransit.test.ts`, `test/paratransitResult.test.ts`, `test/e2e/paratransit.spec.ts`.
+**In code** the analysis is of two kinds, `adaArea` for **Area** and `paratransit` for the rest. The menu, the setup and the names treat them as one.
+
+**Code:** `src/data/adaArea.ts`, `src/engines/serviceArea.ts`, `src/engines/serviceHours.ts`, `src/engines/changedAreas.ts`, `src/project/ada.ts`, `src/timeline.ts`, `src/ui/Timeline.tsx`, `src/ui/results/AdaAnswer.tsx`. For trips and cost: `src/engines/paratransit.ts`, `src/project/paratransit.ts`, `src/paratransit.ts`, `src/data/paratransit.ts`, `src/ui/details/ParatransitSection.tsx`, `src/ui/results/ParatransitAnswer.tsx`, `src/ui/results/ParatransitInputs.tsx`, `src/ui/results/paratransitRows.ts`. **Tests:** `test/adaArea.test.ts`, `test/adaTimes.test.ts`, `test/serviceArea.test.ts`, `test/ada.test.ts`, `test/timetables.test.ts`, `test/e2e/adaArea.spec.ts`, `test/paratransit.test.ts`, `test/paratransitResult.test.ts`, `test/e2e/paratransit.spec.ts`.
 
 ## Microtransit
 
 **Answers:** what trips, vehicles and cost would an on-demand zone have?
 
-**Shows** weekday trips, vehicles in service, vehicles needed, revenue hours, cost, trips per revenue hour and cost per trip for the **Low**, **Typical** and **High** case. For one zone, a table shows the wait, the trips served and the cost with one vehicle fewer and up to two more. For several zones, a table shows each of them. The map shows typical weekday trips per square mile where they begin or end, without those at hubs. **Simulated weekday** plays the first simulated day of the typical case on the map. The formulas, sources and limits are in [Microtransit: method](methods/microtransit.md).
+**Shows** weekday trips, vehicles in service, vehicles needed, shared trips, revenue hours, cost, trips per revenue hour and cost per trip for the **Low**, **Typical** and **High** case. For one zone, a table shows the wait, the trips served and the cost with one vehicle fewer and up to two more. For several zones, a table shows each of them. The map shows typical weekday trips per square mile where they begin or end, without those at hubs. A bar at the bottom of the map plays the first simulated weekday of the typical case. The formulas, sources and limits are in [Microtransit: method](methods/microtransit.md).
 
 - **A zone** is any polygon or study area. The setup starts with the selected polygons, or else with every microtransit zone of the project.
 - **A microtransit zone** is a polygon with **Microtransit zone** turned on. It has its own hours, target wait or number of vehicles, trip pattern, hubs or set points, rate per hour and minimum vehicles, and every Microtransit and Commingling result about it uses them. Any other polygon uses the settings of the result.
 - **Zones with different settings** can be in one result. The map shows the first type of day on which any of them runs, so a zone without service that day has no trips on the map. The table of waits is for each zone's own first type of day.
 - **The hours** are set for each type of day and can go past midnight, up to 3 AM. It starts with weekdays from 6 AM to 8 PM and no service on weekends.
 - **The vehicles and the wait** follow from each other. One of them is set, and the other field shows, in gray, what the answer found for the typical case. A typed number of vehicles clears the target wait and the minimum. The answer then has the average wait and the share of trips served, and the ratios count only the trips served.
+- **Estimate**, beside the empty field in the details of a zone, runs the analysis for that zone. The number that comes back says that it is estimated. It goes when the zone changes.
+- **Shared trips** is the share of riders who have someone else on board for some of the way. **Shared rides** can be turned off to see what the same trips take without it.
 - **Trips** go anywhere, to or from hubs, or between set points. Hubs and set points are points in the zone or up to a mile outside it, and the list offers only those. Without a hub, or with fewer than two set points, a pattern has no answer.
 - **People near set points** are the residents and jobs in the zone within ¼ mile of one, in a straight line. Only they make trips there.
-- **The replay** takes 5 seconds. It is worked out when someone plays it, with the vehicles of the answer, and is not saved. Each trip starts at its simulated pickup and is drawn slower than it would be, so that it can be seen. For people who ask their computer for less motion, all trips of the day show at once and nothing moves.
+- **The replay** takes 7.5 seconds. It is worked out when someone plays it, with the vehicles of the answer, and is not saved. Each trip starts at its simulated pickup and is drawn slower than it would be, so that it can be seen. For people who ask their computer for less motion, all trips of the day show at once and nothing moves.
 - **The page works out hours and cost** from the vehicles in the answer. A new rate, other days per year or another allowance therefore changes the figures at once.
 - **The same question always gives the same answer.** The simulated days use fixed random numbers.
 - **Warnings** name zones over 15 square miles, zones that overlap, zones without residents or jobs, zones that would need over 60 vehicles in service, hubs that are too far away, trip patterns without a rate of their own, and a number of vehicles that serves under 95% of typical trips.

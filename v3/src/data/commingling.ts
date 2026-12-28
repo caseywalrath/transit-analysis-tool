@@ -16,7 +16,8 @@ import { answering, tidyNumber } from './answering.ts'
 import { boxesAround, grownBox } from './demand.ts'
 import { livingNear, type LivingBlock } from './living.ts'
 import { blocksOf, drawing, peopleIn, planeAt, ridersIn, SEEDS, serviceOf, TYPICAL, type ZoneRules, type ZoneTrips } from './microtransit.ts'
-import { leftOutOf, walkingIn } from './paratransit.ts'
+import { leftOutOf } from './paratransit.ts'
+import { walkingIn } from './tripEnds.ts'
 
 export interface ComminglingQuestion {
   zone: { id: Id; parts: Parts; trips: ZoneTrips }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { beforeEach, mock, test } from 'node:test'
 import type { CoverageQuestion } from '../src/data/answers.ts'
-import type { CoverageResult, DemandResult, Id, Project, TimesResult } from '../src/project/types.ts'
+import type { AdaAreaResult, CoverageResult, DemandResult, Id, Project, TimesResult } from '../src/project/types.ts'
 import type { Reply, Request } from '../src/worker/host.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
@@ -20,7 +20,7 @@ Object.defineProperty(globalThis, 'sessionStorage', { value: { getItem: (name: s
 mock.timers.enable({ apis: ['setTimeout'] })
 let now = 0
 mock.method(performance, 'now', () => now)
-const { addResult, followResults, results, runResult, stopResult, wideOf } = await import('../src/results.ts')
+const { addResult, followResults, results, runResult, showAs, stopResult, wideOf } = await import('../src/results.ts')
 const { store } = await import('../src/session.ts')
 const { select } = await import('../src/view.ts')
 const { duplicateItems } = await import('../src/project/duplicate.ts')
@@ -370,4 +370,29 @@ test('what a tab crashed on is not started again by itself', async () => {
   again.runResult(id)
   await settle()
   assert.equal(asked.length, 1)
+})
+
+test('another view keeps what is set and the name, and going back shows the answer at once', async () => {
+  const own = addResult('adaArea')!
+  select([own])
+  await settle()
+  const now = () => store.get().results[own]!
+  await answer({ output: { parts: [], sqMi: 1, counts: { residents: figure(1), jobs: figure(1) }, groups: [], routes: {}, outside: [], bare: [] } })
+  const { output } = now()
+  assert.match(now().name, /Paratransit Area$/)
+  store.edit('Set distance', ({ results: all }) => { (all[own] as AdaAreaResult).inputs.miles = 1.5 })
+  await settle()
+  const times = () => asked.filter(({ job }) => job === 'adaArea').length
+  const before = times()
+  store.undo()
+  await settle()
+  showAs('Show cost', now(), 'paratransit', (result) => { Object.assign(result, { shows: 'cost', who: 'walking' }) })
+  await settle()
+  assert.deepEqual([now().kind, now().output, /Paratransit Cost$/.test(now().name), last().job], ['paratransit', null, true, 'paratransit'])
+  showAs('Show area', now(), 'adaArea', () => {})
+  await settle()
+  assert.deepEqual([now().kind, now().output, times()], ['adaArea', output, before])
+  store.undo()
+  await settle()
+  assert.equal(now().kind, 'paratransit')
 })

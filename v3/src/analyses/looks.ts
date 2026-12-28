@@ -4,17 +4,18 @@ import { levelsOf } from '../project/serviceLevels.ts'
 import { partsOfZone } from '../project/geography.ts'
 import { ringOf } from '../engines/hexagons.ts'
 import { classColors } from '../engines/palettes.ts'
+import { jobsText } from '../engines/flows.ts'
 import { changeClass, changeSteps, differenceOf } from '../engines/overTime.ts'
 import { figureOf, SHADED_BY, type Unit } from '../engines/profile.ts'
-import { amount, DAY_NAMES, exactly, whole } from '../format.ts'
+import { amount, DAY_NAMES, exactly } from '../format.ts'
 import type { AnalysisKind, AreaProfileResult, DemandResult, EquityResult, FlowsResult, LngLat, OverTime, Parts, Result, ResultLook, StopFigures, StopsResult } from '../project/types.ts'
 import { asAnswered } from '../project/asAnswered.ts'
 import { CHANGED, demandPairs, equityPairs, isCompared, nearLabels, timesPairs } from '../project/changes.ts'
-import { gainedIn, isConnections, linesBy, linesOf, lostIn, mappedFlows, payOf, SHOWS, sideOf, widthOf, type LinesShown, type PairShown, type Sized } from '../project/flows.ts'
+import { gainedIn, isConnections, linesBy, linesOf, lostIn, mappedFlows, pairName, payOf, sharesSaid, sideOf, widthOf, type LinesShown, type PairShown, type Sized } from '../project/flows.ts'
 import { averageShare, isShownFor } from '../project/equity.ts'
 import { dayShown, mappedMicrotransit } from '../project/microtransit.ts'
 import { figureShown, isWorked, mappedAs, mappedName, overOf, partsOfHexagon, periodsShown, shownText, valueIn, type PeriodsShown } from '../project/overTime.ts'
-import { mappedParatransit } from '../project/paratransit.ts'
+import { mappedParatransit, whoLabel } from '../project/paratransit.ts'
 import { reachOf } from '../project/reached.ts'
 import { NO_TRANSFER, transferDots, WAIT_CLASSES } from '../project/transfers.ts'
 import { travelLabel } from '../project/travelshed.ts'
@@ -46,7 +47,7 @@ export interface ShownResult {
   dots: { key: string; at: number | null; place: LngLat; share?: number | null }[]
   /** `width` is from 0 to 1, for those that stand for an amount. They also have a direction. */
   /** `ends` are the places it is between, and `shape` is its place among the shapes, when that is not its place here. */
-  lines: { key: string; at: number | null; paths: LngLat[][]; width?: number; shape?: number; ends?: string[] }[]
+  lines: { key: string; at: number | null; paths: LngLat[][]; width?: number; shape?: number; ends?: string[]; /** Of the largest, on the map beside them. */ amount?: string; /** While one is chosen or pointed at. */ said?: string }[]
   /** What such lines are between. */
   places: { key: string; name: string; at: LngLat; shape: number }[]
   /** How many of the last classes are lines over a map with classes of its own. */
@@ -184,17 +185,24 @@ function drawnOver(result: AreaProfileResult, over: OverTime): DrawnResult {
 /** Percent of the commutes between two places that have a trip, up to each. */
 const CONNECTED_TO = [10, 25, 50]
 /** What the width of a line says. */
-const SIZED: Record<Sized, string> = { all: 'jobs', without: 'jobs without a trip', with: 'jobs with a trip', change: 'the change' }
+const SIZED: Record<Sized, string> = { all: 'workers', without: 'workers without a trip', with: 'workers with a trip', change: 'the change' }
 /** What lines over another map are. */
 const LINES: Record<Sized, string> = { all: 'All commutes', without: 'Commutes without a trip', with: 'Commutes with a trip', change: '' }
+/** More of them would lie over each other. */
+const LABELED = 5
+/** How many workers an arrow stands for, and with all commutes also what part of those who live where it starts. */
+const amountOf = (pair: PairShown, sized: Sized) => (sized === 'all' && pair.share ? `${jobsText(pair.all)} (${pair.share})` : jobsText(widthOf(pair, sized)))
 /** Each pair is a row of a table, also one without a line. */
 function linesBetween({ pairs, sized, first }: LinesShown, classOf: (pair: PairShown) => number): Pick<ShownResult, 'lines' | 'places'> {
   const drawn = pairs.filter(({ path }) => path)
+  const labeled = new Set(drawn.slice(0, LABELED))
   const most = Math.max(...drawn.map((pair) => widthOf(pair, sized)))
   // A place in a map of areas stands for its line, and one between cities for itself, after all pairs.
   const areas = [...new Set(pairs.flatMap(({ from, to }) => [from, to]))]
   return {
-    lines: pairs.map((pair, i) => ({ key: `${pair.from.id} ${pair.to.id}`, at: classOf(pair), paths: pair.path ? [pair.path] : [], width: widthOf(pair, sized) / most, shape: first + i, ends: [pair.from.id, pair.to.id] })),
+    lines: pairs.map((pair, i) => ({ key: `${pair.from.id} ${pair.to.id}`, at: classOf(pair), paths: pair.path ? [pair.path] : [], width: widthOf(pair, sized) / most, shape: first + i, ends: [pair.from.id, pair.to.id],
+      ...(labeled.has(pair) && { amount: amountOf(pair, sized) }), ...(pair.path && { said: [pairName(pair), `${jobsText(pair.all)} workers`, sharesSaid(pair)].filter(Boolean).join('\n') }),
+    })),
     places: [...new Set(drawn.flatMap(({ from, to }) => [to, from]))].map((one) => ({ key: one.id, name: one.name, at: one.at, shape: first + pairs.length + areas.indexOf(one) })),
   }
 }
@@ -281,7 +289,7 @@ function drawnOf(result: Result): DrawnResult {
     case 'paratransit': {
       const found = mappedParatransit(result)
       const { classOf, ...classes } = classesOf(result, found.map(({ perSqMi }) => perSqMi))
-      const unit = result.estimate ? 'Paratransit trips per year' : result.output?.byResidents ? 'Residents' : figureOf('ambulatory').label
+      const unit = result.shows === 'cost' && result.estimate ? 'Paratransit trips per year' : whoLabel(result)
       return { unit: `${unit} per sq mi`, ...classes, shapes: found.map(({ id, parts, perSqMi }) => ({ key: String(id), at: classOf(perSqMi), parts })) }
     }
     case 'microtransit': {
@@ -305,10 +313,10 @@ function drawnOf(result: Result): DrawnResult {
       }
       const found = mappedFlows(result)
       const { classOf, ...classes } = classesOf(result, found.map(({ perSqMi }) => perSqMi))
-      const jobs = payOf(result) === 'low' ? 'jobs to $1,250 a month' : 'jobs'
+      const paid = payOf(result) === 'low' ? ' paid up to $1,250 a month' : ''
       const over = lines && linesBetween(lines, () => classes.labels.length)
       return {
-        unit: `${SHOWS[sideOf(result)]}, ${jobs} per sq mi`, ...classes, shapes: found.map(({ geoid, parts, perSqMi }) => ({ key: geoid, at: classOf(perSqMi), parts })),
+        unit: `${sideOf(result) === 'home' ? 'Homes of workers' : 'Workplaces of residents'}${paid}, per sq mi`, ...classes, shapes: found.map(({ geoid, parts, perSqMi }) => ({ key: geoid, at: classOf(perSqMi), parts })),
         // The area itself is on the map already.
         ...(over?.places.length && { marks: [LINES[lines!.sized]], lines: over.lines, places: over.places.flatMap((place) => { const at = lines!.pairs.findIndex(({ from, to }) => (sideOf(result) === 'work' ? to : from).id === place.key); return at < 0 ? [] : [{ ...place, shape: lines!.first + at }] }) }),
       }

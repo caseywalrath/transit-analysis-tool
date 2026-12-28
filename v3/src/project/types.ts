@@ -29,7 +29,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 20
+  version: 21
   id: Id
   name: string
   study: Study
@@ -421,19 +421,34 @@ export interface Coverage extends Walked, Compared<Coverage> {
 }
 
 /** Without `basis` it is what weekday peak service requires, otherwise that of all service hours. The rest is saved only when it is not as usual: see engines/serviceHours.ts. */
-export interface AdaAreaResult extends Answered<InYear & RoutesChosen & {
+/** The settings of a result about paratransit, which are the same in all of its views. */
+export type AdaInputs = InYear & AdaGrowth & RoutesChosen & {
   basis?: 'all'
-  /** On each side of a bus route, and around a rail station. */
+  /** On each side of a bus route, and around a rail station. That of today, when none is chosen. */
   miles?: number
+  /** What the area is compared with: the same at this distance, or for two networks the existing one. */
+  wasMiles?: number
   /** Gaps between corridors up to this size are filled. */
   gapSqMi?: number
   /** Minutes without a trip after which a transit route is out of service. */
   breakMin?: number
   /** The area is limited to it. */
   areaId?: Id
-}, AdaArea> { kind: 'adaArea' }
-export type AdaGroup = 'disability' | 'over64'
+  /** For trips and costs: whoever rides today still does, outside the new area too. */
+  keepsRiders?: true
+}
+/** The area itself. How many are in it, and what its trips come to, is another view of the same: see ParatransitResult. */
+export interface AdaAreaResult extends Answered<AdaInputs, AdaArea> {
+  kind: 'adaArea'
+  /** From the answer and Settings, where two areas are compared and the trips were counted in the first. src/results.ts keeps it up to date. */
+  estimate?: ShiftEstimate
+}
+/** Trips a year in what is gained, kept and lost, and what a piece of it is worked out with: all trips of today, and for each part of those who have difficulty walking today how many come for one that is gained. */
+export interface ShiftEstimate { trips: [gained: number, kept: number, lost: number]; all: number; response: number }
+export type AdaGroup = 'ambulatory' | 'disability' | 'over64'
 export interface AdaArea extends Compared<AdaArea> {
+  /** The distance that it is for. */
+  miles?: number
   /** All that is required, with the gaps filled. Empty where two networks are compared. */
   parts: Parts
   /** What of that was filled. */
@@ -449,8 +464,12 @@ export interface AdaArea extends Compared<AdaArea> {
   /** Those that are without a path or a station, so they have no corridor. */
   bare: RouteKey[]
   /** What two networks do not share, and what they do. In the order of `CHANGED.adaArea`. */
-  changed?: ({ parts: Parts; sqMi: number } & Counts)[]
+  changed?: ({ parts: Parts; sqMi: number; /** In the order of `groups`. */ groups?: (number | null)[] } & Counts)[]
+  /** Between the two, for trips. */
+  shift?: TripShift
 }
+/** Out of what is inside today: residents who have difficulty walking in what is gained and in what is lost, and jobs in what is lost. */
+export interface TripShift { homes: number; jobs: number; gained: number; lostHomes: number; lostJobs: number }
 export interface AdaRoute {
   ada: AdaStatus
   /** Of its own corridor, when the area is for. */
@@ -468,10 +487,12 @@ export interface AdaGrowth {
   year?: number
 }
 /** Always about the agency's paratransit of today beside what is chosen here. Distances that are not chosen are that of today. */
-export interface ParatransitResult extends Answered<InYear & AdaGrowth & RoutesOfOne & Pick<AdaAreaResult['inputs'], 'basis' | 'miles' | 'gapSqMi' | 'breakMin' | 'areaId'> & {
-  keepsRiders?: true
-}, Paratransit> {
+export interface ParatransitResult extends Answered<AdaInputs, Paratransit> {
   kind: 'paratransit'
+  /** Who is in the area, or what its trips come to. Both have the same answer. */
+  shows: 'demand' | 'cost'
+  /** Who the map is about, when it shows them. */
+  who: ParatransitWho
   /** From the answer, the inputs and Settings. src/results.ts keeps it up to date. None without a count of trips. */
   estimate?: ParatransitEstimate
 }
@@ -501,12 +522,14 @@ export interface Paratransit {
   untimed: RouteKey[]
   grid: LngLat
   /** Residents who have difficulty walking in what is served, the most first. `perSqMi` is that of all of the hexagon. */
-  hexagons: { id: number; kept: number; gained: number; perSqMi: number }[]
+  hexagons: { id: number; kept: number; gained: number; perSqMi: number; over64?: ParatransitCount; residents?: ParatransitCount; jobs?: ParatransitCount }[]
   /** What is inside of the hexagons at the edge. */
   cuts?: Record<number, { parts: Parts; acres: number }>
 }
-/** `walking` are residents who have difficulty walking. */
-export interface ParatransitArea { sqMi: number; residents: Figure; jobs: Figure; walking: number | null }
+export interface ParatransitArea { sqMi: number; residents: Figure; jobs: Figure; /** In the order of those of an AdaArea. */ groups: (number | null)[] }
+export type ParatransitWho = 'walking' | 'over64' | 'residents' | 'jobs'
+/** In a hexagon: in the area of today, and in what is new. */
+export interface ParatransitCount { kept: number; gained?: number; perSqMi: number }
 export interface ParatransitEstimate {
   base: ParatransitCase
   /** Low, typical and high, or one where they are the same. None where nothing changes. */
@@ -527,6 +550,8 @@ export interface ZoneService {
   points?: Id[]
   /** Weekday trips for each 1,000 people in the typical case of a pattern, which is a judgment. */
   per1000?: number
+  /** Nobody rides with anyone else. */
+  alone?: true
   /** Dollars per revenue hour. */
   perHour?: number
   leastVehicles?: number
@@ -687,8 +712,12 @@ export interface RouteRuns {
 /** What a map covers: a polygon, or what is within a mile of some features and transit routes, by their keys. Otherwise everything within a mile of what is drawn. */
 interface Mapped { areaId?: Id; around?: Id[]; geography?: import('./geography.ts').Geography; allocation?: 'land' | 'whole' }
 export interface DemandResult extends Answered<InYear & Mapped & {
-  /** What `around` holds is looked at as far as its buffers reach. */
+  /** How far from points, lines and transit routes the map goes. A polygon counts as it is. 1 mile without it. */
+  within?: NearRule
+  /** Each of them by its own distance instead. */
   buffers?: true
+  /** Each place in `around` is an area with totals of its own. */
+  separate?: true
   /** Only what these do not reach. */
   without?: AtTime & RoutesChosen & {
     /** Only those with a trip every this many minutes. */
@@ -812,13 +841,17 @@ export interface FlowsResult extends Answered<{
   show?: 'home' | 'connections'
   /** Only jobs paying up to $1,250 a month. */
   pay?: Exclude<Pay, 'all'>
-  /** Connections are between these polygons. Otherwise, between the cities of the area. */
+  /** Connections are between these polygons. */
   between?: Id[]
+  /** Those of them that stand for every city in them, such as a county. */
+  split?: Id[]
   /** The longest trip that connects home and work. Unset, it is the usual one, as the transit routes and hours are. */
   minutes?: number
   transit?: ReachByTransit
-  /** What the width of a line between two places stands for. Unset, a map of areas has no lines, and Connections has those without a trip, or what changes. */
+  /** What the width of an arrow between two places stands for. Unset, Connections has those without a trip, or what changes. */
   lines?: FlowLines
+  /** How many arrows the map has at most. Unset, it is the usual number. */
+  arrows?: number
   /** Of Connections: only what leads to and from this one of its places. */
   city?: string
 }, CommuteFlows | Connections> { kind: 'flows' }
@@ -829,7 +862,7 @@ export interface Connections {
   /** The longest trip that counts. */
   minutes: number
   /** `id` is of a place, or a polygon. `at` is where its residents and jobs are. */
-  areas: { id: string; name: string; at: LngLat; /** Every commute, also of pairs with too few jobs to list. */ sums?: Record<'out' | 'in' | 'within', JobCount> }[]
+  areas: FlowPlace[]
   /** Nothing is known of transit: each list has all jobs in its first place. */
   isPlain?: true
   /** From home to work, by their place in `areas`. Without those that have too few jobs to say anything about. */
@@ -842,6 +875,17 @@ export interface Connections {
   overlap?: true
   /** With the existing network, when two were compared. */
   before?: { total: Record<Pay, number[]> }
+}
+export interface FlowPlace {
+  id: string
+  name: string
+  at: LngLat
+  /** How far its border is in each direction, in miles, by `DIRECTIONS`. Without it, arrows end in the middle. */
+  edge?: number[]
+  /** All workers who live there, wherever they work. Unknown for a place in a state whose commutes were not read. */
+  workers?: JobCount
+  /** Every commute, also of pairs with too few workers to list. */
+  sums?: Record<'out' | 'in' | 'within', JobCount>
 }
 export interface ConnectedJobs extends Record<Pay, number[]> {
   /** Of the proposed network, compared with the existing one. In the order of `CHANGES_OF_TRIP`. */
@@ -858,12 +902,15 @@ export interface CommuteFlows {
   areas: ({ geoid: string; parts: Parts; sqMi: number } & Record<'work' | 'home', JobCount>)[]
   /** Percent of the workers who live there. */
   fromHome: Figure
+  /** Percent of those who live in a city that work in that city, by the American Community Survey. Unset in answers from before it was asked. */
+  ownCity?: Figure
   /** One for each state of the area. */
   years: number[]
   /** Leaves out a state without figures. */
   isPartial?: true
   /** Where the area is, for lines. */
   at?: LngLat
+  edge?: number[]
   /** Between the area, which is the first, and the places at the other end, with the transit trips. Only of the side that was asked about. */
   links?: Connections
 }
@@ -872,7 +919,8 @@ export interface CommuteSide extends JobCount {
   beyond: JobCount
   /** The most first. */
   /** `line` is of the commutes with one end outside of the area, and in the middle of those ends. A place beyond the map has none. */
-  places: ({ id: string; name: string; line?: { at: LngLat; out: JobCount } } & JobCount)[]
+  /** `workers` are all who live there, wherever they work. Only of places where workers live, and in the states that were read. */
+  places: ({ id: string; name: string; workers?: JobCount; line?: { at: LngLat; edge?: number[]; out: JobCount } } & JobCount)[]
 }
 
 /** Why there is no answer. `streets` or `failed`: something could not be downloaded. `feed` or `forecast`: the file of one is not in this browser. */
@@ -1045,7 +1093,7 @@ export interface StopFigures {
   next: number | null
   /** The neighbor it could be combined with. */
   into?: StopKey
-  /** Other transit routes of the result within a short walk. */
+  /** Other transit routes of the network within a short walk. */
   transfers?: number
 }
 /** From arriving on one transit route to leaving on another, in minutes. */

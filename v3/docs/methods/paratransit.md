@@ -1,6 +1,6 @@
 # Paratransit: method
 
-This analysis estimates what ADA paratransit would take each year if the fixed-route network or the service-area policy changed. It gives trips, revenue hours, cost, trips per revenue hour, peak vehicles and cost per trip.
+The **Cost** view of Paratransit estimates what ADA paratransit would take each year if the fixed-route network or the service-area policy changed. It gives trips, revenue hours, cost, trips per revenue hour, peak vehicles and cost per trip.
 
 The app starts with what the agency counts today. It then adjusts those figures for the area that is gained or lost. Without a count of trips, the app gives no estimate. It shows the area and who is inside, and the national range of trips per resident for reference.
 
@@ -24,7 +24,7 @@ Trips are passenger trips as an agency reports them, including companions and at
 
 ## The calculation
 
-1. **Two areas are drawn** by the rules of [ADA Service Area](../analyses.md#ada-service-area). The existing area uses the existing network and the distance in use. The scenario uses the network, transit routes and distance that you choose.
+1. **Two areas are drawn** by the rules of the [ADA service area](../analyses.md#ada-service-area). The existing area uses the existing network and the distance in use. The scenario uses the network, transit routes and distance that you choose.
 2. **Homes are weighted** by the residents who have difficulty walking. The census reports this for each tract (table B18105, ages 5 and over). **Destinations are weighted** by jobs.
 3. **The share gained** is the home weight that only the scenario covers, divided by the home weight of the existing area.
 4. **The share of trips lost** takes both ends of a trip into account, because both have to be inside the area:
@@ -37,6 +37,15 @@ Trips are passenger trips as an agency reports them, including companions and at
 7. **Revenue hours** = trips ÷ trips per revenue hour. **Cost** = revenue hours × rate. **Peak vehicles** change in proportion to revenue hours and are rounded up.
 
 Growth starts at 0% per year. It applies from the year of the count to the year that you choose.
+
+## Trips in what is gained and lost
+
+The **Area** view shows trips per year beside each part of a change, with the typical case and the trips of today:
+
+- **Gained** = trips today × growth × response × home weight gained ÷ home weight of the existing area.
+- **Lost** = trips today × growth × the share of trips lost from step 4.
+
+The lost trips include trips that begin in the part that stays, because their other end is in the part that is lost. One piece on the map has the trips of that piece alone. The pieces therefore do not have to add up to the total. The figures are only shown for the whole network, because the agency's count of trips is about all of it.
 
 ## The three cases
 

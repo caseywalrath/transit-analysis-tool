@@ -84,7 +84,7 @@ function placesOf(result: Result): LngLat[] {
     case 'flows': return isConnections(output) ? linesOf(result)!.pairs.flatMap(({ path }) => path ?? []) : output.areas.flatMap(({ parts }) => edges(parts))
     case 'stops': return [...output.stops, ...output.transfers?.places ?? [], ...output.transfers?.crossings ?? []].map(({ at }) => at)
     case 'demand': case 'times': return [...new Set([...output.hexagons.map(({ id }) => id), ...(output.before?.hexagons.map(({ id }) => id) ?? [])])].flatMap((id) => partsOfZone(output, id).flat(2))
-    case 'paratransit': return mappedParatransit({ output }).flatMap(({ parts }) => parts.flat(2))
+    case 'paratransit': return mappedParatransit(result).flatMap(({ parts }) => parts.flat(2))
     case 'microtransit': return mappedMicrotransit({ output }).flatMap(({ parts }) => parts.flat(2))
     case 'equity': return output.hexagons.flatMap(({ id }) => ringOf(output.grid, id))
     case 'routeReach': return output.routes.flatMap(({ paths }) => paths.flat())

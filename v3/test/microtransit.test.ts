@@ -154,6 +154,15 @@ test('the table has a row for each zone and a total that is worked out from the 
   assert.equal(resultTables(three, await answer(three))[0]!.total, undefined)
 })
 
+test('a zone without shared rides takes riders one at a time, and says so', async () => {
+  const [usual, alone] = [await answer(three), await answer(three, { alone: true })]
+  const shared = ({ estimate }: MicrotransitResult) => estimate!.zones[0]!.cases[1]!.shared
+  assert.ok(shared(usual)! > 0 && shared(alone) === 0)
+  assert.ok(alone.estimate!.total[1]!.vehicles! >= usual.estimate!.total[1]!.vehicles!)
+  // An answer from before says nothing about it.
+  assert.equal(zoneFigures({ weekday: { hours: 14, trips: 80, vehicles: 2, averageWait: 8 } }, RATES).shared, undefined)
+})
+
 test('another rate, days per year or allowance changes the year without asking again', async () => {
   const result = await example()
   const cheaper = zonesEstimated({ ...result, inputs: { ...result.inputs, perHour: 45 } }, three)!

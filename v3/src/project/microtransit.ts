@@ -31,7 +31,7 @@ export const serviceFor = ({ features }: Pick<Project, 'features'>, id: Id, shar
 type ZoneResult = MicrotransitResult | ComminglingResult
 export const resultsOn = ({ order, results }: Project, id: Id): ZoneResult[] => order.flatMap((one) => { const result = results[one]; return (result?.kind === 'microtransit' || result?.kind === 'commingling') && result.inputs.zones.includes(id) ? [result] : [] })
 // A JSON round trip copies a draft as well as a plain object, and leaves out what is not there.
-const OWN = ['waitMin', 'vehicles', 'pattern', 'points', 'per1000', 'perHour', 'leastVehicles'] as const satisfies (keyof ZoneService)[]
+const OWN = ['waitMin', 'vehicles', 'pattern', 'points', 'per1000', 'alone', 'perHour', 'leastVehicles'] as const satisfies (keyof ZoneService)[]
 const copyOf = (service: ZoneService): ZoneService => JSON.parse(JSON.stringify(Object.fromEntries((['hours', ...OWN] as const).map((name) => [name, service[name]])))) as ZoneService
 /** Makes a polygon a microtransit zone, or takes that away. What a result about it says goes with it both ways, so that its figures stay. */
 export function setZoned(draft: Project, id: Id, value: boolean): void {

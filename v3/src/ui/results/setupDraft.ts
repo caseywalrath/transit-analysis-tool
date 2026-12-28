@@ -10,7 +10,7 @@ import { adding } from '../add/adding.ts'
 import { runCommand } from '../commands.ts'
 
 /** The commands that bring what a setup lacks. */
-export const LACKS = { point: 'draw.point', feed: 'add.gtfs', route: 'draw.transit', line: 'draw.line' } as const
+export const LACKS = { point: 'draw.point', feed: 'add.gtfs', route: 'draw.transit', line: 'draw.line', polygon: 'draw.polygon' } as const
 export type Lack = keyof typeof LACKS
 /** Does `then` once that is over, unless something else was wanted after all. */
 function bring(lack: Lack, then: () => void): void {
@@ -35,6 +35,8 @@ export function leaveSetup(setup: SetUp, draft: SetupChoices, lack: Lack): void 
 export const addPointTo = (id: Id, take: (draft: Project, points: string[]) => void): void => drawFor(id, 'point', isPoint, take)
 /** The same with a line for a result. */
 export const addLineTo = (id: Id, take: (draft: Project, lines: string[]) => void): void => drawFor(id, 'line', (project, key) => isPath(project.features[key]), take)
+/** The same with a polygon, which can be told apart from what was there. */
+export const addPolygonTo = (id: Id, take: (draft: Project, polygons: string[]) => void): void => drawFor(id, 'polygon', (project, key) => project.features[key]?.type === 'polygon', take)
 function drawFor(id: Id, lack: Lack, isMeant: (project: Project, key: string) => boolean, take: (draft: Project, keys: string[]) => void): void {
   bring(lack, () => {
     const [project, { selected, shapes }] = [store.get(), view.get()]

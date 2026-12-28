@@ -1,7 +1,12 @@
 // What a paratransit result is about, what the agency says about itself, and how the estimate is made.
+import { Accessibility, Briefcase, DollarSign, House, PersonStanding, Shapes, Users } from 'lucide-react'
+import { forgetBreaks } from '../../analyses/looks.ts'
 import { USUAL_ADA } from '../../engines/serviceHours.ts'
-import { agencyOf, MOST_PARATRANSIT_MILES, yearOf } from '../../project/paratransit.ts'
-import type { ComminglingResult, ParatransitResult, Study } from '../../project/types.ts'
+import { agencyOf, MOST_PARATRANSIT_MILES, WHO, yearOf } from '../../project/paratransit.ts'
+import type { ComminglingResult, Study } from '../../project/types.ts'
+import { showAs } from '../../results.ts'
+import { AmountField } from '../controls/AmountField.tsx'
+import { ChoiceField } from '../controls/Choice.tsx'
 import { NumberField } from '../controls/NumberField.tsx'
 import { Section } from '../controls/Section.tsx'
 import { Switch } from '../controls/Switch.tsx'
@@ -9,38 +14,67 @@ import { SettingsRow } from '../details/SettingsSection.tsx'
 import { useField } from '../details/useField.ts'
 import { useProject } from '../hooks.ts'
 import { edit, ownRoutes, RoutesFields, YearField } from './fields.tsx'
-import { AdaRules, hasAdaRules, Inputs, resetAdaRules, useAdaNumber } from './inputs.tsx'
+import { type AdaLike, AdaRules, hasAdaRules, Inputs, resetAdaRules } from './inputs.tsx'
 import { agencySaid } from './paratransitRows.ts'
 
-export function ParatransitSubject({ result }: { result: ParatransitResult }) {
-  // Without another one, that of today, whatever it is.
-  const miles = useAdaNumber('Set distance', result, 'miles', ({ study }) => agencyOf(study).miles)
+const VIEWS = [{ value: 'area', label: 'Area', icon: Shapes }, { value: 'demand', label: 'Demand', icon: Users }, { value: 'cost', label: 'Cost', icon: DollarSign }] as const
+/** In little room, with what each is called elsewhere. */
+const ON_MAP = [{ value: 'walking', label: 'Walking', icon: Accessibility }, { value: 'over64', label: '65+', icon: PersonStanding }, { value: 'residents', label: 'Residents', icon: House }, { value: 'jobs', label: 'Jobs', icon: Briefcase }] as const
+const WHO_BUTTONS = ON_MAP.map((one) => ({ ...one, full: WHO.find(({ value }) => value === one.value)!.label }))
+/** The distances, of which only one that is not the usual is saved. */
+const useMiles = ({ id }: AdaLike) => useField<number | null>('Set distance', [id], ({ results, study }) => (results[id] as AdaLike | undefined)?.inputs.miles ?? agencyOf(study).miles, (draft, _, value) => {
+  const { inputs } = draft.results[id] as AdaLike
+  if (value === agencyOf(draft.study).miles) delete inputs.miles
+  else if (value !== null) inputs.miles = value
+})
+const useWasMiles = ({ id }: AdaLike) => useField<number | null>('Set distance to compare', [id], ({ results }) => (results[id] as AdaLike | undefined)?.inputs.wasMiles ?? null, (draft, _, value) => {
+  const { inputs } = draft.results[id] as AdaLike
+  if (value === null) delete inputs.wasMiles
+  else inputs.wasMiles = value
+})
+
+/** The same settings for the area, who is in it, and what its trips come to. */
+export function ParatransitSubject({ result }: { result: AdaLike }) {
+  const [miles, was] = [useMiles(result), useWasMiles(result)]
+  const view = result.kind === 'adaArea' ? 'area' : result.shows
+  const show = (next: (typeof VIEWS)[number]['value']) => (next === 'area' ? showAs('Show area', result, 'adaArea', () => {})
+    : showAs(`Show ${next}`, result, 'paratransit', (own) => { own.shows = next; own.who ??= 'walking'; if (result.kind === 'paratransit') forgetBreaks(own) }))
+  const range = { min: USUAL_ADA.miles, max: MOST_PARATRANSIT_MILES, step: 0.25, decimals: 2 }
   return (
     <>
-      <RoutesFields result={result} of={ownRoutes} canCompare={false} />
-      <NumberField label="Distance" unit="mi" min={USUAL_ADA.miles} max={MOST_PARATRANSIT_MILES} step={0.25} decimals={2} {...miles} />
+      <ChoiceField label="Show" look="icons" value={view} options={VIEWS} onChange={show} />
+      <RoutesFields result={result} of={ownRoutes} canCompare={view === 'area'} compareLabel="Change" />
+      <AmountField label="Distance" numberLabel="Distance in miles" unit="mi" from={range.min} to={range.max} {...range} {...miles} />
+      {view === 'area' && <NumberField label="Compared with" unit="mi" placeholder="None" optional {...range} {...was} />}
+      {result.kind === 'paratransit' && view === 'demand' && (
+        <ChoiceField label="Map" look="icons" value={result.who} options={WHO_BUTTONS} onChange={(who) => edit('Set map', result, (own) => { own.who = who; forgetBreaks(own) })} />
+      )}
     </>
   )
 }
-export function ParatransitInputs({ result }: { result: ParatransitResult }) {
+export function ParatransitInputs({ result }: { result: AdaLike }) {
   const project = useProject((current) => current)
   const { growth, year, keepsRiders } = result.inputs
-  const isChanged = hasAdaRules(result) || growth !== undefined || year !== undefined || !!keepsRiders
+  // Of the area alone they change nothing.
+  const hasTrips = result.kind === 'paratransit' ? result.shows === 'cost' : !!result.estimate
+  const isChanged = hasAdaRules(result) || (hasTrips && (growth !== undefined || year !== undefined || !!keepsRiders))
   return (
     <>
-      <Section title="Agency data">
-        {agencySaid(project.study).map(({ label, text }) => <SettingsRow key={label} label={label} section="paratransit">{text}</SettingsRow>)}
-      </Section>
-      <Inputs result={result} onReset={isChanged && (() => edit('Reset inputs', result, ({ inputs }) => { resetAdaRules(inputs); delete inputs.growth; delete inputs.year; delete inputs.keepsRiders }))}>
+      {result.kind === 'paratransit' && hasTrips && (
+        <Section title="Agency data">
+          {agencySaid(project.study).map(({ label, text }) => <SettingsRow key={label} label={label} section="paratransit">{text}</SettingsRow>)}
+        </Section>
+      )}
+      <Inputs result={result} onReset={isChanged && (() => edit('Reset inputs', result, ({ inputs }) => { resetAdaRules(inputs); if (hasTrips) { delete inputs.growth; delete inputs.year; delete inputs.keepsRiders } }))}>
         <AdaRules result={result} />
-        <GrowthFields result={result} />
-        <Switch label="Keep current riders" checked={!!keepsRiders} onChange={(checked) => edit('Keep current riders', result, ({ inputs }) => { if (checked) inputs.keepsRiders = true; else delete inputs.keepsRiders })} />
+        {hasTrips && <GrowthFields result={result} />}
+        {hasTrips && <Switch label="Keep current riders" checked={!!keepsRiders} onChange={(checked) => edit('Keep current riders', result, ({ inputs }) => { if (checked) inputs.keepsRiders = true; else delete inputs.keepsRiders })} />}
         <YearField result={result} />
       </Inputs>
     </>
   )
 }
-type Growing = ParatransitResult | ComminglingResult
+type Growing = AdaLike | ComminglingResult
 /** From the year that the agency's trips were counted in to another one. */
 export function GrowthFields({ result }: { result: Growing }) {
   return (

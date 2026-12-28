@@ -29,7 +29,7 @@ export interface DispatchRules {
   starts: readonly Place[]
 }
 /** Averages of the days. The longest ride is that of all of them. `booked` is for the trips that were, and the rest for the others. */
-export interface DispatchFound { vehicles: number; served: number; averageWait: number; longestRide: number; booked?: { averageRide: number; longestRide: number } }
+export interface DispatchFound { vehicles: number; served: number; averageWait: number; longestRide: number; /** The share of the riders who had someone else on board for some of the way. */ shared: number; booked?: { averageRide: number; longestRide: number } }
 
 /** What an on-demand trip is like, unless someone says otherwise. */
 export const USUAL_RIDE = { boardMin: 1, rideShare: 1.5, rideExtra: 5 } as const
@@ -229,7 +229,24 @@ function dispatchUntil(vehicles: number, all: readonly Request[], { mph, detour,
   return riders.map(({ request, vehicle, pickup, dropoff }) => ({ request, vehicle, pickup, dropoff }))
 }
 
-const NONE: DispatchFound = { vehicles: 0, served: 1, averageWait: 0, longestRide: 0 }
+/** How many of some riders are on board together with anyone else at some time. */
+export function sharing(all: readonly Ridden[], isMeant: (one: Ridden) => boolean = () => true): number {
+  let count = 0
+  const byVehicle = new Map<number, Ridden[]>()
+  for (const one of all) { const own = byVehicle.get(one.vehicle); if (own) own.push(one); else byVehicle.set(one.vehicle, [one]) }
+  for (const own of byVehicle.values()) {
+    own.sort((a, b) => a.pickup - b.pickup)
+    let latest = -Infinity
+    own.forEach((one, i) => {
+      // Someone from before is still there, or someone gets on before this one gets off.
+      if ((latest > one.pickup + SLACK || (own[i + 1]?.pickup ?? Infinity) < one.dropoff - SLACK) && isMeant(one)) count++
+      latest = Math.max(latest, one.dropoff)
+    })
+  }
+  return count
+}
+
+const NONE: DispatchFound = { vehicles: 0, served: 1, averageWait: 0, longestRide: 0, shared: 0 }
 /** What a fleet can do on some days, each with its requests in the order of their times. */
 export const servedBy = (vehicles: number, days: readonly (readonly Request[])[], rules: DispatchRules): DispatchFound => servedUntil(vehicles, days, rules, 1)!
 /** Null once more than a share of the riders get no ride, on average over the days. */
@@ -248,6 +265,7 @@ function servedUntil(vehicles: number, all: readonly (readonly Request[])[], rul
     left -= 1 - served
     found.push({
       served, averageWait: riders.reduce((sum, { pickup, request }) => sum + pickup - request.at, 0) / (riders.length || 1), longestRide: longest(riders),
+      shared: sharing(all, ({ request }) => request.window === undefined) / (riders.length || 1),
       ...(booked.length && { booked: { averageRide: booked.reduce((sum, one) => sum + rideOf(one), 0) / booked.length, longestRide: longest(booked) } }),
     })
   }
@@ -255,7 +273,7 @@ function servedUntil(vehicles: number, all: readonly (readonly Request[])[], rul
   const mean = (of: (day: (typeof found)[number]) => number) => found.reduce((sum, day) => sum + of(day), 0) / found.length
   if (!found.length) return { ...NONE, vehicles }
   return {
-    vehicles, served: mean(({ served }) => served), averageWait: mean(({ averageWait }) => averageWait), longestRide: Math.max(...found.map(({ longestRide }) => longestRide)),
+    vehicles, served: mean(({ served }) => served), averageWait: mean(({ averageWait }) => averageWait), longestRide: Math.max(...found.map(({ longestRide }) => longestRide)), shared: mean(({ shared }) => shared),
     ...(withBooked.length && { booked: { averageRide: withBooked.reduce((sum, { averageRide }) => sum + averageRide, 0) / withBooked.length, longestRide: Math.max(...withBooked.map(({ longestRide }) => longestRide)) } }),
   }
 }

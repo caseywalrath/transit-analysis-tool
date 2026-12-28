@@ -193,7 +193,7 @@ test('the trips of a map of areas are those from the area, or to it', async () =
 
 const { transitRoutes } = denver()
 const project: Project = { ...newProject('Made'), transitRoutes, features: { all: { id: 'all', type: 'polygon', name: 'Region', parts: ALL }, p: { id: 'p', type: 'polygon', name: 'South', parts: box(-1, -1, 1, 1) } }, order: ['all', 'p', ...Object.keys(transitRoutes)] } as Project
-const flows = (inputs: Partial<FlowsResult['inputs']> = {}, own: Connections | null = output): FlowsResult => ({ id: 'flows', name: '', kind: 'flows', inputsHash: '', output: own, inputs: { areaId: 'all', show: 'connections', ...inputs } })
+const flows = (inputs: Partial<FlowsResult['inputs']> = {}, own: Connections | null = output): FlowsResult => ({ id: 'flows', name: '', kind: 'flows', inputsHash: '', output: own, inputs: { between: ['all'], show: 'connections', ...inputs } })
 const pairsOf = (result: FlowsResult) => linesOf(result)!.pairs
 const problems = (result: FlowsResult) => resultProblems(project, result, null).map(({ text }) => text)
 
@@ -202,11 +202,11 @@ test('the largest gaps are lines, and the table has every pair in the same order
   const pairs = pairsOf(flows())
   assert.deepEqual(pairs.map(({ from, to, path }) => [from.name, to.name, !!path]), [['Homes, CO', 'Works, CO', true], ['North, CO', 'Works, CO', true], ['North, CO', 'North, CO', false], ['Homes, CO', 'Border, WY', true]].sort((a, b) => gapOf(b) - gapOf(a)))
   const { unit, classes, lines } = shownResult(flows())
-  assert.equal(unit, 'With a trip in 60 min, sized by jobs without a trip')
+  assert.equal(unit, 'With a trip in 60 min, sized by workers without a trip')
   assert.deepEqual([classes.length, lines.filter(({ paths }) => paths.length).map(({ at: own }) => own).sort()], [4, pairs.filter(({ path }) => path).map(({ connected, all }) => [0.1, 0.25, 0.5].filter((end) => connected / all >= end).length).sort()])
   const [table] = resultTables(project, flows())
   const csv = toCSV(table!.columns, table!.rows)
-  assert.ok(csv.startsWith('Home,Work,Jobs,Jobs without a trip,Within 60 min (%),One seat (%)'), csv)
+  assert.ok(csv.startsWith('Home,Work,Workers,Share of workers there (%),Workers without a trip,Within 60 min (%),One seat (%)'), csv)
   assert.equal(table!.rows.length, pairs.length)
   assert.equal(flowFigures(flows())[0]!.sides[0]!.text, '46%')
   const saved = shapesOut({ ...project, results: { flows: flows() }, order: [...project.order, 'flows'] }, ['flows'])
@@ -214,8 +214,12 @@ test('the largest gaps are lines, and the table has every pair in the same order
 })
 
 test('its question, its name and what is wrong with it', () => {
-  assert.equal(newName(project, flows(), 'flows'), 'Region Commute Flows')
+  assert.equal(newName(project, flows(), 'flows'), 'Commutes in Region')
+  assert.equal(newName(project, flows({ between: ['all', 'p'] }), 'flows'), 'Commutes Between 2 Locations')
   const question = questionOf(project, flows({ minutes: 45 })) as ConnectionsQuestion
+  // One location stands for the cities in it, and with others only where that is chosen.
+  const both = (split?: string[]) => { const { within, polygons } = questionOf(project, flows({ between: ['all', 'p'], ...(split && { split }) })) as ConnectionsQuestion; return [within, polygons.map(({ id }) => id)] }
+  assert.deepEqual([both(), both(['all'])], [[null, ['all', 'p']], [ALL, ['p']]])
   assert.deepEqual([question.within, question.polygons, question.minutes, question.transit!.day, question.transit!.from], [ALL, [], 45, 'weekday', 420])
   // Pay needs no new calculation, and a change of the limit does.
   assert.deepEqual(questionOf(project, flows({ pay: 'low' })), questionOf(project, flows()))
@@ -224,10 +228,10 @@ test('its question, its name and what is wrong with it', () => {
   assert.deepEqual(problems(flows()), [])
   const bare = { ...project, transitRoutes: {} }
   assert.deepEqual([questionOf(bare, flows()), resultProblems(bare, flows(), null).map(({ text }) => text)], [null, ['No transit routes']])
-  assert.ok(problems(flows({ between: [] })).includes('No polygons chosen'))
-  assert.ok(problems(flows({}, { ...output, overlap: true })).some((text) => text.startsWith('Polygons overlap')))
+  assert.ok(problems(flows({ between: [] })).includes('No location chosen'))
+  assert.ok(problems(flows({}, { ...output, overlap: true })).some((text) => text.startsWith('Locations overlap')))
   const said = JSON.stringify(askedOf(project, flows({ minutes: 45, between: ['p'] }, null)))
-  for (const text of ['Connections', 'South', '45 min']) assert.ok(said.includes(text), said)
+  for (const text of ['Between', 'South', '45 min']) assert.ok(said.includes(text), said)
   assert.ok(brokenLinks({ ...project, results: { flows: flows({ between: ['gone'] }) }, order: [...project.order, 'flows'] }).includes('flows has a missing polygon'))
   assert.ok(ANALYSES.flows)
 })
@@ -246,7 +250,8 @@ test('a chosen line has dashes that move to work, and the others step back', () 
   const scene = buildScene({ ...project, results: { flows: flows() }, order: [...project.order, 'flows'] }, 'all', false, null)
   const at = pairsOf(flows()).findIndex(({ path }) => path)
   const found = buildChosen(scene, 'flows', [at])!
-  assert.deepEqual(found.line!.path[0], pairsOf(flows())[at]!.from.at)
+  assert.deepEqual(found.line!.path, pairsOf(flows())[at]!.path)
+  assert.match(String(found.said!.properties.text), / to .*workers/s)
   assert.ok(found.back.length > 0 && !found.back.includes(found.line!.item.properties.key))
   // A commute within one city has no line, and neither has another kind of map.
   assert.equal(buildChosen(scene, 'flows', [pairsOf(flows()).findIndex(({ path }) => !path)]), null)
@@ -259,8 +264,8 @@ test('lines are as wide as all commutes, those without a trip or those with one,
   assert.deepEqual(widest({ lines: 'with' }).slice(1), ['Homes, CO', 'Works, CO'])
   assert.deepEqual([sizedOf(flows({ lines: 'with' }, { ...output, isPlain: true })), sizedOf(flows({}, null))], ['all', null])
   const { units, own } = { units: shownResult(flows({ lines: 'all' })).unit, own: shownResult(flows({}, { ...output, isPlain: true })) }
-  assert.equal(units, 'With a trip in 60 min, sized by jobs')
-  assert.deepEqual([own.unit, own.classes.map(({ label }) => label)], ['Commutes, sized by jobs', ['All commutes']])
+  assert.equal(units, 'With a trip in 60 min, sized by workers')
+  assert.deepEqual([own.unit, own.classes.map(({ label }) => label)], ['Commutes, sized by workers', ['All commutes']])
   // Two colors for the way there and the way back.
   const north = output.areas.find(({ name }) => name === 'North, CO')!
   const one = shownResult(flows({ city: north.id }))
@@ -269,6 +274,19 @@ test('lines are as wide as all commutes, those without a trip or those with one,
   // The place itself can be chosen, and then its lines stay.
   const scene = buildScene({ ...project, results: { flows: flows() }, order: [...project.order, 'flows'] }, 'all', false, null)
   const spot = shownResult(flows()).places.find(({ key }) => key === north.id)!
-  const { back } = buildChosen(scene, 'flows', [spot.shape])!
+  const { back: all } = buildChosen(scene, 'flows', [spot.shape])!
+  const back = all.filter((key) => !key.endsWith('amount'))
   assert.ok(back.some((key) => key.includes('0800001 5600004')) && !back.some((key) => key.includes(`${north.id} 0800003`)), back.join())
+})
+
+test('a location can be beside the cities of another, and a share is of all workers who live there', async () => {
+  const found = await answer({ ...ask({ within: ALL, polygons: [{ id: 'p', name: 'South', parts: box(-1, -1, 1, 1) }] }), transit: null })
+  assert.deepEqual(found.areas.map(({ name }) => name).slice(0, 2), ['South', 'Homes, CO'])
+  assert.equal(found.overlap, true)
+  // The part of Homes at the stop, in South and in its city.
+  assert.equal(pair(found, 'South', 'Works, CO')!.all[0], 750 + 80 + 300)
+  assert.equal(pair(found, 'Homes, CO', 'Works, CO')!.all[0], 1480)
+  assert.deepEqual(found.areas.slice(0, 2).map(({ workers }) => workers!.all), [1680 * 0.75 + 80 * 0.25, 1680])
+  const [first] = pairsOf(flows({ lines: 'all' }, { ...output, isPlain: true })).filter(({ from, to }) => from.name === 'Homes, CO' && to.name === 'Works, CO')
+  assert.equal(first!.share, '88%')
 })

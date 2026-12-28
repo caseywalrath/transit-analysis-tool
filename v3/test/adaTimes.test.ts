@@ -80,7 +80,7 @@ test('with everything in service, the figures are those of the answer, and befor
   assert.equal(now.jobs, answer.counts.jobs.value)
   answer.groups.forEach(({ value }, i) => close(now.groups[i], value!, 1))
   assert.equal(now.routes, Object.keys(answer.routes).length)
-  assert.deepEqual([night.now, night.shapes.map(unpack)], [{ routes: 0, sqMi: 0, residents: 0, jobs: 0, groups: [0, 0] }, [[]]])
+  assert.deepEqual([night.now, night.shapes.map(unpack)], [{ routes: 0, sqMi: 0, residents: 0, jobs: 0, groups: [0, 0, 0] }, [[]]])
   // What the map shows is simplified, and close all the same.
   for (const { now: { sqMi }, shapes } of weekday.steps) close(areaSqMi(unpack(shapes[0]!)), sqMi, sqMi * 0.005)
   assert.ok(shares.every((share) => share >= 0 && share <= 1))
@@ -98,7 +98,7 @@ test('two networks have what is gained, kept and lost at every time', async () =
   }
   const peak = await answerOf(two, { network: 'compare' })
   stepAt(both, 450)!.changedSqMi!.forEach((size, i) => close(size, peak.changed![i]!.sqMi, 5e-3))
-  const table = resultTables(two, { ...made(two, { network: 'compare' }), output: peak }, { weekday: both })[2]!
+  const table = resultTables(two, { ...made(two, { network: 'compare' }), output: peak }, { weekday: both })[3]!
   assert.deepEqual([table.label, table.rows.length], ['By time', both.steps.length])
   assert.equal(toCSV(table.columns, table.rows).split(/\r?\n/)[0], 'Day,From,To,"Transit routes, existing","Transit routes, proposed","Transit routes, change","Area (sq mi), existing","Area (sq mi), proposed","Area (sq mi), change",Gained (sq mi),Kept (sq mi),Lost (sq mi),"Residents, existing","Residents, proposed","Residents, change"')
 })
@@ -159,5 +159,5 @@ test('where the census says nothing about residents, there is no figure and not 
   draft.study.census.year = UNKNOWN
   assert.equal((await answerOf(draft)).counts.residents.value, null)
   const { steps } = await timesOf(draft, 'weekday')
-  assert.deepEqual([stepAt({ steps }, 450)!.now.residents, stepAt({ steps }, 450)!.now.groups, stepAt({ steps }, DAY_START)!.now.residents], [null, [null, null], 0])
+  assert.deepEqual([stepAt({ steps }, 450)!.now.residents, stepAt({ steps }, 450)!.now.groups, stepAt({ steps }, DAY_START)!.now.residents], [null, [null, null, null], 0])
 })

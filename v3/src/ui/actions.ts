@@ -2,7 +2,7 @@ import { newName } from '../resultNames.ts'
 import { activeArea, areaState, type SetUp } from '../areaState.ts'
 import { isStudyArea, parentArea, resultHidden, studyAreas, moveToArea } from '../project/studyAreas.ts'
 // What can be done to the selected things. The right-click menu, the ⋯ menu and the keyboard all come here.
-import { Accessibility, ArrowRightLeft, Ban, BusFront, ChartColumn, ChartNoAxesColumn, CircleDollarSign, CircleDot, Combine, Copy, Eye, EyeOff, Footprints, Group, Hexagon, Layers, ListPlus, ListTree, ListX, Maximize, Pencil, PencilLine, Percent, RefreshCw, Repeat2, RotateCcw, Scale, Scissors, Slash, Spline, TicketCheck, Timer, Trash2, Ungroup, UsersRound, Van, Waypoints, type LucideIcon } from 'lucide-react'
+import { Accessibility, ArrowRightLeft, Ban, BusFront, ChartColumn, ChartNoAxesColumn, CircleDollarSign, CircleDot, Combine, Copy, Eye, EyeOff, Group, Hexagon, Layers, ListPlus, ListTree, ListX, Maximize, Pencil, PencilLine, Percent, RefreshCw, Repeat2, RotateCcw, Scale, Scissors, Slash, Spline, TicketCheck, Timer, Trash2, Ungroup, UsersRound, Van, Waypoints, type LucideIcon } from 'lucide-react'
 import { ANALYSES, HEADINGS, isPlace, isPoint, isRoute, isStop } from '../analyses/index.ts'
 import { isDrawn } from '../analyses/looks.ts'
 import { streetsAlong } from '../data/crossStreets.ts'
@@ -243,12 +243,14 @@ const transitMenu = (project: Project, ids: readonly Id[]): (MenuItem | false)[]
   ]
 }
 
+/** From points, Travel Times has what is within reach. For anything else, the jobs that people there reach. */
+const meantBy = (project: Project, kind: AnalysisKind, keys: readonly string[]): AnalysisKind => (kind === 'reach' && keys.length > 0 && hasRoutes(project) && !keys.every((key) => isPoint(project, key)) && keys.every((key) => isPlace(project, key)) ? 'times' : kind)
 /** Adds a result about what is selected and shows it. `area` limits it, where the selection does not say. */
-function analyze(kind: AnalysisKind, area: Id | null = null): void {
+function analyze(listed: AnalysisKind, area: Id | null = null): void {
   const project = store.get()
   const { selected, shapes } = view.get()
   const keys = keysChosen(project, selected, shapes)
-  const id = addResult(kind, keys, area)
+  const id = addResult(meantBy(project, listed, keys), keys, area)
   if (!id) return
   areaState.set({ setup: null })
   stopAdding()
@@ -257,19 +259,19 @@ function analyze(kind: AnalysisKind, area: Id | null = null): void {
   // The whole network may be far more than someone had in mind.
   if (!isLarge(store.get(), store.get().results[id]!)) runResult(id)
 }
-const ICONS: Record<AnalysisKind, LucideIcon> = { adaArea: Accessibility, paratransit: Van, microtransit: BusFront, commingling: Combine, flows: ArrowRightLeft, areaProfile: UsersRound, coverage: Percent, reach: Footprints, equity: Scale, demand: Hexagon, routeReach: ChartNoAxesColumn, times: Timer, frequency: Repeat2, cost: CircleDollarSign, ridership: TicketCheck, stops: CircleDot }
+const ICONS: Record<AnalysisKind, LucideIcon> = { adaArea: Accessibility, paratransit: Van, microtransit: BusFront, commingling: Combine, flows: ArrowRightLeft, areaProfile: UsersRound, coverage: Percent, reach: Timer, equity: Scale, demand: Hexagon, routeReach: ChartNoAxesColumn, times: Timer, frequency: Repeat2, cost: CircleDollarSign, ridership: TicketCheck, stops: CircleDot }
 const analysisItem = (kind: AnalysisKind) => ({ label: ANALYSES[kind].name, about: ABOUT[kind], icon: ICONS[kind], onSelect: () => { noteUse(`analysis.${kind}`); analyze(kind) } })
 /** Those that make sense for all of these things. */
 function analysesOf(project: Project, ids: readonly Id[]): MenuItem[] {
   const keys = keysChosen(project, ids, view.get().shapes)
   const every = (test: (project: Project, key: string) => boolean) => keys.length > 0 && keys.every((key) => test(project, key))
-  const fits: Record<AnalysisKind, boolean> = { adaArea: every(isRoute), paratransit: false, microtransit: every((_, key) => project.features[key]?.type === 'polygon'), commingling: keys.length === 1 && every((_, key) => project.features[key]?.type === 'polygon'), flows: keys.length === 1 && every((_, key) => project.features[key]?.type === 'polygon'), areaProfile: every(isPlace), coverage: every(isRoute) || (keys.length === 1 && isStudyArea(project, keys[0]!) && hasRoutes(project)), reach: every(isPoint), equity: every(isRoute), demand: every(isPlace), routeReach: every((_, key) => isRoute(project, key) || isPath(project.features[key])), times: hasRoutes(project) && every(isPlace), frequency: hasRoutes(project) && every((_, key) => isRoute(project, key) || isPath(project.features[key])), cost: every(isRoute), ridership: every(isRoute), stops: every(isRoute) || every(isStop) }
+  const fits: Record<AnalysisKind, boolean> = { adaArea: every(isRoute), paratransit: false, microtransit: every((_, key) => project.features[key]?.type === 'polygon'), commingling: keys.length === 1 && every((_, key) => project.features[key]?.type === 'polygon'), flows: keys.length === 1 && every((_, key) => project.features[key]?.type === 'polygon'), areaProfile: every(isPlace), coverage: every(isRoute) || (keys.length === 1 && isStudyArea(project, keys[0]!) && hasRoutes(project)), reach: every(isPoint) || (hasRoutes(project) && every(isPlace)), equity: every(isRoute), demand: every(isPlace), routeReach: every((_, key) => isRoute(project, key) || isPath(project.features[key])), times: false, frequency: hasRoutes(project) && every((_, key) => isRoute(project, key) || isPath(project.features[key])), cost: every(isRoute), ridership: every(isRoute), stops: every(isRoute) || every(isStop) }
   const area = project.features[activeArea(project) ?? '']
   // The last study area used says where only when its name is on the choice.
   const within = area && !keys.includes(area.id) ? (kind: AnalysisKind): MenuItem => ({ ...analysisItem(kind), label: `${ANALYSES[kind].name} in ${area.name}`, onSelect: () => { noteUse(`analysis.${kind}`); analyze(kind, area.id) } }) : null
   return HEADINGS.flatMap(({ kinds }) => kinds.filter((kind) => fits[kind]).flatMap((kind): MenuItem[] => {
     if (within && kind === 'coverage') return [analysisItem(kind), within(kind)]
-    return [within && kind === 'times' && keys.length === 1 && isPoint(project, keys[0]!) ? within(kind) : analysisItem(kind)]
+    return [analysisItem(kind)]
   }))
 }
 /** Goes back to the last result of this kind, unless something else is selected. A new one runs at once about what is selected, or about the
@@ -282,8 +284,9 @@ function analyzeFromMenu(kind: AnalysisKind): void {
   const open = resultToReopen(project, kind, keys, (id) => results.get().kept.has(id))
   view.set({ settingsOpen: false, linkOpen: false, menu: null })
   if (open) return reopen(open)
-  if (!needsSetup(project, kind, keys)) return analyze(kind, activeArea(project) ?? null)
-  setUp(kind)
+  const meant = meantBy(project, kind, keys)
+  if (!needsSetup(project, meant, keys)) return analyze(meant, activeArea(project) ?? null)
+  setUp(meant)
 }
 function setUp(kind: SetUp): void {
   stopAdding()
@@ -307,7 +310,7 @@ export function analyzeAgain(id: Id): void {
   noteUse(`analysis.${kind}`)
   if (needsSetup(project, kind, [])) return setUp(kind)
   const made = addResult(kind, [], null, (inputs) => {
-    for (const name of ['areaId', 'around', 'buffers']) delete (inputs as Record<string, unknown>)[name]
+    for (const name of ['areaId', 'around', 'within', 'buffers', 'separate']) delete (inputs as Record<string, unknown>)[name]
     Object.assign(inputs, structuredClone(sameAbout(result)))
   })
   if (!made) return

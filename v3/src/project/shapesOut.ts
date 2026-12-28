@@ -10,7 +10,7 @@ import { gainedIn, isConnections, linesOf, lostIn, mappedFlows, pairName, tripKi
 import { mappedMicrotransit } from './microtransit.ts'
 import { differenceOf } from '../engines/overTime.ts'
 import { figureShown, isWorked, mappedAs, partsOfHexagon, periodsOf, periodsShown, valueIn } from './overTime.ts'
-import { mappedParatransit } from './paratransit.ts'
+import { mappedParatransit, whoLabel } from './paratransit.ts'
 import { HEXAGON_ACRES, ringOf } from '../engines/hexagons.ts'
 import { lengthMi } from '../engines/paths.ts'
 import { roundJobs } from '../engines/flows.ts'
@@ -190,7 +190,7 @@ function fromResult(project: Project, inProject: Result, { route, stop }: Names)
     case 'demand': return result.output!.hexagons.flatMap(({ id, whole, ...one }) => shape(partsOfZone(result.output!, id), { ...attributesOfZone(result.output!, id), demand_per_acre: round(demandOf((whole ?? one).riders, (whole ?? one).jobs) / (whole?.acres ?? one.acres ?? HEXAGON_ACRES), 2), ...Object.fromEntries(Object.entries(one).map(([figure, value]) => [column(figure), value])) }))
     case 'times': return result.output!.hexagons.flatMap(({ id, value, residents }) => shape(partsOfZone(result.output!, id), { ...attributesOfZone(result.output!, id), [result.inputs.measure === 'jobs' ? 'jobs' : 'minutes']: value ?? undefined, residents }))
     case 'equity': return result.output!.hexagons.flatMap(({ id, trips, residents, minority, lowIncome }) => shape([[ringOf(result.output!.grid, id)]], { trips, residents, minority, low_income: lowIncome }))
-    case 'paratransit': return mappedParatransit(result).flatMap(({ parts, acres, walking, trips, perSqMi }) => shape(parts, { acres: round(acres, 1), [result.output!.byResidents ? 'residents' : 'difficulty_walking']: round(walking, 1), trips_per_year: trips === null ? undefined : round(trips, 0), [trips === null ? 'per_sq_mile' : 'trips_per_sq_mile']: round(perSqMi, 1) }))
+    case 'paratransit': return mappedParatransit(result).flatMap(({ parts, acres, count, trips, perSqMi }) => shape(parts, { acres: round(acres, 1), [whoLabel(result) === 'Difficulty walking' ? 'difficulty_walking' : whoLabel(result) === '65 and over' ? 'age_65_and_over' : whoLabel(result).toLowerCase()]: round(count, 1), trips_per_year: trips === null ? undefined : round(trips, 0), [trips === null ? 'per_sq_mile' : 'trips_per_sq_mile']: round(perSqMi, 1) }))
     // Lines as on the map, with all jobs or those that the map is about.
     case 'flows': if (isConnections(result.output)) return linesOut(result, result.output.isPlain ? () => ({}) : kindsOut(result.output)); else return [...linesOut(result, result.output!.links ? kindsOut(result.output!.links) : () => ({})), ...mappedFlows(result).flatMap(({ geoid, parts, all, low }) => shape(parts, known({
       geoid, direction: sideOf(result) === 'work' ? 'workplaces' : 'homes', jobs: roundJobs(all) ?? undefined, jobs_to_1250: roundJobs(low) ?? undefined,

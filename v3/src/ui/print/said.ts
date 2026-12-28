@@ -9,12 +9,11 @@ import { ASSUMPTIONS, assumed, assume, GROUPS, type AssumptionGroupId } from '..
 import { asAnswered } from '../../project/asAnswered.ts'
 import { defaultStudy } from '../../project/create.ts'
 import { USUAL_ADA } from '../../engines/serviceHours.ts'
-import { HEXAGON_ACRES } from '../../engines/hexagons.ts'
 import { GROUP_NAMES, limitText, LOW_INCOME, policyOf, RULE_NAMES, setPolicy } from '../../project/equity.ts'
 import { linkedSide } from '../../project/costing.ts'
 import { futureOf } from '../../project/forecast.ts'
-import { kindOfMode, nearOf } from '../../project/near.ts'
-import { hasTrips, PAYS, payOf, ridesFor, SHOWS, sideOf, sizedOf, tripsIn, USUAL_MINUTES } from '../../project/flows.ts'
+import { isAllPolygons, kindOfMode, USUAL_WITHIN } from '../../project/near.ts'
+import { hasTrips, PAYS, payOf, ridesFor, SHOWS, sideOf, sizedOf, splitOf, tripsIn, USUAL_MINUTES } from '../../project/flows.ts'
 import { serviceFor } from '../../project/microtransit.ts'
 import { overOf, periodsShown, shownText } from '../../project/overTime.ts'
 import { agencyOf, setAgency, yearOf as countedTo } from '../../project/paratransit.ts'
@@ -62,10 +61,7 @@ export function askedOf(project: Project, of: Result): Said[] {
     add('Transit routes', chosen.routes === 'all' ? 'All' : names(project, chosen.routes))
   }
   const transit = (own: ReachByTransit, label: string) => { routes(own); day(own.day); add(label, period(own.from, own.to)) }
-  const area = ({ areaId, around, buffers }: { areaId?: Id; around?: Id[]; buffers?: true }, none?: string) => {
-    add('Area', around ? `${buffers ? 'Buffers of' : '1 mi around'} ${names(project, around)}` : project.features[areaId ?? '']?.name ?? none)
-    if (around && buffers) add('Buffer distance', bufferTexts(project, around).join(', '))
-  }
+  const area = ({ areaId, around }: { areaId?: Id; around?: Id[] }, none?: string) => add('Area', around ? `1 mi around ${names(project, around)}` : project.features[areaId ?? '']?.name ?? none)
   const near = (label: string, rule: NearRule) => add(label, ruleText(rule))
   const kinds = (chosen: RoutesChosen, own: Partial<Record<'bus' | 'rail', NearRule>> = {}) => {
     const used = new Set(routesMeant(project, chosen).map(({ mode }) => kindOfMode(mode)))
@@ -77,15 +73,17 @@ export function askedOf(project: Project, of: Result): Said[] {
     case 'adaArea': case 'paratransit': {
       const { inputs } = result
       routes(inputs)
-      add('Distance', `${inputs.miles ?? (result.kind === 'paratransit' ? agencyOf(study) : USUAL_ADA).miles} mi`)
-      if (result.kind === 'paratransit') for (const { label, text } of agencySaid(study)) add(label, text)
+      const isCost = result.kind === 'paratransit' ? result.shows === 'cost' : !!result.estimate
+      add('Distance', `${inputs.miles ?? agencyOf(study).miles} mi`)
+      if (result.kind === 'adaArea') add('Compared with', inputs.wasMiles !== undefined && `${inputs.wasMiles} mi`)
+      if (isCost) for (const { label, text } of agencySaid(study)) add(label, text)
       add('Basis', ADA_BASIS[inputs.basis ?? 'peak'])
       if (!inputs.basis) add('Peaks', peaksOf(study).map(({ from, to }) => period(from, to)).join(', '))
       add('Filled gaps', `Up to ${inputs.gapSqMi ?? USUAL_ADA.gapSqMi} sq mi`)
       area(inputs)
       add('Out-of-service gap', `${inputs.breakMin ?? USUAL_ADA.breakMin} min, between trips`)
-      tractRate(result.kind === 'paratransit' ? 'Difficulty walking' : 'Disability')
-      if (result.kind === 'paratransit') {
+      tractRate('Disability, difficulty walking')
+      if (isCost) {
         const { growth, keepsRiders } = result.inputs
         add('Growth', !!growth && `${growth}% per year to ${countedTo(result.inputs, study)}`)
         add('Current riders', !!keepsRiders && 'Kept')
@@ -140,8 +138,13 @@ export function askedOf(project: Project, of: Result): Said[] {
     }
     case 'equity': routes(result.inputs); kinds(result.inputs); add('Low-income', LOW_INCOME[study.lowIncome]); if (networkMeant(project, result.inputs.network) === 'compare') add('Limit', limitText(policyOf(study).limit)); add('Shown on map', !!result.only && `${GROUP_NAMES[result.only]} at or above average`); break
     case 'demand': {
-      const { without, ...inputs } = result.inputs
-      area(inputs, AROUND)
+      const { without, areaId, around, within = USUAL_WITHIN, buffers, separate } = result.inputs
+      if (areaId && !around) add('Area', project.features[areaId]?.name)
+      else {
+        add('Around', around ? names(project, around) : 'Entire project')
+        if (!around || !isAllPolygons(project, around)) add('Distance', buffers && around ? bufferTexts(project, around).join(', ') : ruleText(within))
+        add('Separate areas', separate && 'Yes')
+      }
       if (!without) break
       add('Service filter', without.under ? 'Underserved' : 'Not near transit')
       routes(without)
@@ -152,13 +155,14 @@ export function askedOf(project: Project, of: Result): Said[] {
       break
     }
     case 'flows': {
-      const { show, between, minutes = USUAL_MINUTES, ...inputs } = result.inputs
-      if (show === 'connections' && between) add('Between', names(project, between))
-      else area(inputs)
-      add('Show', SHOWS[show === 'connections' ? show : sideOf(result)])
-      add('Jobs', PAYS[payOf(result)])
+      const { show, between = [], split: _, minutes = USUAL_MINUTES, ...inputs } = result.inputs
+      const parts = splitOf(result.inputs)
+      add('Commutes', SHOWS[show === 'connections' ? show : sideOf(result)])
+      add(between.length > 1 ? 'Locations' : 'Location', names(project, show === 'connections' ? between.filter((id) => !parts.includes(id)) : inputs.areaId ? [inputs.areaId] : []))
+      if (show === 'connections') add('Each city in', names(project, parts))
+      add('Pay', PAYS[payOf(result)])
       const sized = sizedOf(result)
-      if (sized && sized !== 'change') add('Lines', LINES[sized])
+      if (sized && sized !== 'change') add('Transit', LINES[sized])
       const trips = tripsIn(result.output)
       if (!hasTrips(result.inputs) || (result.output && !trips)) break
       add('Travel time limit', `${trips?.minutes ?? minutes} min`)
@@ -232,7 +236,7 @@ function rowsOf(study: Study): Row[] {
     { label: 'Limit', value: limitText(limit), onPage: pageOf('equity'), reset: policy((own) => { own.limit = { ...usualPolicy.limit } }) },
     ...(['miles', 'hours', 'span'] as const).map((rule): Row => ({ label: `Major change, ${RULE_NAMES[rule].toLowerCase()}`, value: major[rule] === null ? 'None' : percent(major[rule]), onPage: pageOf('major'), reset: policy((own) => { own.major[rule] = usualPolicy.major[rule] }) })),
     { label: 'Major change, whole transit route', value: major.whole ? 'Yes' : 'No', onPage: pageOf('major'), reset: policy((own) => { own.major.whole = usualPolicy.major.whole }) },
-    ...agencySaid(study).map(({ name, label, text }): Row => ({ label: `Paratransit, ${label.toLowerCase()}`, value: text, saidBy: ['paratransit', 'commingling'], reset: (draft) => setAgency({ study: draft }, name, null) })),
+    ...agencySaid(study).map(({ name, label, text }): Row => ({ label: `Paratransit, ${label.toLowerCase()}`, value: text, saidBy: ['paratransit', 'commingling'], onPage: ['adaArea'], reset: (draft) => setAgency({ study: draft }, name, null) })),
     ...(Object.keys(GROUPS) as AssumptionGroupId[]).flatMap((group) => GROUPS[group].rows.map((row): Row => ({
       label: group === 'riding' ? row.label : `${GROUPS[group].title}, ${row.label.toLowerCase()}`, value: assumedText(study, group, row), ...((group === 'elasticity' || group === 'paratransitDemand' || row.ids.includes('savedLow')) && { onPage: pageOf(group) }), ...(row.ids.includes('vehicleAllowance') && { onPage: pageOf(group) }),
       reset: (draft) => { for (const id of row.ids) if (assumed(draft, id) !== ASSUMPTIONS[id].usual) assume({ study: draft }, id, ASSUMPTIONS[id].usual) },
@@ -241,19 +245,8 @@ function rowsOf(study: Study): Row[] {
 }
 /** Of what a result is asked, those in its folded settings. */
 const FOLDED: Partial<Record<AnalysisKind, readonly string[]>> = {
-  microtransit: ['Rate per hour', 'Minimum vehicles'], commingling: ['Rate per hour', 'Minimum vehicles'], adaArea: ['Basis', 'Filled gaps', 'Area'], paratransit: ['Basis', 'Filled gaps', 'Area', 'Growth'], areaProfile: ['Within', 'From'], coverage: ['Day', 'Time', 'Near bus stops', 'Near rail stations'], reach: ['Day', 'Leaving'], equity: ['Low-income', 'Limit'],
+  microtransit: ['Rate per hour', 'Minimum vehicles'], commingling: ['Rate per hour', 'Minimum vehicles'], adaArea: ['Basis', 'Filled gaps', 'Area', 'Growth'], paratransit: ['Basis', 'Filled gaps', 'Area', 'Growth'], areaProfile: ['Within', 'From'], coverage: ['Day', 'Time', 'Near bus stops', 'Near rail stations'], reach: ['Day', 'Leaving'], equity: ['Low-income', 'Limit'],
   demand: ['Frequency', 'Day', 'Time'], routeReach: ['Day'], times: ['Day', 'Leaving', 'Arriving'], flows: ['Day', 'Leaving'], frequency: ['Day', 'Time'], stops: ['Day', 'Near threshold'],
-}
-/** How large the places of a map are, where that is one of its settings. */
-function cellsOf({ kind, inputs }: Result): string[] {
-  if (kind !== 'demand' && (kind !== 'times' || inputs.measure === 'between')) return []
-  const geography = inputs.geography ?? { kind: 'hex', acres: HEXAGON_ACRES }
-  switch (geography.kind) {
-    case 'hex': return [`${geography.acres} acres`]
-    case 'census': return [geography.level === 'tract' ? 'Tracts' : 'Block groups']
-    case 'walk': return [ruleText(geography.rule)]
-    case 'custom': return []
-  }
 }
 /** The settings of a result in a line, for when they are folded. */
 export function settingsText(project: Project, result: Result): string {
@@ -264,7 +257,7 @@ export function settingsText(project: Project, result: Result): string {
     return value ? [label === 'Time' ? value.split(',')[0]! : label === 'Near bus stops' ? `bus ${value}` : label === 'Near rail stations' ? `rail ${value}` : label === 'Filled gaps' ? `gaps ${value.toLowerCase()}` : label === 'Rate per hour' ? `${value} per hour` : label === 'Minimum vehicles' ? `at least ${value} vehicles` : value] : []
   })
   const year = yearOf(project, result)
-  return [...cellsOf(result), ...own, ...(year ? [String(year)] : [])].join(', ')
+  return [...own, ...(year ? [String(year)] : [])].join(', ')
 }
 /** Every setting that is not as usual, of those that a result goes by. Without a result, of all. */
 export function adjustedFor(project: Project, result?: Result): Said[] {

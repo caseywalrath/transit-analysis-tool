@@ -52,7 +52,7 @@ mock.method(globalThis, 'fetch', async (address: string | URL) => {
     case 'jobs/years.json': return new Response('{"08":2023,"56":2023}')
     case 'jobs/08.csv.gz': return bytes(JOBS)
     case 'jobs/56.csv.gz': return bytes(gzipSync(moved(gunzipSync(JOBS).toString())))
-    default: return url.pathname.includes('/acs/acs5') ? new Response(JSON.stringify([['B08301_001E', 'B08301_001M', 'B08301_021E', 'B08301_021M', 'state', 'county', 'tract'], ...(url.href.includes('56') ? [] : [['2000', '100', '300', '50', '08', '031', MINE.slice(5)]])])) : new Response(moved(JSON.stringify(answerTo(new URL(moved(url.href).replaceAll('56001', '08001'))))))
+    default: return url.pathname.includes('/acs/acs5') ? new Response(JSON.stringify([['B08301_001E', 'B08301_001M', 'B08301_021E', 'B08301_021M', 'B08008_002E', 'B08008_002M', 'B08008_003E', 'B08008_003M', 'state', 'county', 'tract'], ...(url.href.includes('56') ? [] : [['2000', '100', '300', '50', '1000', '80', '600', '60', '08', '031', MINE.slice(5)]])])) : new Response(moved(JSON.stringify(answerTo(new URL(moved(url.href).replaceAll('56001', '08001'))))))
   }
 })
 const tools = { pause: async () => {}, progress: () => {} }
@@ -129,14 +129,19 @@ test('each end counts by the part of its tract inside, once for commutes between
   // Utah is not on the map, and is said to be beyond it.
   near(output.work.beyond.all, r1 * 80)
   near(output.areas.reduce((sum, { work }) => sum + work.all, 0) + output.work.beyond.all, output.work.all)
-  assert.deepEqual([output.years, output.isPartial, output.fromHome.value], [[2021, 2024], undefined, 15])
+  assert.deepEqual([output.years, output.isPartial, output.fromHome.value, output.ownCity!.value], [[2021, 2024], undefined, 15, 60])
+  // Without the other tract, whose survey is missing: the square root of 60² − 0.6² × 80², of 1,000.
+  assert.equal((output.ownCity as { margin: number }).margin, 3.6)
+  // Of all workers who live there, wherever they work.
+  assert.deepEqual(output.home.places.map(({ name, workers }) => [name, workers?.all]).sort(), [['Denver, CO', 500 + 1000 + 60 + 40 + 200 + 80 + 9000], ['Rest of Adams County, WY', 300 + 100]])
 })
 
 test('the panel, table, map and exports round alike', () => {
-  const [work, home] = [made({}, output), made({ show: 'home' }, output)]
-  assert.deepEqual([flowFigures(work)[0]!.label, flowFigures(home)[0]!.label], ['Residents’ jobs in this area', 'Jobs here held by residents'])
+  const [work, home] = [made({ arrows: 0 }, output), made({ show: 'home' }, output)]
+  assert.deepEqual([flowFigures(work)[0]!.label, flowFigures(home)[0]!.label], ['Residents who also work here', 'Workers who also live here'])
   assert.equal(flowFigures(work)[1]!.sides[0]!.text, jobsText(output.work.all))
-  assert.equal(flowFigures(work).at(-1)!.sides[0]!.text, '15%')
+  assert.deepEqual(flowFigures(work).slice(2).map(({ sides: [one] }) => one!.text), ['60% ±4', '15% ±2'])
+  assert.equal(flowFigures(home).length, 2)
   const [places, tracts] = resultTables(project, work)
   const csv = toCSV(places!.columns, places!.rows)
   assert.ok(csv.includes(jobsText(output.work.places[0]!.all).replace(',', '')), csv)
@@ -144,8 +149,8 @@ test('the panel, table, map and exports round alike', () => {
   const outside = output.work.places.find(({ all }) => all < 50)
   if (outside) assert.ok(csv.includes('<50'))
   const { unit, shapes } = shownResult(work)
-  assert.deepEqual([unit, shapes.length], ['Where residents work, jobs per sq mi', mappedFlows(work).length])
-  assert.equal(shownResult(made({ show: 'home', pay: 'low' }, output)).unit, 'Where workers live, jobs to $1,250 a month per sq mi')
+  assert.deepEqual([unit, shapes.length], ['Workplaces of residents, per sq mi', mappedFlows(work).length])
+  assert.equal(shownResult(made({ show: 'home', pay: 'low' }, output)).unit, 'Homes of workers paid up to $1,250 a month, per sq mi')
   // Lines come after the tracts, in a class of their own.
   const withLines = shownResult(made({ lines: 'all' }, output))
   const drawn = withLines.lines.filter(({ paths }) => paths.length)
@@ -157,8 +162,9 @@ test('the panel, table, map and exports round alike', () => {
 })
 
 test('its name, its question and what is wrong with it', () => {
-  assert.equal(newName(project, made(), 'flows'), `${own.name} Commute Flows`)
-  assert.deepEqual(ANALYSES.flows.start(project, []), { inputs: { areaId: own.id, lines: 'all' } })
+  assert.equal(newName(project, made(), 'flows'), `Workers Out of ${own.name}`)
+  assert.equal(newName(project, made({ show: 'home' }), 'flows'), `Workers Into ${own.name}`)
+  assert.deepEqual(ANALYSES.flows.start(project, []), { inputs: { areaId: own.id, show: 'home', lines: 'all' } })
   // Another direction or pay needs no new calculation.
   assert.deepEqual(questionOf(project, made({ show: 'home', pay: 'low' })), questionOf(project, made()))
   assert.deepEqual(problems(made({}, { ...output, years: [2024] })), [])
