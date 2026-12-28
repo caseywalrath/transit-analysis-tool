@@ -29,7 +29,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 17
+  version: 18
   id: Id
   name: string
   study: Study
@@ -620,6 +620,8 @@ export interface ReachResult extends Answered<InYear & {
   transit?: ReachByTransit
 }, Reach> { kind: 'reach' }
 export interface ReachByTransit extends RoutesChosen {
+  /** Only what rides reach. Otherwise also what is as near on foot. */
+  only?: true
   day?: DayType
   /** When people leave: any time in this period. */
   from: Minutes
@@ -630,8 +632,10 @@ export interface Reach extends Walked, Compared<Reach> {
   changed?: ({ parts: Parts } & Counts)[]
   /** From the shortest. Of each, what is drawn leaves out what is reached sooner; the figures do not. */
   times: ({ minutes: number; parts: Parts } & Reached)[]
-  /** The same figures from each place, in the order of `times`. */
-  each: Record<Id, Reached[]>
+  /** The same figures from each place, in the order of `times`. `parts` are drawn like those of all of them, and only there with several places. */
+  each: Record<Id, (Reached & { parts?: Parts })[]>
+  /** Those from where no ride leads anywhere in time. */
+  idle?: Id[]
 }
 export interface Reached extends Counts { sqMi: number }
 

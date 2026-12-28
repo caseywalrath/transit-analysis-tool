@@ -48,7 +48,7 @@ export interface ReachQuestion {
   /** How far a walk takes them. */
   limits: { minutes: number; miles: number }[]
   /** Otherwise all of the time goes to that walk. */
-  transit: { drawn: DrawnPart[]; feeds: FeedPart[]; day: DayType; from: Minutes; to: Minutes; mph: number; riding: Riding } | null
+  transit: { drawn: DrawnPart[]; feeds: FeedPart[]; day: DayType; from: Minutes; to: Minutes; mph: number; riding: Riding; /** Not what is as near on foot. */ only?: true } | null
   delays: Delays
   ways: Ways
   census: CensusAsked
@@ -198,7 +198,7 @@ async function covered({ transit, area, ways, census }: CoverageQuestion, pause:
   } }
 }
 /** Each without the ones before it. */
-const apart = (all: readonly Upto[]) => all.map(({ parts }, i) => (parts === all[i - 1]?.parts ? [] : beyond(parts, all[i - 1]?.parts ?? [])))
+const apart = (all: readonly Pick<Upto, 'parts'>[]) => all.map(({ parts }, i) => (parts === all[i - 1]?.parts ? [] : beyond(parts, all[i - 1]?.parts ?? [])))
 export const coverage = comparing(covered, async ({ answer, classes }, before, { area, census }, pause): Promise<Coverage> => {
   if (!before) return { ...answer, parts: apart(classes) }
   const changed = await changedIn(before.classes, classes, census, area ?? undefined, pause)
@@ -268,16 +268,20 @@ export async function fetchAhead({ boxes, census }: { boxes: Box[]; census: Cens
   }
 }
 
+/** Of more places, only the figures of each are kept and not its area, which would make the project file very large. */
+const MOST_OWN = 100
 interface ReachedArea { answer: Omit<Reach, 'times'>; counted: Reached[]; classes: Upto[] }
 async function reachedFrom({ places: asked, stops, limits, transit, delays, ways, census }: ReachQuestion, pause: Tools['pause']): Promise<ReachedArea | null> {
   const inFeeds = await placesIn(stops, pause)
   const places = asked.flatMap(({ id, at }) => { const own = at ?? inFeeds.get(id); return own ? [{ id, at: own }] : [] })
-  const around = (some: typeof places, miles: number): Around => ({ straight: [], paths: [], parts: [], walks: [{ places: some, miles, delays }] })
+  const around = (some: typeof places, miles: number): Around => ({ straight: [], paths: [], parts: [], walks: transit?.only ? [] : [{ places: some, miles, delays }] })
   const alone = places.length > 1 ? places : []
   const measured = await areasAround([...limits.map(({ miles }) => around(places, miles)), ...alone.flatMap((place) => limits.map(({ miles }) => around([place], miles)))], ways, pause)
   if (!measured) return null
+  let idle: string[] = []
   if (transit) {
     const ridden = await riddenFrom(places.map(({ at }) => at), limits.map(({ minutes }) => minutes), transit, pause)
+    idle = places.filter((_, i) => ridden[i]!.every((circles) => !circles.length)).map(({ id }) => id)
     ridden.forEach((own, i) => own.forEach((circles, at) => {
       for (const area of [measured.areas[at]!, ...(alone.length ? [measured.areas[limits.length * (i + 1) + at]!] : [])]) area.circles = [...area.circles, ...circles]
     }))
@@ -290,14 +294,26 @@ async function reachedFrom({ places: asked, stops, limits, transit, delays, ways
   const field = await fieldOf(joined.flat(), census, pause)
   const count = async (parts: Parts, inside: readonly Block[]): Promise<Reached> => {
     await pause()
+    // By transit alone, nothing may be in reach. That is known, unlike where the census has no figures.
+    if (!parts.length) return { residents: nobody(), jobs: nobody(), sqMi: 0 }
     return { residents: field.residents(parts, inside), jobs: await field.jobs(inside), sqMi: areaSqMi(parts) }
   }
   const counted: Reached[] = []
   const insides = joined.map((parts) => blocksInside(parts, field.blocks))
   for (const [i, parts] of joined.entries()) counted.push(await count(parts, insides[i]!))
-  const from = (i: number) => counted.slice(i * limits.length, (i + 1) * limits.length)
+  const from = (i: number): Reach['each'][string] => {
+    const [start, end] = [i * limits.length, (i + 1) * limits.length]
+    if (!i || alone.length > MOST_OWN) return counted.slice(start, end)
+    const own = apart(joined.slice(start, end).map((parts) => ({ parts })))
+    return counted.slice(start, end).map((one, at) => ({ ...one, parts: own[at]! }))
+  }
+  const each: Reach['each'] = {}
+  for (const [i, { id }] of places.entries()) {
+    await pause()
+    each[id] = from(alone.length ? i + 1 : 0)
+  }
   return {
-    answer: { ...walkedOf(measured), each: Object.fromEntries(places.map(({ id }, i) => [id, from(alone.length ? i + 1 : 0)])) },
+    answer: { ...walkedOf(measured), each, ...(idle.length && { idle }) },
     counted: counted.slice(0, limits.length), classes: limits.map((_, i) => ({ parts: joined[i]!, blocks: idsOf(insides[i]!) })),
   }
 }

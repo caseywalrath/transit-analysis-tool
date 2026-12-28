@@ -341,7 +341,9 @@ test('an analysis starts with what is selected, and only with what it can be abo
   assert.deepEqual(ANALYSES.reach.start(project, [point])!.inputs, { ids: [point], minutes: [5, 10, 15] })
   assert.equal(ANALYSES.reach.start(project, [])!.inputs.ids.length, 3)
   const empty = { ...project, features: {}, transitRoutes: {}, order: [], study: { ...project.study, areaId: null } }
-  for (const kind of ['areaProfile', 'coverage', 'reach', 'demand', 'routeReach', 'times'] as const) assert.equal(ANALYSES[kind].start(empty, []), null)
+  // The setup of a Travelshed offers to add a point.
+  assert.deepEqual(ANALYSES.reach.start(empty, [])!.inputs.ids, [])
+  for (const kind of ['areaProfile', 'coverage', 'demand', 'routeReach', 'times'] as const) assert.equal(ANALYSES[kind].start(empty, []), null)
 })
 
 test('a map of a profile has five classes, and says when an area has no figure', async () => {

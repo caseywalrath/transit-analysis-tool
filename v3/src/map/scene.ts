@@ -16,6 +16,7 @@ import { featureLook, routeLook, type FullLook } from '../project/looks.ts'
 import { ridersOf } from '../project/riders.ts'
 import { drawingsOf, patternsIn, patternsOf, scopeIn, tripPath, WHOLE, type Scope } from '../project/transit.ts'
 import { textBox } from '../textBox.ts'
+import { placesOf } from '../project/travelshed.ts'
 import { shapesOf, type Shown } from '../timeline.ts'
 import type { Feature, Id, LngLat, PointFeature, Project, Result, ResultOf, TransitRoute } from '../project/types.ts'
 
@@ -63,7 +64,7 @@ const drawRoute = remember((route: TransitRoute, sort: number, changes: boolean,
   paths.flatMap((path) => (path?.type === 'line' || path?.type === 'route' ? [draw(`${route.id}|${path.id}`, route.id, lineOf(path.path), { sort, kind: 'transitRoute', ...strokeOf(routeLook(route)), ...(changes && { color: NETWORK_COLORS[route.network ?? 'proposed'] }) })] : [])))
 
 /** Its classes in their colors. Areas of a profile have thin edges between them, and the others an edge around them. `isUnder` is
-    for a peak extent with what is in service over it. */
+    for a peak extent with what is in service over it, and for a Travelshed with the areas of some of its places. */
 const drawResult = remember((result: Result, sort: number, dark: boolean, isUnder: boolean): Drawn[] => {
   const { classes, shapes, lines, places } = shownResult(result, dark)
   const { opacity } = resultLook(result)
@@ -71,7 +72,7 @@ const drawResult = remember((result: Result, sort: number, dark: boolean, isUnde
   const colorOf = (at: number | null) => (at === null ? noDataOn(dark) : classes[at]!.color)
   return [
     ...shapes.map(({ key, at, parts }, shape) =>
-      draw(`${result.id}|${key}`, result.id, { type: 'MultiPolygon', coordinates: parts }, { sort, shape, at, color: colorOf(at), fill: isUnder ? opacity * FAINT : opacity, edge: isUnder ? edgeOf(colorOf(at), dark) : isMosaic ? (dark ? '#23262a' : '#ffffff') : colorOf(at), width: isUnder ? 2 : isMosaic ? 0.6 : 1.2 })),
+      draw(`${result.id}|${key}`, result.id, { type: 'MultiPolygon', coordinates: parts }, { sort, shape, at, color: colorOf(at), fill: isUnder ? opacity * FAINT : opacity, edge: isUnder && result.kind === 'adaArea' ? edgeOf(colorOf(at), dark) : isMosaic ? (dark ? '#23262a' : '#ffffff') : colorOf(at), width: isUnder ? (result.kind === 'adaArea' ? 2 : 0) : isMosaic ? 0.6 : 1.2 })),
     // The best on top.
     ...lines.flatMap(({ key, at, paths, width }, shape) => (width === undefined || !paths.length ? [] : [directionOf(paths[0]!, draw(`${result.id}|${key} to`, result.id, { type: 'Point', coordinates: [0, 0] }, { sort: sort - shape / 10_000, shape, at, kind: 'direction', icon: arrowId(colorOf(at)), fill: opacity, size: Math.max(ARROW, 1.6 * widthOf(width)) }))])),
     ...places.flatMap(({ key, name, at }, i) => [draw(`${result.id}|${key}`, result.id, { type: 'Point', coordinates: at }, { sort: sort - i / 10_000, kind: 'place', name, fill: opacity })]),
@@ -104,6 +105,18 @@ const drawStep = remember((result: ResultOf<'adaArea'>, step: AdaStep, sort: num
     return parts.length ? [draw(`${result.id}|now ${i}`, result.id, { type: 'MultiPolygon', coordinates: parts }, { sort, at, color, fill: opacity, edge: color, width: 1.2 })] : []
   })
 })
+/** The areas of the chosen places of a Travelshed, over that of all of them, with an edge around each time. */
+export function buildOwnAreas({ results }: Scene, result: ResultOf<'reach'>, chosen: readonly number[], dark: boolean): Drawn[] {
+  const { classes } = shownResult(result, dark)
+  const { opacity } = resultLook(result)
+  const sort = Number(results.find(({ properties }) => properties.owner === result.id)?.properties.sort ?? 0) + 0.5
+  const ids = placesOf(result)
+  return chosen.flatMap((place) => (result.output!.each[ids[place] ?? ''] ?? []).flatMap(({ parts }, at) => (parts?.length
+    ? [draw(`${result.id}|own ${place} ${at}`, result.id, { type: 'MultiPolygon', coordinates: parts }, { sort, at, color: classes[at]!.color, fill: opacity, edge: edgeOf(classes[at]!.color, dark), width: 1.6 })] : [])))
+}
+/** The halo around the places themselves. Around their areas it would hide what is in them, since those by transit have many edges. */
+export const buildOwnGlow = ({ of }: Scene, result: ResultOf<'reach'>, chosen: readonly number[]): Drawn[] =>
+  chosen.flatMap((place) => (of.get(placesOf(result)[place] ?? '') ?? []).map((item) => glowOf(item, true)))
 /** Of a transit route that a result colors. */
 const LINE = 4
 /** Of a street, from the most frequent. */

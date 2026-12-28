@@ -11,6 +11,7 @@ import { legendsNow } from '../legendState.ts'
 import { nearby, NOTHING, type Nearby } from '../nearby.ts'
 import { nearOf } from '../project/near.ts'
 import type { ProjectStore } from '../project/store.ts'
+import { hasOwnAreas } from '../project/travelshed.ts'
 import type { Feature, LngLat, Project } from '../project/types.ts'
 import { creditOf, SOURCES } from '../sources.ts'
 import { readValue, writeValue } from '../storage.ts'
@@ -24,7 +25,7 @@ import { LAYERS, raised, RESULT_LAYERS } from './layers.ts'
 import { layerBounds, shapeGlow, showLayers } from './layerShapes.ts'
 import { takePicture } from './picture.ts'
 import { drawRouteMaps } from './routeMaps.ts'
-import { buildChosen, buildGlow, buildMoment, buildNear, buildPreview, buildScene, buildShapeGlow, type Drawn, type Scene } from './scene.ts'
+import { buildChosen, buildGlow, buildMoment, buildNear, buildOwnAreas, buildOwnGlow, buildPreview, buildScene, buildShapeGlow, type Drawn, type Scene } from './scene.ts'
 import { createSources } from './sources.ts'
 import { drawTool } from './tools/draw.ts'
 import { editTool, xy, type MapTools } from './tools/edit.ts'
@@ -80,15 +81,25 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
     let under: string | null = null
     let step: ReturnType<typeof stepNow> = null
     let frame = 0
-    const underNow = () => { const moment = shownMoment(store.get()); return moment?.step ? moment.result.id : null }
+    /** A Travelshed of which some places are chosen. */
+    const ownNow = () => {
+      const { selected: [id, ...others], shapes } = view.get()
+      const result = id && !others.length && shapes.length ? store.get().results[id] : undefined
+      return hasOwnAreas(result) ? { result, shapes } : null
+    }
+    let ownShapes: readonly number[] | null = null
+    const underNow = () => { const moment = shownMoment(store.get()); return moment?.step ? moment.result.id : ownNow()?.result.id ?? null }
     const stepNow = () => shownMoment(store.get())?.step ?? null
     const drawResults = () => {
       const moment = shownMoment(store.get())
       step = moment?.step ?? null
-      send('results', moment ? [...scene!.results, ...buildMoment(scene!, moment, dark)] : scene!.results)
+      const own = ownNow()
+      ownShapes = own?.shapes ?? null
+      send('results', moment ? [...scene!.results, ...buildMoment(scene!, moment, dark)] : own ? [...scene!.results, ...buildOwnAreas(scene!, own.result, own.shapes, dark)] : scene!.results)
     }
     /** At most once for each frame, however quickly the time is dragged. */
     const drawMoment = () => {
+      if ((ownNow()?.shapes ?? null) !== ownShapes) drawResults()
       if (stepNow() !== step && !frame) frame = requestAnimationFrame(() => { frame = 0; if (stepNow() !== step) drawResults() })
     }
     stops.push(() => cancelAnimationFrame(frame))
@@ -123,7 +134,8 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
       drawOver()
       if (presenting) return send('glow', [])
       const layer = choice.length === 1 ? project!.layers[choice[0]!] : undefined
-      const chosen = !rows.length ? [] : layer ? shapeGlow(layer, rows, project!, network) : choice.length === 1 ? buildShapeGlow(scene!, choice[0]!, rows) : []
+      const own = hoverHit ? null : ownNow()
+      const chosen = !rows.length ? [] : own ? buildOwnGlow(scene!, own.result, rows) : layer ? shapeGlow(layer, rows, project!, network) : choice.length === 1 ? buildShapeGlow(scene!, choice[0]!, rows) : []
       glowing = [...buildGlow(project!, scene!, choice, hoverHit ? null : hover, hoverHit ? undefined : scope), ...chosen]
       send('glow', glowing)
     }

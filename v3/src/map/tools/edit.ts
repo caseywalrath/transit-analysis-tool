@@ -7,7 +7,9 @@ import type { MapHit } from '../../project/mapInteraction.ts'
 import { bendsFor, cutMiddle, editable, handlesOf, insertHandle, middlesOf, moveHandle, setBend, sideNear, USUAL_BEND, type Handle, type Middle, type Shape, type Side } from '../../project/shape.ts'
 import type { ProjectStore } from '../../project/store.ts'
 import { drawingAt, linkStops } from '../../project/transit.ts'
+import { hasOwnAreas, nextReaching, reachingTo } from '../../project/travelshed.ts'
 import type { Feature, Id, LngLat } from '../../project/types.ts'
+import { stopShown } from '../../feeds.ts'
 import { select, toggled, view } from '../../view.ts'
 import { hasRows, isFilled } from '../../analyses/looks.ts'
 import { pickShapes, shapesShown } from '../layerShapes.ts'
@@ -278,6 +280,11 @@ export function editTool(tools: MapTools): () => void {
   /** The row of a result's table that is under the pointer. */
   const rowAt = (id: Id | null | undefined, at: Point) => {
     const result = id ? store.get().results[id] : undefined
+    if (hasOwnAreas(result)) {
+      const { selected, shapes } = view.get()
+      const { lng, lat } = map.unproject(at)
+      return nextReaching(reachingTo(result, [lng, lat], (place) => stopShown(store.get(), place)?.at ?? null), selected[0] === id ? shapes : [])
+    }
     return result && hasRows(result) ? pickRow(map, at, REACH, result.id) : null
   }
   map.on('click', ({ point, lngLat, originalEvent }) => {

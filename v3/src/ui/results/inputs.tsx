@@ -16,6 +16,7 @@ import { yearsAhead } from '../../project/forecast.ts'
 import { kindOfMode, nearOf } from '../../project/near.ts'
 import { hasStops } from '../../project/network.ts'
 import { feedKey, hasRoutes, networkMeant } from '../../project/routes.ts'
+import { mostMinutes, setTravel, TRAVELS, travelOf } from '../../project/travelshed.ts'
 import type { AdaAreaResult, AreaProfileResult, CostResult, CoverageResult, DemandResult, EquityResult, FlowsResult, FrequencyResult, Id, NearRule, ParatransitResult, Project, ReachResult, Result, RidershipResult, RouteReachResult, StopsResult, TimesMeasure, TimesResult } from '../../project/types.ts'
 import { isFrozen } from '../../results.ts'
 import { store } from '../../session.ts'
@@ -178,27 +179,13 @@ export function CoverageInputs({ result }: { result: CoverageResult }) {
   )
 }
 
-const TIMES = [0, 1, 2]
-/** Minutes on foot, and with transit: a ride takes longer than most walks. */
-const USUAL = { foot: [5, 10, 15], transit: [30, 45, 60] }
-const MODES = [{ value: 'foot', label: 'On foot' }, { value: 'transit', label: 'On foot and transit' }] as const
 export function ReachSubject({ result }: { result: ReachResult }) {
   const project = useProject((current) => current)
-  const { transit } = result.inputs
-  const setMode = (mode: keyof typeof USUAL) => edit('Set travel', result, ({ inputs }) => {
-    if (mode === (inputs.transit ? 'transit' : 'foot')) return
-    if (inputs.minutes.join() === USUAL[inputs.transit ? 'transit' : 'foot'].join()) inputs.minutes = [...USUAL[mode]]
-    if (mode === 'transit') inputs.transit = { routes: 'all', from: 420, to: 480 }
-    else {
-      delete inputs.transit
-      inputs.minutes = inputs.minutes.map((one) => Math.min(one, MOST.foot))
-    }
-  })
   return (
     <>
       <PlacesPicker label="From" sections={withUsed(project, (id) => project.features[id]?.type === 'point')} chosen={result.inputs.ids} onChange={(chosen) => edit('Set inputs', result, ({ inputs }) => { inputs.ids = chosen })} />
-      {(transit || hasRoutes(project)) && <SelectField label="Travel" value={transit ? 'transit' : 'foot'} options={[...MODES]} onChange={setMode} />}
-      {transit && <RoutesFields result={result} of={transitOf} />}
+      <SelectField label="Travel" value={travelOf(result.inputs)} options={[...TRAVELS]} onChange={(travel) => edit('Set travel', result, ({ inputs }) => setTravel(inputs, travel))} />
+      {result.inputs.transit && hasRoutes(project) && <RoutesFields result={result} of={transitOf} />}
     </>
   )
 }
@@ -213,18 +200,22 @@ export function ReachInputs({ result }: { result: ReachResult }) {
           <PeriodField label="Leaving" from={transit.from} to={transit.to} onChange={(from, to) => change('Set period', (own) => Object.assign(own, { from, to }))} />
         </>
       )}
-      <Row label="Minutes">
-        <div className="times">
-          {TIMES.map((at) => <MinutesField key={at} result={result} at={at} value={minutes[at] ?? null} max={transit ? MOST.transit : MOST.foot} />)}
-        </div>
-      </Row>
+      <MinutesFields minutes={minutes} max={mostMinutes(result.inputs)} onChange={(set) => edit('Set minutes', result, ({ inputs }) => set(inputs.minutes))} />
       <YearField result={result} />
     </Inputs>
   )
 }
-const MOST = { foot: 60, transit: 90 }
-/** One of up to three times. An emptied one goes once the field is left, so that the others keep their places while typing. */
-function MinutesField({ result, at, value, max }: { result: ReachResult; at: number; value: number | null; max: number }) {
+const TIMES = [0, 1, 2]
+/** Up to three times. `onChange` gets what to do to the list of them. */
+export const MinutesFields = ({ minutes, max, onChange }: { minutes: readonly number[]; max: number; onChange: (set: (minutes: number[]) => void) => void }) => (
+  <Row label="Minutes">
+    <div className="times">
+      {TIMES.map((at) => <MinutesField key={at} at={at} value={minutes[at] ?? null} max={max} onChange={onChange} />)}
+    </div>
+  </Row>
+)
+/** One of them. An emptied one goes once the field is left, so that the others keep their places while typing. */
+function MinutesField({ at, value, max, onChange }: { at: number; value: number | null; max: number; onChange: (set: (minutes: number[]) => void) => void }) {
   const names = ['First time', 'Second time', 'Third time']
   const isEmptied = useRef(false)
   /** A new one counts once the field is left: before, 15 would first be 1. */
@@ -232,12 +223,12 @@ function MinutesField({ result, at, value, max }: { result: ReachResult; at: num
   const change = (next: number | null) => {
     if (value === null) return setAdded(next)
     isEmptied.current = next === null
-    if (next !== null) edit('Set minutes', result, ({ inputs }) => { inputs.minutes[at] = next })
+    if (next !== null) onChange((minutes) => { minutes[at] = next })
   }
   const end = () => {
-    if (value === null && added !== null) edit('Set minutes', result, ({ inputs }) => { inputs.minutes.push(added) })
+    if (value === null && added !== null) onChange((minutes) => { minutes.push(added) })
     setAdded(null)
-    if (isEmptied.current && value !== null) edit('Set minutes', result, ({ inputs }) => { inputs.minutes.splice(at, 1) })
+    if (isEmptied.current && value !== null) onChange((minutes) => { minutes.splice(at, 1) })
     isEmptied.current = false
     store.endGesture()
   }

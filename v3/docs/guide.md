@@ -12,7 +12,7 @@ Your projects are saved in your browser, on your computer. The app goes online t
 
 1. **Add some transit routes.** Click **Add**, then **GTFS feed**. You will see a list of the transit agencies in the area on your map. Click an agency to add its current timetable.
 2. **Choose a route.** Click it on the map or in the list.
-3. **Run an analysis.** Choose **Analyze** and pick one. Most run right away. They use what you selected, or the entire network if you selected nothing that fits. Travel Times first asks what you want to know, and Travelshed and Area Profile ask when they have nothing to start from. In that panel, click things on the map to choose them, then choose **Run**.
+3. **Run an analysis.** Choose **Analyze** and pick one. Most run right away. They use what you selected, or the entire network if you selected nothing that fits. Travel Times and Travelshed first ask what you want to know, and Area Profile asks when it has nothing to start from. In that panel, click things on the map to choose them, then choose **Run**.
 4. **Read the results.** They open on the right side of the screen. You can change the settings there, and the results will update. A few analyses take longer, and these wait until you click **Run**.
 
 You can also add your own files. Click **Add**, then **Data file**. The app opens GTFS timetables, saved projects, GeoJSON, KML, Shapefile, GeoPackage and CSV files.
@@ -45,7 +45,7 @@ The **Search** box is at the top of the left panel. Press / or Ctrl + K to open 
 | Who lives and works here? | Area Profile | A point, line, polygon or transit route |
 | How have the residents and jobs here changed since 2010? | Area Profile, with **Period** set to **Over time** | The same |
 | How many people live or work near transit, and how frequent is it? | Transit Coverage | Transit routes with stops |
-| How far can people travel from here? | Travelshed | A point or stop. Add transit routes to include trips by transit |
+| How far can people travel from here? | Travelshed | A point or stop, which you can add from its setup. For trips by transit, also a GTFS feed or a transit route that you drew |
 | Who gains or loses transit service? | Service Equity | Transit routes. To study a change, you need both existing and proposed routes |
 | Where is there demand for transit? | Market Analysis | A study area, or something on the map |
 | Where do residents work, and where do workers live? | Commute Flows | A polygon or a study area |

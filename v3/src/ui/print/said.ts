@@ -19,6 +19,7 @@ import { overOf, periodsShown, shownText } from '../../project/overTime.ts'
 import { agencyOf, setAgency, yearOf as countedTo } from '../../project/paratransit.ts'
 import { feedsIn, hasTwoNetworks, networkMeant, routesOf } from '../../project/routes.ts'
 import type { SettingsId } from '../../project/settings.ts'
+import { travelLabel } from '../../project/travelshed.ts'
 import type { AnalysisKind, DayType, FutureYear, Id, NearRule, Project, ReachByTransit, Result, RoutesChosen, Study } from '../../project/types.ts'
 import { yearOf } from '../../resultNames.ts'
 import { SOURCES } from '../../sources.ts'
@@ -131,7 +132,7 @@ export function askedOf(project: Project, of: Result): Said[] {
     case 'reach': {
       const { ids, transit: own } = result.inputs
       add('From', names(project, ids))
-      add('Travel', own ? 'On foot and transit' : 'On foot')
+      add('Travel', travelLabel(result.inputs))
       if (own) transit(own, 'Leaving')
       break
     }

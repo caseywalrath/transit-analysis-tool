@@ -151,11 +151,15 @@ test('An analysis asks first when nothing says what it is about, and the first c
   await button(page, 'Run').click()
   const [first] = Object.values((await current(page)).results)
   expect(first!.kind === 'reach' && first!.inputs.ids.length).toBe(2)
-  // With a point selected there is nothing to ask.
+  // With a point selected, only how people travel is left to choose.
   await row(page, 'Evans Station').click()
   await button(page, 'Analyze').click()
   await item(page, 'Travelshed').click()
+  await expect(from).toHaveText('Evans Station')
+  await panel(page).getByLabel('Third time').fill('20')
+  await button(page, 'Run').click()
   await expect(button(page, 'Cancel analysis')).toHaveCount(0)
+  expect(Object.values((await current(page)).results).some((one) => one.kind === 'reach' && one.inputs.minutes.join() === '5,10,20')).toBe(true)
   expect(Object.values((await current(page)).results).some((one) => one.kind === 'reach' && one.inputs.ids.length === 1)).toBe(true)
 })
 

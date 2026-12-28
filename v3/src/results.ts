@@ -283,6 +283,8 @@ function lastUsed(project: Project, kind: AnalysisKind, begun: object): object {
   return { ...others, ...network, ...(transit && hasRoutes(project) && { transit: { ...transit, routes: 'all' } }) }
 }
 
+/** What a new one starts with, before anyone changes it. */
+export const usualInputs = <Inputs extends object>(kind: AnalysisKind, begun: Inputs): Inputs => ({ ...begun, ...lastUsed(store.get(), kind, begun) })
 /** Adds a result about what is selected. Null when there is nothing for it. `set` has the last word about its inputs. */
 export function addResult(kind: AnalysisKind, selection?: readonly string[], area?: Id | null, set?: (inputs: object) => void): Id | null {
   const { name, start } = ANALYSES[kind]

@@ -31,6 +31,9 @@ import { distFt } from '../src/engines/paths.ts'
 import { bandsOn, DAY_TYPES, tripsOn } from '../src/engines/schedule.ts'
 import { setAda } from '../src/project/ada.ts'
 import { addFeed } from '../src/project/addShapes.ts'
+import { hasOwnAreas, nextReaching, reachingTo } from '../src/project/travelshed.ts'
+import { resultProblems } from '../src/ui/warnings.ts'
+import { areaSqMi } from '../src/engines/areas.ts'
 import { brokenLinks } from '../src/project/check.ts'
 import { addCopy } from '../src/project/copyRoute.ts'
 import { assume, type AssumptionId } from '../src/project/assumptions.ts'
@@ -42,7 +45,7 @@ import { modeOfType } from '../src/project/modes.ts'
 import { everyOf, partsOf } from '../src/project/network.ts'
 import { setRiders } from '../src/project/riders.ts'
 import { isFeed, routeKey, stopKey, type FeedLayer } from '../src/project/routes.ts'
-import type { AnalysisKind, Id, Project, ResultOf } from '../src/project/types.ts'
+import type { AnalysisKind, Id, Project, ReachResult, ResultOf } from '../src/project/types.ts'
 import { openDatabase } from '../src/storage.ts'
 
 Object.assign(globalThis, { location: { href: 'https://app.test/v3/dist/worker.js' } })
@@ -70,6 +73,8 @@ async function ask<K extends AnalysisKind>(project: Project, kind: K, inputs: Pa
   const result = { ...start, id: kind, name: '', kind, inputsHash: '', output: null, inputs: { ...start.inputs, ...inputs } } as unknown as ResultOf<K>
   return (JOB[kind] as (question: unknown, use: typeof tools) => Promise<Answer<NonNullable<ResultOf<K>['output']>>>)(questionOf(project, result), tools)
 }
+/** One of the few places here, before it is worked out. */
+const reachFrom = (ids: string[], inputs: Partial<ReachResult['inputs']>): ReachResult => ({ id: 'reach', name: '', kind: 'reach', inputsHash: '', output: null, inputs: { ids, minutes: [5, 10], ...inputs } })
 async function answer<K extends AnalysisKind>(...given: Parameters<typeof ask<K>>): Promise<NonNullable<ResultOf<K>['output']>> {
   const found = await ask<K>(...given)
   assert.ok('output' in found, JSON.stringify(found))
@@ -202,6 +207,49 @@ test('riding reaches farther than walking, and only as far as the trips go', asy
   const on = async (day: 'weekday' | 'sunday') => (await answer(project, 'reach', { minutes: [30], transit: { ...transit, routes: [key('BR')], day } }, ['start'])).times[0]!.sqMi
   assert.ok(Math.abs(await on('sunday') - foot.times[0]!.sqMi) < 0.001, 'Broadway has no trips on Sunday')
   assert.ok(await on('weekday') > foot.times[0]!.sqMi)
+})
+
+test('by transit alone, only what rides reach counts, and a place without rides says so', async () => {
+  const project = structuredClone(city)
+  project.features.start = { type: 'point', id: 'start', name: 'Start', at: [-104.9868, 39.7402], role: null }
+  project.features.away = { type: 'point', id: 'away', name: 'Away', at: [-105.2, 39.6], role: null }
+  project.order.push('start', 'away')
+  const transit = { routes: 'all' as const, day: 'weekday' as const, from: 420, to: 480 }
+  const minutes = [30, 45, 60]
+  const [foot, both, only] = [await answer(project, 'reach', { minutes }, ['start']), await answer(project, 'reach', { minutes, transit }, ['start']), await answer(project, 'reach', { minutes, transit: { ...transit, only: true } }, ['start'])]
+  for (const i of [0, 1, 2]) {
+    assert.ok(only.times[i]!.sqMi > 0 && only.times[i]!.sqMi < both.times[i]!.sqMi)
+    // Each spot is reached on foot, by a ride, or both ways.
+    assert.ok(both.times[i]!.sqMi <= foot.times[i]!.sqMi + only.times[i]!.sqMi + 0.001)
+  }
+  assert.deepEqual([only.idle, only.streetsFrom], [undefined, null])
+  const away = await answer(project, 'reach', { minutes, transit: { ...transit, only: true } }, ['away'])
+  assert.deepEqual([away.idle, away.times.map(({ sqMi, residents }) => [sqMi, residents.value])], [['away'], [[0, 0], [0, 0], [0, 0]]])
+})
+
+test('several places keep an area each, which are apart like those of all of them', async () => {
+  const project = structuredClone(city)
+  project.features.start = { type: 'point', id: 'start', name: 'Start', at: [-104.9868, 39.7402], role: null }
+  project.features.other = { type: 'point', id: 'other', name: 'Other', at: [-104.975, 39.7395], role: null }
+  project.order.push('start', 'other')
+  const result: ReachResult = { ...reachFrom(['start', 'other'], {}), output: await answer(project, 'reach', { minutes: [5, 10] }, ['start', 'other']) }
+  assert.ok(hasOwnAreas(result))
+  const { each } = result.output!
+  for (const id of ['start', 'other']) assert.ok(Math.abs(areaSqMi([...each[id]![0]!.parts!, ...each[id]![1]!.parts!]) - each[id]![1]!.sqMi) < 0.005, id)
+  const placeAt = (id: string) => { const point = project.features[id]; return point?.type === 'point' ? point.at : null }
+  assert.deepEqual([reachingTo(result, [-104.9748, 39.7396], placeAt), reachingTo(result, [-104.9867, 39.7403], placeAt), reachingTo(result, [-105.2, 39.6], placeAt)], [[1], [0], []])
+  // One place has the area of all of them.
+  assert.ok(!hasOwnAreas({ ...result, inputs: { ...result.inputs, ids: ['start'] }, output: await answer(project, 'reach', { minutes: [5, 10] }, ['start']) }))
+  assert.deepEqual([nextReaching([2, 0], []), nextReaching([2, 0], [2]), nextReaching([2, 0], [0]), nextReaching([], [1])], [2, 0, 0, null])
+})
+
+test('without transit routes there is no travelshed by transit, and none on foot in its place', () => {
+  const project = { ...structuredClone(city), layers: {}, transitRoutes: {} }
+  project.features.start = { type: 'point', id: 'start', name: 'Start', at: [-104.9868, 39.7402], role: null }
+  const inputs = { minutes: [30], transit: { routes: 'all' as const, from: 420, to: 480 } }
+  const result = reachFrom(['start'], inputs)
+  assert.equal(questionOf(project, result), null)
+  assert.deepEqual(resultProblems(project, result, null), [{ text: 'No transit routes to ride', fixes: ['addFeed', 'drawRoute'] }])
 })
 
 test('shorter walks reach less by transit, longer ones more', async () => {

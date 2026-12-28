@@ -2,7 +2,7 @@ import { analyze } from './helpers.ts'
 import type { Page } from '@playwright/test'
 import type { CoverageResult, Project } from '../../src/project/types.ts'
 import { denver } from '../fixtures/denver/servers.ts'
-import { checkAccess, expect, openDenver, test, useTheme } from './helpers.ts'
+import { checkAccess, expect, openApp, openDenver, plainLines, test, useTheme } from './helpers.ts'
 
 const project = (page: Page): Promise<Project> => page.evaluate(() => window.session.store.get())
 const details = (page: Page) => page.getByRole('complementary', { name: 'Details' })
@@ -121,6 +121,75 @@ test('reach from a point has three times, and one can be added or taken out', as
   await expect(rows).toHaveText([/^8 min/, /^12 min/], ANSWERED)
 })
 
+test('one of several travelsheds is chosen on the map or in the table, with figures of its own', async ({ page }) => {
+  const made = withCapitol()
+  made.features.park = { type: 'point', id: 'park', name: 'Park', at: [-104.972, 39.7395], role: null }
+  made.order.unshift('park')
+  await openDenver(page, made)
+  await row(page, 'Capitol').click()
+  await row(page, 'Park').click({ modifiers: ['ControlOrMeta'] })
+  await analyze(page, 'Travelshed')
+  const rows = page.locator('.figures tbody tr')
+  await expect(rows).toHaveText([/^5 min/, /^10 min/, /^15 min/], ANSWERED)
+  const outlined = () => page.evaluate(() => new Set(window.map.querySourceFeatures('results').map(({ properties: { key } }) => String(key)).filter((key) => key.includes('|own '))).size)
+  const click = async (at: [number, number]) => {
+    await page.waitForFunction(() => window.map.loaded() && !window.map.isMoving())
+    const { x, y } = await page.evaluate((place) => { const { left, top } = window.map.getContainer().getBoundingClientRect(); const { x, y } = window.map.project(place); return { x: left + x, y: top + y } }, at)
+    await page.mouse.click(x, y)
+  }
+  await page.evaluate(() => window.map.jumpTo({ center: [-104.975, 39.739], zoom: 14 }))
+  await click([-104.9712, 39.7391])
+  await expect(details(page).getByRole('button', { name: 'Park', exact: true })).toBeVisible()
+  await expect(rows).toHaveCount(6)
+  await expect.poll(outlined).toBe(3)
+  // The same spot again is the other one that reaches it, and then all of them.
+  await click([-104.9712, 39.7391])
+  await expect(details(page).getByRole('button', { name: 'Capitol', exact: true })).toBeVisible()
+  await click([-104.9712, 39.7391])
+  await expect(rows).toHaveCount(3)
+  await expect.poll(outlined).toBe(0)
+  await page.getByRole('button', { name: 'Table', exact: true }).click()
+  await page.getByRole('gridcell', { name: 'Capitol', exact: true }).click()
+  await expect(details(page).getByRole('button', { name: 'Capitol', exact: true })).toBeVisible()
+  const { results } = await project(page)
+  const [reach] = Object.values(results)
+  const own = reach?.kind === 'reach' ? reach.output!.each.capitol![2]!.residents.value! : 0
+  await expect(rows.last()).toContainText(Math.round(own).toLocaleString('en-US'))
+})
+
+test('a Travelshed offers to add the point and the transit routes that it lacks', async ({ page }) => {
+  await plainLines(page)
+  await openApp(page)
+  await page.getByRole('button', { name: 'Analyze', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Travelshed', exact: true }).click()
+  const run = details(page).getByRole('button', { name: 'Run', exact: true })
+  await expect(details(page)).toContainText('No starting point')
+  await expect(run).toBeDisabled()
+  await details(page).getByRole('button', { name: 'Add point' }).click()
+  await expect(details(page)).toHaveCount(0)
+  const map = (await page.locator('.map').boundingBox())!
+  const at = (x: number, y: number) => [map.x + map.width * x, map.y + map.height * y] as const
+  await page.mouse.click(...at(0.4, 0.5))
+  // Back, with the new point in it.
+  await expect(details(page).getByRole('button', { name: 'From' })).toHaveText('Point 1')
+  await expect(run).toBeEnabled()
+  await details(page).getByRole('combobox', { name: 'Travel' }).selectOption('Transit')
+  await expect(details(page).getByLabel('First time')).toHaveValue('30')
+  await expect(details(page)).toContainText('No transit routes to ride')
+  await expect(run).toBeDisabled()
+  // Leaving the panel for feeds without adding one keeps what was chosen.
+  await details(page).getByRole('button', { name: 'Add GTFS feed' }).click()
+  await expect(details(page).getByRole('heading', { name: 'Travelshed' })).toHaveCount(0)
+  await details(page).getByRole('button', { name: /^(Close|Back|Cancel)$/ }).first().click()
+  await expect(details(page).getByLabel('First time')).toHaveValue('30')
+  await details(page).getByRole('button', { name: 'Draw transit route' }).click()
+  await page.mouse.click(...at(0.3, 0.4))
+  await page.mouse.click(...at(0.6, 0.4))
+  await page.keyboard.press('Enter')
+  await expect(details(page).getByRole('button', { name: 'From' })).toHaveText('Point 1')
+  await expect(run).toBeEnabled()
+})
+
 test('a profile of a stop that transit routes use says so', async ({ page }) => {
   await openDenver(page)
   const { id, name } = await page.evaluate(() => {
@@ -164,6 +233,11 @@ test('each analysis works with the keyboard only', async ({ page }) => {
     await page.keyboard.press('Enter')
     await page.getByRole('menuitem', { name, exact: true }).focus()
     await page.keyboard.press('Enter')
+    // A Travelshed is set up first.
+    if (name === 'Travelshed') {
+      await details(page).getByRole('button', { name: 'Run', exact: true }).focus()
+      await page.keyboard.press('Enter')
+    }
     await expect(details(page).getByRole('button', { name: 'Cancel analysis' })).toHaveCount(0)
     await expect(details(page).getByLabel('Name')).toHaveValue(`Capitol ${name}`)
     await expect(details(page).getByRole('button', { name: 'Method and sources' })).toBeVisible(ANSWERED)

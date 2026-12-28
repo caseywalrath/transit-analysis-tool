@@ -283,7 +283,8 @@ const reach: Analysis<'reach'> = {
     const visible = visibleIds(project)
     const own = listed(project, (_, id) => isPoint(project, id) && isOnItsOwn(project, id) && visible.has(id))
     const ids = some(chosen) ?? some(own.length > 10 ? own.slice(0, 1) : own) ?? some(listed(project, isPoint).slice(0, 1))
-    return ids || hasRoutes(project) ? { inputs: { ids: ids ?? [], minutes: [5, 10, 15] } } : null
+    // Without any, the setup offers to add one.
+    return { inputs: { ids: ids ?? [], minutes: [5, 10, 15] } }
   },
   ask(project, { inputs: { ids, minutes, transit, future } }) {
     const { walking: { speedMph }, day } = project.study
@@ -292,9 +293,9 @@ const reach: Analysis<'reach'> = {
     const limits = [...new Set(minutes)].sort((a, b) => a - b).map((one) => ({ minutes: one, miles: milesOf({ along: 'streets', minutes: one }, speedMph) }))
     const onFoot = { places, stops: stopsIn(project, ids), limits, transit: null, delays: delaysOf(project, true), ways: walkedWays(project), census: censusFor(project, future) }
     if (!transit) return onFoot
-    const { day: on = day, from, to } = transit
-    // Without any transit route left, people still walk.
-    return perNetwork(project, transit, ({ drawn, feeds }): ReachQuestion => ({ ...onFoot, transit: { drawn: drawnParts(project, drawn, on), feeds, day: on, from, to, mph: speedMph, riding: ridingOf(project.study) } })) ?? onFoot
+    const { day: on = day, from, to, only } = transit
+    // Without any transit route there is no answer, since one on foot would look like one by transit.
+    return perNetwork(project, transit, ({ drawn, feeds }): ReachQuestion => ({ ...onFoot, transit: { drawn: drawnParts(project, drawn, on), feeds, day: on, from, to, mph: speedMph, riding: ridingOf(project.study), ...(only && { only }) } }))
   },
 }
 
