@@ -17,7 +17,7 @@ The [plan](plans/switch-to-main-address.md) has the details.
 
 **Commute Flows** is published, with **Connections**. Its data comes from the workflow “Update jobs data”, which runs once a year and when someone starts it.
 
-The [second set of app issues](plans/issues-2.md) is built and not published yet. It changes how analyses open, transfers in Stop Analysis, arrows in Commute Flows, microtransit zones, trips in a Travelshed and corridors in Service Levels.
+The [second set of app issues](plans/issues-2.md) is published. It changes how analyses open, transfers in Stop Analysis, arrows in Commute Flows, microtransit zones, trips in a Travelshed and corridors in Service Levels.
 
 The four **Demand Response** analyses are built. All four are published. **Paratransit**, **Microtransit** and **Commingling** need a test with an agency whose trips, hours, cost and zones are known. The [plan](archive/12-demand-response.md) is in the archive.
 
