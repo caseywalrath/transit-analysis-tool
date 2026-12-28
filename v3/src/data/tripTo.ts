@@ -2,8 +2,8 @@
 // the same timetable and rules as the Travelshed itself. Runs in the worker.
 import { ridesOf, walksBetween } from '../engines/byTransit.ts'
 import { buildNetwork, DRAWN, type Network, type NetworkTrip } from '../engines/gtfs/network.ts'
-import { prepare, type Prepared, type Transfers } from '../engines/raptor.ts'
-import { tripOf } from '../engines/trips.ts'
+import { lookAhead, prepare, type Prepared, type Transfers } from '../engines/raptor.ts'
+import { tripsOver, type Trip } from '../engines/trips.ts'
 import { routeKey } from '../project/routes.ts'
 import type { LngLat, Minutes, RouteKey, StopKey } from '../project/types.ts'
 import type { ReachQuestion } from './answers.ts'
@@ -20,7 +20,7 @@ export interface TripTo {
   minutes: number
   /** The quickest departure, and the slowest of nine in ten. */
   range: [low: number, high: number]
-  /** When the typical departure leaves. Null for a walk alone. */
+  /** When the typical departure leaves, in whole minutes. Null for a walk alone. */
   leaves: Minutes | null
   steps: TripStep[]
   /** The walk to the spot at the end, or all of the way. */
@@ -45,7 +45,7 @@ async function readyFor({ drawn, feeds, day, from, to, mph, riding }: TripAsked[
   const opened = await openParts(feeds, pause)
   const network = buildNetwork({ feeds: opened.map(({ layerId, feed, dates, routeIds }) => ({ key: layerId, feed, date: dates[day], routeIds })), drawn, day })
   await pause()
-  const trips = network.trips.filter(({ arr, dep }) => arr[arr.length - 1]! >= from * 60 && dep[0]! <= to * 60 + LONGEST)
+  const trips = network.trips.filter(({ arr, dep }) => arr[arr.length - 1]! >= from * 60 && dep[0]! <= to * 60 + LONGEST + lookAhead(ridesOf(riding)))
   const made = { network, prepared: prepare({ ...network, trips }), transfers: walksBetween(network.stops, mph, riding.between), near: stopsAround(network.stops, mph, Math.max(riding.toStop, riding.fromStop)) }
   if (ready.size > 1) ready.delete(ready.keys().next().value!)
   ready.set(key, made)
@@ -66,13 +66,9 @@ async function typicalTo({ places: asked, stops, transit }: TripAsked, spot: Lng
   const closest = places.map(({ id, at }) => ({ id, sec: secondsOnFoot(at, spot, mph) })).sort((a, b) => a.sec - b.sec)[0]!
   const walked = only ? Infinity : closest.sec
   const [access, egress] = [[...starts.values()], near(spot, riding.fromStop)]
-  const all: { total: number; depart: number; found: ReturnType<typeof tripOf> }[] = []
-  for (let depart = from * 60; depart < Math.max(to, from + 1) * 60; depart += STEP) {
-    await pause()
-    const found = access.length && egress.length ? tripOf(prepared, access, egress, transfers, depart, { maxSec: LONGEST, ...ridesOf(riding) }) : null
-    all.push(found && found.total < walked ? { total: found.total, depart, found } : { total: walked, depart, found: null })
-  }
-  all.sort((a, b) => a.total - b.total || a.depart - b.depart)
+  const trips = access.length && egress.length ? await tripsOver(prepared, access, egress, transfers, from * 60, Math.max(to, from + 1) * 60, STEP, { maxSec: LONGEST, ...ridesOf(riding) }, pause) : [null]
+  const all = trips.map((one): { total: number; leaves: number; found: Trip | null } => (one && one.trip.total < walked ? { total: one.trip.total, leaves: one.leaves, found: one.trip } : { total: walked, leaves: 0, found: null }))
+  all.sort((a, b) => a.total - b.total || a.leaves - b.leaves)
   const middle = all[(all.length - 1) >> 1]!
   if (!(middle.total <= LONGEST)) return null
   const slowest = all[Math.ceil(0.9 * all.length) - 1]!.total
@@ -83,7 +79,7 @@ async function typicalTo({ places: asked, stops, transit }: TripAsked, spot: Lng
     const passed = trip.stops.slice(on, off + 1).map((stop) => network.stops[stop]!)
     return { route: routeOf((trip as NetworkTrip).route), from: passed[0]!.name, to: passed.at(-1)!.name, walk: inMinutes(walk), wait: inMinutes(wait), ride: inMinutes(ride), path: passed.flatMap(({ at }) => (at ? [at] : [])) }
   })
-  return { from: starts.get(found.steps[0]!.trip.stops[found.steps[0]!.on]!)!.id, minutes: inMinutes(found.total), range, leaves: middle.depart / 60, steps, last: inMinutes(found.last) }
+  return { from: starts.get(found.steps[0]!.trip.stops[found.steps[0]!.on]!)!.id, minutes: inMinutes(found.total), range, leaves: Math.floor(middle.leaves / 60), steps, last: inMinutes(found.last) }
 }
 
 export const tripTo = answering(async ({ question, spot }: { question: TripAsked | Both<TripAsked>; spot: LngLat }, pause): Promise<TripFound> =>

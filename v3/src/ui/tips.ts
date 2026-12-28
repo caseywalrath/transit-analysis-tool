@@ -33,6 +33,7 @@ export const SETTINGS_TIPS: Readonly<Record<SettingsId, Tips>> = {
   walking: { Speed: 'Turns walking minutes into distance. Lower it to represent slower walkers.', 'Major crossing': DELAY, 'Minor crossing': DELAY },
   riding: {
     'Walk to a stop': 'The longest walk at the start of a trip.',
+    'Longest first wait': 'How much of the wait before the first ride counts in the travel time, since riders time their walk to infrequent service. Waits for transfers count in full. Clear it to count the whole wait, for instance to compare frequencies.',
     'Walk from a stop': 'The longest walk at the end of a trip.',
     'Walk to transfer': 'The longest walk between two stops during a trip.',
     'Transfer time': 'The least time between getting off and the next departure.',

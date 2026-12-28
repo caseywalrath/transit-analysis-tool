@@ -70,6 +70,7 @@ These are the assumptions behind the methods, with their usual values:
 |---|---|---|---|
 | Transit trip assumptions | Walk to a stop | 0.5 mi. For trips between places, this applies at both ends | Version 2 |
 | | Walk from a stop | 0.25 mi. This applies to Travelshed and to jobs within reach | Version 2 |
+| | Longest first wait | 10 min of the wait before the first ride count in the travel time. An empty field counts the whole wait. This applies to Travelshed, Travel Times and Connections in Commute Flows | [Transit trip assumptions](analyses.md#transit-trip-assumptions) |
 | | Walk to transfer | 0.25 mi. It also says how near another transit route has to stop to count in Stop Analysis and on route sheets | Version 2 |
 | | Transfer time | 2 min, or the walking time if that is longer. This applies to Travelshed, Travel Times, Connections in Commute Flows, and Stop Analysis | Version 2 uses it for stops. The project lead chose it for all trips |
 | | Transfers | 2 | Version 2 |

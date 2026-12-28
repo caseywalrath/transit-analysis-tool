@@ -1,7 +1,7 @@
 // Works out an analysis. Each question holds everything its answer depends on, so the same question always has the same answer.
 // Runs in the worker.
 import { areaSqMi } from '../engines/areas.ts'
-import { reachedByTransit, walksBetween, type Riding } from '../engines/byTransit.ts'
+import { reachedByTransit, ridesOf, walksBetween, type Riding } from '../engines/byTransit.ts'
 import type { Circle } from '../engines/circles.ts'
 import { CHANGES, changedAreas } from '../engines/changedAreas.ts'
 import { beyond, joinAreas, rounded, sharedBy } from '../engines/clip.ts'
@@ -10,7 +10,7 @@ import { buildNetwork, type DrawnPart } from '../engines/gtfs/network.ts'
 import { areasClose, blocksInside, cutAreas, homesInside, sharesInside, sumOf, type Block, type CensusArea, type Counts, type Figure } from '../engines/people.ts'
 import { squaresForBoxes, type Box } from '../engines/prefetchGrid.ts'
 import { CELLS, groupsInside, profileOf, shadesOf, shareCells, TRACT_CELLS, type Profile, type Inside } from '../engines/profile.ts'
-import { prepare } from '../engines/raptor.ts'
+import { lookAhead, prepare } from '../engines/raptor.ts'
 import type { Delays } from '../engines/streets.ts'
 import type { Around, Ways } from '../project/around.ts'
 import type { CensusAsked } from '../project/forecast.ts'
@@ -328,7 +328,7 @@ async function riddenFrom(starts: readonly LngLat[], minutes: readonly number[],
   const opened = await openParts(feeds, pause)
   const network = buildNetwork({ feeds: opened.map(({ layerId, feed, dates, routeIds }) => ({ key: layerId, feed, date: dates[day], routeIds })), drawn, day })
   await pause()
-  const [first, last] = [from * 60, (to + Math.max(...minutes)) * 60]
+  const [first, last] = [from * 60, (to + Math.max(...minutes)) * 60 + lookAhead(ridesOf(riding))]
   const trips = network.trips.filter(({ arr, dep }) => arr[arr.length - 1]! >= first && dep[0]! <= last)
   const rides = { prepared: prepare({ ...network, trips }), stops: network.stops, transfers: walksBetween(network.stops, mph, riding.between), mph, riding, from: first, to: to * 60 }
   const found: Circle[][][] = []

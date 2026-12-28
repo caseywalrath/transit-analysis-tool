@@ -1,6 +1,6 @@
 // Every section and field of Settings with its value now, for Search. A browser test holds this to what Settings has on screen.
 import { oneDecimal } from '../../format.ts'
-import { assumed, ASSUMPTIONS, GROUPS, type AssumptionGroupId } from '../../project/assumptions.ts'
+import { assumed, ASSUMPTIONS, GROUPS, offText, type AssumptionGroupId } from '../../project/assumptions.ts'
 import { limitText, LOW_INCOME, policyOf } from '../../project/equity.ts'
 import { yearsAhead } from '../../project/forecast.ts'
 import { agencyOf } from '../../project/paratransit.ts'
@@ -34,7 +34,7 @@ function groupFields(project: Project, id: AssumptionGroupId): Fields {
     if (id === 'supported') return [row.label, `${showNumber(assumed(study, row.ids[0]!))} households, ${showNumber(assumed(study, row.ids[1]!))} jobs`]
     if (row.ids.length > 1) return [row.label, assumedText(study, id, row)]
     const { unit } = ASSUMPTIONS[row.ids[0]!]
-    return [row.label, `${showNumber(assumed(study, row.ids[0]!))}${unit === '%' ? unit : unit ? ` ${unit}` : ''}`]
+    return [row.label, offText(study, row.ids[0]!) ?? `${showNumber(assumed(study, row.ids[0]!))}${unit === '%' ? unit : unit ? ` ${unit}` : ''}`]
   })
 }
 

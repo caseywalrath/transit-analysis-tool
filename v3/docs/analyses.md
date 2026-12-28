@@ -99,6 +99,14 @@ For every analysis, the question it asks is in `src/analyses/index.ts`, the colo
 - A walk to a stop, the wait, up to three vehicles, and a walk. Walks to and between stops are in a straight line with 30% added.
 - Leaving at any time in a period, 7 to 8 AM to start with. The time is the median over departures every two minutes, or every five for a map in which every hexagon is a start.
 - A transfer takes two minutes at least, or the walk when that is longer.
+- At most 10 minutes of the first wait count in the travel time. Riders of infrequent service look up the timetable and leave home later. Without a limit, a trip that starts on an hourly train has a typical wait of 30 minutes, which hardly anyone spends at the station.
+  - The first wait is the time until the last moment to leave for the same arrival. This moment includes the slack at a later transfer, so a rider who can leave later and still catch the same train is counted as doing so.
+  - Waits for transfers count in full, because riders cannot avoid them.
+  - The limit applies to a departure within an hour. If the next one is further away, the period does not really have that service, and the whole wait counts.
+  - For trips to a place, the period is when people arrive. The limit then applies to how early they get there.
+  - Drawn transit routes follow the same rule.
+  - [TAG Unit M3.2](https://assets.publishing.service.gov.uk/media/664f4a03f34f9b5a56adcd6d/tag-m3-2-public-transport-assignment.pdf) of the UK Department for Transport uses half of the headway only up to headways of about 10 to 15 minutes, and shorter waits than that for longer ones. The exact figure of 10 minutes is a planning judgment, and Settings can change it.
+  - The limit hides part of what better frequency gives. When a longer headway becomes a shorter one, only the wait under 10 minutes changes. Clear the field in Settings to compare frequencies.
 - Drawn transit routes work too: their schedules become trips.
 
 ### Errors of 2.x that must not come back

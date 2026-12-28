@@ -4,8 +4,8 @@ import { buildNetwork, type DrawnPart } from '../engines/gtfs/network.ts'
 import { DETOUR, distMi } from '../engines/paths.ts'
 import { squaresForBoxes, type Box } from '../engines/prefetchGrid.ts'
 import { blocksInside } from '../engines/people.ts'
-import { prepare, profile, type Access, type Prepared, type Transfers } from '../engines/raptor.ts'
-import { legsOf, reversed, type Legs } from '../engines/trips.ts'
+import { lookAhead, prepare, profile, type Access, type Prepared, type Transfers } from '../engines/raptor.ts'
+import { reversed, tripsOver, type Legs } from '../engines/trips.ts'
 import type { CensusAsked } from '../project/forecast.ts'
 import type { FeedPart } from '../project/routes.ts'
 import type { DayType, LngLat, Parts, Minutes, StopKey, Times, TimesMeasure, TravelTime } from '../project/types.ts'
@@ -43,7 +43,8 @@ export const times = comparing(async ({ measure, places: asked, stops, field, mi
   await pause()
   const [first, last, longest] = [from * 60, to * 60, measure === 'jobs' ? minutes * 60 : LONGEST]
   // Someone who arrives by the end of the period may have left long before it.
-  const [open, shut] = measure === 'to' ? [first - longest, last] : [first, last + longest]
+  const ahead = lookAhead(ridesOf(riding))
+  const [open, shut] = measure === 'to' ? [first - longest - ahead, last] : [first, last + longest + ahead]
   const kept = { ...network, trips: network.trips.filter(({ arr, dep }) => arr[arr.length - 1]! >= open && dep[0]! <= shut) }
   const near = stopsAround(network.stops, mph, Math.max(riding.toStop, riding.fromStop))
   const transfers = walksBetween(network.stops, mph, riding.between)
@@ -119,12 +120,8 @@ export function stopsAround(stops: readonly { at: LngLat | null }[], mph: number
 /** The middle one of the trips that leave at different times of the period. */
 async function between(prepared: Prepared, access: Access[], egress: Access[], transfers: Transfers, from: number, to: number, onFoot: number, riding: Riding, pause: Tools['pause']): Promise<Omit<TravelTime, 'from' | 'to'>> {
   const walked: Legs | null = onFoot <= LONGEST ? { total: onFoot, walk: onFoot, wait: 0, ride: 0, rides: 0 } : null
-  const all: (Legs | null)[] = []
-  if (access.length && egress.length) for (let depart = from; depart < to; depart += STEP.pairs) {
-    await pause()
-    const found = legsOf(prepared, access, egress, transfers, depart, { maxSec: LONGEST, ...ridesOf(riding) })
-    all.push(found && !(walked && walked.total <= found.total) ? found : walked)
-  }
+  const trips = access.length && egress.length ? await tripsOver(prepared, access, egress, transfers, from, to, STEP.pairs, { maxSec: LONGEST, ...ridesOf(riding) }, pause) : []
+  const all = trips.map((found): Legs | null => (found && !(walked && walked.total <= found.trip.total) ? found.trip : walked))
   all.sort((a, b) => (a?.total ?? Infinity) - (b?.total ?? Infinity))
   const middle = all.length ? all[(all.length - 1) >> 1]! : walked
   const inMinutes = (seconds: number) => Math.round(seconds / 6) / 10
@@ -136,7 +133,7 @@ type ValueOf = (blocks: readonly LivingBlock[]) => number | null | Promise<numbe
 async function minutesTo(places: readonly LngLat[], network: { stops: readonly { at: LngLat | null }[]; trips: Parameters<typeof reversed>[0]['trips'] }, near: ReturnType<typeof stopsAround>, transfers: Transfers, from: number, to: number, mph: number, riding: Riding, pause: Tools['pause']): Promise<ValueOf> {
   const access = new Map<number, number>()
   for (const at of places) for (const { stop, sec } of near(at, riding.toStop)) access.set(stop, Math.min(sec, access.get(stop) ?? Infinity))
-  // Whoever leaves backward at the end of the period arrives then.
+  // Whoever leaves backward at the end of the period arrives then. The first wait is how early they get there.
   const { typical } = await profile(prepare(reversed(network, to)), [...access].map(([stop, sec]) => ({ stop, sec })), transfers, 0, to - from, STEP.pairs, { maxSec: LONGEST, ...ridesOf(riding) }, pause)
   const secondsFrom = (at: LngLat) => Math.min(...places.map((place) => secondsOnFoot(at, place, mph)), ...near(at, riding.toStop).map(({ stop, sec }) => typical[stop]! + sec))
   return (blocks) => {

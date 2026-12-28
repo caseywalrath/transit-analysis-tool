@@ -6,7 +6,7 @@ import { buildNetwork, type DrawnPart } from '../engines/gtfs/network.ts'
 import { squaresForBoxes, type Box } from '../engines/prefetchGrid.ts'
 import { boxesAround, grownBox } from './demand.ts'
 import { blocksInside, type Block } from '../engines/people.ts'
-import { leavings, prepare, profileByRides, type Leaving, type Transfers } from '../engines/raptor.ts'
+import { leavings, lookAhead, prepare, profileByRides, type Leaving, type Transfers } from '../engines/raptor.ts'
 import type { FeedPart } from '../project/routes.ts'
 import type { CommuteFlows, Connections, ConnectedPair, DayType, Id, LngLat, Minutes, Parts } from '../project/types.ts'
 import { answering, CannotAnswer, isBoth, type Both } from './answering.ts'
@@ -147,6 +147,8 @@ export async function connections(question: ConnectionsQuestion | Both<Connectio
   await pause()
 
   const [first, last, limit] = [from * 60, to * 60, minutes * 60]
+  const options = { maxSec: limit, ...ridesOf(riding) }
+  const departures = Math.max(1, Math.ceil((last - first) / STEP))
   const networks: Ridden[] = []
   for (const { transit: own } of asked) {
     const { drawn, feeds, day } = own!
@@ -154,7 +156,7 @@ export async function connections(question: ConnectionsQuestion | Both<Connectio
     const network = buildNetwork({ feeds: opened.map(({ layerId, feed, dates, routeIds }) => ({ key: layerId, feed, date: dates[day], routeIds })), drawn, day })
     await pause()
     networks.push({
-      times: leavings(prepare(network), first, last, STEP, limit),
+      times: leavings(prepare(network), first, last + lookAhead(options), STEP, limit),
       transfers: walksBetween(network.stops, mph, riding.between), near: stopsAround(network.stops, mph, riding.toStop),
     })
   }
@@ -180,7 +182,7 @@ export async function connections(question: ConnectionsQuestion | Both<Connectio
     const found: { home: boolean; times: Float64Array[] }[] = []
     for (const { times, transfers, near } of networks) {
       const access = near(at, riding.toStop)
-      found.push({ home: access.length > 0, times: access.length ? await profileByRides(times, access, transfers, { maxSec: limit, ...ridesOf(riding) }, pause) : [] })
+      found.push({ home: access.length > 0, times: access.length ? await profileByRides(times, access, transfers, options, pause, departures) : [] })
     }
     await pause()
     for (const { to: other, all, low } of flows[unit]!) {

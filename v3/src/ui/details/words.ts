@@ -1,7 +1,7 @@
 // Settings in words, for where they are only read.
 import { Circle, Clock, Route } from 'lucide-react'
 import { routeShown, stopShown } from '../../feeds.ts'
-import { assumed, ASSUMPTIONS, type AssumptionGroupId, type AssumptionId, type AssumptionRow } from '../../project/assumptions.ts'
+import { assumed, ASSUMPTIONS, offText, type AssumptionGroupId, type AssumptionId, type AssumptionRow } from '../../project/assumptions.ts'
 import { amountOf, kindOfMode, measureOf, nearOf, type Measure } from '../../project/near.ts'
 import type { DayType, NearRule, Project, Study } from '../../project/types.ts'
 import { showNumber } from '../controls/number.ts'
@@ -55,8 +55,8 @@ export const ruleText = (rule: NearRule): string => `${showNumber(amountOf(rule)
 
 const said = (value: number) => showNumber(value).replace('-', '−')
 /** A row in words, from its numbers as Settings has them. */
-const IN_WORDS: Record<AssumptionGroupId, (numbers: string[], unit?: string) => string> = {
-  riding: ([number], unit) => (unit === 'min' ? `${number} min or the walk` : `${number}${unit ? ` ${unit}` : ''} at most`),
+const IN_WORDS: Record<AssumptionGroupId, (numbers: string[], unit: string | undefined, id: AssumptionId) => string> = {
+  riding: ([number], unit, id) => (id === 'transferTime' ? `${number} min or the walk` : `${number}${unit ? ` ${unit}` : ''} at most`),
   supported: ([homes, jobs]) => `${homes} households or ${jobs} jobs per acre`,
   elasticity: ([low, middle, high]) => `${middle} (${low} to ${high})`,
   paratransitDemand: ([low, middle, high]) => `${middle} (${low} to ${high})`,
@@ -66,4 +66,4 @@ const IN_WORDS: Record<AssumptionGroupId, (numbers: string[], unit?: string) => 
 }
 /** What a row is now. `instead` is for a result that takes one number for another. */
 export const assumedText = (study: Pick<Study, 'assumptions'>, group: AssumptionGroupId, { ids }: AssumptionRow, instead?: Partial<Record<AssumptionId, AssumptionId>>): string =>
-  IN_WORDS[group](ids.map((one) => said(assumed(study, instead?.[one] ?? one))), ASSUMPTIONS[ids[0]!].unit)
+  offText(study, ids[0]!) ?? IN_WORDS[group](ids.map((one) => said(assumed(study, instead?.[one] ?? one))), ASSUMPTIONS[ids[0]!].unit, ids[0]!)
