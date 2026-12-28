@@ -33,6 +33,10 @@
   .table-holder{translate:0 16px;opacity:0}
 }
 .details-head{flex:none;display:flex;align-items:center;gap:var(--sp-4);min-height:var(--header);padding:var(--sp-8) var(--sp-8) var(--sp-8) var(--sp-16);border-bottom:1px solid var(--rule)}
+/* The button before a title lines up with the text below. */
+.details-head[data-over]{padding-inline-start:var(--sp-4)}
+.panel-resize{position:absolute;z-index:3;top:0;bottom:0;right:calc(var(--details) - 4px);width:8px;cursor:ew-resize;touch-action:none}
+.panel-resize:hover,.panel-resize:focus-visible{outline:0;background:linear-gradient(var(--focus),var(--focus)) center/2px 100% no-repeat}
 .details-head h2{flex:1;min-width:0;font-size:var(--fs-17)}
 .details-head>.mark,.details-head>.badge{margin-right:var(--sp-4)}
 .details-name{flex:1;min-width:0}
@@ -63,7 +67,7 @@
 .details .feed-back .row{margin:0;width:auto;padding:0 var(--sp-12) 0 var(--sp-4);gap:var(--sp-4);border-radius:var(--r-control);color:var(--ink-2)}
 .feed-title{display:flex;align-items:center;gap:var(--sp-8);margin-block-end:var(--sp-12)}
 .feed-values{margin-block-start:var(--sp-8)}
-.link{padding:0;border:0;background:none;color:var(--navy);text-decoration:underline;cursor:pointer}
+.link{padding:0;border:0;background:none;text-align:start;color:var(--navy);text-decoration:underline;cursor:pointer}
 .add-actions{display:flex;justify-content:flex-end;align-items:center;gap:var(--sp-8);margin-top:var(--sp-16)}
 .source-link{font-size:var(--fs-12);color:var(--ink-2)}
 .add-actions>.source-link{margin-right:auto}
@@ -221,6 +225,7 @@ button.row:active{background:var(--soft)}
   .header-end{gap:0}
   /* The words stay as the buttons' names. */
   .header-end .c-button{font-size:0;gap:0;padding-inline:var(--sp-8)}
+  .panel-resize{display:none}
   /* Beside the details there is no room for the map or its tools. */
   .stage{--right:100%}
   .details{z-index:3;border-left:0}
@@ -324,6 +329,15 @@ button.shade:hover{background:var(--hover)}
 .ranked th>span>:last-child:not(:first-child),.ranked-name>:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* As long as there are transit routes, so it scrolls by itself. */
 .ada-routes{max-height:420px;margin-inline:calc(-1 * var(--sp-4));padding-inline:var(--sp-4);overflow-y:auto}
+/* It ends in the middle of a row, which shows that there are more. */
+.long-list[data-long]{max-height:384px;margin-inline:calc(-1 * var(--sp-4));padding-inline:var(--sp-4);overflow-y:auto;overscroll-behavior:contain}
+.long-list[data-long] thead{position:sticky;z-index:1;top:0;background:var(--surface)}
+.long-list+.link{margin-top:var(--sp-8)}
+.class-name{display:flex;align-items:center;gap:var(--sp-8);width:calc(100% + 2 * var(--sp-4));min-height:24px;margin-inline:calc(-1 * var(--sp-4));padding:0 var(--sp-4);border:0;border-radius:var(--r-control);background:none;text-align:start;cursor:pointer}
+.class-name:hover{background:var(--hover)}
+.class-name[aria-pressed="true"]{background:none;font-weight:var(--fw-600)}
+tr:has(>th>.class-name[aria-pressed="true"]){background:var(--soft)}
+tr:has(>th>.class-name[data-off])>*{opacity:.45}
 .ranked-name[aria-checked="true"] .c-pick-box{border-color:var(--navy-fill);background:var(--navy-fill)}
 .ranked-name:disabled{cursor:default}
 .ranked-name small{display:block;margin-block:-3px var(--sp-4);color:var(--muted);font-size:var(--fs-12)}
@@ -350,7 +364,7 @@ button.shade:hover{background:var(--hover)}
 .standard-modes{grid-column:1/-1}
 .standard-head{margin-block:var(--sp-4);color:var(--muted);font-size:var(--fs-12);white-space:nowrap}
 .riders-chart{margin:var(--sp-16) 0 0}
-.scatter{display:block;width:100%;margin-top:var(--sp-8);overflow:visible;font-size:var(--fs-12)}
+.scatter{max-width:420px;display:block;width:100%;margin-top:var(--sp-8);overflow:visible;font-size:var(--fs-12)}
 .scatter text{fill:var(--muted)}
 .scatter line{stroke:var(--rule)}
 .scatter .dot{fill:var(--navy);stroke:var(--surface);stroke-width:2}
@@ -425,7 +439,7 @@ input:focus-visible+.timeline-grip::after{outline:2px solid var(--focus);outline
 @media (max-width:859px){.timeline-figures{margin-left:0}}
 
 /* Presenting: only the map, its title, its legend, north, scale and credits. */
-.app[data-presenting]>.header,.app[data-presenting] :is(.side,.list-handle,.toolbars,.details,.table-area,.map-controls){display:none}
+.app[data-presenting]>.header,.app[data-presenting] :is(.side,.list-handle,.panel-resize,.toolbars,.details,.table-area,.map-controls){display:none}
 .app[data-presenting] .stage{--details:0px}
 .present-title{position:absolute;z-index:1;top:var(--sp-12);left:var(--sp-12);max-width:calc(100% - 96px);padding:var(--sp-8) var(--sp-16);font-size:var(--fs-22);line-height:1.2;overflow-wrap:anywhere}
 .present-exit{position:absolute;z-index:3;top:var(--sp-12);right:var(--sp-12);transition:opacity .3s}

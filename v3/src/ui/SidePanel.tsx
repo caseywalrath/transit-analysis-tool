@@ -2,6 +2,8 @@
 import { useEffect, useRef } from 'react'
 import type { Id } from '../project/types.ts'
 import { view } from '../view.ts'
+import { useBack } from './back.ts'
+import { useIsOver } from './PanelHead.tsx'
 import { stopAdding } from './add/adding.ts'
 import { Dialog, type DialogProps } from './controls/Dialog.tsx'
 import { useAdding } from './add/AddPanel.tsx'
@@ -28,5 +30,6 @@ export function SidePanel({ allows, ...props }: SidePanelProps) {
       if (isElsewhere || now.tool !== was.tool || now.presenting || (now.settingsOpen && !was.settingsOpen) || (now.linkOpen && !was.linkOpen)) latest.current.close()
     })
   }, [])
-  return <Dialog place="side" {...props} />
+  useBack(props.onClose)
+  return <Dialog place="side" isOver={useIsOver()} {...props} />
 }

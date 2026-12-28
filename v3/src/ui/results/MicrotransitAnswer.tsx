@@ -32,7 +32,7 @@ export function MicrotransitAnswer({ project, result, output }: { project: Proje
         </div>
       )}
       {waits.length > 0 && (
-        <Section title={`${DAY_NAMES[dayShown(output)]} wait, typical trips`}>
+        <Section name="Wait" title={`${DAY_NAMES[dayShown(output)]} wait, typical trips`}>
           <table className="figures scenarios">
             <thead><tr><td>In service</td><th scope="col">Average wait</th><th scope="col">Trips served</th><th scope="col">Cost per year</th></tr></thead>
             <tbody>
@@ -60,7 +60,7 @@ export function MicrotransitAnswer({ project, result, output }: { project: Proje
           </table>
         </Section>
       )}
-      <Section title={zones.length > 1 ? 'All zones' : 'Zone'}>
+      <Section name="Zone" title={zones.length > 1 ? 'All zones' : 'Zone'}>
         <Value label="Square miles">{size(sqMi)}</Value>
         {residents.value !== null && <Value label="Residents">{threeDigits(residents.value)}</Value>}
         {jobs.value !== null && <Value label="Jobs">{threeDigits(jobs.value)}</Value>}

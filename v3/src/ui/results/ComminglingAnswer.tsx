@@ -31,7 +31,7 @@ export function ComminglingAnswer({ result: { estimate }, output }: { result: Co
         </Section>
       )}
       {shown && shown.apart.vehicles !== null && shown.shared.vehicles !== null && (
-        <Section title={`Riders, ${DAY_NAMES[day].toLowerCase()}`}>
+        <Section name="Riders" title={`Riders, ${DAY_NAMES[day].toLowerCase()}`}>
           <Value label="Average wait, separate">{minutes(shown.apart.averageWait)}</Value>
           <Value label="Average wait, commingled">{minutes(shown.shared.averageWait)}</Value>
           {shown.shared.averageRide !== undefined && <Value label="Average ADA ride">{minutes(shown.shared.averageRide)}</Value>}

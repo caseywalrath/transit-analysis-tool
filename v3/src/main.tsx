@@ -9,6 +9,7 @@ import { followResults } from './results.ts'
 import { followTimeline } from './timeline.ts'
 import { savedTheme, setTheme } from './theme.ts'
 import { App } from './ui/App.tsx'
+import { followBack } from './ui/back.ts'
 import { followAddress } from './ui/link/linking.ts'
 import { warmUp } from './worker/run.ts'
 
@@ -18,6 +19,7 @@ followNearby()
 followResults()
 followTimeline()
 followCosting()
+followBack()
 void session.start().then(() => {
   createRoot(document.getElementById('root')!).render(<App mountMap={(element) => mountMap(element, session.store)} />)
   followAddress()

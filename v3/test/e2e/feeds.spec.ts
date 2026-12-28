@@ -176,7 +176,7 @@ test('a count of riders finds its transit routes, and shows in the table and per
   await add(page, 'riders.csv', 'Route,Weekday,Saturday\n1,9000,4000\n2,20000,12000\nTotal,29000,16000\n')
   await expect(page.getByText('No match for Total')).toBeVisible()
   await expect(cell(page, '1 Broadway')).toContainText('9,000')
-  await details(page).getByRole('button', { name: 'Close' }).click()
+  await details(page).getByRole('button', { name: 'Back' }).click()
   await analyze(page, 'Operating Cost')
   await expect(details(page)).toContainText('Riders per revenue hour', READ)
   await expect(details(page)).toContainText('Cost per rider')

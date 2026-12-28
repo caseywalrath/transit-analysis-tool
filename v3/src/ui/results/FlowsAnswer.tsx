@@ -1,5 +1,6 @@
 // Where the residents of an area work, or where its workers live: how many stay inside, and the places with the most.
 import type { ReactNode } from 'react'
+import { LongList, useRows } from './LongList.tsx'
 import { jobsText, shareText } from '../../engines/flows.ts'
 import { forgetBreaks } from '../../analyses/looks.ts'
 import { payOf, PAYS, ridesFor, SHOWS, sideOf } from '../../project/flows.ts'
@@ -60,14 +61,15 @@ export function FlowsInputs({ result }: { result: FlowsResult }): ReactNode {
   )
 }
 
-/** The rest are in the table. */
-const MOST_PLACES = 6
+/** On paper. */
+const FEW_PLACES = 6
 export function FlowsAnswer({ result, output }: { result: FlowsResult; output: CommuteFlows }): ReactNode {
-  if (!output.years.length) return null
   const [side, pay] = [sideOf(result), payOf(result)]
-  const { [pay]: total, places, beyond } = output[side]
+  const ranked = output[side].places.filter((place) => place[pay] > 0).sort((a, b) => b[pay] - a[pay])
+  const main = useRows(ranked, FEW_PLACES)
+  if (!output.years.length) return null
+  const { [pay]: total, beyond } = output[side]
   const [inside, ...others] = flowFigures(result)
-  const main = places.filter((place) => place[pay] > 0).sort((a, b) => b[pay] - a[pay]).slice(0, MOST_PLACES)
   return (
     <>
       <div className="c-section">
@@ -76,12 +78,12 @@ export function FlowsAnswer({ result, output }: { result: FlowsResult; output: C
       </div>
       {main.length > 0 && (
         <Section title={SHOWS[side]}>
-          <table className="figures">
-            <thead><tr><td>Main places</td><th scope="col">Jobs</th><th scope="col">Share</th></tr></thead>
+          <LongList count={ranked.length} few={FEW_PLACES} of="All places"><table className="figures">
+            <thead><tr><td>Places</td><th scope="col">Jobs</th><th scope="col">Share</th></tr></thead>
             <tbody>
               {main.map(({ id, name, [pay]: jobs }) => <tr key={id}><th scope="row">{name}</th><td className="num">{jobsText(jobs)}</td><td className="num">{shareText(jobs, total)}</td></tr>)}
             </tbody>
-          </table>
+          </table></LongList>
           {beyond[pay] > 0 && <div className="more-values"><Value label="Beyond the map">{jobsText(beyond[pay])}</Value></div>}
         </Section>
       )}

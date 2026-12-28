@@ -30,7 +30,7 @@ for (const theme of ['light', 'dark'] as const) {
     await trips.press('Enter')
     await page.screenshot({ path: info.outputPath(`settings-${theme}.png`) })
     await checkAccess(page)
-    await page.getByRole('button', { name: 'Close' }).first().click()
+    await page.getByRole('button', { name: 'Back' }).first().click()
     await expect(panel.getByRole('row', { name: /^Trips 120,000/ })).toBeVisible()
     await expect(panel.getByRole('columnheader')).toContainText(['Existing', 'Low', 'Typical', 'High', 'Existing', 'Scenario', 'Change'])
     await expect(legend).toContainText('Paratransit trips per year per sq mi')
@@ -56,7 +56,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.screenshot({ path: info.outputPath(`method-${theme}.png`) })
 
     // One that is locked keeps its estimate and says when Settings have moved on.
-    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).first().click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Back' }).first().click()
     await panel.getByRole('switch', { name: 'Locked' }).click()
     await page.evaluate(() => window.session.store.edit('Set trips', (draft) => { draft.study.paratransit = { trips: 200_000 } }))
     await expect(panel).toContainText('Locked. These figures are out of date.')

@@ -161,7 +161,7 @@ test('what a method takes as given can be changed from there, and put back', asy
   await section.getByRole('textbox', { name: 'Transfer time' }).fill('0')
   await page.keyboard.press('Enter')
   await expect(section.getByRole('button', { name: 'Reset' })).toBeVisible()
-  await details(page).getByRole('button', { name: 'Close' }).click()
+  await details(page).getByRole('button', { name: 'Back' }).click()
   await expect(jobs).toHaveText('46,436 jobs', ANSWERED)
   await page.locator('header').getByRole('button', { name: 'Settings' }).click()
   await section.getByRole('button', { name: 'Reset' }).click()

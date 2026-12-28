@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { ChevronLeft, X } from 'lucide-react'
 import { useId, useLayoutEffect, useRef } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -11,10 +11,12 @@ export interface DialogProps {
   actions?: ReactNode
   /** Where the details are, under the map for a table, or a small card over it for a question. */
   place?: 'side' | 'bottom' | 'card'
+  /** Whether it covers something that comes back once it closes. */
+  isOver?: boolean
 }
 
 /** A choice or an answer beside the map. The rest of the app stays in use. It is open for as long as it is mounted. */
-export function Dialog({ title, onClose, children, actions, place = 'card' }: DialogProps) {
+export function Dialog({ title, onClose, children, actions, place = 'card', isOver }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
 
@@ -41,8 +43,9 @@ export function Dialog({ title, onClose, children, actions, place = 'card' }: Di
   return createPortal(
     <dialog ref={ref} className="c-dialog" data-place={place} tabIndex={-1} aria-labelledby={id} onKeyDown={onKeyDown}>
       <div className="c-dialog-head">
+        {isOver && <IconButton icon={ChevronLeft} label="Back" onClick={onClose} />}
         <h2 id={id}>{title}</h2>
-        <IconButton icon={X} label="Close" onClick={onClose} />
+        {!isOver && <IconButton icon={X} label="Close" onClick={onClose} />}
       </div>
       {children}
       {actions && <div className="c-dialog-actions">{actions}</div>}

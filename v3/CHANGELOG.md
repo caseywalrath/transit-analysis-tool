@@ -17,7 +17,7 @@ This page lists what has changed in version 3.
 ### Commute Flows
 
 - **Commute Flows** is a new analysis under **Market and Ridership**. For a study area or polygon, it shows where the residents work and where the people who work there live.
-- The panel has the share of residents' jobs that are in the area, the totals, the share who work from home and the six main places. The table lists every place and every census tract on the map.
+- The panel has the share of residents' jobs that are in the area, the totals, the share who work from home and the places, with the most jobs first. The table also lists every census tract on the map.
 - **Connections**, under **Show**, finds the commutes that have no transit trip. It compares the cities of an area, or polygons that you choose. It shows how many commutes have a trip within 60 minutes, how many transfers they need, and whether the others lack a stop or a faster trip. You can change the time limit.
 - The map of Connections draws the largest gaps as lines from home to work. When you choose a line, dashes run along it toward work and the other lines fade back. With two networks, **Compare** shows how many commutes gain or lose a trip.
 - The figures are jobs by home and workplace from the Census Bureau, the source of OnTheMap. They are not trips or riders. Fewer than 50 jobs are shown as <50, and other numbers have two digits. The [method](docs/methods/commute-flows.md) has the details.
@@ -96,6 +96,15 @@ This page lists what has changed in version 3.
 - In **Transit Coverage**, "Groups" is now **Equity populations**. In **Stop Analysis**, "Combine within" is now **Near threshold** and "Far apart over" is now **Far threshold**. The links to the guides now read **Transit Coverage Guide** and so on.
 - The menus of the + buttons in the left panel have their normal size again.
 - A long route number, such as MetroRide, no longer covers the figures beside it. Hold the pointer over it to see the full name.
+
+### Side panel
+
+- You can widen the panel on the right by dragging its left edge. The app remembers the width, and a double-click on the edge brings back the usual one.
+- Lists of transit routes, trips, places and transfers now show every row and scroll. Before, they stopped after 6 to 12 rows. The link below a list is now called **Open Table**.
+- You can click a class in the panel, such as **Every 15 min**, to show only that class on the map. It works like the same row of the legend. Click it again to show everything.
+- **Stop Analysis** has two new lists, **Distance to next stop** and **Other transit routes nearby**, with the number of stops in each class. A click on a class colors the map by that figure and shows only those stops.
+- Every titled section of a result can be closed. The app remembers which ones you closed for each analysis.
+- The browser's **Back** closes the panel that you opened last, such as **Method and sources** or **Settings**. When such a panel covers the details, a back arrow takes the place of the X.
 
 ### Memory and speed
 

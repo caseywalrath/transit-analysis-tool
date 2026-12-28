@@ -74,7 +74,7 @@ function MethodSection({ result }: { result: Result }) {
         <>
           <Together stop time={result.inputs.time} />
           <Value label="Counted once">Places near several transit routes</Value>
-          <Value label="Groups">Whole census areas</Value>
+          <Value label="Equity populations">Whole census areas</Value>
         </>
       )}
       {result.kind === 'adaArea' && (
