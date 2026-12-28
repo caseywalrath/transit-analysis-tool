@@ -96,7 +96,8 @@ textarea.c-wraps{field-sizing:content;resize:none;max-height:6em;line-height:1.3
 /* They come in, and are gone at once when closed. Moved by "translate", which placement.ts does not measure. */
 @starting-style{.c-tooltip,.c-float{opacity:0;translate:0 -4px}}
 .c-tooltip{max-width:240px;padding:var(--sp-4) var(--sp-8);border-radius:var(--r-control);font-size:var(--fs-12);pointer-events:none}
-.c-float{border-radius:var(--r-float);max-width:calc(100vw - 8px);max-height:calc(100dvh - 8px);overflow:auto}
+/* Whatever it opens from, its words are as large as anywhere. */
+.c-float{border-radius:var(--r-float);font-size:var(--fs-13);font-weight:var(--fw-400);max-width:calc(100vw - 8px);max-height:calc(100dvh - 8px);overflow:auto}
 .c-menu{min-width:180px;max-width:320px;padding:var(--sp-4);overflow-wrap:anywhere}
 .c-popover{width:300px;padding:var(--sp-12)}
 .c-menu-item{display:flex;align-items:center;gap:var(--sp-8);width:100%;min-height:var(--control);padding:var(--sp-4) var(--sp-8);border:0;border-radius:var(--r-control);background:none;text-align:start;cursor:pointer}

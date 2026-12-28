@@ -15,8 +15,10 @@ const REACHED = '#8793a5'
 /** A drawing that was just finished glows a little more for a moment, and a new answer fades in (fades.ts). */
 const glowOpacity: ExpressionSpecification = ['+', ['case', get('strong'), 0.5, 0.25], ['*', 0.45, ['coalesce', ['feature-state', 'pulse'], 0]]]
 const seen = (opacity: ExpressionSpecification | number): ExpressionSpecification => ['*', opacity, ['coalesce', ['feature-state', 'seen'], 1]]
+/** Of what steps back, beside what is chosen. */
+const FADED = 0.3
 /** The same for a line that steps back while another one is chosen (flow.ts). */
-const lineSeen = (opacity: ExpressionSpecification | number): ExpressionSpecification => ['*', seen(opacity), ['case', ['boolean', ['feature-state', 'back'], false], 0.3, 1]]
+const lineSeen = (opacity: ExpressionSpecification | number): ExpressionSpecification => ['*', seen(opacity), ['case', ['boolean', ['feature-state', 'back'], false], FADED, 1]]
 const lineShape = { 'line-cap': ['match', get('dash'), 'dashed', 'butt', 'round'] as ExpressionSpecification, 'line-join': 'round' as const }
 
 /** The map draws no larger letters. */
@@ -75,6 +77,29 @@ export const LAYERS: LayerSpecification[] = [
 const PLACES = ['result-place', 'result-name']
 /** Those that show a result, with what each is without a chosen class. */
 export const RESULT_LAYERS = LAYERS.flatMap((layer) => ('source' in layer && layer.source === 'results' && !PLACES.includes(layer.id) ? [{ id: layer.id, filter: layer.filter as ExpressionSpecification }] : []))
+/** What puts one result over another in each of its layers, and how opaque it is there. */
+const LOOKS = LAYERS.flatMap((layer) => {
+  if (!('source' in layer) || layer.source !== 'results') return []
+  const { id, type } = layer
+  const [layout, paint] = [layer.layout ?? {}, layer.paint ?? {}] as Record<string, ExpressionSpecification>[]
+  const order = `${type}-sort-key`
+  return [{ id, order: layout![order] && !PLACES.includes(id) ? { name: order, usual: layout![order] } : null, opacities: Object.entries(paint!).filter(([name]) => name.endsWith('-opacity')) }]
+})
+/** Of the results behind a selected one: less than a line that steps back, since the many short
+ * ones of a whole network add up where they meet. Their dark edges go. */
+const BEHIND = 0.12
+/** Above any place in the list. */
+const TOP = 1e5
+/** The layers while these results are selected: they lie over the others, which fade unless `isPlain`. */
+export const raised = (ids: readonly string[], isPlain: boolean) => LOOKS.map(({ id, order, opacities }) => {
+  const isOne: ExpressionSpecification = ['in', get('owner'), ['literal', [...ids]]]
+  const [isRaised, isFading] = [ids.length > 0, ids.length > 0 && !isPlain]
+  return {
+    id,
+    layout: order && { name: order.name, value: isRaised ? ['+', order.usual, ['case', isOne, TOP, 0]] as ExpressionSpecification : order.usual },
+    paint: opacities.map(([name, usual]) => ({ name, value: isFading ? ['*', usual, ['case', isOne, 1, id === 'result-casing' ? 0 : BEHIND]] as ExpressionSpecification : usual })),
+  }
+})
 /** What a click can land on, first choice first. */
 export const HIT_LAYERS: readonly string[] = ['icon', 'dot', 'stop', 'text', 'result-line', 'line', 'polygon-edge', 'polygon-fill', 'result-dot', 'result-fill']
 /** Streets around the selected points, which only a right-click can land on. */

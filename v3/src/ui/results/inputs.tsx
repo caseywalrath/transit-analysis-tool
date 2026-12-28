@@ -437,7 +437,7 @@ function StopShadeField({ result }: { result: StopsResult }) {
 }
 export function StopsInputs({ result }: { result: StopsResult }) {
   const { day } = result.inputs
-  const close = useField<number | null>('Set combine within', [result.id], ({ results }, id) => (results[id] as StopsResult).inputs.closeFt, ({ results }, id, value) => { if (value) (results[id] as StopsResult).inputs.closeFt = value })
+  const close = useField<number | null>('Set near threshold', [result.id], ({ results }, id) => (results[id] as StopsResult).inputs.closeFt, ({ results }, id, value) => { if (value) (results[id] as StopsResult).inputs.closeFt = value })
   const far = useField<number | null>('Set far apart', [result.id], ({ results }, id) => farOf((results[id] as StopsResult).inputs), ({ results }, id, value) => {
     const { inputs } = results[id] as StopsResult
     if (value === FAR_FT) delete inputs.farFt
@@ -446,8 +446,8 @@ export function StopsInputs({ result }: { result: StopsResult }) {
   return (
     <Inputs result={result} onReset={(!!day || result.inputs.farFt !== undefined) && (() => edit('Reset inputs', result, ({ inputs }) => { delete inputs.day; delete inputs.farFt }))}>
       <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />
-      <AmountField label="Combine within" numberLabel="Combine within feet" unit="ft" min={50} max={5280} from={100} to={1200} step={50} decimals={0} {...close} />
-      <AmountField label="Far apart over" numberLabel="Far apart over feet" unit="ft" min={result.inputs.closeFt} max={10560} from={600} to={5280} step={100} decimals={0} {...far} />
+      <AmountField label="Near threshold" numberLabel="Near threshold feet" unit="ft" min={50} max={5280} from={100} to={1200} step={50} decimals={0} {...close} />
+      <AmountField label="Far threshold" numberLabel="Far threshold feet" unit="ft" min={result.inputs.closeFt} max={10560} from={600} to={5280} step={100} decimals={0} {...far} />
     </Inputs>
   )
 }

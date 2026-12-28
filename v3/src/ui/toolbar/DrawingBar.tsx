@@ -1,5 +1,5 @@
 import { Circle, Hexagon, MousePointer2, Pentagon, RectangleHorizontal, Square, SquareDashedMousePointer, Undo2, X } from 'lucide-react'
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { setDrawSettings, type PolygonShape } from '../../drawSettings.ts'
 import { streets } from '../../streets.ts'
 import { mapCommands, view } from '../../view.ts'
@@ -9,7 +9,7 @@ import { Notice } from '../controls/Notice.tsx'
 import { Progress } from '../controls/Progress.tsx'
 import { Segmented } from '../controls/Segmented.tsx'
 import { Switch } from '../controls/Switch.tsx'
-import { miles, squareMiles } from '../../format.ts'
+import { measured, miles, squareMiles } from '../../format.ts'
 import { useDrawSettings, useView } from '../hooks.ts'
 import { POINT_KINDS } from '../pointKinds.ts'
 import { warnings } from '../warnings.ts'
@@ -18,6 +18,7 @@ const PICKS: { value: 'pointer' | 'box'; label: string; icon: typeof Circle; ico
   { value: 'pointer', label: 'Pointer', icon: MousePointer2, iconOnly: true },
   { value: 'box', label: 'Box', icon: SquareDashedMousePointer, iconOnly: true },
 ]
+const UNITS: { value: 'miles' | 'feet'; label: string }[] = [{ value: 'miles', label: 'Miles' }, { value: 'feet', label: 'Feet' }]
 const SHAPES: { value: PolygonShape; label: string; icon: typeof Circle; iconOnly: true }[] = [
   { value: 'free', label: 'Freeform', icon: Pentagon, iconOnly: true },
   { value: 'rectangle', label: 'Rectangle', icon: RectangleHorizontal, iconOnly: true },
@@ -31,6 +32,8 @@ export function DrawingBar() {
   const tool = useView((current) => current.tool)
   const drawing = useView((current) => current.drawing)
   const status = useView((current) => current.streets)
+  const boxing = useView((current) => current.boxing)
+  const picking = useView((current) => current.picking)
   const next = useDrawSettings()
   const bar = useRef<HTMLDivElement>(null)
   // What the tool makes sits right under its button. It stays there while the rest of the bar comes and goes beside it.
@@ -41,19 +44,26 @@ export function DrawingBar() {
     const shift = button.left + button.width / 2 - choice.left - choice.width / 2
     bar.current!.style.marginInlineStart = `${Math.max(0, shift)}px`
     return () => { bar.current?.style.removeProperty('margin-inline-start') }
-  }, [tool])
-  const boxing = useView((current) => current.boxing)
+  }, [tool, picking])
+  useEffect(() => {
+    if (!picking) return
+    const close = ({ target }: Event) => { if (!(target as Element).closest('.drawing-bar,.toolbar [aria-pressed="true"]')) view.set({ picking: false }) }
+    addEventListener('pointerdown', close, true)
+    return () => removeEventListener('pointerdown', close, true)
+  }, [picking])
   return (
     <>
-      {tool === 'select' && (
-        <div ref={bar} className="drawing-bar" role="group" aria-label="Selection">
+      {tool === 'select' && picking && (
+        // A click on either ends it, also on the one in use.
+        <div ref={bar} className="drawing-bar" role="group" aria-label="Selection" onClick={() => view.set({ picking: false })}>
           <Segmented label="Select with" options={PICKS} value={boxing ? 'box' : 'pointer'} onChange={(pick) => view.set({ boxing: pick === 'box' })} />
         </div>
       )}
-      {(drawing || tool === 'line' || tool === 'point' || tool === 'polygon') && (
+      {(drawing || tool === 'line' || tool === 'point' || tool === 'polygon' || tool === 'measure') && (
         <div ref={bar} className="drawing-bar" role="group" aria-label="Drawing">
           {tool === 'point' && <Segmented label="Type" options={POINT_KINDS} value={next.point} onChange={(point) => setDrawSettings({ point })} />}
           {tool === 'polygon' && <Segmented label="Shape" options={SHAPES} value={next.shape} onChange={(shape) => setDrawSettings({ shape })} />}
+          {tool === 'measure' && <Segmented label="Units" options={UNITS} value={next.unit} onChange={(unit) => setDrawSettings({ unit })} />}
           {tool === 'line' && (
             <>
               <Switch label="Follow streets" shortcut="R" checked={next.streets} onChange={(on) => setDrawSettings({ streets: on })} />
@@ -62,7 +72,7 @@ export function DrawingBar() {
           )}
           {drawing && (
             <>
-              {drawing.radius === null ? <span className="num">{miles(drawing.miles)}</span> : <span className="num">Radius {miles(drawing.radius)}</span>}
+              {drawing.radius === null ? <span className="num">{drawing.tool === 'measure' ? measured(drawing.miles, next.unit) : miles(drawing.miles)}</span> : <span className="num">Radius {miles(drawing.radius)}</span>}
               {drawing.squareMiles !== null && <span className="num">{squareMiles(drawing.squareMiles)}</span>}
               {!drawing.isPulled && <IconButton icon={Undo2} label="Undo point" onClick={() => mapCommands.send({ do: 'undoPoint' })} />}
               {drawing.isPulled ? null : drawing.tool === 'measure' ? (

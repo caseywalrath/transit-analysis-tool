@@ -98,3 +98,33 @@ test('one table has the drawn transit routes and those of a feed, and changes bo
   // Both of the rows that were chosen.
   expect(Object.values((await project(page)).transitRoutes).find(({ number }) => number === '15')!.network).toBe('existing')
 })
+
+test('the table opens from anywhere on its bar, by its handle and by dragging it up', async ({ page }) => {
+  await openDenver(page)
+  const table = page.getByRole('region', { name: 'Table' })
+  const [bar, handle, toggle] = [table.locator('.table-bar'), table.locator('.table-handle'), table.getByRole('button', { name: 'Table', exact: true })]
+  const empty = async () => { const box = (await bar.boundingBox())!; return { x: box.x + box.width - 300, y: box.y + box.height / 2 } }
+  const height = async () => (await table.boundingBox())!.height
+  const isOpen = (is: boolean) => expect(toggle).toHaveAttribute('aria-expanded', String(is))
+  await isOpen(false)
+  const at = await empty()
+  await page.mouse.click(at.x, at.y)
+  await isOpen(true)
+  await handle.click()
+  await isOpen(false)
+  const from = (await handle.boundingBox())!
+  await page.mouse.move(from.x + 20, from.y + 5)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 20, from.y - 195, { steps: 6 })
+  await page.mouse.up()
+  await isOpen(true)
+  expect(Math.abs((await height()) - 236)).toBeLessThan(6)
+  // Dragged from the bar too, which is no click.
+  const again = await empty()
+  await page.mouse.move(again.x, again.y)
+  await page.mouse.down()
+  await page.mouse.move(again.x, again.y - 60, { steps: 4 })
+  await page.mouse.up()
+  await isOpen(true)
+  expect(Math.abs((await height()) - 296)).toBeLessThan(6)
+})

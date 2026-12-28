@@ -2,7 +2,7 @@
 import { Check } from 'lucide-react'
 import { useState } from 'react'
 import { figureOf } from '../../engines/profile.ts'
-import { routesMeant, type RouteShown } from '../../feeds.ts'
+import { routesMeant, titleOf, type RouteShown } from '../../feeds.ts'
 import { oneMile as size, percent, short, timeLabel } from '../../format.ts'
 import { classesOn, momentText } from '../../legend.ts'
 import { adaOf, setAda } from '../../project/ada.ts'
@@ -123,7 +123,7 @@ function RouteList({ title, project, routes, found, isFixed }: ListProps) {
                 <tr key={key}>
                   <th scope="row">
                     <button
-                      type="button" role="checkbox" className="ranked-name" aria-checked={status === 'required'} disabled={isFixed || !membershipOf(project, key)} title={name}
+                      type="button" role="checkbox" className="ranked-name" aria-checked={status === 'required'} disabled={isFixed || !membershipOf(project, key)} title={titleOf(route)}
                       onClick={() => store.edit('Set ADA paratransit', (draft) => setAda(draft, key, mode, status === 'required' ? 'exempt' : 'required'))}
                     >
                       <span className="c-pick-box" aria-hidden>{status === 'required' && <Check size={12} strokeWidth={3} />}</span>

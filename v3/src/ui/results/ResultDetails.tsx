@@ -96,7 +96,7 @@ function inputsOf(result: Result): ReactNode {
 
 /** What the analysis is for, what to decide with it, and its limits. */
 export const GuideLink = ({ kind }: { kind: AnalysisKind }) => (
-  <a className="link" href={`dist/analysis-guide.html#${kind}`} target="_blank" rel="noopener" title="Opens in a new tab">{`Guide to ${ANALYSES[kind].name}`}</a>
+  <a className="link" href={`dist/analysis-guide.html#${kind}`} target="_blank" rel="noopener" title="Opens in a new tab">{`${ANALYSES[kind].name} Guide`}</a>
 )
 /** Of one that is not worked out until someone says so. */
 function RunBar({ id, isOld }: { id: Id; isOld: boolean }) {

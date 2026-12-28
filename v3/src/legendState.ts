@@ -17,16 +17,26 @@ export function legendsOpen(project: Project, last: readonly Id[] | null): (id: 
 }
 /** Whether a legend shows, as it is now. */
 export const legendsNow = (project = store.get()) => legendsOpen(project, view.get().legendOf)
+/** Whether these can be on the map and one of their legends is not. */
+export const canOpenLegends = (ids: readonly Id[], project = store.get()): boolean => ids.every((id) => showsOnMap(project, id)) && !ids.every(legendsNow(project))
 /** Closes those that show only because they were selected. */
 function dismiss(ids: readonly Id[]): void {
   const { legendOf } = view.get()
   if (!legendOf) view.set({ legendOf: [] })
   else if (legendOf.some((id) => ids.includes(id))) view.set({ legendOf: legendOf.filter((id) => !ids.includes(id)) })
 }
-export function keepLegends(ids: readonly Id[], keeps: boolean): void {
-  if (!keeps) dismiss(ids)
+/** They stay open until someone closes them, beside those that are open now. */
+export function openLegends(ids: readonly Id[]): void {
+  before = view.get().selected
+  setKept(ids, true)
+}
+export function closeLegends(ids: readonly Id[]): void {
+  dismiss(ids)
+  setKept(ids, false)
+}
+function setKept(ids: readonly Id[], keeps: boolean): void {
   const all = ids.filter((id) => !!(store.get().results[id] ?? store.get().layers[id])?.keepsLegend !== keeps)
-  if (all.length) store.edit(keeps ? 'Keep legend open' : 'Close legend', ({ results, layers }) => {
+  if (all.length) store.edit(keeps ? 'Open legend' : 'Close legend', ({ results, layers }) => {
     for (const id of all) {
       const item = results[id] ?? layers[id]!
       if (keeps) item.keepsLegend = true
@@ -34,17 +44,19 @@ export function keepLegends(ids: readonly Id[], keeps: boolean): void {
     }
   })
 }
-export const closeLegends = (ids: readonly Id[]): void => keepLegends(ids, false)
 
 let before = view.get().selected
-view.subscribe(() => {
-  const { selected } = view.get()
-  if (selected === before) return
+const follow = () => {
+  const { selected, menu } = view.get()
+  // A right-click selects too. Its menu is about the legends that were open before, so they change once it closes.
+  if (selected === before || menu) return
   before = selected
   const { results, layers } = store.get()
   const last = selected.filter((id) => results[id] || layers[id])
   if (last.length) view.set({ legendOf: last })
-})
+}
+// The menu opens right after the selection, in the same step.
+view.subscribe(() => { if (view.get().selected !== before) queueMicrotask(follow) })
 let project = store.get().id
 store.subscribe(() => {
   if (store.get().id === project) return

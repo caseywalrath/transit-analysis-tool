@@ -133,7 +133,8 @@ Movement shows where something came from or that it changed. It never delays any
   - Each group shows five rows, then **Show all**. Of stops and layer values, at most the best hundred show, with how many there are. In a row, the place of a thing is cut first and its value never.
   - Entering the empty field shows **Recent**, used in the last four weeks, and **Used before**. Leaving the field or clearing a text brings the list back.
   - Menus and Search read the same commands from `src/ui/commands.ts`, so a new menu entry goes there.
-- **The legend** shows the result or layer selected last and those with **Keep legend open** (`src/legendState.ts`). An x closes one. Pictures, prints and **Present** have the open ones.
+- **The legend** shows the result or layer selected last and those opened with **Open legend** (`src/legendState.ts`), which a right-click offers only for a legend that is not on the map. An x closes one. A right-click selects too, but the legends change only once its menu closes. Pictures, prints and **Present** have the open ones.
+- **The selected result lies on top** of the others, whatever their order in the list, and the others fade (`raised` in `src/map/layers.ts`). After that, the one whose legend shows stays on top without the fading. Pictures, prints and **Present** have the same order without the fading.
 - **Kept for each project in this browser,** not in its file and not in undo: camera, base map, folded panels.
 - **Smaller windows:** made for laptops and desktops. Below 1,100 px the list folds at first. At tablet width panels lie over the map, and on a phone the details have the whole width. Editing on a phone is not supported, but a project must open and be readable.
 - **Keyboard:** every panel works by keyboard and focus always shows. Shortcuts are in `src/ui/shortcuts.ts`, and the [guide](guide.md#keys) lists them.
@@ -181,7 +182,7 @@ Each expanded project Settings section links to its entry in the [settings guide
 
 ### Table
 
-A bar at the bottom edge always shows its tabs. It follows what is selected: transit routes, stops, features, a layer's rows or a result's detail. Sort, filter under each column, edit in place, copy and paste cells, export. The transit routes can be shown as bars of hours on one clock.
+A bar at the bottom edge always shows its tabs. A click on an empty part of it or on the handle in its middle opens and closes the table, and dragging either one sets the height. It follows what is selected: transit routes, stops, features, a layer's rows or a result's detail. Sort, filter under each column, edit in place, copy and paste cells, export. The transit routes can be shown as bars of hours on one clock.
 
 ## Drawing
 
@@ -189,7 +190,7 @@ A bar at the bottom edge always shows its tabs. It follows what is selected: tra
 - A tool draws; Select edits. After drawing, the tool goes back to Select with the new thing selected. Shift+click places several points.
 - Click adds a point. Double-click, Enter or Finish ends. Esc cancels. Backspace or undo takes back the last point. Clicking the first point closes a line or a polygon.
 - Choosing another tool keeps the drawing if it has enough points. Work is lost only on Esc.
-- **The bar** under the toolbar has the tool's choices, which are remembered: Line has **Follow streets** and **Transit route** (L15), Point has **Point** and **Stop** (L16), Polygon has its shapes. While drawing it adds length, Undo point and Finish. Its switches never move.
+- **The bar** under the toolbar has the tool's choices, which are remembered: Line has **Follow streets** and **Transit route** (L15), Point has **Point** and **Stop** (L16), Polygon has its shapes, and Measure has **Miles** and **Feet**. While drawing it adds length, Undo point and Finish. Its switches never move.
 - **Snapping:** to points, then ends and corners, then along lines, within 10 pixels. Alt turns it off.
 - **Shift** holds right angles in lines, polygons and measurements.
 - **Follow streets** applies to what is drawn next, and each stretch remembers it. Without an answer from the street servers a stretch is straight, and the bar offers Retry.
@@ -200,7 +201,7 @@ A bar at the bottom edge always shows its tabs. It follows what is selected: tra
 - Handles sit at the points, and a dot in the middle of each stretch: click it for a point, drag it to pull one out, Ctrl and drag to bend. Dots hide where there is no room.
 - Click a handle, then Delete, removes that point. A right-click on a point is only about that point; one on a stretch has Follow streets, Bend and Split here under Edit path.
 - Clicking the same spot again picks the next drawing underneath. A result or layer is selected as a whole first, and the next click selects the unit under the pointer, such as a hexagon. That unit again, or Esc, goes back to the whole.
-- The bar under **Select** switches between a pointer and a box. Shift and drag draws a box with either. With one result or layer selected, the box picks its units whose middle is inside.
+- A click on **Select** shows a bar that switches between a pointer and a box. It goes away once one is chosen or a click lands elsewhere, and the button shows which one is in use. Shift and drag draws a box with either. With one result or layer selected, the box picks its units whose middle is inside.
 - Text can **Scale with map**. Its size is then the one at the zoom where that was turned on.
 - **A bend** is an arc, half a circle at most, saved as one number beside its points. So every analysis and export works without knowing of bends.
 - **Merge** keeps the name and look of the first one selected. **Split here** also works on a transit route that follows one line: both parts keep the schedule, and counts of the whole are dropped.

@@ -14,13 +14,13 @@ test('what is chosen on the map is what every analysis is about', async ({ page 
     await page.getByRole('treeitem', { name: /Colfax$/ }).first().click()
     await analyze(page, name)
     const area = details(page).getByRole('combobox', { name: 'Area' })
-    await expect(area.locator('option:checked')).toHaveText('Within 1 mi of')
-    await expect(details(page).getByRole('button', { name: 'Within 1 mi of' })).toContainText('Colfax')
+    await expect(area.locator('option:checked')).toHaveText('1 mi around chosen places')
+    await expect(details(page).getByRole('button', { name: 'Places and routes' })).toContainText('Colfax')
   }
   // Everywhere again.
   const area = details(page).getByRole('combobox', { name: 'Area' })
   await area.selectOption({ index: 0 })
-  await expect(details(page).getByRole('button', { name: 'Within 1 mi of' })).toHaveCount(0)
+  await expect(details(page).getByRole('button', { name: 'Places and routes' })).toHaveCount(0)
 })
 
 test('classes end at round numbers, and how many and where can be set', async ({ page }) => {

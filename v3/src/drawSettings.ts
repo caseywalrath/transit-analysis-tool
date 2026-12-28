@@ -1,4 +1,4 @@
-// What the Point, Line and Polygon tools make next, as last left in this browser. Chosen before drawing, so it is not part of the
+// What the Point, Line, Polygon and Measure tools make next, as last left in this browser. Chosen before drawing, so it is not part of the
 // drawing in progress.
 import type { Figure } from './engines/arcs.ts'
 import { readValue, writeValue } from './storage.ts'
@@ -14,6 +14,8 @@ interface DrawSettings {
   transit: boolean
   point: PointKind
   shape: PolygonShape
+  /** What the measuring tool shows lengths in. */
+  unit: 'miles' | 'feet'
 }
 const savedKind = readValue('draw:point')
 
@@ -22,6 +24,7 @@ export const drawSettings = createStore<DrawSettings>({
   transit: readValue('draw:transit') !== 'no',
   point: savedKind === 'stop' ? 'stop' : 'point',
   shape: SHAPES.find((one) => one === readValue('draw:shape')) ?? 'free',
+  unit: readValue('draw:unit') === 'feet' ? 'feet' : 'miles',
 })
 export function setDrawSettings(change: Partial<DrawSettings>): void {
   for (const [key, value] of Object.entries(change)) writeValue(`draw:${key}`, typeof value === 'string' ? value : value ? 'yes' : 'no')

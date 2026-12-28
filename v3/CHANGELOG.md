@@ -85,6 +85,18 @@ This page lists what has changed in version 3.
 - Service Levels can be limited to an **Area**, such as a study area. New results start with the current study area.
 - **Color by** in Stop Analysis shows trips, spacing or transfers on the map. Spacing marks stops that are close to the next one or far apart, and you can set both distances. Transfers counts the other transit routes within the walk to transfer.
 
+### Map, panels and names
+
+- The analysis that you select is drawn on top of the others, which fade while it is selected. It stays on top while its legend is the one that shows. Before, a newer analysis could cover an older one even when the older one was selected.
+- **Open legend** replaces **Keep legend open** in the right-click menu. It appears only when the legend is not on the map. The legend then stays open beside the others until you close it.
+- The table opens when you click anywhere on its bar, or when you drag the bar up. The bar also has a handle in the middle, like the left panel.
+- **Measure** can show **Miles** or **Feet**, and the app remembers your choice.
+- The choice between pointer and box appears when you click **Select**, and goes away once you have chosen or clicked elsewhere. The **Select** button shows a box while dragging draws one.
+- In **Market Analysis** and **Travel Times**, the area can be **1 mi around chosen places**. Market Analysis also has **Buffers of chosen places**. The places are in a row of their own, **Places and routes**, and **Buffer distance** shows how far the buffers reach.
+- In **Transit Coverage**, "Groups" is now **Equity populations**. In **Stop Analysis**, "Combine within" is now **Near threshold** and "Far apart over" is now **Far threshold**. The links to the guides now read **Transit Coverage Guide** and so on.
+- The menus of the + buttons in the left panel have their normal size again.
+- A long route number, such as MetroRide, no longer covers the figures beside it. Hold the pointer over it to see the full name.
+
 ### Memory and speed
 
 - **Market Analysis** of a whole regional feed no longer runs out of memory and crashes the tab. With about 7,500 stops it now takes seconds. Other analyses that join many areas gain as well, and the figures stay the same.

@@ -151,7 +151,7 @@ function groupsChange({ output }: CoverageResult): ResultTable {
   const all = [...counted, ...output!.groups.map(({ id, near }, i) => ({ label: figureOf(id).label, before: before.groups[i]?.near ?? [], after: near }))]
   const last = output!.near.length - 1
   return {
-    label: 'Groups', rows: all.map((_, i) => ({ id: String(i) })),
+    label: 'Equity populations', rows: all.map((_, i) => ({ id: String(i) })),
     columns: [
       { id: 'group', label: 'Group', width: 160, value: ({ id }) => all[Number(id)]!.label },
       ...output!.near.flatMap((_, at) => beforeAfter(`near${at}`, at < last ? `Every ${EDGES[at]} min or better` : 'Near', ({ id }, side) => all[Number(id)]![side][at] ?? null, 0, at < last ? 230 : 130)),
@@ -229,7 +229,7 @@ function groupsTable({ output }: CoverageResult): ResultTable {
   const { rows, of } = rowsOf([...counted, ...groups.map(({ id, ...one }) => ({ id, label: figureOf(id).label, ...one }))])
   const last = near.length - 1
   return {
-    label: 'Groups',
+    label: 'Equity populations',
     columns: [
       of('group', 'Group', ({ label }) => label, { width: 160 }),
       ...near.map((_, at) => of(`near${at}`, at < last ? `Every ${EDGES[at]} min or better` : 'Near', (one) => round(one.near[at]), { ...number, width: at < last ? 170 : 110 })),

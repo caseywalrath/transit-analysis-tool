@@ -21,7 +21,7 @@ import { addPath, addPattern, drawingAt, drawingsOf, makeTransitRoute, patternsI
 import type { AnalysisKind, Feature, Id, LngLat, PolygonFeature, Project } from '../project/types.ts'
 import { addResult, isLarge, runResult } from '../results.ts'
 import { store } from '../session.ts'
-import { keepLegends } from '../legendState.ts'
+import { canOpenLegends, openLegends } from '../legendState.ts'
 import { mapCommands, select, view, type Street, type Tool } from '../view.ts'
 import { ABOUT, NEEDS } from './about.ts'
 import { stopAdding } from './add/adding.ts'
@@ -334,11 +334,8 @@ function underneath(project: Project): MenuItem | null {
   return choices.length > 1 ? { label: 'Select underneath', icon: Layers, choices } : null
 }
 
-function legendItem(project: Project, ids: readonly Id[]): MenuItem | false {
-  if (!ids.every((id) => project.layers[id] || (project.results[id] && isDrawn(project.results[id])))) return false
-  const keeps = ids.every((id) => (project.results[id] ?? project.layers[id])!.keepsLegend)
-  return { label: 'Keep legend open', icon: ListTree, checked: keeps, onSelect: () => keepLegends(ids, !keeps) }
-}
+const legendItem = (project: Project, ids: readonly Id[]): MenuItem | false =>
+  canOpenLegends(ids, project) && { label: 'Open legend', icon: ListTree, onSelect: () => openLegends(ids) }
 
 type Choice = MenuItem | false | null
 /** Groups with a line between them, without what does not apply. */

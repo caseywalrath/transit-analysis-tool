@@ -22,10 +22,11 @@ const everything = () =>
     .filter(({ kind }) => kind === 'feature' || kind === 'transitRoute')
     .map(({ id }) => id)
 
-/** One step back at a time: a file not added yet, the chosen point, the tool, the settings, the selection. */
+/** One step back at a time: how to select, a file not added yet, the chosen point, the tool, the settings, the selection. */
 function escape(): void {
-  const { handle, tool, settingsOpen, linkOpen, selected, shapes, boxing } = view.get()
-  if (adding.get().step !== 'closed') stopAdding()
+  const { handle, tool, settingsOpen, linkOpen, selected, shapes, boxing, picking } = view.get()
+  if (picking) view.set({ picking: false })
+  else if (adding.get().step !== 'closed') stopAdding()
   else if (handle) view.set({ handle: null })
   else if (tool !== 'select') view.set({ tool: 'select' })
   else if (settingsOpen || linkOpen) view.set({ settingsOpen: false, linkOpen: false })
