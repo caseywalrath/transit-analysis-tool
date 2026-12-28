@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, FocusEvent, KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from 'react'
+import { doubtOf } from '../Num.tsx'
 import { canEditCell, cellText, filterRows, parseTSV, pasteChanges, readCell, sortRows, toHTML, toTSV, visibleRange } from './tableModel.ts'
 import type { Cell, CellChange, Column, SortDirection } from './tableModel.ts'
 
@@ -47,6 +48,8 @@ interface Edit<R> {
   /** The rows as they were shown when editing began, so none jumps while its value changes. */
   order: R[]
 }
+
+const doubted = <R,>({ estimate }: Column<R>, row: R | null) => { const found = estimate?.(row); return found ? doubtOf(found) : {} }
 
 /** A grid with sorting, editing in place, copy and paste. It fills its parent, whose height must be bounded. */
 export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, onPaste, onRowMenu, total, goTo = null, onWent, isFiltering = false, order, heading }: DataTableProps<R>) {
@@ -505,7 +508,7 @@ export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, 
                           openMenu(key, { x: event.clientX, y: event.clientY })
                         }}
                       >
-                        {editing ? editor(column, editing) : <span className="c-table-text">{column.show ? column.show(row) : cellText(column, column.value(row))}</span>}
+                        {editing ? editor(column, editing) : <span className="c-table-text" {...doubted(column, row)}>{column.show ? column.show(row) : cellText(column, column.value(row))}</span>}
                       </div>
                     )
                   })}
@@ -519,7 +522,7 @@ export function DataTable<R>({ label, columns, rows, rowId, selected, onSelect, 
           <div role="row" aria-rowindex={shown.length + headRows + 1} className="c-table-row">
             {columns.map((column, index) => (
               <div key={column.id} role="gridcell" aria-colindex={index + 1} aria-readonly className={cellClass(index)}>
-                <span className="c-table-text">{cellText(column, total[column.id] ?? null)}</span>
+                <span className="c-table-text" {...doubted(column, null)}>{cellText(column, total[column.id] ?? null)}</span>
               </div>
             ))}
           </div>

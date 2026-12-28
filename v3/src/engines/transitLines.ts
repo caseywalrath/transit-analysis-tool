@@ -29,9 +29,13 @@ export function everyAt(lines: readonly TransitLine[], parts: readonly number[])
   return best
 }
 
+/** Null where a transit route starts or ends. */
+export type Apart = [last: number | null, next: number | null]
 export interface StopRow {
   id: string
   routes: string[]
+  /** Feet from the stop before it and to the one after it, on each of them. */
+  apart: Apart[]
   /** Departures. The last stop of a trip has none. */
   trips: number
   /** Minutes between trips of its most frequent transit route. */
@@ -49,7 +53,7 @@ export function stopRows(lines: readonly TransitLine[], { only, parts, closeFt, 
   const rows = new Map<string, StopRow>()
   const rowOf = (id: string) => {
     let row = rows.get(id)
-    if (!row) rows.set(id, (row = { id, routes: [], trips: 0, every: null, next: null }))
+    if (!row) rows.set(id, (row = { id, routes: [], apart: [], trips: 0, every: null, next: null }))
     return row
   }
   for (const { stops, bands } of running) {
@@ -58,9 +62,11 @@ export function stopRows(lines: readonly TransitLine[], { only, parts, closeFt, 
   }
   const mains: (readonly string[])[] = []
   for (const [route, own] of byRoute(running)) {
+    const apart = apartOn(own, feet)
     for (const [stop, every] of everyAt(own, parts)) {
       const row = rowOf(stop)
       row.routes.push(route)
+      row.apart.push(apart.get(stop) ?? [null, null])
       row.every = leastOf([row.every ?? Infinity, every])
     }
     for (const way of groupBy(own, ({ way: name }) => name).values()) mains.push(mainOf(way))
@@ -77,6 +83,18 @@ export function stopRows(lines: readonly TransitLine[], { only, parts, closeFt, 
   }
   for (const [id, { into }] of closePairs(mains, { maxFt: closeFt, feet, isStation, tripsAt: (one) => rows.get(one)?.trips ?? 0 })) rowOf(id).into = into
   return { stops: [...rows.values()].filter(({ id }) => !only || only.has(id)), spacing: median(gaps.sort((a, b) => a - b)) }
+}
+/** Of one transit route, by its pattern with the most trips at each stop. Where one way ends, the way back says how far the next stop is. */
+function apartOn(own: readonly TransitLine[], feet: StopOptions['feet']): Map<string, Apart> {
+  const found = new Map<string, Apart>()
+  for (const { stops } of own.toSorted((a, b) => tripsOn(b.bands) - tripsOn(a.bands) || b.stops.length - a.stops.length)) {
+    const away = stops.slice(1).map((stop, i) => feet(stops[i]!, stop))
+    stops.forEach((stop, i) => {
+      const known = found.get(stop)
+      found.set(stop, [known?.[0] ?? away[i - 1] ?? null, known?.[1] ?? away[i] ?? null])
+    })
+  }
+  return found
 }
 /** The stops of the pattern with the most trips, of more stops when several have as many. */
 function mainOf(lines: readonly TransitLine[]): readonly string[] {

@@ -236,7 +236,14 @@ function MinutesField({ at, value, max, onChange }: { at: number; value: number 
 }
 
 /** Of those that are about transit routes alone. */
-export const RoutesSubject = ({ result }: { result: EquityResult | FrequencyResult | CostResult }) => <RoutesFields result={result} of={ownRoutes} />
+export const RoutesSubject = ({ result }: { result: FrequencyResult | CostResult }) => <RoutesFields result={result} of={ownRoutes} />
+const SHOWN_FOR = [{ value: 'all', label: 'All residents' }, { value: 'minority', label: 'Minority above average' }, { value: 'lowIncome', label: 'Low-income above average' }] as const
+export const EquitySubject = ({ result }: { result: EquityResult }) => (
+  <>
+    <RoutesFields result={result} of={ownRoutes} />
+    <SelectField label="Show on map" value={result.only ?? 'all'} options={[...SHOWN_FOR]} onChange={(value) => edit('Set hexagons', result, (own) => { if (value === 'all') delete own.only; else own.only = value })} />
+  </>
+)
 export function EquityInputs({ result }: { result: EquityResult }) {
   const project = useProject((current) => current)
   const { lowIncome } = project.study

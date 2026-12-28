@@ -15,7 +15,7 @@ import { Row } from '../controls/Row.tsx'
 import { Section } from '../controls/Section.tsx'
 import { Segmented } from '../controls/Segmented.tsx'
 import { useNearby, useProject } from '../hooks.ts'
-import { marginText, Num } from '../Num.tsx'
+import { Estimate } from '../Num.tsx'
 import { nearProblems } from '../warnings.ts'
 import { useField } from './useField.ts'
 import { Value } from './Value.tsx'
@@ -44,7 +44,7 @@ export function StudyNearRow({ kind, label }: { kind: NearKind; label: string })
 
 const Count = ({ label, figure, isWaiting }: { label: string; figure: Figure | undefined; isWaiting: boolean }) =>
   (isWaiting || (figure && figure.value !== null)
-    ? <Row label={label}>{figure && figure.value !== null ? <Num margin={marginText(figure.margin)}>{whole(figure.value)}</Num> : <span className="num" />}</Row>
+    ? <Row label={label}>{figure && figure.value !== null ? <Estimate of={figure}>{whole(figure.value)}</Estimate> : <span className="num" />}</Row>
     : null)
 /** Where the figures come from. */
 export const SourcesLink = () => (

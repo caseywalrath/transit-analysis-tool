@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { followCosting } from './costingLink.ts'
 import * as session from './session.ts'
 import { mountMap } from './map/mount.ts'
+import { followCorridors } from './corridors.ts'
 import { followAreas } from './fetchAhead.ts'
 import { followNearby } from './nearby.ts'
 import { followUse } from './release.ts'
@@ -17,6 +18,7 @@ if (TESTING) Object.assign(window, { session })
 setTheme(savedTheme())
 followNearby()
 followResults()
+followCorridors()
 followTimeline()
 followCosting()
 followBack()

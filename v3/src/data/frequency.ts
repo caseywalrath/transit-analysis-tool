@@ -45,7 +45,7 @@ async function runsOf({ drawn, feeds, day, metric }: FrequencyQuestion, pause: T
         const days = metric === 'days' ? DAY_TYPES.filter((type) => one.days[type].length) : undefined
         const trips = days ? days.flatMap((type) => one.days[type]) : one.days[day]
         const minutes = trips.reduce((sum, { start, end }) => sum + end - start, 0) / Math.max(1, trips.length) / 60
-        runs.push({ route: routeKey(layerId, id), way: String(way), kind, path: simplify(wayPath(feed, one), DETAIL_FT), starts: trips.map(({ start }) => start / 60), minutes, ...(days && { days }) })
+        runs.push({ route: routeKey(layerId, id), way: String(way), kind, path: simplify(wayPath(feed, one), DETAIL_FT), starts: trips.map(({ start }) => start / 60), minutes, end: trips.reduce((last, { end }) => Math.max(last, end), 0) / 60, ...(days && { days }) })
       }))
     }
   }
@@ -55,7 +55,9 @@ const whole = (value: number, digits = 2) => Number(value.toFixed(digits))
 /** Each transit route by itself on one day, from the first stop of its trips. As often as both directions are on average. */
 function routesOf(runs: readonly StreetRun[], all: readonly Ridden[], { hours, parts, day }: FrequencyQuestion, cost: NetworkCost): RouteService[] {
   const byRoute = new Map<RouteKey, Map<string, number[]>>()
-  for (const { route, way, starts } of runs) {
+  const ends = new Map<RouteKey, number>()
+  for (const { route, way, starts, minutes, end } of runs) {
+    if (starts.length) ends.set(route, Math.max(ends.get(route) ?? 0, end ?? Math.max(...starts) + minutes))
     const ways = byRoute.get(route) ?? new Map<string, number[]>()
     byRoute.set(route, ways.set(way, [...(ways.get(way) ?? []), ...starts]))
   }
@@ -65,7 +67,7 @@ function routesOf(runs: readonly StreetRun[], all: readonly Ridden[], { hours, p
     const starts = [...ways.values()].flat()
     if (!starts.length) return []
     const often = windows.flatMap((window) => { const each = [...ways.values()].flatMap((times) => everyIn(times, window) ?? []); return each.length ? [each.reduce((sum, one) => sum + one, 0) / each.length] : [] })
-    return [{ id, every: often.length ? Math.round(Math.min(...often)) : null, first: Math.round(Math.min(...starts)), last: Math.round(Math.max(...starts)), trips: starts.length, hours: cost.routes[id]?.days[day]?.hours ?? null, miles: whole(miles.get(id) ?? 0, 1) }]
+    return [{ id, every: often.length ? Math.round(Math.min(...often)) : null, first: Math.round(Math.min(...starts)), last: Math.round(Math.max(...starts)), end: Math.round(ends.get(id)!), trips: starts.length, hours: cost.routes[id]?.days[day]?.hours ?? null, miles: whole(miles.get(id) ?? 0, 1) }]
   })
 }
 /** The revenue hours of each transit route, layover and all, by how much of the time of its trips is along each street. */

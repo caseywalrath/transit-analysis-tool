@@ -39,6 +39,17 @@ test('the direction with more trips counts, and transit routes never add up', ()
   assert.deepEqual(stops.map(({ id, every, routes, trips }) => [id, every, routes, trips]), [['a', 12, ['a', 'b'], 24 + 60], ['b', 12, ['a', 'b'], 48]])
   assert.equal(spacing, 1000)
 })
+test('a stop says how far the ones before and after it are, on each transit route', () => {
+  const at: Record<string, number> = { a: 0, b: 400, c: 1000, d: 3000 }
+  const options = { parts: PARTS, closeFt: 100, feet: (x: string, y: string) => Math.abs(at[x]! - at[y]!), isStation: () => false }
+  const lines = [line('abc', [band(360, 1080, 15)]), line('abd', [band(360, 1080, 60)]), line('cb', [band(360, 1080, 30)], { route: 'b' })]
+  const { stops } = stopRows(lines, options)
+  const of = (id: string) => { const { routes, apart } = stops.find((one) => one.id === id)!; return Object.fromEntries(routes.map((route, i) => [route, apart[i]])) }
+  assert.deepEqual([of('a'), of('b'), of('c'), of('d')], [{ a: [null, 400] }, { a: [400, 600], b: [600, null] }, { a: [600, null], b: [null, 600] }, { a: [2600, null] }])
+  // At its end, the way back says how far the next stop is.
+  const both = stopRows([line('ab', [band(360, 1080, 15)]), line('ba', [band(360, 1080, 15)], { way: '1' })], options).stops
+  assert.deepEqual(both.map(({ apart }) => apart[0]), [[400, 400], [400, 400]])
+})
 test('of two stops close together one could go: never the end, a station, or both', () => {
   const at: Record<string, number> = { a: 0, b: 400, c: 700, d: 2000 }
   const options = { maxFt: 600, feet: (x: string, y: string) => Math.abs(at[x]! - at[y]!), tripsAt: (id: string) => (id === 'c' ? 5 : 10), isStation: () => false }

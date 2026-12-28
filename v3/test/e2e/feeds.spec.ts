@@ -196,6 +196,12 @@ test('stops have their spacing and trips, and transfers show for the chosen ones
   await expect(page.getByRole('radio', { name: 'Transfers' })).toBeVisible()
   await page.getByRole('radio', { name: 'Transfers' }).click()
   await expect(cell(page, '1 Broadway, Southbound 2 Colfax, Eastbound')).toBeVisible()
+  // One stop has its own figures.
+  await page.getByRole('radio', { name: 'Stops', exact: true }).click()
+  await cell(page, 'Broadway & Colfax').click()
+  const one = details(page).getByRole('region', { name: 'Broadway & Colfax' })
+  await expect(one.getByRole('row', { name: /Broadway/ })).toHaveText(/ft/)
+  await expect(one).toContainText('Available transfers')
 })
 
 test('reach by transit goes farther than on foot', async ({ page }) => {

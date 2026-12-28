@@ -1,7 +1,7 @@
 // The policy of a project about who bears a change, and which changes of transit routes it calls major.
 import { percentChange, rulesMet, statusOf, type MajorChange, type MajorRule, type Status } from '../engines/routePairs.ts'
 import type { EquityLimit } from '../engines/serviceEquity.ts'
-import type { EquityGroup, EquityPolicy, RouteRuns, Study } from './types.ts'
+import type { Equity, EquityGroup, EquityPolicy, RouteRuns, Study } from './types.ts'
 
 /** What each kind of limit starts with. */
 export const LIMITS: Record<EquityLimit['kind'], number> = { points: 5, ratio: 0.8 }
@@ -18,10 +18,18 @@ export function setPolicy({ study }: { study: Study }, change: (policy: EquityPo
 }
 export const limitText = ({ kind, value }: EquityLimit): string => (kind === 'points' ? `${value} ${value === 1 ? 'point' : 'points'}` : `Ratio of ${value.toFixed(2)}`)
 export const GROUP_NAMES: Record<EquityGroup, string> = { minority: 'Minority residents', lowIncome: 'Low-income residents' }
+/** The share of a group among everyone of the answer, from 0 to 1, as exact as that of a hexagon. */
+export const averageShare = ({ everyone, groups }: Pick<Equity, 'everyone' | 'groups'>, group: EquityGroup): number => (everyone.residents ? Number((groups[group].residents / everyone.residents).toFixed(3)) : 0)
+/** Whether the map of an answer shows a hexagon. */
+export const isShownFor = (output: Equity, only: EquityGroup | undefined): ((hexagon: Record<EquityGroup, number>) => boolean) => {
+  if (!only) return () => true
+  const least = averageShare(output, only)
+  return (hexagon) => hexagon[only] >= least
+}
 export const LOW_INCOME: Record<Study['lowIncome'], string> = { poverty: 'In poverty', twicePoverty: 'Under twice poverty' }
 
 export interface Change { status: Status; /** In percent. */ changes: Record<'miles' | 'hours' | 'span', number | null>; rules: MajorRule[] }
-/** Several transit routes together. Their miles and trips add up, and their span is from the first trip of any to the last. */
+/** Several transit routes together. Their miles and trips add up, and their span is from the start of the first trip of any to the end of the last. */
 export function runsTogether(all: readonly RouteRuns[]): RouteRuns | null {
   if (!all.length) return null
   const sum = (of: 'miles' | 'hours' | 'trips') => all.reduce((total, one) => total + one[of], 0)

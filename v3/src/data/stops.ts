@@ -4,7 +4,7 @@ import { dominantPattern } from '../engines/gtfs/patterns.ts'
 import { stopPath } from '../engines/gtfs/drawing.ts'
 import { waitsAt } from '../engines/gtfs/waits.ts'
 import { distFt, FT_PER_MI } from '../engines/paths.ts'
-import { CLOSE_FT, transfersAt } from '../engines/transfers.ts'
+import { CLOSE_FT, routesClose, transfersAt } from '../engines/transfers.ts'
 import { stopRows, type TransitLine } from '../engines/transitLines.ts'
 import { feedKey, routeKey, type FeedPart } from '../project/routes.ts'
 import { wayOf } from '../project/transit.ts'
@@ -46,7 +46,7 @@ export const stops = answering(async ({ drawn, feeds, day, parts, closeFt, only,
   const transfers = new Map(served.map(({ key }, i) => [key, others[i]!]))
   return {
     spacing: found.spacing === null ? null : Math.round(found.spacing),
-    stops: found.stops.map(({ id: key, routes, trips, every, next, into }) => ({ key, at: placeOf(key)!, routes, trips, every, next: next === null ? null : Math.round(next), transfers: transfers.get(key) ?? 0, ...(into && { into }) })),
+    stops: found.stops.map(({ id: key, routes, apart, trips, every, next, into }) => ({ key, at: placeOf(key)!, routes, apart: apart.map(([last, after]) => [last && Math.round(last), after && Math.round(after)]), trips, every, next: next === null ? null : Math.round(next), transfers: transfers.get(key) ?? 0, ...(into && { into }), ...(only && { others: [...routesClose([placeOf(key)!], served, transferMi * FT_PER_MI)].filter((route) => !routes.includes(route)) }) })),
     waits: only && waitsAround(opened, only, day, mph, transferMin),
   }
 })

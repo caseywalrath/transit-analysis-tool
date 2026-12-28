@@ -303,10 +303,11 @@ const reach: Analysis<'reach'> = {
 function drawnRuns(project: Project, route: TransitRoute, places: EquityQuestion['places'], ruleFor: RuleFor): DrawnRuns {
   const patterns = patternsOf(route)
   const has = hasStops(route)
-  const starts = patterns.flatMap((pattern) => startsOf(bandsOn(scheduleOf(route, pattern), 'weekday')))
+  const trips = patterns.flatMap((pattern) => { const minutes = runMinutesOf(project, route, pattern); return startsOf(bandsOn(scheduleOf(route, pattern), 'weekday')).map((start) => ({ start, end: start + minutes })) })
+  const [first, last] = [Math.min(...trips.map(({ start }) => start)), Math.max(...trips.map(({ end }) => end))]
   return {
     id: route.id, paths: patterns.map((pattern) => [...tripPath(project, pattern)]),
-    span: starts.length ? (Math.max(...starts) - Math.min(...starts)) / 60 : null, ...(route.replaces && starts.length && { from: Math.min(...starts) / 60 }),
+    span: trips.length ? (last - first) / 60 : null, ...(route.replaces && trips.length && { from: first / 60 }),
     runs: patterns.flatMap((pattern) => {
       const trips = DAY_TYPES.reduce((sum, day) => sum + tripsOn(bandsOn(scheduleOf(route, pattern), day)) * DAYS_A_WEEK[day], 0)
       if (!trips) return []

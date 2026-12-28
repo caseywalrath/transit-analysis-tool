@@ -49,6 +49,7 @@ export function momentColors(result: Result, paper: string): { under: string[]; 
 function rowsAt(moment: Shown, paper: string): Pick<LegendPart, 'unit' | 'rows'> {
   const { classes } = shownResult(moment.result)
   const { under, now } = momentColors(moment.result, paper)
+  if (moment.isCovered) return { unit: '', rows: classes.map(({ label }, i) => ({ label, color: under[i]! })) }
   // In the order of the classes, so that each can show alone.
   if (moment.result.output!.changed) return { unit: `In service, ${momentText(moment)}`, rows: [...classes.map(({ label }, i) => ({ label, color: now[i]! })), { label: asAnswered(moment.result).inputs.basis === 'all' ? 'All service hours' : 'Peak extent', color: under[0]!, colors: under, isPlain: true }] }
   return { unit: '', rows: [...classes.map(({ label }, i) => ({ label, color: under[i]! })), { label: `In service, ${momentText(moment)}`, color: now[0]! }] }

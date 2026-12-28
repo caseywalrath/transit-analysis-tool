@@ -6,7 +6,7 @@ import { field as fieldIn } from '../engines/gtfs/csv.ts'
 import { waysIn } from '../engines/gtfs/copy.ts'
 import { wayPath } from '../engines/gtfs/figures.ts'
 import { hasCoords } from '../engines/gtfs/trips.ts'
-import { boundsOf, MI_PER_DEG } from '../engines/paths.ts'
+import { boundsOf, MI_PER_DEG, simplify } from '../engines/paths.ts'
 import { areasClose, blocksInside, sumOf, type Block, type Counts } from '../engines/people.ts'
 import type { Box } from '../engines/prefetchGrid.ts'
 import { groupCells, groupsByRate } from '../engines/profile.ts'
@@ -21,7 +21,7 @@ import { routeKey, type FeedPart } from '../project/routes.ts'
 import { pack, type Packed } from '../engines/packed.ts'
 import type { DayType } from '../engines/schedule.ts'
 import type { AdaArea, AdaGroup, AdaRoute, AdaStatus, Id, LngLat, Parts, RouteKey } from '../project/types.ts'
-import { comparing, isBoth, tidyNumber, type Answer, type Both } from './answering.ts'
+import { answering, comparing, isBoth, tidyNumber, type Answer, type Both } from './answering.ts'
 import { changedIn, fieldOf, idsOf, nobody, type Upto } from './answers.ts'
 import { surveyOf } from './census.ts'
 import { growthOf } from './forecast.ts'
@@ -48,7 +48,7 @@ export interface AdaQuestion {
   census: CensusAsked
 }
 
-interface Around { key: RouteKey; ada: AdaStatus; corridors: Corridor[]; /** Places along it, close enough together to say which map squares are near. */ places: LngLat[] }
+interface Around { key: RouteKey; ada: AdaStatus; corridors: Corridor[]; /** Places along it, close enough together to say which map squares are near. */ places: LngLat[]; /** What its trips follow. */ ways: { path: readonly LngLat[]; runs: RunsByDay | null }[] }
 /** Corridors take a third of the time, and hardly any change when a transit route is made exempt or the hours are others. */
 const known = new Map<string, Parts>()
 const MOST_KNOWN = 5000
@@ -73,7 +73,7 @@ async function corridorsOf({ drawn, feeds, ada, miles, breakMin }: AdaQuestion, 
       else same.set(name, { places, runs: [runs] })
     }
     const corridors = [...same].map(([name, { places, runs }]): Corridor => ({ route: key, parts: knownCorridor(kind, places, name, miles), runs: joinDays(runs) }))
-    found.push({ key, ada: status, corridors, places: [...same.values()].flatMap(({ places }) => (kind === 'rail' ? places : placesAlong(places, 1))) })
+    found.push({ key, ada: status, corridors, ways: patterns.map(({ path, runs }) => ({ path, runs })), places: [...same.values()].flatMap(({ places }) => (kind === 'rail' ? places : placesAlong(places, 1))) })
   }
   for (const { id, ada: status, kind, patterns, isUntimed } of drawn) {
     await pause()
@@ -162,6 +162,30 @@ export async function requiredArea(question: AdaQuestion, pause: Tools['pause'])
     bare: around.flatMap(({ key, ada, corridors }) => (ada === 'required' && !corridors.some(({ parts }) => parts.length) ? [key] : [])),
   }
 }
+/** What a transit route with a requirement adds, for the map: its corridor when the area is for, and the paths of its trips then. */
+export interface AdaCorridor { key: RouteKey; /** The only one of two networks that has it. */ only?: 'existing' | 'proposed'; parts: Packed; paths: Packed }
+async function corridorsFor(question: AdaQuestion, pause: Tools['pause']): Promise<AdaCorridor[]> {
+  const { hours, area } = question
+  const isServed = (one: Pick<Corridor, 'runs'>) => (hours ? runsIn(one, 'weekday', hours) : runsEver(one))
+  const found: AdaCorridor[] = []
+  for (const { key, ada, corridors, ways } of await corridorsOf(question, pause)) {
+    if (ada !== 'required') continue
+    await pause()
+    const all = joinAreas(corridors.filter(isServed).flatMap(({ parts }) => parts))
+    const parts = area ? sharedBy(all, area) : all
+    if (!parts.length) continue
+    const paths = [...new Map(ways.filter(isServed).map(({ path }) => { const drawn = simplify(path, DRAWN_FT / 3); return [drawn.join(' '), drawn] })).values()]
+    found.push({ key, parts: forMap(parts), paths: pack(paths.filter((path) => path.length > 1).map((path) => [path])) })
+  }
+  return found
+}
+/** Which transit routes make each part of an area. Of two networks, those of either. */
+export const adaCorridors = answering(async (question: AdaQuestion | Both<AdaQuestion>, pause): Promise<AdaCorridor[]> => {
+  if (!isBoth(question)) return corridorsFor(question, pause)
+  const [now, before] = [await corridorsFor(question.proposed, pause), await corridorsFor(question.existing, pause)]
+  const [is, was] = [now, before].map((some) => new Set(some.map(({ key }) => key))) as [Set<RouteKey>, Set<RouteKey>]
+  return [...now.map((one): AdaCorridor => (was.has(one.key) ? one : { ...one, only: 'proposed' })), ...before.filter(({ key }) => !is.has(key)).map((one): AdaCorridor => ({ ...one, only: 'existing' }))]
+})
 interface Found { answer: AdaArea; upto: Upto; boxes: Box[] }
 async function found(question: AdaQuestion, pause: Tools['pause']): Promise<Found> {
   const { peaks, gapSqMi, area, census } = question

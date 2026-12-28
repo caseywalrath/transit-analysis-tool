@@ -111,7 +111,7 @@ test('transit routes that stand in for each other form a group, unless they are 
   // The last one joins the two before.
   assert.deepEqual(groupsOf([link('a', 'x'), link('b', 'y'), link('b', 'x')]), [{ existing: ['a', 'b'], proposed: ['x', 'y'] }])
 })
-test('the figures of a group add up, and its span is from the first trip of any to the last', () => {
+test('the figures of a group add up, and its span is from the start of the first trip of any to the end of the last', () => {
   const one = (from: number, span: number) => ({ miles: 5, hours: 1000, trips: 300, span, from })
   assert.deepEqual(runsTogether([one(6, 10), one(9, 12)]), { miles: 10, hours: 2000, trips: 600, span: 15 })
   assert.deepEqual([runsTogether([]), runsTogether([one(6, 10), { miles: 5, hours: 1000, trips: 300, span: 12 }])!.span], [null, null])

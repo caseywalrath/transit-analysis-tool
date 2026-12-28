@@ -97,6 +97,15 @@ This page lists what has changed in version 3.
 - The menus of the + buttons in the left panel have their normal size again.
 - A long route number, such as MetroRide, no longer covers the figures beside it. Hold the pointer over it to see the full name.
 
+### Reading results
+
+- **Uncertain census figures are colored.** A figure with medium reliability is amber, and one with low reliability is a stronger amber. Hover over it to see the margin of error and the level. Figures with high reliability look as before. The limits are listed in **Method and sources**.
+- **Service Equity** has **Show on map**. Choose the hexagons where the share of minority residents, or of low-income residents, is at or above the average near the network. The colors and the figures in the panel stay the same.
+- **Stop Analysis** shows one stop in the panel. Select the result, then click a stop. The panel lists its transit routes with the distance from the last stop and to the next one, its trips and frequency, and the transfers there and at nearby stops.
+- **Service Levels** says how far from bus stops and rail stations it counts residents and jobs. Click the distance to change it in Settings.
+- **ADA Service Area** shows which transit routes make each part of the area. Select the result, then click a place in the area. The map highlights the transit routes there with their buffers, and the panel lists them with their hours. Click one in the list to see it alone, with its hours on each type of day. In a filled gap, you see the transit routes around it.
+- **Span now ends when the last trip ends.** Before, Service Equity and the table of transit routes in Service Levels measured to the start of the last trip. Spans are longer by the length of that trip. This can change which routes count as a major change, but only if you test the span. The first and last trip on a street still go by when a vehicle passes.
+
 ### Travelshed
 
 - **Travelshed** now asks how people travel and for how many minutes before it runs, also when a point is selected. From a point's own menu it still runs at once.

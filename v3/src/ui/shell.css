@@ -270,6 +270,8 @@ button.row:active{background:var(--soft)}
 .bar span+span{border-left:1px solid var(--surface)}
 .figures{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
 .headline+.figures{margin-top:var(--sp-16)}
+[data-doubt="medium"]{color:var(--doubt)}
+[data-doubt="low"]{color:var(--doubt-more)}
 .figures-choice{margin-block:var(--sp-16) var(--sp-12)}
 .c-row+.c-button,.c-button+.c-row{margin-block-start:var(--sp-12)}
 .figures th,.figures td{height:28px;padding:0;text-align:right;font-weight:var(--fw-400)}
@@ -353,7 +355,7 @@ tr:has(>th>.class-name[data-off])>*{opacity:.45}
 .ranked-name:not([role])>.badge{max-width:calc(100% - 20px)}
 .ranked-name:not([role])>.badge+*{flex:1 0 40px}
 .ranked thead th{white-space:nowrap}
-.ranked tr[aria-selected="true"]{background:var(--soft)}
+.ranked tr:is([aria-selected="true"],:has([aria-pressed="true"])){background:var(--soft)}
 .ranked tbody tr:has(button:hover):not([aria-selected="true"]){background:var(--hover)}
 .condition{display:grid;grid-template-columns:1fr 116px var(--control);align-items:center;gap:var(--sp-4)}
 .condition+.condition{margin-block-start:var(--sp-12)}
@@ -465,3 +467,4 @@ input:focus-visible+.timeline-grip::after{outline:2px solid var(--focus);outline
 .area-options label{display:flex;align-items:center;gap:var(--sp-8);overflow-wrap:anywhere}
 .area-search{margin-top:var(--sp-12)}
 .area-search input{flex:1;min-width:0}
+.badges{display:flex;flex-wrap:wrap;gap:var(--sp-4);margin-top:var(--sp-4)}

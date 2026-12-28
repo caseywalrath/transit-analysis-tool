@@ -3,6 +3,7 @@ import type { Map as LibreMap, Point } from 'maplibre-gl'
 import type { Geometry } from 'geojson'
 import { geometryHits, lineHits, normRect, pointInRect, polygonHits, type XY } from '../../engines/boxHits.ts'
 import { itemOf } from '../../project/items.ts'
+import { chooseAt } from '../../corridors.ts'
 import type { MapHit } from '../../project/mapInteraction.ts'
 import { bendsFor, cutMiddle, editable, handlesOf, insertHandle, middlesOf, moveHandle, setBend, sideNear, USUAL_BEND, type Handle, type Middle, type Shape, type Side } from '../../project/shape.ts'
 import type { ProjectStore } from '../../project/store.ts'
@@ -321,6 +322,8 @@ export function editTool(tools: MapTools): () => void {
     }
     if (!found.some(isDrawing) && isNear(point)) return
     const only = selected.length === 1 ? selected[0] : undefined
+    // An ADA service area says which transit routes make the part that is clicked.
+    if (only && !again && store.get().results[only]?.kind === 'adaArea' && found.includes(only) && found.every((one) => !isDrawing(one) && isFilled(store.get().results[one]!))) return chooseAt(only, [lngLat.lng, lngLat.lat])
     // Its units are chosen one by one, also where another result lies over it. What is under it is in Select underneath.
     const isWithin = !!only && rowAt(only, point) !== null && (again || found.every((one) => !isDrawing(one) && isFilled(store.get().results[one]!)))
     const id = isWithin ? only : nextOf(found, only, again)
@@ -341,7 +344,8 @@ export function editTool(tools: MapTools): () => void {
     const found = atPoint(point)
     const layers = layersAt(point)
     const stack: MapHit[] = [...found.map((id) => {
-      const shape = store.get().results[id] ? pickRow(map, point, REACH, id) : null
+      const result = store.get().results[id]
+      const shape = result && result.kind !== 'adaArea' ? pickRow(map, point, REACH, id) : null
       return shape == null ? { id } : { id, shape }
     }), ...layers]
     // Streets lie over an area drawn around them.

@@ -27,6 +27,7 @@ Where necessary information goes instead:
 | A problem with a number | Beside that number, in a few words, with the action that fixes it |
 | What a setting or a method term means | A tooltip on its label |
 | A figure that is less certain than those beside it | A small yellow warning icon beside its name, with a tooltip that says why, and a line in Method |
+| A census figure with medium or low reliability | Its color, `--doubt` or `--doubt-more`, with the margin of error and the level in a tooltip |
 | Something the user cannot do yet | The control is not shown. If its absence would puzzle, show it disabled with a tooltip |
 | A long-running step | A thin progress bar on the thing being worked on, with Stop |
 | An action that failed | One line where it was taken, with a way on: Retry only where trying again can help |

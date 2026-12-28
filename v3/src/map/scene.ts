@@ -2,6 +2,8 @@ import { isStudyArea, resultHidden } from '../project/studyAreas.ts'
 // Turns the project into what the map draws. Pure: no map here. layers.ts says how each property is painted.
 import type { Feature as GeoFeature, Geometry, MultiLineString } from 'geojson'
 import { edgeOf, FAINT, noDataOn, resultLook, shownResult } from '../analyses/looks.ts'
+import type { ChosenCorridors } from '../corridors.ts'
+import { routeShown } from '../feeds.ts'
 import type { AdaStep } from '../data/adaArea.ts'
 import type { FileShape } from '../engines/files/shapes.ts'
 import { bearing } from '../engines/paths.ts'
@@ -71,7 +73,7 @@ const drawResult = remember((result: Result, sort: number, dark: boolean, isUnde
   const isMosaic = !['adaArea', 'coverage', 'reach'].includes(result.kind)
   const colorOf = (at: number | null) => (at === null ? noDataOn(dark) : classes[at]!.color)
   return [
-    ...shapes.map(({ key, at, parts }, shape) =>
+    ...shapes.map(({ key, at, parts, row: shape }) =>
       draw(`${result.id}|${key}`, result.id, { type: 'MultiPolygon', coordinates: parts }, { sort, shape, at, color: colorOf(at), fill: isUnder ? opacity * FAINT : opacity, edge: isUnder && result.kind === 'adaArea' ? edgeOf(colorOf(at), dark) : isMosaic ? (dark ? '#23262a' : '#ffffff') : colorOf(at), width: isUnder ? (result.kind === 'adaArea' ? 2 : 0) : isMosaic ? 0.6 : 1.2 })),
     // The best on top.
     ...lines.flatMap(({ key, at, paths, width }, shape) => (width === undefined || !paths.length ? [] : [directionOf(paths[0]!, draw(`${result.id}|${key} to`, result.id, { type: 'Point', coordinates: [0, 0] }, { sort: sort - shape / 10_000, shape, at, kind: 'direction', icon: arrowId(colorOf(at)), fill: opacity, size: Math.max(ARROW, 1.6 * widthOf(width)) }))])),
@@ -114,6 +116,17 @@ export function buildOwnAreas({ results }: Scene, result: ResultOf<'reach'>, cho
   return chosen.flatMap((place) => (result.output!.each[ids[place] ?? ''] ?? []).flatMap(({ parts }, at) => (parts?.length
     ? [draw(`${result.id}|own ${place} ${at}`, result.id, { type: 'MultiPolygon', coordinates: parts }, { sort, at, color: classes[at]!.color, fill: opacity, edge: edgeOf(classes[at]!.color, dark), width: 1.6 })] : [])))
 }
+/** The corridors of the transit routes that make a part of an ADA service area, each in the color of its transit route and with its path. */
+export function buildCorridors(project: Project, { results }: Scene, { result, chosen }: ChosenCorridors): Drawn[] {
+  const sort = Number(results.find(({ properties }) => properties.owner === result.id)?.properties.sort ?? 0) + 0.6
+  const drawn = chosen.map(({ key, parts, paths }) => ({ key: `${result.id}|corridor ${key}`, color: routeShown(project, key)?.color ?? NETWORK_COLORS.both, parts, paths }))
+  return [
+    ...drawn.map(({ key, color, parts }) => draw(key, result.id, { type: 'MultiPolygon', coordinates: parts }, { sort, color, fill: CORRIDOR, edge: color, width: 2 })),
+    ...drawn.map(({ key, color, paths }) => draw(`${key} path`, result.id, { type: 'MultiLineString', coordinates: paths }, { sort, color, fill: 1, width: LINE })),
+  ]
+}
+/** Many may lie over each other. */
+const CORRIDOR = 0.14
 /** The halo around the places themselves. Around their areas it would hide what is in them, since those by transit have many edges. */
 export const buildOwnGlow = ({ of }: Scene, result: ResultOf<'reach'>, chosen: readonly number[]): Drawn[] =>
   chosen.flatMap((place) => (of.get(placesOf(result)[place] ?? '') ?? []).map((item) => glowOf(item, true)))

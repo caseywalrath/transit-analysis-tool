@@ -139,6 +139,8 @@ export interface Shown {
   at: number
   /** Null until it is worked out, and then the map shows the peak extent as usual. */
   step: AdaStep | null
+  /** Whether the map shows the corridors of some transit routes in its place. */
+  isCovered?: true
 }
 export const stepAt = (times: AdaTimes | undefined, at: number): AdaStep | null => times?.steps.find(({ from, to }) => at >= from && at < to) ?? null
 /** What the timeline is at. Null while it does not show, as while something is drawn. */

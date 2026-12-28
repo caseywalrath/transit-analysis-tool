@@ -174,6 +174,7 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
     'Far threshold': 'Stops farther than this from the next one, in a straight line, count as far apart. A quarter mile is a starting point, not a standard.',
     'Color by': 'Spacing is the distance to the closest next stop. Transfers counts the other transit routes of this result within the walk to transfer in Settings.',
   },
+  equity: { 'Show on map': 'Only hexagons where the share of the group is at or above its average near the network. The figures stay those of everyone.' },
   adaArea: AREA_RULES,
   paratransit: {
     ...AREA_RULES,
