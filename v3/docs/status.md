@@ -21,7 +21,7 @@ The [second set of app issues](plans/issues-2.md) is published. It changes how a
 
 The [third set of app issues](plans/issues-3.md) is published. It joins Travelshed with Travel Times and ADA Service Area with Paratransit, and changes Commute Flows, the area of Market Analysis, and the controls of most panels.
 
-**Service Levels and Market Analysis** in place of four analyses is built and not published yet. Service Levels takes in Transit Coverage, and Market Analysis takes in Route Access ([decisions](decisions.md#two-analyses-in-place-of-four)). Frequencies of transit routes in tables change, because every analysis now uses one rule.
+**Service Levels and Market Analysis** in place of four analyses is published. Service Levels takes in Transit Coverage, and Market Analysis takes in Route Access ([decisions](decisions.md#two-analyses-in-place-of-four)). Frequencies of transit routes in tables changed, because every analysis now uses one rule.
 
 The **Demand Response** analyses are published. **Paratransit**, **Microtransit** and **Commingling** need a test with an agency whose trips, hours, cost and zones are known. The [plan](archive/12-demand-response.md) is in the archive.
 
