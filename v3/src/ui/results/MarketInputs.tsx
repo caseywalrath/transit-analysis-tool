@@ -171,7 +171,6 @@ export function RouteReachSubject({ result }: { result: RouteReachResult }) {
   return (
     <>
       <ViewField result={result} />
-      <WithinField result={result} />
       {hasRoutes(project) && <RoutesFields result={result} of={ownRoutes} canCompare={false} />}
       {(sections.length > 0 || lines.length > 0) && (
         <Picker label="Lines" sections={sections} chosen={lines} onChange={(next) => edit('Set lines', result, ({ inputs }) => {
@@ -185,9 +184,9 @@ export function RouteReachSubject({ result }: { result: RouteReachResult }) {
 export function RouteReachInputs({ result }: { result: RouteReachResult }) {
   const project = useProject((current) => current)
   const { day, time } = result.inputs
-  if (!hasRoutes(project) && !yearsAhead(project).length) return null
   return (
     <Inputs result={result}>
+      <WithinField result={result} />
       {hasRoutes(project) && (
         <>
           <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />

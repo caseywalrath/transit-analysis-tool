@@ -5,7 +5,6 @@ import { partsOfZone } from './geography.ts'
 import { mappedMicrotransit } from './microtransit.ts'
 import { partsOfHexagon } from './overTime.ts'
 import { mappedParatransit } from './paratransit.ts'
-import { ringOf } from '../engines/hexagons.ts'
 import { boundsOf } from '../engines/paths.ts'
 import type { Feature, FeatureType, Group, Id, Layer, LngLat, Parts, PointFeature, Project, Result, TransitRoute } from './types.ts'
 
@@ -86,7 +85,7 @@ function placesOf(result: Result): LngLat[] {
     case 'demand': case 'times': return [...new Set([...output.hexagons.map(({ id }) => id), ...(output.before?.hexagons.map(({ id }) => id) ?? [])])].flatMap((id) => partsOfZone(output, id).flat(2))
     case 'paratransit': return mappedParatransit(result).flatMap(({ parts }) => parts.flat(2))
     case 'microtransit': return mappedMicrotransit({ output }).flatMap(({ parts }) => parts.flat(2))
-    case 'equity': return output.hexagons.flatMap(({ id }) => ringOf(output.grid, id))
+    case 'equity': return output.hexagons.flatMap(({ id }) => partsOfZone(output, id).flat(2))
     case 'routeReach': return output.routes.flatMap(({ paths }) => paths.flat())
     case 'frequency': return output.streets.flatMap(({ paths }) => paths.flat())
     case 'cost': case 'ridership': case 'commingling': return []

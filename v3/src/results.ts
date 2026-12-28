@@ -6,7 +6,7 @@ import { isFilled } from './analyses/looks.ts'
 import { hashOf } from './engines/hash.ts'
 import { feeds, keysChosen, readFeed, withPairs } from './feeds.ts'
 import { wideMap } from './mapSize.ts'
-import type { AnalysisKind, DemandResult, Id, Project, ReachByTransit, Result, ResultOf, RoutesChosen, TimesResult, Unanswered } from './project/types.ts'
+import type { AnalysisKind, Id, Project, ReachByTransit, Result, ResultOf, RoutesChosen, Unanswered } from './project/types.ts'
 import { listFirst } from './project/arrange.ts'
 import { newId } from './project/create.ts'
 import { sharingEstimated } from './commingling.ts'
@@ -38,7 +38,7 @@ const NONE: Results = { stale: new Set(), waiting: new Set(), working: null, kep
 export const results = createStore<Results>(NONE)
 
 /** Raised when the calculations change, so that saved answers are worked out again. */
-const METHOD = 19
+const METHOD = 20
 /** Work quicker than this shows nothing while it lasts, so that nothing blinks. */
 const QUICK_MS = 400
 /** A question still being worked on after this long gives way to a newer one. Before, it finishes, so a drag shows figures along the way. */
@@ -92,9 +92,11 @@ function ask(project: Project, result: Result): Asked {
 
 /** What a result is about, apart from how it is worked out. */
 const aboutOf = ({ kind, inputs }: Result): string => JSON.stringify([kind, ...Object.entries(inputs).filter(([name]) => !KEPT.includes(name) && name !== 'day')])
+/** Those that take longer with the land around the transit routes. */
+type Wide = 'demand' | 'times' | 'coverage' | 'adaArea' | 'paratransit'
+const WIDE: readonly AnalysisKind[] = ['demand', 'times', 'coverage', 'adaArea', 'paratransit'] satisfies Wide[]
 /** What makes a map large, before it is worked out. */
-export const wideOf = (project: Project, result: Result): ReturnType<typeof wideMap> =>
-  (result.kind === 'demand' || result.kind === 'times' ? wideMap(ask(project, result).question as ReturnType<typeof questionOf<(DemandResult | TimesResult)['kind']>>) : null)
+export const wideOf = (project: Project, result: Result): ReturnType<typeof wideMap> => (WIDE.includes(result.kind) ? wideMap(ask(project, result).question as ReturnType<typeof questionOf<Wide>>) : null)
 /** Whether it is a map of so much that someone should say so first, also when they just added it. */
 export const isLarge = (project: Project, result: Result): boolean => !!manyHexagons(project, result) || wideOf(project, result) !== null
 /** Jobs within reach of everyone, connections, maps of very many hexagons and those around a large network take long until it turns out that they do not. Anything else does once it did twice, since the first time also downloads. */
@@ -321,6 +323,15 @@ export function showAs<K extends AnalysisKind>(label: string, { id }: Pick<Resul
   if (isOther) dropShapes(id)
 }
 /** Adds a result about what is selected. Null when there is nothing for it. `set` has the last word about its inputs. */
+export type NewResult = Parameters<typeof addResult>
+/** A new analysis as it would be, for saying how large it is before it is added. */
+export function resultToBe(project: Project, [kind, selection = [], area, set]: NewResult): Result | null {
+  const begun = ANALYSES[kind].start(area === undefined ? project : { ...project, study: { ...project.study, areaId: area } }, selection)
+  if (!begun) return null
+  const inputs = { ...begun.inputs, ...lastUsed(project, kind, begun.inputs) }
+  set?.(inputs)
+  return { ...begun, inputs, id: '', name: '', kind, inputsHash: '', output: null } as Result
+}
 export function addResult(kind: AnalysisKind, selection?: readonly string[], area?: Id | null, set?: (inputs: object) => void): Id | null {
   const { name, start } = ANALYSES[kind]
   const { selected, shapes } = view.get()

@@ -29,11 +29,13 @@ const TEXT_SIZE = ['interpolate', ['exponential', 2], ['zoom'], ...Array.from({ 
 
 const from = (source: SourceName) => ({ source })
 const isArea: ExpressionSpecification = ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]]
+/** Without what only shows by itself. */
+const SHOWN_AREA: ExpressionSpecification = ['all', isArea, ['!', ['has', 'isAlone']]]
 const isLine: ExpressionSpecification = ['in', ['geometry-type'], ['literal', ['LineString', 'MultiLineString']]]
 export const SOURCES: readonly SourceName[] = ['results', 'flow', 'replay', 'near', 'polygons', 'lines', 'points', 'texts', 'glow', 'trip', 'preview', 'draft', 'handles']
 export const LAYERS: LayerSpecification[] = [
-  { id: 'result-fill', type: 'fill', ...from('results'), filter: isArea, layout: { 'fill-sort-key': get('sort') }, paint: { 'fill-color': get('color'), 'fill-opacity': seen(get('fill')), 'fill-antialias': false } },
-  { id: 'result-edge', type: 'line', ...from('results'), filter: isArea, layout: { 'line-sort-key': get('sort'), 'line-join': 'round' }, paint: { 'line-color': get('edge'), 'line-width': ['interpolate', ['linear'], ['zoom'], 10, ['case', ['<', get('width'), 1], 0, get('width')], 12, get('width')], 'line-opacity': seen(0.8) } },
+  { id: 'result-fill', type: 'fill', ...from('results'), filter: SHOWN_AREA, layout: { 'fill-sort-key': get('sort') }, paint: { 'fill-color': get('color'), 'fill-opacity': seen(get('fill')), 'fill-antialias': false } },
+  { id: 'result-edge', type: 'line', ...from('results'), filter: SHOWN_AREA, layout: { 'line-sort-key': get('sort'), 'line-join': 'round' }, paint: { 'line-color': get('edge'), 'line-width': ['interpolate', ['linear'], ['zoom'], 10, ['case', ['<', get('width'), 1], 0, get('width')], 12, get('width')], 'line-opacity': seen(0.8) } },
   { id: 'near-area', type: 'fill', ...from('near'), filter: kindIs('area'), paint: { 'fill-color': get('color'), 'fill-opacity': 0.12 } },
   { id: 'near-street', type: 'line', ...from('near'), filter: kindIs('street'), minzoom: 12, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': REACHED, 'line-width': 1.5, 'line-opacity': 0.7 } },
   { id: 'near-edge', type: 'line', ...from('near'), filter: kindIs('area'), layout: { 'line-join': 'round' }, paint: { 'line-color': get('color'), 'line-width': 1.5, 'line-opacity': 0.8 } },
@@ -86,8 +88,8 @@ export const LAYERS: LayerSpecification[] = [
 ]
 /** Where lines lead to, which belongs to no class. */
 const PLACES = ['result-place', 'result-name', 'result-amount']
-/** Those that show a result, with what each is without a chosen class. */
-export const RESULT_LAYERS = LAYERS.flatMap((layer) => ('source' in layer && layer.source === 'results' && !PLACES.includes(layer.id) ? [{ id: layer.id, filter: layer.filter as ExpressionSpecification }] : []))
+/** Those that show a result, with what each is without a chosen class, and `any` with what only shows as one. */
+export const RESULT_LAYERS = LAYERS.flatMap((layer) => { if (!('source' in layer) || layer.source !== 'results' || PLACES.includes(layer.id)) return []; const filter = layer.filter as ExpressionSpecification; return [{ id: layer.id, filter, any: filter === SHOWN_AREA ? isArea : filter }] })
 /** What puts one result over another in each of its layers, and how opaque it is there. */
 const LOOKS = LAYERS.flatMap((layer) => {
   if (!('source' in layer) || layer.source !== 'results') return []

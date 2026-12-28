@@ -3,6 +3,7 @@
 
 import type { AssumptionId } from './assumptions.ts'
 import type { LinkBasis, LinkCost, LinkFigures, LinkSide, Named, PublishedRoute } from './costingRecord.ts'
+import type { Geography, ProfileGeography, Zone } from './geography.ts'
 import type { PlaceKind } from './places.ts'
 import type { ClassMethod } from '../engines/classBreaks.ts'
 import type { CostSettings as CostRates } from '../engines/cost.ts'
@@ -357,6 +358,8 @@ export interface AreaProfileResult extends Answered<InYear & {
   whole?: true
   /** At several times, and not only as the study's year has it. */
   overTime?: true
+  /** What the map is divided into. Without it, the census areas that residents are counted by. */
+  geography?: ProfileGeography
 }, AreaProfile> {
   kind: 'areaProfile'
   /** The figure that colors the map. */
@@ -374,7 +377,7 @@ export interface AreaProfile extends Walked {
   /** Of the total: which years they are from, and what is missing. */
   counts: Counts
   /** The census areas at least partly inside: the part inside, and the figures of the whole census area. */
-  areas: { geoid: string; parts: Parts; values: Record<string, number | null> }[]
+  areas: { geoid: string; /** Of a polygon. */ name?: string; parts: Parts; values: Record<string, number | null> }[]
   /** Then the map is of its hexagons and there are no census areas. */
   over?: OverTime
 }
@@ -411,6 +414,8 @@ export interface CoverageResult extends Answered<InYear & AtTime & RoutesChosen 
 export interface Coverage extends Walked, Compared<Coverage>, ServiceMeasure {
   /** What is drawn: near transit of each class of the measure, without what is near a better one. The best comes first: see `best` in project/serviceLevels.ts. For two networks, what changed instead. */
   parts: Parts[]
+  /** The part of the area that is not near transit, which the map only shows alone. */
+  outside?: Parts
   /** Who is in each part of what changed. */
   changed?: Counts[]
   /** Near transit of each class or a better one, so the last is near any. */
@@ -682,9 +687,9 @@ export interface Reached extends Counts { sqMi: number }
 
 /** Whose share of what changes is compared with that of everyone else. */
 export type EquityGroup = 'minority' | 'lowIncome'
-export interface EquityResult extends Answered<InYear & RoutesChosen, Equity> {
+export interface EquityResult extends Answered<InYear & RoutesChosen & { /** Hexagons of the usual size without it. */ geography?: Geography }, Equity> {
   kind: 'equity'
-  /** Whose hexagons the map shows: those where the group's share is at least its average. All of them without it. */
+  /** Whose hexagons or areas the map shows: those where the group's share is at least its average. All of them without it. */
   only?: EquityGroup
 }
 /** The trips of a week near those who live near one of the networks. */
@@ -694,6 +699,10 @@ export interface Equity extends Walked {
   groups: Record<EquityGroup, EquitySums>
   /** Where the grid is anchored; see hexagons.ts. */
   grid: LngLat
+  /** Where hexagons are not of the usual size. */
+  cellAcres?: number
+  /** Census areas or polygons in place of hexagons, by their numbers: the part of each that is near one of the networks. */
+  areas?: Record<number, Zone>
   /** Those where someone lives. `trips` are near the average resident, and the shares are from 0 to 1. */
   hexagons: ({ id: number; residents: number; trips: number; before?: number } & Record<EquityGroup, number>)[]
   routes: Record<RouteKey, RouteRuns>
@@ -713,7 +722,7 @@ export interface RouteRuns {
 }
 
 /** What a map covers: a polygon, or what is within a mile of some features and transit routes, by their keys. Otherwise everything within a mile of what is drawn. */
-interface Mapped { areaId?: Id; around?: Id[]; geography?: import('./geography.ts').Geography; allocation?: 'land' | 'whole' }
+interface Mapped { areaId?: Id; around?: Id[]; geography?: Geography; allocation?: 'land' | 'whole' }
 export interface DemandResult extends Answered<InYear & Mapped & {
   /** How far from points, lines and transit routes the map goes. A polygon counts as it is. 1 mile without it. */
   within?: NearRule

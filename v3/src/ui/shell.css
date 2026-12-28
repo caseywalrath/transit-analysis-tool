@@ -261,6 +261,7 @@ button.row:active{background:var(--soft)}
 .waiting i:nth-child(3n){width:80%}
 .run-bar{position:sticky;bottom:0;display:flex;align-items:center;justify-content:flex-end;gap:var(--sp-12);padding:var(--sp-12) var(--sp-16);border-top:1px solid var(--rule);background:var(--surface);color:var(--muted);font-size:var(--fs-12)}
 .run-bar .c-button{white-space:nowrap}
+.setup-size{margin-inline-end:auto;align-self:center;color:var(--muted);font-size:var(--fs-12)}
 .answer .c-section-head{margin-block-end:var(--sp-4)}
 .headline{display:grid;grid-template-columns:1fr auto;align-items:baseline;column-gap:var(--sp-8)}
 .headline+.headline{margin-top:var(--sp-12)}
@@ -274,7 +275,7 @@ button.row:active{background:var(--soft)}
 .headline+.figures{margin-top:var(--sp-16)}
 [data-doubt="medium"]{color:var(--doubt)}
 [data-doubt="low"]{color:var(--doubt-more)}
-.figures-choice{margin-block:var(--sp-16) var(--sp-12)}
+.figures-choice{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--sp-8);margin-block:var(--sp-16) var(--sp-12)}
 .c-row+.c-button,.c-button+.c-row{margin-block-start:var(--sp-12)}
 .figures th,.figures td{height:28px;padding:0;text-align:right;font-weight:var(--fw-400)}
 .figures thead th,.figures thead td{height:20px;color:var(--muted);font-size:var(--fs-12)}
@@ -345,6 +346,8 @@ button.shade:hover{background:var(--hover)}
 .long-list[data-long] thead{position:sticky;z-index:1;top:0;background:var(--surface)}
 .long-list+.link{margin-top:var(--sp-8)}
 .class-name{display:flex;align-items:center;gap:var(--sp-8);width:calc(100% + 2 * var(--sp-4));min-height:24px;margin-inline:calc(-1 * var(--sp-4));padding:0 var(--sp-4);border:0;border-radius:var(--r-control);background:none;text-align:start;cursor:pointer}
+/* The whole row does what its name does. */
+.answer tbody tr:has(>th button:not([role="checkbox"],:disabled)){cursor:pointer}
 .class-name:hover{background:var(--hover)}
 .class-name[aria-pressed="true"]{background:none;font-weight:var(--fw-600)}
 tr:has(>th>.class-name[aria-pressed="true"]){background:var(--soft)}

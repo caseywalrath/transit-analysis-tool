@@ -9,10 +9,14 @@ export const CELL_SIZES = [96, HEXAGON_ACRES, 320]
 interface Grid { kind: 'hex'; acres: number }
 interface Census { kind: 'census'; level: Study['census']['level'] }
 export type Geography = Grid | Census | { kind: 'custom'; ids: Id[] }
+/** An area profile has the census areas that the settings say, or one of these. */
+export type ProfileGeography = Exclude<Geography, Census>
 export type GeographyAsked = Grid | Census | { kind: 'custom'; polygons: { name: string; parts: Parts }[] } | { kind: 'places'; places: PlaceAsked[]; ways: Ways }
 /** One of a feed is only known by its key until the feed is read. */
 export interface PlaceAsked { key: string; name?: string; around?: Around }
 export type Zone = NonNullable<Demand['areas']>[number]
+/** What a map of hexagons or areas has. */
+type Mapped = Pick<Demand, 'areas' | 'cuts' | 'cellAcres' | 'grid'> & { hexagons: readonly unknown[]; before?: Partial<Pick<Demand, 'areas' | 'cuts' | 'cellAcres' | 'grid'>> | { routes: object } }
 
 /** Only the relevant features and walking settings belong in the question's hash. */
 export function geographyOf(project: Project, geography?: Geography): GeographyAsked | null {
@@ -31,22 +35,30 @@ export function manyHexagons(project: Project, result: Result): { count: number;
   const area = areaId ? project.features[areaId] : undefined
   if (area?.type !== 'polygon' || (geography && geography.kind !== 'hex')) return null
   const acres = areaSqMi(area.parts) * 640
-  const size = geography?.acres ?? HEXAGON_ACRES
-  return acres / size > MANY ? { count: Math.round(acres / size), lighter: CELL_SIZES.find((one) => one > size && acres / one <= MANY) ?? null } : null
+  const count = acres / (geography?.acres ?? HEXAGON_ACRES)
+  return count > MANY ? { count: Math.round(count), lighter: lighterFor(result, acres) } : null
+}
+/** The smallest hexagons larger than those of a map of so much land that make them not very many. */
+export function lighterFor({ kind, inputs }: Pick<Result, 'kind' | 'inputs'>, acres: number): number | null {
+  const geography = kind === 'demand' || kind === 'times' ? (inputs as { geography?: Geography }).geography : { kind: 'census' }
+  if (geography && geography.kind !== 'hex') return null
+  const size = (geography as Grid | undefined)?.acres ?? HEXAGON_ACRES
+  return acres / size > MANY ? CELL_SIZES.find((one) => one > size && acres / one <= MANY) ?? null : null
 }
 
-export const zoneOf = (output: Demand | Times, id: number) => output.areas?.[id] ?? output.before?.areas?.[id]
-const cutOf = (output: Demand | Times, id: number) => output.cuts?.[id] ?? output.before?.cuts?.[id]
-const isGrid = (output: Demand | Times) => !output.areas && !output.before?.areas
-const cellOf = (output: Demand | Times) => output.cellAcres ?? output.before?.cellAcres ?? HEXAGON_ACRES
-export function partsOfZone(output: Demand | Times, id: number): Parts {
+const beforeOf = ({ before }: Mapped) => (before && 'grid' in before ? before : undefined)
+export const zoneOf = (output: Mapped, id: number) => output.areas?.[id] ?? beforeOf(output)?.areas?.[id]
+const cutOf = (output: Mapped, id: number) => output.cuts?.[id] ?? beforeOf(output)?.cuts?.[id]
+const isGrid = (output: Mapped) => !output.areas && !beforeOf(output)?.areas
+const cellOf = (output: Mapped) => output.cellAcres ?? beforeOf(output)?.cellAcres ?? HEXAGON_ACRES
+export function partsOfZone(output: Mapped, id: number): Parts {
   const zone = zoneOf(output, id) ?? cutOf(output, id)
   if (zone) return zone.parts
   if (!isGrid(output)) return []
-  const grid = output.hexagons.length ? output.grid : output.before?.grid ?? output.grid
-  return [[ringOf(grid, id, output.cellAcres ?? output.before?.cellAcres)]]
+  const grid = output.hexagons.length ? output.grid : beforeOf(output)?.grid ?? output.grid
+  return [[ringOf(grid, id, output.cellAcres ?? beforeOf(output)?.cellAcres)]]
 }
-export function attributesOfZone(output: Demand | Times, id: number) {
+export function attributesOfZone(output: Mapped, id: number) {
   const zone = zoneOf(output, id)
   if (zone) return { area: zone.name, acres: zone.acres }
   const cut = cutOf(output, id)

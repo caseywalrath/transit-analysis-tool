@@ -155,7 +155,7 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
       const { band } = view.get()
       if (band === shownBand) return
       shownBand = band
-      for (const { id, filter } of RESULT_LAYERS) map.setFilter(id, band ? ['all', filter, ['any', ['!=', ['get', 'owner'], band.id], ['==', ['get', 'at'], band.at]]] : filter)
+      for (const { id, filter, any } of RESULT_LAYERS) map.setFilter(id, band ? ['all', any, ['case', ['==', ['get', 'owner'], band.id], ['==', ['get', 'at'], band.at], ['!', ['has', 'isAlone']]]] : filter)
     }
     let previewed: ReturnType<typeof view.get>['preview'] = null
     const drawPreview = () => {

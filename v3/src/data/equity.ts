@@ -5,20 +5,23 @@ import type { Feed } from '../engines/gtfs/feed.ts'
 import { field } from '../engines/gtfs/csv.ts'
 import { wayPath } from '../engines/gtfs/figures.ts'
 import { hasCoords } from '../engines/gtfs/trips.ts'
+import { rounded } from '../engines/clip.ts'
 import { blocksInside, type Block } from '../engines/people.ts'
 import type { Box } from '../engines/prefetchGrid.ts'
 import { sumsOf, type EquitySums } from '../engines/serviceEquity.ts'
 import { streetMiles } from '../engines/sharedStreets.ts'
 import { joined, type Around, type Ways } from '../project/around.ts'
 import type { CensusAsked } from '../project/forecast.ts'
+import type { GeographyAsked } from '../project/geography.ts'
 import { modeOfType } from '../project/modes.ts'
 import { kindOfMode } from '../project/near.ts'
 import { routeKey, stopKey } from '../project/routes.ts'
-import type { Equity, EquityGroup, Id, LngLat, RouteKey, RouteRuns, Study } from '../project/types.ts'
+import type { Equity, EquityGroup, Id, LngLat, Parts, RouteKey, RouteRuns, Study } from '../project/types.ts'
 import { comparing, tidyNumber as tidy } from './answering.ts'
 import { blocksNear } from './census.ts'
 import { networkCost, type CostQuestion } from './costs.ts'
 import { hexagonsOf } from './demand.ts'
+import { groupedByArea, reporting } from './geography.ts'
 import { livingNear, type LivingBlock } from './living.ts'
 import { areasAround, piecesOf, type Tools } from './near.ts'
 import { boxOf } from './squares.ts'
@@ -37,6 +40,8 @@ export interface EquityQuestion {
   cost: CostQuestion
   lowIncome: Study['lowIncome']
   census: CensusAsked
+  /** Otherwise the map is of hexagons. */
+  geography?: GeographyAsked
 }
 
 /** The trips a week of a way, by the stops where nobody can get on. */
@@ -49,7 +54,7 @@ function boardings(feed: Feed, { stopIds, days }: Way): { stopIds: string[]; tri
   return [...found.values()].map((one) => ({ stopIds, ...one }))
 }
 
-interface Served { trips: Map<string, number>; boxes: Box[]; routes: Record<RouteKey, RouteRuns>; streetsFrom: Equity['streetsFrom']; far: Id[] }
+interface Served { pieces: Parts; trips: Map<string, number>; boxes: Box[]; routes: Record<RouteKey, RouteRuns>; streetsFrom: Equity['streetsFrom']; far: Id[] }
 async function served({ drawn, places, near, ways, cost }: EquityQuestion, pause: Tools['pause']): Promise<Served | null> {
   const arounds = new Map(Object.entries(places))
   const runs = drawn.flatMap((route) => route.runs)
@@ -78,7 +83,8 @@ async function served({ drawn, places, near, ways, cost }: EquityQuestion, pause
   for (const [place, some] of passing) together.set(some.join(), [...together.get(some.join()) ?? [], arounds.get(place)!])
   const measured = await areasAround([...together.values()].map(joined), ways, pause)
   if (!measured) return null
-  const boxes = piecesOf(measured.areas).map(([outer]) => boxOf(outer!))
+  const pieces = piecesOf(measured.areas)
+  const boxes = pieces.map(([outer]) => boxOf(outer!))
   const blocks = await blocksNear(boxes, pause)
   await pause()
   const numbered = blocks.map((block, i) => ({ ...block, i }))
@@ -99,7 +105,7 @@ async function served({ drawn, places, near, ways, cost }: EquityQuestion, pause
   await pause()
   const costs = await networkCost(cost, pause)
   return {
-    boxes, streetsFrom: measured.streetsFrom, far: measured.far,
+    pieces, boxes, streetsFrom: measured.streetsFrom, far: measured.far,
     trips: new Map(blocks.flatMap(({ geoid }, i) => (counts[i] ? [[geoid, counts[i]!] as const] : []))),
     routes: Object.fromEntries(Object.entries(known).map(([key, { miles, span, from }]) => {
       const { hours = 0, trips = 0 } = costs.routes[key]?.year ?? {}
@@ -111,7 +117,7 @@ async function served({ drawn, places, near, ways, cost }: EquityQuestion, pause
 const GROUPS: readonly EquityGroup[] = ['minority', 'lowIncome']
 const tidySums = (sums: EquitySums) => Object.fromEntries(Object.entries(sums).map(([key, value]) => [key, tidy(value)])) as unknown as EquitySums
 const digits = (value: number, places: number) => Number(value.toFixed(places))
-export const equity = comparing(served, async (found, before, { census, lowIncome }, pause): Promise<Equity> => {
+export const equity = comparing(served, async (found, before, { census, lowIncome, geography }, pause): Promise<Equity> => {
   const { blocks, groups, residentsOf } = await livingNear([...found.boxes, ...before?.boxes ?? []], census, pause)
   const was = before?.trips ?? found.trips
   const near = blocks.filter(({ geoid, residents }) => residents > 0 && (was.has(geoid) || found.trips.has(geoid)))
@@ -119,13 +125,16 @@ export const equity = comparing(served, async (found, before, { census, lowIncom
   await pause()
   const shareOf = (group: EquityGroup) => ({ area }: LivingBlock) => groups(area)[group === 'lowIncome' ? lowIncome : group]
   const sums = (some: typeof placed) => Object.fromEntries(GROUPS.map((group) => [group, sumsOf(some, shareOf(group))])) as Record<EquityGroup, EquitySums>
-  const { grid, blocksIn } = placed.length ? hexagonsOf(placed, placed) : { grid: [0, 0] as LngLat, blocksIn: new Map<number, LivingBlock[]>() }
+  const { mapped } = placed.length ? await reporting({ ...(geography && { geography }) }, geography && geography.kind !== 'hex' ? [...found.pieces, ...before?.pieces ?? []] : [], [...found.boxes, ...before?.boxes ?? []], pause) : { mapped: {} as Awaited<ReturnType<typeof reporting>>['mapped'] }
+  const { areas, cellAcres } = mapped
+  const { grid, blocksIn } = areas ? { grid: [0, 0] as LngLat, blocksIn: groupedByArea(areas, placed, geography!.kind === 'census') }
+    : placed.length ? hexagonsOf(placed, placed, undefined, cellAcres) : { grid: [0, 0] as LngLat, blocksIn: new Map<number, LivingBlock[]>() }
   return {
     streetsFrom: found.streetsFrom ?? before?.streetsFrom ?? null, far: [...new Set([...found.far, ...before?.far ?? []])],
     residents: residentsOf(near), everyone: tidySums(sumsOf(placed)),
     groups: Object.fromEntries(Object.entries(sums(placed)).map(([group, own]) => [group, tidySums(own)])) as Equity['groups'],
-    grid,
-    hexagons: [...blocksIn].map(([id, some]) => {
+    grid, ...(cellAcres && { cellAcres }), ...(areas && { areas: Object.fromEntries(Object.entries(areas).map(([id, one]) => [id, { ...one, parts: rounded(one.parts) }])) }),
+    hexagons: [...blocksIn].filter(([, some]) => some.length).map(([id, some]) => {
       const [all, own] = [sumsOf(some as typeof placed), sums(some as typeof placed)]
       return {
         id, residents: digits(all.residents, 1), trips: digits(all.after / all.residents, 1), ...(before && { before: digits(all.before / all.residents, 1) }),

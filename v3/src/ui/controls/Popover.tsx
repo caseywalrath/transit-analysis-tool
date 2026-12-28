@@ -17,7 +17,7 @@ export function Popover({ at, onClose, label, children }: PopoverProps) {
   const focusable = () => [...ref.current!.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((element) => element.tabIndex >= 0)
 
   useLayoutEffect(() => {
-    ;(focusable()[0] ?? ref.current!).focus()
+    ;(ref.current!.querySelector<HTMLElement>('[data-focus]') ?? focusable()[0] ?? ref.current!).focus()
   }, [])
 
   const onKeyDown = (event: KeyboardEvent) => {

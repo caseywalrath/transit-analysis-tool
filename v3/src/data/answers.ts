@@ -23,6 +23,7 @@ import { jobsByArea, jobsIn } from './jobs.ts'
 import { livingNear, MOST_SQUARES } from './living.ts'
 import { areasAround, FAILED, jobsInside, joinedOf, nullWhenRefused, piecesOf, residentsIn, type Measured, type Tools } from './near.ts'
 import { boxesOver, overTimeOf } from './overTime.ts'
+import { mappedBy, type ProfileGeography } from './profileMap.ts'
 import { boxOf } from './squares.ts'
 import { levelArounds, type LevelsAsked } from './serviceNear.ts'
 import { aroundsOf, openParts, placesIn, type FeedStops, type NearFeeds } from './transit.ts'
@@ -34,6 +35,8 @@ export interface ProfileQuestion {
   ways: Ways
   census: CensusAsked
   overTime?: true
+  /** What the map is divided into. Otherwise it is of the census areas. */
+  geography?: ProfileGeography
 }
 export interface CoverageQuestion extends LevelsAsked {
   /** What the percentages are of. */
@@ -82,14 +85,14 @@ export async function fieldOf(parts: Parts, census: CensusAsked, pause: Tools['p
 }
 const walkedOf = ({ streetsFrom, far }: Measured) => ({ streetsFrom, far })
 
-export const areaProfile = answering(async ({ things: asked, feeds, ways, census, overTime }: ProfileQuestion, pause): Promise<AreaProfile | null> => {
+export const areaProfile = answering(async ({ things: asked, feeds, ways, census, overTime, geography }: ProfileQuestion, pause): Promise<AreaProfile | null> => {
   const inFeeds = feeds ? await aroundsOf(feeds, pause) : new Map<string, Around>()
   const things = asked.flatMap(({ id, around }) => { const own = around ?? inFeeds.get(id); return own ? [{ id, around: own }] : [] })
   const measured = await areasAround(things.map(({ around }) => around), ways, pause)
   if (!measured) return null
   const all = piecesOf(measured.areas)
-  const field = await fieldOf(all, census, pause, overTime && boxesOver(all))
-  const cut = overTime ? [] : cutAreas(all, field.areas)
+  const field = await fieldOf(all, census, pause, overTime || geography?.kind === 'hex' ? boxesOver(all) : undefined)
+  const cut = overTime || geography ? [] : cutAreas(all, field.areas)
   await pause()
   const within = blocksInside(all, field.blocks)
   const whole = field.both(within, field.share(all, within))
@@ -111,6 +114,7 @@ export const areaProfile = answering(async ({ things: asked, feeds, ways, census
   const each: AreaProfile['each'] = {}
   for (const [i, { id }] of things.entries()) each[id] = things.length === 1 ? total : (await look(piecesOf([measured.areas[i]!]))).profile
   if (overTime) return { ...walkedOf(measured), total, each, counts, areas: [], over: await overTimeOf(all, field.blocks, within, areaSqMi(joinAreas(all)), census, pause) }
+  if (geography) return { ...walkedOf(measured), total, each, counts, areas: (await mappedBy(all, geography, field, census, pause)).map((one) => ({ ...one, parts: rounded(one.parts), values: tidyShades(one.values) })) }
   const jobs = await jobsByArea(cut.map(({ area }) => area.geoid)).catch(nullWhenRefused)
   await pause()
   return {
@@ -201,7 +205,7 @@ async function covered({ area, ways, census, ...asked }: CoverageQuestion, pause
 /** Each without the ones before it. */
 const apart = (all: readonly Pick<Upto, 'parts'>[]) => all.map(({ parts }, i) => (parts === all[i - 1]?.parts ? [] : beyond(parts, all[i - 1]?.parts ?? [])))
 export const coverage = comparing(covered, async ({ answer, classes }, before, { area, census }, pause): Promise<Coverage> => {
-  if (!before) return { ...answer, parts: apart(classes) }
+  if (!before) return { ...answer, parts: apart(classes), ...(area && { outside: beyond(area, classes.at(-1)!.parts) }) }
   const changed = await changedIn(before.classes, classes, census, area ?? undefined, pause)
   return { ...answer, parts: changed.map(({ parts }) => parts), changed: changed.map(({ parts: _, ...counts }) => counts), before: { ...before.answer, parts: [] } }
 })

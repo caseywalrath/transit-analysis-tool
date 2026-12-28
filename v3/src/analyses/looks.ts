@@ -3,7 +3,6 @@ import { breaksFor, classLabels, decimalsIn } from '../engines/classBreaks.ts'
 import { bestIsFirst, levelsOf } from '../project/serviceLevels.ts'
 import { partsOfZone } from '../project/geography.ts'
 import { EDGES } from '../engines/frequency.ts'
-import { ringOf } from '../engines/hexagons.ts'
 import { classColors } from '../engines/palettes.ts'
 import { jobsText } from '../engines/flows.ts'
 import { changeClass, changeSteps, differenceOf } from '../engines/overTime.ts'
@@ -237,7 +236,7 @@ function changedOf(result: Result): DrawnResult | null {
     }
     case 'equity': {
       const isShown = isShownFor(result.output!, result.only)
-      return { unit: equityUnit(result), labels: CHANGED.jobs, shapes: equityPairs(result.output!).map((one) => ({ key: String(one.id), at: one.at, parts: isShown(one) ? [[ringOf(result.output!.grid, one.id)]] : [] })) }
+      return { unit: equityUnit(result), labels: CHANGED.jobs, shapes: equityPairs(result.output!).map((one) => ({ key: String(one.id), at: one.at, parts: isShown(one) ? partsOfZone(result.output!, one.id) : [] })) }
     }
     default: return null
   }
@@ -324,10 +323,10 @@ function drawnOf(result: Result): DrawnResult {
       }
     }
     case 'equity': {
-      const { grid, hexagons } = result.output ?? { grid: [0, 0] as LngLat, hexagons: [] }
+      const hexagons = result.output?.hexagons ?? []
       const { classOf, ...classes } = classesOf(result, hexagons.map(({ trips }) => trips))
       const isShown = result.output ? isShownFor(result.output, result.only) : () => true
-      return { unit: equityUnit(result), ...classes, shapes: hexagons.map((one) => ({ key: String(one.id), at: classOf(one.trips), parts: isShown(one) ? [[ringOf(grid, one.id)]] : [] })) }
+      return { unit: equityUnit(result), ...classes, shapes: hexagons.map((one) => ({ key: String(one.id), at: classOf(one.trips), parts: isShown(one) ? partsOfZone(result.output!, one.id) : [] })) }
     }
     case 'routeReach': {
       const routes = result.output?.routes ?? []

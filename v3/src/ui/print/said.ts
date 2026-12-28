@@ -168,7 +168,7 @@ export function askedOf(project: Project, of: Result): Said[] {
       transit(ridesFor(inputs), 'Leaving')
       break
     }
-    case 'routeReach': { const { inputs } = result; routes(inputs); add('Lines', names(project, inputs.lines ?? [])); add('Within', `${inputs.minutes} min`); day(inputs.day); time(inputs.time); break }
+    case 'routeReach': { const { inputs } = result; routes(inputs); add('Lines', names(project, inputs.lines ?? [])); add('One-seat trip up to', `${inputs.minutes} min`); day(inputs.day); time(inputs.time); break }
     case 'times': {
       const { measure, ids, minutes, transit: own, ...inputs } = result.inputs
       if (measure === 'between') add('Between', names(project, ids))

@@ -767,9 +767,9 @@ const middles = (grid: LngLat, hexagons: readonly { id: number }[], acres?: numb
   [['latitude', 1], ['longitude', 0]].map(([id, axis]) => ({ id: id as string, label: id === 'latitude' ? 'Latitude' : 'Longitude', value: (row) => round(middleOf(grid, hexagons[Number(row.id)]!.id, acres)[axis as 0 | 1], 5) }))
 const number = { decimals: 0 }
 
-type MapOutput = NonNullable<DemandResult['output'] | TimesResult['output']>
+type MapOutput = NonNullable<DemandResult['output'] | TimesResult['output'] | EquityResult['output']>
 function areaColumns(output: MapOutput, rows: readonly { id: number }[]): Column<Line>[] {
-  if (!output.areas && !output.before?.areas) return []
+  if (!output.areas && !(output.before && 'areas' in output.before && output.before.areas)) return []
   const area = (row: Line) => zoneOf(output, rows[Number(row.id)]!.id)!
   return [
     { id: 'area', label: 'Area', value: (row) => area(row).name, width: 150 },
@@ -820,10 +820,10 @@ function routeReachTable(project: Project, { inputs: { minutes }, output }: Rout
       of('rank', 'Rank', ({ reached }, at) => (reached ? at + 1 : null), { ...number, width: 80 }),
       of('number', 'Number', ({ key }) => routeShown(project, key)?.number ?? '', { width: 90 }),
       of('name', 'Name', ({ key }) => routeShown(project, key)?.name ?? nameByKey(project, key), { width: 220 }),
-      of('residents', `Residents reached in ${minutes} min`, ({ reached }) => reached?.residents ?? null, { ...number, width: 200 }),
-      of('jobs', `Jobs reached in ${minutes} min`, ({ reached }) => reached?.jobs ?? null, { ...number, width: 170 }),
       of('every', 'Scheduled every (min)', ({ every }) => round(every), { ...number, width: 160 }),
       of('supported', 'Supported every (min)', ({ supports }) => minutesSupported(supports, output?.tenMinute), { ...number, width: 160 }),
+      of('residents', `Residents reached in ${minutes} min`, ({ reached }) => reached?.residents ?? null, { ...number, width: 200 }),
+      of('jobs', `Jobs reached in ${minutes} min`, ({ reached }) => reached?.jobs ?? null, { ...number, width: 170 }),
       of('from', 'First trip', ({ from }) => time(from), { width: 100 }),
       of('to', 'Last trip', ({ to }) => time(to), { width: 100 }),
       of('trips', 'Trips', ({ trips }) => trips, number),
@@ -929,8 +929,9 @@ function bearersMap({ output }: EquityResult): ResultTable {
   const found = equityPairs(output!)
   const { rows, of } = rowsOf(found)
   return {
-    label: 'Hexagons', rows, more: middles(output!.grid, found), isShapes: true,
+    label: output!.areas ? 'Areas' : 'Hexagons', rows, more: output!.areas ? [] : middles(output!.grid, found, output!.cellAcres), isShapes: true,
     columns: [
+      ...areaColumns(output!, found),
       ...(output!.before ? beforeAfter('trips', 'Weekly trips', ({ id }, side) => found[Number(id)]![side], 0, 170) : [of('trips', 'Weekly trips', ({ after }) => round(after), number)]),
       of('residents', 'Residents', ({ residents }) => round(residents), number),
       ...(['minority', 'lowIncome'] as const).map((group) => of(group, `${GROUP_NAMES[group]} (%)`, (one) => round(one[group] * 100, 1), { decimals: 1, width: 190 })),

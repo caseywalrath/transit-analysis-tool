@@ -14,6 +14,7 @@ import { Picker } from '../controls/Picker.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
 import { Switch } from '../controls/Switch.tsx'
 import { RuleRow } from '../details/NearSection.tsx'
+import { ENTIRE_NETWORK } from '../details/words.ts'
 import { useProject } from '../hooks.ts'
 import { AddLine, AreaField, DayField, edit, optionsOf, ownRoutes, PartField, RoutesFields, setArea, setDay, setTime, YearField } from './fields.tsx'
 import { Inputs, LEAST } from './inputs.tsx'
@@ -54,7 +55,7 @@ export function ServiceSubject({ result }: { result: ServiceResult }) {
       {result.kind === 'frequency' && result.inputs.lines ? (
         <Picker label="Corridors" sections={optionsOf(project, (id) => isPath(project.features[id]))} chosen={result.inputs.lines} onChange={(next) => edit('Set corridors', result, ({ inputs }) => { inputs.lines = next as string[] })}
           beside={<AddLine onClick={() => addLineTo(result.id, ({ results }, drawn) => { const own = results[result.id]; if (own?.kind === 'frequency') own.inputs.lines = [...new Set([...own.inputs.lines ?? [], ...drawn])] })} />} />
-      ) : <AreaField inputs={result.inputs} none="Everywhere" onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />}
+      ) : <AreaField inputs={result.inputs} none={ENTIRE_NETWORK} onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />}
       <SelectField label="Measure" options={MEASURES} value={metric} onChange={(value) => edit('Set measure', result, ({ inputs }) => { if (value === 'frequency') delete inputs.metric; else inputs.metric = value; if (value === 'standard') inputs.target ??= targetFor(project.study) })} />
       {metric === 'standard' && <ChoiceField label="Target" unit="min" options={targetsWith(target)} value={String(target)} onChange={(value) => edit('Set target', result, ({ inputs }) => { inputs.target = Number(value) })} />}
     </>

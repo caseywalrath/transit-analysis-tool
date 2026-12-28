@@ -10,7 +10,7 @@ import { view } from '../../view.ts'
 import { Value } from '../details/Value.tsx'
 import { Section } from '../controls/Section.tsx'
 import { Badge } from '../list/Mark.tsx'
-import { hexagonsTitle, useChosen } from './answers.tsx'
+import { reportingTitle, useChosen } from './answers.tsx'
 import { ComparedTable } from './ComparedTable.tsx'
 import { byId, equityFigures } from './figures.ts'
 import { numbersOf } from './resultTable.ts'
@@ -99,7 +99,7 @@ export function EquityAnswer({ project, result, output }: Props) {
         </table>
       </Section>}
       {residents > 0 && (
-        <Section name="Chosen" title={hexagonsTitle(chosen.length, places[0]!)}>
+        <Section name="Chosen" title={reportingTitle(output, chosen, places[0]!)}>
           <table className="figures">
             <tbody>
               <tr><th scope="row">Residents</th><td className="num">{whole(residents)}</td></tr>

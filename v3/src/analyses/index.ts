@@ -109,13 +109,15 @@ const areaProfile: Analysis<'areaProfile'> = {
     // With only a feed there is everything to choose from, and nothing to begin with.
     return ids || hasRoutes(project) ? { inputs: { ids: ids ?? [] }, shade: 'residents' } : null
   },
-  ask(project, { inputs: { ids, near, whole, future, overTime } }) {
+  ask(project, { inputs: { ids, near, whole, future, overTime, geography } }) {
     const ruleFor: RuleFor = near ? () => near : usualRule(project)
     const things = ids.filter((id) => isPlace(project, id)).map((id) => ({ id, around: feedKey(id) ? null : aroundOf(project, [id], ruleFor, whole) }))
     const routes = things.flatMap(({ id }) => (feedKey(id)?.kind === 'route' ? [id] : []))
     const feeds = things.some(({ around }) => !around) ? { feeds: chosenRoutes(project, routes).feeds, stops: stopsIn(project, ids), near: nearsOf(project, ruleFor), ...(whole && { whole }) } : null
+    const mapped = overTime || !geography ? null : geographyOf(project, geography)
+    if (geography && !overTime && !mapped) return null
     // What was is not compared with a forecast.
-    return things.length ? { things, feeds, ways: waysFor(project, things.flatMap(({ around }) => around ?? []), feeds?.near), census: censusFor(project, overTime ? null : future), ...(overTime && { overTime }) } : null
+    return things.length ? { things, feeds, ways: waysFor(project, things.flatMap(({ around }) => around ?? []), feeds?.near), census: censusFor(project, overTime ? null : future), ...(overTime && { overTime }), ...(mapped && { geography: mapped as ProfileQuestion['geography'] & {} }) } : null
   },
 }
 
@@ -367,15 +369,17 @@ function drawnRuns(project: Project, route: TransitRoute, places: EquityQuestion
 const equity: Analysis<'equity'> = {
   name: 'Service Equity',
   start: (project, selected) => (hasRoutes(project) ? { inputs: { ...routesFrom(project, selected), ...(hasTwoNetworks(project) && { network: 'compare' }) } } : null),
-  ask(project, { inputs: { future, ...inputs } }) {
+  ask(project, { inputs: { future, geography, ...inputs } }) {
     const ruleFor = usualRule(project)
+    const mapped = geography ? geographyOf(project, geography) : null
+    if (geography && !mapped) return null
     return perNetwork(project, inputs, (chosen): EquityQuestion => {
       const places: EquityQuestion['places'] = {}
       const drawn = chosen.drawn.map((route) => drawnRuns(project, route, places, ruleFor))
       const near = nearsOf(project, ruleFor)
       // What an hour costs plays no part.
       const cost = costAsked(project, chosen, 1)
-      return { drawn, places, near, ways: waysFor(project, Object.values(places), chosen.feeds.length ? near : undefined), cost, lowIncome: project.study.lowIncome, census: censusFor(project, future) }
+      return { drawn, places, near, ways: waysFor(project, Object.values(places), chosen.feeds.length ? near : undefined), cost, lowIncome: project.study.lowIncome, census: censusFor(project, future), ...(mapped && { geography: mapped }) }
     })
   },
 }

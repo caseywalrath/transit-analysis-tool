@@ -34,11 +34,13 @@ import { RuleRow } from '../details/NearSection.tsx'
 import { SettingsRow } from '../details/SettingsSection.tsx'
 import { Value } from '../details/Value.tsx'
 import { useField } from '../details/useField.ts'
+import { ENTIRE_NETWORK } from '../details/words.ts'
 import { costFrom } from '../costWords.ts'
 import { settingsText } from '../print/said.ts'
 import { useProject } from '../hooks.ts'
 import { isPath } from '../../project/shape.ts'
 import { addLineTo } from './setupDraft.ts'
+import { GeographyFields, ProfileGeographyFields } from './Geography.tsx'
 import { AddLine, AreaField, DayField, edit, onlyThose, optionsOf, ownRoutes, PartField, PlacesPicker, RoutesFields, RoutesPicker, setArea, setDay, setTime, useFeedOptions, withUnlisted, withUsed, YearField } from './fields.tsx'
 
 /** Folded, it still says what the figures go by. One that is locked can be read, not changed. */
@@ -64,6 +66,7 @@ export function ProfileSubject({ result }: { result: AreaProfileResult }) {
       <Segmented label="Period" value={result.inputs.overTime ? 'over' : 'latest'} options={PERIODS}
         onChange={(value) => edit('Set period', result, ({ inputs }) => { if (value === 'over') inputs.overTime = true; else delete inputs.overTime })} />
     </Row>
+    {!result.inputs.overTime && <ProfileGeographyFields result={result} />}
     {result.output && canMapCount(result.output, selected) && <Row label="Map units">
       <Segmented label="Map units" value={selected === result.shade ? 'percent' : 'count'} options={[{ value: 'percent', label: 'Percent' }, { value: 'count', label: 'Number' }]}
         onChange={unit => edit('Color map', result, own => shadeBy(own, unit === 'count' ? selected + 'Count' : selected))} />
@@ -120,7 +123,7 @@ export function AdaRules({ result }: { result: AdaLike }) {
     <>
       <ChoiceField label="Basis" value={result.inputs.basis ?? 'peak'} options={BASES} onChange={(value) => edit('Set basis', result, ({ inputs }) => { if (value === 'all') inputs.basis = value; else delete inputs.basis })} />
       <NumberField label="Fill gaps to" unit="sq mi" min={0} max={25} step={0.25} decimals={2} {...gaps} />
-      <AreaField label="Within" inputs={result.inputs} none="Everywhere" onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />
+      <AreaField label="Within" inputs={result.inputs} none={ENTIRE_NETWORK} onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />
       <NumberField label="Out-of-service gap" unit="min" min={15} max={720} step={15} decimals={0} {...pause} />
     </>
   )
@@ -132,6 +135,7 @@ const SHOWN_FOR = [{ value: 'all', label: 'All', full: 'All residents' }, { valu
 export const EquitySubject = ({ result }: { result: EquityResult }) => (
   <>
     <RoutesFields result={result} of={ownRoutes} />
+    <GeographyFields result={result} />
     <ChoiceField label="Show on map" value={result.only ?? 'all'} options={[...SHOWN_FOR]} onChange={(value) => edit('Set hexagons', result, (own) => { if (value === 'all') delete own.only; else own.only = value })} />
   </>
 )
@@ -148,10 +152,12 @@ export function EquityInputs({ result }: { result: EquityResult }) {
 }
 
 export const LEAST = [{ value: 'any', label: 'Any', full: 'Any frequency' }, ...[10, 15, 30, 60].map((every) => ({ value: String(every), label: String(every), full: `Every ${every} min or better` }))]
+/** Of a route by itself. No route is faster or runs more often than another in it. */
+export const ONE_SEAT = 'One-seat trip up to'
 /** How long a trip may take. */
 export function WithinField({ result }: { result: TimesResult | RouteReachResult | FlowsResult }) {
   const within = useField<number | null>('Set minutes', [result.id], ({ results }, id) => (results[id] as TimesResult | RouteReachResult | FlowsResult).inputs.minutes ?? USUAL_MINUTES, ({ results }, id, value) => { if (value) (results[id] as TimesResult | RouteReachResult).inputs.minutes = value })
-  return <AmountField label={result.kind !== 'routeReach' ? 'Travel time limit' : 'Within'} numberLabel="Within minutes" unit="min" min={5} max={90} from={15} to={90} step={5} decimals={0} {...within} />
+  return <AmountField label={result.kind !== 'routeReach' ? 'Travel time limit' : ONE_SEAT} numberLabel="Within minutes" unit="min" min={5} max={90} from={15} to={90} step={5} decimals={0} {...within} />
 }
 export function RidershipSubject({ result }: { result: RidershipResult }) {
   const project = useProject((current) => current)

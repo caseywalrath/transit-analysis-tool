@@ -205,6 +205,7 @@ function MethodSection({ result }: { result: Result }) {
       {result.kind === 'areaProfile' && (
         <>
           <Value label="Percentages">Whole census areas</Value>
+          {result.inputs.geography && !over && <Value label={result.inputs.geography.kind === 'hex' ? 'People in a hexagon' : 'People in a polygon'}>Census areas divided by block residents</Value>}
           <Value label="Income">Median of all households inside</Value>
           {level === 'blockGroup' && <Value label="Disability, difficulty walking">{TRACT_RATE}</Value>}
           {over && <>

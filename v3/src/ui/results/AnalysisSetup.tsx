@@ -2,7 +2,7 @@
 // comes first, then only what that answer needs. The rest is in the settings of the result.
 // What is clicked on the map or in the list meanwhile is added.
 import { X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ANALYSES, isPlace, isPoint } from '../../analyses/index.ts'
 import { activeArea, areaState, type SetUp, type SetupChoices } from '../../areaState.ts'
 import { USUAL_ZONE } from '../../engines/microtransit.ts'
@@ -14,7 +14,7 @@ import { isZone, leastPlaces, microtransitZones, patternOf, placesOf, zonesOf } 
 import { agencyOf, setAgency } from '../../project/paratransit.ts'
 import { mostMinutes, setTravel, USUAL_TIMES } from '../../project/travelshed.ts'
 import type { FlowsResult, NetworkChoice, Project, ReachResult, ResultOf, ZoneService } from '../../project/types.ts'
-import { addResult, runResult, usualInputs } from '../../results.ts'
+import { addResult, resultToBe, runResult, usualInputs, type NewResult } from '../../results.ts'
 import { store } from '../../session.ts'
 import { select } from '../../view.ts'
 import { AmountField } from '../controls/AmountField.tsx'
@@ -30,7 +30,7 @@ import { TipsContext } from '../controls/tips.ts'
 import { resultTips } from '../tips.ts'
 import { useBack } from '../back.ts'
 import { AROUND } from '../details/words.ts'
-import { useProject, useView } from '../hooks.ts'
+import { useFeeds, useProject, useView } from '../hooks.ts'
 import { warnings } from '../warnings.ts'
 import { AddPoint, AreaField, DayField, NETWORK_CHOICES, optionsOf, PeriodField, RoutesPicker, setArea, setDay, useFeedOptions, withUsed, type Area } from './fields.tsx'
 import { SHOWN } from './flowWords.ts'
@@ -38,6 +38,7 @@ import { LocationField, LocationsField, TransitField } from './LocationFields.ts
 import { PERIODS } from './inputs.tsx'
 import { MinutesFields, TravelField, ViewField } from './TravelInputs.tsx'
 import { PatternFields, SizeFields, ZoneField } from './MicrotransitInputs.tsx'
+import { sizeOf } from './ResultDetails.tsx'
 import { leaveSetup, type Lack } from './setupDraft.ts'
 
 /** Until someone sets it. */
@@ -123,17 +124,16 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
   const lacksPlaces = isShared && zonesOf(project, ids).some((zone) => !zone.zone && placesOf(project, zone.parts, service).length < leastPlaces(patternOf(service)))
   const canRun = ids.length >= least && !lacksPlaces && (!hasField || field.around?.length !== 0) && (!(view === 'jobs' || isRiding) || !!minutes) && !lacksRoutes && (!isReach || travel.minutes.length > 0)
   const add = (lack: Lack) => leaveSetup(kind, { ...choices, measure: view, ids: choices.ids ?? ids }, lack)
-  const start = () => {
-    if (lacksTrips && perYear !== null) store.edit('Set paratransit trips', (draft) => setAgency(draft, 'trips', perYear))
+  const toBe = (): NewResult => {
     const ridden = () => ({ ...ride, ...(network !== 'proposed' && { network }) })
-    const id = isTimes
-      ? addResult('times', [], field.areaId ?? null, (inputs) => {
+    return isTimes
+      ? ['times', [], field.areaId ?? null, (inputs) => {
         if (hasField) setArea(inputs as Area, field)
         const times = inputs as ResultOf<'times'>['inputs']
         Object.assign(times, { measure: view, ids: view === 'jobs' ? [] : ids, minutes: minutes ?? MINUTES })
         times.transit = { routes, ...ridden() }
-      })
-      : addResult(isReach ? 'reach' : kind, ids, null, (inputs) => {
+      }]
+      : [isReach ? 'reach' : kind, ids, null, (inputs) => {
         if (isReach) {
           const { transit, minutes } = travel
           delete (inputs as ReachResult['inputs']).transit
@@ -151,7 +151,11 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
         } else if (kind === 'areaProfile') {
           if (overTime) Object.assign(inputs, { overTime })
         } else if (isShared) Object.assign(inputs, service)
-      })
+      }]
+  }
+  const start = () => {
+    if (lacksTrips && perYear !== null) store.edit('Set paratransit trips', (draft) => setAgency(draft, 'trips', perYear))
+    const id = addResult(...toBe())
     if (!id) return
     close()
     select([id])
@@ -159,6 +163,11 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
   }
   const label = view ? { from: 'From', to: 'To', between: 'Places', jobs: '' }[view] : { areaProfile: 'Around', microtransit: 'Zones', commingling: 'Zone', flows: 'Locations', reach: '', times: '' }[kind]
   const { weekday } = service.hours
+  const opened = useFeeds().opened
+  const large = useMemo(() => {
+    const result = hasField && canRun ? resultToBe(project, toBe()) : null
+    return result && sizeOf(project, result).text
+  }, [project, choices, own.join(), places.join(), view, canRun, opened])
   return (
     <>
       <div className="details-head"><h2>{ANALYSES[kind].name}</h2><IconButton icon={X} label="Cancel analysis" onClick={close} /></div>
@@ -202,6 +211,7 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
           </TipsContext.Provider>
         </div>
         <div className="c-dialog-actions c-section">
+          {large && <span className="setup-size">{large}</span>}
           <Button onClick={close}>Cancel</Button>
           <Button kind="main" disabled={!canRun} onClick={start}>Run</Button>
         </div>

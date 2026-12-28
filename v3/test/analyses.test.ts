@@ -24,7 +24,7 @@ import { areaSqMi } from '../src/engines/areas.ts'
 import { lengthMi } from '../src/engines/paths.ts'
 import type { Counts } from '../src/engines/people.ts'
 import { drawingsOf } from '../src/project/transit.ts'
-import type { AnalysisKind, Coverage, CoverageResult, Id, NearRule, Project, Result, ResultOf } from '../src/project/types.ts'
+import type { AnalysisKind, AreaProfile, Coverage, CoverageResult, Id, NearRule, Project, Result, ResultOf } from '../src/project/types.ts'
 
 type Counted = Record<'residents' | 'jobs', number> & { households: number }
 const expected = JSON.parse(readFileSync(new URL('fixtures/denver/expected.json', import.meta.url), 'utf8')) as {
@@ -151,6 +151,27 @@ test('several things are profiled each by itself, and together with each spot on
   assert.ok(both.total.residents!.value! > Math.max(first!, second!) && both.total.residents!.value! < first! + second!)
   assert.deepEqual((await answer(project, 'areaProfile', { ids: [ids[1]!], near })).total, both.each[ids[1]!])
 })
+
+test('the map of a profile can be of hexagons or polygons, with the same totals', async () => {
+  const id = named('East Denver study area')
+  const usual = await answer(project, 'areaProfile', {}, [id])
+  const sqMi = areaSqMi((project.features[id] as { parts: [number, number][][][] }).parts)
+  const hexagons = await answer(project, 'areaProfile', { geography: { kind: 'hex', acres: 160 } }, [id])
+  assert.deepEqual(without(hexagons), without(usual))
+  assert.ok(hexagons.areas.length > sqMi * 3 && hexagons.areas.every(({ geoid }) => geoid.length < 11))
+  // Only at the edge is a hexagon cut, and it still says what all of it has.
+  assert.ok(hexagons.areas.filter(({ parts }) => areaSqMi(parts) > 0.249).length > 10)
+  const averageOf = (areas: typeof usual.areas, name: string) => { const all = areas.map(({ parts, values }) => ({ sqMi: areaSqMi(parts), value: values[name] ?? 0 })); return all.reduce((sum, one) => sum + one.sqMi * one.value, 0) / all.reduce((sum, one) => sum + one.sqMi, 0) }
+  for (const name of ['residentDensity', 'jobDensity', 'householdDensity']) assert.ok(Math.abs(averageOf(hexagons.areas, name) / averageOf(usual.areas, name) - 1) < 0.08, `${name} ${averageOf(hexagons.areas, name)} ${averageOf(usual.areas, name)}`)
+  assert.ok(hexagons.areas.some(({ values }) => values.poverty! > 5))
+  const polygons = await answer(project, 'areaProfile', { geography: { kind: 'custom', ids: [id] } }, [id])
+  assert.deepEqual(polygons.areas.map(({ name }) => name), ['East Denver study area'])
+  close({ value: polygons.areas[0]!.values.residentDensity! }, usual.total.residentDensity!.value!, 0.02)
+  close({ value: polygons.areas[0]!.values.poverty! }, usual.total.poverty!.value!, 0.02)
+  // Without a polygon there is nothing to answer yet.
+  assert.equal(questionOf(project, made(project, 'areaProfile', { geography: { kind: 'custom', ids: [] } }, [id])), null)
+})
+const without = ({ areas: _, ...rest }: AreaProfile) => rest
 
 test('an area half inside keeps its poverty rate and density', async () => {
   // Half of one block group: from its western edge to the middle.

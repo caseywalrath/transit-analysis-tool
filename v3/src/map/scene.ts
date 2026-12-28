@@ -79,6 +79,8 @@ const drawResult = remember((result: Result, sort: number, dark: boolean, isUnde
   return [
     ...shapes.map(({ key, at, parts, row: shape }) =>
       draw(`${result.id}|${key}`, result.id, { type: 'MultiPolygon', coordinates: parts }, { sort, shape, at, color: colorOf(at), fill: isUnder ? opacity * FAINT : opacity, edge: isUnder && result.kind === 'adaArea' ? edgeOf(colorOf(at), dark) : isMosaic ? (dark ? '#23262a' : '#ffffff') : colorOf(at), width: isUnder ? (result.kind === 'adaArea' ? 2 : 0) : isMosaic ? 0.6 : 1.2 })),
+    // Whoever asks for what is left out sees it alone.
+    ...(result.kind === 'coverage' && result.output?.outside?.length ? [draw(`${result.id}|outside`, result.id, { type: 'MultiPolygon', coordinates: result.output.outside }, { sort, at: classes.length, isAlone: true, color: noDataOn(dark), fill: opacity, edge: noDataOn(dark), width: 1.2 })] : []),
     // The best on top.
     ...drawn.flatMap(({ key, at, paths, width, ends, shape }) => (width === undefined ? [] : [directionOf(paths[0]!, draw(`${result.id}|${key} to`, result.id, { type: 'Point', coordinates: [0, 0] }, { sort: sort - shape / 10_000, shape, at, ends, kind: 'direction', icon: arrowId(colorOf(at)), fill: lineOpacity * strengthOf(width), size: Math.max(ARROW, 1.7 * widthOf(width)) }))])),
     ...drawn.flatMap(({ key, paths, amount, said, ends, shape }) => { const [path] = paths; const place = { type: 'Point' as const, coordinates: path![Math.floor(path!.length / 2)]! }; return [
