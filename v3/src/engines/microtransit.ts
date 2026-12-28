@@ -45,8 +45,8 @@ export function zoneFigures(all: ZoneDays, { perHour, days, allowance }: ZoneRat
     vehicles: all.weekday ? all.weekday.vehicles : most, needed: most === null ? null : roundUp(most * allowance), revenueHours, cost: revenueHours === null ? null : revenueHours * perHour,
   })
 }
-/** Several zones, each with vehicles of its own. Unknown when one of them is. */
+/** Several zones, each with vehicles of its own. Unknown when one of them is. One that does not run on weekdays has no trips then. */
 export function zonesTogether(zones: readonly ZoneFigures[]): ZoneFigures {
   const sum = (of: (one: ZoneFigures) => number | null) => zones.reduce<number | null>((all, one) => { const value = of(one); return all === null || value === null ? null : all + value }, 0)
-  return withRatios({ weekdayTrips: sum(({ weekdayTrips }) => weekdayTrips), trips: sum(({ trips }) => trips)!, vehicles: sum(({ vehicles }) => vehicles), needed: sum(({ needed }) => needed), revenueHours: sum(({ revenueHours }) => revenueHours), cost: sum(({ cost }) => cost) })
+  return withRatios({ weekdayTrips: zones.some(({ weekdayTrips }) => weekdayTrips !== null) ? sum(({ weekdayTrips }) => weekdayTrips ?? 0) : null, trips: sum(({ trips }) => trips)!, vehicles: sum(({ vehicles }) => vehicles), needed: sum(({ needed }) => needed), revenueHours: sum(({ revenueHours }) => revenueHours), cost: sum(({ cost }) => cost) })
 }

@@ -33,6 +33,7 @@ export function brokenLinks(project: Project): string[] {
       need([...straight, ...pending, ...bends.map(({ leg }) => leg)].every((leg) => leg >= 0 && leg < waypoints.length - 1), `${id} has a missing leg`)
     }
   }
+  for (const feature of Object.values(features)) if (feature.type === 'polygon' && feature.zone?.hub) need(features[feature.zone.hub]?.type === 'point', `${feature.id} has a missing hub`)
   for (const route of Object.values(transitRoutes)) {
     for (const key of route.replaces ?? []) need(isThere(project, key, 'route') && feedKey(key), `${route.id} replaces something missing`)
     need(route.directions.length === 1 || route.directions.length === 2, `${route.id} has the wrong number of directions`)

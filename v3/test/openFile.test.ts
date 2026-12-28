@@ -9,6 +9,7 @@ import { deadheadText, layoverText } from '../src/format.ts'
 import { ridingOf } from '../src/project/assumptions.ts'
 import { brokenLinks } from '../src/project/check.ts'
 import { newProject } from '../src/project/create.ts'
+import { isZone } from '../src/project/microtransit.ts'
 import { readProject } from '../src/project/open.ts'
 import { shapesOut } from '../src/project/shapesOut.ts'
 import { costOf, stopsOf } from '../src/project/transit.ts'
@@ -200,9 +201,11 @@ test('project files of every version open with all they held', async () => {
     }
     if (name.startsWith('version-15')) assert.deepEqual([project.results.share!.kind, project.results.share!.inputs], ['commingling', { zones: (project.results.micro as MicrotransitResult).inputs.zones.slice(0, 1), hours: (project.results.micro as MicrotransitResult).inputs.hours, adaTrips: 25 }], name)
     // Every legend showed until version 16.
-    assert.deepEqual([...Object.values(project.results), ...Object.values(project.layers)].filter(({ keepsLegend }) => !keepsLegend).map(({ id }) => id), name.startsWith('version-16') ? ['cover'] : name.startsWith('version-17') ? ['cover', 'away'] : [], name)
+    assert.deepEqual([...Object.values(project.results), ...Object.values(project.layers)].filter(({ keepsLegend }) => !keepsLegend).map(({ id }) => id), name.startsWith('version-16') ? ['cover'] : ['version-17', 'version-18'].some((one) => name.startsWith(one)) ? ['cover', 'away'] : [], name)
     // Until version 18 a Travelshed by transit always had what is as near on foot, and no area of each place.
     if (name.startsWith('version-17')) assert.deepEqual([travelOf((project.results.away as ReachResult).inputs), hasOwnAreas(project.results.away)], ['both', false], name)
+    // Until version 19 a polygon had no service of its own as a microtransit zone.
+    if (name.startsWith('version-18')) assert.deepEqual([travelOf((project.results.away as ReachResult).inputs), Object.keys(project.features).some((id) => isZone(project, id)), (project.results.micro as MicrotransitResult).inputs.waitMin], ['transit', false, 20], name)
     if (name.startsWith('version-16')) assert.equal(project.features.label!.look!.atZoom, 12.5, name)
     if (name.startsWith('version-13') || name.startsWith('version-14')) {
       const para = project.results.para as ParatransitResult

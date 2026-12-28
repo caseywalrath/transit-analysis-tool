@@ -29,7 +29,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 18
+  version: 19
   id: Id
   name: string
   study: Study
@@ -138,6 +138,8 @@ export interface RouteFeature extends Drawn {
 export interface PolygonFeature extends Drawn {
   studyArea?: true
   boundaryHidden?: true
+  /** It is a microtransit zone, which runs like this in every result about it. */
+  zone?: ZoneService
   type: 'polygon'
   /** One or more areas. Each is its outer ring, then any holes. Rings end where they start. */
   parts: LngLat[][][]
@@ -513,10 +515,8 @@ export interface ParatransitEstimate {
   each: { kept: number; gained: number }
 }
 
-/** Zones that share one service design. Only what is not usual is saved, but for the hours. */
-export interface ZoneDesign extends InYear {
-  /** Polygons. */
-  zones: Id[]
+/** How a zone runs. Only what is not usual is saved, but for the hours. */
+export interface ZoneService {
   hours: ZoneHours
   waitMin?: number
   /** A point that more trips go to and from. */
@@ -524,6 +524,11 @@ export interface ZoneDesign extends InYear {
   /** Dollars per revenue hour. */
   perHour?: number
   leastVehicles?: number
+}
+/** What a result says about the service is for those polygons that say nothing of their own. */
+export interface ZoneDesign extends InYear, ZoneService {
+  /** Polygons. */
+  zones: Id[]
 }
 export interface MicrotransitResult extends Answered<ZoneDesign, Microtransit> {
   kind: 'microtransit'

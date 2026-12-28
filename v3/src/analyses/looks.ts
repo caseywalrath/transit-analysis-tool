@@ -12,7 +12,7 @@ import { asAnswered } from '../project/asAnswered.ts'
 import { CHANGED, demandPairs, equityPairs, isCompared, nearLabels, timesPairs } from '../project/changes.ts'
 import { gainedIn, isConnections, lostIn, mappedFlows, pairsOf, payOf, SHOWS, sideOf, widthOf, type PairShown } from '../project/flows.ts'
 import { averageShare, isShownFor } from '../project/equity.ts'
-import { mappedMicrotransit } from '../project/microtransit.ts'
+import { dayShown, mappedMicrotransit } from '../project/microtransit.ts'
 import { figureShown, isWorked, mappedAs, mappedName, overOf, partsOfHexagon, periodsShown, shownText, valueIn, type PeriodsShown } from '../project/overTime.ts'
 import { mappedParatransit } from '../project/paratransit.ts'
 import { reachOf } from '../project/reached.ts'
@@ -267,8 +267,7 @@ function drawnOf(result: Result): DrawnResult {
     case 'microtransit': {
       const found = mappedMicrotransit(result)
       const { classOf, ...classes } = classesOf(result, found.map(({ perSqMi }) => perSqMi))
-      const { weekday, saturday } = result.output?.zones[0]?.cases[1] ?? {}
-      return { unit: `${DAY_NAMES[weekday ? 'weekday' : saturday ? 'saturday' : 'sunday']} trips per sq mi`, ...classes, shapes: found.map(({ id, parts, perSqMi }) => ({ key: String(id), at: classOf(perSqMi), parts })) }
+      return { unit: `${DAY_NAMES[dayShown(result.output ?? { zones: [] })]} trips per sq mi`, ...classes, shapes: found.map(({ id, parts, perSqMi }) => ({ key: String(id), at: classOf(perSqMi), parts })) }
     }
     case 'flows': {
       if (isConnections(result.output)) {

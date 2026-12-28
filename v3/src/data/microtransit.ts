@@ -11,6 +11,7 @@ import { blocksInside } from '../engines/people.ts'
 import { DAY_TYPES, type DayType } from '../engines/schedule.ts'
 import type { Run } from '../engines/serviceHours.ts'
 import type { CensusAsked } from '../project/forecast.ts'
+import { dayShown } from '../project/microtransit.ts'
 import type { Id, LngLat, Microtransit, MicrotransitZone, Parts } from '../project/types.ts'
 import { answering, tidyNumber } from './answering.ts'
 import { boxesAround, gridOf, hexagonsOf } from './demand.ts'
@@ -20,8 +21,9 @@ import type { Tools } from './near.ts'
 
 /** What the vehicles of a zone can do and what its riders are promised. */
 export interface ZoneRules { mph: number; seats: number; served: number; averageWait: number; boardMin: number; rideShare: number; rideExtra: number; leastVehicles: number }
+type Promised = Pick<ZoneRules, 'averageWait' | 'leastVehicles'>
 export interface MicrotransitQuestion {
-  zones: { id: Id; parts: Parts; /** Only where it is inside. */ hub: LngLat | null }[]
+  zones: { id: Id; parts: Parts; /** Only where it is inside. */ hub: LngLat | null; /** Where it runs in another way than the rest. */ own?: { hours: ZoneHours } & Promised }[]
   hours: ZoneHours
   demand: ZoneDemand
   rules: ZoneRules
@@ -74,14 +76,14 @@ export function serviceOf(blocks: readonly LivingBlock[], hub: LngLat | null, hu
 export const microtransit = answering(async ({ zones: asked, hours, demand, rules, census }: MicrotransitQuestion, pause): Promise<Microtransit> => {
   const everywhere = asked.flatMap(({ parts }) => parts)
   const living = await livingNear(boxesAround(everywhere), census, pause)
-  const days = DAY_TYPES.flatMap((day) => (hours[day] ? [{ day, run: hours[day] }] : []))
+  const daysOf = (own: ZoneHours) => DAY_TYPES.flatMap((day) => (own[day] ? [{ day, run: own[day] }] : []))
   const inZone = asked.map(({ parts }) => blocksOf(parts, living.blocks))
   const zones: MicrotransitZone[] = []
-  for (const [i, { id, parts, hub }] of asked.entries()) {
+  for (const [i, { id, parts, hub, own: { hours: own = hours, ...promised } = {} }] of asked.entries()) {
     await pause()
     const blocks = inZone[i]!
     const figures = { id, parts, sqMi: tidyNumber(areaSqMi(joinAreas(parts))), residents: living.residentsOf(blocks), jobs: await living.jobsOf(blocks) }
-    zones.push({ ...figures, ...(await servedIn(blocks, hub, days, demand, rules, pause)) })
+    zones.push({ ...figures, ...(await servedIn(blocks, hub, daysOf(own), demand, { ...rules, ...promised }, pause)) })
   }
   const once = [...new Set(inZone.flat())]
   const sqMi = tidyNumber(areaSqMi(joinAreas(everywhere)))
@@ -122,15 +124,15 @@ async function servedIn(blocks: readonly LivingBlock[], hub: LngLat | null, days
 }
 export const TYPICAL = 1
 
-/** Trips where they begin or end in the typical case, on the first type of day that has service. A hub is left out, since it would hide the rest. */
+/** Trips where they begin or end in the typical case, on the first type of day that any zone has service. A hub is left out, since it would hide the rest. */
 async function hexagonsFor(everywhere: Parts, all: readonly LivingBlock[], inside: readonly LivingBlock[], inZone: readonly (readonly LivingBlock[])[], zones: readonly MicrotransitZone[], pause: Tools['pause']): Promise<Pick<Microtransit, 'grid' | 'hexagons' | 'cuts'>> {
   if (!inside.length) return { grid: [0, 0], hexagons: [] }
   const grid = gridOf(inside)
   const { blocksIn } = hexagonsOf(all, inside, grid)
   const trips = new Map<number, number>()
+  const shown = dayShown({ zones: [...zones] })
   for (const [i, blocks] of inZone.entries()) {
-    const [day] = Object.values(zones[i]!.cases[TYPICAL]!)
-    const each = (day?.trips ?? 0) / sum(blocks, weightOf)
+    const each = (zones[i]!.cases[TYPICAL]![shown]?.trips ?? 0) / sum(blocks, weightOf)
     for (const block of blocks) { const id = hexagonAt(grid, block.at); trips.set(id, (trips.get(id) ?? 0) + weightOf(block) * each) }
   }
   const cuts = await cutHexagons(everywhere, grid, blocksIn.keys(), undefined, pause)

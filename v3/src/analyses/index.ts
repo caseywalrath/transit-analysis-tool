@@ -28,7 +28,7 @@ import { aroundOf, aroundRoute, delaysOf, stopIdsOf, usualRule, walkedWays, ways
 import { linkedCosts } from '../project/costing.ts'
 import { geographyOf, type Geography } from '../project/geography.ts'
 import { censusFor } from '../project/forecast.ts'
-import { designOf, isInside, zonesOf } from '../project/microtransit.ts'
+import { designOf, isInside, microtransitZones, runs, serviceFor, zonesOf } from '../project/microtransit.ts'
 import { weekdayAda } from '../engines/commingling.ts'
 import { USUAL_ZONE } from '../engines/microtransit.ts'
 import { agencyOf, growthOf } from '../project/paratransit.ts'
@@ -40,7 +40,7 @@ import { drawnParts, everyOf, hasStops, linesOf, partsOf, patternOut, runsOf } f
 import { ridesFor, USUAL_MINUTES } from '../project/flows.ts'
 import { chosenIn, chosenRoutes, feedKey, hasRoutes, hasTwoNetworks, isFeed, isInNetwork, isThere, membershipOf, networkMeant, NETWORKS, stopsIn, type Chosen } from '../project/routes.ts'
 import { costRouteOf, drawingsOf, isClosed, patternsOf, runMinutesOf, scheduleOf, speedOf, stopsOf, tripPath } from '../project/transit.ts'
-import type { AnalysisKind, DayType, Feature, Id, LngLat, NearRule, Project, Result, ResultOf, RouteChoice, RoutesChosen, RoutesOfOne, Study, TimesMeasure, TransitRoute } from '../project/types.ts'
+import type { AnalysisKind, DayType, Feature, Id, LngLat, NearRule, Project, Result, ResultOf, RouteChoice, RoutesChosen, RoutesOfOne, Study, TimesMeasure, TransitRoute, ZoneService } from '../project/types.ts'
 
 interface Questions { adaArea: AdaQuestion; paratransit: ParatransitQuestion; microtransit: MicrotransitQuestion; commingling: ComminglingQuestion; flows: CommutesQuestion; areaProfile: ProfileQuestion; coverage: CoverageQuestion; reach: ReachQuestion; equity: EquityQuestion; demand: DemandQuestion; routeReach: RouteReachQuestion; times: TimesQuestion; frequency: FrequencyQuestion; cost: CostQuestion; ridership: RidershipQuestion; stops: StopsQuestion }
 type Start<K extends AnalysisKind> = Omit<ResultOf<K>, 'id' | 'name' | 'kind' | 'inputsHash' | 'output'>
@@ -237,20 +237,22 @@ const microtransit: Analysis<'microtransit'> = {
   name: 'Microtransit',
   start(project, selected) {
     const { areaId } = project.study
-    const zones = some(zonesOf(project, selected).map(({ id }) => id)) ?? some(areaId ? [areaId] : [])
+    const zones = some(zonesOf(project, selected).map(({ id }) => id)) ?? some(microtransitZones(project)) ?? some(areaId ? [areaId] : [])
     return zones || Object.values(project.features).some(({ type }) => type === 'polygon') ? { inputs: { zones: zones ?? [], hours: { ...USUAL_ZONE.hours } } } : null
   },
   ask: (project, { inputs }) => zonesAsked(project, inputs),
 }
-function zonesAsked(project: Project, { zones: ids, hours, hub, future, ...design }: ResultOf<'microtransit'>['inputs']): MicrotransitQuestion | null {
-  const zones = zonesOf(project, ids)
-  if (!zones.length || !DAY_TYPES.some((day) => hours[day])) return null
-  const point = hub ? project.features[hub] : undefined
-  const at = point?.type === 'point' ? point.at : null
-  const { waitMin, leastVehicles } = designOf({ zones: ids, hours, ...design })
+function zonesAsked(project: Project, { zones: ids, future, ...shared }: ResultOf<'microtransit'>['inputs']): MicrotransitQuestion | null {
+  const zones = zonesOf(project, ids).map((zone) => ({ ...zone, service: serviceFor(project, zone.id, shared) }))
+  if (!zones.some(({ service }) => runs(service))) return null
+  const promised = (service: ZoneService) => { const { waitMin, leastVehicles } = designOf(service); return { hours: service.hours, averageWait: waitMin, leastVehicles } }
+  const hubIn = ({ parts, service: { hub } }: (typeof zones)[number]) => { const point = project.features[hub ?? '']; return point?.type === 'point' && isInside(parts, point.at) ? point.at : null }
+  // Said once for all zones, and again only for one that runs in another way.
+  const most = promised((zones.find(({ zone }) => !zone) ?? zones[0]!).service)
+  const { hours, ...rules } = most
   return {
-    zones: zones.map(({ id, parts }) => ({ id, parts, hub: at && isInside(parts, at) ? at : null })), hours, demand: zoneDemandOf(project.study),
-    rules: { ...vehicleRulesOf(project.study), averageWait: waitMin, leastVehicles }, census: censusFor(project, future),
+    zones: zones.map((zone) => { const own = promised(zone.service); return { id: zone.id, parts: zone.parts, hub: hubIn(zone), ...(JSON.stringify(own) !== JSON.stringify(most) && { own }) } }),
+    hours, demand: zoneDemandOf(project.study), rules: { ...vehicleRulesOf(project.study), ...rules }, census: censusFor(project, future),
   }
 }
 
@@ -258,7 +260,7 @@ const commingling: Analysis<'commingling'> = {
   name: 'Commingling',
   start(project, selected) {
     const { areaId } = project.study
-    const zone = zonesOf(project, selected)[0]?.id ?? areaId
+    const zone = zonesOf(project, selected)[0]?.id ?? microtransitZones(project)[0] ?? areaId
     return zone || Object.values(project.features).some(({ type }) => type === 'polygon') ? { inputs: { zones: zone ? [zone] : [], hours: { ...USUAL_ZONE.hours } } } : null
   },
   ask(project, { inputs: asked }) {

@@ -13,11 +13,11 @@ import { itemOf, nameOf } from '../project/items.ts'
 import { LARGE_SQ_MI } from '../engines/microtransit.ts'
 import { MOST_VEHICLES } from '../engines/dispatch.ts'
 import { flowJobs, isConnections } from '../project/flows.ts'
-import { isInside, zonesOf } from '../project/microtransit.ts'
+import { isInside, runs, serviceFor, zonesOf } from '../project/microtransit.ts'
 import { agencyOf } from '../project/paratransit.ts'
 import { countedIn } from '../project/riders.ts'
 import { chosenIn, hasRoutes, networkMeant, NETWORKS } from '../project/routes.ts'
-import type { AdaArea, AdaAreaResult, AreaProfileResult, ComminglingResult, DemandResult, FeedSource, FlowsResult, Id, MicrotransitResult, Paratransit, ParatransitResult, Project, ReachResult, Result, RouteKey, TimesResult, TransitRoute } from '../project/types.ts'
+import type { AdaArea, AdaAreaResult, AreaProfileResult, ComminglingResult, DemandResult, FeedSource, FlowsResult, Id, MicrotransitResult, Paratransit, ParatransitResult, PolygonFeature, Project, ReachResult, Result, RouteKey, TimesResult, TransitRoute } from '../project/types.ts'
 import type { ResultProblem } from '../results.ts'
 import { ridersFor, type Doubt, type RiderEstimate } from '../ridership.ts'
 
@@ -231,16 +231,26 @@ function paratransitProblems(project: Project, { output, estimate }: Paratransit
     ...basisProblems(project, output),
   ]
 }
+/** What the service of the zones lacks, which each may have of its own. */
+function serviceProblems(project: Project, { inputs }: MicrotransitResult | ComminglingResult, where: string): Fixable[] {
+  const zones = zonesOf(project, inputs.zones)
+  const idle = zones.filter(({ id }) => !runs(serviceFor(project, id, inputs)))
+  const outside = (zone: PolygonFeature, hub = '') => { const point = project.features[hub]; return point?.type === 'point' && !isInside(zone.parts, point.at) }
+  const [own, shared] = [zones.filter(({ zone }) => zone), zones.filter(({ zone }) => !zone)]
+  const isOutside = own.some((zone) => outside(zone, zone.zone!.hub)) || (shared.length > 0 && shared.every((zone) => outside(zone, inputs.hub)))
+  return [
+    ...(zones.length ? idle.length ? [{ text: idle.length < zones.length ? `No hours of service: ${fewOf(idle.map(nameOf))}` : 'No hours of service' }] : [] : runs(inputs) ? [] : [{ text: 'No hours of service' }]),
+    ...(isOutside ? [{ text: `Hub is outside the ${where}, left out` }] : []),
+  ]
+}
 /** Zones without an answer, and those that the method suits less. */
-function zoneProblems(project: Project, { inputs: { zones: ids, hours, hub }, output }: MicrotransitResult): Fixable[] {
-  const zones = zonesOf(project, ids)
-  const point = hub ? project.features[hub] : undefined
+function zoneProblems(project: Project, result: MicrotransitResult): Fixable[] {
+  const { inputs: { zones }, output } = result
   const say = (text: string, some: readonly string[]) => (some.length ? [{ text: `${text}: ${fewOf(some)}` }] : [])
   const named = (test: (zone: NonNullable<typeof output>['zones'][number]) => boolean) => output?.zones.flatMap((zone) => { const feature = project.features[zone.id]; return feature && test(zone) ? [nameOf(feature)] : [] }) ?? []
   return [
     ...(zones.length ? [] : [{ text: 'No zones chosen' }]),
-    ...(Object.values(hours).some(Boolean) ? [] : [{ text: 'No hours of service' }]),
-    ...(zones.length && point?.type === 'point' && !zones.some(({ parts }) => isInside(parts, point.at)) ? [{ text: 'Hub is outside the zones, left out' }] : []),
+    ...serviceProblems(project, result, 'zones'),
     ...say(`Over ${MOST_VEHICLES} vehicles needed, no estimate`, named(({ cases }) => cases.some((one) => Object.values(one).some(({ vehicles }) => vehicles === null)))),
     ...say('No residents or jobs', output?.counts.residents.value === null ? [] : named(({ residents, jobs }) => !residents.value && !jobs.value)),
     ...say(`Over ${LARGE_SQ_MI} sq mi, fewer trips per hour are likely`, named(({ sqMi }) => sqMi > LARGE_SQ_MI)),
@@ -249,16 +259,14 @@ function zoneProblems(project: Project, { inputs: { zones: ids, hours, hub }, ou
   ]
 }
 /** Why ADA trips are not known or not there, and what the method suits less. */
-function sharingProblems(project: Project, { inputs: { zones: ids, hours, hub, adaTrips }, output }: ComminglingResult): Fixable[] {
-  const zones = zonesOf(project, ids)
-  const point = hub ? project.features[hub] : undefined
+function sharingProblems(project: Project, result: ComminglingResult): Fixable[] {
+  const { inputs: { zones, adaTrips }, output } = result
   const isUnknown = agencyOf(project.study).trips === null && adaTrips === undefined
   const days = Object.values(output?.days ?? {})
   return [
     ...(zones.length ? [] : [{ text: 'No zone chosen' }]),
-    ...(Object.values(hours).some(Boolean) ? [] : [{ text: 'No hours of service' }]),
+    ...serviceProblems(project, result, 'zone'),
     ...(isUnknown && !output ? [{ text: 'Paratransit trips per year needed', fixes: ['agency'] as const }] : []),
-    ...(zones.length && point?.type === 'point' && !zones.some(({ parts }) => isInside(parts, point.at)) ? [{ text: 'Hub is outside the zone, left out' }] : []),
     ...(days.some(({ apart, shared }) => apart.vehicles === null || shared.vehicles === null) ? [{ text: `Over ${MOST_VEHICLES} vehicles needed, no estimate` }] : []),
     ...(output && output.counts.residents.value === 0 && !output.counts.jobs.value ? [{ text: 'No residents or jobs' }] : []),
     ...(days.length && !days.some((one) => one.adaTrips > 0) ? [{ text: output!.required || adaTrips !== undefined ? 'No ADA trips inside the zone' : 'Nothing in the zone requires paratransit today' }] : []),

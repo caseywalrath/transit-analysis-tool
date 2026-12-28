@@ -177,6 +177,7 @@ function removeUnchecked(draft: Project, ids: readonly Id[]): void {
     const kind = kindOf(draft, id)
     if (kind) delete tableOf(draft, kind)[id]
   }
+  for (const feature of Object.values(draft.features)) if (feature.type === 'polygon' && feature.zone?.hub && gone.has(feature.zone.hub)) delete feature.zone.hub
   clearResults(draft, gone)
   dropPairs(draft, gone)
   unlink(draft, gone)

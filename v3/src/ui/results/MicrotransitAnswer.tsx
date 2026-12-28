@@ -2,11 +2,12 @@
 import { IN_OPERATION } from '../../engines/microtransit.ts'
 import { DAY_NAMES, oneMile as size, threeDigits, whole } from '../../format.ts'
 import { nameOf } from '../../project/items.ts'
+import { dayShown } from '../../project/microtransit.ts'
 import type { Microtransit, MicrotransitResult, Project } from '../../project/types.ts'
 import { Section } from '../controls/Section.tsx'
 import { Value } from '../details/Value.tsx'
 import { microtransitFigures } from './figures.ts'
-import { CASES, dayShown, ZONE_ROWS } from './microtransitRows.ts'
+import { CASES, ZONE_ROWS } from './microtransitRows.ts'
 
 export function MicrotransitAnswer({ project, result, output }: { project: Project; result: MicrotransitResult; output: Microtransit }) {
   const { zones, sqMi, counts: { residents, jobs } } = output

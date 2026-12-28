@@ -4,6 +4,15 @@ This page lists what has changed in version 3.
 
 ## Unreleased
 
+### Microtransit zones
+
+- A polygon can now be a **microtransit zone**, as a line can be a transit route. Turn on **Microtransit zone** in its details, or in the bar of the Polygon tool before you draw it. Select several polygons to change them together.
+- A zone has its own hours, average wait, hub, rate per hour and minimum vehicles. You enter them once, and **Microtransit** and **Commingling** both use them.
+- Zones have their own section in the project list, **Microtransit zones**.
+- **Microtransit** starts with every zone in the project and can now compare zones that run at different hours or cost different amounts. The panel lists the hours and wait of each zone. Choose them to open the zone.
+- Polygons that are not zones work as before, with the settings of the analysis. When you make one a zone, it takes over the settings of an analysis that already uses it, so the figures stay the same.
+- Project files are now version 19. The app before this one cannot open them.
+
 ### Area Profile over time
 
 - **Area Profile** has a new row, **Period**. It starts at **Latest**, and nothing changes there. **Over time** shows how the same figures changed since 2010.

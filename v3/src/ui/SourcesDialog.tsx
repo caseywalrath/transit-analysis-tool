@@ -18,7 +18,7 @@ import { DETOUR } from '../engines/paths.ts'
 import { WALKED_MIN } from '../engines/connected.ts'
 import { FEWEST } from '../engines/flows.ts'
 import { isConnections } from '../project/flows.ts'
-import { designOf } from '../project/microtransit.ts'
+import { designOf, serviceFor } from '../project/microtransit.ts'
 import { SPAN } from '../engines/overTime.ts'
 import { overOf } from '../project/overTime.ts'
 import { yearsText } from '../legend.ts'
@@ -116,7 +116,7 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Shorter days">Fewer trips, by hour</Value>
           <Value label="Places of trips">{DEMAND}</Value>
           <Value label="Vehicles in service">Three simulated days, every trip dispatched</Value>
-          <Value label="Longest wait">{`${showNumber(longestWaitOf(designOf(result.inputs).waitMin))} min`}</Value>
+          <Value label="Longest wait">{[...new Set(result.inputs.zones.map((id) => `${showNumber(longestWaitOf(designOf(serviceFor(project, id, result.inputs)).waitMin))} min`))].join(', ')}</Value>
           <Value label="Average wait">About 4 min longer in operation</Value>
           <Value label="Vehicles during the day">The same at all hours</Value>
           <Value label="Travel">{`Straight line × ${DETOUR}`}</Value>

@@ -98,7 +98,7 @@ On December 25, 2026, the lead asked for a design of new analyses for paratransi
 | Rates per revenue hour | $115 for paratransit, the 2025 median of ADA services, and $90 for microtransit, until an agency types its own |
 | The three cases | Low, Typical and High, in order of trips |
 | Vehicles of an on-demand zone | The simulation gives the vehicles in service, and revenue hours follow from them. The allowance of 1.33 is for the fleet only. We chose this after the [comparison](methods/demand-response-vehicles.md#vehicles-in-service-and-vehicles-needed) with zones in operation |
-| Zones of a microtransit result | Several zones share one service design, and each has its own vehicles |
+| Zones of a microtransit result | Each zone has its own vehicles. Since December 27, 2026, a polygon can be a microtransit zone with its own hours, wait, hub, rate and minimum vehicles, which Microtransit and Commingling both use. Other polygons in a result share the settings of that result |
 | Commingling | Break-even comes first, because no share of hours saved is published. The three cases are 50%, 75% and 100%. A result is about one zone |
 | Who implements it | Opus. Sonnet gets only smaller or more mechanical tasks that need little context |
 

@@ -108,7 +108,7 @@ export const isFrozen = ({ locked, output }: Pick<Result, 'locked' | 'output'>):
 
 type Worked = 'paratransit' | 'microtransit' | 'commingling'
 /** What the page works out from an answer, for those that do. Settings of an agency and rates are not part of the question. */
-const estimated = ({ study }: Project, result: ResultOf<Worked>) => (result.kind === 'paratransit' ? estimateOf(result, study) : result.kind === 'microtransit' ? zonesEstimated(result, study) : sharingEstimated(result, study))
+const estimated = (project: Project, result: ResultOf<Worked>) => (result.kind === 'paratransit' ? estimateOf(result, project.study) : result.kind === 'microtransit' ? zonesEstimated(result, project) : sharingEstimated(result, project))
 /** Whether that has changed since. */
 const isOtherEstimate = (project: Project, result: Result): result is ResultOf<Worked> => (result.kind === 'paratransit' || result.kind === 'microtransit' || result.kind === 'commingling') && JSON.stringify(estimated(project, result)) !== JSON.stringify(result.estimate)
 

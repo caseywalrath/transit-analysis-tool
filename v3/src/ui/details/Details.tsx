@@ -1,5 +1,6 @@
 import { AreaSummary } from '../StudyAreas.tsx'
 import { areaState } from '../../areaState.ts'
+import { hasService, isZone, setZoned } from '../../project/microtransit.ts'
 import { isStudyArea, parentArea, setStudyArea } from '../../project/studyAreas.ts'
 import { dropEmptyGroups } from '../../project/arrange.ts'
 import { ChartNoAxesColumn, CircleStop, Ellipsis, StickyNote, TrendingUp, X } from 'lucide-react'
@@ -37,6 +38,7 @@ import { useProject, useResults, useView } from '../hooks.ts'
 import { Badge, Mark } from '../list/Mark.tsx'
 import { useChangedFigures } from '../motion.ts'
 import { POINT_KINDS } from '../pointKinds.ts'
+import { ZoneSection } from '../results/MicrotransitInputs.tsx'
 import { ResultDetails } from '../results/ResultDetails.tsx'
 import { cellOf, layerColumns, useLayerData } from '../table/LayerTable.tsx'
 import { mapTips } from '../tips.ts'
@@ -100,6 +102,11 @@ function StudyRow({ ids }: Ids) {
       areaState.set({ request: { type: 'demote', id } })
     } else study.onChange(value)
   }} />
+}
+
+function ZoneRow({ ids }: Ids) {
+  const zone = useField('Set microtransit zone', ids, isZone, setZoned)
+  return <Switch label="Microtransit zone" checked={zone.value} onChange={zone.onChange} />
 }
 
 /** Whether people can walk along lines the street map does not have. Nothing while no distance follows streets. */
@@ -312,7 +319,7 @@ function Single({ id }: { id: Id }) {
                 {feature.role === 'stop' && <StopCodeRow ids={ids} />}
               </>
             )}
-            {feature.type === 'polygon' && !feature.locked && <StudyRow ids={ids} />}
+            {feature.type === 'polygon' && !feature.locked && <><StudyRow ids={ids} /><ZoneRow ids={ids} /></>}
             {feature.type === 'text' && <TextRow ids={ids} />}
             <Measures id={id} />
             {feature.type === 'polygon' && isStudyArea(project, id) && <AreaSummary area={feature} />}
@@ -320,6 +327,7 @@ function Single({ id }: { id: Id }) {
             {feature.type === 'line' && <WalkLinkRow ids={ids} />}
           </div>
         )}
+        {feature?.type === 'polygon' && hasService(feature) && <ZoneSection zone={feature} />}
         {withBuffer && <NearSection ids={ids} />}
         {isFeed(layer) ? <FeedDetails layer={layer} /> : isShapes(layer) && <LayerDetails layer={layer} withForecast={hasForecast} />}
         {(drawn || isShapes(layer)) && <LookSection ids={ids} />}
@@ -340,6 +348,7 @@ function Several({ ids }: Ids) {
   const routes = all(project, ids, (current, id) => id in current.transitRoutes)
   const points = all(project, ids, (current, id) => current.features[id]?.type === 'point')
   const paths = all(project, ids, (current, id) => isPath(current.features[id]))
+  const polygons = all(project, ids, (current, id) => { const feature = current.features[id]; return feature?.type === 'polygon' && !feature.locked })
   const buffered = all(project, ids, hasBuffer)
   return (
     <>
@@ -349,10 +358,11 @@ function Several({ ids }: Ids) {
       </div>
       <div className="details-body">
         {routes && <TransitRoutesDetails ids={ids} />}
-        {(points || paths) && (
+        {(points || paths || polygons) && (
           <div className="c-section">
             {points && <TypeRow ids={ids} />}
             {paths && <TransitRouteRow ids={ids} />}
+            {polygons && <ZoneRow ids={ids} />}
           </div>
         )}
         {buffered && <NearSection ids={ids} />}

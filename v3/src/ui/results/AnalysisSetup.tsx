@@ -6,6 +6,7 @@ import { ANALYSES, isPlace, isPoint } from '../../analyses/index.ts'
 import { activeArea, areaState, type SetUp } from '../../areaState.ts'
 import { keysChosen } from '../../feeds.ts'
 import { hasRoutes, hasTwoNetworks } from '../../project/routes.ts'
+import { microtransitZones } from '../../project/microtransit.ts'
 import { mostMinutes, setTravel, TRAVELS, travelOf } from '../../project/travelshed.ts'
 import type { NetworkChoice, Project, ReachResult, ResultOf, TimesMeasure } from '../../project/types.ts'
 import { addResult, runResult, usualInputs } from '../../results.ts'
@@ -52,7 +53,7 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
 
   const [begun] = useState(() => keysChosen(project, selected, shapes))
   const own = begun.filter(fits)
-  const usual = own.length || isTimes || isZones ? own : (ANALYSES[kind].start(project, []) as { inputs: { ids: string[] } } | null)?.inputs.ids ?? []
+  const usual = own.length || isTimes || kind === 'flows' ? own : isZones ? microtransitZones(project).slice(0, isOne ? 1 : undefined) : (ANALYSES[kind].start(project, []) as { inputs: { ids: string[] } } | null)?.inputs.ids ?? []
   // Null until someone changes it.
   const [changed, setChoice] = useState<string[] | null>(draft && together(draft.inputs.ids, own))
   const ids = (changed ?? usual).filter(fits)

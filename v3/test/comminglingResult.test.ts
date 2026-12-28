@@ -36,7 +36,7 @@ const zoned = (study: Partial<Project['study']> = {}): Project => ({
 })
 const agency = zoned({ paratransit: { trips: 120_000, perRevenueHour: 1.9, perHour: 115 } })
 const made = (inputs: Partial<ComminglingResult['inputs']> = {}): ComminglingResult => ({ ...ANALYSES.commingling.start(agency, ['A'])!, id: 'share', name: 'Commingling', kind: 'commingling', inputsHash: '', output: null, inputs: { zones: ['A'], hours: { ...USUAL_ZONE.hours }, ...inputs } })
-const withEstimate = (own: Project, result: ComminglingResult): ComminglingResult => { const estimate = sharingEstimated(result, own.study); return { ...result, ...(estimate && { estimate }) } }
+const withEstimate = (own: Project, result: ComminglingResult): ComminglingResult => { const estimate = sharingEstimated(result, own); return { ...result, ...(estimate && { estimate }) } }
 async function answer(own: Project, inputs?: Partial<ComminglingResult['inputs']>): Promise<ComminglingResult> {
   const result = made(inputs)
   const found = await commingling(questionOf(own, result) as never, tools)
@@ -122,11 +122,11 @@ test('rates and the shares of hours saved change the cost without asking again',
   const other = structuredClone(agency)
   other.study.paratransit!.perHour = 60
   assume(other, 'savedMiddle', 60)
-  const found = sharingEstimated(example, other.study)!
+  const found = sharingEstimated(example, other)!
   assert.ok(found.breakEven! > 1 && breakEvenText(found.breakEven) === 'Never')
   assert.deepEqual(found.cases.map(({ saved }) => saved), [0.5, 0.6, 1])
   assert.equal(JSON.stringify(questionOf(other, example)), JSON.stringify(questionOf(agency, example)))
-  assert.equal(sharingEstimated({ ...example, output: { ...output, days: { weekday: { ...day, shared: { vehicles: null, averageWait: 0 } } } } }, agency.study), undefined)
+  assert.equal(sharingEstimated({ ...example, output: { ...output, days: { weekday: { ...day, shared: { vehicles: null, averageWait: 0 } } } } }, agency), undefined)
 })
 
 test('the zone that a result is about takes it along when it is deleted', () => {

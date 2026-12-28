@@ -1,9 +1,9 @@
 // Everything that the menus and buttons at the edges of the app do. They and Search read it from here, so that none can be missing from Search.
-import { BusFront, Download, FilePlus2, FileUp, FolderOpen, Layers, Link2, MapPin, Moon, MousePointer2, Pentagon, Presentation, Printer, Route, Ruler, Settings, Slash, SquareDashed, Sun, Type, type LucideIcon } from 'lucide-react'
+import { BusFront, Download, FilePlus2, FileUp, FolderOpen, Layers, Link2, MapPin, Moon, MousePointer2, Pentagon, Presentation, Printer, Route, Ruler, Settings, Slash, Square, SquareDashed, Sun, Type, type LucideIcon } from 'lucide-react'
 import { addArea } from '../areaState.ts'
 import { baseMapFor, baseMaps } from '../baseMaps.ts'
 import { costingLink, linkState } from '../costingLink.ts'
-import { setDrawSettings } from '../drawSettings.ts'
+import { drawSettings, setDrawSettings } from '../drawSettings.ts'
 import { canRun } from '../project/gtfsOut.ts'
 import type { NetworkView } from '../project/mapInteraction.ts'
 import { PLACES } from '../project/places.ts'
@@ -68,6 +68,11 @@ export function drawLine(transit: boolean): void {
   setDrawSettings({ transit })
   startTool('line')
 }
+/** Starts the Polygon tool, for a microtransit zone or for a plain polygon. */
+export function drawPolygon(zone: boolean): void {
+  drawSettings.set({ zone })
+  startTool('polygon')
+}
 /** Settings show only with Select, and leaving a tool may select what it drew, which closes them. */
 export function toggleSettings(isOpen: boolean): void {
   leaveDrawing()
@@ -116,8 +121,9 @@ export function commandsNow(project: Project, withExports = true): Command[] {
     // Its panel opens with this kind alone, so that the area can be seen before anything is added.
     ...PLACES.map(({ id, name }) => ({ id: `add.places.${id}`, place: 'places' as const, part: 'OpenStreetMap', label: name, icon: MapPin, run: () => { choosePlace(id); openPanel('places') } })),
     { ...DRAW, id: 'draw.transit', label: 'Transit route', icon: Route, run: () => drawLine(true) },
-    ...TOOLS.map(({ tool, label, key, icon }) => ({ ...DRAW, id: `draw.${tool}`, label, icon, shortcut: key, // The Line tool keeps what it drew last, and a transit route has its own entry.
-      run: () => (tool === 'line' ? drawLine(false) : startTool(tool)) })),
+    { ...DRAW, id: 'draw.zone', label: 'Microtransit zone', icon: Square, run: () => drawPolygon(true) },
+    ...TOOLS.map(({ tool, label, key, icon }) => ({ ...DRAW, id: `draw.${tool}`, label, icon, shortcut: key, // The Line tool keeps what it drew last, and a transit route has its own entry. So do Polygon and a zone.
+      run: () => (tool === 'line' ? drawLine(false) : tool === 'polygon' ? drawPolygon(false) : startTool(tool)) })),
     ...(withExports ? exportsNow(project) : []),
     { id: 'present', place: 'header', label: 'Present', icon: Presentation, run: startPresenting },
     { id: 'settings', place: 'header', label: 'Settings', icon: Settings, run: () => toggleSettings(true) },
