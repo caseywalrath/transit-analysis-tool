@@ -1,6 +1,6 @@
 // Every layer on the map, bottom to top. The only place that decides order.
 import type { ExpressionSpecification, LayerSpecification } from 'maplibre-gl'
-import { ARROW_PX } from './arrow.ts'
+import { ARROW_PX, MOVE_IMAGE } from './arrow.ts'
 import type { SourceName } from './scene.ts'
 
 const get = (name: string): ExpressionSpecification => ['get', name]
@@ -84,6 +84,7 @@ export const LAYERS: LayerSpecification[] = [
   { id: 'draft-label', type: 'symbol', ...from('draft'), filter: kindIs('label'), layout: { 'text-field': get('text'), 'text-font': ['Inter'], 'text-size': 13, 'text-anchor': 'left', 'text-offset': [1, 0], 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': '#1a202c', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } },
   { id: 'handle-ghost', type: 'circle', ...from('handles'), filter: kindIs('ghost'), paint: { 'circle-radius': 4.5, 'circle-color': '#ffffff', 'circle-opacity': 0.75, 'circle-stroke-color': DRAFT, 'circle-stroke-width': 1.5, 'circle-stroke-opacity': 0.75 } },
   { id: 'handle-middle', type: 'circle', ...from('handles'), filter: kindIs('middle'), paint: { 'circle-radius': 3, 'circle-color': '#ffffff', 'circle-stroke-color': DRAFT, 'circle-stroke-width': 1, 'circle-stroke-opacity': 0.7 } },
+  { id: 'handle-move', type: 'symbol', ...from('handles'), filter: kindIs('move'), layout: { 'icon-image': MOVE_IMAGE, 'icon-allow-overlap': true, 'icon-ignore-placement': true } },
   { id: 'handle', type: 'circle', ...from('handles'), filter: kindIs('handle', 'active'), paint: { 'circle-radius': 5, 'circle-color': ['match', get('kind'), 'active', DRAFT, '#ffffff'], 'circle-stroke-color': ['match', get('kind'), 'active', '#ffffff', DRAFT], 'circle-stroke-width': 2 } },
 ]
 /** Where lines lead to, which belongs to no class. */

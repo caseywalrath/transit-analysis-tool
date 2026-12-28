@@ -38,6 +38,22 @@ export function placesAlong(path: readonly LngLat[], miles: number): LngLat[] {
   })
 }
 /** The smallest area without a dent around some places, as one ring that is this far from them. */
+/** A place well inside an area: the middle of the widest stretch across its largest part, at the height of that part's middle. */
+export function placeInside(parts: readonly (readonly (readonly LngLat[])[])[]): LngLat | null {
+  const largest = parts.map((rings) => ({ rings, size: areaSqMi([rings as LngLat[][]]) })).sort((a, b) => b.size - a.size)[0]?.rings
+  const outer = largest?.[0]
+  if (!outer?.length) return null
+  const lats = outer.map(([, lat]) => lat)
+  // Off the middle by a hair, so that it does not run along a side.
+  const lat = Math.min(...lats) + (Math.max(...lats) - Math.min(...lats)) * 0.5001
+  const crossed = largest!.flatMap((ring) => ring.flatMap(([lng, from], i) => {
+    const [nextLng, to] = ring[(i + 1) % ring.length]!
+    return (from > lat) === (to > lat) ? [] : [lng + ((lat - from) / (to - from)) * (nextLng - lng)]
+  })).sort((a, b) => a - b)
+  let best: [number, number] | null = null
+  for (let i = 0; i + 1 < crossed.length; i += 2) if (!best || crossed[i + 1]! - crossed[i]! > best[1] - best[0]) best = [crossed[i]!, crossed[i + 1]!]
+  return best && [(best[0] + best[1]) / 2, lat]
+}
 export function hullAround(places: readonly LngLat[], miles: number): LngLat[] {
   const outer = hullOf(places)
   return hullOf(outer.flatMap((place) => circle(place, miles).filter((_, i) => i % HULL_EVERY === 0)))

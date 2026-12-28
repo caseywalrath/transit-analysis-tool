@@ -25,8 +25,8 @@ import { shownMoment, timeline } from '../timeline.ts'
 import { createStore, mapCommands, view } from '../view.ts'
 import { answered, createFades } from './fades.ts'
 import { createFlow } from './flow.ts'
-import { arrowImage } from './arrow.ts'
-import { LAYERS, raised, RESULT_LAYERS } from './layers.ts'
+import { arrowImage, MOVE_IMAGE, moveImage } from './arrow.ts'
+import { DRAFT, LAYERS, raised, RESULT_LAYERS } from './layers.ts'
 import { layerBounds, shapeGlow, showLayers } from './layerShapes.ts'
 import { takePicture } from './picture.ts'
 import { createReplay } from './replay.ts'
@@ -63,6 +63,7 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
   map.setMissingStyleImageResolver((name) => {
     const arrow = arrowImage(name, 3)
     if (arrow) return void map.addImage(name, arrow, { pixelRatio: 3 })
+    if (name === MOVE_IMAGE) return void map.addImage(name, moveImage(DRAFT, 3), { pixelRatio: 3 })
     const icon = parseImageId(name)
     if (!icon) return
     const canvas = iconCanvas(icon.id, icon.hex, 3)

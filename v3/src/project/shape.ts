@@ -218,6 +218,17 @@ export function cutMiddle(feature: Shape, { part, ring, leg, cut }: Middle): { f
   const legs = legsAt(feature, { part, ring })
   return { feature: withLegsAt(feature, { part, ring }, legs.toSpliced(leg, 1, ...cutLeg(legs[leg]!, cut))), handle: at(leg + 1, part, ring) }
 }
+/** Adds a point on a side of a polygon, where it is closest to a place. The shape stays as it is. */
+export function addPointAt(feature: Shape, place: LngLat): { feature: Shape; handle: Handle } {
+  const { part, ring, leg } = sideNear(feature, place)
+  const legs = legsAt(feature, { part, ring })
+  return { feature: withLegsAt(feature, { part, ring }, legs.toSpliced(leg, 1, ...cutLeg(legs[leg]!, nearestOn(legs[leg]!.path, place)))), handle: at(leg + 1, part, ring) }
+}
+/** All of a polygon, moved so that one place in it comes to another. It stays as wide and as high in miles. */
+export function movedBy(feature: PolygonFeature, from: LngLat, to: LngLat): PolygonFeature {
+  const narrower = Math.cos((from[1] * Math.PI) / 180) / Math.cos((to[1] * Math.PI) / 180)
+  return { ...feature, parts: feature.parts.map((rings) => rings.map((ring) => ring.map(([lng, lat]) => [to[0] + (lng - from[0]) * narrower, lat + to[1] - from[1]]))) }
+}
 function cutLeg({ path, kind, bend }: Leg, cut: Cut): [Leg, Leg] {
   // At a corner there is a point already.
   const { segIndex, t } = cut.t > 0.999 ? { segIndex: cut.segIndex + 1, t: 0 } : cut

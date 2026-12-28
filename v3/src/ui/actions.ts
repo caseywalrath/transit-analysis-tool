@@ -2,7 +2,7 @@ import { newName } from '../resultNames.ts'
 import { activeArea, areaState, type SetUp } from '../areaState.ts'
 import { isStudyArea, parentArea, resultHidden, studyAreas, moveToArea } from '../project/studyAreas.ts'
 // What can be done to the selected things. The right-click menu, the ⋯ menu and the keyboard all come here.
-import { Accessibility, ArrowRightLeft, Ban, BusFront, ChartColumn, ChartNoAxesColumn, CircleDollarSign, CircleDot, Combine, Copy, Eye, EyeOff, Group, Hexagon, Layers, ListPlus, ListTree, ListX, Maximize, Pencil, PencilLine, Percent, RefreshCw, Repeat2, RotateCcw, Scale, Scissors, Slash, Spline, TicketCheck, Timer, Trash2, Ungroup, UsersRound, Van, Waypoints, type LucideIcon } from 'lucide-react'
+import { Accessibility, ArrowRightLeft, Ban, BusFront, ChartColumn, ChartNoAxesColumn, CircleDollarSign, CircleDot, Combine, Copy, Eye, EyeOff, Group, Hexagon, Layers, ListPlus, ListTree, ListX, Maximize, Pencil, PencilLine, Percent, Plus, RefreshCw, Repeat2, RotateCcw, Scale, Scissors, Slash, Spline, TicketCheck, Timer, Trash2, Ungroup, UsersRound, Van, Waypoints, type LucideIcon } from 'lucide-react'
 import { ANALYSES, HEADINGS, isPlace, isPoint, isRoute, isStop } from '../analyses/index.ts'
 import { isDrawn } from '../analyses/looks.ts'
 import { streetsAlong } from '../data/crossStreets.ts'
@@ -16,7 +16,7 @@ import { duplicateItems } from '../project/duplicate.ts'
 import { hasRows } from '../analyses/looks.ts'
 import { itemOf, nameOf, usedBy } from '../project/items.ts'
 import { hasRoutes, isFeed, isShapes } from '../project/routes.ts'
-import { editable, handlesOf, isPath, isShape, legNear, mergePaths, mergePolygons, nearestOn, removeHandle, setBend, setFollows, sideNear, splitPath, USUAL_BEND, type PathFeature } from '../project/shape.ts'
+import { addPointAt, editable, handlesOf, isPath, isShape, legNear, mergePaths, mergePolygons, nearestOn, removeHandle, setBend, setFollows, sideNear, splitPath, USUAL_BEND, type PathFeature } from '../project/shape.ts'
 import { addPath, addPattern, drawingAt, drawingsOf, makeTransitRoute, patternsIn, removePattern, scopeIn, setStops, splitTransitRoute, unmakeTransitRoute, WHOLE, type Scope } from '../project/transit.ts'
 import type { AnalysisKind, Feature, Id, LngLat, PolygonFeature, Project } from '../project/types.ts'
 import { addResult, isLarge, results, runResult, showResult } from '../results.ts'
@@ -171,6 +171,16 @@ function bending(project: Project, ids: readonly Id[], spot: LngLat): MenuItem |
   }
 }
 
+/** A new point on the border of a polygon where the menu was opened, also where the dots in the middle of its sides are too close to show. */
+function addingPoint(project: Project, ids: readonly Id[], spot: LngLat): MenuItem | null {
+  const feature = ids.length === 1 ? project.features[ids[0]!] : undefined
+  if (feature?.type !== 'polygon' || feature.locked || feature.unselectable || sideNear(feature, spot).away > AT_SIDE * view.get().pixel[1] * FEET_PER_DEGREE) return null
+  return { label: 'Add point here', icon: Plus, onSelect: () => {
+    const { feature: cut, handle } = addPointAt(feature, spot)
+    store.edit('Add point', (draft) => { draft.features[feature.id] = cut })
+    view.set({ handle })
+  } }
+}
 /** Joins several lines, or several polygons, into the first one selected. */
 function merging(project: Project, ids: readonly Id[]): (() => void) | null {
   const used = usedBy(project)
@@ -410,7 +420,7 @@ function menuFor(ids: readonly Id[], spot: LngLat | null, extras: MenuItem[] | n
       !!named && { label: `Rename${what}`, icon: Pencil, shortcut: 'F2', onSelect: () => startRename(named) },
       copyable && { label: 'Duplicate', icon: Copy, shortcut: 'Ctrl+D', onSelect: () => duplicate(ids) },
       edit,
-      together('Edit path', Waypoints, [spot && following(project, ids, spot), spot && bending(project, ids, spot), splitItem, !!merge && { label: 'Merge', icon: Combine, onSelect: merge }, ...transitMenu(project, ids)]),
+      together('Edit path', Waypoints, [spot && following(project, ids, spot), spot && addingPoint(project, ids, spot), spot && bending(project, ids, spot), splitItem, !!merge && { label: 'Merge', icon: Combine, onSelect: merge }, ...transitMenu(project, ids)]),
     ],
     extras ? [
       duplicateToArea(project, ids),

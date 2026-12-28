@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { cutAt } from '../src/engines/cutLines.ts'
+import { areaSqMi, placeInside } from '../src/engines/areas.ts'
 import { lengthMi } from '../src/engines/paths.ts'
 import { brokenLinks } from '../src/project/check.ts'
 import { featureLook } from '../src/project/looks.ts'
-import { fillLeg, handlesOf, insertHandle, legNear, legsOf, mergePaths, mergePolygons, moveHandle, nearestOn, removeHandle, savedAs, setFollows, splitPath, type Shape } from '../src/project/shape.ts'
+import { addPointAt, fillLeg, handlesOf, insertHandle, legNear, legsOf, mergePaths, mergePolygons, movedBy, moveHandle, nearestOn, removeHandle, savedAs, setFollows, splitPath, type Shape } from '../src/project/shape.ts'
 import type { Feature, LineFeature, LngLat, PolygonFeature, RouteFeature } from '../src/project/types.ts'
 import { sampleProject } from './fixtures/sample.ts'
 
@@ -173,4 +174,20 @@ test('splitting, then merging, gives the drawing back', () => {
   const [head, tail] = splitPath(whole, { segIndex: 2, t: 0.5 }, 'tail') as [RouteFeature, RouteFeature]
   assert.deepEqual([head.waypoints, head.straight, tail.waypoints, tail.straight], [[0, 2, 3], [1], [0, 1, 3], [0]])
   assert.deepEqual(nearestOn(whole.path, [0.5, 2.1]).segIndex, 2)
+})
+
+test('all of a polygon moves, and a point added on its border does not change it', () => {
+  const ring: LngLat[] = [[-105, 40], [-104.9, 40], [-104.9, 40.1], [-105, 40.1], [-105, 40]]
+  const square = { type: 'polygon', id: 'a', name: 'A', parts: [[ring]] } as PolygonFeature
+  const moved = movedBy(square, [-105, 40], [-100, 45])
+  assert.deepEqual(moved.parts[0]![0]![0], [-100, 45])
+  // As large as it was.
+  assert.ok(Math.abs(areaSqMi(moved.parts) / areaSqMi(square.parts) - 1) < 0.003)
+  const { feature, handle } = addPointAt(square, [-104.95, 40.001])
+  assert.deepEqual([(feature as PolygonFeature).parts[0]![0]!.length, handle], [6, { part: 0, ring: 0, index: 1 }])
+  assert.ok(Math.abs(areaSqMi((feature as PolygonFeature).parts) - areaSqMi(square.parts)) < 1e-6)
+  assert.deepEqual(placeInside([[ring]])!.map((one) => Number(one.toFixed(3))), [-104.95, 40.05])
+  // In a U, not in its gap.
+  const [lng] = placeInside([[[[0, 0], [3, 0], [3, 3], [2, 3], [2, 1], [1, 1], [1, 3], [0, 3], [0, 0]]]])!
+  assert.ok(lng! < 1 || lng! > 2)
 })
