@@ -3,7 +3,7 @@
 import * as exact from 'polyclip-ts'
 import fast from 'polygon-clipping'
 import { ringSqMi } from './areas.ts'
-import { FT_PER_MI, MI_PER_DEG, type LngLat } from './paths.ts'
+import { boundsOf, FT_PER_MI, MI_PER_DEG, type LngLat } from './paths.ts'
 
 /** Each area is its outer ring, then any holes. */
 type Parts = LngLat[][][]
@@ -18,7 +18,23 @@ const cut = (how: 'union' | 'intersection' | 'difference', first: Parts, others:
 }
 
 /** Joins areas that touch or overlap. Separate ones stay separate. */
-export const joinAreas = (parts: readonly LngLat[][][]): Parts => (parts.length < 2 ? [...parts] : cut('union', [parts[0]!], parts.slice(1).map((one) => [one])))
+export function joinAreas(parts: readonly LngLat[][][]): Parts {
+  if (parts.length < 2) return [...parts]
+  if (parts.length <= AT_ONCE) return cut('union', [parts[0]!], parts.slice(1).map((one) => [one]))
+  // Many that overlap cross each other so often that joining all of them at once fills the memory. So those on each side of the
+  // middle are joined first, and only their outlines meet.
+  const boxes = parts.map(([outer]) => boundsOf(outer ?? []))
+  const middle = (axis: 0 | 1) => boxes.map((box) => (box ? (box[0][axis] + box[1][axis]) / 2 : 0))
+  const [across, up] = [middle(0), middle(1)]
+  const range = (values: readonly number[]) => values.reduce((most, one) => Math.max(most, one), -Infinity) - values.reduce((least, one) => Math.min(least, one), Infinity)
+  const at = range(across) > range(up) ? across : up
+  const sorted = parts.map((_, i) => i).sort((a, b) => at[a]! - at[b]!).map((i) => parts[i]!)
+  const half = sorted.length >> 1
+  const [one, other] = [joinAreas(sorted.slice(0, half)), joinAreas(sorted.slice(half))]
+  return cut('union', one, [other])
+}
+/** More than this many are joined in halves. */
+const AT_ONCE = 16
 /** What all of some areas share. */
 export const sharedBy = (first: Parts, ...others: Parts[]): Parts => ([first, ...others].some((parts) => !parts.length) ? [] : cut('intersection', first, others))
 /** An area less another. */

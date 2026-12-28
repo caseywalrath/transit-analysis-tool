@@ -11,7 +11,7 @@ let answerTo: (event: { data: Reply }) => void = () => {}
 Object.assign(globalThis, { BUILD: 'test' })
 Object.defineProperty(globalThis, 'Worker', { value: class {
   addEventListener(type: string, listener: typeof answerTo) { if (type === 'message') answerTo = listener }
-  postMessage(message: Request) { if ('job' in message) asked.push(message) }
+  postMessage(message: Request) { if ('job' in message) asked.push(message); else answerTo({ data: { id: message.cancel, heard: true } }) }
 } })
 mock.timers.enable({ apis: ['setTimeout'] })
 const { followNearby, nearby, retryNearby } = await import('../src/nearby.ts')

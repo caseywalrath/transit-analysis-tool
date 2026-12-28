@@ -4,18 +4,20 @@ import { resultHidden } from './project/studyAreas.ts'
 import { ANALYSES, questionOf } from './analyses/index.ts'
 import { isFilled } from './analyses/looks.ts'
 import { hashOf } from './engines/hash.ts'
-import { keysChosen, withPairs } from './feeds.ts'
-import type { AnalysisKind, Id, Project, ReachByTransit, Result, ResultOf, RoutesChosen, Unanswered } from './project/types.ts'
+import { feeds, keysChosen, readFeed, withPairs } from './feeds.ts'
+import { wideMap } from './mapSize.ts'
+import type { AnalysisKind, DemandResult, Id, Project, ReachByTransit, Result, ResultOf, RoutesChosen, TimesResult, Unanswered } from './project/types.ts'
 import { listFirst } from './project/arrange.ts'
 import { newId } from './project/create.ts'
 import { sharingEstimated } from './commingling.ts'
 import { zonesEstimated } from './microtransit.ts'
 import { estimateOf } from './paratransit.ts'
-import { hasRoutes } from './project/routes.ts'
+import { feedsIn, hasRoutes } from './project/routes.ts'
 import { saidOf } from './project/asAnswered.ts'
 import { manyHexagons } from './project/geography.ts'
 import { nameWithYear, newName } from './resultNames.ts'
 import { store } from './session.ts'
+import { readTabValue, removeTabValue, writeTabValue } from './storage.ts'
 import { createStore, view } from './view.ts'
 import { isOtherBuild, run } from './worker/run.ts'
 
@@ -68,6 +70,11 @@ function remember(kind: AnalysisKind, hash: string, output: Answered): void {
 }
 let running: { id: Id; hash: string; since: number; stop: AbortController; late: ReturnType<typeof setTimeout> } | null = null
 let next: ReturnType<typeof setTimeout> | undefined
+/** What this tab was working on, which only a crash leaves behind. The same is not started again by itself, or it would crash again. */
+const WORKING = 'working'
+let crashed = readTabValue(WORKING)
+removeTabValue(WORKING)
+const workingOn = (id: Id, hash: string) => `${projectId} ${id} ${hash}`
 let projectId: Id = ''
 
 /** Whether two projects are the same in everything a question can come from. */
@@ -84,11 +91,16 @@ function ask(project: Project, result: Result): Asked {
 
 /** What a result is about, apart from how it is worked out. */
 const aboutOf = ({ inputs }: Result): string => JSON.stringify(Object.entries(inputs).filter(([name]) => !KEPT.includes(name) && name !== 'day'))
-/** Jobs within reach of everyone, connections and maps of very many hexagons take long until it turns out that they do not. Anything else does once it did twice, since the first time also downloads. */
+/** What makes a map large, before it is worked out. */
+export const wideOf = (project: Project, result: Result): ReturnType<typeof wideMap> =>
+  (result.kind === 'demand' || result.kind === 'times' ? wideMap(ask(project, result).question as ReturnType<typeof questionOf<(DemandResult | TimesResult)['kind']>>) : null)
+/** Whether it is a map of so much that someone should say so first, also when they just added it. */
+export const isLarge = (project: Project, result: Result): boolean => !!manyHexagons(project, result) || wideOf(project, result) !== null
+/** Jobs within reach of everyone, connections, maps of very many hexagons and those around a large network take long until it turns out that they do not. Anything else does once it did twice, since the first time also downloads. */
 function isSlow(project: Project, result: Result): boolean {
   const own = took.get(result.id)
   const known = own?.about === aboutOf(result) ? own : null
-  return (result.kind === 'times' && result.inputs.measure === 'jobs') || (result.kind === 'flows' && result.inputs.show === 'connections') || manyHexagons(project, result) ? !known || known.last > WAIT_MS : !!known && Math.min(known.last, known.before) > WAIT_MS
+  return (result.kind === 'times' && result.inputs.measure === 'jobs') || (result.kind === 'flows' && result.inputs.show === 'connections') || manyHexagons(project, result) || typeof wideOf(project, result) === 'number' ? !known || known.last > WAIT_MS : !!known && Math.min(known.last, known.before) > WAIT_MS
 }
 
 /** Its answer is kept. One without an answer gets its first. */
@@ -146,12 +158,17 @@ function update(): void {
     for (const { id } of known) dropShapes(id)
     return store.derive((draft) => { for (const { id, asking, output } of known) put(draft, id, asking, output) })
   }
+  if (crashed) for (const { id } of free) if (crashed === workingOn(id, now.get(id)!.hash)) { told.set(id, { hash: now.get(id)!.hash, go: false }); crashed = null }
   const stale = free.filter(({ id, inputsHash }) => now.get(id)!.question && now.get(id)!.hash !== inputsHash).map(({ id }) => id)
   const waiting = stale.filter((id) => !given.has(id) && !(told.get(id)?.go ?? !isSlow(project, project.results[id]!)))
   publish(stale, waiting, all.filter((result) => isFrozen(result) && (now.get(result.id)!.hash !== result.inputsHash || isOtherEstimate(project, result))).map(({ id }) => id))
 
+  // How large these are shows once the feeds are read. Until then nothing starts that may turn out to be very large.
+  const unread = new Set(stale.filter((id) => !told.has(id) && wideOf(project, project.results[id]!) === 'unknown'))
+  if (unread.size) for (const { source } of feedsIn(project)) void readFeed(source.fileId).catch(console.error)
+
   const { selected } = view.get()
-  const wanted = stale.filter((id) => !given.has(id) && !waiting.includes(id) && (selected.includes(id) || !resultHidden(project, project.results[id]!)))
+  const wanted = stale.filter((id) => !given.has(id) && !unread.has(id) && !waiting.includes(id) && (selected.includes(id) || !resultHidden(project, project.results[id]!)))
   const mayStart = resting() ? wanted.filter((id) => told.get(id)?.go) : wanted
   const first = mayStart.find((id) => selected.includes(id)) ?? project.order.find((id) => mayStart.includes(id))
   clearTimeout(next)
@@ -182,6 +199,7 @@ function publish(stale: readonly Id[], waiting: readonly Id[], kept: readonly Id
 function halt(): void {
   if (!running) return
   running.stop.abort()
+  removeTabValue(WORKING)
   clearTimeout(running.late)
   running = null
   results.set({ working: null })
@@ -189,7 +207,7 @@ function halt(): void {
 async function begin(id: Id, { result: asking, question, hash }: Asked): Promise<void> {
   const own = running = {
     id, hash, since: performance.now(), stop: new AbortController(),
-    late: setTimeout(() => results.set({ working: id }), results.get().working === id ? 0 : QUICK_MS),
+    late: setTimeout(() => { results.set({ working: id }); writeTabValue(WORKING, workingOn(id, hash)) }, results.get().working === id ? 0 : QUICK_MS),
   }
   const { kind } = store.get().results[id]!
   const answer = await run(kind, question as never, { signal: own.stop.signal }).catch((error: unknown) => {
@@ -199,6 +217,7 @@ async function begin(id: Id, { result: asking, question, hash }: Asked): Promise
   })
   if (running !== own) return
   clearTimeout(own.late)
+  removeTabValue(WORKING)
   running = null
   if ('problem' in answer) {
     given.set(id, { hash, ...answer })
@@ -290,6 +309,15 @@ export function addResult(kind: AnalysisKind, selection?: readonly string[], are
 export function followResults(): void {
   store.subscribe(update)
   view.subscribe(update)
+  // How large a network is shows once its feeds are read.
+  let { opened, failed } = feeds.get()
+  feeds.subscribe(() => {
+    const now = feeds.get()
+    if (now.opened === opened && now.failed === failed) return
+    ;({ opened, failed } = now)
+    update()
+  })
+  if (typeof window !== 'undefined') window.addEventListener('pagehide', () => removeTabValue(WORKING))
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) update() })
   update()
 }

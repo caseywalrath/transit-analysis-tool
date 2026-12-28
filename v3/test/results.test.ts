@@ -12,12 +12,15 @@ let answerTo: (event: { data: Reply }) => void = () => {}
 Object.assign(globalThis, { BUILD: 'test' })
 Object.defineProperty(globalThis, 'Worker', { value: class {
   addEventListener(type: string, listener: typeof answerTo) { if (type === 'message') answerTo = listener }
-  postMessage(message: Request) { if ('job' in message) asked.push(message); else cancelled.push(message.cancel) }
+  postMessage(message: Request) { if ('job' in message) asked.push(message); else { cancelled.push(message.cancel); answerTo({ data: { id: message.cancel, heard: true } }) } }
 } })
+/** What the tab keeps through reloads. */
+const tabValues = new Map<string, string>()
+Object.defineProperty(globalThis, 'sessionStorage', { value: { getItem: (name: string) => tabValues.get(name) ?? null, setItem: (name: string, value: string) => tabValues.set(name, value), removeItem: (name: string) => tabValues.delete(name) } })
 mock.timers.enable({ apis: ['setTimeout'] })
 let now = 0
 mock.method(performance, 'now', () => now)
-const { addResult, followResults, results, runResult, stopResult } = await import('../src/results.ts')
+const { addResult, followResults, results, runResult, stopResult, wideOf } = await import('../src/results.ts')
 const { store } = await import('../src/session.ts')
 const { select } = await import('../src/view.ts')
 const { duplicateItems } = await import('../src/project/duplicate.ts')
@@ -311,4 +314,60 @@ test('a map of very many hexagons waits for someone to say so, unless larger one
   store.edit('Set geography', ({ results: all }) => { (all[map] as DemandResult).inputs.geography = { kind: 'hex', acres: 192 } })
   await settle()
   assert.deepEqual([last().job, results.get().waiting.size], ['demand', 0])
+})
+
+test('a map around a large network waits for someone to say so', async () => {
+  await answer(found(10))
+  const map = addResult('demand')!
+  store.edit('Set area', ({ results: all }) => { (all[map] as DemandResult).inputs = {} })
+  await settle()
+  assert.deepEqual([last().job, results.get().waiting.size], ['demand', 0])
+  asked.length = 0
+  store.edit('Add points', (draft) => {
+    for (let i = 0; i < 400; i++) {
+      draft.features[`far${i}`] = { id: `far${i}`, type: 'point', name: '', at: [-112 + (i % 20) * 0.04, 40 + Math.floor(i / 20) * 0.03] } as never
+      draft.order.push(`far${i}`)
+    }
+  })
+  await wait(4000)
+  assert.deepEqual([asked.length, [...results.get().waiting]], [0, [map]])
+  const wide = wideOf(store.get(), store.get().results[map]!)
+  // 400 places about 2 miles apart with a mile around each.
+  assert.ok(typeof wide === 'number' && wide > 900 && wide < 1400, String(wide))
+  runResult(map)
+  await settle()
+  assert.equal(last().job, 'demand')
+})
+
+test('a map of a feed starts once the feed is read, and waits if that is large', async () => {
+  await answer(found(10))
+  const source = { kind: 'feed', fileId: 'big', dates: { weekday: '20260107', saturday: null, sunday: null } }
+  store.edit('Add feed', (draft) => { draft.layers.big = { id: 'big', name: 'Big', source } as never; draft.order.push('big') })
+  const map = addResult('demand')!
+  store.edit('Set area', ({ results: all }) => { (all[map] as DemandResult).inputs = { around: ['big:route:1'] } })
+  store.edit('Set area', ({ results: all }) => { (all[map] as DemandResult).inputs = {} })
+  await settle()
+  assert.deepEqual([asked.filter(({ job }) => job === 'demand').length, results.get().waiting.size, asked.some(({ job }) => job === 'readFeed')], [0, 0, true])
+  const stops = Array.from({ length: 400 }, (_, i) => ({ id: String(i), name: '', code: '', at: [-112 + (i % 20) * 0.04, 40 + Math.floor(i / 20) * 0.03], routes: [0] }))
+  await answer({ agency: null, range: null, busiest: source.dates, problems: [], routes: [{ id: '1', number: '1', name: '', mode: 'bus', color: null, paths: [] }], stops }, asked.find(({ job }) => job === 'readFeed')!)
+  assert.deepEqual([asked.filter(({ job }) => job === 'demand').length, [...results.get().waiting]], [0, [map]])
+})
+
+test('what a tab crashed on is not started again by itself', async () => {
+  await wait(500)
+  assert.ok(tabValues.get('mat3:working')!.includes(id))
+  await answer(found(10))
+  assert.equal(tabValues.has('mat3:working'), false)
+  setTime(id, 'PM peak')
+  await wait(500)
+  // The page of a reloaded tab finds what the crash left, and the project as it was.
+  const again = await import(`../src/results.ts?${'again'}`) as typeof import('../src/results.ts')
+  asked.length = 0
+  again.followResults()
+  await settle()
+  assert.deepEqual([[...again.results.get().waiting], asked.length], [[id], 0])
+  assert.equal(tabValues.has('mat3:working'), false)
+  again.runResult(id)
+  await settle()
+  assert.equal(asked.length, 1)
 })
