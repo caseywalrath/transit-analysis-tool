@@ -71,7 +71,7 @@ export function ClassRows({ method = 'natural', count, ends, decimals, unit, onM
           <div className="times times-two">
             {ends.map((end, i) => (
               <NumberField
-                key={i} hideLabel label={`Break ${i + 1}`} decimals={decimals} value={end} {...(unit && { unit })}
+                key={i} refusesAbove hideLabel label={`Break ${i + 1}`} decimals={decimals} value={end} {...(unit && { unit })}
                 {...(i > 0 && { min: ends[i - 1]! + step })} {...(i < ends.length - 1 && { max: ends[i + 1]! - step })}
                 onChange={(value) => { if (value !== null) onEnds(ends.map((one, at) => (at === i ? value : one))) }} {...spell('Set breaks')}
               />

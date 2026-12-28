@@ -143,7 +143,7 @@ Other differences from 2.x are in [CHANGELOG.md](../CHANGELOG.md).
 
 **Answers:** how far can people get from here?
 
-**Shows** residents, jobs and square miles within up to three times, on foot, [by transit](#transit-trip-assumptions) or both, and the areas on the map. The table has the figures from each place.
+**Shows** residents, jobs and square miles within up to three times, on foot, [by transit](#transit-trip-assumptions) or both, and the areas on the map. The longest time is 60 minutes on foot and 120 by transit. The table has the figures from each place.
 
 - Several places make one area, each spot once. The area of each place is kept too, for up to 100 places, so that one can be chosen on the map or in the table. Its figures come from its own area, so the places add up to more than all of them where they overlap.
 - **On foot and transit** includes those who could simply walk, which 2.x leaves out.

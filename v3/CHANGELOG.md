@@ -29,6 +29,11 @@ This page lists what has changed in version 3.
 
 - With a Travelshed by transit open, click a place on the map to see how someone gets there: the walk, the wait and each ride, with the routes and stops. The map draws the trip. **Travel time** is a typical departure in the period you chose, and **Range** shows how much it changes from one departure to the next.
 - When two networks are compared, the panel also has the travel time on the existing one.
+- A Travelshed by transit can now go up to 120 minutes. Before, the most was 90.
+
+### Numbers above the limit
+
+- A number above what a field allows now becomes the highest number allowed. Before, the field kept the first digits, so typing 120 with a limit of 90 left 12.
 
 ### Corridors in Service Levels
 

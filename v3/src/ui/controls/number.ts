@@ -19,6 +19,13 @@ export function readNumber(text: string, { min = -Infinity, max = Infinity, deci
   return value >= min && value <= max ? value : undefined
 }
 
+/** What typed text counts as so far. A number above the most is the most: left at what was valid before, 120 with 90 at most would be 12. */
+export const typedNumber = (text: string, rules: NumberRules = {}): number | null | undefined => {
+  const { max = Infinity } = rules
+  const value = readNumber(text, { ...rules, max: Infinity })
+  return typeof value === 'number' && value > max ? max : value
+}
+
 /** "1,234.5". Without `decimals`, as many places as the number has. */
 export const showNumber = (value: number, decimals?: number): string =>
   value.toLocaleString('en-US', { minimumFractionDigits: decimals ?? 0, maximumFractionDigits: decimals ?? 20 })
