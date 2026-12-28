@@ -7,7 +7,7 @@ import { adjustment, demandOf, EVEN, rideRatios, supportedBy } from '../src/engi
 import { gridAround, HEXAGON_SQ_MI, hexagonAt, middleOf, ringOf } from '../src/engines/hexagons.ts'
 import { distMi, MI_PER_DEG, type LngLat } from '../src/engines/paths.ts'
 import { prepare, route, type Transfers } from '../src/engines/raptor.ts'
-import { legsOf, reversed } from '../src/engines/trips.ts'
+import { legsOf, reversed, tripOf } from '../src/engines/trips.ts'
 
 const close = (found: number | null, wanted: number, off = 1e-3) => assert.ok(found !== null && Math.abs(found - wanted) <= off, `${found}, expected ${wanted}`)
 /** Numbers that look random and are the same every time. */
@@ -115,6 +115,9 @@ test('a trip is taken apart into its walks, waits and rides', () => {
   const network = { stops: [0, 1, 2], trips: [trip('b', [1, 1000], [2, 1600]), trip('a', [0, 600], [1, 900])] }
   const [access, egress] = [[{ stop: 0, sec: 60 }], [{ stop: 2, sec: 120 }]]
   assert.deepEqual(legsOf(prepare(network), access, egress, [], 500), { total: 1220, walk: 180, wait: 140, ride: 900, rides: 2 })
+  const { steps, last, total } = tripOf(prepare(network), access, egress, [], 500)!
+  assert.deepEqual(steps.map(({ trip: { id }, on, off, walk, wait, ride }) => [id, on, off, walk, wait, ride]), [['a', 0, 1, 60, 40, 300], ['b', 0, 1, 0, 100, 600]])
+  assert.deepEqual([last, total], [120, 1220])
   assert.equal(legsOf(prepare(network), access, egress, [], 541), null)
   assert.equal(legsOf(prepare(network), access, egress, [], 500, { maxRounds: 1 }), null)
   // Backward from a minute after it ends: the walk there, then what it took from the first stop.
@@ -156,7 +159,13 @@ test('it is as quick as the router finds, in any timetable', () => {
       if (rounds[stop] === 0) continue
       const legs = legsOf(prepared, access, [{ stop, sec: 50 }], transfers, depart, options)
       assert.equal(legs?.total ?? Infinity, arrival[stop]! + 50 - depart > 7200 ? Infinity : arrival[stop]! + 50 - depart)
-      if (legs) assert.equal(legs.walk + legs.wait + legs.ride, legs.total)
+      if (!legs) continue
+      assert.equal(legs.walk + legs.wait + legs.ride, legs.total)
+      // Step by step it is the same trip.
+      const { steps, last, ...sums } = tripOf(prepared, access, [{ stop, sec: 50 }], transfers, depart, options)!
+      const sum = (of: 'walk' | 'wait' | 'ride') => steps.reduce((all, step) => all + step[of], 0)
+      assert.deepEqual([steps.length, sum('walk') + last, sum('wait'), sum('ride')], [sums.rides, sums.walk, sums.wait, sums.ride])
+      assert.ok(sums.total === legs.total && sums.walk + sums.wait + sums.ride === legs.total && sums.rides === legs.rides && sums.walk <= legs.walk)
     }
   }
   assert.ok(distMi(A, B) > 2.99)

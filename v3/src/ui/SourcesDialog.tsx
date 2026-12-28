@@ -3,7 +3,7 @@
 import { EVEN } from '../engines/connections.ts'
 import { PER_JOB } from '../engines/demand.ts'
 import { PEERS } from '../engines/ridership.ts'
-import { CLOSE_FT } from '../engines/transfers.ts'
+import { changeFt } from '../engines/transfers.ts'
 import { hasPeople, hoursOf, middayOf, peaksOf } from '../analyses/index.ts'
 import { METRICS, TARGET } from '../project/serviceLevels.ts'
 import { HEXAGON_ACRES } from '../engines/hexagons.ts'
@@ -17,13 +17,14 @@ import { longestWaitOf } from '../engines/dispatch.ts'
 import { DETOUR } from '../engines/paths.ts'
 import { WALKED_MIN } from '../engines/connected.ts'
 import { FEWEST } from '../engines/flows.ts'
-import { isConnections } from '../project/flows.ts'
-import { designOf, serviceFor } from '../project/microtransit.ts'
+import { isConnections, tripsIn } from '../project/flows.ts'
+import { serviceFor, waitFor } from '../project/microtransit.ts'
 import { SPAN } from '../engines/overTime.ts'
 import { overOf } from '../project/overTime.ts'
 import { yearsText } from '../legend.ts'
 import { NATIONAL } from '../engines/paratransit.ts'
-import { GROUPS, type AssumptionGroupId, type AssumptionId } from '../project/assumptions.ts'
+import { placeFtOf, showsTransfers } from '../project/transfers.ts'
+import { assumed, GROUPS, type AssumptionGroupId, type AssumptionId } from '../project/assumptions.ts'
 import { LOW_INCOME, policyOf, RULE_NAMES } from '../project/equity.ts'
 import { censusFor, futureOf } from '../project/forecast.ts'
 import { feedKey, feedsIn } from '../project/routes.ts'
@@ -60,7 +61,7 @@ const labelOf = <T extends string>(options: readonly { value: T; label: string }
 const countOf = (figure: Figure | undefined, unit: string) => (figure && figure.value !== null && figure.areas ? `${whole(figure.areas)} ${figure.areas === 1 ? unit.replace(/s$/, '') : unit}` : unit)
 
 /** Whether it is about the trips that commutes have. */
-const isTripped = (result: Result) => result.kind === 'flows' && isConnections(result.output)
+const isTripped = (result: Result) => result.kind === 'flows' && !!tripsIn(result.output)
 /** How a result was worked out, as far as its own settings do not show it. */
 function MethodSection({ result }: { result: Result }) {
   const project = useProject((current) => current)
@@ -68,7 +69,7 @@ function MethodSection({ result }: { result: Result }) {
   const over = result.kind === 'areaProfile' ? overOf(result) : null
   const isIn = (routes: RouteChoice, inFeed: boolean) => (routes === 'all' ? inFeed ? feedsIn(project).length > 0 : Object.keys(project.transitRoutes).length > 0 : routes.some((key) => !!feedKey(key) === inFeed))
   const isWalked = !!streetsOf(result) || result.kind === 'times' || result.kind === 'routeReach' || isTripped(result) || (result.kind === 'reach' && !!result.inputs.transit) || (result.kind === 'stops' && !!result.output?.waits)
-  const isNear = NEAR_STOPS.includes(result.kind) || (result.kind === 'demand' && !!result.inputs.without) || (result.kind === 'frequency' && !!result.inputs.people)
+  const isNear = NEAR_STOPS.includes(result.kind) || (result.kind === 'demand' && !!result.inputs.without) || (result.kind === 'frequency' && !!result.inputs.people && !result.inputs.lines?.length)
   return (
     <div className="c-section">
       {result.kind === 'coverage' && (
@@ -113,10 +114,11 @@ function MethodSection({ result }: { result: Result }) {
       {result.kind === 'microtransit' && (
         <>
           <Value label="Trips">Residents and jobs × trip rate</Value>
+          {result.inputs.zones.some((id) => serviceFor(project, id, result.inputs).pattern) && <Value label="Rate for hubs, set points">Your judgment, no published rate</Value>}
           <Value label="Shorter days">Fewer trips, by hour</Value>
           <Value label="Places of trips">{DEMAND}</Value>
           <Value label="Vehicles in service">Three simulated days, every trip dispatched</Value>
-          <Value label="Longest wait">{[...new Set(result.inputs.zones.map((id) => `${showNumber(longestWaitOf(designOf(serviceFor(project, id, result.inputs)).waitMin))} min`))].join(', ')}</Value>
+          <Value label="Longest wait">{[...new Set(result.inputs.zones.map((id) => `${showNumber(longestWaitOf(waitFor(serviceFor(project, id, result.inputs))))} min`))].join(', ')}</Value>
           <Value label="Average wait">About 4 min longer in operation</Value>
           <Value label="Vehicles during the day">The same at all hours</Value>
           <Value label="Travel">{`Straight line × ${DETOUR}`}</Value>
@@ -155,9 +157,11 @@ function MethodSection({ result }: { result: Result }) {
             </>}
           {result.inputs.metric === 'standard' && <Value label="Target">{'Every ' + (result.inputs.target ?? TARGET) + ' min or better'}</Value>}
           <Value label="Same street">Parallel paths within 90 ft</Value>
+          {!!result.output?.corridors && <Value label="Corridor figures">Half of its length or more</Value>}
+          {(result.inputs.names || !!result.output?.corridors) && <Value label="Street names">Closest parallel street within 60 ft</Value>}
           <Value label="Modes">Buses and BRT together, rail separately</Value>
           <SettingsRow label="Revenue hours" section="cost">Layover included, by running time</SettingsRow>
-          {result.inputs.people && <Value label="Residents and jobs">Best class near a stop</Value>}
+          {result.inputs.people && !result.inputs.lines?.length && <Value label="Residents and jobs">Best class near a stop</Value>}
         </>
       )}
       {result.kind === 'flows' && result.output && (
@@ -171,7 +175,7 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Tracts cut by the area, workplaces">By jobs in each block</Value>
           <Value label="Places">Cities and census-designated places</Value>
           <Value label="Rounding">{`Two digits, none below ${FEWEST}`}</Value>
-          {isConnections(result.output) ? (
+          {isTripped(result) && (
             <>
               <Value label="Trip">Walk, wait, ride, walk</Value>
               <Value label="From">Middle of each block group’s residents</Value>
@@ -180,8 +184,10 @@ function MethodSection({ result }: { result: Result }) {
               <Value label="Travel time">Median of those</Value>
               <Value label="Transfers">Fewest within the limit</Value>
               <Value label="On foot instead">{`Up to ${WALKED_MIN} min`}</Value>
+              {!isConnections(result.output) && <Value label="Places at the other end">Up to 30 mi away</Value>}
             </>
-          ) : (
+          )}
+          {!isConnections(result.output) && (
             <>
               <Row label="Working from home"><Link {...SOURCES.residents} /></Row>
               <SettingsRow label="Years of that survey" section="census">{`${project.study.census.year - 4}–${project.study.census.year}`}</SettingsRow>
@@ -281,13 +287,15 @@ function MethodSection({ result }: { result: Result }) {
       )}
       {result.kind === 'stops' && (
         <>
-          <Value label="Frequency">Best of the day, best direction</Value>
-          <Value label="Combined">The one with fewer trips</Value>
-          {result.output?.waits && (
+          {!showsTransfers(result) && <Value label="Frequency">Best of the day, best direction</Value>}
+          {!showsTransfers(result) && <Value label="Combined">The one with fewer trips</Value>}
+          {showsTransfers(result) && <Value label="Transfer place">{`Stops within ${whole(placeFtOf(result.inputs))} ft`}</Value>}
+          {showsTransfers(result) && <Value label="Crossing without transfer">No transfer within half a mile</Value>}
+          <Value label="Transfers">{`Up to ${whole(changeFt(assumed(project.study, 'walkBetweenStops')))} ft apart`}</Value>
+          {(result.output?.waits || showsTransfers(result)) && (
             <>
-              <Value label="Transfers">{`Up to ${CLOSE_FT} ft apart`}</Value>
               <Value label="Longest wait">2 hours</Value>
-              {isIn(result.inputs.routes, false) && <Value label="Drawn transit routes">No clock times</Value>}
+              {isIn(result.inputs.routes, false) && <Value label="Drawn transit routes">{showsTransfers(result) ? 'Half the headway' : 'No clock times'}</Value>}
             </>
           )}
         </>

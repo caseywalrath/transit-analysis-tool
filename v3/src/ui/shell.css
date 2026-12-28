@@ -318,16 +318,23 @@ button.shade:hover{background:var(--hover)}
 .times{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-8)}
 .times .c-field{margin:0}
 .times-two{grid-template-columns:1fr 1fr}
-.setup-travel>.c-notice{margin-block:var(--sp-8)}
+.setup-fields>.c-notice{margin-block:var(--sp-8)}
 .setup-more{display:flex;justify-content:flex-end}
 .columns{min-height:0;color:var(--muted);font-size:var(--fs-12)}
 .columns .times{align-items:end}
+.replay{display:flex;align-items:center;gap:var(--sp-12)}
 .more-values{margin-top:var(--sp-12)}
 .wait-end{display:flex;align-items:center;gap:var(--sp-4)}
-.wait-end abbr{text-decoration:none}
+.wait-end>:last-child{white-space:nowrap}
+.connections thead th:nth-child(2){padding-left:0;text-align:left}
+.badges+.long-list{margin-top:var(--sp-12)}
+.near-stop{padding-block:var(--sp-4)}
+.stop-ways .along{display:block;color:var(--muted);font-size:var(--fs-12)}
+.stop-ways td{padding-block:var(--sp-4)}
 .trips thead th:nth-child(2){padding-left:0;text-align:left}
 .trips tbody th{padding-right:var(--sp-8)}
 .street-route{display:flex;align-items:center;gap:var(--sp-8);min-height:28px}
+.street-route .grows{flex:1;min-width:0}
 .ranked-name{display:flex;align-items:center;gap:var(--sp-8);width:100%;min-height:28px;padding:0;border:0;background:none;text-align:start;cursor:pointer}
 .ranked th[scope="row"]{width:100%;max-width:0}
 .ranked th>span>:last-child:not(:first-child),.ranked-name>:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -468,3 +475,7 @@ input:focus-visible+.timeline-grip::after{outline:2px solid var(--focus);outline
 .area-search{margin-top:var(--sp-12)}
 .area-search input{flex:1;min-width:0}
 .badges{display:flex;flex-wrap:wrap;gap:var(--sp-4);margin-top:var(--sp-4)}
+.trip-steps{list-style:none;margin:var(--sp-12) 0 0;padding:0}
+.trip-steps li{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-12);padding:var(--sp-8) 0;border-top:1px solid var(--rule)}
+.trip-steps li>span:first-child{display:flex;align-items:center;gap:var(--sp-8);min-width:0}
+.trip-steps small{color:var(--muted)}

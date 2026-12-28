@@ -20,8 +20,9 @@ import { shortName } from '../../resultNames.ts'
 import { stopResult } from '../../results.ts'
 import { store } from '../../session.ts'
 import { select, view } from '../../view.ts'
-import { detailsMenu, makeTransit } from '../actions.ts'
+import { analyzeAgain, detailsMenu, makeTransit } from '../actions.ts'
 import { refreshing, refreshPlaces } from '../add/places.ts'
+import { Button } from '../controls/Button.tsx'
 import { IconButton } from '../controls/IconButton.tsx'
 import { MenuButton, type MenuItem } from '../controls/Menu.tsx'
 import { Notice } from '../controls/Notice.tsx'
@@ -50,6 +51,7 @@ import { ForecastSection } from './ForecastSection.tsx'
 import { LookSection } from './LookSection.tsx'
 import { NearSection, SourcesLink } from './NearSection.tsx'
 import { TransitRouteDetails, TransitRoutesDetails } from './TransitRouteDetails.tsx'
+import { StopAround } from './StopAround.tsx'
 import { Value } from './Value.tsx'
 import { useField } from './useField.ts'
 
@@ -304,6 +306,7 @@ function Single({ id }: { id: Id }) {
         <div className="details-name">
           <NameField id={id} />
         </div>
+        {kind === 'result' && !isWorking && <Button kind="quiet" onClick={() => analyzeAgain(id)}>New</Button>}
         {isWorking && <IconButton icon={CircleStop} label="Stop" onClick={() => stopResult(id)} />}
         <Actions items={items} />
         {isWorking && <Progress label="Loading" share={null} />}
@@ -333,6 +336,7 @@ function Single({ id }: { id: Id }) {
         {(drawn || isShapes(layer)) && <LookSection ids={ids} />}
         {hasRiders && <RidersSection of={id} />}
         {feature?.type === 'point' && feature.role === 'stop' && <StopRoutes id={id} />}
+        {feature?.type === 'point' && feature.role === 'stop' && usedBy(project).has(id) && <StopAround id={id} day={project.study.day} />}
         {(added || hasNotes) && drawn && <Notes ids={ids} focus={added && !hasNotes} />}
         {(layer || kind === 'result' || feature?.type === 'polygon') && <MapSection id={id} />}
         {withBuffer && <SourcesLink />}

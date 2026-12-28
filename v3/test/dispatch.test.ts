@@ -53,10 +53,10 @@ test('trips are the same every time, are too long to walk and keep to the hours'
   assert.deepEqual(square(10, 50, 3), square(10, 50, 3))
   assert.ok(square(2, 300, 1).every(({ from, to }) => Math.hypot(from[0] - to[0], from[1] - to[1]) >= 0.4))
   const random = randomFrom(1)
-  const late = drawRequests(400, 22 * 60 + 30, 25 * 60, random, () => [random() * 5, random() * 5])
+  const late = drawRequests(400, 22 * 60 + 30, 25 * 60, random, () => [[random() * 5, random() * 5], [random() * 5, random() * 5]])
   assert.ok(late.length === 400 && late.every(({ at }, i) => at >= 1350 && at <= 1500 && (!i || at >= late[i - 1]!.at)))
   // Where everything is close, trips are short after all. Without any hours there are none.
-  assert.deepEqual([drawRequests(5, 360, 420, random, () => [0, 0]).length, drawRequests(5, 360, 360, random, () => [0, 0])], [5, []])
+  assert.deepEqual([drawRequests(5, 360, 420, random, () => [[0, 0], [0, 0]]).length, drawRequests(5, 360, 360, random, () => [[0, 0], [0, 0]])], [5, []])
   // From 6 AM to 8 PM are 84 of the 87 parts of a day that ends at 9 PM.
   const weight = (from: number, to: number) => hoursWithin(from, to).reduce((sum, hour) => sum + hour.weight, 0)
   assert.deepEqual([weight(360, 1200), weight(360, 1260), weight(390, 450), weight(1320, 1500)], [84, 87, 4, 9])

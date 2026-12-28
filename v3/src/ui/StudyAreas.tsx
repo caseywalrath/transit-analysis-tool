@@ -5,8 +5,6 @@ import { toCSV } from './table/tableModel.ts'
 import { useEffect, useRef, useState } from 'react'
 import { ANALYSES } from '../analyses/index.ts'
 import { areaState, closeArea, rememberArea } from '../areaState.ts'
-import { boundaryAt } from '../data/boundaries.ts'
-import { searchPlaces, type Place } from '../data/placeSearch.ts'
 import { areaSqMi } from '../engines/areas.ts'
 import type { Counts } from '../engines/people.ts'
 import { whole } from '../format.ts'
@@ -24,6 +22,7 @@ import { run } from '../worker/run.ts'
 import { Button } from './controls/Button.tsx'
 import { Dialog } from './controls/Dialog.tsx'
 import { figureName } from './FigureName.tsx'
+import { PlaceSearch } from './PlaceSearch.tsx'
 import { SidePanel } from './SidePanel.tsx'
 import { SelectField } from './controls/SelectField.tsx'
 import { Switch } from './controls/Switch.tsx'
@@ -147,8 +146,6 @@ export function AreaSummary({ area }: { area: PolygonFeature }) {
 type Shape = { name: string; parts: Parts }
 function AddArea({ project }: { project: Project }) {
   const [mode, setMode] = useState('draw')
-  const [query, setQuery] = useState('')
-  const [places, setPlaces] = useState<Place[]>([])
   const [message, setMessage] = useState('')
   const [checked, setChecked] = useState<string[]>([])
   const [source, setSource] = useState('')
@@ -174,21 +171,6 @@ function AddArea({ project }: { project: Project }) {
     })
     select(made)
     mapCommands.send({ do: 'fit', ids: made })
-  }
-  const search = async () => {
-    const signal = start()
-    setPlaces([])
-    try {
-      const found = (await searchPlaces(query, view.get().center, signal)).filter(p => p.boundary)
-      if (signal.aborted) return
-      setPlaces(found)
-      setMessage(found.length ? '' : 'No city or county found')
-    } catch { if (!signal.aborted) setMessage('Search unavailable') }
-  }
-  const boundary = async (place: Place) => {
-    const signal = start()
-    const shape = await boundaryAt(place.boundary!, place.name, place.at).catch(() => null)
-    if (!signal.aborted) shape ? finish([shape]) : setMessage('Boundary unavailable')
   }
   const load = async (id: string) => {
     setSource(id)
@@ -230,11 +212,8 @@ function AddArea({ project }: { project: Project }) {
     {mode !== 'city' && <Button kind="main" onClick={add} disabled={mode !== 'draw' && !selected.length}>{mode === 'draw' ? 'Draw' : 'Add'}</Button>}
   </>}>
     <SelectField label="Source" options={[{ value: 'draw', label: 'Draw' }, { value: 'city', label: 'City or county' }, { value: 'polygon', label: 'Existing polygon' }, { value: 'layer', label: 'From layer' }]} value={mode}
-      onChange={value => { task.current?.abort(); setMode(value); setMessage(''); setChecked([]); setPlaces([]); setSource(''); setRecords([]) }} />
-    {mode === 'city' && <>
-      <div className="area-search"><input className="c-input" aria-label="City or county" value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && query.trim()) void search() }} /><Button disabled={!query.trim()} onClick={() => void search()}>Search</Button></div>
-      {places.map((p, i) => <Button key={i} kind="quiet" onClick={() => void boundary(p)}>{[p.name, p.context].filter(Boolean).join(', ')}</Button>)}
-    </>}
+      onChange={value => { task.current?.abort(); setMode(value); setMessage(''); setChecked([]); setSource(''); setRecords([]) }} />
+    {mode === 'city' && <PlaceSearch onFound={(area) => finish([area])} />}
     {mode === 'layer' && <SelectField label="Layer" value={source} options={[{ value: '', label: 'Select layer', disabled: true }, ...Object.values(project.layers).filter(l => isShapes(l) && l.source.has.includes('polygon')).map(l => ({ value: l.id, label: l.name }))]} onChange={id => void load(id)} />}
     {mode === 'polygon' && !options.length && <div>No other polygons</div>}
     {!!options.length && <div className="area-options">{options.map(({ id, name }) => <label key={id}><input type="checkbox" checked={selected.includes(id)} onChange={e => setSelected(e.target.checked ? [...selected, id] : selected.filter(k => k !== id))} /> {name}</label>)}</div>}

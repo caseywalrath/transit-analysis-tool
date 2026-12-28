@@ -2,6 +2,7 @@ import { analyze } from './helpers.ts'
 import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import type { Project, ShapesSource } from '../../src/project/types.ts'
+import { denver } from '../fixtures/denver/servers.ts'
 import { timetable, zipped } from '../fixtures/timetable.ts'
 import { checkAccess, chooseToAdd, expect, openApp, openDenver, stub, test, useTheme } from './helpers.ts'
 
@@ -77,6 +78,27 @@ test('the frequency map has miles of street in each class, and says what runs on
   await expect(rows.first()).toHaveText(/min or better0\.0/, ANSWERED)
 })
 
+test('a line along a street has all of its transit routes together, and the names of streets', async ({ page }) => {
+  const made = denver()
+  made.features.corridor = { type: 'line', id: 'corridor', name: 'Colfax corridor', path: [[-105.02, 39.7402], [-104.96, 39.7402]] } as Project['features'][string]
+  made.order.unshift('corridor')
+  await openDenver(page, made)
+  await page.getByRole('treeitem', { name: 'Colfax corridor' }).click()
+  await analyze(page, 'Service Levels')
+  await expect(row(page, 'Colfax corridor Service Levels')).toBeVisible()
+  const corridor = details(page).getByRole('region', { name: 'Colfax corridor' })
+  await expect(corridor.getByRole('columnheader')).toHaveText(['Eastbound', 'Westbound'], ANSWERED)
+  await expect(corridor.getByRole('row', { name: /^Every/ })).toHaveText('Every (min)1010')
+  await expect(corridor).toContainText('Colfax')
+  await expect(details(page).getByRole('combobox', { name: 'Area' })).toHaveCount(0)
+  await details(page).getByRole('combobox', { name: 'Measure' }).selectOption('standard')
+  await expect(corridor.getByRole('row', { name: /^Meets target/ })).toContainText('%', ANSWERED)
+  await page.getByRole('button', { name: 'Table', exact: true }).click()
+  await expect(table(page).getByRole('row', { name: /Colfax corridor Eastbound/ })).toBeVisible()
+  await table(page).getByRole('radio', { name: 'Streets' }).click()
+  await expect(table(page).getByRole('columnheader', { name: 'Street', exact: true })).toBeVisible()
+  await checkAccess(page)
+})
 test('standards mark the transit routes that fall short of their class', async ({ page }) => {
   await openDenver(page)
   await page.getByRole('button', { name: 'Table', exact: true }).click()

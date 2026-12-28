@@ -59,7 +59,7 @@ header { padding: var(--sp-16) }
 <li>Show what a new route makes reachable from a station.</li>
 <li>Count the jobs within 45 minutes of a neighborhood.</li>
 </ul>
-<p><b>Keep in mind.</b> Trips follow the schedule, so delays and crowding are not included. The area shows a middle result for the period you choose. Some departures do better and others worse. With several places, the main figures are for all of them together. Click an area on the map to see the figures of one.</p></section>
+<p><b>Keep in mind.</b> Trips follow the schedule, so delays and crowding are not included. The area shows a middle result for the period you choose. Some departures do better and others worse. With several places, the main figures are for all of them together. Click an area on the map to see the figures of one. By transit, a click also shows the trip to that spot: each walk, wait and ride.</p></section>
 <section id="routeReach"><h2>Route Access</h2>
 <p>How many residents and jobs each transit route connects without a transfer.</p>
 <p><b>Use it to:</b></p>
@@ -94,6 +94,7 @@ header { padding: var(--sp-16) }
 <li>Describe the commute market of a city, a county or a job center.</li>
 <li>See how many residents could reach their job without leaving the area.</li>
 <li>Find the commutes between cities that have no transit trip, and see whether they lack a stop or a faster trip.</li>
+<li>Show a board where one city sends its workers and where it gets them from.</li>
 <li>Compare how many commutes gain or lose a trip under a proposal.</li>
 </ul>
 <p><b>Keep in mind.</b> It counts jobs and not riders or trips. Remote workers are counted at the address of the employer, so read it beside the share who work from home. Some employers report every job at their headquarters. The figures are good for flows between cities or districts, and too uncertain for a pair of small areas.</p></section>
@@ -112,6 +113,7 @@ header { padding: var(--sp-16) }
 <li>Map the frequent network.</li>
 <li>Find streets that lose evening or weekend service.</li>
 <li>Check streets against a frequency target.</li>
+<li>Look at one corridor: all of its routes, and the frequency and hours of service in each direction.</li>
 <li>See where revenue hours go.</li>
 </ul>
 <p><b>Keep in mind.</b> It shows scheduled service. Trips of different routes on one street count together, even if they are not evenly spaced. Riders who need one particular route may wait longer.</p></section>
@@ -130,11 +132,13 @@ header { padding: var(--sp-16) }
 <ul>
 <li>Find stops that are close enough to combine.</li>
 <li>Look for long gaps.</li>
-<li>See where riders can change between routes.</li>
+<li>See where riders can change between routes, and how long they wait.</li>
+<li>Find where two routes cross without a place to change.</li>
 <li>Check one stop: its routes, the distance to its neighbors and its transfers.</li>
 </ul>
-<p><b>Color by</b> shows trips, spacing or transfers on the map. Spacing marks stops as close, typical or far from the next one, with limits that you set. Transfers counts the other transit routes that stop within a short walk.</p>
-<p><b>Keep in mind.</b> Distances are in a straight line from one stop to the next. Transfers count only the transit routes that the result is about, and a nearby route may not run at the time a rider needs it. The app does not know about sidewalks, shelters, ramps or who uses a stop, so visit a stop before you propose to remove it. Drawn routes have no exact times, so they show no transfer waits.</p></section>
+<p><b>Color by</b> shows trips, spacing or transfer routes on the map. Spacing marks stops as close, typical or far from the next one, with limits that you set. Transfer routes counts the other transit routes that stop within a short walk.</p>
+<p><b>Show: Transfers</b> groups stops that are close together into transfer places. Each place has the median wait and its connections, with the walk between the stops. It also marks crossings without a transfer. An express route on a freeway crosses many routes that it has no reason to serve, so read that list with your knowledge of the network.</p>
+<p><b>Keep in mind.</b> Distances are in a straight line from one stop to the next, with the distance along the route where it is much longer. A nearby route may not run at the time a rider needs it. The app does not know about sidewalks, shelters, ramps or who uses a stop, so visit a stop before you propose to remove it. Drawn routes have no exact times, so their transfer waits are half of the headway.</p></section>
 <section id="adaArea"><h2>ADA Service Area</h2>
 <p>Where the federal rule requires complementary paratransit, and at what times.</p>
 <p><b>Use it to:</b></p>
@@ -157,10 +161,11 @@ header { padding: var(--sp-16) }
 <p><b>Use it to:</b></p>
 <ul>
 <li>Compare zones, each with its own hours, wait and cost.</li>
-<li>See what a shorter wait costs.</li>
+<li>See how many vehicles a wait takes, or what wait a number of vehicles gives.</li>
+<li>Test a zone that only serves hubs or set points.</li>
 <li>Check whether a fixed route would serve the area for less.</li>
 </ul>
-<p><b>Keep in mind.</b> The number of trips is the least certain part, because zones in operation differ by a factor of three. Use the rate of your own zone if you have one. In 11 small zones in operation, the vehicle estimate was within one vehicle for 9.</p></section>
+<p><b>Keep in mind.</b> The number of trips is the least certain part, because zones in operation differ by a factor of three. Use the rate of your own zone if you have one. For zones with hubs or set points only, the trip rate is your judgment. In 11 small zones in operation, the vehicle estimate was within one vehicle for 9.</p></section>
 <section id="commingling"><h2>Commingling</h2>
 <p>Whether ADA trips would cost less on the vehicles of a microtransit zone.</p>
 <p><b>Use it to:</b></p>

@@ -10,8 +10,10 @@ import { squareSource } from './squares.ts'
 import { joinTiles, type Piece } from './streetTiles.ts'
 
 const boxOf = ({ path }: Way) => boundsOf(path)!.flat() as [number, number, number, number]
+/** Degrees across a map square, the unit that streets are loaded in. */
+export const SQUARE = 0.02
 const fromOverture = squareSource<Piece>({
-  name: 'streetPieces', size: 0.02, most: 3, days: 30,
+  name: 'streetPieces', size: SQUARE, most: 3, days: 30,
   fetch: overtureStreets,
   boxOf,
   idOf: ({ of, path }) => `${of} ${path[0]!.join()} ${path.at(-1)!.join()}`,
@@ -19,7 +21,7 @@ const fromOverture = squareSource<Piece>({
 
 const KINDS = 'motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|residential|unclassified|living_street|service|pedestrian|footway|path|steps|cycleway'
 const fromOverpass = squareSource<Way>({
-  name: 'streets', size: 0.02, most: 3, days: 30,
+  name: 'streets', size: SQUARE, most: 3, days: 30,
   fetch: async ([west, south, east, north]) => (await askOverpass(`way[highway~"^(${KINDS})$"](${south},${west},${north},${east});out tags geom;`))
     .map(({ id, tags, path }) => ({ id, kind: tags.highway!, ...(tags.foot && { foot: tags.foot }), ...(tags.name && { name: tags.name }), path })),
   boxOf,

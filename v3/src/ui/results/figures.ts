@@ -1,4 +1,5 @@
 // The main figures of a result as its panel writes them. The panels and Search both read them here, so that they cannot differ.
+import { usualWait } from '../../project/transfers.ts'
 import { densityOf, SHADES, type Shade } from '../../analyses/shades.ts'
 import { withSpares } from '../../engines/cost.ts'
 import { CHANGES_OF_TRIP, togetherIn as commutesIn } from '../../engines/connected.ts'
@@ -9,7 +10,7 @@ import { amount, dollars, feet, oneMile, percent, short, shortDollars, whole } f
 import { asAnswered } from '../../project/asAnswered.ts'
 import { demandPairs, isCompared } from '../../project/changes.ts'
 import { GROUP_NAMES, limitText, policyOf } from '../../project/equity.ts'
-import { CHANGE_NAMES, isConnections, payOf, sideOf as flowSide, tripKinds } from '../../project/flows.ts'
+import { CHANGE_NAMES, isConnections, isRidden, payOf, sideOf as flowSide, tripKinds } from '../../project/flows.ts'
 import { accessDistribution, mappedAcres, togetherIn } from '../../project/geography.ts'
 import type { Pay } from '../../engines/flows.ts'
 import type { AdaArea, ComminglingEstimate, Connections, CostResult, Coverage, Demand, DemandResult, Equity, EquityGroup, FlowsResult, Frequencies, FrequencyResult, MicrotransitResult, ParatransitResult, PeopleFigures, Project, Result, RidershipResult, RouteCostFigures, StopsFound, Street, StreetTrips, TimesResult } from '../../project/types.ts'
@@ -92,7 +93,7 @@ const yearIn = ({ label, column }: { label: string; column: string }) => (/per y
 export const paratransitFigures = ({ estimate }: Pick<ParatransitResult, 'estimate'>): ResultFigure[] => (!estimate ? [] : PARATRANSIT_ROWS.map(({ id, label, column, of, text }) =>
   ({ id, label, part: yearIn({ label, column }), write: text, sides: [{ name: EXISTING, one: estimate.base }, ...casesNamed(estimate.cases)].map(({ name, one: own }) => sideOf(text, of(own), name)) })))
 export const microtransitFigures = ({ estimate }: Pick<MicrotransitResult, 'estimate'>): ResultFigure[] => (!estimate ? [] : ZONE_ROWS.map(({ id, label, of, text }) =>
-  ({ id, label, write: text, sides: estimate.total.map((own, i) => sideOf(text, of(own), CASES[i])) })).filter((figure) => figure.id !== 'weekdayTrips' || isKnown(figure)))
+  ({ id, label, write: text, sides: estimate.total.map((own, i) => sideOf(text, of(own), CASES[i])) })).filter((figure) => !['weekdayTrips', 'averageWait', 'served'].includes(figure.id) || isKnown(figure)))
 export const comminglingFigures = (estimate: ComminglingEstimate | null | undefined): ResultFigure[] => (!estimate ? [] : SHARING_ROWS.map(({ id, label, column, text }) =>
   two(id, label, text, estimate.apart[id], middleOf(estimate)[id], yearIn({ label, column }), ['Separate', 'Commingled'])))
 
@@ -101,6 +102,7 @@ export const partText = (part: number, all: number): string => { const share = p
 function connectionFigures(output: Connections, pay: Pay): ResultFigure[] {
   const { total: { [pay]: jobs, changed }, before, minutes } = output
   const { all, connected } = commutesIn(jobs)
+  if (output.isPlain) return [{ id: 'commutes', label: 'Commutes', write: jobsText, sides: [{ value: all, text: jobsText(all) }] }]
   const share = (part: number, whole: number, name?: string): Side => ({ ...(name && { name }), value: whole > 0 ? (100 * part) / whole : null, text: partText(part, whole) })
   const write = (value: number) => `${Number(value.toPrecision(2))}%`
   const label = `Commutes within ${minutes} min by transit`
@@ -124,6 +126,8 @@ export function flowFigures(result: Pick<FlowsResult, 'inputs' | 'output'>): Res
     written('held', 'Residents’ jobs', jobsText, work[pay], jobsText(work[pay])),
     written('located', 'Jobs located here', jobsText, home[pay], jobsText(home[pay])),
     one('fromHome', 'Work from home', (value) => `${whole(value)}%`, fromHome.value),
+    // Of those with the other end in the region around it.
+    ...(output.links && isRidden(result.inputs.lines) ? connectionFigures(output.links, pay).slice(0, 1) : []),
   ]
 }
 
@@ -139,7 +143,10 @@ function ridershipFigures(project: Project, result: RidershipResult): ResultFigu
   return all ? riderFigures(all, found.every(({ existing }) => existing === null)) : []
 }
 
-export const stopsFigures = ({ stops, spacing }: StopsFound): ResultFigure[] => [one('stops', 'Stops', whole, stops.length), ...(spacing === null ? [] : [one('spacing', 'Median spacing', feet, spacing)])]
+export const stopsFigures = ({ stops, spacing, transfers }: StopsFound): ResultFigure[] => transfers ? [
+  one('places', 'Transfer places', whole, transfers.places.length), one('wait', 'Median wait', (value) => `${whole(value)} min`, usualWait(transfers)),
+  one('crossings', 'Crossings without transfer', whole, transfers.crossings.length),
+] : [one('stops', 'Stops', whole, stops.length), ...(spacing === null ? [] : [one('spacing', 'Median spacing', feet, spacing)])]
 
 /** Revenue service where no trip comes at the time asked about, in one network. Of two networks, that can be on a street that has a class in the other. */
 export const idleHours = ({ streets, idle, oldIdle }: Frequencies, isOld: boolean): number =>

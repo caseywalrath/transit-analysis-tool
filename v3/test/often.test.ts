@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { leastOf, oftenAt, oftenOf, togetherOf } from '../src/engines/often.ts'
 import type { Band } from '../src/engines/schedule.ts'
-import { closePairs, everyAt, stopRows, type TransitLine } from '../src/engines/transitLines.ts'
+import { closePairs, everyAt, besideOn, stopRows, type TransitLine } from '../src/engines/transitLines.ts'
 
 const PARTS = [0, 360, 540, 900, 1080, 1260]
 const band = (from: number, to: number, everyMin: number): Band => ({ from, to, everyMin })
@@ -41,14 +41,11 @@ test('the direction with more trips counts, and transit routes never add up', ()
 })
 test('a stop says how far the ones before and after it are, on each transit route', () => {
   const at: Record<string, number> = { a: 0, b: 400, c: 1000, d: 3000 }
-  const options = { parts: PARTS, closeFt: 100, feet: (x: string, y: string) => Math.abs(at[x]! - at[y]!), isStation: () => false }
+  const feet = (x: string, y: string) => Math.abs(at[x]! - at[y]!)
   const lines = [line('abc', [band(360, 1080, 15)]), line('abd', [band(360, 1080, 60)]), line('cb', [band(360, 1080, 30)], { route: 'b' })]
-  const { stops } = stopRows(lines, options)
-  const of = (id: string) => { const { routes, apart } = stops.find((one) => one.id === id)!; return Object.fromEntries(routes.map((route, i) => [route, apart[i]])) }
-  assert.deepEqual([of('a'), of('b'), of('c'), of('d')], [{ a: [null, 400] }, { a: [400, 600], b: [600, null] }, { a: [600, null], b: [null, 600] }, { a: [2600, null] }])
-  // At its end, the way back says how far the next stop is.
-  const both = stopRows([line('ab', [band(360, 1080, 15)]), line('ba', [band(360, 1080, 15)], { way: '1' })], options).stops
-  assert.deepEqual(both.map(({ apart }) => apart[0]), [[400, 400], [400, 400]])
+  const of = (route: string, id: string) => { const { last, next } = besideOn(lines.filter((one) => one.route === route), id, feet); return [last && [last.id, last.feet], next && [next.id, next.feet]] }
+  assert.deepEqual([of('a', 'a'), of('a', 'b'), of('a', 'c'), of('a', 'd')], [[null, ['b', 400]], [['a', 400], ['c', 600]], [['b', 600], null], [['b', 2600], null]])
+  assert.deepEqual([of('b', 'b'), of('b', 'c')], [[['c', 600], null], [null, ['b', 600]]])
 })
 test('of two stops close together one could go: never the end, a station, or both', () => {
   const at: Record<string, number> = { a: 0, b: 400, c: 700, d: 2000 }

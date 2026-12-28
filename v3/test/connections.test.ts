@@ -18,10 +18,10 @@ import type { DayType } from '../src/engines/schedule.ts'
 import { dashesAlong } from '../src/map/flow.ts'
 import { buildChosen, buildScene } from '../src/map/scene.ts'
 import { brokenLinks } from '../src/project/check.ts'
-import { pairsOf } from '../src/project/flows.ts'
+import { linesOf, sizedOf } from '../src/project/flows.ts'
 import { newProject } from '../src/project/create.ts'
 import { shapesOut } from '../src/project/shapesOut.ts'
-import type { Connections, FlowsResult, Parts, Project } from '../src/project/types.ts'
+import type { CommuteFlows, Connections, FlowsResult, Parts, Project } from '../src/project/types.ts'
 import { newName } from '../src/resultNames.ts'
 import { askedOf } from '../src/ui/print/said.ts'
 import { flowFigures } from '../src/ui/results/figures.ts'
@@ -46,6 +46,13 @@ const BLOCKS: Made[] = [
   { geoid: `${K19}1000`, at: at(4 + onFoot(19), 5), pop: 0, jobs: 10 }, { geoid: `${K21}1000`, at: at(4 + onFoot(21), 5), pop: 0, jobs: 10 },
   { geoid: `${Y}1000`, at: at(10, 0.01), pop: 0, jobs: 10 },
 ]
+/** Each tract as the box around its blocks. */
+const TRACTS = [...new Set(BLOCKS.map(({ geoid }) => geoid.slice(0, 11)))].map((geoid) => {
+  const own = BLOCKS.filter((block) => block.geoid.startsWith(geoid)).map((block) => block.at)
+  const [lngs, lats] = [0, 1].map((axis) => own.map((spot) => spot[axis as 0 | 1])) as [number[], number[]]
+  const [west, south, east, north] = [Math.min(...lngs) - 1e-4, Math.min(...lats) - 1e-4, Math.max(...lngs) + 1e-4, Math.max(...lats) + 1e-4]
+  return { type: 'Feature', properties: { GEOID: geoid }, geometry: { type: 'Polygon', coordinates: [[[west, south], [east, south], [east, north], [west, north], [west, south]]] } }
+})
 const [HOMES, NORTH, WORKS, WYOMING] = ['0800001', '0800002', '0800003', '5600004']
 const PLACES = { [HOMES]: 'Homes city, CO', [NORTH]: 'North city, CO', [WORKS]: 'Works city, CO', [WYOMING]: 'Border city, WY' }
 const [h, n, f, made, w, x, k19, k21, y] = [[H, HOMES], [N, NORTH], [F, NORTH], [NEW, HOMES], [W, WORKS], [X, WORKS], [K19, NORTH], [K21, NORTH], [Y, WYOMING]].map((unit) => unit.join(' ')) as [string, string, string, string, string, string, string, string, string]
@@ -62,7 +69,7 @@ mock.method(globalThis, 'fetch', async (address: string | URL) => {
   if (file?.endsWith('years.json')) return new Response('{"08":2024,"56":2024}')
   if (folder === 'flows') return new Response(new Uint8Array(files[state]))
   if (folder === 'jobs') return new Response(new Uint8Array(gzipSync(['w_geocode,C000', ...BLOCKS.filter(({ geoid }) => geoid.startsWith(state)).map(({ geoid, jobs }) => `${geoid},${jobs}`)].join('\n'))))
-  if (!url.pathname.includes('MapServer/2/')) return new Response(JSON.stringify({ type: 'FeatureCollection', features: [] }))
+  if (!url.pathname.includes('MapServer/2/')) return new Response(JSON.stringify({ type: 'FeatureCollection', features: url.pathname.includes('MapServer/10/') ? TRACTS : [] }))
   const [west, south, east, north] = url.searchParams.get('geometry')!.split(',').map(Number) as [number, number, number, number]
   return new Response(JSON.stringify({ features: BLOCKS.filter(({ at: [lng, lat] }) => lng >= west && lng < east && lat >= south && lat < north).map(({ geoid, at: [lng, lat], pop }) => ({ attributes: { GEOID: geoid, INTPTLON: String(lng), INTPTLAT: String(lat), POP100: pop, HU100: pop } })) }))
 })
@@ -160,16 +167,39 @@ test('polygons take the place of cities, and what lies in two counts in each', a
   assert.equal(output.overlap, undefined)
 })
 
+test('without transit, only the commutes are counted, and they are the same ones', async () => {
+  const plain = await answer({ ...ask(), transit: null })
+  assert.equal(plain.isPlain, true)
+  assert.deepEqual(plain.pairs.map(({ from, to, all }) => [plain.areas[from]!.name, plain.areas[to]!.name, all]).sort(), output.pairs.map(({ from, to, all }) => [output.areas[from]!.name, output.areas[to]!.name, [togetherIn(all).all]]).sort())
+  assert.equal(plain.total.all[0], togetherIn(output.total.all).all)
+  // Every commute of a place, once in each direction.
+  const sums = (found: Connections, name: string) => { const { out, in: into, within } = found.areas.find((one) => one.name === name)!.sums!; return [out.all, into.all, within.all] }
+  for (const found of [plain, output]) assert.deepEqual([sums(found, 'Homes, CO'), sums(found, 'Works, CO'), sums(found, 'North, CO')], [[1680, 0, 0], [0, 1780, 0], [300, 0, 130]])
+})
+test('the trips of a map of areas are those from the area, or to it', async () => {
+  const { transit } = ask()
+  const linked = async (side: 'work' | 'home', parts: Parts) => (await answer({ area: parts, year: 2024, links: { side, area: { id: 'p', name: 'Own', parts }, minutes: 60, transit: transit! } }) as unknown as CommuteFlows)
+  const from = await linked('work', box(-1, -1, 1, 1))
+  assert.deepEqual(some(pair(from.links!, 'Own', 'Works, CO')!.all), { [ONE_SEAT]: 750 + 80, [NO_WORK]: 300 })
+  assert.ok(from.links!.pairs.every(({ from: home }) => home === 0))
+  // The same commutes as on the map of areas, by the place where they end.
+  assert.equal(from.work.places.find(({ name }) => name.startsWith('Works'))!.all, 1000 * 0.75 + 80 + 400 * 0.75)
+  const to = await linked('home', box(9, -1, 11, 1))
+  assert.deepEqual(some(pair(to.links!, 'Homes', 'Own')!.all), { [ONE_SEAT]: 750 + 80 + 150, [NO_HOME]: 250 + 50 })
+  assert.ok(to.links!.pairs.every(({ to: work }) => work === 0))
+})
+
 // ---- What is said of it ----
 
 const { transitRoutes } = denver()
 const project: Project = { ...newProject('Made'), transitRoutes, features: { all: { id: 'all', type: 'polygon', name: 'Region', parts: ALL }, p: { id: 'p', type: 'polygon', name: 'South', parts: box(-1, -1, 1, 1) } }, order: ['all', 'p', ...Object.keys(transitRoutes)] } as Project
 const flows = (inputs: Partial<FlowsResult['inputs']> = {}, own: Connections | null = output): FlowsResult => ({ id: 'flows', name: '', kind: 'flows', inputsHash: '', output: own, inputs: { areaId: 'all', show: 'connections', ...inputs } })
+const pairsOf = (result: FlowsResult) => linesOf(result)!.pairs
 const problems = (result: FlowsResult) => resultProblems(project, result, null).map(({ text }) => text)
 
 const gapOf = ([from, to]: readonly unknown[]) => togetherIn(pair(output, from as string, to as string)!.all).gap
 test('the largest gaps are lines, and the table has every pair in the same order', () => {
-  const pairs = pairsOf(output, 'all')
+  const pairs = pairsOf(flows())
   assert.deepEqual(pairs.map(({ from, to, path }) => [from.name, to.name, !!path]), [['Homes, CO', 'Works, CO', true], ['North, CO', 'Works, CO', true], ['North, CO', 'North, CO', false], ['Homes, CO', 'Border, WY', true]].sort((a, b) => gapOf(b) - gapOf(a)))
   const { unit, classes, lines } = shownResult(flows())
   assert.equal(unit, 'With a trip in 60 min, sized by jobs without a trip')
@@ -186,7 +216,7 @@ test('the largest gaps are lines, and the table has every pair in the same order
 test('its question, its name and what is wrong with it', () => {
   assert.equal(newName(project, flows(), 'flows'), 'Region Commute Flows')
   const question = questionOf(project, flows({ minutes: 45 })) as ConnectionsQuestion
-  assert.deepEqual([question.within, question.polygons, question.minutes, question.transit.day, question.transit.from], [ALL, [], 45, 'weekday', 420])
+  assert.deepEqual([question.within, question.polygons, question.minutes, question.transit!.day, question.transit!.from], [ALL, [], 45, 'weekday', 420])
   // Pay needs no new calculation, and a change of the limit does.
   assert.deepEqual(questionOf(project, flows({ pay: 'low' })), questionOf(project, flows()))
   assert.notDeepEqual(questionOf(project, flows({ minutes: 45 })), questionOf(project, flows()))
@@ -214,11 +244,31 @@ test('a chosen line has dashes that move to work, and the others step back', () 
   assert.ok(colors(0).length > 5 && (dashesAlong(50_000, 1, 0, 'white') as unknown[]).length < 260)
 
   const scene = buildScene({ ...project, results: { flows: flows() }, order: [...project.order, 'flows'] }, 'all', false, null)
-  const at = pairsOf(output, 'all').findIndex(({ path }) => path)
+  const at = pairsOf(flows()).findIndex(({ path }) => path)
   const found = buildChosen(scene, 'flows', [at])!
-  assert.deepEqual(found.line!.path[0], pairsOf(output, 'all')[at]!.from.at)
+  assert.deepEqual(found.line!.path[0], pairsOf(flows())[at]!.from.at)
   assert.ok(found.back.length > 0 && !found.back.includes(found.line!.item.properties.key))
   // A commute within one city has no line, and neither has another kind of map.
-  assert.equal(buildChosen(scene, 'flows', [pairsOf(output, 'all').findIndex(({ path }) => !path)]), null)
+  assert.equal(buildChosen(scene, 'flows', [pairsOf(flows()).findIndex(({ path }) => !path)]), null)
   assert.equal(buildChosen(scene, 'all', [0]), null)
+})
+
+test('lines are as wide as all commutes, those without a trip or those with one, also for one city', () => {
+  const widest = (inputs: Partial<FlowsResult['inputs']>) => { const { pairs, sized } = linesOf(flows(inputs))!; return [sized, pairs[0]!.from.name, pairs[0]!.to.name] }
+  assert.deepEqual([widest({}), widest({ lines: 'all' }), widest({ lines: 'with' })].map(([sized]) => sized), ['without', 'all', 'with'])
+  assert.deepEqual(widest({ lines: 'with' }).slice(1), ['Homes, CO', 'Works, CO'])
+  assert.deepEqual([sizedOf(flows({ lines: 'with' }, { ...output, isPlain: true })), sizedOf(flows({}, null))], ['all', null])
+  const { units, own } = { units: shownResult(flows({ lines: 'all' })).unit, own: shownResult(flows({}, { ...output, isPlain: true })) }
+  assert.equal(units, 'With a trip in 60 min, sized by jobs')
+  assert.deepEqual([own.unit, own.classes.map(({ label }) => label)], ['Commutes, sized by jobs', ['All commutes']])
+  // Two colors for the way there and the way back.
+  const north = output.areas.find(({ name }) => name === 'North, CO')!
+  const one = shownResult(flows({ city: north.id }))
+  assert.deepEqual(one.classes.map(({ label }) => label), ['From North, CO', 'To North, CO'])
+  assert.ok(pairsOf(flows({ city: north.id })).every(({ from, to }) => from === north || to === north))
+  // The place itself can be chosen, and then its lines stay.
+  const scene = buildScene({ ...project, results: { flows: flows() }, order: [...project.order, 'flows'] }, 'all', false, null)
+  const spot = shownResult(flows()).places.find(({ key }) => key === north.id)!
+  const { back } = buildChosen(scene, 'flows', [spot.shape])!
+  assert.ok(back.some((key) => key.includes('0800001 5600004')) && !back.some((key) => key.includes(`${north.id} 0800003`)), back.join())
 })

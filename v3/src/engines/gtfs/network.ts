@@ -29,7 +29,8 @@ export interface Network {
 export interface FeedPart { key: string; feed: Feed; date: string | null; routeIds?: string[] | null }
 export interface DrawnPart { id: string; patterns: readonly DrawnPattern[]; stops: readonly { id: string; name: string; at: LngLat | null }[] }
 
-const DRAWN = 'd'
+/** In place of the key of a feed. */
+export const DRAWN = 'd'
 export function buildNetwork({ feeds, drawn, day }: { feeds: readonly FeedPart[]; drawn: readonly DrawnPart[]; day: DayType }): Network {
   const stops = new Map<string, NetworkStop>()
   const trips: (Omit<NetworkTrip, 'stops'> & { ids: string[] })[] = []

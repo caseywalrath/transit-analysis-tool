@@ -23,6 +23,7 @@ import { routeReach } from '../src/data/routeReach.ts'
 import { copyRoute, feedFigures, readFeed, type FeedDrawing } from '../src/data/feeds.ts'
 import { stops } from '../src/data/stops.ts'
 import { times } from '../src/data/times.ts'
+import { tripTo } from '../src/data/tripTo.ts'
 import { writeFile } from '../src/data/writeFile.ts'
 import { parseTime } from '../src/engines/gtfs/csv.ts'
 import { feedFromTexts } from '../src/engines/gtfs/feed.ts'
@@ -45,7 +46,7 @@ import { modeOfType } from '../src/project/modes.ts'
 import { everyOf, partsOf } from '../src/project/network.ts'
 import { setRiders } from '../src/project/riders.ts'
 import { isFeed, routeKey, stopKey, type FeedLayer } from '../src/project/routes.ts'
-import type { AnalysisKind, Id, Project, ReachResult, ResultOf } from '../src/project/types.ts'
+import type { AnalysisKind, Id, LngLat, Project, ReachResult, ResultOf } from '../src/project/types.ts'
 import { openDatabase } from '../src/storage.ts'
 
 Object.assign(globalThis, { location: { href: 'https://app.test/v3/dist/worker.js' } })
@@ -81,6 +82,13 @@ async function answer<K extends AnalysisKind>(...given: Parameters<typeof ask<K>
   return found.output
 }
 
+/** How someone gets to a spot from a result of a Travelshed. */
+const tripFrom = async (project: Project, inputs: Partial<ReachResult['inputs']>, ids: string[], spot: LngLat) => {
+  const found = await tripTo({ question: questionOf(project, reachFrom(ids, inputs)) as Parameters<typeof tripTo>[0]['question'], spot }, tools)
+  assert.ok('output' in found)
+  return found.output.trip
+}
+
 const city = newProject()
 const { layer, feed } = await withFeed(city, zipped(timetable()), 'city')
 const key = (id: string) => routeKey(layer.id, id)
@@ -109,6 +117,23 @@ test('the hours of a transit route are those of the direction with the most trip
   const less = Object.fromEntries(Object.entries(texts).map(([name, text]) => [name, text.split('\n').filter((line) => !gone(line)).join('\n')]))
   const figures = routeFigures(feedFromTexts(less), 'BR', { weekday: '20260105', saturday: '20260103', sunday: '20260104' }, [0, 360, 540, 900, 1080, 1260])!
   assert.deepEqual([figures.trips, tripsOn(figures.bands.weekday), tripsOn(figures.bands.saturday), figures.bands.sunday], [{ weekday: 37, saturday: 12, sunday: 0 }, 34, 12, []])
+})
+
+test('a spot in a Travelshed has the walk, the wait and each ride of a typical trip there', async () => {
+  const transit = { routes: 'all' as const, day: 'weekday' as const, from: 420, to: 480 }
+  const project = structuredClone(city)
+  project.features.start = { type: 'point', id: 'start', name: 'Start', at: [-104.985, 39.7412], role: null }
+  // York on Colfax: 7 minutes from Grant, every 20.
+  const spot: LngLat = [-104.9598, 39.7411]
+  const trip = (await tripFrom(project, { transit }, ['start'], spot))!
+  assert.deepEqual(trip.steps.map(({ route, from, to, ride, path }) => [route, from, to, ride, path.length]), [[key('CX'), 'Colfax & Grant', 'Colfax & York', 7, 2]])
+  const [{ walk, wait }] = trip.steps as [(typeof trip.steps)[number]]
+  assert.ok(Math.abs(walk + wait + 7 + trip.last - trip.minutes) < 0.21 && walk > 0.5 && trip.last > 0.5)
+  assert.equal(trip.from, 'start')
+  assert.ok(trip.range[0] <= trip.minutes && trip.minutes <= trip.range[1] && trip.range[1] - trip.range[0] > 5 && trip.range[1] - trip.range[0] <= 20, String(trip.range))
+  // Around the corner it is a walk, unless only transit counts, and nobody gets to where no transit goes.
+  assert.deepEqual((await tripFrom(project, { transit }, ['start'], [-104.9845, 39.7412]))!.steps, [])
+  assert.equal(await tripFrom(project, { transit: { ...transit, only: true } }, ['start'], [-104.6, 39.9]), null)
 })
 
 test('a copy has the timetable\'s trips, times and stops, and stands in for the original', async () => {

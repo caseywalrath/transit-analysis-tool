@@ -1,6 +1,7 @@
 // What a page says about how its figures came about: what the result is about, each setting that is not as usual, and the sources.
 import { hasPeople, ON_THE_PAGE, peaksOf, questionOf } from '../../analyses/index.ts'
 import { farOf } from '../../analyses/stopShades.ts'
+import { placeFtOf } from '../../project/transfers.ts'
 import { openedFeed, routeShown, routesMeant, stopShown } from '../../feeds.ts'
 import { deadheadText, dollars, exactly, layoverText, whole } from '../../format.ts'
 import { creditsOf, surveysText, yearsText } from '../../legend.ts'
@@ -13,7 +14,7 @@ import { GROUP_NAMES, limitText, LOW_INCOME, policyOf, RULE_NAMES, setPolicy } f
 import { linkedSide } from '../../project/costing.ts'
 import { futureOf } from '../../project/forecast.ts'
 import { kindOfMode, nearOf } from '../../project/near.ts'
-import { isConnections, PAYS, payOf, ridesFor, SHOWS, sideOf, USUAL_MINUTES } from '../../project/flows.ts'
+import { hasTrips, PAYS, payOf, ridesFor, SHOWS, sideOf, sizedOf, tripsIn, USUAL_MINUTES } from '../../project/flows.ts'
 import { serviceFor } from '../../project/microtransit.ts'
 import { overOf, periodsShown, shownText } from '../../project/overTime.ts'
 import { agencyOf, setAgency, yearOf as countedTo } from '../../project/paratransit.ts'
@@ -28,6 +29,7 @@ import { showNumber } from '../controls/number.ts'
 import { DAY_NAMES } from '../days.ts'
 import { ADA_BASIS } from '../details/ada.ts'
 import { AROUND, assumedText, bufferTexts, LEVELS, PARTIAL, ruleText, TRACT_RATE } from '../details/words.ts'
+import { LINES } from '../results/flowWords.ts'
 import { agencySaid } from '../results/paratransitRows.ts'
 import { period, serviceSaid, short } from '../results/zoneWords.ts'
 import { METRICS, TARGET } from '../../project/serviceLevels.ts'
@@ -155,8 +157,11 @@ export function askedOf(project: Project, of: Result): Said[] {
       else area(inputs)
       add('Show', SHOWS[show === 'connections' ? show : sideOf(result)])
       add('Jobs', PAYS[payOf(result)])
-      if (show !== 'connections') break
-      add('Travel time limit', `${isConnections(result.output) ? result.output.minutes : minutes} min`)
+      const sized = sizedOf(result)
+      if (sized && sized !== 'change') add('Lines', LINES[sized])
+      const trips = tripsIn(result.output)
+      if (!hasTrips(result.inputs) || (result.output && !trips)) break
+      add('Travel time limit', `${trips?.minutes ?? minutes} min`)
       transit(ridesFor(inputs), 'Leaving')
       break
     }
@@ -177,6 +182,7 @@ export function askedOf(project: Project, of: Result): Said[] {
       if (metric !== 'days') day(result.inputs.day)
       if (metric === 'frequency' || metric === 'standard') time(result.inputs.time)
       if (metric === 'standard') add('Target', `Every ${target} min or better`)
+      if (result.inputs.lines?.length) { add('Corridors', names(project, result.inputs.lines)); break }
       area(result.inputs)
       if (result.inputs.people) kinds(result.inputs)
       break
@@ -193,7 +199,7 @@ export function askedOf(project: Project, of: Result): Said[] {
       break
     }
     case 'ridership': routes({ routes: result.inputs.routes }, true); kinds({ routes: result.inputs.routes, network: 'compare' }); add('Left out of similar', names(project, result.inputs.without ?? [])); break
-    case 'stops': { const { inputs } = result; routes(inputs); add('Stops', names(project, inputs.stops ?? [])); day(inputs.day); add('Near threshold', `${inputs.closeFt} ft`); add('Far threshold', `${farOf(inputs)} ft`); break }
+    case 'stops': { const { inputs } = result; routes(inputs); add('Stops', names(project, inputs.stops ?? [])); if (inputs.show) add('Show', 'Transfers'); day(inputs.day); if (inputs.show) add('Transfer place', `Stops within ${placeFtOf(inputs)} ft`); else { add('Near threshold', `${inputs.closeFt} ft`); add('Far threshold', `${farOf(inputs)} ft`) } break }
   }
   add('Residents and jobs', yearOf(project, result)?.toString())
   return said
@@ -235,7 +241,7 @@ function rowsOf(study: Study): Row[] {
 }
 /** Of what a result is asked, those in its folded settings. */
 const FOLDED: Partial<Record<AnalysisKind, readonly string[]>> = {
-  microtransit: ['Hub', 'Rate per hour', 'Minimum vehicles'], commingling: ['Hub', 'Rate per hour', 'Minimum vehicles'], adaArea: ['Basis', 'Filled gaps', 'Area'], paratransit: ['Basis', 'Filled gaps', 'Area', 'Growth'], areaProfile: ['Within', 'From'], coverage: ['Day', 'Time', 'Near bus stops', 'Near rail stations'], reach: ['Day', 'Leaving'], equity: ['Low-income', 'Limit'],
+  microtransit: ['Rate per hour', 'Minimum vehicles'], commingling: ['Rate per hour', 'Minimum vehicles'], adaArea: ['Basis', 'Filled gaps', 'Area'], paratransit: ['Basis', 'Filled gaps', 'Area', 'Growth'], areaProfile: ['Within', 'From'], coverage: ['Day', 'Time', 'Near bus stops', 'Near rail stations'], reach: ['Day', 'Leaving'], equity: ['Low-income', 'Limit'],
   demand: ['Frequency', 'Day', 'Time'], routeReach: ['Day'], times: ['Day', 'Leaving', 'Arriving'], flows: ['Day', 'Leaving'], frequency: ['Day', 'Time'], stops: ['Day', 'Near threshold'],
 }
 /** How large the places of a map are, where that is one of its settings. */

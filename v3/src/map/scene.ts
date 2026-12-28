@@ -12,6 +12,7 @@ import type { Walked } from '../engines/streets.ts'
 import { arrowId } from './arrow.ts'
 import { markOn } from '../project/colors.ts'
 import { membersOf, usedBy, visibleIds } from '../project/items.ts'
+import type { TripTo } from '../data/tripTo.ts'
 import { NETWORK_COLORS, type NetworkView } from '../project/mapInteraction.ts'
 import { listedOrder } from '../project/list.ts'
 import { featureLook, routeLook, type FullLook } from '../project/looks.ts'
@@ -22,7 +23,7 @@ import { placesOf } from '../project/travelshed.ts'
 import { shapesOf, type Shown } from '../timeline.ts'
 import type { Feature, Id, LngLat, PointFeature, Project, Result, ResultOf, TransitRoute } from '../project/types.ts'
 
-export type SourceName = 'results' | 'flow' | 'polygons' | 'lines' | 'points' | 'texts' | 'near' | 'glow' | 'preview' | 'draft' | 'handles'
+export type SourceName = 'results' | 'flow' | 'replay' | 'trip' | 'polygons' | 'lines' | 'points' | 'texts' | 'near' | 'glow' | 'preview' | 'draft' | 'handles'
 export interface Drawn extends GeoFeature {
   properties: { key: string; owner: Id } & Record<string, unknown>
 }
@@ -68,22 +69,27 @@ const drawRoute = remember((route: TransitRoute, sort: number, changes: boolean,
 /** Its classes in their colors. Areas of a profile have thin edges between them, and the others an edge around them. `isUnder` is
     for a peak extent with what is in service over it, and for a Travelshed with the areas of some of its places. */
 const drawResult = remember((result: Result, sort: number, dark: boolean, isUnder: boolean): Drawn[] => {
-  const { classes, shapes, lines, places } = shownResult(result, dark)
+  const { classes, shapes, lines, places, marks } = shownResult(result, dark)
   const { opacity } = resultLook(result)
+  const drawn = lines.flatMap((line, i) => (line.paths.length ? [{ ...line, shape: line.shape ?? i }] : []))
+  // Lines over a map of areas are easier to follow than the areas are.
+  const lineOpacity = marks ? Math.max(opacity, OVER_AREAS) : opacity
   const isMosaic = !['adaArea', 'coverage', 'reach'].includes(result.kind)
   const colorOf = (at: number | null) => (at === null ? noDataOn(dark) : classes[at]!.color)
   return [
     ...shapes.map(({ key, at, parts, row: shape }) =>
       draw(`${result.id}|${key}`, result.id, { type: 'MultiPolygon', coordinates: parts }, { sort, shape, at, color: colorOf(at), fill: isUnder ? opacity * FAINT : opacity, edge: isUnder && result.kind === 'adaArea' ? edgeOf(colorOf(at), dark) : isMosaic ? (dark ? '#23262a' : '#ffffff') : colorOf(at), width: isUnder ? (result.kind === 'adaArea' ? 2 : 0) : isMosaic ? 0.6 : 1.2 })),
     // The best on top.
-    ...lines.flatMap(({ key, at, paths, width }, shape) => (width === undefined || !paths.length ? [] : [directionOf(paths[0]!, draw(`${result.id}|${key} to`, result.id, { type: 'Point', coordinates: [0, 0] }, { sort: sort - shape / 10_000, shape, at, kind: 'direction', icon: arrowId(colorOf(at)), fill: opacity, size: Math.max(ARROW, 1.6 * widthOf(width)) }))])),
-    ...places.flatMap(({ key, name, at }, i) => [draw(`${result.id}|${key}`, result.id, { type: 'Point', coordinates: at }, { sort: sort - i / 10_000, kind: 'place', name, fill: opacity })]),
-    ...lines.flatMap(({ key, at, paths, width }, shape) => (!paths.length ? [] : draw(`${result.id}|${key}`, result.id, { type: 'MultiLineString', coordinates: paths }, { sort: sort - shape / 10_000, shape, at, color: colorOf(at), fill: opacity, width: width !== undefined ? widthOf(width) : result.kind === 'frequency' ? WIDTHS[at!]! : LINE }))),
+    ...drawn.flatMap(({ key, at, paths, width, ends, shape }) => (width === undefined ? [] : [directionOf(paths[0]!, draw(`${result.id}|${key} to`, result.id, { type: 'Point', coordinates: [0, 0] }, { sort: sort - shape / 10_000, shape, at, ends, kind: 'direction', icon: arrowId(colorOf(at)), fill: lineOpacity, size: Math.max(ARROW, 1.6 * widthOf(width)) }))])),
+    ...places.map(({ key, name, at, shape }, i) => draw(`${result.id}|${key}`, result.id, { type: 'Point', coordinates: at }, { sort: sort - i / 10_000, shape, kind: 'place', name, id: key, fill: opacity })),
+    ...drawn.map(({ key, at, paths, width, ends, shape }) => draw(`${result.id}|${key}`, result.id, { type: 'MultiLineString', coordinates: paths }, { sort: sort - shape / 10_000, shape, at, ...(ends && { ends }), color: colorOf(at), fill: lineOpacity, width: width !== undefined ? widthOf(width) : result.kind === 'frequency' ? WIDTHS[at!]! : LINE })),
   ]
 })
 /** Of a line that stands for an amount, at least and at most. */
 const AMOUNT = [2, 20] as const
 const widthOf = (share: number) => Math.max(AMOUNT[0], AMOUNT[1] * share)
+/** How opaque lines are at least, over areas with colors. */
+const OVER_AREAS = 0.85
 /** At least this wide. */
 const ARROW = 11
 /** Along a line, past its middle, where fewer lines cross than at the place they lead to. */
@@ -142,9 +148,10 @@ const drawDots = remember((result: ResultOf<'stops'>, sort: number, riders: stri
   const { opacity } = resultLook(result)
   const counted = riders ? riders.split(',').map((one) => (one ? Number(one) : null)) : []
   const most = counted.reduce((a: number, b) => Math.max(a, b ?? 0), 0)
-  return dots.map(({ key, at, place }, i) => {
+  return dots.map(({ key, at, place, share }, i) => {
     // As much area as riders, so that twice as many look like twice as many.
-    const size = !most ? DOT.usual : Math.max(DOT.least, DOT.most * Math.sqrt((counted[i] ?? 0) / most))
+    const part = share !== undefined ? share : most ? (counted[i] ?? 0) / most : null
+    const size = part === null ? DOT.usual : Math.max(DOT.least, DOT.most * Math.sqrt(part))
     // Small ones on top of large ones.
     return draw(`${result.id}|${key}`, result.id, { type: 'Point', coordinates: place }, { sort: sort - size / 1000, shape: i, at, color: at === null ? noDataOn(dark) : classes[at]!.color, fill: opacity, size })
   })
@@ -194,7 +201,14 @@ export interface Chosen { line: { item: Drawn; path: LngLat[]; width: number; co
 export function buildChosen({ results }: Scene, id: Id, shapes: readonly number[]): Chosen | null {
   const own = results.filter(({ properties }) => properties.owner === id && properties.shape !== undefined)
   if (!own.some(({ properties }) => properties.kind === 'direction')) return null
-  const isChosen = ({ properties }: Drawn) => shapes.includes(properties.shape as number)
+  const places = new Map(own.flatMap(({ properties: { kind, shape, id: place } }) => (kind === 'place' ? [[shape as number, place as string] as const] : [])))
+  const isLine = new Set(own.flatMap(({ properties }) => (properties.ends ? [properties.shape as number] : [])))
+  // A place stands for every line to and from it, unless it is one end of a single line.
+  const pointed = new Set(shapes.flatMap((shape) => (places.has(shape) && !isLine.has(shape) ? [places.get(shape)!] : [])))
+  const endsOf = ({ properties }: Drawn) => (properties.ends ?? []) as string[]
+  const isTo = (item: Drawn) => endsOf(item).some((end) => pointed.has(end))
+  const near = new Set(own.filter(isTo).flatMap(endsOf))
+  const isChosen = (item: Drawn) => shapes.includes(item.properties.shape as number) || isTo(item) || (item.properties.kind === 'place' && near.has(item.properties.id as string))
   const [line, ...more] = own.filter((item) => isChosen(item) && item.geometry.type === 'MultiLineString')
   if (!line) return null
   return { line: more.length ? null : flowOf(line), back: own.filter((item) => !isChosen(item)).map(({ properties }) => properties.key) }
@@ -229,6 +243,18 @@ export const buildPreview = (shapes: readonly FileShape[]): Drawn[] => shapes.ma
   const kind = geometry.type
   return draw(String(i), '', kind === 'point' ? { type: 'Point', coordinates: geometry.at } : kind === 'line' ? lineOf(geometry.path) : { type: 'MultiPolygon', coordinates: geometry.parts }, { kind })
 })
+
+/** The trip to a spot: rides in the colors of their routes, past each stop, and walks as straight lines. */
+export function buildTrip(project: Project, id: Id, spot: LngLat, trip: TripTo | null | undefined, from: LngLat | null): Drawn[] {
+  const end = draw('spot', id, { type: 'Point', coordinates: spot }, { kind: 'spot' })
+  if (!trip) return [end]
+  const walks = [from, ...trip.steps.flatMap(({ path }) => [path[0] ?? null, path.at(-1) ?? null]), spot]
+  return [
+    ...trip.steps.flatMap(({ route, path }, i) => (path.length > 1 ? [draw(`ride ${i}`, id, lineOf(path), { kind: 'ride', color: routeShown(project, route)?.color ?? NETWORK_COLORS.both })] : [])),
+    ...walks.flatMap((at, i) => { const next = walks[i + 1]; return i % 2 === 0 && at && next ? [draw(`walk ${i}`, id, lineOf([at, next]), { kind: 'walk' })] : [] }),
+    end,
+  ]
+}
 
 /** The area around some points and lines, and the streets walked to fill it, in the color of the first. A stop's own gray would hardly show. */
 export function buildNear({ parts, streets }: { parts: LngLat[][][] | null; streets: readonly Walked[] }, first: Feature): Drawn[] {

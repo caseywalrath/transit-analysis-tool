@@ -104,6 +104,8 @@ export interface StreetOptions {
   compare?: boolean
   /** Leaves out what is outside. */
   within?: LngLat[][][] | null
+  /** Leaves out what does not run along one of these lines. */
+  along?: readonly (readonly LngLat[])[] | null
   /** For each short piece of street, what runs each way there. */
   onStreet?: (sides: readonly [Side, Side], runs: readonly StreetRun[], miles: number) => void
 }
@@ -133,7 +135,7 @@ function adder() {
 }
 
 /** In the best of the hours given. The trips of the existing network are never taken together with those of the proposed one. */
-export async function streetService(all: readonly StreetRun[], hours: readonly Hours[], pause: () => Promise<void> | void = () => {}, { metric, compare, within, onStreet }: StreetOptions = {}): Promise<StreetService> {
+export async function streetService(all: readonly StreetRun[], hours: readonly Hours[], pause: () => Promise<void> | void = () => {}, { metric, compare, within, along: lines, onStreet }: StreetOptions = {}): Promise<StreetService> {
   const inHours = ({ starts, minutes }: StreetRun) => metric ? starts.length : starts.filter((start) => hours.some(({ from, to }) => start + minutes >= from && start < to)).length
   // Those without trips in these hours come last. They change nothing on the map, but what they run is counted.
   const runs = all.filter((run) => run.path.length > 1 && run.starts.length).map((run) => ({ ...run, feet: lengthMi(run.path) * FT_PER_MI, trips: inHours(run) })).sort((a, b) => b.trips - a.trips || b.feet - a.feet)
@@ -141,8 +143,9 @@ export async function streetService(all: readonly StreetRun[], hours: readonly H
   const pieces = runs.map(({ path, feet }, run) => piecesOf(path, feet, run))
   await pause()
   const isCompared = compare ?? all.some(({ isBefore }) => isBefore)
-  const isIn = ({ at }: Piece) => !within || within.some(([outer, ...holes]) => pointInRing(at, outer!) && !holes.some((hole) => pointInRing(at, hole)))
-  const inside = within ? pieces.map((own) => own.map(isIn)) : null
+  const onLine = lines && finder(lines.flatMap((path, i) => (path.length > 1 ? piecesOf(path, lengthMi(path) * FT_PER_MI, i) : [])))
+  const isIn = (piece: Piece) => (!within || within.some(([outer, ...holes]) => pointInRing(piece.at, outer!) && !holes.some((hole) => pointInRing(piece.at, hole)))) && (!onLine || onLine(piece).some((one) => isAlong(one, piece)))
+  const inside = within || onLine ? pieces.map((own) => own.map(isIn)) : null
   const near = finder(inside ? pieces.flatMap((own, run) => own.filter((_, i) => inside[run]![i])) : pieces.flat())
   const known = new Map<string, number | null>()
   const drawn: Drawn[] = []
@@ -211,12 +214,12 @@ export async function streetService(all: readonly StreetRun[], hours: readonly H
 }
 
 /** Miles of street in each class of frequency, the most frequent first, in each hour from midnight. Trips are taken together as on the map. */
-export async function milesByHour(all: readonly StreetRun[], pause: () => Promise<void> | void = () => {}, within?: LngLat[][][] | null): Promise<number[][]> {
+export async function milesByHour(all: readonly StreetRun[], pause: () => Promise<void> | void = () => {}, only: Pick<StreetOptions, 'within' | 'along'> = {}): Promise<number[][]> {
   const runs = all.filter(({ starts }) => starts.length)
   const count = Math.ceil(runs.reduce((last, { starts, minutes }) => Math.max(last, starts.reduce((most, start) => Math.max(most, start), 0) + minutes), 0) / 60)
   const byHour = Array.from({ length: count }, () => [...EDGES, 0].map(() => 0))
   const known = new Map<string, (number | null)[]>()
-  await streetService(runs, [{ from: 0, to: count * 60 }], pause, { within, onStreet: (sides, sorted, miles) => {
+  await streetService(runs, [{ from: 0, to: count * 60 }], pause, { ...only, onStreet: (sides, sorted, miles) => {
     const key = sides.map((side) => [...side.keys()].sort((a, b) => a - b).join()).join('|')
     let found = known.get(key)
     if (!found) known.set(key, (found = byHour.map((_, hour) => {
@@ -241,9 +244,92 @@ export function streetMiles(paths: readonly (readonly LngLat[])[]): number {
   for (const [run, own] of pieces.entries()) for (const piece of own) {
     if (piece.isCovered) continue
     sum += long[run]!.miles / own.length
-    for (const one of near(piece)) { const gap = bearingGap(one.heading, piece.heading); if (gap <= TURNED || gap >= 180 - TURNED) one.isCovered = true }
+    for (const one of near(piece)) if (isAlong(one, piece)) one.isCovered = true
   }
   return sum
+}
+/** Whether two pieces go the same way or the opposite one. */
+const isAlong = (a: Piece, b: Piece): boolean => { const gap = bearingGap(a.heading, b.heading); return gap <= TURNED || gap >= 180 - TURNED }
+
+/** What runs one way along a line. At least half of its length has each figure or a better one. */
+export interface AlongWay {
+  /** Minutes between trips of all that share a street. Null where most of the line has none. */
+  every: number | null
+  /** The best and the worst along it. The worst is null where part of it has none. */
+  best: number | null
+  worst: number | null
+  /** When the first trip and the last one come by, in minutes. */
+  first: number | null
+  last: number | null
+  trips: number
+  /** The share of the line with a trip at least as often as the target. */
+  meets?: number
+}
+export interface AlongLine { miles: number; /** The way that the line was drawn, and back. */ ways: [AlongWay | null, AlongWay | null]; /** Miles of the line that each transit route runs along, the longest first. */ routes: { id: string; miles: number }[] }
+/** What runs along a line, all transit routes there taken together. Those that only cross it or turn on it do not count. */
+export function serviceAlong(line: readonly LngLat[], all: readonly StreetRun[], hours: readonly Hours[], target?: number): AlongLine {
+  const miles = lengthMi(line)
+  const runs = all.filter(({ path, starts }) => path.length > 1 && starts.length).map((run) => ({ ...run, isBefore: false }))
+  const near = finder(runs.flatMap(({ path }, run) => piecesOf(path, lengthMi(path) * FT_PER_MI, run)))
+  const own = miles > 0 ? piecesOf(line, miles * FT_PER_MI, -1) : []
+  const sides = own.map((piece) => {
+    const both: [Map<number, Piece>, Map<number, Piece>] = [new Map(), new Map()]
+    for (const one of near(piece)) {
+      if (!isAlong(one, piece)) continue
+      const side = both[bearingGap(one.heading, piece.heading) <= TURNED ? 0 : 1]
+      if (!side.has(one.run)) side.set(one.run, one)
+    }
+    return both
+  })
+  const count = new Map<string, number>()
+  for (const both of sides) for (const route of new Set(both.flatMap((side) => [...side.keys()].map((run) => runs[run]!.route)))) count.set(route, (count.get(route) ?? 0) + 1)
+  const routes = [...count].filter(([, some]) => some >= Math.min(SHORT, own.length)).sort(([, a], [, b]) => b - a).map(([id, some]) => ({ id, miles: (some / own.length) * miles }))
+  const stays = new Set(routes.map(({ id }) => id))
+  const known = new Map<string, number | null>()
+  const kinds = [...new Set(runs.map(({ kind }) => kind))]
+  const wayOf = (at: 0 | 1): AlongWay | null => {
+    const each = sides.map((both) => new Map([...both[at]].filter(([run]) => stays.has(runs[run]!.route))))
+    if (!each.some(({ size }) => size)) return null
+    // A train does not share the stops of a bus.
+    const every = each.map((side) => kinds.reduce((least, kind) => Math.min(least, together(runs, new Map([...side].filter(([run]) => runs[run]!.kind === kind)), hours, known) ?? Infinity), Infinity))
+    const half = (values: readonly number[], isMore = false) => [...values].sort((a, b) => (isMore ? b - a : a - b))[Math.floor((values.length - 1) / 2)]!
+    const finite = (value: number) => (Number.isFinite(value) ? value : null)
+    const levels = (metric: AllDay, none: number) => each.map((side) => levelOneWay(metric, side, runs, false) ?? none)
+    return {
+      every: finite(half(every)), best: finite(Math.min(...every)), worst: finite(Math.max(...every)),
+      first: finite(half(levels('first', Infinity))), last: finite(half(levels('last', -Infinity), true)), trips: half(levels('trips', 0), true),
+      ...(target && { meets: every.filter((one) => one <= target).length / every.length }),
+    }
+  }
+  return { miles, ways: [wayOf(0), wayOf(1)], routes }
+}
+
+export interface Named { name: string; path: readonly LngLat[] }
+/** Farther than this from the middle of a street, a transit route is on another one. */
+const NAMED_FT = 60
+/** Finds the names of the streets that some lines run along. Streets are given a part at a time, so that a large region is never held as a whole. */
+export function naming(lines: readonly (readonly LngLat[][])[]) {
+  const pieces = lines.map((paths, i) => paths.flatMap((path) => (path.length > 1 ? piecesOf(path, lengthMi(path) * FT_PER_MI, i) : [])))
+  const near = finder(pieces.flat())
+  const closest = new Map<Piece, { ft: number; name: string }>()
+  return {
+    add(streets: readonly Named[]): void {
+      for (const [i, { name, path }] of streets.entries()) for (const one of path.length > 1 ? piecesOf(path, lengthMi(path) * FT_PER_MI, i) : []) for (const piece of near(one)) {
+        if (!isAlong(one, piece)) continue
+        const turn = ((bearing(one.at, piece.at) ?? one.heading) - one.heading) * Math.PI / 180
+        const ft = Math.abs(Math.sin(turn)) * distFt(one.at, piece.at)
+        if (ft <= NAMED_FT && ft < (closest.get(piece)?.ft ?? Infinity)) closest.set(piece, { ft, name })
+      }
+    },
+    /** For each line, the longest first. Short stretches are left out where another is longer. */
+    names: (): string[][] => pieces.map((own) => {
+      const count = new Map<string, number>()
+      for (const piece of own) { const name = closest.get(piece)?.name; if (name) count.set(name, (count.get(name) ?? 0) + 1) }
+      // A train on its own way has no name for sharing one with a street now and then.
+      if ([...count.values()].reduce((sum, some) => sum + some, 0) < own.length / 2) return []
+      return [...count].sort(([, one], [, other]) => other - one).filter(([, some], i) => !i || some >= SHORT).map(([name]) => name)
+    }),
+  }
 }
 const middle = (a: LngLat, b: LngLat): LngLat => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
 /** The ends of pieces of the same length. */

@@ -1,10 +1,10 @@
 // Which transit routes riders can change to on foot.
-import { distFt, type LngLat } from './paths.ts'
+import { DETOUR, distFt, FT_PER_MI, type LngLat } from './paths.ts'
 
-/** How far from a stop another is still the same place to change at. */
-export const CLOSE_FT = 660
-/** About as much of a degree of latitude, to pass over the rest quickly. */
-const CLOSE_LAT = (CLOSE_FT / 364_000) * 1.05
+/** In a straight line, how far riders get who walk some miles to change. Every analysis with transfers goes by it. */
+export const changeFt = (walkMi: number): number => (walkMi * FT_PER_MI) / DETOUR
+/** Stops this close together are one place to change at: across an intersection, but not as far as the next one. */
+export const PLACE_FT = 330
 
 /** How many other transit routes a rider can change to from each place: those that stop there or within some distance, without the one they came on. */
 export function transfersAt(places: readonly { at: LngLat; routes: readonly string[] }[], withinFt: number): number[] {
@@ -26,9 +26,9 @@ export function transfersAt(places: readonly { at: LngLat; routes: readonly stri
 }
 
 /** The routes, by their keys, that stop within `withinFt` of one of these places. */
-export function routesClose(places: readonly LngLat[], stops: Iterable<{ at: LngLat; routes: readonly string[] }>, withinFt = CLOSE_FT): Set<string> {
+export function routesClose(places: readonly LngLat[], stops: Iterable<{ at: LngLat; routes: readonly string[] }>, withinFt: number): Set<string> {
   const found = new Set<string>()
-  const room = CLOSE_LAT * (withinFt / CLOSE_FT)
+  const room = (withinFt / 364_000) * 1.05
   for (const { at, routes } of stops) {
     if (routes.every((key) => found.has(key))) continue
     if (places.some((place) => Math.abs(place[1] - at[1]) <= room && distFt(place, at) <= withinFt)) for (const key of routes) found.add(key)

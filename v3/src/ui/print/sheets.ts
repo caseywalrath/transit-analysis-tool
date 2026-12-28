@@ -1,6 +1,6 @@
 // What a route sheet says: a transit route as the panels show it, on one page.
 import { ANALYSES } from '../../analyses/index.ts'
-import { routesClose } from '../../engines/transfers.ts'
+import { changeFt, routesClose } from '../../engines/transfers.ts'
 import type { Band, DayType } from '../../engines/schedule.ts'
 import { DAY_TYPES } from '../../engines/schedule.ts'
 import { askFigures, feeds, openedFeed, readFeed, routesAtStop, routeShown, routesMeant, stopShown, type RouteShown } from '../../feeds.ts'
@@ -10,6 +10,7 @@ import { hoursOf } from '../../project/timeline.ts'
 import { riddenOn, ridersOf } from '../../project/riders.ts'
 import { feedKey, feedsIn, hasTwoNetworks, membershipOf, stopKey, type FeedLayer } from '../../project/routes.ts'
 import { milesOf, patternsOf, runMinutesOf, speedOf, stopsOf, tripPath } from '../../project/transit.ts'
+import { assumed } from '../../project/assumptions.ts'
 import type { LngLat, NetworkCost, Project, RouteCostFigures, StopKey } from '../../project/types.ts'
 import type { RouteAlone } from '../../view.ts'
 import { run } from '../../worker/run.ts'
@@ -112,7 +113,7 @@ export async function sheetsOf(project: Project, keys: readonly string[], signal
       return { bands, span: drawn ? (bands.length ? [bands[0]!.from, lastOf(bands.at(-1)!)] : null) : found?.span[type] ?? null, riders: shown.riders?.[type], figures: (figures?.days ?? BLANK)[type] }
     }
     const ridden = figures && riddenOn(figures, shown.riders, project.study.cost.days)
-    const near = routesClose(mine.map(({ at }) => at), stops)
+    const near = routesClose(mine.map(({ at }) => at), stops, changeFt(assumed(project.study, 'walkBetweenStops')))
     sheets.push({
       ...shown,
       about: [MODE_NAMES[shown.mode], ...(hasTwoNetworks(project) ? [NETWORK_OPTIONS.find(({ value }) => value === network)?.label ?? ''] : [])].filter(Boolean),

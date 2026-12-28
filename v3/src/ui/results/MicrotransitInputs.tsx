@@ -1,11 +1,13 @@
 // Which zones a result about microtransit or commingling is about, and how zones run: when, what they promise and what an hour costs. A
 // polygon that is a microtransit zone has settings of its own, and a result has those for any other polygon.
 import type { ReactNode } from 'react'
-import { USUAL_ZONE } from '../../engines/microtransit.ts'
+import { MOST_VEHICLES } from '../../engines/dispatch.ts'
+import { USUAL_ZONE, type TripPattern } from '../../engines/microtransit.ts'
 import { DAY_END, DAY_TYPES, type DayType } from '../../engines/schedule.ts'
 import { DAY_NAMES } from '../../format.ts'
-import { designOf, isInside, isZone, serviceFor, zonesOf } from '../../project/microtransit.ts'
-import type { ComminglingResult, Id, MicrotransitResult, PolygonFeature, Project, ZoneService } from '../../project/types.ts'
+import { zoneDemandOf } from '../../project/assumptions.ts'
+import { designOf, isNearZone, isZone, patternOf, resultsOn, serviceFor, zonesOf } from '../../project/microtransit.ts'
+import type { ComminglingResult, Id, MicrotransitResult, MicrotransitZone, PolygonFeature, Project, ZoneService } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { select } from '../../view.ts'
 import { NumberField } from '../controls/NumberField.tsx'
@@ -19,13 +21,14 @@ import { useField } from '../details/useField.ts'
 import { Value } from '../details/Value.tsx'
 import { useProject } from '../hooks.ts'
 import { ZONE_TIPS } from '../tips.ts'
-import { edit, optionsOf, PeriodField, YearField } from './fields.tsx'
+import { edit, optionsOf, PeriodField, withUsed, YearField } from './fields.tsx'
 import { Inputs } from './inputs.tsx'
 import { GrowthFields } from './ParatransitInputs.tsx'
-import { serviceSaid, serviceText } from './zoneWords.ts'
+import { addPointTo } from './setupDraft.ts'
+import { PATTERNS, serviceSaid, serviceText } from './zoneWords.ts'
 
 type ZoneResult = MicrotransitResult | ComminglingResult
-type Own = 'waitMin' | 'perHour' | 'leastVehicles'
+type Own = 'perHour' | 'leastVehicles'
 /** What a zone or a result says about the service. */
 const serviceOf = ({ features, results }: Project, id: Id): ZoneService | undefined => {
   const [feature, result] = [features[id], results[id]]
@@ -70,17 +73,76 @@ export function ResultService({ result }: { result: ZoneResult }) {
   return (
     <>
       {own.map((id) => <Row key={id} label={project.features[id]!.name}><button type="button" className="link" onClick={() => select([id])}>{serviceText(serviceFor(project, id, result.inputs))}</button></Row>)}
-      {isShared(project, result) && <ServiceFields id={result.id} />}
+      {isShared(project, result) && <ServiceFields id={result.id} areas={zonesOf(project, result.inputs.zones).filter(({ zone }) => !zone)} />}
     </>
   )
 }
-/** When a zone runs, and how long riders wait. */
-function ServiceFields({ id }: { id: Id }) {
-  const wait = useOwn('Set average wait', id, 'waitMin')
+type Change = (label: string, to: (service: ZoneService) => void) => void
+interface ServiceProps {
+  service: ZoneService
+  onChange: Change
+  /** One spell of typing is one step to undo. */
+  typing?: (label: string) => { onStart: () => void; onEnd: () => void; onCancel: () => void }
+}
+const typing = (label: string) => ({ onStart: () => store.beginGesture(label), onEnd: store.endGesture, onCancel: store.cancelGesture })
+/** The wait and the vehicles follow from each other. Someone sets one of them, and the other shows what comes of it. `zones` have the answer, where there is one. */
+export function SizeFields({ service, onChange, typing: spell, zones = [] }: ServiceProps & { zones?: readonly MicrotransitZone[] }) {
+  const { vehicles } = service
+  const found = foundIn(zones, vehicles)
+  return (
+    <>
+      <NumberField label="Vehicles in service" min={1} max={MOST_VEHICLES} decimals={0} optional value={vehicles ?? null} placeholder={found ? `${found}, estimated` : 'From the wait'}
+        onChange={(value) => onChange('Set vehicles', (own) => { if (value === null) delete own.vehicles; else { own.vehicles = value; delete own.waitMin; delete own.leastVehicles } })} {...spell?.('Set vehicles')} />
+      <NumberField label={vehicles ? 'Average wait' : 'Target wait'} unit="min" min={5} max={60} step={5} decimals={0} optional={!!vehicles} value={vehicles ? null : designOf(service).waitMin} placeholder={found ? `${found}, estimated` : 'From the vehicles'}
+        onChange={(value) => { if (value !== null) onChange('Set target wait', (own) => { delete own.vehicles; if (value === USUAL_ZONE.waitMin) delete own.waitMin; else own.waitMin = value }) }} {...spell?.('Set target wait')} />
+    </>
+  )
+}
+/** In the typical case on the day that the waits are for: the average wait with a given number of vehicles, or else the vehicles that a wait takes. Of several zones, the least and the most. */
+function foundIn(zones: readonly MicrotransitZone[], given: number | undefined): string | null {
+  const some = zones.flatMap(({ cases: [, typical] }) => {
+    const day = DAY_TYPES.flatMap((one) => typical?.[one] ?? [])[0]
+    // An answer from before the change says nothing about it.
+    if (!day || day.vehicles === null || (day.served !== undefined) !== !!given || (given && day.vehicles !== given)) return []
+    return [given ? Math.round(day.averageWait) : day.vehicles]
+  })
+  if (!some.length) return null
+  const [least, most] = [Math.min(...some), Math.max(...some)]
+  return least === most ? String(least) : `${least} to ${most}`
+}
+/** What a result found for the zones that share its settings, or a result about a zone for the zone. */
+function answersFor(project: Project, id: Id): readonly MicrotransitZone[] {
+  const result = project.results[id] ?? resultsOn(project, id).find(({ kind, locked, output }) => kind === 'microtransit' && !locked && output)
+  return result?.kind === 'microtransit' ? result.output?.zones.filter((one) => (result.id === id ? !isZone(project, one.id) : one.id === id)) ?? [] : []
+}
+/** Where trips go, by which hubs or set points, and how many there are when they cannot go anywhere. */
+export function PatternFields({ service, onChange, typing: spell, areas, onAdd }: ServiceProps & { areas: readonly PolygonFeature[]; onAdd: () => void }) {
+  const project = useProject((current) => current)
+  const pattern = patternOf(service)
+  const { points = [], per1000 } = service
+  const fits = (id: Id) => { const point = project.features[id]; return point?.type === 'point' && (points.includes(id) || areas.some(({ parts }) => isNearZone(parts, point.at))) }
+  const usual = zoneDemandOf(project.study).per1000[1]
+  return (
+    <>
+      <SelectField label="Trips" value={pattern} options={(Object.keys(PATTERNS) as TripPattern[]).map((value) => ({ value, label: PATTERNS[value] }))} onChange={(next) => onChange('Set trips', (own) => {
+        if (next === 'anywhere') { delete own.pattern; delete own.per1000 } else own.pattern = next
+      })} />
+      <Picker label={pattern === 'points' ? 'Set points' : 'Hubs'} sections={withUsed(project, fits)} chosen={points} action={{ label: 'Add point', onClick: onAdd }} onChange={(next) => onChange('Set points', (own) => { if (next === 'all' || !next.length) delete own.points; else own.points = next })} />
+      {pattern !== 'anywhere' && <NumberField label="Trips per 1,000 people" min={0.1} max={50} decimals={1} optional placeholder={`${usual}, not measured`} value={per1000 ?? null} onChange={(value) => onChange('Set trip rate', (own) => { if (value === null) delete own.per1000; else own.per1000 = value })} {...spell?.('Set trip rate')} />}
+    </>
+  )
+}
+/** When a zone runs, how it is sized and where its trips go. */
+function ServiceFields({ id, areas }: { id: Id; areas: readonly PolygonFeature[] }) {
+  const project = useProject((current) => current)
+  const service = serviceOf(project, id)
+  if (!service) return null
+  const props: ServiceProps = { service, onChange: (label, to) => change(label, id, to), typing }
   return (
     <>
       {DAY_TYPES.map((day) => <HoursField key={day} id={id} day={day} />)}
-      <NumberField label="Average wait" unit="min" min={5} max={60} step={5} decimals={0} {...wait} />
+      <SizeFields {...props} zones={answersFor(project, id)} />
+      <PatternFields {...props} areas={areas} onAdd={() => addPointTo(id, (draft, points) => { const own = serviceOf(draft, id); if (own) own.points = [...new Set([...own.points ?? [], ...points])] })} />
     </>
   )
 }
@@ -95,28 +157,24 @@ function HoursField({ id, day }: { id: Id; day: DayType }) {
     </>
   )
 }
-const NO_HUB = ''
-/** Where many trips go, what an hour costs, and the fewest vehicles. */
-function CostFields({ id, areas }: { id: Id; areas: readonly PolygonFeature[] }) {
-  const project = useProject((current) => current)
-  const hub = serviceOf(project, id)?.hub
-  const points = project.order.flatMap((one) => { const point = project.features[one]; return point?.type === 'point' && (one === hub || areas.some(({ parts }) => isInside(parts, point.at))) ? [{ value: one, label: point.name }] : [] })
+/** What an hour costs, and the fewest vehicles where nobody says how many there are. */
+function CostFields({ id }: { id: Id }) {
+  const isGiven = useProject((project) => !!serviceOf(project, id)?.vehicles)
   const [rate, least] = [useOwn('Set rate', id, 'perHour'), useOwn('Set minimum vehicles', id, 'leastVehicles')]
   return (
     <>
-      <SelectField label="Hub" value={hub ?? NO_HUB} options={[{ value: NO_HUB, label: 'None' }, ...points]} onChange={(value) => change('Set hub', id, (service) => { if (value === NO_HUB) delete service.hub; else service.hub = value })} />
       <NumberField label="Rate per hour" unit="$" min={1} max={10_000} decimals={2} {...rate} />
-      <NumberField label="Minimum vehicles in service" min={1} max={20} decimals={0} {...least} />
+      {!isGiven && <NumberField label="Minimum vehicles in service" min={1} max={20} decimals={0} {...least} />}
     </>
   )
 }
-/** The settings of a microtransit zone, which every result about it goes by. */
+/** The settings of a microtransit zone, which every result about it goes by. Folded until there is one, since a zone can be there just to be shown. */
 export function ZoneSection({ zone }: { zone: PolygonFeature & { zone: ZoneService } }) {
   const project = useProject((current) => current)
   return (
     <TipsContext.Provider value={ZONE_TIPS}>
-      <Section title="Zone settings">
-        {zone.locked ? serviceSaid(project, zone.zone).map(([label, value]) => <Value key={label} label={label}>{value}</Value>) : <><ServiceFields id={zone.id} /><CostFields id={zone.id} areas={[zone]} /></>}
+      <Section title="Zone settings" collapsed={!resultsOn(project, zone.id).length} summary={serviceText(zone.zone)}>
+        {zone.locked ? serviceSaid(project, zone.zone).map(([label, value]) => <Value key={label} label={label}>{value}</Value>) : <><ServiceFields id={zone.id} areas={[zone]} /><CostFields id={zone.id} /></>}
       </Section>
     </TipsContext.Provider>
   )
@@ -124,15 +182,15 @@ export function ZoneSection({ zone }: { zone: PolygonFeature & { zone: ZoneServi
 
 export function MicrotransitInputs({ result, children }: { result: ZoneResult; children?: ReactNode }) {
   const project = useProject((current) => current)
-  const { zones, hub, perHour, leastVehicles } = result.inputs
+  const { perHour, leastVehicles } = result.inputs
   const { growth, year, adaTrips } = result.kind === 'commingling' ? result.inputs : {} as Partial<ComminglingResult['inputs']>
   const hasCost = isShared(project, result)
-  const isChanged = [...(hasCost ? [hub, perHour, leastVehicles] : []), growth, year].some((one) => one !== undefined)
+  const isChanged = [...(hasCost ? [perHour, leastVehicles] : []), growth, year].some((one) => one !== undefined)
   return (
     <>
       {children}
-      <Inputs result={result} onReset={isChanged && (() => edit('Reset inputs', result, ({ inputs }) => { delete inputs.hub; delete inputs.perHour; delete inputs.leastVehicles; if ('growth' in inputs) delete inputs.growth; if ('year' in inputs) delete inputs.year }))}>
-        {hasCost && <CostFields id={result.id} areas={zonesOf(project, zones).filter(({ zone }) => !zone)} />}
+      <Inputs result={result} onReset={isChanged && (() => edit('Reset inputs', result, ({ inputs }) => { delete inputs.perHour; delete inputs.leastVehicles; if ('growth' in inputs) delete inputs.growth; if ('year' in inputs) delete inputs.year }))}>
+        {hasCost && <CostFields id={result.id} />}
         {result.kind === 'commingling' && adaTrips === undefined && <GrowthFields result={result} />}
         <YearField result={result} />
       </Inputs>

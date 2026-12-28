@@ -1,5 +1,5 @@
 // How a result is colored.
-import { colorsOf, isBetweenPeriods, resultLook, shownResult } from '../../analyses/looks.ts'
+import { isBetweenPeriods, resultLook, shownResult } from '../../analyses/looks.ts'
 import { USUAL_CLASSES } from '../../engines/classBreaks.ts'
 import { classColors, listAll } from '../../engines/palettes.ts'
 import { colorsIn } from '../../project/looks.ts'
@@ -92,7 +92,7 @@ export function ResultLookSection({ result }: { result: Result }) {
   const opacity = useField<number>('Opacity', [id], (project, one) => Math.round(resultLook(project.results[one]!).opacity * 100), (draft, one, value) => { draft.results[one]!.look = { ...draft.results[one]!.look, opacity: value / 100 } })
   const setColor = (at: number, color: string) => store.edit('Color', (draft) => {
     const own = draft.results[id]!
-    own.look = { ...own.look, colors: colorsOf(own, classes.length, dark).map((one, i) => (i === at ? color : one)) }
+    own.look = { ...own.look, colors: classes.map((one, i) => (i === at ? color : one.color)) }
   })
   return (
     <Section

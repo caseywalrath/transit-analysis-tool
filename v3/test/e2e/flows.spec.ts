@@ -29,6 +29,8 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(panel.getByText('Beyond the map')).toBeVisible()
     await expect(legend).toContainText('Where residents work, jobs per sq mi')
     await expect(legend).toContainText('Over ')
+    // Arrows over the tracts, by all commutes and then by transit trips.
+    await expect(legend).toContainText('All commutes')
     await page.screenshot({ path: info.outputPath(`work-${theme}.png`) })
     await checkAccess(page)
 
@@ -49,6 +51,33 @@ for (const theme of ['light', 'dark'] as const) {
     await checkAccess(page)
   })
 }
+
+test('Commute Flows takes a city by name, and its arrows show who has a transit trip', async ({ page }) => {
+  await openDenver(page, { ...denver(), features: Object.fromEntries(Object.entries(denver().features).filter(([, one]) => one.type !== 'polygon')) as never, order: denver().order.filter((id) => denver().features[id]?.type !== 'polygon'), study: { ...denver().study, areaId: null } as never })
+  await stub(page, '/data/flows/years.json', { json: { '08': 2024 } })
+  await stub(page, '/data/flows/08.bin.gz', { body: FLOWS })
+  const { parts } = Object.values(denver().features).find((one) => one.type === 'polygon') as { parts: number[][][][] }
+  await stub(page, 'nominatim', { json: [{ lat: '39.74', lon: '-104.98', name: 'Denver', display_name: 'Denver, Colorado, United States', type: 'city', class: 'place', addresstype: 'city', address: { city: 'Denver', state: 'Colorado', country_code: 'us' }, boundingbox: ['39.6', '39.9', '-105.1', '-104.6'] }] })
+  await page.context().route((url) => url.href.includes('Places_CouSub'), (route) => route.fulfill({ json: { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { BASENAME: 'Denver', NAME: 'Denver city' }, geometry: { type: 'MultiPolygon', coordinates: parts } }] } }))
+  await page.waitForFunction(() => window.map?.getLayer('handle') && window.map.loaded() && !window.map.isMoving())
+  const panel = page.getByRole('complementary', { name: 'Details' })
+  await page.locator('header').getByRole('button', { name: 'Analyze' }).click()
+  await page.getByRole('menuitem', { name: 'Commute Flows' }).click()
+  await panel.getByRole('combobox', { name: 'Area' }).selectOption('City or county')
+  await panel.getByRole('textbox', { name: 'City or county' }).fill('Denver')
+  await page.keyboard.press('Enter')
+  await panel.getByRole('button', { name: /^Denver, / }).click()
+  await expect(panel.getByRole('combobox', { name: 'Area' }).locator('option:checked')).toHaveText('Denver')
+  await panel.getByRole('combobox', { name: 'Lines' }).selectOption('Without a transit trip')
+  await panel.getByRole('button', { name: 'Run', exact: true }).click()
+  await expect(panel.getByText('Commutes within 60 min by transit')).toBeVisible({ timeout: 60000 })
+  await expect(page.getByRole('region', { name: 'Legend' })).toContainText('Commutes without a trip')
+  await expect(panel.getByRole('button', { name: /^Denver to / }).first()).toBeVisible()
+  // The other kind is in the same answer.
+  await panel.getByRole('combobox', { name: 'Lines' }).selectOption('With a transit trip')
+  await expect(panel.getByText('Largest gaps')).toHaveCount(0)
+  await expect(panel.getByRole('button', { name: 'Run', exact: true })).toHaveCount(0)
+})
 
 test('Commute Flows says that the commutes could not be loaded, and works again', async ({ page }) => {
   await openDenver(page, denver())
@@ -76,7 +105,17 @@ for (const theme of ['light', 'dark'] as const) {
     const choose = (field: string, option: string) => panel.getByRole('combobox', { name: field, exact: true }).selectOption(option)
     await expect(panel.getByText('Residents’ jobs in this area')).toBeVisible({ timeout: 30000 })
     await choose('Show', 'Connections')
-    // It waits, since a region takes a while.
+    // All commutes need no transit, and the city shows only its own.
+    const all = page.getByRole('region', { name: 'Legend' })
+    await expect(panel.getByText('Most commutes')).toBeVisible({ timeout: 30000 })
+    await expect(all).toContainText('Commutes, sized by jobs')
+    await choose('City', 'Denver')
+    await expect(all).toContainText('From Denver')
+    await expect(all).toContainText('To Denver')
+    await expect(panel.getByRole('row', { name: /^Live and work here/ })).toBeVisible()
+    await panel.getByRole('button', { name: 'Show all' }).click()
+    // The transit trips wait, since a region takes a while.
+    await choose('Lines', 'Without a transit trip')
     await panel.getByRole('button', { name: 'Run', exact: true }).click()
     await expect(panel.getByText('Commutes within 60 min by transit')).toBeVisible({ timeout: 60000 })
     await expect(panel.getByRole('row', { name: /^No stop near home/ })).toBeVisible()
@@ -101,6 +140,7 @@ for (const theme of ['light', 'dark'] as const) {
     await choose('Between', 'Cities')
     await choose('Show', 'Where residents work')
     await expect(legend).toContainText('Where residents work, jobs per sq mi', { timeout: 30000 })
+    await expect(legend).toContainText('All commutes')
   })
 }
 
@@ -114,6 +154,7 @@ test.describe('with motion on', () => {
     await analyze(page, 'Commute Flows')
     const panel = page.getByRole('complementary', { name: 'Details' })
     await panel.getByRole('combobox', { name: 'Show', exact: true }).selectOption('Connections')
+    await panel.getByRole('combobox', { name: 'Lines', exact: true }).selectOption('Without a transit trip')
     await panel.getByRole('button', { name: 'Run', exact: true }).click()
     await panel.getByRole('button', { name: /^Denver to / }).first().click({ timeout: 60000 })
     const state = () => page.evaluate(() => ({ lines: window.map.querySourceFeatures('flow').length, dashes: JSON.stringify(window.map.getPaintProperty('flow', 'line-gradient')), back: window.map.queryRenderedFeatures({ layers: ['result-line'] }).filter((one) => one.state.back).length }))

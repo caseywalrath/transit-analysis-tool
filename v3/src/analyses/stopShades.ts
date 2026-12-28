@@ -2,7 +2,7 @@
 import type { StopsResult } from '../project/types.ts'
 
 export type StopShade = 'trips' | NonNullable<StopsResult['shade']>
-export const STOP_SHADES: readonly { value: StopShade; label: string }[] = [{ value: 'trips', label: 'Trips' }, { value: 'spacing', label: 'Spacing' }, { value: 'transfers', label: 'Transfers' }]
+export const STOP_SHADES: readonly { value: StopShade; label: string }[] = [{ value: 'trips', label: 'Trips' }, { value: 'spacing', label: 'Spacing' }, { value: 'transfers', label: 'Transfer routes' }]
 
 type Limits = Pick<StopsResult['inputs'], 'closeFt' | 'farFt'>
 /** A quarter mile: about as far as most people are said to walk to a bus. */

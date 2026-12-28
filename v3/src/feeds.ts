@@ -142,6 +142,13 @@ export function stopShown(project: Project, key: StopKey): StopShown | null {
   const stop = feed && feed.stops[(feed.stopAt.get(inFeed.id) ?? -1) - feed.routes.length]
   return stop && isFeed(layer) ? { key, name: stop.name, code: stop.code, at: stop.at, riders: layer.source.riders?.stops[inFeed.id] } : null
 }
+/** What selects a stop on the map and in the panel. */
+export function stopPlace(project: Pick<Project, 'layers'>, key: StopKey): [ids: Id[], shapes: number[]] {
+  const inFeed = feedKey(key)
+  const layer = inFeed && project.layers[inFeed.layerId]
+  const shape = layer && isFeed(layer) ? openedFeed(layer)?.stopAt.get(inFeed.id) : undefined
+  return inFeed ? [[inFeed.layerId], shape === undefined ? [] : [shape]] : [[key], []]
+}
 /** What is chosen, by key. Shapes of a feed stand for themselves, and a feed for all of its transit routes. */
 export function keysChosen({ layers }: Pick<Project, 'layers'>, selected: readonly Id[], shapes: readonly number[]): string[] {
   return selected.flatMap((id) => {

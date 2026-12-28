@@ -10,12 +10,13 @@ import { amount, DAY_NAMES, exactly, whole } from '../format.ts'
 import type { AnalysisKind, AreaProfileResult, DemandResult, EquityResult, FlowsResult, LngLat, OverTime, Parts, Result, ResultLook, StopFigures, StopsResult } from '../project/types.ts'
 import { asAnswered } from '../project/asAnswered.ts'
 import { CHANGED, demandPairs, equityPairs, isCompared, nearLabels, timesPairs } from '../project/changes.ts'
-import { gainedIn, isConnections, lostIn, mappedFlows, pairsOf, payOf, SHOWS, sideOf, widthOf, type PairShown } from '../project/flows.ts'
+import { gainedIn, isConnections, linesBy, linesOf, lostIn, mappedFlows, payOf, SHOWS, sideOf, widthOf, type LinesShown, type PairShown, type Sized } from '../project/flows.ts'
 import { averageShare, isShownFor } from '../project/equity.ts'
 import { dayShown, mappedMicrotransit } from '../project/microtransit.ts'
 import { figureShown, isWorked, mappedAs, mappedName, overOf, partsOfHexagon, periodsShown, shownText, valueIn, type PeriodsShown } from '../project/overTime.ts'
 import { mappedParatransit } from '../project/paratransit.ts'
 import { reachOf } from '../project/reached.ts'
+import { NO_TRANSFER, transferDots, WAIT_CLASSES } from '../project/transfers.ts'
 import { travelLabel } from '../project/travelshed.ts'
 import { HOW_OFTEN, shadeOf } from './shades.ts'
 import { spacingLabels, spacingOf, TRANSFERS, transfersOf } from './stopShades.ts'
@@ -41,11 +42,15 @@ export interface ShownResult {
   /** `at` is the class, or null for one without a figure. */
   /** `row` is that of its table, since a shape without anything to draw is left out. */
   shapes: { key: string; at: number | null; parts: Parts; row: number }[]
-  dots: { key: string; at: number | null; place: LngLat }[]
+  /** `share` is how large it is, from 0 to 1, where the result says. Null is a mark of the usual size. */
+  dots: { key: string; at: number | null; place: LngLat; share?: number | null }[]
   /** `width` is from 0 to 1, for those that stand for an amount. They also have a direction. */
-  lines: { key: string; at: number | null; paths: LngLat[][]; width?: number }[]
+  /** `ends` are the places it is between, and `shape` is its place among the shapes, when that is not its place here. */
+  lines: { key: string; at: number | null; paths: LngLat[][]; width?: number; shape?: number; ends?: string[] }[]
   /** What such lines are between. */
-  places: { key: string; name: string; at: LngLat }[]
+  places: { key: string; name: string; at: LngLat; shape: number }[]
+  /** How many of the last classes are lines over a map with classes of its own. */
+  marks: number
 }
 
 export { noDataOn } from '../project/colorBy.ts'
@@ -72,13 +77,20 @@ const DEFAULTS: Record<AnalysisKind, Required<Pick<ResultLook, 'ramp' | 'reverse
 const EVERY = { ramp: 'greens', reverse: true, opacity: 0.65 }
 /** Lines between places. The fewer commutes have a trip, the more they stand out. */
 const CONNECTED = { ramp: 'olive', reverse: true, opacity: 0.85 }
+/** Lines of all commutes, which stand out from the colors of a map under them. */
+const COMMUTES = { ramp: 'indigo', reverse: false, opacity: 0.85 }
+/** The darkest on a light base map, and the lightest on a dark one. */
+export const markColor = (dark: boolean): string => classColors(COMMUTES.ramp, 5, false, dark)!.at(-1)!
 /** Better is blue, worse is orange, and gray is the same. */
 const CHANGE = { ramp: 'change', reverse: false, opacity: 0.65 }
 type Looked = Pick<Result, 'kind' | 'output' | 'look'>
 function usualLook(result: Pick<Looked, 'kind' | 'output'>) {
   const own = DEFAULTS[result.kind]
+  if (result.kind === 'flows' && isConnections(result.output as FlowsResult['output'])) {
+    const by = linesBy(linesOf(result as FlowsResult)!)
+    return by === 'share' ? CONNECTED : by === 'all' ? COMMUTES : { ...CHANGE, ...(by === 'way' && { opacity: CONNECTED.opacity }) }
+  }
   if (isCompared(result)) return { ...CHANGE, ...(own.opacity === 1 && { opacity: 1 }) }
-  if (result.kind === 'flows' && isConnections(result.output as FlowsResult['output'])) return CONNECTED
   return result.kind === 'demand' && (result as { shade?: string }).shade === 'supported' ? EVERY : own
 }
 /** Colors its map by another of its figures. Where classes of the last one ended means nothing for this one. */
@@ -172,19 +184,27 @@ function drawnOver(result: AreaProfileResult, over: OverTime): DrawnResult {
 /** Percent of the commutes between two places that have a trip, up to each. */
 const CONNECTED_TO = [10, 25, 50]
 /** What the width of a line says. */
-const SIZED = 'sized by jobs without a trip'
-/** Each pair is a row of the table, also one without a line. */
-function linesBetween(pairs: readonly PairShown[], classOf: (pair: PairShown) => number): Pick<ShownResult, 'lines' | 'places'> {
+const SIZED: Record<Sized, string> = { all: 'jobs', without: 'jobs without a trip', with: 'jobs with a trip', change: 'the change' }
+/** What lines over another map are. */
+const LINES: Record<Sized, string> = { all: 'All commutes', without: 'Commutes without a trip', with: 'Commutes with a trip', change: '' }
+/** Each pair is a row of a table, also one without a line. */
+function linesBetween({ pairs, sized, first }: LinesShown, classOf: (pair: PairShown) => number): Pick<ShownResult, 'lines' | 'places'> {
   const drawn = pairs.filter(({ path }) => path)
-  const most = Math.max(...drawn.map(widthOf))
+  const most = Math.max(...drawn.map((pair) => widthOf(pair, sized)))
+  // A place in a map of areas stands for its line, and one between cities for itself, after all pairs.
+  const areas = [...new Set(pairs.flatMap(({ from, to }) => [from, to]))]
   return {
-    lines: pairs.map((pair) => ({ key: `${pair.from.id} ${pair.to.id}`, at: classOf(pair), paths: pair.path ? [pair.path] : [], width: widthOf(pair) / most })),
-    places: [...new Set(drawn.flatMap(({ from, to }) => [to, from]))].map(({ id, name, at }) => ({ key: id, name, at })),
+    lines: pairs.map((pair, i) => ({ key: `${pair.from.id} ${pair.to.id}`, at: classOf(pair), paths: pair.path ? [pair.path] : [], width: widthOf(pair, sized) / most, shape: first + i, ends: [pair.from.id, pair.to.id] })),
+    places: [...new Set(drawn.flatMap(({ from, to }) => [to, from]))].map((one) => ({ key: one.id, name: one.name, at: one.at, shape: first + pairs.length + areas.indexOf(one) })),
   }
+}
+/** Which place of Connections a shape is, if it is not a pair. */
+export function placeAt(lines: LinesShown, shape: number): PairShown['from'] | undefined {
+  return [...new Set(lines.pairs.flatMap(({ from, to }) => [from, to]))][shape - lines.first - lines.pairs.length]
 }
 /** Minutes, up to and including each. */
 const TIMES = [15, 30, 45, 60]
-interface DrawnResult extends Partial<Pick<ShownResult, 'dots' | 'lines' | 'places' | 'breaks'>> { unit: string; labels: string[]; shapes?: Omit<ShownResult['shapes'][number], 'row'>[] }
+interface DrawnResult extends Partial<Pick<ShownResult, 'dots' | 'lines' | 'places' | 'breaks'>> { unit: string; labels: string[]; marks?: string[]; shapes?: Omit<ShownResult['shapes'][number], 'row'>[] }
 const equityUnit = ({ only, output }: EquityResult): string => `Trips per week${only && output ? `, at least ${exactly('percent', averageShare(output, only) * 100)} ${only === 'minority' ? 'minority' : 'low-income'}` : ''}`
 /** What changed between two networks. */
 function changedOf(result: Result): DrawnResult | null {
@@ -202,9 +222,8 @@ function changedOf(result: Result): DrawnResult | null {
       return measure === 'between' ? null : { unit: measure === 'jobs' ? `Jobs within ${minutes} min` : '', labels: CHANGED[measure === 'jobs' ? 'jobs' : 'minutes'], shapes: timesPairs(result.output!, measure).map(({ id, at }) => ({ key: String(id), at, parts: partsOfZone(result.output!, id) })) }
     }
     case 'flows': {
-      const { output } = result
-      if (!isConnections(output)) return null
-      return { unit: 'Change in commutes with a trip', labels: CHANGED.connections, ...linesBetween(pairsOf(output, payOf(result)), ({ changed }) => (gainedIn(changed) >= lostIn(changed) ? 0 : 1)) }
+      const lines = linesOf(result)
+      return lines?.sized !== 'change' ? null : { unit: 'Change in commutes with a trip', labels: CHANGED.connections, ...linesBetween(lines, ({ changed }) => (gainedIn(changed) >= lostIn(changed) ? 0 : 1)) }
     }
     case 'equity': {
       const isShown = isShownFor(result.output!, result.only)
@@ -246,10 +265,11 @@ function drawnOf(result: Result): DrawnResult {
       }
     }
     case 'stops': {
+      if (result.output?.transfers) return { unit: 'Median wait, sized by trips', labels: [...WAIT_CLASSES, NO_TRANSFER], dots: transferDots(result.output.transfers) }
       const found = result.output?.stops ?? []
       const dotsBy = (classOf: (stop: StopFigures) => number | null) => found.map((stop) => ({ key: stop.key, at: classOf(stop), place: stop.at }))
       if (result.shade === 'spacing') return { unit: 'Next stop', labels: spacingLabels(result.inputs), dots: dotsBy(({ next }) => spacingOf(next, result.inputs)) }
-      if (result.shade === 'transfers') return { unit: 'Other transit routes nearby', labels: TRANSFERS.map(({ label }) => label), dots: dotsBy(({ transfers }) => transfersOf(transfers)) }
+      if (result.shade === 'transfers') return { unit: 'Transfer routes nearby', labels: TRANSFERS.map(({ label }) => label), dots: dotsBy(({ transfers }) => transfersOf(transfers)) }
       const { classOf, ...classes } = classesOf(result, found.map(({ trips }) => trips))
       return { unit: 'Trips per day', ...classes, dots: found.map(({ key, at, trips }) => ({ key, at: classOf(trips), place: at })) }
     }
@@ -270,18 +290,28 @@ function drawnOf(result: Result): DrawnResult {
       return { unit: `${DAY_NAMES[dayShown(result.output ?? { zones: [] })]} trips per sq mi`, ...classes, shapes: found.map(({ id, parts, perSqMi }) => ({ key: String(id), at: classOf(perSqMi), parts })) }
     }
     case 'flows': {
+      const lines = linesOf(result)
       if (isConnections(result.output)) {
+        const { sized, city } = lines!
+        const by = linesBy(lines!)
+        if (by === 'all') return { unit: `Commutes, sized by ${SIZED.all}`, labels: [LINES.all], ...linesBetween(lines!, () => 0) }
+        if (by === 'way') return { unit: `Commutes, sized by ${SIZED[sized]}`, labels: [`From ${city!.name}`, `To ${city!.name}`], ...linesBetween(lines!, ({ from }) => (from === city ? 0 : 1)) }
         const [first, ...ends] = CONNECTED_TO as [number, ...number[]]
         const trip = `With a trip in ${result.output.minutes} min`
         return {
-          unit: `${trip}, ${SIZED}`, labels: [`Under ${first}%`, ...ends.map((end, i) => `${CONNECTED_TO[i]}–${end}%`), `Over ${CONNECTED_TO.at(-1)}%`],
-          ...linesBetween(pairsOf(result.output, payOf(result)), ({ connected, all }) => CONNECTED_TO.filter((end) => (100 * connected) / all >= end).length),
+          unit: `${trip}, sized by ${SIZED[sized]}`, labels: [`Under ${first}%`, ...ends.map((end, i) => `${CONNECTED_TO[i]}–${end}%`), `Over ${CONNECTED_TO.at(-1)}%`],
+          ...linesBetween(lines!, ({ connected, all }) => CONNECTED_TO.filter((end) => (100 * connected) / all >= end).length),
         }
       }
       const found = mappedFlows(result)
       const { classOf, ...classes } = classesOf(result, found.map(({ perSqMi }) => perSqMi))
       const jobs = payOf(result) === 'low' ? 'jobs to $1,250 a month' : 'jobs'
-      return { unit: `${SHOWS[sideOf(result)]}, ${jobs} per sq mi`, ...classes, shapes: found.map(({ geoid, parts, perSqMi }) => ({ key: geoid, at: classOf(perSqMi), parts })) }
+      const over = lines && linesBetween(lines, () => classes.labels.length)
+      return {
+        unit: `${SHOWS[sideOf(result)]}, ${jobs} per sq mi`, ...classes, shapes: found.map(({ geoid, parts, perSqMi }) => ({ key: geoid, at: classOf(perSqMi), parts })),
+        // The area itself is on the map already.
+        ...(over?.places.length && { marks: [LINES[lines!.sized]], lines: over.lines, places: over.places.flatMap((place) => { const at = lines!.pairs.findIndex(({ from, to }) => (sideOf(result) === 'work' ? to : from).id === place.key); return at < 0 ? [] : [{ ...place, shape: lines!.first + at }] }) }),
+      }
     }
     case 'equity': {
       const { grid, hexagons } = result.output ?? { grid: [0, 0] as LngLat, hexagons: [] }
@@ -310,6 +340,9 @@ function drawnOf(result: Result): DrawnResult {
     case 'cost': case 'ridership': case 'commingling': return { unit: '', labels: [] }
   }
 }
+/** The colors of all classes, of which the last are lines over the others. */
+const colorsWith = (result: Result, count: number, marks: number, dark: boolean): string[] =>
+  [...colorsOf(result, count - marks, dark), ...Array.from({ length: marks }, (_, i) => resultLook(result).colors?.[count - marks + i] ?? markColor(dark))]
 const known = [new WeakMap<Result, ShownResult>(), new WeakMap<Result, ShownResult>()] as const
 /** `dark` is for a dark base map, where only the colors are others. */
 export function shownResult(result: Result, dark = false): ShownResult {
@@ -318,12 +351,12 @@ export function shownResult(result: Result, dark = false): ShownResult {
   if (!shown) {
     if (dark) {
       const { classes, ...rest } = shownResult(result)
-      const colors = colorsOf(result, classes.length, true)
+      const colors = colorsWith(result, classes.length, rest.marks, true)
       shown = { ...rest, classes: classes.map(({ label }, i) => ({ label, color: colors[i]! })) }
     } else {
-      const { unit, labels, breaks = null, shapes = [], dots = [], lines = [], places = [] } = drawnOf(asAnswered(result))
-      const colors = colorsOf(result, labels.length)
-      shown = { unit, classes: labels.map((label, i) => ({ label, color: colors[i]! })), breaks, shapes: shapes.flatMap((one, row) => (one.parts.length ? [{ ...one, row }] : [])), dots, lines, places }
+      const { unit, labels, breaks = null, shapes = [], dots = [], lines = [], places = [], marks = [] } = drawnOf(asAnswered(result))
+      const colors = colorsWith(result, labels.length + marks.length, marks.length, false)
+      shown = { unit, marks: marks.length, classes: [...labels, ...marks].map((label, i) => ({ label, color: colors[i]! })), breaks, shapes: shapes.flatMap((one, row) => (one.parts.length ? [{ ...one, row }] : [])), dots, lines, places }
     }
     of.set(result, shown)
   }

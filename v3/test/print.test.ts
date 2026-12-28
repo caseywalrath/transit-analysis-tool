@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { denver } from './fixtures/denver/servers.ts'
 import { ANALYSES } from '../src/analyses/index.ts'
-import { CLOSE_FT, routesClose } from '../src/engines/transfers.ts'
+import { changeFt, routesClose } from '../src/engines/transfers.ts'
 import { FT_PER_MI, type LngLat } from '../src/engines/paths.ts'
 import { assume } from '../src/project/assumptions.ts'
 import { setPolicy } from '../src/project/equity.ts'
@@ -65,7 +65,8 @@ test('a setting that is not as usual is named with the results that go by it, an
 test('a transfer is to a transit route that stops close by', () => {
   const at: LngLat = [-105, 39.7]
   const north = (feet: number): LngLat => [at[0], at[1] + feet / FT_PER_MI / 69.09]
-  const stops = [{ at, routes: ['1', '2'] }, { at: north(CLOSE_FT - 30), routes: ['3'] }, { at: north(CLOSE_FT + 30), routes: ['4'] }]
-  assert.deepEqual([...routesClose([at], stops)].sort(), ['1', '2', '3'])
-  assert.deepEqual([...routesClose([], stops)], [])
+  const WALKED = changeFt(0.25)
+  const stops = [{ at, routes: ['1', '2'] }, { at: north(WALKED - 30), routes: ['3'] }, { at: north(WALKED + 30), routes: ['4'] }]
+  assert.deepEqual([...routesClose([at], stops, WALKED)].sort(), ['1', '2', '3'])
+  assert.deepEqual([...routesClose([], stops, WALKED)], [])
 })

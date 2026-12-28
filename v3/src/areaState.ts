@@ -2,14 +2,34 @@
 import { readValue, writeValue } from './storage.ts'
 import { createStore, view } from './view.ts'
 import { isStudyArea, studyAreas } from './project/studyAreas.ts'
-import type { Project, Id, AnalysisKind, ReachResult } from './project/types.ts'
+import type { AnalysisKind, DayType, FlowLines, Id, NetworkChoice, Project, ReachResult, TimesMeasure, ZoneService } from './project/types.ts'
 
 type Request = { type: 'add' } | { type: 'remove'; ids: readonly Id[] } | { type: 'demote'; id: Id }
 /** The analyses that can ask what they are about before they run. */
 export type SetUp = Extract<AnalysisKind, 'areaProfile' | 'reach' | 'times' | 'microtransit' | 'commingling' | 'flows'>
-/** What was chosen in the setup of a Travelshed before something had to be added for it. */
-export interface SetupDraft { inputs: ReachResult['inputs'] }
-export const areaState = createStore<{ request: Request | null; drawing: Id | null; setup: SetUp | null; draft: SetupDraft | null }>({ request: null, drawing: null, setup: null, draft: null })
+/** What is chosen in a setup. It is kept while something is added that it lacked. Each analysis has some of it. */
+export interface SetupChoices {
+  /** Null until someone changes it, as are the next two. */
+  ids: string[] | null
+  field: { areaId?: Id; around?: Id[]; buffers?: true } | null
+  measure: TimesMeasure | null
+  minutes: number | null
+  network: NetworkChoice | 'proposed'
+  ride: { day?: DayType; from: number; to: number }
+  /** Of a Travelshed. */
+  travel: ReachResult['inputs']
+  /** Of Commute Flows. */
+  show: 'work' | 'home' | 'connections'
+  between: 'cities' | 'polygons'
+  /** Null until someone changes it: all commutes, or with transit routes those of Connections without a trip. */
+  lines: FlowLines | null
+  overTime: boolean
+  /** Of polygons that are no microtransit zones. */
+  service: ZoneService
+  /** Paratransit trips, where the agency has said none. */
+  perYear: number | null
+}
+export const areaState = createStore<{ request: Request | null; drawing: Id | null; setup: SetUp | null; draft: SetupChoices | null }>({ request: null, drawing: null, setup: null, draft: null })
 export const closeArea = () => areaState.set({ request: null })
 export const addArea = () => {
   view.set({ tool: 'select', settingsOpen: false, linkOpen: false, menu: null })

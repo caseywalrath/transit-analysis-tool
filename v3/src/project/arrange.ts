@@ -4,6 +4,7 @@ import { SIDES } from './costingRecord.ts'
 import { tidyFutures } from './forecast.ts'
 import { findUsage, itemOf, kindOf, membersOf, tableOf } from './items.ts'
 import { feedKey, hasRoutes } from './routes.ts'
+import { isPath } from './shape.ts'
 import type { Id, Pattern, Project, Result, RouteKey } from './types.ts'
 
 const unlist = (draft: Project, gone: ReadonlySet<Id>) => { draft.order = draft.order.filter((id) => !gone.has(id)) }
@@ -31,6 +32,13 @@ export function keepOnly(path: Pattern['path'], stopIds: Id[], stays: (id: Id) =
   if (path.to && !stays(path.to)) delete path.to
 }
 
+/** Hubs or set points of a microtransit zone. */
+function dropPoints(service: { points?: Id[] }, gone: ReadonlySet<Id>): void {
+  const left = service.points?.filter((id) => !gone.has(id))
+  if (left?.length) service.points = left
+  else delete service.points
+}
+
 /** Takes things out of what a result is about. False when it is about nothing any more. */
 function leaveOut(draft: Project, { kind, inputs }: Result, gone: ReadonlySet<Id>): boolean {
   /** What stays of a list, and whether that is still something. */
@@ -45,7 +53,7 @@ function leaveOut(draft: Project, { kind, inputs }: Result, gone: ReadonlySet<Id
     return keep(inputs.ids, (kept) => { inputs.ids = kept })
   }
   if (kind === 'microtransit' || kind === 'commingling') {
-    if (inputs.hub && gone.has(inputs.hub)) delete inputs.hub
+    dropPoints(inputs, gone)
     return keep(inputs.zones, (kept) => { inputs.zones = kept })
   }
   if ('areaId' in inputs && inputs.areaId && gone.has(inputs.areaId)) delete inputs.areaId
@@ -79,6 +87,7 @@ function leaveOut(draft: Project, { kind, inputs }: Result, gone: ReadonlySet<Id
     delete inputs.lines
     if (inputs.routes !== 'all' && !inputs.routes.length) return false
   }
+  if (kind === 'frequency' && inputs.lines && !keep(inputs.lines, (kept) => { inputs.lines = kept })) delete inputs.lines
   if (kind === 'ridership' && inputs.without) {
     keep(inputs.without, (kept) => { inputs.without = kept })
     if (!inputs.without.length) delete inputs.without
@@ -120,6 +129,7 @@ export function replaceInResults(draft: Project, old: readonly Id[], instead: re
     const others = (ids: readonly Id[]) => [...new Set(ids.flatMap((id) => (gone.has(id) ? instead : [id])))]
     if ((kind === 'microtransit' || kind === 'commingling') && inputs.zones.some((id) => gone.has(id))) inputs.zones = others(inputs.zones).filter((id) => draft.features[id]?.type === 'polygon').slice(0, kind === 'commingling' ? 1 : undefined)
     if (kind === 'flows' && inputs.between?.some((id) => gone.has(id))) inputs.between = others(inputs.between).filter((id) => draft.features[id]?.type === 'polygon')
+    if ((kind === 'frequency' || kind === 'routeReach') && inputs.lines?.some((id) => gone.has(id))) inputs.lines = others(inputs.lines).filter((id) => isPath(draft.features[id]))
     if ('ids' in inputs && inputs.ids.some((id) => gone.has(id))) inputs.ids = others(inputs.ids)
     if ((kind === 'demand' || kind === 'times') && inputs.around?.some((id) => gone.has(id))) inputs.around = others(inputs.around)
     if ('geography' in inputs && inputs.geography && 'ids' in inputs.geography) {
@@ -177,7 +187,7 @@ function removeUnchecked(draft: Project, ids: readonly Id[]): void {
     const kind = kindOf(draft, id)
     if (kind) delete tableOf(draft, kind)[id]
   }
-  for (const feature of Object.values(draft.features)) if (feature.type === 'polygon' && feature.zone?.hub && gone.has(feature.zone.hub)) delete feature.zone.hub
+  for (const feature of Object.values(draft.features)) if (feature.type === 'polygon' && feature.zone) dropPoints(feature.zone, gone)
   clearResults(draft, gone)
   dropPairs(draft, gone)
   unlink(draft, gone)

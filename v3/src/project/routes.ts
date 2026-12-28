@@ -1,4 +1,5 @@
 // Transit routes and stops wherever they are from: drawn, or in a feed. Results name both by keys.
+import { hasTrips } from './flows.ts'
 import type { FeedSource, Id, Layer, Membership, NetworkChoice, NetworkName, Project, Result, RouteChoice, RouteKey, RoutesChosen, ShapesSource, StopKey, TransitRoute } from './types.ts'
 
 export type FeedLayer = Layer & { source: FeedSource }
@@ -113,7 +114,7 @@ function onlyNetwork(project: Project): NetworkName | null {
 }
 export const hasTwoNetworks = (project: Project): boolean => onlyNetwork(project) === null
 /** What a choice comes to. With one network, there is only that. */
-export const networkMeant = <Choice extends NetworkChoice>(project: Project, network: Choice | undefined): Choice | NetworkName => onlyNetwork(project) ?? network ?? 'proposed'
+export const networkMeant = <Choice extends NetworkName | NetworkChoice>(project: Project, network: Choice | undefined): Choice | NetworkName => onlyNetwork(project) ?? network ?? 'proposed'
 /** The transit routes that are meant in one of two networks that are compared. */
 export const chosenIn = (project: Project, routes: RouteChoice, network: NetworkName): Chosen =>
   chosenRoutes(project, routes === 'all' ? routes : routes.filter((key) => isInNetwork(project, key, network)), network)
@@ -122,7 +123,7 @@ export function routesOf(about: Pick<Result, 'kind' | 'inputs'>): RoutesChosen |
   const { kind, inputs } = about as Result
   switch (kind) {
     case 'areaProfile': case 'microtransit': case 'commingling': return undefined
-    case 'flows': return inputs.show === 'connections' ? inputs.transit : undefined
+    case 'flows': return hasTrips(inputs) ? inputs.transit : undefined
     case 'reach': case 'times': return inputs.transit
     case 'demand': return inputs.without
     default: return inputs

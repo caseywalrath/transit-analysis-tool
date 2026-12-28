@@ -19,6 +19,7 @@ import { groupsOf, pairRoutes, percentChange, rulesMet, statusOf, type Named } f
 import { demandPairs, timesPairs } from '../src/project/changes.ts'
 import { runsTogether } from '../src/project/equity.ts'
 import { chosenIn, chosenRoutes, hasTwoNetworks, membershipOf, networkMeant, setFeedNetwork, setMembership } from '../src/project/routes.ts'
+import { drawingsOf } from '../src/project/transit.ts'
 import type { AnalysisKind, FeedSource, Project, Result, ResultOf } from '../src/project/types.ts'
 
 // ---- Pairs, as the current app makes them ----
@@ -205,6 +206,23 @@ test('a street has how often transit comes in both networks', async () => {
   const totals = (streets: typeof now.streets) => [0, 1, 2, 3, 4].map((at) => Math.round(milesOf(streets, ({ before = null, every }) => changeOfEvery(before, every) === at)))
   assert.deepEqual(totals(turned.streets).toReversed(), totals(now.streets))
   assert.ok(still.streets.every(({ before, every }) => before === every))
+})
+
+test('a corridor has both networks, each as if it were asked about alone', async () => {
+  // Along the first miles of the transit route that only the existing network has.
+  const colfax = drawingsOf(two.transitRoutes[idOf('15')]!).map((id) => two.features[id]!).find((feature) => feature.type === 'route')!
+  two.features.corridor = { type: 'line', id: 'corridor', name: 'Corridor', path: colfax.path } as (typeof two.features)[string]
+  const { now, was, is } = await compared('frequency', { network: 'compare', lines: ['corridor'] })
+  const [both, old, own] = [now, was, is].map(({ corridors }) => corridors![0]!)
+  assert.equal(both!.ways.length, 2)
+  for (const { name, now: after, before } of both!.ways) {
+    assert.deepEqual(before, old!.ways.find((way) => way.name === name)!.now)
+    assert.deepEqual(after, own!.ways.find((way) => way.name === name)?.now ?? null)
+    assert.ok(before!.every! > 0)
+  }
+  assert.ok(both!.routes.some(({ id }) => id === idOf('15')) && !own!.routes.some(({ id }) => id === idOf('15')))
+  assert.ok(now.streets.every(({ names }) => names === undefined || Array.isArray(names)))
+  delete two.features.corridor
 })
 
 test('service and cost of both are those of each alone', async () => {

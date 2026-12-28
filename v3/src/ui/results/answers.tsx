@@ -2,6 +2,7 @@ import { useState as useChoice } from 'react'
 import { ClassName } from './ClassName.tsx'
 import { LongList, useRows } from './LongList.tsx'
 import { Segmented as Choice } from '../controls/Segmented.tsx'
+import { useTip } from '../controls/tips.ts'
 // What each analysis found.
 import type { KeyboardEvent, ReactNode } from 'react'
 import { classesOn } from '../../legend.ts'
@@ -21,7 +22,7 @@ import { demandPairs, isCompared, timesPairs } from '../../project/changes.ts'
 import { SUPPORTED } from '../../engines/demand.ts'
 import { amount, feet, percent, short, shortDollars, shortWay, squareMiles, whole, signed } from '../../format.ts'
 import { changeIn, figureShown, isWorked, periodsOf, periodsShown, totalIn, type PeriodsShown } from '../../project/overTime.ts'
-import type { StopFigures, AreaProfile, AreaProfileResult, CostResult, Coverage, CoverageResult, Demand, DemandResult, Frequencies, FrequencyResult, Id, NetworkCost, OverTime, Project, Reach, Reached, ReachResult, Result, RouteCostFigures, RouteReach, RouteReachResult, StopsFound, StopsResult, Street, Times, TimesResult, TransferWait } from '../../project/types.ts'
+import type { Corridor, CorridorWay, StopFigures, AreaProfile, AreaProfileResult, CostResult, Coverage, CoverageResult, Demand, DemandResult, Frequencies, FrequencyResult, Id, NetworkCost, OverTime, Project, Reach, Reached, ReachResult, Result, RouteCostFigures, RouteReach, RouteReachResult, StopsFound, StopsResult, Street, Times, TimesResult, TransferWait } from '../../project/types.ts'
 import { kindOfMode } from '../../project/near.ts'
 import { hasOwnAreas, placesOf } from '../../project/travelshed.ts'
 import { store } from '../../session.ts'
@@ -43,7 +44,7 @@ import { Badge } from '../list/Mark.tsx'
 import { timeLabel } from '../schedule/times.ts'
 import { levelsOf } from '../../project/serviceLevels.ts'
 import { ComparedTable } from './ComparedTable.tsx'
-import { nameByKey, riddenBy } from './resultTable.ts'
+import { nameByKey, riddenBy, spanOf } from './resultTable.ts'
 import { byId, comparedRow, costFigures, coverageFigures, demandChanges, demandText, idleHours, isKnown, profileFigures, serviceFigures, stopsFigures, timesFigures, timesText, withoutText, type ResultFigure } from './figures.ts'
 import { HoursChart } from './HoursChart.tsx'
 import { RidersChart, type Dot } from './RidersChart.tsx'
@@ -168,6 +169,41 @@ function NearRules({ project, result }: { project: Project; result: FrequencyRes
     </>
   )
 }
+/** The name of a row, with what it means where that is said. */
+function Tipped({ label }: { label: string }) {
+  const tip = useTip(label)
+  const tooltip = useTooltip(tip)
+  return tip ? <span {...tooltip} data-tip="" tabIndex={0}>{label}</span> : label
+}
+/** What runs along a line that was asked about, each way. */
+function CorridorSection({ project, corridor: { id, miles, ways, routes } }: { project: Project; corridor: Corridor }) {
+  const clock = (value: number | null) => (value === null ? 'None' : timeLabel(value))
+  const rows: { label: string; text: (way: CorridorWay) => string }[] = [
+    { label: 'Every (min)', text: ({ every }) => (every === null ? 'None' : whole(every)) },
+    { label: 'Best to worst', text: ({ best, worst }) => (best === null ? 'None' : `${whole(best)} to ${worst === null ? 'none' : whole(worst)}`) },
+    { label: 'First trip', text: ({ first }) => clock(first) }, { label: 'Last trip', text: ({ last }) => clock(last) },
+    { label: 'Span (h)', text: (way) => spanOf(way)?.toFixed(1) ?? 'None' }, { label: 'Trips', text: ({ trips }) => whole(trips) },
+    ...(ways.some(({ now, before }) => (now ?? before)?.meets !== undefined) ? [{ label: 'Meets target', text: ({ meets = 0 }: CorridorWay) => percent(meets * 100) }] : []),
+  ]
+  return (
+    <Section name="Corridor" title={nameByKey(project, id)}>
+      {!ways.length && <Value label="Transit">None along it</Value>}
+      {ways.some(({ before }) => before !== undefined) ? ways.map(({ name, now, before = null }) => (
+        <table key={name} className="figures">
+          <thead><tr><td>{name}</td><th scope="col">Existing</th><th scope="col">Proposed</th></tr></thead>
+          <tbody>{rows.map(({ label, text }) => <tr key={label}><th scope="row"><Tipped label={label} /></th>{[before, now].map((way, i) => <td key={i} className="num">{way ? text(way) : 'None'}</td>)}</tr>)}</tbody>
+        </table>
+      )) : ways.length > 0 && (
+        <table className="figures">
+          <thead><tr><td />{ways.map(({ name }) => <th key={name} scope="col">{name}</th>)}</tr></thead>
+          <tbody>{rows.map(({ label, text }) => <tr key={label}><th scope="row"><Tipped label={label} /></th>{ways.map(({ name, now }) => <td key={name} className="num">{now ? text(now) : 'None'}</td>)}</tr>)}</tbody>
+        </table>
+      )}
+      <Value label="Length">{`${miles.toFixed(1)} mi`}</Value>
+      {routes.map(({ id: key, miles: own }) => { const route = routeShown(project, key); return route && <div key={key} className="street-route"><Badge route={route} /><span className="grows">{route.name}</span><span className="num">{`${own.toFixed(1)} mi`}</span></div> })}
+    </Section>
+  )
+}
 export function FrequencyAnswer({ project, result, output }: { project: Project; result: FrequencyResult; output: Frequencies }) {
   const { streets, idle, byHour } = output
   const people = output.people && 'near' in output.people ? output.people : null
@@ -193,9 +229,11 @@ export function FrequencyAnswer({ project, result, output }: { project: Project;
           {!isFrequency && isChange && <Value label="Existing">{String(text(one, true) ?? 'No trips')}</Value>}
           {!isFrequency && <Value label={isChange ? 'Proposed' : 'Street'}>{String(text(one) ?? 'No trips')}</Value>}
           {isFrequency && isChange && <ComparedTable rows={[{ label: 'Every (min)', before: one.before ?? null, after: one.every }]} />}
+          {!!one.names?.length && <Value label="Street">{one.names.join(', ')}</Value>}
           {one.routes.map((key) => { const route = routeShown(project, key); return route && <div key={key} className="street-route"><Badge route={route} /><span>{route.name}</span></div> })}
         </Section>
       )}
+      {output.corridors?.map((corridor) => <CorridorSection key={corridor.id} project={project} corridor={corridor} />)}
       <div className="c-section">
         <table className="figures">
           <thead><tr><td /><th scope="col">Miles</th>{!isChange && people && COUNTED.map(({ label }) => <th key={label} scope="col">{label}</th>)}</tr></thead>
@@ -724,91 +762,3 @@ function CostNow({ project, result, output }: { project: Project; result: CostRe
   )
 }
 
-const WaitEnd = ({ project, end: { route, way } }: { project: Project; end: TransferWait['from'] }) => {
-  const shown = routeShown(project, route)
-  return <span className="wait-end">{shown && <Badge route={shown} />}<abbr title={way}>{shortWay(way)}</abbr></span>
-}
-/** On paper. The rest are in the table. */
-const FEW_WAITS = 10
-/** How many stops are in each class. A click shows those on the map, and colors it by them first. */
-function StopClasses({ result, shade, labels, counts }: { result: StopsResult; shade: 'spacing' | 'transfers'; labels: readonly string[]; counts: readonly number[] }) {
-  const classes = classesOn(result, usePaper())
-  const isShown = result.shade === shade
-  const color = () => store.edit('Color map', (draft) => { shadeBy(draft.results[result.id] as StopsResult, shade) })
-  return (
-    <table className="figures">
-      <thead><tr><td /><th scope="col">Stops</th></tr></thead>
-      <tbody>
-        {labels.map((label, i) => (
-          <tr key={label}>
-            <th scope="row"><ClassName id={result.id} at={i} color={isShown ? classes[i]?.color : undefined} label={label} onShade={isShown ? undefined : color} /></th>
-            <td className="num">{whole(counts[i]!)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  )
-}
-/** One stop, by the transit routes there: how far the stops before and after it are, and what else is a short walk away. */
-function StopChosen({ project, result, stop, stops }: { project: Project; result: StopsResult; stop: StopFigures; stops: readonly StopFigures[] }) {
-  const { key, at, routes, apart, trips, every, into, transfers } = stop
-  const riders = ridersOf(project, key)?.[result.inputs.day ?? project.study.day]
-  const others = stop.others ?? [...routesClose([at], stops, assumed(project.study, 'walkBetweenStops') * FT_PER_MI)].filter((route) => !routes.includes(route))
-  const away = (value: number | null | undefined) => (value == null ? '—' : feet(value))
-  return (
-    <Section name="Chosen" title={nameByKey(project, key)}>
-      <Value label="Trips per day">{whole(trips)}</Value>
-      {every !== null && <Value label="Best frequency">{`Every ${whole(every)} min`}</Value>}
-      {riders !== undefined && <Value label="Riders">{whole(riders)}</Value>}
-      {into && <Value label="Combine with">{nameByKey(project, into)}</Value>}
-      <table className="figures ranked">
-        <thead><tr><td>Transit route</td><th scope="col">From last stop</th><th scope="col">To next stop</th></tr></thead>
-        <tbody>
-          {routes.map((id, i) => {
-            const route = routeShown(project, id)
-            return route && <tr key={id}><th scope="row"><span title={titleOf(route)}><Badge route={route} /><span>{route.name}</span></span></th><td className="num">{away(apart?.[i]?.[0])}</td><td className="num">{away(apart?.[i]?.[1])}</td></tr>
-          })}
-        </tbody>
-      </table>
-      {transfers !== undefined && <Value label="Available transfers">{whole(transfers)}</Value>}
-      {others.length > 0 && <Value label="At nearby stops">{whole(others.length)}</Value>}
-      {others.length > 0 && <div className="badges">{others.map((id) => { const route = routeShown(project, id); return route && <span key={id} title={titleOf(route)}><Badge route={route} /></span> })}</div>}
-    </Section>
-  )
-}
-export function StopsAnswer({ project, result, output }: { project: Project; result: StopsResult; output: StopsFound }) {
-  const { stops, waits } = output
-  const listed = useRows(waits ?? [], FEW_WAITS)
-  const spacings = SPACINGS.map((_, at) => stops.filter(({ next }) => spacingOf(next, result.inputs) === at).length)
-  const others = TRANSFERS.map((_, at) => stops.filter(({ transfers }) => transfersOf(transfers) === at).length)
-  const isKnown = stops.some(({ transfers }) => transfers !== undefined)
-  const chosen = useChosen(result.id)
-  const one = chosen.length === 1 ? stops[chosen[0]!] : undefined
-  return (
-    <>
-      {one && <StopChosen project={project} result={result} stop={one} stops={stops} />}
-      <div className="c-section">
-        {stopsFigures(output).map(({ id, label, sides }) => <Value key={id} label={label}>{sides[0]!.text}</Value>)}
-      </div>
-      <Section title="Distance to next stop"><StopClasses result={result} shade="spacing" labels={spacingLabels(result.inputs)} counts={spacings} /></Section>
-      {isKnown && <Section title="Other transit routes nearby"><StopClasses result={result} shade="transfers" labels={TRANSFERS.map(({ label }) => label)} counts={others} /></Section>}
-      {waits && waits.length > 0 && (
-        <Section title="Transfers">
-          <LongList count={waits.length} few={FEW_WAITS} of="All transfers" part={1}><table className="figures">
-            <thead><tr><td /><td /><th scope="col">Median</th><th scope="col">Range</th></tr></thead>
-            <tbody>
-              {listed.map(({ from, to, usual, shortest, longest }, i) => (
-                <tr key={i}>
-                  <th scope="row"><WaitEnd project={project} end={from} /></th>
-                  <th scope="row"><WaitEnd project={project} end={to} /></th>
-                  <td className="num">{`${whole(usual)} min`}</td>
-                  <td className="num">{`${whole(shortest)}–${whole(longest)}`}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table></LongList>
-        </Section>
-      )}
-    </>
-  )
-}
