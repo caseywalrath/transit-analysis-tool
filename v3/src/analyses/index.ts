@@ -582,12 +582,13 @@ const stops: Analysis<'stops'> = {
     if ((!chosen.drawn.length && !chosen.feeds.length) || only?.length === 0) return null
     const { study } = project
     const shared = { day, parts: partsOf(study), only: only ? [...only].sort() : null, mph: study.walking.speedMph, transferMin: ridingOf(study).transferMin, transferMi: assumed(study, 'walkBetweenStops') }
-    if (inputs.show !== 'transfers') return { ...shared, drawn: linesAndStops(project, chosen.drawn, day), feeds: chosen.feeds, closeFt }
     // Riders change to any transit route, also to one that the result is not about.
     const drawn = [...all.drawn, ...chosen.drawn.filter((route) => !all.drawn.includes(route))]
+    const feeds = withParts(all.feeds, chosen.feeds)
     const about = routes === 'all' ? null : [...routes].sort()
+    if (inputs.show !== 'transfers') return { ...shared, drawn: linesAndStops(project, drawn, day), feeds, closeFt, ...(about && { about }) }
     return {
-      ...shared, drawn: { lines: [], stops: [] }, feeds: withParts(all.feeds, chosen.feeds), closeFt: 0,
+      ...shared, drawn: { lines: [], stops: [] }, feeds, closeFt: 0,
       transfers: { placeFt: placeFtOf(inputs), about, drawn: drawnParts(project, drawn, day).map((part, i) => ({ ...part, paths: drawn[i]!.directions.flatMap(({ patterns: [main] }) => { const path = main && tripPath(project, main); return path && path.length > 1 ? [[...path]] : [] }) })) },
     }
   },

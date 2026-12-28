@@ -64,6 +64,15 @@ export function useFeedOptions({ withRoutes, withStops }: { withRoutes: boolean;
   const stops = useMemo(() => (withStops ? layers.flatMap((layer) => (openedFeed(layer)?.stops ?? []).map(({ id, name, code }): PickerOption => ({ id: stopKey(layer.id, id), label: name, more: code }))) : []), [withStops, ...opened])
   return [...(routes.length ? [{ title: 'Feeds', options: routes }] : []), ...(stops.length ? [{ title: 'Stops in feeds', options: stops }] : [])]
 }
+/** Of what is listed, only those that pass. */
+export const onlyThose = (sections: Sections, test: (id: string) => boolean): Sections => sections.flatMap(({ title, options }) => {
+  const own = options.flatMap((option): PickerOption[] => {
+    if (!option.members) return test(option.id) ? [option] : []
+    const members = option.members.filter(test)
+    return members.length ? [{ ...option, members }] : []
+  })
+  return own.length ? [{ title, options: own }] : []
+})
 /** What was chosen out of a list, and what cannot be listed because its feed is not open yet. */
 export const withUnlisted = (project: Project, sections: Sections, before: readonly string[], chosen: readonly string[]) => {
   const known = new Set(sections.flatMap(({ options }) => options.map(({ id }) => id)))
@@ -71,11 +80,11 @@ export const withUnlisted = (project: Project, sections: Sections, before: reado
 }
 export const NETWORK_CHOICES: { value: NetworkChoice | 'proposed'; label: string }[] = [{ value: 'proposed', label: 'Proposed' }, { value: 'existing', label: 'Existing' }, { value: 'compare', label: 'Compare' }]
 /** Which transit routes it is about, and in which network where there are two. */
-export function RoutesFields({ result, of, canCompare = true }: { result: Result; /** Where its inputs have them. */ of: (inputs: Result['inputs']) => RoutesChosen | undefined; canCompare?: boolean }) {
+export function RoutesFields({ result, of, canCompare = true, then }: { result: Result; /** What else changes with them. */ then?: (own: Result, draft: Project) => void; /** Where its inputs have them. */ of: (inputs: Result['inputs']) => RoutesChosen | undefined; canCompare?: boolean }) {
   const project = useProject((current) => current)
   const { routes, network } = of(result.inputs)!
   const meant = networkMeant(project, network)
-  const set = (label: string, change: Partial<RoutesChosen>) => edit(label, result, (draft) => {
+  const set = (label: string, change: Partial<RoutesChosen>) => edit(label, result, (draft, all) => {
     const own = of(draft.inputs)!
     if ('network' in change && (change.network === 'compare') !== (own.network === 'compare') && draft.look) {
       // Colors for how much do not suit what is better or worse.
@@ -85,6 +94,7 @@ export function RoutesFields({ result, of, canCompare = true }: { result: Result
     }
     Object.assign(own, change)
     if (!own.network) delete own.network
+    then?.(draft, all)
   })
   return (
     <>
@@ -102,15 +112,8 @@ export function RoutesPicker({ network, chosen, onChange }: { network: NetworkCh
   const project = useProject((current) => current)
   const all = routesMeant(project, { routes: 'all', ...(network !== 'proposed' && { network }) }).map(({ key }) => key)
   const isIn = new Set([...all, ...chosen === 'all' ? [] : chosen])
-  const sections = [...optionsOf(project, (id) => id in project.transitRoutes), ...useFeedOptions({ withRoutes: true, withStops: false })].flatMap(({ title, options }): Sections => {
-    // Those of the network, and the groups and feeds that have any.
-    const own = options.flatMap((option): PickerOption[] => {
-      if (!option.members) return isIn.has(option.id) ? [option] : []
-      const members = option.members.filter((id) => isIn.has(id))
-      return members.length ? [{ ...option, members }] : []
-    })
-    return own.length ? [{ title, options: own }] : []
-  })
+  // Those of the network, and the groups and feeds that have any.
+  const sections = onlyThose([...optionsOf(project, (id) => id in project.transitRoutes), ...useFeedOptions({ withRoutes: true, withStops: false })], (id) => isIn.has(id))
   // Those of a feed that is not read yet would be lost from all of them. A missing one has none to choose.
   const isWhole = chosen !== 'all' || feedsIn(project).every((layer) => openedFeed(layer) !== undefined)
   return (

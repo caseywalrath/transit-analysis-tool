@@ -322,7 +322,6 @@ button.shade:hover{background:var(--hover)}
 .setup-more{display:flex;justify-content:flex-end}
 .columns{min-height:0;color:var(--muted);font-size:var(--fs-12)}
 .columns .times{align-items:end}
-.replay{display:flex;align-items:center;gap:var(--sp-12)}
 .more-values{margin-top:var(--sp-12)}
 .wait-end{display:flex;align-items:center;gap:var(--sp-4)}
 .wait-end>:last-child{white-space:nowrap}
@@ -438,6 +437,12 @@ button.legend-row:hover{background:var(--hover)}
 input:focus-visible+.timeline-grip::after{outline:2px solid var(--focus);outline-offset:1px}
 .timeline .c-progress{position:absolute;left:var(--r-float);right:var(--r-float);bottom:0}
 /* Its bars are periods, so a handle is always on one of them. */
+.timeline.replay{flex-direction:row;align-items:center;gap:var(--sp-12);max-width:560px;padding:var(--sp-8) var(--sp-16) var(--sp-8) var(--sp-8)}
+.replay-name{flex:none;font-weight:var(--fw-600)}
+.replay strong{flex:none;min-width:64px;font-weight:var(--fw-600);text-align:end}
+.replay-track{flex:1;min-width:40px;height:4px;overflow:hidden;border-radius:2px;background:var(--soft)}
+.replay-track span{display:block;height:100%;background:var(--navy-fill)}
+.replay-track[aria-busy]{opacity:.5}
 .timeline-periods{cursor:ew-resize;touch-action:none}
 .timeline-periods .timeline-chart{display:flex}
 .timeline-periods input{pointer-events:none}

@@ -1045,7 +1045,7 @@ export interface StopFigures {
   next: number | null
   /** The neighbor it could be combined with. */
   into?: StopKey
-  /** Other transit routes of the result within a short walk. */
+  /** Other transit routes of the network within a short walk. */
   transfers?: number
 }
 /** From arriving on one transit route to leaving on another, in minutes. */

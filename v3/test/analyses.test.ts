@@ -429,3 +429,14 @@ test('what is underserved supports transit that does not come, and nothing is wi
   const none = await answer(changed, 'demand', { without: { routes: 'all', under: true, time: 'Midday' } })
   assert.ok(total(none) > total(under) && total(none) < total(all))
 })
+
+test('the stops of one transit route count the transfers to every other one', async () => {
+  const all = await answer(project, 'stops', { routes: 'all' })
+  const id = idOf('15')
+  const one = await answer(project, 'stops', { routes: [id] })
+  assert.ok(one.stops.length > 0 && one.stops.length < all.stops.length)
+  assert.ok(one.stops.every(({ routes: own }) => own.length === 1 && own[0] === id))
+  const transfersOf = (key: string) => all.stops.find((stop) => stop.key === key)!.transfers
+  assert.ok(one.stops.some(({ transfers }) => transfers! > 0))
+  assert.deepEqual(one.stops.map(({ transfers }) => transfers), one.stops.map(({ key }) => transfersOf(key)))
+})

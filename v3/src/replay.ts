@@ -18,7 +18,7 @@ interface Replay {
 }
 export const replay = createStore<Replay>({ one: null, at: null, failed: null })
 /** What the map shows of the day before it goes back to the result. */
-export const PLAY_MS = 5000
+export const PLAY_MS = 7500
 
 export const endReplay = (): void => replay.set({ one: null, at: null })
 /** The typical case with the vehicles that the answer has, on the first of the days that it was worked out from. */

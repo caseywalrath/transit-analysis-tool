@@ -6,10 +6,12 @@ import { USUAL_ZONE, type TripPattern } from '../../engines/microtransit.ts'
 import { DAY_END, DAY_TYPES, type DayType } from '../../engines/schedule.ts'
 import { DAY_NAMES } from '../../format.ts'
 import { zoneDemandOf } from '../../project/assumptions.ts'
-import { designOf, isNearZone, isZone, patternOf, resultsOn, serviceFor, zonesOf } from '../../project/microtransit.ts'
+import { designOf, isNearZone, isZone, leastPlaces, patternOf, placesOf, resultsOn, runs, serviceFor, zonesOf } from '../../project/microtransit.ts'
 import type { ComminglingResult, Id, MicrotransitResult, MicrotransitZone, PolygonFeature, Project, ZoneService } from '../../project/types.ts'
+import { addResult, runResult } from '../../results.ts'
 import { store } from '../../session.ts'
 import { select } from '../../view.ts'
+import { Button } from '../controls/Button.tsx'
 import { NumberField } from '../controls/NumberField.tsx'
 import { Picker } from '../controls/Picker.tsx'
 import { Row } from '../controls/Row.tsx'
@@ -19,7 +21,7 @@ import { Switch } from '../controls/Switch.tsx'
 import { TipsContext } from '../controls/tips.ts'
 import { useField } from '../details/useField.ts'
 import { Value } from '../details/Value.tsx'
-import { useProject } from '../hooks.ts'
+import { useProject, useResults } from '../hooks.ts'
 import { ZONE_TIPS } from '../tips.ts'
 import { edit, optionsOf, PeriodField, withUsed, YearField } from './fields.tsx'
 import { Inputs } from './inputs.tsx'
@@ -86,14 +88,16 @@ interface ServiceProps {
 }
 const typing = (label: string) => ({ onStart: () => store.beginGesture(label), onEnd: store.endGesture, onCancel: store.cancelGesture })
 /** The wait and the vehicles follow from each other. Someone sets one of them, and the other shows what comes of it. `zones` have the answer, where there is one. */
-export function SizeFields({ service, onChange, typing: spell, zones = [] }: ServiceProps & { zones?: readonly MicrotransitZone[] }) {
+export function SizeFields({ service, onChange, typing: spell, zones = [], estimate }: ServiceProps & { zones?: readonly MicrotransitZone[]; /** Works it out, where nothing else in the panel does. */ estimate?: ReactNode }) {
   const { vehicles } = service
   const found = foundIn(zones, vehicles)
+  /** Of the one that follows from the other. */
+  const follows = (from: string) => ({ placeholder: found ? `${found}, estimated` : estimate ? 'Not estimated' : from, ...(!found && { beside: estimate }) })
   return (
     <>
-      <NumberField label="Vehicles in service" min={1} max={MOST_VEHICLES} decimals={0} optional value={vehicles ?? null} placeholder={found ? `${found}, estimated` : 'From the wait'}
+      <NumberField label="Vehicles in service" min={1} max={MOST_VEHICLES} decimals={0} optional value={vehicles ?? null} {...(!vehicles && follows('From the wait'))}
         onChange={(value) => onChange('Set vehicles', (own) => { if (value === null) delete own.vehicles; else { own.vehicles = value; delete own.waitMin; delete own.leastVehicles } })} {...spell?.('Set vehicles')} />
-      <NumberField label={vehicles ? 'Average wait' : 'Target wait'} unit="min" min={5} max={60} step={5} decimals={0} optional={!!vehicles} value={vehicles ? null : designOf(service).waitMin} placeholder={found ? `${found}, estimated` : 'From the vehicles'}
+      <NumberField label={vehicles ? 'Average wait' : 'Target wait'} unit="min" min={5} max={60} step={5} decimals={0} optional={!!vehicles} value={vehicles ? null : designOf(service).waitMin} {...(vehicles && follows('From the vehicles'))}
         onChange={(value) => { if (value !== null) onChange('Set target wait', (own) => { delete own.vehicles; if (value === USUAL_ZONE.waitMin) delete own.waitMin; else own.waitMin = value }) }} {...spell?.('Set target wait')} />
     </>
   )
@@ -132,6 +136,19 @@ export function PatternFields({ service, onChange, typing: spell, areas, onAdd }
     </>
   )
 }
+/** Asks for the Microtransit result of a zone, and adds one where there is none. */
+function EstimateButton({ id }: { id: Id }) {
+  const project = useProject((current) => current)
+  const { working } = useResults()
+  const result = resultsOn(project, id).find(({ kind, locked }) => kind === 'microtransit' && !locked)
+  const service = serviceOf(project, id)!
+  const lacks = !runs(service) || zonesOf(project, [id]).some(({ parts }) => placesOf(project, parts, service).length < leastPlaces(patternOf(service)))
+  const onClick = () => {
+    const own = result?.id ?? addResult('microtransit', [id], null)
+    if (own) runResult(own)
+  }
+  return <Button kind="main" disabled={lacks || (!!working && working === result?.id)} onClick={onClick}>Estimate</Button>
+}
 /** When a zone runs, how it is sized and where its trips go. */
 function ServiceFields({ id, areas }: { id: Id; areas: readonly PolygonFeature[] }) {
   const project = useProject((current) => current)
@@ -141,7 +158,7 @@ function ServiceFields({ id, areas }: { id: Id; areas: readonly PolygonFeature[]
   return (
     <>
       {DAY_TYPES.map((day) => <HoursField key={day} id={id} day={day} />)}
-      <SizeFields {...props} zones={answersFor(project, id)} />
+      <SizeFields {...props} zones={answersFor(project, id)} estimate={project.features[id] && <EstimateButton id={id} />} />
       <PatternFields {...props} areas={areas} onAdd={() => addPointTo(id, (draft, points) => { const own = serviceOf(draft, id); if (own) own.points = [...new Set([...own.points ?? [], ...points])] })} />
     </>
   )

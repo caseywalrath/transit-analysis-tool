@@ -31,8 +31,8 @@ export function Row({ label, children, htmlFor }: RowProps) {
 }
 
 /** A field in its Row, or alone with a label only screen readers get, unless it has one already. */
-export function Field({ label, htmlFor, hideLabel, isLabeled, children }: RowProps & { htmlFor: string; hideLabel?: boolean; isLabeled?: boolean }) {
-  if (!hideLabel) return <Row label={label} htmlFor={htmlFor}>{children}</Row>
+export function Field({ label, htmlFor, hideLabel, isLabeled, beside, children }: RowProps & { htmlFor: string; hideLabel?: boolean; isLabeled?: boolean; /** A button that belongs to it, in the same line. */ beside?: ReactNode }) {
+  if (!hideLabel) return <Row label={label} htmlFor={htmlFor}>{beside ? <div className="c-beside">{children}{beside}</div> : children}</Row>
   return (
     <div className="c-field">
       {!isLabeled && <label className="sr-only" htmlFor={htmlFor}>

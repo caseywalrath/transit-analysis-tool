@@ -191,7 +191,7 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
   },
   stops: { 'Near threshold': 'Two stops closer than this are listed as candidates to combine. The map calls them close when it is colored by spacing.',
     'Far threshold': 'Stops farther than this from the next one, in a straight line, count as far apart. A quarter mile is a starting point, not a standard.',
-    'Color by': 'Spacing is the distance to the closest next stop. Transfer routes counts the other transit routes of this result within the walk to transfer in Settings.',
+    'Color by': 'Spacing is the distance to the closest next stop. Transfer routes counts the other transit routes of the network within the walk to transfer in Settings.',
     Show: 'Transfers finds where riders change between transit routes, how long they wait there, and where two transit routes cross without a place to change.',
     'Transfer place': 'Stops of different transit routes within this distance of each other count as one place.',
     'Median wait': 'From each arrival to the next departure of each other transit route, with the walk between the stops. A connection counts as often as it is possible, and waits over 2 hours are left out.',

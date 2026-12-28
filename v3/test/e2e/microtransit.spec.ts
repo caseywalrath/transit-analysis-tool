@@ -66,7 +66,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(vehicles).toHaveValue('')
 
     // A simulated day plays over the map and ends by itself.
-    const play = panel.getByRole('button', { name: 'Simulated weekday' })
+    const play = page.getByRole('region', { name: 'Simulated weekday' }).getByRole('button', { name: 'Play' })
     const drawn = () => page.evaluate(() => window.map.querySourceFeatures('replay').length)
     await play.click()
     await expect.poll(drawn).toBeGreaterThan(3)

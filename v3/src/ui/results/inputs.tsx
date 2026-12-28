@@ -1,5 +1,5 @@
 // What each analysis is about, which comes first, and how it is worked out. Everything else comes from the project's settings.
-import { useRef, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { isPlace, isStop, middayOf } from '../../analyses/index.ts'
 import { MOST_ADA_MILES, USUAL_ADA } from '../../engines/serviceHours.ts'
 import { canMapCount } from '../../engines/profile.ts'
@@ -10,7 +10,7 @@ import { placeFtOf } from '../../project/transfers.ts'
 import { Segmented } from '../controls/Segmented.tsx'
 import { METRICS, TARGET, targetFor } from '../../project/serviceLevels.ts'
 import { dollars, layoverText } from '../../format.ts'
-import { routeShown, routesMeant, withPairs } from '../../feeds.ts'
+import { routeShown, routesMeant, stopsServed, withPairs } from '../../feeds.ts'
 import { USUAL_MINUTES } from '../../project/flows.ts'
 import { usualRule } from '../../project/around.ts'
 import { limitText, LOW_INCOME, policyOf } from '../../project/equity.ts'
@@ -42,7 +42,7 @@ import { AROUND } from '../details/words.ts'
 import { GeographyFields, GeographySettings } from './Geography.tsx'
 import { isPath } from '../../project/shape.ts'
 import { addLineTo, addPointTo } from './setupDraft.ts'
-import { AreaField, DayField, edit, optionsOf, ownRoutes, PartField, PeriodField, PlacesPicker, RoutesFields, RoutesPicker, setArea, setDay, setTime, transitOf, useFeedOptions, withUnlisted, withUsed, YearField } from './fields.tsx'
+import { AreaField, DayField, edit, onlyThose, optionsOf, ownRoutes, PartField, PeriodField, PlacesPicker, RoutesFields, RoutesPicker, setArea, setDay, setTime, transitOf, useFeedOptions, withUnlisted, withUsed, YearField } from './fields.tsx'
 
 /** Folded, it still says what the figures go by. One that is locked can be read, not changed. */
 export function Inputs({ result, onReset = false, children }: { result: Result; onReset?: (() => void) | false; children: ReactNode }) {
@@ -427,10 +427,19 @@ export function StopsSubject({ result }: { result: StopsResult }) {
   const project = useProject((current) => current)
   const { stops } = result.inputs
   const inFeeds = useFeedOptions({ withRoutes: false, withStops: true })
-  const sections = [...withUsed(project, (id) => isStop(project, id)), ...inFeeds]
+  const { routes } = result.inputs
+  const served = useMemo(() => stopsServed(project, routes), [project, routes])
+  const every = [...withUsed(project, (id) => isStop(project, id)), ...inFeeds]
+  const sections = served ? onlyThose(every, (id) => served.has(id)) : every
   return (
     <>
-      <RoutesFields result={result} of={ownRoutes} canCompare={false} />
+      <RoutesFields result={result} of={ownRoutes} canCompare={false} then={(own, draft) => {
+        const { inputs } = own as StopsResult
+        const left = stopsServed(draft, inputs.routes)
+        if (!left || !inputs.stops) return
+        inputs.stops = inputs.stops.filter((stop) => left.has(stop))
+        if (!inputs.stops.length) delete inputs.stops
+      }} />
       {/* All of them is more than the list, so choosing one means only that one. */}
       <Picker label="Stops" withAll all={[]} sections={sections} chosen={stops ?? 'all'} onChange={(next) => edit('Set stops', result, ({ inputs }) => {
         if (next === 'all') delete inputs.stops
