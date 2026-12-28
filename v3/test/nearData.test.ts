@@ -212,12 +212,15 @@ test('Market Analysis of points and lines starts from their buffers', () => {
   project.features.trail = { type: 'line', id: 'trail', name: 'Trail', path: [[-105, 39.7], [-104.9, 39.7]], near: { along: 'straight', miles: 0.75 } }
   const { start, ask } = ANALYSES.demand
   const begun = start(project, ['trail'])!
-  assert.deepEqual(begun.inputs, { around: ['trail'], buffers: true })
+  assert.deepEqual(begun.inputs, { around: ['trail'], within: { along: 'straight', miles: 0.75 } })
   const reach = (inputs: DemandResult['inputs']) => {
     const asked = ask(project, { ...begun, inputs, id: 'd', name: 'D', kind: 'demand', inputsHash: null, output: null } as unknown as DemandResult) as DemandQuestion
     return asked.around!.paths.map(({ miles }) => miles)
   }
   assert.deepEqual([reach(begun.inputs), reach({ around: ['trail'] })], [[0.75], [1]])
+  // Those that differ each keep their own.
+  project.features.path = { type: 'line', id: 'path', name: 'Path', path: [[-105, 39.8], [-104.9, 39.8]], near: { along: 'straight', miles: 0.25 } }
+  assert.deepEqual([start(project, ['trail', 'path'])!.inputs, reach({ around: ['trail', 'path'], buffers: true })], [{ around: ['trail', 'path'], buffers: true }, [0.75, 0.25]])
   // A transit route has no buffer of its own.
   assert.deepEqual(start(project, ['trail', 'r15'])!.inputs, { around: ['trail', 'r15'] })
 })

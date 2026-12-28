@@ -62,7 +62,7 @@ export function brokenLinks(project: Project): string[] {
     if (kind === 'demand' || kind === 'times') for (const one of inputs.around ?? []) need(features[one] || isThere(project, one, 'route') || isThere(project, one, 'stop'), `${id} is around something missing`)
     if ('geography' in inputs && inputs.geography && 'ids' in inputs.geography) {
       const geo = inputs.geography
-      for (const one of geo.ids) need(features[one]?.type === (geo.kind === 'walk' ? 'point' : 'polygon'), id + ' has a missing reporting feature')
+      for (const one of geo.ids) need(features[one]?.type === 'polygon', id + ' has a missing reporting feature')
     }
     if ('areaId' in inputs) need(!inputs.areaId || features[inputs.areaId]?.type === 'polygon', `${id} has a missing area`)
     if ('future' in inputs) need(!inputs.future || isOffered(project, inputs.future), `${id} has a missing forecast`)

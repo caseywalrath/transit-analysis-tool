@@ -26,7 +26,7 @@ import { mappedParatransit, whoIn, whoLabel } from '../../project/paratransit.ts
 import { changeShown, NO_TRANSFER } from '../../project/transfers.ts'
 import { hasOwnAreas, placesOf } from '../../project/travelshed.ts'
 import { riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
-import type { AdaArea, AdaAreaResult, AdaRoute, AreaProfileResult, ComminglingResult, CommuteFlows, Connections, CorridorWay, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FlowsResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkChoice, NetworkCost, OverTime, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RouteService, RoutesChosen, ServiceFigures, RouteCrossing, StopsResult, TimesResult, TransferPlace, TransfersFound, WaitEnd } from '../../project/types.ts'
+import type { AdaArea, AdaAreaResult, AdaRoute, AreaProfileResult, ComminglingResult, CommuteFlows, Connections, CorridorWay, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FlowsResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkCost, OverTime, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RouteService, RoutesChosen, ServiceFigures, RouteCrossing, StopsResult, TimesResult, TransferPlace, TransfersFound, WaitEnd } from '../../project/types.ts'
 import { hasTwoNetworks } from '../../project/routes.ts'
 import { countOf, ridersFor, ridersInAll, roughly, SCENARIOS, type RiderEstimate } from '../../ridership.ts'
 import { store } from '../../session.ts'

@@ -12,7 +12,7 @@ export type SetUp = Extract<AnalysisKind, 'areaProfile' | 'reach' | 'times' | 'm
 export interface SetupChoices {
   /** Null until someone changes it, as are the next two. */
   ids: string[] | null
-  field: { areaId?: Id; around?: Id[]; buffers?: true } | null
+  field: { areaId?: Id; around?: Id[] } | null
   /** Of Travel Times. */
   measure: TravelView | null
   /** Of Travel Times by transit. */

@@ -43,8 +43,10 @@
 .details-name .c-input{padding-block:2px;padding-inline:var(--sp-4);border-color:transparent;background:none;font-size:var(--fs-17);font-weight:var(--fw-600)}
 .details-name .c-input:hover,.details-name .c-input:focus{border-color:var(--control-edge)}
 .details-body{flex:1;min-height:0;overflow-y:auto}
-.details-body>.c-section+.c-section,.details-body>.c-section+.notes>.c-section,.details-body>.c-section+div,.details-body>div:not(.feed-back,:empty)+.c-section,.details-body>.answer+div:not(:empty){border-top:1px solid var(--rule)}
+.details-body>.c-section+.c-section,.details-body>.c-section+.notes>.c-section,.details-body>.c-section+div,.details-body>div:not(.feed-back,:empty)+.c-section,.details-body>.answer+div:not(:empty),.details-body>.answer+div:empty+.c-section{border-top:1px solid var(--rule)}
 .details .c-row .c-segmented{justify-self:start}
+.field-group>h3{margin-block-end:var(--sp-8);font-size:var(--fs-13)}
+.field-group+.field-group{margin:var(--sp-16) calc(-1 * var(--sp-16)) 0;padding:var(--sp-16) var(--sp-16) 0;border-top:1px solid var(--rule)}
 .details .row{margin-inline:calc(-1 * var(--sp-8));width:calc(100% + 2 * var(--sp-8))}
 .project{display:flex;align-items:center;gap:var(--sp-4)}
 .project>:first-child{flex:1;min-width:0;margin:0}

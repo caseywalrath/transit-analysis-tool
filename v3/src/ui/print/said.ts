@@ -9,11 +9,10 @@ import { ASSUMPTIONS, assumed, assume, GROUPS, type AssumptionGroupId } from '..
 import { asAnswered } from '../../project/asAnswered.ts'
 import { defaultStudy } from '../../project/create.ts'
 import { USUAL_ADA } from '../../engines/serviceHours.ts'
-import { HEXAGON_ACRES } from '../../engines/hexagons.ts'
 import { GROUP_NAMES, limitText, LOW_INCOME, policyOf, RULE_NAMES, setPolicy } from '../../project/equity.ts'
 import { linkedSide } from '../../project/costing.ts'
 import { futureOf } from '../../project/forecast.ts'
-import { kindOfMode, nearOf } from '../../project/near.ts'
+import { isAllPolygons, kindOfMode, USUAL_WITHIN } from '../../project/near.ts'
 import { hasTrips, PAYS, payOf, ridesFor, SHOWS, sideOf, sizedOf, splitOf, tripsIn, USUAL_MINUTES } from '../../project/flows.ts'
 import { serviceFor } from '../../project/microtransit.ts'
 import { overOf, periodsShown, shownText } from '../../project/overTime.ts'
@@ -62,10 +61,7 @@ export function askedOf(project: Project, of: Result): Said[] {
     add('Transit routes', chosen.routes === 'all' ? 'All' : names(project, chosen.routes))
   }
   const transit = (own: ReachByTransit, label: string) => { routes(own); day(own.day); add(label, period(own.from, own.to)) }
-  const area = ({ areaId, around, buffers }: { areaId?: Id; around?: Id[]; buffers?: true }, none?: string) => {
-    add('Area', around ? `${buffers ? 'Buffers of' : '1 mi around'} ${names(project, around)}` : project.features[areaId ?? '']?.name ?? none)
-    if (around && buffers) add('Buffer distance', bufferTexts(project, around).join(', '))
-  }
+  const area = ({ areaId, around }: { areaId?: Id; around?: Id[] }, none?: string) => add('Area', around ? `1 mi around ${names(project, around)}` : project.features[areaId ?? '']?.name ?? none)
   const near = (label: string, rule: NearRule) => add(label, ruleText(rule))
   const kinds = (chosen: RoutesChosen, own: Partial<Record<'bus' | 'rail', NearRule>> = {}) => {
     const used = new Set(routesMeant(project, chosen).map(({ mode }) => kindOfMode(mode)))
@@ -142,8 +138,13 @@ export function askedOf(project: Project, of: Result): Said[] {
     }
     case 'equity': routes(result.inputs); kinds(result.inputs); add('Low-income', LOW_INCOME[study.lowIncome]); if (networkMeant(project, result.inputs.network) === 'compare') add('Limit', limitText(policyOf(study).limit)); add('Shown on map', !!result.only && `${GROUP_NAMES[result.only]} at or above average`); break
     case 'demand': {
-      const { without, ...inputs } = result.inputs
-      area(inputs, AROUND)
+      const { without, areaId, around, within = USUAL_WITHIN, buffers, separate } = result.inputs
+      if (areaId && !around) add('Area', project.features[areaId]?.name)
+      else {
+        add('Around', around ? names(project, around) : 'Entire project')
+        if (!around || !isAllPolygons(project, around)) add('Distance', buffers && around ? bufferTexts(project, around).join(', ') : ruleText(within))
+        add('Separate areas', separate && 'Yes')
+      }
       if (!without) break
       add('Service filter', without.under ? 'Underserved' : 'Not near transit')
       routes(without)
@@ -247,17 +248,6 @@ const FOLDED: Partial<Record<AnalysisKind, readonly string[]>> = {
   microtransit: ['Rate per hour', 'Minimum vehicles'], commingling: ['Rate per hour', 'Minimum vehicles'], adaArea: ['Basis', 'Filled gaps', 'Area', 'Growth'], paratransit: ['Basis', 'Filled gaps', 'Area', 'Growth'], areaProfile: ['Within', 'From'], coverage: ['Day', 'Time', 'Near bus stops', 'Near rail stations'], reach: ['Day', 'Leaving'], equity: ['Low-income', 'Limit'],
   demand: ['Frequency', 'Day', 'Time'], routeReach: ['Day'], times: ['Day', 'Leaving', 'Arriving'], flows: ['Day', 'Leaving'], frequency: ['Day', 'Time'], stops: ['Day', 'Near threshold'],
 }
-/** How large the places of a map are, where that is one of its settings. */
-function cellsOf({ kind, inputs }: Result): string[] {
-  if (kind !== 'demand' && (kind !== 'times' || inputs.measure === 'between')) return []
-  const geography = inputs.geography ?? { kind: 'hex', acres: HEXAGON_ACRES }
-  switch (geography.kind) {
-    case 'hex': return [`${geography.acres} acres`]
-    case 'census': return [geography.level === 'tract' ? 'Tracts' : 'Block groups']
-    case 'walk': return [ruleText(geography.rule)]
-    case 'custom': return []
-  }
-}
 /** The settings of a result in a line, for when they are folded. */
 export function settingsText(project: Project, result: Result): string {
   const said = new Map(askedOf(project, { ...result, said: undefined } as unknown as Result))
@@ -267,7 +257,7 @@ export function settingsText(project: Project, result: Result): string {
     return value ? [label === 'Time' ? value.split(',')[0]! : label === 'Near bus stops' ? `bus ${value}` : label === 'Near rail stations' ? `rail ${value}` : label === 'Filled gaps' ? `gaps ${value.toLowerCase()}` : label === 'Rate per hour' ? `${value} per hour` : label === 'Minimum vehicles' ? `at least ${value} vehicles` : value] : []
   })
   const year = yearOf(project, result)
-  return [...cellsOf(result), ...own, ...(year ? [String(year)] : [])].join(', ')
+  return [...own, ...(year ? [String(year)] : [])].join(', ')
 }
 /** Every setting that is not as usual, of those that a result goes by. Without a result, of all. */
 export function adjustedFor(project: Project, result?: Result): Said[] {

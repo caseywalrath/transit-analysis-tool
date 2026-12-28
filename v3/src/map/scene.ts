@@ -21,7 +21,7 @@ import { drawingsOf, patternsIn, patternsOf, scopeIn, tripPath, WHOLE, type Scop
 import { textBox } from '../textBox.ts'
 import { placesOf } from '../project/travelshed.ts'
 import { shapesOf, type Shown } from '../timeline.ts'
-import type { Feature, Id, LngLat, PointFeature, Project, Result, ResultOf, TransitRoute } from '../project/types.ts'
+import type { Feature, Id, LngLat, Project, Result, ResultOf, TransitRoute } from '../project/types.ts'
 
 export type SourceName = 'results' | 'flow' | 'replay' | 'trip' | 'polygons' | 'lines' | 'points' | 'texts' | 'near' | 'glow' | 'preview' | 'draft' | 'handles'
 export interface Drawn extends GeoFeature {

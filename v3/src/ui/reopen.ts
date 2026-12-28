@@ -37,4 +37,4 @@ export function resultToReopen(project: Project, kind: AnalysisKind, keys: reado
 }
 /** What one more about the same starts with, for those that do not ask. */
 export const sameAbout = ({ inputs }: Result): object =>
-  Object.fromEntries(Object.entries(inputs).filter(([name]) => ['routes', 'network', 'lines', 'stops', 'areaId', 'around', 'buffers'].includes(name)))
+  Object.fromEntries(Object.entries(inputs).filter(([name]) => ['routes', 'network', 'lines', 'stops', 'areaId', 'around', 'within', 'buffers', 'separate'].includes(name)))

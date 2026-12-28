@@ -23,8 +23,6 @@ import { Badge, Mark } from '../list/Mark.tsx'
 import { TimeField } from '../schedule/TimeField.tsx'
 import { timeLabel } from '../schedule/times.ts'
 
-import { Value } from '../details/Value.tsx'
-import { bufferTexts } from '../details/words.ts'
 import { isStudyArea } from '../../project/studyAreas.ts'
 const TITLES = { studyAreas: 'Study areas', results: 'Analyses', transitRoutes: 'Transit routes', zones: 'Microtransit zones', features: 'Features', layers: 'Layers' }
 /** The things of the list that pass, in its sections and groups. */
@@ -136,6 +134,11 @@ export function PlacesPicker({ label, sections: drawn, chosen, withRoutes = fals
   const sections = [...drawn, ...useFeedOptions({ withRoutes, withStops: true })]
   return <Picker label={label} hideLabel={hideLabel} beside={beside} sections={sections} chosen={chosen} onChange={(next) => onChange(withUnlisted(project, sections, chosen, next as string[]))} />
 }
+/** Fields that belong together, under a name, inside the first block of a panel. */
+export function FieldGroup({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId()
+  return <div role="group" aria-labelledby={id} className="field-group"><h3 id={id}>{title}</h3>{children}</div>
+}
 /** The project's day, unless another was chosen. */
 export function DayField({ day, onChange }: { day: DayType | undefined; onChange: (day: DayType | null) => void }) {
   const usual = useProject((project) => project.study.day)
@@ -157,35 +160,29 @@ export function PartField({ time, onChange }: { time: string | undefined; onChan
 const ANY = ''
 export const setTime = (inputs: { time?: string }, time: string | null) => { if (time) inputs.time = time; else delete inputs.time }
 const [USUAL_AREA, NEARBY] = ['', 'near']
-export type Area = { areaId?: Id; around?: Id[]; buffers?: true }
-const BUFFERS = 'buffers'
-const AROUND_LABELS = { [NEARBY!]: '1 mi around chosen places', [BUFFERS]: 'Buffers of chosen places' }
+export type Area = { areaId?: Id; around?: Id[] }
 /** The study area, unless another polygon was chosen, or what is near some places. `none` is what there is without either. */
-export function AreaField({ inputs: { areaId, around, buffers }, none, canBeNear, canHaveBuffers, onChange, label = 'Area' }: { label?: string; inputs: Area; none: string; canBeNear?: boolean; canHaveBuffers?: boolean; onChange: (area: Area) => void }) {
+export function AreaField({ inputs: { areaId, around }, none, canBeNear, onChange, label = 'Area' }: { label?: string; inputs: Area; none: string; canBeNear?: boolean; onChange: (area: Area) => void }) {
   const project = useProject((current) => current)
   const areas = project.order.flatMap((id) => { const feature = project.features[id]; return feature?.type === 'polygon' ? [feature] : [] })
   const id = useId()
-  const near = buffers ? BUFFERS : NEARBY!
-  const distances = around && buffers ? bufferTexts(project, around) : []
   return (
     <>
       <Row label={label} htmlFor={id}>
         <SelectField
-          id={id} hideLabel label={label} value={around ? near : areaId ?? USUAL_AREA}
-          options={[{ value: USUAL_AREA, label: none }, ...areas.slice().sort((a, b) => Number(isStudyArea(project, b.id)) - Number(isStudyArea(project, a.id))).map(({ id, name }) => ({ value: id, label: name })), ...(canBeNear ? [NEARBY!, ...(canHaveBuffers ? [BUFFERS] : [])].map((value) => ({ value, label: AROUND_LABELS[value]! })) : [])]}
-          onChange={(value) => onChange(value === NEARBY ? { around: around ?? [] } : value === BUFFERS ? { around: around ?? [], buffers: true } : value === USUAL_AREA ? {} : { areaId: value })}
+          id={id} hideLabel label={label} value={around ? NEARBY! : areaId ?? USUAL_AREA}
+          options={[{ value: USUAL_AREA, label: none }, ...areas.slice().sort((a, b) => Number(isStudyArea(project, b.id)) - Number(isStudyArea(project, a.id))).map(({ id, name }) => ({ value: id, label: name })), ...(canBeNear ? [{ value: NEARBY!, label: '1 mi around chosen places' }] : [])]}
+          onChange={(value) => onChange(value === NEARBY ? { around: around ?? [] } : value === USUAL_AREA ? {} : { areaId: value })}
         />
       </Row>
-      {around && <PlacesPicker label="Places and routes" withRoutes sections={withUsed(project, (id) => isPlace(project, id))} chosen={around} onChange={(chosen) => onChange({ around: chosen, ...(buffers && { buffers }) })} />}
-      {distances.length > 0 && <Value label="Buffer distance">{distances.join(', ')}</Value>}
+      {around && <PlacesPicker label="Places and routes" withRoutes sections={withUsed(project, (id) => isPlace(project, id))} chosen={around} onChange={(chosen) => onChange({ around: chosen })} />}
     </>
   )
 }
-export function setArea(inputs: Area, { areaId, around, buffers }: Area): void {
+export function setArea(inputs: Area, { areaId, around }: Area): void {
   delete inputs.areaId
   delete inputs.around
-  delete inputs.buffers
-  Object.assign(inputs, areaId ? { areaId } : around ? { around, ...(buffers && { buffers }) } : {})
+  Object.assign(inputs, areaId ? { areaId } : around ? { around } : {})
 }
 /** From one time to another, at least an hour apart once one passes the other. */
 export function PeriodField({ label, from, to, onChange }: { label: string; from: number; to: number; onChange: (from: number, to: number) => void }) {

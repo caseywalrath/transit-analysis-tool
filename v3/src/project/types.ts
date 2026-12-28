@@ -712,8 +712,12 @@ export interface RouteRuns {
 /** What a map covers: a polygon, or what is within a mile of some features and transit routes, by their keys. Otherwise everything within a mile of what is drawn. */
 interface Mapped { areaId?: Id; around?: Id[]; geography?: import('./geography.ts').Geography; allocation?: 'land' | 'whole' }
 export interface DemandResult extends Answered<InYear & Mapped & {
-  /** What `around` holds is looked at as far as its buffers reach. */
+  /** How far from points, lines and transit routes the map goes. A polygon counts as it is. 1 mile without it. */
+  within?: NearRule
+  /** Each of them by its own distance instead. */
   buffers?: true
+  /** Each place in `around` is an area with totals of its own. */
+  separate?: true
   /** Only what these do not reach. */
   without?: AtTime & RoutesChosen & {
     /** Only those with a trip every this many minutes. */

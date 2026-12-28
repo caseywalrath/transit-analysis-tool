@@ -177,6 +177,9 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
     Arriving: 'The result uses the middle travel time of trips that arrive during this period.',
   },
   demand: {
+    'Entire project': 'Everything drawn and every transit route in the project.',
+    Distance: 'How far the area reaches from points, lines and transit routes. Polygons count as they are.',
+    'Separate areas': 'Each place is an area with totals of its own. The total for all of them counts shared land once.',
     'Service filter': 'Not near transit leaves out places that the network reaches. Underserved keeps places with half of the trips they could support, or fewer.',
     Frequency: 'Only service at least this frequent counts as near transit.',
     Time: TIME,

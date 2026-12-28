@@ -2,7 +2,7 @@ import { newName } from '../resultNames.ts'
 import { activeArea, areaState, type SetUp } from '../areaState.ts'
 import { isStudyArea, parentArea, resultHidden, studyAreas, moveToArea } from '../project/studyAreas.ts'
 // What can be done to the selected things. The right-click menu, the ⋯ menu and the keyboard all come here.
-import { Accessibility, ArrowRightLeft, Ban, BusFront, ChartColumn, ChartNoAxesColumn, CircleDollarSign, CircleDot, Combine, Copy, Eye, EyeOff, Footprints, Group, Hexagon, Layers, ListPlus, ListTree, ListX, Maximize, Pencil, PencilLine, Percent, RefreshCw, Repeat2, RotateCcw, Scale, Scissors, Slash, Spline, TicketCheck, Timer, Trash2, Ungroup, UsersRound, Van, Waypoints, type LucideIcon } from 'lucide-react'
+import { Accessibility, ArrowRightLeft, Ban, BusFront, ChartColumn, ChartNoAxesColumn, CircleDollarSign, CircleDot, Combine, Copy, Eye, EyeOff, Group, Hexagon, Layers, ListPlus, ListTree, ListX, Maximize, Pencil, PencilLine, Percent, RefreshCw, Repeat2, RotateCcw, Scale, Scissors, Slash, Spline, TicketCheck, Timer, Trash2, Ungroup, UsersRound, Van, Waypoints, type LucideIcon } from 'lucide-react'
 import { ANALYSES, HEADINGS, isPlace, isPoint, isRoute, isStop } from '../analyses/index.ts'
 import { isDrawn } from '../analyses/looks.ts'
 import { streetsAlong } from '../data/crossStreets.ts'
@@ -310,7 +310,7 @@ export function analyzeAgain(id: Id): void {
   noteUse(`analysis.${kind}`)
   if (needsSetup(project, kind, [])) return setUp(kind)
   const made = addResult(kind, [], null, (inputs) => {
-    for (const name of ['areaId', 'around', 'buffers']) delete (inputs as Record<string, unknown>)[name]
+    for (const name of ['areaId', 'around', 'within', 'buffers', 'separate']) delete (inputs as Record<string, unknown>)[name]
     Object.assign(inputs, structuredClone(sameAbout(result)))
   })
   if (!made) return

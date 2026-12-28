@@ -216,6 +216,19 @@ test('areas that overlap are each whole, and their total has what they share onc
   close(both.counts.residents, union.counts.residents.value!, 0.001)
 })
 
+test('places that are separate areas each have what is around them alone, and their total has shared land once', async () => {
+  const copy = structuredClone(project)
+  for (const [id, lng] of [['first', -104.96], ['next', -104.945]] as const) copy.features[id] = { type: 'point', id, name: id, at: [lng, 39.72], role: null } as never
+  const within = { along: 'straight', miles: 0.75 } as const
+  const on = (around: string[], separate?: true) => answer(copy, 'demand', { around, within, ...(separate && { separate }) })
+  const [apart, whole, first, next] = [await on(['first', 'next'], true), await on(['first', 'next']), await on(['first']), await on(['next'])]
+  assert.deepEqual(Object.values(apart.areas!).map(({ name }) => name), ['first', 'next'])
+  const residents = Object.keys(apart.areas!).map((id) => apart.hexagons.find((one) => one.id === Number(id))!.residents)
+  ;[first, next].forEach(({ counts }, i) => assert.ok(Math.abs(residents[i]! / counts.residents.value! - 1) < 0.001, `${residents[i]} ${counts.residents.value}`))
+  assert.ok(residents[0]! + residents[1]! > whole.counts.residents.value! * 1.1)
+  close(apart.counts.residents, whole.counts.residents.value!, 0.001)
+})
+
 test('travel times count the people of the study area', async () => {
   const { hexagons } = await answer(project, 'times')
   const total = hexagons.reduce((sum, { residents }) => sum + residents, 0)

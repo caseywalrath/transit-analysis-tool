@@ -215,6 +215,9 @@ test('project files of every version open with all they held', async () => {
       const inputs = (id: string) => (project.results[id] as FlowsResult).inputs
       assert.deepEqual([inputs('fromHere'), inputs('toHere'), inputs('cities')], [{ areaId: 'downtown', lines: 'all', arrows: 0 }, { areaId: 'downtown', show: 'home', pay: 'low', lines: 'all' }, { show: 'connections', lines: 'all', between: ['downtown'] }], name)
       assert.deepEqual(inputs('districts'), { show: 'connections', between: ['downtown', 'uptown'], minutes: 45, transit: { routes: 'all', from: 420, to: 480 } }, name)
+      // Areas around some points were a way to divide a map. They are now places that each have an area of their own.
+      const around = (id: string) => (project.results[id] as DemandResult).inputs
+      assert.deepEqual(around('walksheds'), { around: ['clinic', 's-york'], within: { along: 'streets', minutes: 10 }, separate: true }, name)
     }
     if (name.startsWith('version-16')) assert.equal(project.features.label!.look!.atZoom, 12.5, name)
     if (name.startsWith('version-13') || name.startsWith('version-14')) {

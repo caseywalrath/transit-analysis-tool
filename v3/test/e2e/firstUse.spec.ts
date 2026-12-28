@@ -10,17 +10,43 @@ const ANSWERED = { timeout: 15000 }
 
 test('what is chosen on the map is what every analysis is about', async ({ page }) => {
   await openDenver(page)
-  for (const name of ['Market Analysis', 'Travel Times']) {
-    await page.getByRole('treeitem', { name: /Colfax$/ }).first().click()
-    await analyze(page, name)
-    const area = details(page).getByRole('combobox', { name: 'Area' })
-    await expect(area.locator('option:checked')).toHaveText('1 mi around chosen places')
-    await expect(details(page).getByRole('button', { name: 'Places and routes' })).toContainText('Colfax')
+  await page.getByRole('treeitem', { name: /Colfax$/ }).first().click()
+  await analyze(page, 'Market Analysis')
+  const panel = details(page)
+  const around = panel.getByRole('button', { name: 'Around' })
+  await expect(around).toContainText('Colfax')
+  const distance = panel.getByRole('textbox', { name: 'Distance in miles' })
+  await expect(distance).toHaveValue('1.00')
+  // Everything, and back to what was chosen.
+  const all = panel.getByRole('switch', { name: 'Entire project' })
+  await all.click()
+  await expect(around).toHaveCount(0)
+  await expect(distance).toHaveValue('1.00')
+  await all.click()
+  await expect(around).toContainText('Colfax')
+  // A walk is in minutes.
+  await panel.getByRole('radio', { name: 'Walk along streets' }).click()
+  await expect(panel.getByRole('textbox', { name: 'Distance in minutes' })).toHaveValue('15')
+})
+
+test('places can each be an area with totals of its own', async ({ page }) => {
+  await openDenver(page)
+  await page.getByRole('treeitem', { name: 'Evans Station' }).click()
+  await page.getByRole('treeitem', { name: 'Cherry Creek hub' }).click({ modifiers: ['ControlOrMeta'] })
+  await analyze(page, 'Market Analysis')
+  const panel = details(page)
+  await expect(panel.getByRole('radiogroup', { name: 'Show as' })).toBeVisible()
+  await panel.getByRole('switch', { name: 'Separate areas' }).click()
+  await expect(panel.getByRole('radiogroup', { name: 'Show as' })).toHaveCount(0)
+  const names = async () => {
+    const made = Object.values((await project(page)).results).find(({ kind }) => kind === 'demand')
+    return made?.kind === 'demand' ? Object.values(made.output?.areas ?? {}).map(({ name }) => name).toSorted() : []
   }
-  // Everywhere again.
-  const area = details(page).getByRole('combobox', { name: 'Area' })
-  await area.selectOption({ index: 0 })
-  await expect(details(page).getByRole('button', { name: 'Places and routes' })).toHaveCount(0)
+  await expect.poll(names, ANSWERED).toEqual(['Cherry Creek hub', 'Evans Station'])
+  // The table has a row for each.
+  await page.getByRole('button', { name: 'Table', exact: true }).click()
+  await page.getByRole('tab', { name: '2 Features Market Analysis' }).click()
+  await expect(page.getByRole('row', { name: /Evans Station/ })).toBeVisible()
 })
 
 test('classes end at round numbers, and how many and where can be set', async ({ page }) => {

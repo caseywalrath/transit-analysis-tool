@@ -191,8 +191,9 @@ function rideProblems(project: Project, { inputs, output }: ReachResult | TimesR
   return names.length ? [{ text: `No rides in time from ${fewOf(names)}` }] : []
 }
 /** Areas that people chose can overlap, or not be chosen yet. */
-function geographyProblems({ inputs: { geography }, output }: DemandResult | TimesResult): Fixable[] {
-  if (geography && 'ids' in geography && !geography.ids.length) return [{ text: geography.kind === 'walk' ? 'No origins chosen' : 'No polygons chosen' }]
+function geographyProblems({ inputs: { geography, around }, output }: DemandResult | TimesResult): Fixable[] {
+  if (around && !around.length) return [{ text: 'No places chosen' }]
+  if (geography && 'ids' in geography && !geography.ids.length) return [{ text: 'No polygons chosen' }]
   return output && hasOverlaps(output) ? [{ text: 'Areas overlap, shared land counted once in totals' }] : []
 }
 const LEFT_OUT = { bare: 'Without a path or stations, left out', untimed: 'Without a schedule, counted at all times', outside: 'Not in service at the weekday peaks, left out' }

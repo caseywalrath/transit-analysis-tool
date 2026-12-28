@@ -59,7 +59,7 @@ function leaveOut(draft: Project, { kind, inputs }: Result, gone: ReadonlySet<Id
   if ('areaId' in inputs && inputs.areaId && gone.has(inputs.areaId)) delete inputs.areaId
   if ((kind === 'demand' || kind === 'times') && inputs.around?.length && !keep(inputs.around, (kept) => { inputs.around = kept })) {
     delete inputs.around
-    if (kind === 'demand') delete inputs.buffers
+    if (kind === 'demand') for (const name of ['within', 'buffers', 'separate'] as const) delete inputs[name]
   }
   if ('geography' in inputs && inputs.geography && 'ids' in inputs.geography) {
     const geo = inputs.geography
@@ -134,7 +134,7 @@ export function replaceInResults(draft: Project, old: readonly Id[], instead: re
     if ((kind === 'demand' || kind === 'times') && inputs.around?.some((id) => gone.has(id))) inputs.around = others(inputs.around)
     if ('geography' in inputs && inputs.geography && 'ids' in inputs.geography) {
       const geo = inputs.geography
-      if (geo.ids.some((id) => gone.has(id))) geo.ids = others(geo.ids).filter((id) => draft.features[id]?.type === (geo.kind === 'walk' ? 'point' : 'polygon'))
+      if (geo.ids.some((id) => gone.has(id))) geo.ids = others(geo.ids).filter((id) => draft.features[id]?.type === 'polygon')
     }
   }
   clearResults(draft, gone)

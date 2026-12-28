@@ -122,6 +122,20 @@ export async function aroundsOf({ feeds, stops, near, whole }: NearFeeds, pause:
   return found
 }
 
+/** What the transit routes and stops are called, by key. */
+export async function namesIn({ feeds, stops }: NearFeeds, pause: Tools['pause']): Promise<Map<string, string>> {
+  const found = new Map<string, string>()
+  for (const { layerId, feed, routeIds } of await openParts(feeds, pause)) for (const id of routeIds) {
+    const row = feed.routes.get(id)!
+    found.set(routeKey(layerId, id), [field(row, 'route_short_name'), field(row, 'route_long_name')].filter(Boolean).join(' ') || id)
+  }
+  for (const { layerId, fileId, ids } of stops) {
+    const named = stopLabels((await feedOf(fileId, { pause }))!)
+    for (const id of ids) found.set(stopKey(layerId, id), named.get(id)?.name || id)
+  }
+  return found
+}
+
 /** A drawn transit route on a day. */
 export interface DrawnRoute {
   id: Id

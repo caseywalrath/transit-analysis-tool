@@ -61,7 +61,7 @@ export function moveToArea(result: Result, id: Id): void {
     case 'flows': if (result.inputs.show === 'connections') result.inputs.between = [id]; else result.inputs.areaId = id; break
     case 'times': case 'demand':
       delete result.inputs.around
-      if (result.kind === 'demand') delete result.inputs.buffers
+      if (result.kind === 'demand') { delete result.inputs.buffers; delete result.inputs.separate }
       result.inputs.areaId = id
       break
     default: return

@@ -1,6 +1,6 @@
 import { brokenLinks } from './check.ts'
 import { USUAL_ADA } from '../engines/serviceHours.ts'
-import type { FlowsResult, Id, Layer, Look, NearRule, ParatransitArea, Project, Result, RouteKey, ShapesSource, Study, TransitRoute } from './types.ts'
+import type { DemandResult, FlowsResult, Id, Layer, Look, NearRule, ParatransitArea, Project, Result, RouteKey, ShapesSource, Study, TransitRoute } from './types.ts'
 
 export type OpenProblem = 'notProject' | 'newer' | 'damaged'
 export class OpenError extends Error {
@@ -151,8 +151,17 @@ function fromVersion20(project: Project): Project {
   const { miles = USUAL_ADA.miles } = project.study.paratransit ?? {}
   type OldArea = ParatransitArea & { walking?: number | null }
   const counted = ({ walking = null, ...area }: OldArea): ParatransitArea => ({ ...area, groups: [walking, null, null] })
+  // Areas around some points were one more way to divide a map. They are now areas of their own around the places that it is about.
+  type OldMap = Omit<DemandResult['inputs'], 'geography'> & { geography?: { kind: string; ids: Id[]; rule: NearRule } }
+  const placed = (inputs: DemandResult['inputs']): DemandResult['inputs'] => {
+    const { geography, ...rest } = inputs as unknown as OldMap
+    if (geography?.kind !== 'walk') return inputs
+    const { areaId: _, around: __, buffers: ___, ...others } = rest
+    return geography.ids.length ? { ...others, around: geography.ids, within: geography.rule, separate: true } : rest
+  }
   const next = (result: Result): Result => {
     if (result.kind === 'flows') return { ...result, inputs: commutes(result.inputs) }
+    if (result.kind === 'demand') return { ...result, inputs: placed(result.inputs) }
     if (result.kind === 'adaArea') return miles === USUAL_ADA.miles ? result : { ...result, inputs: { miles: USUAL_ADA.miles, ...result.inputs } }
     if (result.kind === 'paratransit') return { ...result, shows: 'cost', who: 'walking', output: result.output && { ...result.output, base: counted(result.output.base), scenario: counted(result.output.scenario) } }
     return result

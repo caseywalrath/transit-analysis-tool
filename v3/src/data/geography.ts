@@ -11,10 +11,13 @@ import { CannotAnswer } from './answering.ts'
 import { areasNear } from './census.ts'
 import { MOST_SQUARES, type LivingBlock } from './living.ts'
 import { areasAround, joinedOf, type Tools } from './near.ts'
+import { aroundsOf, namesIn, type NearFeeds } from './transit.ts'
 
 export interface Reporting {
   geography?: GeographyAsked
   allocation?: 'land' | 'whole'
+  /** Where places of a feed come from. */
+  feeds?: NearFeeds | null
 }
 interface Measured {
   areas?: Record<number, Zone>
@@ -25,7 +28,7 @@ interface Measured {
 /** Census areas that the boundary cuts, all of each. */
 export type Wholes = Map<number, { parts: Parts; acres: number }>
 
-/** Polygons and walksheds inside a boundary, each with all of its land there, even where another one has it as well. */
+/** Polygons and what is around places, inside a boundary, each with all of its land there, even where another one has it as well. */
 export function areasInside(pieces: Parts, polygons: { name: string; parts: Parts }[]): Record<number, Zone> {
   const boundary = joinAreas(pieces)
   const areas: Record<number, Zone> = {}
@@ -57,7 +60,7 @@ export function censusInside(pieces: Parts, polygons: { name: string; parts: Par
 }
 
 /** How the map of a boundary is divided. Only `mapped` is part of the answer. */
-export async function reporting({ geography, allocation }: Reporting, pieces: Parts, boxes: Box[], pause: Tools['pause']): Promise<{ mapped: Measured; wholes: Wholes }> {
+export async function reporting({ geography, allocation, feeds }: Reporting, pieces: Parts, boxes: Box[], pause: Tools['pause']): Promise<{ mapped: Measured; wholes: Wholes }> {
   const none: Wholes = new Map()
   if (!geography) return { mapped: {}, wholes: none }
   if (geography.kind === 'hex') return { mapped: { cellAcres: geography.acres }, wholes: none }
@@ -67,10 +70,13 @@ export async function reporting({ geography, allocation }: Reporting, pieces: Pa
     return { mapped: { areas }, wholes }
   }
   if (geography.kind === 'custom') return { mapped: { areas: areasInside(pieces, geography.polygons) }, wholes: none }
-  const { origins, ways } = geography
-  const found = await areasAround(origins.map(({ around }) => around), ways, pause)
+  const inFeeds = feeds ? await aroundsOf(feeds, pause) : null
+  const names = feeds ? await namesIn(feeds, pause) : null
+  // One that a feed has no more is left out.
+  const places = geography.places.flatMap(({ key, name = names?.get(key) ?? '', around = inFeeds?.get(key) }) => (around ? [{ name, around }] : []))
+  const found = await areasAround(places.map(({ around }) => around), geography.ways, pause)
   if (!found) throw new CannotAnswer('streets')
-  const polygons = origins.map(({ name }, i) => ({ name, parts: joinedOf([found.areas[i]!]) }))
+  const polygons = places.map(({ name }, i) => ({ name, parts: joinedOf([found.areas[i]!]) }))
   return { mapped: { areas: areasInside(pieces, polygons), streetsFrom: found.streetsFrom, far: found.far }, wholes: none }
 }
 

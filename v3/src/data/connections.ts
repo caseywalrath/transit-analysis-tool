@@ -1,7 +1,7 @@
 // Which transit trip the commutes between cities, or between some polygons, have. Runs in the worker.
 import { edgeOfParts, edgeOfSpots } from '../engines/arrows.ts'
 import { ridesOf, walksBetween, type Riding } from '../engines/byTransit.ts'
-import { CHANGES_OF_TRIP, changeOfTrip, groupOf, ONE_SEAT, togetherIn, WALKED_MIN } from '../engines/connected.ts'
+import { CHANGES_OF_TRIP, changeOfTrip, groupOf, ONE_SEAT, togetherIn } from '../engines/connected.ts'
 import { FEWEST, placeNames, type JobCount, type Pay } from '../engines/flows.ts'
 import { buildNetwork, type DrawnPart } from '../engines/gtfs/network.ts'
 import { squaresForBoxes, type Box } from '../engines/prefetchGrid.ts'
