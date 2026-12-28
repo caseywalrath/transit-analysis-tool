@@ -1,6 +1,6 @@
 import { Circle, Hexagon, MousePointer2, Pentagon, RectangleHorizontal, Square, SquareDashedMousePointer, Undo2, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { setDrawSettings, type PolygonShape } from '../../drawSettings.ts'
+import { drawSettings, setDrawSettings, type PolygonShape } from '../../drawSettings.ts'
 import { streets } from '../../streets.ts'
 import { mapCommands, view } from '../../view.ts'
 import { Button } from '../controls/Button.tsx'
@@ -63,6 +63,7 @@ export function DrawingBar() {
         <div ref={bar} className="drawing-bar" role="group" aria-label="Drawing">
           {tool === 'point' && <Segmented label="Type" options={POINT_KINDS} value={next.point} onChange={(point) => setDrawSettings({ point })} />}
           {tool === 'polygon' && <Segmented label="Shape" options={SHAPES} value={next.shape} onChange={(shape) => setDrawSettings({ shape })} />}
+          {tool === 'polygon' && <Switch label="Microtransit zone" checked={next.zone} onChange={(zone) => drawSettings.set({ zone })} />}
           {tool === 'measure' && <Segmented label="Units" options={UNITS} value={next.unit} onChange={(unit) => setDrawSettings({ unit })} />}
           {tool === 'line' && (
             <>

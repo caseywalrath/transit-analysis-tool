@@ -12,6 +12,8 @@ interface DrawSettings {
   streets: boolean
   /** Whether a finished line becomes a transit route. */
   transit: boolean
+  /** Whether a finished polygon becomes a microtransit zone. Not kept, since most polygons are something else. */
+  zone: boolean
   point: PointKind
   shape: PolygonShape
   /** What the measuring tool shows lengths in. */
@@ -22,6 +24,7 @@ const savedKind = readValue('draw:point')
 export const drawSettings = createStore<DrawSettings>({
   streets: readValue('draw:streets') !== 'no',
   transit: readValue('draw:transit') !== 'no',
+  zone: false,
   point: savedKind === 'stop' ? 'stop' : 'point',
   shape: SHAPES.find((one) => one === readValue('draw:shape')) ?? 'free',
   unit: readValue('draw:unit') === 'feet' ? 'feet' : 'miles',

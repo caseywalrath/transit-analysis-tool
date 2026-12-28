@@ -68,6 +68,7 @@ The user can always see and use the map, the list and the menus.
 | **Stop** | A point where a transit route stops |
 | **Buffer** | How far around a point, stop or line counts, and who is there |
 | **Study area** | A project polygon that groups results calculated inside it |
+| **Microtransit zone** | A project polygon with the hours, wait, hub and cost of an on-demand service |
 | **Frequency, Hours** | How often, and from when to when. "Headway" only in tables and exports |
 | **Network** | **Existing** or **Proposed**. Each transit route is in one or both |
 | **Travelshed** | Places reachable within a travel time. Walksheds are walking areas used in Market Analysis. |
@@ -170,7 +171,7 @@ Several selected things show the fields they share, with "Mixed" where they diff
 | **Several points, stops or lines** | One area around all of them, nobody counted twice |
 | **Line** | Name, length, **Transit route** (None, New, or an existing one), look. Buffer as for a point, unless a transit route follows it |
 | **Study area** | Polygon details, residents, jobs, densities, boundary visibility and Compare study areas when several exist |
-| **Polygon** | Name, area, **Study area**, look with Fill and Border apart |
+| **Polygon** | Name, area, **Study area**, **Microtransit zone** with its settings, look with Fill and Border apart |
 | **Layer** | Forecast if it has one, filter, look with **Color by** any column |
 | **Result** | Name, primary selection, answer, breakdown, folded Analysis settings with a line that sums them up, folded Appearance, Method and sources |
 
@@ -194,7 +195,7 @@ A bar at the bottom edge always shows its tabs. A click on an empty part of it o
 - A tool draws; Select edits. After drawing, the tool goes back to Select with the new thing selected. Shift+click places several points.
 - Click adds a point. Double-click, Enter or Finish ends. Esc cancels. Backspace or undo takes back the last point. Clicking the first point closes a line or a polygon.
 - Choosing another tool keeps the drawing if it has enough points. Work is lost only on Esc.
-- **The bar** under the toolbar has the tool's choices, which are remembered: Line has **Follow streets** and **Transit route** (L15), Point has **Point** and **Stop** (L16), Polygon has its shapes, and Measure has **Miles** and **Feet**. While drawing it adds length, Undo point and Finish. Its switches never move.
+- **The bar** under the toolbar has the tool's choices, which are remembered: Line has **Follow streets** and **Transit route** (L15), Point has **Point** and **Stop** (L16), Polygon has its shapes and **Microtransit zone**, which is not remembered, and Measure has **Miles** and **Feet**. While drawing it adds length, Undo point and Finish. Its switches never move.
 - **Snapping:** to points, then ends and corners, then along lines, within 10 pixels. Alt turns it off.
 - **Shift** holds right angles in lines, polygons and measurements.
 - **Follow streets** applies to what is drawn next, and each stretch remembers it. Without an answer from the street servers a stretch is straight, and the bar offers Retry.

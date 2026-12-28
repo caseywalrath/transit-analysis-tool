@@ -56,8 +56,8 @@ This table shows what you can change for each analysis. Inputs are in the result
 | Ridership Forecast | Transit routes, similar transit routes to leave out, future year | Buffers, Walking, Service bands, Census data, Ridership elasticity, Cost |
 | ADA Service Area | Transit routes and which are exempt, network, distance, basis, size of the gaps that are filled, area, out-of-service gap, future year | Service bands, Census data |
 | Paratransit | Transit routes, network, distance, basis, size of the gaps that are filled, area, out-of-service gap, growth per year, year, whether current riders are kept, future year | Service bands, Census data, Paratransit, Paratransit demand |
-| Microtransit | Zones, hours for each type of day, average wait, hub, rate per hour, minimum vehicles in service, future year | Census data, Cost, Microtransit demand, Demand-response vehicles |
-| Commingling | Zone, hours for each type of day, average wait, weekday ADA trips in the zone, hub, rate per hour, minimum vehicles in service, future year | Service bands, Census data, Cost, Paratransit, Microtransit demand, Demand-response vehicles, Commingling |
+| Microtransit | Zones and future year. Hours for each type of day, average wait, hub, rate per hour and minimum vehicles in service are in the details of each microtransit zone, or in the result for other polygons | Census data, Cost, Microtransit demand, Demand-response vehicles |
+| Commingling | Zone, weekday ADA trips in the zone and future year. The service of the zone is set as for Microtransit | Service bands, Census data, Cost, Paratransit, Microtransit demand, Demand-response vehicles, Commingling |
 | Service Equity | Transit routes, network, future year | Buffers, Walking, Service bands, Census data, Cost, Service equity, Major changes |
 
 The Walking settings apply whenever a distance is measured along streets.

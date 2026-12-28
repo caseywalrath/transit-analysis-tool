@@ -20,7 +20,7 @@ const shape = (project: Project) => sections(project).map(({ id, rows }) => [id,
 test('the sample project is sound', () => assert.deepEqual(brokenLinks(sampleProject()), []))
 
 test('the list shows transit routes instead of their drawings and stops, and every section', () => {
-  assert.deepEqual(shape(sampleProject()), [['studyAreas', []], ['results', []], ['transitRoutes', ['r15', 'r0']], ['features', ['label', 'site', ['ideas', 'note-point', 'trail'], 'downtown']], ['layers', []]])
+  assert.deepEqual(shape(sampleProject()), [['studyAreas', []], ['results', []], ['transitRoutes', ['r15', 'r0']], ['zones', []], ['features', ['label', 'site', ['ideas', 'note-point', 'trail'], 'downtown']], ['layers', []]])
   assert.deepEqual(listedOrder(sampleProject()), ['r15', 'r0', 'label', 'site', 'ideas', 'note-point', 'trail', 'downtown'])
 })
 
@@ -55,7 +55,7 @@ test('results about a drawing that is merged go on with what it became', () => {
 
 test('a group moves to Transit routes once it holds one', () => {
   assert.deepEqual(shape(after((draft) => moveItems(draft, ['r0'], { before: 'note-point', groupId: 'ideas' }))),
-    [['studyAreas', []], ['results', []], ['transitRoutes', ['r15', ['ideas', 'r0', 'note-point', 'trail']]], ['features', ['label', 'site', 'downtown']], ['layers', []]])
+    [['studyAreas', []], ['results', []], ['transitRoutes', ['r15', ['ideas', 'r0', 'note-point', 'trail']]], ['zones', []], ['features', ['label', 'site', 'downtown']], ['layers', []]])
 })
 
 test('search finds names, numbers and stop codes, best matches first', () => {

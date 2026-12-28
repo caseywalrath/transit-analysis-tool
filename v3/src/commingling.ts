@@ -4,14 +4,15 @@ import { commingled } from './engines/commingling.ts'
 import { zoneFigures } from './engines/microtransit.ts'
 import { DAY_TYPES, type DayType } from './engines/schedule.ts'
 import { assumed, savedOf } from './project/assumptions.ts'
-import { designOf } from './project/microtransit.ts'
+import { designOf, serviceFor } from './project/microtransit.ts'
 import { agencyOf } from './project/paratransit.ts'
-import type { ComminglingEstimate, ComminglingResult, ComminglingSide, Study } from './project/types.ts'
+import type { ComminglingEstimate, ComminglingResult, ComminglingSide, Project } from './project/types.ts'
 
 /** Undefined where the vehicles are not known. */
-export function sharingEstimated({ inputs, output }: Pick<ComminglingResult, 'inputs' | 'output'>, study: Study): ComminglingEstimate | undefined {
+export function sharingEstimated({ inputs, output }: Pick<ComminglingResult, 'inputs' | 'output'>, project: Pick<Project, 'features' | 'study'>): ComminglingEstimate | undefined {
   if (!output || output.counts.residents.value === null) return undefined
-  const { perHour } = designOf(inputs)
+  const { study } = project
+  const { perHour } = designOf(serviceFor(project, output.zone.id, inputs))
   const { days } = study.cost
   const { perRevenueHour, perHour: adaRate } = agencyOf(study)
   const zone = (side: 'apart' | 'shared') => zoneFigures(Object.fromEntries(DAY_TYPES.flatMap((day) => { const own = output.days[day]; return own ? [[day, { hours: own.hours, trips: own.trips, ...own[side] }]] : [] })), { perHour, days, allowance: assumed(study, 'vehicleAllowance') })

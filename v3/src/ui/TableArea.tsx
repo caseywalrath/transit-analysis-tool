@@ -8,6 +8,7 @@ import { adaOf, setAda } from '../project/ada.ts'
 import { feedsIn, isFeed, isShapes, setMembership } from '../project/routes.ts'
 import { rename } from '../project/arrange.ts'
 import { typeOf, usedBy } from '../project/items.ts'
+import { isZone } from '../project/microtransit.ts'
 import { layerLook } from '../project/looks.ts'
 import { costOf, milesOf, patternsOf, setMode, setSpeed, speedOf } from '../project/transit.ts'
 import type { AdaStatus, DayType, Feature, Id, Membership, Mode, Project, TransitRoute } from '../project/types.ts'
@@ -159,7 +160,7 @@ function columnsFor(project: Project, kind: TableKind): TableColumn[] {
   }
   return [
     name,
-    { id: 'type', label: 'Type', value: (thing) => typeOf(thing as Feature) },
+    { id: 'type', label: 'Type', value: (thing) => (isZone(store.get(), thing.id) ? 'Microtransit zone' : typeOf(thing as Feature)) },
     { id: 'group', label: 'Group', width: 180, value: (thing) => (thing.groupId ? project.groups[thing.groupId]?.name ?? '' : '') },
   ]
 }

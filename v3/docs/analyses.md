@@ -360,14 +360,16 @@ The timeline is calculated in the background after the answer, and it waits whil
 
 **Shows** weekday trips, vehicles in service, vehicles needed, revenue hours, cost, trips per revenue hour and cost per trip for the **Low**, **Typical** and **High** case. For one zone, a table shows the wait, the trips served and the cost with one vehicle fewer and up to two more. For several zones, a table shows each of them. The map shows typical weekday trips per square mile where they begin or end, without those at the hub. The formulas, sources and limits are in [Microtransit: method](methods/microtransit.md).
 
-- **A zone** is any polygon or study area. The analysis starts with the selected polygons, or else with the project's study area. If there is neither, it asks for zones.
+- **A zone** is any polygon or study area. The setup starts with the selected polygons, or else with every microtransit zone of the project.
+- **A microtransit zone** is a polygon with **Microtransit zone** turned on. It has its own hours, average wait, hub, rate per hour and minimum vehicles, and every Microtransit and Commingling result about it uses them. Any other polygon uses the settings of the result.
+- **Zones with different settings** can be in one result. The map shows the first type of day on which any of them runs, so a zone without service that day has no trips on the map. The table of waits is for each zone's own first type of day.
 - **The hours** are set for each type of day and can go past midnight, up to 3 AM. It starts with weekdays from 6 AM to 8 PM and no service on weekends.
 - **The hub** is a point inside a zone. The list offers only such points.
 - **The page works out hours and cost** from the vehicles in the answer. A new rate, other days per year or another allowance therefore changes the figures at once.
 - **The same question always gives the same answer.** The simulated days use fixed random numbers.
 - **Warnings** name zones over 15 square miles, zones that overlap, zones without residents or jobs, and zones that would need over 60 vehicles in service.
 
-**Code:** `src/engines/microtransit.ts`, `src/engines/dispatch.ts`, `src/project/microtransit.ts`, `src/microtransit.ts`, `src/data/microtransit.ts`, `src/ui/results/MicrotransitAnswer.tsx`, `src/ui/results/MicrotransitInputs.tsx`, `src/ui/results/microtransitRows.ts`. **Tests:** `test/microtransit.test.ts`, `test/dispatch.test.ts`, `test/zones.test.ts`, `test/e2e/microtransit.spec.ts`.
+**Code:** `src/engines/microtransit.ts`, `src/engines/dispatch.ts`, `src/project/microtransit.ts`, `src/microtransit.ts`, `src/data/microtransit.ts`, `src/ui/results/MicrotransitAnswer.tsx`, `src/ui/results/MicrotransitInputs.tsx`, `src/ui/results/microtransitRows.ts`, `src/ui/results/zoneWords.ts`. **Tests:** `test/microtransit.test.ts`, `test/dispatch.test.ts`, `test/zones.test.ts`, `test/e2e/microtransit.spec.ts`, `test/e2e/zones.spec.ts`.
 
 ## Commingling
 
@@ -375,7 +377,7 @@ The timeline is calculated in the background after the answer, and it waits whil
 
 **Shows** vehicles, hours and cost for **Separate** and **Commingled** side by side, and the change. **Break-even** is the share of paratransit hours that has to be saved for the same cost. A second table has the change in cost if 50%, 75% or 100% of those hours are saved. Below that are the waits, the ADA rides, and the trips inside the zone. It has no map. The formulas, sources and limits are in [Commingling: method](methods/commingling.md).
 
-- **One zone** at a time. The hours, the wait, the hub and the rate work as in [Microtransit](#microtransit), and the zone's trips are its typical case.
+- **One zone** at a time. The hours, the wait, the hub and the rate are those of the [microtransit zone](#microtransit), or else those of the result, and the zone's trips are its typical case.
 - **ADA trips in the zone** are estimated from the paratransit trips per year in Settings. You can type a count in their place. It is cleared when you choose another zone. **Growth per year** and **Year** take the estimate to a later year. Without either, the result asks for the trips per year.
 - **Only ADA trips with both ends in the zone** and in its hours are in the figures.
 - **The page works out the cost.** Rates, days per year and the shares of hours saved change the figures at once.

@@ -19,7 +19,7 @@ import { AddTo } from './AddTo.tsx'
 import { ListRow } from './ListRow.tsx'
 import { dropAt, idsOf, movingWith, stepMove, visibleRows, type Drop, type VisibleRow } from './moves.ts'
 
-const TITLES: Record<SectionId, string> = { studyAreas: 'Study areas', results: 'Analyses', transitRoutes: 'Transit routes', features: 'Features', layers: 'Layers' }
+const TITLES: Record<SectionId, string> = { studyAreas: 'Study areas', results: 'Analyses', transitRoutes: 'Transit routes', zones: 'Microtransit zones', features: 'Features', layers: 'Layers' }
 /** How close to the list's top or bottom a drag starts scrolling it. */
 const EDGE = 28
 
@@ -327,7 +327,8 @@ export function Tree() {
       onPointerOver={onPointerOver}
       onPointerLeave={() => view.set({ hover: null })}
     >
-      {sections.map(({ id, rows: top }) => (
+      {/* Few projects have microtransit zones. */}
+      {sections.filter(({ id, rows: own }) => id !== 'zones' || own.length).map(({ id, rows: top }) => (
         <div key={id} className={top.length ? 'tree-section' : 'tree-section tree-empty'}>
           <div className="heading">
             <span aria-hidden={top.length > 0}>{TITLES[id]}</span>

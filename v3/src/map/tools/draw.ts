@@ -10,6 +10,7 @@ import { measured, miles } from '../../format.ts'
 import { drawSettings } from '../../drawSettings.ts'
 import { addFeature, nextName } from '../../project/add.ts'
 import { waitingIn } from '../../project/pendingLegs.ts'
+import { setZoned } from '../../project/microtransit.ts'
 import { figureOf, fillLeg, joinLegs, legsOf, savedAs, type Legs } from '../../project/shape.ts'
 import { linkStops, makeTransitRoute } from '../../project/transit.ts'
 import type { Id, LngLat } from '../../project/types.ts'
@@ -176,9 +177,11 @@ export function drawTool(tools: MapTools): () => void {
     if (mine && canFinish) {
       let id: Id = ''
       const transit = mine.tool === 'line' && drawSettings.get().transit
-      store.edit(transit ? 'Draw transit route' : `Draw ${mine.tool}`, (project) => {
+      const zone = mine.tool === 'polygon' && drawSettings.get().zone
+      store.edit(transit ? 'Draw transit route' : zone ? 'Draw microtransit zone' : `Draw ${mine.tool}`, (project) => {
         if (mine.legs) id = addFeature(project, { ...savedAs(legsOf(mine.legs)), ...(transit && { name: nextName(project, 'Route') }) })
-        else id = addFeature(project, { type: 'polygon', parts: [[[...mine.points, mine.points[0]!]]] })
+        else id = addFeature(project, { type: 'polygon', parts: [[[...mine.points, mine.points[0]!]]], ...(zone && { name: nextName(project, 'Zone') }) })
+        if (zone) setZoned(project, id, true)
         if (mine.tool === 'polygon' && areaState.get().drawing === project.id) setStudyArea(project, id, true)
         if (transit) id = makeTransitRoute(project, id)!
       })
@@ -195,8 +198,10 @@ export function drawTool(tools: MapTools): () => void {
     const made = draft && pulled(draft, to)
     if (!made || !(areaSqMi(made.parts) > 0)) return
     let id: Id = ''
-    store.edit('Draw polygon', (project) => {
-      id = addFeature(project, { type: 'polygon', ...made })
+    const { zone } = drawSettings.get()
+    store.edit(zone ? 'Draw microtransit zone' : 'Draw polygon', (project) => {
+      id = addFeature(project, { type: 'polygon', ...made, ...(zone && { name: nextName(project, 'Zone') }) })
+      if (zone) setZoned(project, id, true)
       if (areaState.get().drawing === project.id) setStudyArea(project, id, true)
     })
     select([id])

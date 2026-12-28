@@ -14,7 +14,7 @@ import { linkedSide } from '../../project/costing.ts'
 import { futureOf } from '../../project/forecast.ts'
 import { kindOfMode, nearOf } from '../../project/near.ts'
 import { isConnections, PAYS, payOf, ridesFor, SHOWS, sideOf, USUAL_MINUTES } from '../../project/flows.ts'
-import { designOf } from '../../project/microtransit.ts'
+import { serviceFor } from '../../project/microtransit.ts'
 import { overOf, periodsShown, shownText } from '../../project/overTime.ts'
 import { agencyOf, setAgency, yearOf as countedTo } from '../../project/paratransit.ts'
 import { feedsIn, hasTwoNetworks, networkMeant, routesOf } from '../../project/routes.ts'
@@ -29,15 +29,13 @@ import { DAY_NAMES } from '../days.ts'
 import { ADA_BASIS } from '../details/ada.ts'
 import { AROUND, assumedText, bufferTexts, LEVELS, PARTIAL, ruleText, TRACT_RATE } from '../details/words.ts'
 import { agencySaid } from '../results/paratransitRows.ts'
-import { timeLabel } from '../schedule/times.ts'
+import { period, serviceSaid, short } from '../results/zoneWords.ts'
 import { METRICS, TARGET } from '../../project/serviceLevels.ts'
 import { dateText } from '../warnings.ts'
 
 export type Said = readonly [label: string, value: string]
 const MOST_NAMES = 8
 const listed = (names: readonly string[]) => `${names.slice(0, MOST_NAMES).join(', ')}${names.length > MOST_NAMES ? ` +${names.length - MOST_NAMES}` : ''}`
-const short = (minutes: number) => timeLabel(minutes).replace(':00', '')
-const period = (from: number, to: number) => `${short(from)}–${short(to)}`
 
 const nameOf = (project: Project, key: string): string => {
   const route = routeShown(project, key)
@@ -94,13 +92,15 @@ export function askedOf(project: Project, of: Result): Said[] {
     }
     case 'microtransit': case 'commingling': {
       const { inputs, estimate } = result
-      const { waitMin, perHour, leastVehicles } = designOf(inputs)
       add(result.kind === 'commingling' ? 'Zone' : 'Zones', names(project, inputs.zones))
-      for (const [type, name] of Object.entries(DAY_NAMES)) { const own = inputs.hours[type as DayType]; add(`${name} hours`, own ? period(own.from, own.to) : 'No service') }
-      add('Average wait', `${waitMin} min`)
-      add('Hub', project.features[inputs.hub ?? '']?.name)
-      add('Rate per hour', `$${perHour}`)
-      add('Minimum vehicles', leastVehicles > 1 && String(leastVehicles))
+      // Once for zones that share it.
+      const services = new Map<string, Id[]>()
+      for (const id of inputs.zones) { const own = JSON.stringify(serviceSaid(project, serviceFor(project, id, inputs))); services.set(own, [...(services.get(own) ?? []), id]) }
+      for (const [text, zones] of services) {
+        const own = JSON.parse(text) as Said[]
+        if (services.size > 1) add(names(project, zones), own.map(([label, value]) => `${label}: ${value}`).join(', '))
+        else for (const [label, value] of own) add(label, value)
+      }
       if (result.kind === 'commingling') {
         const { trips } = agencyOf(study)
         const count = result.inputs.adaTrips ?? result.output?.estimated

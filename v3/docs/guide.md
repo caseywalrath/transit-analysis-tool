@@ -58,8 +58,8 @@ The **Search** box is at the top of the left panel. Press / or Ctrl + K to open 
 | What happens at each stop? | Stop Analysis | Transit routes with stops |
 | Where does the ADA require paratransit, and who lives there? | ADA Service Area | Transit routes. Rail lines need stations |
 | What trips, hours and cost would ADA paratransit require after a change? | Paratransit | Transit routes, and the agency's paratransit trips per year |
-| What trips, vehicles and cost would an on-demand zone have? | Microtransit | A polygon or a study area |
-| Would ADA trips on a zone's vehicles cost less than separate service? | Commingling | A polygon or a study area, and the agency's paratransit trips per year |
+| What trips, vehicles and cost would an on-demand zone have? | Microtransit | A microtransit zone, polygon or study area |
+| Would ADA trips on a zone's vehicles cost less than separate service? | Commingling | A microtransit zone, polygon or study area, and the agency's paratransit trips per year |
 
 To see a short description of an analysis, point to its name in the **Analyze** menu.
 
@@ -145,13 +145,15 @@ The analysis does not know where riders travel. Before you use an estimate, ask 
 
 ### Microtransit
 
-Draw a polygon for each zone, or use a study area. Select the zones and run **Microtransit**. Then set the hours for each type of day and the **Average wait**. **Low**, **Typical** and **High** show the trips, vehicles, revenue hours and cost. Compare **Trips/rev hr** with the range of zones in operation below it. To see what a shorter wait costs, read the table of waits, or copy the result and change the wait in the copy.
+Choose the **Polygon** tool, turn on **Microtransit zone** and draw each zone. For a polygon that is already there, turn on **Microtransit zone** in its details. Then set the zone's hours for each type of day, its **Average wait** and its rate per hour. **Microtransit** and **Commingling** both use these settings, so you enter them once.
 
-Under **Analysis settings**, type your own rate per hour. A **Hub** is a point inside the zone where many trips begin or end, such as a transit center. The trip rate is the least certain number. If your agency has a zone in operation, enter its rate in **Settings**, under **Microtransit demand**. See the [Microtransit method](methods/microtransit.md).
+Run **Microtransit** to see all zones together, or choose some of them first. **Low**, **Typical** and **High** show the trips, vehicles, revenue hours and cost. Compare **Trips/rev hr** with the range of zones in operation below it. To see what a shorter wait costs, read the table of waits, or duplicate the zone and change the wait of the copy.
+
+You can also run Microtransit on a polygon or study area that is not a microtransit zone. Its hours, wait and rate are then in the panel of the result. A **Hub** is a point inside the zone where many trips begin or end, such as a transit center. The trip rate is the least certain number. If your agency has a zone in operation, enter its rate in **Settings**, under **Microtransit demand**. See the [Microtransit method](methods/microtransit.md).
 
 ### Commingling
 
-First type the agency's figures under **Settings**, **Paratransit**. Select one zone and run **Commingling**. Set the hours and the wait as in Microtransit. If you know how many ADA trips begin and end inside the zone, type them in **Weekday ADA trips in zone**. Clear the field to use the estimate again. The number belongs to one zone, so it is cleared when you choose another. For a later year, set **Growth per year** and **Year** under **Analysis settings**.
+First type the agency's figures under **Settings**, **Paratransit**. Select one zone and run **Commingling**. It uses the hours, wait, hub and rate of the zone. If you know how many ADA trips begin and end inside the zone, type them in **Weekday ADA trips in zone**. Clear the field to use the estimate again. The number belongs to one zone, so it is cleared when you choose another. For a later year, set **Growth per year** and **Year** under **Analysis settings**.
 
 Start with **Break-even**. It says which share of the paratransit hours the agency has to save. Ask someone who schedules paratransit whether that is realistic. A small change in the number of trips can add a whole vehicle, so try a few numbers. See the [Commingling method](methods/commingling.md).
 

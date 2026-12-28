@@ -18,7 +18,7 @@ import { HOW_OFTEN, levelsOf } from '../../project/serviceLevels.ts'
 import { changeOf, GROUP_NAMES, limitText, majorText, policyOf, runsTogether } from '../../project/equity.ts'
 import { itemOf, nameOf } from '../../project/items.ts'
 import { CHANGE_NAMES, isConnections, mappedFlows, pairsOf, payOf, SHOWS, sideOf, tripKinds } from '../../project/flows.ts'
-import { mappedMicrotransit } from '../../project/microtransit.ts'
+import { dayShown, mappedMicrotransit } from '../../project/microtransit.ts'
 import { changeIn, figureShown, isWorked, periodsOf, periodsShown, totalIn } from '../../project/overTime.ts'
 import { mappedParatransit } from '../../project/paratransit.ts'
 import { hasOwnAreas, placesOf } from '../../project/travelshed.ts'
@@ -34,7 +34,7 @@ import { DAY_NAMES, DAYS } from '../days.ts'
 import { ADA_OPTIONS } from '../details/ada.ts'
 import { timeLabel } from '../schedule/times.ts'
 import type { Cell, Column } from '../table/tableModel.ts'
-import { CASES, dayShown, ZONE_ROWS } from './microtransitRows.ts'
+import { CASES, ZONE_ROWS } from './microtransitRows.ts'
 import { SHARING_ROWS } from './comminglingRows.ts'
 import { casesNamed, PARATRANSIT_ROWS, perResident } from './paratransitRows.ts'
 
@@ -495,12 +495,12 @@ function paratransitMap(result: ParatransitResult): ResultTable {
 function microtransitTables(project: Project, result: MicrotransitResult): ResultTable[] {
   const { estimate } = result
   const { zones, sqMi, counts, grid } = result.output!
-  const day = DAY_NAMES[dayShown(result.output!)]
   const name = (id: Id) => nameByKey(project, id)
   const each = zones.map((zone, i) => ({ ...zone, figures: estimate?.zones[i]?.cases ?? [], costs: estimate?.zones[i]?.waitCosts ?? [] }))
   const own = rowsOf(each)
   const columns = CASES.flatMap((title, i) => ZONE_ROWS.map((row) => ({ ...row, i, id: `${row.id}${i}`, label: `${row.column}, ${title.toLowerCase()}` })))
-  const waits = each.flatMap(({ id, waits: some, costs }) => some.map((one, i) => ({ zone: id, ...one, cost: costs[i] })))
+  const waits = each.flatMap(({ id, waits: some, costs }) => some.map((one, i) => ({ zone: id, day: DAY_NAMES[dayShown({ zones: zones.filter((zone) => zone.id === id) })], ...one, cost: costs[i] })))
+  const waitDays = [...new Set(waits.map(({ day }) => day))]
   const days = each.flatMap(({ id, cases }) => cases.flatMap((one, i) => DAY_TYPES.flatMap((type) => (one[type] ? [{ zone: id, title: CASES[i]!, type, ...one[type] }] : []))))
   const found = mappedMicrotransit(result)
   const [byWait, byDay, byHexagon] = [rowsOf(waits), rowsOf(days), rowsOf(found)]
@@ -518,8 +518,8 @@ function microtransitTables(project: Project, result: MicrotransitResult): Resul
     ...(waits.length ? [{
       label: 'Wait by vehicles', rows: byWait.rows, more: [],
       columns: [
-        byWait.of('zone', 'Zone', ({ zone }) => name(zone), { width: 200 }), byWait.of('vehicles', 'Vehicles in service', ({ vehicles }) => vehicles, { ...number, width: 150 }),
-        byWait.of('wait', `${day} average wait (min)`, ({ averageWait }) => minutes(averageWait), { decimals: 1, width: 200 }), byWait.of('served', 'Trips served (%)', ({ served }) => round(100 * served, 1), { decimals: 1, width: 130 }),
+        byWait.of('zone', 'Zone', ({ zone }) => name(zone), { width: 200 }), ...(waitDays.length > 1 ? [byWait.of('day', 'Day', ({ day }) => day, { width: 100 })] : []), byWait.of('vehicles', 'Vehicles in service', ({ vehicles }) => vehicles, { ...number, width: 150 }),
+        byWait.of('wait', waitDays.length > 1 ? 'Average wait (min)' : `${waitDays[0]} average wait (min)`, ({ averageWait }) => minutes(averageWait), { decimals: 1, width: 200 }), byWait.of('served', 'Trips served (%)', ({ served }) => round(100 * served, 1), { decimals: 1, width: 130 }),
         byWait.of('cost', 'Cost per year ($)', ({ cost }) => round(cost), { ...number, width: 140 }),
       ],
     }] : []),
@@ -534,7 +534,7 @@ function microtransitTables(project: Project, result: MicrotransitResult): Resul
     {
       label: 'Hexagons', rows: byHexagon.rows, more: middles(grid, found), isShapes: true,
       columns: [
-        byHexagon.of('rank', 'Rank', (_, at) => at + 1, { ...number, width: 80 }), byHexagon.of('trips', `${day} trips, typical`, ({ trips }) => round(trips, 1), { decimals: 1, width: 170 }),
+        byHexagon.of('rank', 'Rank', (_, at) => at + 1, { ...number, width: 80 }), byHexagon.of('trips', `${DAY_NAMES[dayShown(result.output!)]} trips, typical`, ({ trips }) => round(trips, 1), { decimals: 1, width: 170 }),
         byHexagon.of('perSqMi', 'Trips per sq mi', ({ perSqMi }) => round(perSqMi, 1), { decimals: 1, width: 140 }), byHexagon.of('acres', 'Acres', ({ acres }) => round(acres, 1), { decimals: 1, width: 100 }),
       ],
     },

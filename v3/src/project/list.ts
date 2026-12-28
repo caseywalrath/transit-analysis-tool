@@ -1,5 +1,6 @@
 // What the project list shows.
 import { parentArea, studyAreas } from './studyAreas.ts'
+import { isZone } from './microtransit.ts'
 import { itemOf, kindOf, nameOf, usedBy, type Item, type Kind } from './items.ts'
 import type { Id, Project } from './types.ts'
 
@@ -17,13 +18,13 @@ export interface Row {
   /** Of a group, the transit routes of a feed and the places of a layer. */
   members?: Row[]
 }
-export type SectionId = 'studyAreas' | 'results' | 'transitRoutes' | 'features' | 'layers'
+export type SectionId = 'studyAreas' | 'results' | 'transitRoutes' | 'zones' | 'features' | 'layers'
 export interface Section { id: SectionId; rows: Row[] }
 
 /** All the sections in their fixed order. Drawings and stops of a transit route are left out: it stands for them. */
 export function sections(project: Project): Section[] {
   const used = usedBy(project)
-  const rows: Record<SectionId, Row[]> = { studyAreas: [], results: [], transitRoutes: [], features: [], layers: [] }
+  const rows: Record<SectionId, Row[]> = { studyAreas: [], results: [], transitRoutes: [], zones: [], features: [], layers: [] }
   const parents = new Map(studyAreas(project).map(item => [item.id, { id: item.id, kind: 'feature' as const, item, members: [] as Row[] }]))
   const groups = new Map<Id, Row & { members: Row[] }>()
   const top: Row[] = []
@@ -51,8 +52,9 @@ export function sections(project: Project): Section[] {
   for (const row of top) {
     // Everything in it may be drawings or stops of transit routes.
     if (row.members && !row.members.length) continue
-    const lead = row.kind === 'group' ? (row.members!.some(({ kind }) => kind === 'transitRoute') ? 'transitRoute' : 'feature') : row.kind
-    rows[lead === 'result' ? 'results' : lead === 'transitRoute' ? 'transitRoutes' : lead === 'layer' ? 'layers' : 'features'].push(row)
+    const own = row.members ?? [row]
+    const lead = row.kind === 'group' ? (own.some(({ kind }) => kind === 'transitRoute') ? 'transitRoute' : 'feature') : row.kind
+    rows[lead === 'result' ? 'results' : lead === 'transitRoute' ? 'transitRoutes' : lead === 'layer' ? 'layers' : own.every(({ id }) => isZone(project, id)) ? 'zones' : 'features'].push(row)
   }
   return (Object.keys(rows) as SectionId[]).map((id) => ({ id, rows: rows[id] }))
 }

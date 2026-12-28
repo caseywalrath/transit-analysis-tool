@@ -18,7 +18,7 @@ The method and its starting numbers were approved with the [plan](../archive/12-
 
 Here is an example. A zone of 10 square miles has 40,000 residents and jobs together, so it has 80 weekday trips in the typical case. With 2 vehicles in service for 14 hours on 255 weekdays, it has 7,140 revenue hours. At $90 per hour, that costs $642,600 a year, or $31.50 per trip, with 2.86 trips per revenue hour. The fleet is 3 vehicles.
 
-**Several zones** share the same hours, wait, hub and rate, and each has its own vehicles. The total adds up their trips, vehicles, hours and cost. If zones overlap, the trips on the shared land count in each zone. The total counts the residents and jobs there once.
+**Several zones** can each have their own hours, wait, hub and rate, and each has its own vehicles. Polygons that are not microtransit zones share the settings of the result. In the total, weekday trips are those of the zones that run on weekdays. Vehicles in service are for a weekday, or for the busiest day of a zone without weekday service. The total adds up their trips, vehicles, hours and cost. If zones overlap, the trips on the shared land count in each zone. The total counts the residents and jobs there once.
 
 ## Where the starting numbers come from
 

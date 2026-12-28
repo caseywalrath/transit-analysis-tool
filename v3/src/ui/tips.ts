@@ -126,7 +126,7 @@ const AREA_RULES: Tips = {
   'Out-of-service gap': 'Applies only when trips resume later, as on commuter or split routes. During a wait longer than this, the route’s corridor leaves the area. After the last trip, service simply ends.',
   Within: 'Counts only the part of the area inside this polygon.',
 }
-const ZONE: Tips = {
+export const ZONE_TIPS: Tips = {
   'Average wait': 'The wait that is promised on average, from the request to the pickup. A shorter wait takes more vehicles.',
   Hub: 'A point where many trips start or end, such as a station.',
   'Rate per hour': 'What a revenue hour in the zone costs.',
@@ -198,8 +198,8 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
     'Work from home': 'The share of residents with a job who usually work from home, from the American Community Survey. The job counts place each of them at the address that the employer reports.',
     'Beyond the map': 'These jobs are in the table and in every share.',
   },
-  microtransit: ZONE,
-  commingling: { ...ZONE, 'Weekday ADA trips in zone': 'ADA trips on a weekday with both ends in the zone. While it is blank, they are estimated from your agency’s trips.', 'Growth per year': GROWTH, Year: 'The year of the estimate.' },
+  microtransit: ZONE_TIPS,
+  commingling: { ...ZONE_TIPS, 'Weekday ADA trips in zone': 'ADA trips on a weekday with both ends in the zone. While it is blank, they are estimated from your agency’s trips.', 'Growth per year': GROWTH, Year: 'The year of the estimate.' },
 }
 export const resultTips = (kind: AnalysisKind): Tips => ({ ...COMMON, ...OWN[kind] })
 
