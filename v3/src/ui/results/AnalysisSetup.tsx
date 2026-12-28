@@ -16,6 +16,7 @@ import { Picker } from '../controls/Picker.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
 import { TipsContext } from '../controls/tips.ts'
 import { resultTips } from '../tips.ts'
+import { useBack } from '../back.ts'
 import { AROUND } from '../details/words.ts'
 import { useProject, useView } from '../hooks.ts'
 import { AreaField, NETWORK_CHOICES, setArea, useFeedOptions, withUsed, type Area } from './fields.tsx'
@@ -71,6 +72,7 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
   }, [selected, shapes])
 
   const close = () => areaState.set({ setup: null })
+  useBack(close)
   const least = isTimes ? { jobs: 0, to: 1, between: 2 }[measure] : 1
   const canRun = ids.length >= least && (!hasField || field.around?.length !== 0) && (!isTimes || measure !== 'jobs' || !!minutes)
   const start = () => {

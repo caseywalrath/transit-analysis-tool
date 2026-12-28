@@ -1,5 +1,6 @@
 // Who bears a change of the network, or how much runs near each group.
 import { eachResident, judged } from '../../engines/serviceEquity.ts'
+import { LongList, useRows } from './LongList.tsx'
 import { pairsGrouped, routeShown, titleOf, type RouteShown } from '../../feeds.ts'
 import { percent, whole, signed } from '../../format.ts'
 import { equityPairs } from '../../project/changes.ts'
@@ -47,7 +48,8 @@ function Bearing({ project, output, group }: Pick<Props, 'project' | 'output'> &
 }
 
 /** The rest are in the table. */
-const MOST_CHANGES = 12
+/** On paper. */
+const FEW_CHANGES = 12
 function MajorChanges({ project, result, output }: Props) {
   const { major } = policyOf(project.study)
   const changes = pairsGrouped(project, result.inputs.routes).flatMap(({ existing, proposed, group }): { key: string; route: RouteShown | null; name: string; text: string }[] => {
@@ -61,17 +63,17 @@ function MajorChanges({ project, result, output }: Props) {
     const route = routeShown(project, proposed ?? existing!)
     return text && route ? [{ key: `${existing} ${proposed}`, route, name: route.name, text }] : []
   })
+  const listed = useRows(changes, FEW_CHANGES)
   if (!changes.length) return null
   return (
     <Section title="Major changes">
-      <table className="figures ranked">
+      <LongList count={changes.length} few={FEW_CHANGES} of="All transit routes"><table className="figures ranked">
         <tbody>
-          {changes.slice(0, MOST_CHANGES).map(({ key, route, name, text }) => (
+          {listed.map(({ key, route, name, text }) => (
             <tr key={key}><th scope="row"><span title={route ? titleOf(route) : name}>{route && <Badge route={route} />}<span>{name}</span></span></th><td>{text}</td></tr>
           ))}
         </tbody>
-      </table>
-      {changes.length > MOST_CHANGES && <button type="button" className="link" data-more={changes.length - MOST_CHANGES} onClick={() => view.set({ tableOpen: true, resultPart: 0 })}>All transit routes</button>}
+      </table></LongList>
     </Section>
   )
 }
@@ -97,7 +99,7 @@ export function EquityAnswer({ project, result, output }: Props) {
         </table>
       </Section>}
       {residents > 0 && (
-        <Section title={hexagonsTitle(chosen.length, places[0]!)}>
+        <Section name="Chosen" title={hexagonsTitle(chosen.length, places[0]!)}>
           <table className="figures">
             <tbody>
               <tr><th scope="row">Residents</th><td className="num">{whole(residents)}</td></tr>

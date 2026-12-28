@@ -1,5 +1,4 @@
 // What this project has of its two trip profiles in the costing tool, and what waits there. The costing tool has the same rows and words.
-import { X } from 'lucide-react'
 import { useState } from 'react'
 import { costingLink, linkState, type LinkState } from '../../costingLink.ts'
 import { openedFeed, routeShown } from '../../feeds.ts'
@@ -10,7 +9,7 @@ import type { CostingPair, Id, NetworkName } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { select } from '../../view.ts'
 import { Button } from '../controls/Button.tsx'
-import { IconButton } from '../controls/IconButton.tsx'
+import { PanelHead } from '../PanelHead.tsx'
 import { Notice } from '../controls/Notice.tsx'
 import { Progress } from '../controls/Progress.tsx'
 import { SelectField } from '../controls/SelectField.tsx'
@@ -130,11 +129,9 @@ export function LinkDrawer() {
   const isOther = step === 'opening' || step === 'notOpened'
   return (
     <>
-      <div className="details-head">
-        <h2>Costing link</h2>
-        <IconButton icon={X} label="Close" onClick={() => setLinkOpen(false)} />
+      <PanelHead title="Costing link" onClose={() => setLinkOpen(false)}>
         {(step === 'opening' || step === 'updating') && <Progress label="Loading" share={null} />}
-      </div>
+      </PanelHead>
       <div className="details-body">
         {problem && <div className="c-section"><Notice kind="error" text={problem} /></div>}
         {link && !isOther && <Pair key={link.pair.linkId} link={link} />}

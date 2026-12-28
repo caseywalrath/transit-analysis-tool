@@ -16,6 +16,8 @@ export const Swatch = ({ color, colors = color ? [color] : [] }: { color?: strin
 /** For what is drawn over another base map than the one on screen. */
 export const Paper = createContext<string | null>(null)
 /** About the color of the base map. */
+/** Whether this is drawn for paper, where nothing can be clicked or scrolled. */
+export const useIsPrinted = () => useContext(Paper) !== null
 export const usePaper = () => {
   const [other, chosen, theme] = [useContext(Paper), useView((current) => current.baseMap), useTheme()]
   return other ?? paperOf(baseMapFor(chosen, theme))

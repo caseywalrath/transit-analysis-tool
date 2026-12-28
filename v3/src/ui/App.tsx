@@ -29,6 +29,8 @@ import { BAR, clampHeight, savedHeight, TableArea } from './TableArea.tsx'
 import { OverTimeline, useOver } from './OverTimeline.tsx'
 import { Timeline } from './Timeline.tsx'
 import { DrawingBar } from './toolbar/DrawingBar.tsx'
+import { PanelResize, usePanelWidth } from './PanelResize.tsx'
+import { useBack } from './back.ts'
 import { BackupOffer } from './BackupOffer.tsx'
 import { Toolbar } from './toolbar/Toolbar.tsx'
 
@@ -83,6 +85,9 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
   }, [setup, drawing, settingsOpen, isAdding, linkOpen, presenting])
   const panel = setup ? 'setup' : isAdding ? 'add' : settingsOpen ? 'settings' : linkOpen && (isLinked || isLinking) ? 'link' : selected.length ? 'selection' : null
   const table = tableOpen && hasRows
+  const [panelWidth, setPanelWidth] = usePanelWidth()
+  // From a hexagon or a transit route of a feed to the whole.
+  useBack(() => view.set({ shapes: [] }), useView((current) => current.selected.length === 1 && current.shapes.length > 0))
   // The timeline takes its place from what the table can grow to, so that some of the map always shows.
   const room = stageHeight - (hasTimeline && timelineHeight ? timelineHeight + GAP : 0)
   const height = clampHeight(wanted, room)
@@ -108,7 +113,7 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
     const right = narrow ? 0 : details.current?.offsetWidth ?? 0
     const { covered } = view.get()
     if (covered.right !== right || covered.bottom !== floor) view.set({ covered: { right, bottom: floor } })
-  }, [narrow, panel, presenting, floor])
+  }, [narrow, panel, presenting, floor, panelWidth])
 
   return (
     // While presenting, the rest is there but hidden, so that everything is as it was afterward.
@@ -133,6 +138,7 @@ export function App({ mountMap }: { mountMap: (element: HTMLElement) => () => vo
               {setup ? <AnalysisSetup key={setup} kind={setup} /> : panel === 'add' ? <AddPanel /> : panel === 'settings' ? <SettingsPanel /> : panel === 'link' ? <LinkDrawer /> : <Details ids={selected} />}
             </aside>
           )}
+          {panel && <PanelResize width={panelWidth} onResize={setPanelWidth} />}
           {hasRows && <TableArea isOpen={table} height={height} max={clampHeight(Infinity, room)} onResize={(next) => setWanted(clampHeight(next, room))} />}
           {hasTimes && <Timeline onHeight={setTimelineHeight} />}
           {hasPeriods && <OverTimeline onHeight={setTimelineHeight} />}

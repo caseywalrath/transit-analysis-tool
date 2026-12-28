@@ -1,6 +1,6 @@
 import { shapesOut } from '../../src/project/shapesOut.ts'
 import { denver } from '../fixtures/denver/servers.ts'
-import { expect, openDenver, test, useTheme } from './helpers.ts'
+import { analyze, expect, openDenver, test, useTheme } from './helpers.ts'
 
 for (const theme of ['light', 'dark'] as const) {
   test('Market Analysis keeps its answer above folded controls in ' + theme, async ({ page }, info) => {
@@ -19,7 +19,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(cellSize).toBeHidden()
     const order = await panel.locator('.subject, .answer, .c-section-fold, button.link').evaluateAll(nodes =>
       nodes.map(node => node.matches('.subject, .answer') ? node.className : node.textContent))
-    expect(order).toEqual(['c-section subject plain', 'answer', 'Analysis settings', 'Appearance', 'Method and sources'])
+    expect(order).toEqual(['c-section subject plain', 'answer', 'All hexagons', 'Analysis settings', 'Appearance', 'Method and sources'])
     await settings.click()
     await expect(cellSize).toBeVisible()
     await expect(appearance).toHaveAttribute('aria-expanded', 'false')
@@ -101,4 +101,92 @@ test('Market Analysis displays the local 10-minute tier in its table and legend'
   const panel = page.getByRole('complementary', { name: 'Details' })
   await expect(panel.locator('.figures tbody tr').first()).toContainText('Every 10 min or better', { timeout: 20000 })
   await expect(page.getByRole('region', { name: 'Legend' })).toContainText('Every 10 min or better')
+})
+
+test('sections of an answer close, and stay closed for that analysis', async ({ page }) => {
+  await openDenver(page)
+  await analyze(page, 'Service Levels')
+  const panel = page.getByRole('complementary', { name: 'Details' })
+  const revenue = panel.getByRole('button', { name: 'Revenue service' })
+  const hours = panel.getByRole('columnheader', { name: 'Revenue hours' })
+  await expect(hours).toBeVisible({ timeout: 15000 })
+  await revenue.click()
+  await expect(hours).toHaveCount(0)
+  await page.reload()
+  await page.getByRole('treeitem', { name: 'Service Levels' }).click()
+  await expect(revenue).toHaveAttribute('aria-expanded', 'false')
+  await revenue.click()
+  await expect(hours).toBeVisible()
+})
+
+test('a class in the panel shows only itself on the map, like its row in the legend', async ({ page }) => {
+  await openDenver(page)
+  await analyze(page, 'Stop Analysis')
+  const panel = page.getByRole('complementary', { name: 'Details' })
+  const none = panel.getByRole('button', { name: 'None', exact: true })
+  await expect(none).toBeVisible({ timeout: 15000 })
+  // The map is colored by trips at first.
+  await none.click()
+  await expect(panel.getByRole('combobox', { name: 'Color by' }).locator('option:checked')).toHaveText('Transfers')
+  await expect(none).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('region', { name: 'Legend' }).getByRole('button', { name: 'None', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  const filter = () => page.evaluate(() => JSON.stringify(window.map.getFilter('result-dot')))
+  await expect.poll(filter).toContain('"at"')
+  await none.click()
+  await expect.poll(filter).not.toContain('"at"')
+})
+
+test('Back closes the panel that was opened last, and leaves the rest', async ({ page }) => {
+  await openDenver(page)
+  await analyze(page, 'Service Levels')
+  const panel = page.getByRole('complementary', { name: 'Details' })
+  await panel.getByRole('button', { name: 'Method and sources' }).click({ timeout: 15000 })
+  const method = page.getByRole('dialog', { name: 'Method and sources' })
+  await expect(method).toBeVisible()
+  await page.goBack()
+  await expect(method).toHaveCount(0)
+  await expect(panel.getByRole('heading', { name: 'Revenue service' })).toBeVisible()
+  // Closed by its own button, it leaves nothing behind for the browser's.
+  const entry = () => page.evaluate(() => (history.state as { panels?: number } | null)?.panels ?? 0)
+  await panel.getByRole('button', { name: 'Method and sources' }).click()
+  await expect.poll(entry).toBe(1)
+  await method.getByRole('button', { name: 'Back' }).click()
+  await expect(method).toHaveCount(0)
+  await expect.poll(entry).toBe(0)
+  // Settings lie over the details, or over nothing.
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await expect(panel.getByRole('heading', { name: 'Settings' })).toBeVisible()
+  await panel.getByRole('button', { name: 'Back' }).click()
+  await panel.getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await expect(panel.getByRole('button', { name: 'Close' })).toBeVisible()
+  await page.goBack()
+  await expect(panel).toHaveCount(0)
+})
+
+test('the edge of the panel sets its width, which is kept', async ({ page }) => {
+  await openDenver(page)
+  await analyze(page, 'Service Levels')
+  const panel = page.getByRole('complementary', { name: 'Details' })
+  const width = async () => Math.round((await panel.boundingBox())!.width)
+  await expect(panel).toBeVisible()
+  await expect.poll(width).toBe(340)
+  const edge = page.getByRole('separator', { name: 'Panel width' })
+  const pull = async (by: number) => {
+    const box = (await edge.boundingBox())!
+    await page.mouse.move(box.x + 4, 300)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 4 + by, 300, { steps: 4 })
+    await page.mouse.up()
+  }
+  await pull(-160)
+  await expect.poll(width).toBe(500)
+  await page.reload()
+  await page.getByRole('treeitem', { name: 'Service Levels' }).click()
+  await expect.poll(width).toBe(500)
+  // The map keeps its share.
+  await pull(-600)
+  await expect.poll(width).toBe(768)
+  await edge.dblclick()
+  await expect.poll(width).toBe(340)
 })

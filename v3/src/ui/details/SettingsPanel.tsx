@@ -1,6 +1,5 @@
-import { X } from 'lucide-react'
 import { view } from '../../view.ts'
-import { IconButton } from '../controls/IconButton.tsx'
+import { PanelHead } from '../PanelHead.tsx'
 import { AssumptionSection } from './AssumptionSection.tsx'
 import { CostSection } from './CostSection.tsx'
 import { EquitySections } from './EquitySections.tsx'
@@ -12,10 +11,7 @@ import { CensusSection, DayPartsSection, NearSettings, WalkingSection } from './
 export function SettingsPanel() {
   return (
     <>
-      <div className="details-head">
-        <h2>Settings</h2>
-        <IconButton icon={X} label="Close" onClick={() => view.set({ settingsOpen: false })} />
-      </div>
+      <PanelHead title="Settings" onClose={() => view.set({ settingsOpen: false })} />
       <div className="details-body">
         <NearSettings />
         <WalkingSection />

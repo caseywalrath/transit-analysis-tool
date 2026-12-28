@@ -1,5 +1,6 @@
 // Riders on a weekday, as scenarios of equal weight: a figure that stands out would be read as the answer.
 import { X } from 'lucide-react'
+import { LongList, useRows } from './LongList.tsx'
 import { perHour, type Range } from '../../engines/ridership.ts'
 import { routeShown, titleOf } from '../../feeds.ts'
 import { percentChange } from '../../engines/routePairs.ts'
@@ -20,18 +21,20 @@ const money = (value: number) => `$${value.toFixed(2)}`
 const share = (value: number) => `${whole(value)}%`
 const rangeText = ({ low, high }: Range, isFromPeers: boolean) => [...new Set([low, high].map((value) => whole(roughly(value, isFromPeers))))].join('–')
 /** The rest are in the table. */
-const MOST = 12
+/** On paper. */
+const FEW = 12
 
 export function RidershipAnswer({ project, result }: { project: Project; result: RidershipResult }) {
   const found = ridersFor(project, result)
   const all = ridersInAll(project, found)
+  const changes = found.filter((one): one is RiderEstimate & { before: number; after: Range } => one.after !== null && one.before !== null && one.status !== 'same')
+  const size = ({ before: was, after: is }: (typeof changes)[number]) => Math.abs(is.middle - was)
+  const listed = useRows(changes.toSorted((a, b) => size(b) - size(a)), FEW)
   if (!all) return null
   const { before, cost, trips, hours } = all
   const isNew = found.every(({ existing }) => existing === null)
   const [only] = found
   const peers = found.length === 1 ? only!.peers : null
-  const changes = found.filter((one): one is RiderEstimate & { before: number; after: Range } => one.after !== null && one.before !== null && one.status !== 'same')
-  const size = ({ before: was, after: is }: (typeof changes)[number]) => Math.abs(is.middle - was)
   const nameOf = (key: string) => { const route = routeShown(project, key); return route && <span title={titleOf(route)}><Badge route={route} /><span>{route.name}</span></span> }
   const [riders] = riderFigures(all, isNew)
   const cases = riders!.sides.slice(isNew ? 0 : 1)
@@ -82,10 +85,10 @@ export function RidershipAnswer({ project, result }: { project: Project; result:
       )}
       {found.length > 1 && changes.length > 0 && (
         <Section title="Changes">
-          <table className="figures ranked">
+          <LongList count={changes.length} few={FEW} of="All transit routes"><table className="figures ranked">
             <thead><tr><td /><th scope="col">Existing</th><th scope="col">Proposed</th></tr></thead>
             <tbody>
-              {changes.toSorted((a, b) => size(b) - size(a)).slice(0, MOST).map(({ existing, proposed, group, before: was, after: is, peers: like }) => (
+              {listed.map(({ existing, proposed, group, before: was, after: is, peers: like }) => (
                 <tr key={`${existing} ${proposed}`}>
                   <th scope="row">{group ? `${numbersOf(project, group.existing)}, as a group` : nameOf(proposed ?? existing!)}</th>
                   <td className="num">{existing ? whole(was) : ''}</td>
@@ -93,8 +96,7 @@ export function RidershipAnswer({ project, result }: { project: Project; result:
                 </tr>
               ))}
             </tbody>
-          </table>
-          {changes.length > MOST && <button type="button" className="link" data-more={changes.length - MOST} onClick={() => view.set({ tableOpen: true, resultPart: 0 })}>All transit routes</button>}
+          </table></LongList>
         </Section>
       )}
     </>

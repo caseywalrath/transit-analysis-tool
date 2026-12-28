@@ -11,6 +11,7 @@ import { isFrozen, runResult, wideOf } from '../../results.ts'
 import { view } from '../../view.ts'
 import { Button } from '../controls/Button.tsx'
 import { Notice } from '../controls/Notice.tsx'
+import { Folding } from '../controls/Section.tsx'
 import { TipsContext } from '../controls/tips.ts'
 import { resultTips } from '../tips.ts'
 import { FIXES, resultProblems, warnings, type Fix } from '../warnings.ts'
@@ -138,7 +139,7 @@ export function ResultDetails({ id }: { id: Id }) {
           {copying === 'failed' && <Notice kind="error" text={warnings.copyFailed} />}
         </div>
       )}
-      {answer && <div className="answer" data-stale={stale.has(id) || undefined}>{answer}</div>}
+      {answer && <div className="answer" data-stale={stale.has(id) || undefined}><Folding value={result.kind}>{answer}</Folding></div>}
       {!answer && working === id && <div className="c-section waiting" aria-busy="true" aria-hidden>{[0, 1, 2, 3, 4, 5].map((i) => <i key={i} />)}</div>}
       <div key={id}>{inputsOf(result)}</div>
       {result.output && isDrawn(result) && <ResultLookSection result={result} />}

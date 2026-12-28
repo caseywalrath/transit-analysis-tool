@@ -103,7 +103,7 @@ Run **Area Profile** and set **Period** to **Over time**. The map changes to hex
 
 ### Commute Flows
 
-Select a study area or a polygon and run **Commute Flows**. Under **Show**, choose **Where residents work** or **Where workers live**. The panel lists the six main places. Open **Table** to see all of them, or choose **Tracts** for the areas on the map. Under **Jobs**, you can choose only those that pay up to $1,250 a month.
+Select a study area or a polygon and run **Commute Flows**. Under **Show**, choose **Where residents work** or **Where workers live**. The panel lists the places with the most jobs first. Open **Table** for more about each, or choose **Tracts** for the areas on the map. Under **Jobs**, you can choose only those that pay up to $1,250 a month.
 
 The figures are jobs from the Census Bureau, by home and workplace. They are not trips or riders. **<50** means that there are too few jobs to give a number. **Beyond the map** counts the jobs in tracts that are farther away than the map shows. See the [Commute Flows method](methods/commute-flows.md).
 
@@ -122,6 +122,8 @@ To keep the figures of a result as they are, turn on **Locked** at the end of it
 Transit Coverage counts each location once under its best nearby headway. **Equity populations** has the same count for groups such as households without a vehicle and residents in poverty. The cumulative view includes everyone in faster bands. A trip contributes to combined service at a shared stop when it leaves in a similar direction. Area Profile shows estimated counts beside survey percentages when available. Select a demographic row, then choose **Percent** or **Number** under **Map units**. A map value describes the entire census area even when only part of it appears on the map. Use the panel for the study area total.
 
 See [Geography](geography.md), [Map controls](map-interaction.md) and [Adjustable settings](adjusting.md).
+
+You can drag the left edge of the side panel to widen it, and double-click the edge to go back to the usual width. Click the title of a section to close it. The app remembers what you closed for each analysis. Long lists scroll, and **Open Table** shows the same rows with more columns. The browser's Back button closes the panel that you opened last.
 
 Every result has a link to its entry in the [guide to the analyses](analysis-guide.html), which says what you can decide with it and where it stops being reliable. Hover over an underlined name to read what it means.
 
@@ -161,7 +163,7 @@ Start with **Break-even**. It says which share of the paratransit hours the agen
 
 ### Legend
 
-The map shows the legend of the result or layer that you selected last. To see another one beside it, right-click its result or layer and choose **Open legend**. It then stays open while you select others. The project remembers this choice. Click the x of a legend to close it. **Present**, images and prints have the legends that are open. Click a class of a result to show only that class.
+The map shows the legend of the result or layer that you selected last. To see another one beside it, right-click its result or layer and choose **Open legend**. It then stays open while you select others. The project remembers this choice. Click the x of a legend to close it. **Present**, images and prints have the legends that are open. Click a class of a result to show only that class. The rows of the classes in the side panel do the same.
 
 ## Compare a proposal with today's network
 

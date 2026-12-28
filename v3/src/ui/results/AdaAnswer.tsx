@@ -1,5 +1,6 @@
 // The ADA service area: how large it is, who is inside, and what each transit route adds. A transit route can be made exempt here.
 import { Check } from 'lucide-react'
+import { ClassName } from './ClassName.tsx'
 import { useState } from 'react'
 import { figureOf } from '../../engines/profile.ts'
 import { routesMeant, titleOf, type RouteShown } from '../../feeds.ts'
@@ -87,7 +88,7 @@ function Change({ result, output, moment }: { result: AdaAreaResult; output: Ada
           <tbody>
             {output.changed!.map(({ sqMi, residents, jobs }, i) => (
               <tr key={classes[i]!.label}>
-                <th scope="row"><span><Swatch color={classes[i]!.color} />{classes[i]!.label}</span></th>
+                <th scope="row"><ClassName id={result.id} at={i} color={classes[i]!.color} label={classes[i]!.label} /></th>
                 <td className="num">{size(sqMi)}</td>
                 <td className="num">{residents.value === null ? '' : short(residents.value)}</td>
                 <td className="num">{jobs.value === null ? '' : short(jobs.value)}</td>

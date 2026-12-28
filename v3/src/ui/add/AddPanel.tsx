@@ -1,10 +1,9 @@
-import { X } from 'lucide-react'
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import type { ShapeSet } from '../../data/openFile.ts'
 import { boundsOf } from '../../engines/paths.ts'
 import { mapCommands } from '../../view.ts'
 import { Button } from '../controls/Button.tsx'
-import { IconButton } from '../controls/IconButton.tsx'
+import { PanelHead } from '../PanelHead.tsx'
 import { Notice } from '../controls/Notice.tsx'
 import { Progress } from '../controls/Progress.tsx'
 import { Row } from '../controls/Row.tsx'
@@ -60,10 +59,7 @@ export function AddPanel() {
   }, [sets])
   return (
     <>
-      <div className="details-head">
-        <h2>{TITLES[step] ?? 'Add'}</h2>
-        <IconButton icon={X} label="Close" onClick={stopAdding} />
-      </div>
+      <PanelHead title={TITLES[step] ?? 'Add'} onClose={stopAdding} />
       <div className="details-body">
         {failed && <div className="c-section"><Notice kind="error" text={warnings.downloadFailed} /></div>}
         {step === 'places' && <PlacesPanel />}

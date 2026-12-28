@@ -1,4 +1,6 @@
 import { useState as useChoice } from 'react'
+import { ClassName } from './ClassName.tsx'
+import { LongList, useRows } from './LongList.tsx'
 import { Segmented as Choice } from '../controls/Segmented.tsx'
 // What each analysis found.
 import type { KeyboardEvent, ReactNode } from 'react'
@@ -8,7 +10,7 @@ import { canMapCount, FIGURES, figureOf, type Amount, type FigureKind } from '..
 import { shadeBy, shownResult } from '../../analyses/looks.ts'
 import { changeText, exactChange } from './profileRows.ts'
 import { frequencies, frequencyOf, HOW_OFTEN, minutesSupported, SHADES, shadeOf } from '../../analyses/shades.ts'
-import { farOf, spacingOf } from '../../analyses/stopShades.ts'
+import { SPACINGS, spacingLabels, spacingOf, TRANSFERS, transfersOf } from '../../analyses/stopShades.ts'
 import { EDGES, classOf as classOfEvery } from '../../engines/frequency.ts'
 import { accessDistribution, mappedAcres, togetherIn, zoneOf } from '../../project/geography.ts'
 import { demandPairs, isCompared, timesPairs } from '../../project/changes.ts'
@@ -54,7 +56,7 @@ function ChangedClasses({ result, counts }: { result: Result; counts: readonly C
       <thead><tr><td /><th scope="col">Residents</th><th scope="col">Jobs</th></tr></thead>
       <tbody>
         {classes.map(({ label, color }, i) => (
-          <tr key={label}><th scope="row"><span><Swatch color={color} />{label}</span></th><td>{count(counts[i]!.residents)}</td><td>{count(counts[i]!.jobs)}</td></tr>
+          <tr key={label}><th scope="row"><ClassName id={result.id} at={i} color={color} label={label} /></th><td>{count(counts[i]!.residents)}</td><td>{count(counts[i]!.jobs)}</td></tr>
         ))}
       </tbody>
     </table>
@@ -115,9 +117,9 @@ function CoverageNow({ result, output }: { result: CoverageResult; output: Cover
         <table className="figures">
           <thead><tr><td>Frequency</td><th scope="col">Residents</th><th scope="col">Jobs</th></tr></thead>
           <tbody>
-            {rows.map(({ label, color, residents, jobs }) => (
+            {rows.map(({ label, color, residents, jobs }, i) => (
               <tr key={label}>
-                <th scope="row"><span><Swatch color={color} />{label}</span></th>
+                <th scope="row"><ClassName id={result.id} at={cumulative || !classes[i] ? null : i} color={color} label={label} /></th>
                 <td>{count(residents)}</td>
                 <td>{count(jobs)}</td>
               </tr>
@@ -168,7 +170,7 @@ export function FrequencyAnswer({ project, result, output }: { project: Project;
   return (
     <>
       {one && (
-        <Section title={!isFrequency ? heading : isChange || one.every === null ? 'Street' : `Every ${whole(one.every)} min`}>
+        <Section name="Street" title={!isFrequency ? heading : isChange || one.every === null ? 'Street' : `Every ${whole(one.every)} min`}>
           {!isFrequency && isChange && <Value label="Existing">{String(text(one, true) ?? 'No trips')}</Value>}
           {!isFrequency && <Value label={isChange ? 'Proposed' : 'Street'}>{String(text(one) ?? 'No trips')}</Value>}
           {isFrequency && isChange && <ComparedTable rows={[{ label: 'Every (min)', before: one.before ?? null, after: one.every }]} />}
@@ -181,7 +183,7 @@ export function FrequencyAnswer({ project, result, output }: { project: Project;
           <tbody>
             {classes.map(({ label, color }, i) => (
               <tr key={label}>
-                <th scope="row"><span><Swatch color={color} />{label}</span></th>
+                <th scope="row"><ClassName id={result.id} at={i} color={color} label={label} /></th>
                 <td className="num">{oneMile(miles[i]!)}</td>
                 {!isChange && people && COUNTED.map(({ key }) => <td key={key}>{count(nearOnly(people.near, best, i)[key])}</td>)}
               </tr>
@@ -207,9 +209,9 @@ export function FrequencyAnswer({ project, result, output }: { project: Project;
             <table className="figures">
               <thead><tr><td /><th scope="col"><FigureName label="Revenue hours" /></th><th scope="col"><FigureName label="Revenue miles" /></th></tr></thead>
               <tbody>
-                {[...classes.map(({ label, color }, i) => ({ label, color, hours: sumIn(i, false, ({ trips }) => trips?.hours), miles: sumIn(i, false, ({ trips }) => trips?.miles) })), ...(idle.hours || idle.miles ? [{ label: IDLE, color: undefined, ...idle }] : [])].map(({ label, color, hours, miles: own }) => (
+                {[...classes.map(({ label, color }, i) => ({ label, color, hours: sumIn(i, false, ({ trips }) => trips?.hours), miles: sumIn(i, false, ({ trips }) => trips?.miles) })), ...(idle.hours || idle.miles ? [{ label: IDLE, color: undefined, ...idle }] : [])].map(({ label, color, hours, miles: own }, i) => (
                   <tr key={label}>
-                    <th scope="row"><span><Swatch color={color} />{label}</span></th>
+                    <th scope="row"><ClassName id={result.id} at={classes[i] ? i : null} color={color} label={label} /></th>
                     <td className="num">{whole(hours)}</td>
                     <td className="num">{whole(own)}</td>
                   </tr>
@@ -247,7 +249,7 @@ function ReachNow({ result, output }: { result: ReachResult; output: Reach }) {
         <tbody>
           {output.times.map(({ minutes, residents, jobs, sqMi }, i) => (
             <tr key={minutes}>
-              <th scope="row"><span><Swatch color={classes[i]!.color} />{classes[i]!.label}</span></th>
+              <th scope="row"><ClassName id={result.id} at={i} color={classes[i]!.color} label={classes[i]!.label} /></th>
               <td>{count(residents)}</td>
               <td>{count(jobs)}</td>
               <td><Num>{squareMiles(sqMi)}</Num></td>
@@ -382,7 +384,7 @@ function DemandChange({ result, output }: { result: DemandResult; output: Demand
   const chosen = places.flatMap((at) => pairs[at] ?? [])
   const of = chosen.length ? chosen : pairs
   return (
-    <Section title={reportingTitle(output, chosen, places[0] ?? 0)}>
+    <Section name="Chosen" title={reportingTitle(output, chosen, places[0] ?? 0)}>
       <Footprint output={output} rows={of} />
       <ComparedTable
         of={withoutText(result)}
@@ -418,7 +420,7 @@ function DemandNow({ result, output: { hexagons, counts } }: { result: DemandRes
           <tbody>
             {rows.map(({ label, one, i }) => (
               <tr key={label}>
-                <th scope="row"><span><Swatch color={one} />{label}</span></th>
+                <th scope="row"><ClassName id={result.id} at={i} color={one} label={label} /></th>
                 <td className="num">{whole(classAt[i]!.residents)}</td>
                 <td className="num">{whole(classAt[i]!.jobs)}</td>
               </tr>
@@ -426,7 +428,7 @@ function DemandNow({ result, output: { hexagons, counts } }: { result: DemandRes
           </tbody>
         </table>
       </div>
-      <Section title={title}>
+      <Section name="Chosen" title={title}>
         <Footprint output={result.output!} rows={of} />
         <div role="radiogroup" aria-label="Map" onKeyDown={choosing(ids, color)}>
           {SHADES.map((shade) => (
@@ -450,10 +452,11 @@ function classTotals(result: DemandResult, { hexagons, overlaps }: Demand) {
   })
 }
 
-/** The rest are in the table. */
-const MOST_ROUTES = 12
+/** On paper. The rest are in the table. */
+const FEW_ROUTES = 12
 export function RouteReachAnswer({ project, result, output: { routes } }: { project: Project; result: RouteReachResult; output: RouteReach }) {
   const chosen = useChosen(result.id)
+  const listed = useRows(routes, FEW_ROUTES)
   const paper = usePaper()
   const classes = classesOn(result, paper)
   const { lines } = shownResult(result)
@@ -473,12 +476,12 @@ export function RouteReachAnswer({ project, result, output: { routes } }: { proj
   ]
   return (
     <>
-      {one && <Section title={nameByKey(project, one.key)}>{values.map(([label, text]) => text !== null && <Value key={label} label={label}>{text}</Value>)}</Section>}
+      {one && <Section name="Chosen" title={nameByKey(project, one.key)}>{values.map(([label, text]) => text !== null && <Value key={label} label={label}>{text}</Value>)}</Section>}
       <div className="c-section">
-        <table className="figures ranked">
+        <LongList count={routes.length} few={FEW_ROUTES} of="All transit routes"><table className="figures ranked">
           <thead><tr><td /><th scope="col">Residents</th><th scope="col">Jobs</th><th scope="col">Every</th><th scope="col">Supported</th></tr></thead>
           <tbody>
-            {routes.slice(0, MOST_ROUTES).map(({ key, reached, every, supports }, i) => {
+            {listed.map(({ key, reached, every, supports }, i) => {
               const route = routeShown(project, key)
               const name = route ? route.name : nameByKey(project, key)
               const supported = minutesSupported(supports, result.output?.tenMinute)
@@ -500,29 +503,29 @@ export function RouteReachAnswer({ project, result, output: { routes } }: { proj
               )
             })}
           </tbody>
-        </table>
-        {routes.length > MOST_ROUTES && <button type="button" className="link" data-more={routes.length - MOST_ROUTES} onClick={() => view.set({ tableOpen: true })}>All transit routes</button>}
+        </table></LongList>
       </div>
     </>
   )
 }
 
-/** The rest are in the table. */
-const MOST_PAIRS = 12
+/** On paper. The rest are in the table. */
+const FEW_PAIRS = 12
 type TimesProps = { project: Project; result: TimesResult; output: Times }
 /** What the average of everyone and of each group reaches, or how long it takes half of the residents. */
 function TimesChange({ project, result, output }: TimesProps) {
   const { pairs, before, averages = [] } = output
+  const listed = useRows(pairs, FEW_PAIRS)
   const classes = classesOn(result, usePaper())
   const chosen = useChosen(result.id)
   const { measure } = result.inputs
   if (measure === 'between') {
     return (
       <div className="c-section">
-        <table className="figures trips compared">
+        <LongList count={pairs.length} few={FEW_PAIRS} of="Walk, wait and ride" hasMore><table className="figures trips compared">
           <thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Existing</th><th scope="col">Proposed</th><th scope="col">Change</th></tr></thead>
           <tbody>
-            {pairs.slice(0, MOST_PAIRS).map(({ from, to, minutes }, i) => {
+            {listed.map(({ from, to, minutes }, i) => {
               const old = before!.pairs[i]?.minutes ?? null
               return (
                 <tr key={`${from} ${to}`}>
@@ -533,8 +536,7 @@ function TimesChange({ project, result, output }: TimesProps) {
               )
             })}
           </tbody>
-        </table>
-        <button type="button" className="link" data-more={pairs.length > MOST_PAIRS ? pairs.length - MOST_PAIRS : undefined} onClick={() => view.set({ tableOpen: true })}>Walk, wait and ride</button>
+        </table></LongList>
       </div>
     )
   }
@@ -548,7 +550,7 @@ function TimesChange({ project, result, output }: TimesProps) {
       <div className="c-section">
         <table className="figures">
           <thead><tr><td /><th scope="col">Residents</th></tr></thead>
-          <tbody>{classes.map(({ label, color }, i) => <tr key={label}><th scope="row"><span><Swatch color={color} />{label}</span></th><td className="num">{whole(residents[i]!)}</td></tr>)}</tbody>
+          <tbody>{classes.map(({ label, color }, i) => <tr key={label}><th scope="row"><ClassName id={result.id} at={i} color={color} label={label} /></th><td className="num">{whole(residents[i]!)}</td></tr>)}</tbody>
         </table>
       </div>
       {(isJobs || one) && <Section title={isJobs ? 'Average jobs within reach' : 'Minutes'}>
@@ -578,7 +580,7 @@ export function TimesAnswer(props: TimesProps) {
   const thresholds = ([['10%', 'bestTenth'], ['50%', 'median'], ['90%', 'nineTenths']] as const).filter(([, key]) => key !== 'median' || before || selected.length)
   return <>
     {answer}
-    <Section title={reportingTitle(output, selected, chosen[0] ?? 0)}>
+    <Section name="Chosen" title={reportingTitle(output, selected, chosen[0] ?? 0)}>
       <Footprint output={output} rows={rows} />
       <Value label="Residents">{whole(after.residents)}</Value>
       {after.residents > 0 && <table className="figures">
@@ -594,15 +596,16 @@ export function TimesAnswer(props: TimesProps) {
 }
 const residentsOf = (rows: readonly Times['hexagons'][number][], overlaps: Times['overlaps']) => togetherIn(rows, overlaps, ({ residents }) => residents)
 function TimesNow({ project, result, output: { pairs, hexagons, overlaps } }: TimesProps) {
+  const listed = useRows(pairs, FEW_PAIRS)
   const classes = classesOn(result, usePaper())
   const chosen = useChosen(result.id).flatMap((at) => hexagons[at] ?? [])
   if (result.inputs.measure === 'between') {
     return (
       <div className="c-section">
-        <table className="figures trips">
+        <LongList count={pairs.length} few={FEW_PAIRS} of="Walk, wait and ride" hasMore><table className="figures trips">
           <thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Minutes</th></tr></thead>
           <tbody>
-            {pairs.slice(0, MOST_PAIRS).map(({ from, to, minutes }) => (
+            {listed.map(({ from, to, minutes }) => (
               <tr key={`${from} ${to}`}>
                 <th scope="row">{nameByKey(project, from)}</th>
                 <th scope="row">{nameByKey(project, to)}</th>
@@ -610,8 +613,7 @@ function TimesNow({ project, result, output: { pairs, hexagons, overlaps } }: Ti
               </tr>
             ))}
           </tbody>
-        </table>
-        <button type="button" className="link" data-more={pairs.length > MOST_PAIRS ? pairs.length - MOST_PAIRS : undefined} onClick={() => view.set({ tableOpen: true })}>Walk, wait and ride</button>
+        </table></LongList>
       </div>
     )
   }
@@ -627,7 +629,7 @@ function TimesNow({ project, result, output: { pairs, hexagons, overlaps } }: Ti
         <tbody>
           {classes.map(({ label, color }, i) => (
             <tr key={label}>
-              <th scope="row"><span><Swatch color={color} />{label}</span></th>
+              <th scope="row"><ClassName id={result.id} at={i} color={color} label={label} /></th>
               <td className="num">{whole(residents[i]!)}</td>
             </tr>
           ))}
@@ -649,7 +651,7 @@ function CostChange({ project, result, output: { before, ...after } }: { project
       <Section title="Revenue hours">
         <ComparedTable rows={DAYS.filter(({ value }) => before!.days[value] ?? after.days[value]).map(({ value, label }) => pair(label, ({ days }) => days[value]?.hours ?? 0))} />
       </Section>
-      <div className="c-section"><button type="button" className="link" onClick={() => view.set({ tableOpen: true })}>All transit routes</button></div>
+      <div className="c-section"><button type="button" className="link" onClick={() => view.set({ tableOpen: true })}>Open Table</button></div>
     </>
   )
 }
@@ -697,27 +699,46 @@ const WaitEnd = ({ project, end: { route, way } }: { project: Project; end: Tran
   const shown = routeShown(project, route)
   return <span className="wait-end">{shown && <Badge route={shown} />}<abbr title={way}>{shortWay(way)}</abbr></span>
 }
-/** The rest are in the table. */
-const MOST_WAITS = 10
+/** On paper. The rest are in the table. */
+const FEW_WAITS = 10
+/** How many stops are in each class. A click shows those on the map, and colors it by them first. */
+function StopClasses({ result, shade, labels, counts }: { result: StopsResult; shade: 'spacing' | 'transfers'; labels: readonly string[]; counts: readonly number[] }) {
+  const classes = classesOn(result, usePaper())
+  const isShown = result.shade === shade
+  const color = () => store.edit('Color map', (draft) => { shadeBy(draft.results[result.id] as StopsResult, shade) })
+  return (
+    <table className="figures">
+      <thead><tr><td /><th scope="col">Stops</th></tr></thead>
+      <tbody>
+        {labels.map((label, i) => (
+          <tr key={label}>
+            <th scope="row"><ClassName id={result.id} at={i} color={isShown ? classes[i]?.color : undefined} label={label} onShade={isShown ? undefined : color} /></th>
+            <td className="num">{whole(counts[i]!)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
 export function StopsAnswer({ project, result, output }: { project: Project; result: StopsResult; output: StopsFound }) {
   const { stops, waits } = output
-  const close = stops.filter(({ into }) => into).length
-  const far = stops.filter(({ next }) => spacingOf(next, result.inputs) === 2).length
+  const listed = useRows(waits ?? [], FEW_WAITS)
+  const spacings = SPACINGS.map((_, at) => stops.filter(({ next }) => spacingOf(next, result.inputs) === at).length)
+  const others = TRANSFERS.map((_, at) => stops.filter(({ transfers }) => transfersOf(transfers) === at).length)
   const isKnown = stops.some(({ transfers }) => transfers !== undefined)
   return (
     <>
       <div className="c-section">
         {stopsFigures(output).map(({ id, label, sides }) => <Value key={id} label={label}>{sides[0]!.text}</Value>)}
-        <Value label={`Within ${feet(result.inputs.closeFt)}`}>{whole(close)}</Value>
-        <Value label={`Over ${feet(farOf(result.inputs))} apart`}>{whole(far)}</Value>
-        {isKnown && <Value label="No other transit route">{whole(stops.filter(({ transfers }) => transfers === 0).length)}</Value>}
       </div>
+      <Section title="Distance to next stop"><StopClasses result={result} shade="spacing" labels={spacingLabels(result.inputs)} counts={spacings} /></Section>
+      {isKnown && <Section title="Other transit routes nearby"><StopClasses result={result} shade="transfers" labels={TRANSFERS.map(({ label }) => label)} counts={others} /></Section>}
       {waits && waits.length > 0 && (
         <Section title="Transfers">
-          <table className="figures">
+          <LongList count={waits.length} few={FEW_WAITS} of="All transfers" part={1}><table className="figures">
             <thead><tr><td /><td /><th scope="col">Median</th><th scope="col">Range</th></tr></thead>
             <tbody>
-              {waits.slice(0, MOST_WAITS).map(({ from, to, usual, shortest, longest }, i) => (
+              {listed.map(({ from, to, usual, shortest, longest }, i) => (
                 <tr key={i}>
                   <th scope="row"><WaitEnd project={project} end={from} /></th>
                   <th scope="row"><WaitEnd project={project} end={to} /></th>
@@ -726,8 +747,7 @@ export function StopsAnswer({ project, result, output }: { project: Project; res
                 </tr>
               ))}
             </tbody>
-          </table>
-          {waits.length > MOST_WAITS && <button type="button" className="link" data-more={waits.length - MOST_WAITS} onClick={() => view.set({ tableOpen: true, resultPart: 1 })}>All transfers</button>}
+          </table></LongList>
         </Section>
       )}
     </>
