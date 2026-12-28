@@ -2,6 +2,7 @@ import { useState as useChoice } from 'react'
 import { ClassName } from './ClassName.tsx'
 import { LongList, useRows } from './LongList.tsx'
 import { Segmented as Choice } from '../controls/Segmented.tsx'
+import { useTip } from '../controls/tips.ts'
 // What each analysis found.
 import type { KeyboardEvent, ReactNode } from 'react'
 import { classesOn } from '../../legend.ts'
@@ -21,7 +22,7 @@ import { demandPairs, isCompared, timesPairs } from '../../project/changes.ts'
 import { SUPPORTED } from '../../engines/demand.ts'
 import { amount, feet, percent, short, shortDollars, shortWay, squareMiles, whole, signed } from '../../format.ts'
 import { changeIn, figureShown, isWorked, periodsOf, periodsShown, totalIn, type PeriodsShown } from '../../project/overTime.ts'
-import type { StopFigures, AreaProfile, AreaProfileResult, CostResult, Coverage, CoverageResult, Demand, DemandResult, Frequencies, FrequencyResult, Id, NetworkCost, OverTime, Project, Reach, Reached, ReachResult, Result, RouteCostFigures, RouteReach, RouteReachResult, StopsFound, StopsResult, Street, Times, TimesResult, TransferWait } from '../../project/types.ts'
+import type { Corridor, CorridorWay, StopFigures, AreaProfile, AreaProfileResult, CostResult, Coverage, CoverageResult, Demand, DemandResult, Frequencies, FrequencyResult, Id, NetworkCost, OverTime, Project, Reach, Reached, ReachResult, Result, RouteCostFigures, RouteReach, RouteReachResult, StopsFound, StopsResult, Street, Times, TimesResult, TransferWait } from '../../project/types.ts'
 import { kindOfMode } from '../../project/near.ts'
 import { hasOwnAreas, placesOf } from '../../project/travelshed.ts'
 import { store } from '../../session.ts'
@@ -43,7 +44,7 @@ import { Badge } from '../list/Mark.tsx'
 import { timeLabel } from '../schedule/times.ts'
 import { levelsOf } from '../../project/serviceLevels.ts'
 import { ComparedTable } from './ComparedTable.tsx'
-import { nameByKey, riddenBy } from './resultTable.ts'
+import { nameByKey, riddenBy, spanOf } from './resultTable.ts'
 import { byId, comparedRow, costFigures, coverageFigures, demandChanges, demandText, idleHours, isKnown, profileFigures, serviceFigures, stopsFigures, timesFigures, timesText, withoutText, type ResultFigure } from './figures.ts'
 import { HoursChart } from './HoursChart.tsx'
 import { RidersChart, type Dot } from './RidersChart.tsx'
@@ -168,6 +169,41 @@ function NearRules({ project, result }: { project: Project; result: FrequencyRes
     </>
   )
 }
+/** The name of a row, with what it means where that is said. */
+function Tipped({ label }: { label: string }) {
+  const tip = useTip(label)
+  const tooltip = useTooltip(tip)
+  return tip ? <span {...tooltip} data-tip="" tabIndex={0}>{label}</span> : label
+}
+/** What runs along a line that was asked about, each way. */
+function CorridorSection({ project, corridor: { id, miles, ways, routes } }: { project: Project; corridor: Corridor }) {
+  const clock = (value: number | null) => (value === null ? 'None' : timeLabel(value))
+  const rows: { label: string; text: (way: CorridorWay) => string }[] = [
+    { label: 'Every (min)', text: ({ every }) => (every === null ? 'None' : whole(every)) },
+    { label: 'Best to worst', text: ({ best, worst }) => (best === null ? 'None' : `${whole(best)} to ${worst === null ? 'none' : whole(worst)}`) },
+    { label: 'First trip', text: ({ first }) => clock(first) }, { label: 'Last trip', text: ({ last }) => clock(last) },
+    { label: 'Span (h)', text: (way) => spanOf(way)?.toFixed(1) ?? 'None' }, { label: 'Trips', text: ({ trips }) => whole(trips) },
+    ...(ways.some(({ now, before }) => (now ?? before)?.meets !== undefined) ? [{ label: 'Meets target', text: ({ meets = 0 }: CorridorWay) => percent(meets * 100) }] : []),
+  ]
+  return (
+    <Section name="Corridor" title={nameByKey(project, id)}>
+      {!ways.length && <Value label="Transit">None along it</Value>}
+      {ways.some(({ before }) => before !== undefined) ? ways.map(({ name, now, before = null }) => (
+        <table key={name} className="figures">
+          <thead><tr><td>{name}</td><th scope="col">Existing</th><th scope="col">Proposed</th></tr></thead>
+          <tbody>{rows.map(({ label, text }) => <tr key={label}><th scope="row"><Tipped label={label} /></th>{[before, now].map((way, i) => <td key={i} className="num">{way ? text(way) : 'None'}</td>)}</tr>)}</tbody>
+        </table>
+      )) : ways.length > 0 && (
+        <table className="figures">
+          <thead><tr><td />{ways.map(({ name }) => <th key={name} scope="col">{name}</th>)}</tr></thead>
+          <tbody>{rows.map(({ label, text }) => <tr key={label}><th scope="row"><Tipped label={label} /></th>{ways.map(({ name, now }) => <td key={name} className="num">{now ? text(now) : 'None'}</td>)}</tr>)}</tbody>
+        </table>
+      )}
+      <Value label="Length">{`${miles.toFixed(1)} mi`}</Value>
+      {routes.map(({ id: key, miles: own }) => { const route = routeShown(project, key); return route && <div key={key} className="street-route"><Badge route={route} /><span className="grows">{route.name}</span><span className="num">{`${own.toFixed(1)} mi`}</span></div> })}
+    </Section>
+  )
+}
 export function FrequencyAnswer({ project, result, output }: { project: Project; result: FrequencyResult; output: Frequencies }) {
   const { streets, idle, byHour } = output
   const people = output.people && 'near' in output.people ? output.people : null
@@ -193,9 +229,11 @@ export function FrequencyAnswer({ project, result, output }: { project: Project;
           {!isFrequency && isChange && <Value label="Existing">{String(text(one, true) ?? 'No trips')}</Value>}
           {!isFrequency && <Value label={isChange ? 'Proposed' : 'Street'}>{String(text(one) ?? 'No trips')}</Value>}
           {isFrequency && isChange && <ComparedTable rows={[{ label: 'Every (min)', before: one.before ?? null, after: one.every }]} />}
+          {!!one.names?.length && <Value label="Street">{one.names.join(', ')}</Value>}
           {one.routes.map((key) => { const route = routeShown(project, key); return route && <div key={key} className="street-route"><Badge route={route} /><span>{route.name}</span></div> })}
         </Section>
       )}
+      {output.corridors?.map((corridor) => <CorridorSection key={corridor.id} project={project} corridor={corridor} />)}
       <div className="c-section">
         <table className="figures">
           <thead><tr><td /><th scope="col">Miles</th>{!isChange && people && COUNTED.map(({ label }) => <th key={label} scope="col">{label}</th>)}</tr></thead>

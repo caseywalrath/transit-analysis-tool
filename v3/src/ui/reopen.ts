@@ -12,7 +12,8 @@ function suits(project: Project, kind: AnalysisKind, key: string): boolean {
     case 'paratransit': return false
     case 'microtransit': case 'commingling': case 'flows': return isPolygon(project, key)
     case 'areaProfile': case 'demand': case 'times': return isPlace(project, key)
-    case 'coverage': case 'frequency': return isRoute(project, key) || isPolygon(project, key)
+    case 'frequency': return isRoute(project, key) || isPolygon(project, key) || isPath(project.features[key])
+    case 'coverage': return isRoute(project, key) || isPolygon(project, key)
     case 'reach': return isPoint(project, key)
     case 'routeReach': return isRoute(project, key) || isPath(project.features[key])
     case 'stops': return isRoute(project, key) || isStop(project, key)

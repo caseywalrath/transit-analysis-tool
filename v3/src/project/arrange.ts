@@ -4,6 +4,7 @@ import { SIDES } from './costingRecord.ts'
 import { tidyFutures } from './forecast.ts'
 import { findUsage, itemOf, kindOf, membersOf, tableOf } from './items.ts'
 import { feedKey, hasRoutes } from './routes.ts'
+import { isPath } from './shape.ts'
 import type { Id, Pattern, Project, Result, RouteKey } from './types.ts'
 
 const unlist = (draft: Project, gone: ReadonlySet<Id>) => { draft.order = draft.order.filter((id) => !gone.has(id)) }
@@ -86,6 +87,7 @@ function leaveOut(draft: Project, { kind, inputs }: Result, gone: ReadonlySet<Id
     delete inputs.lines
     if (inputs.routes !== 'all' && !inputs.routes.length) return false
   }
+  if (kind === 'frequency' && inputs.lines && !keep(inputs.lines, (kept) => { inputs.lines = kept })) delete inputs.lines
   if (kind === 'ridership' && inputs.without) {
     keep(inputs.without, (kept) => { inputs.without = kept })
     if (!inputs.without.length) delete inputs.without
@@ -127,6 +129,7 @@ export function replaceInResults(draft: Project, old: readonly Id[], instead: re
     const others = (ids: readonly Id[]) => [...new Set(ids.flatMap((id) => (gone.has(id) ? instead : [id])))]
     if ((kind === 'microtransit' || kind === 'commingling') && inputs.zones.some((id) => gone.has(id))) inputs.zones = others(inputs.zones).filter((id) => draft.features[id]?.type === 'polygon').slice(0, kind === 'commingling' ? 1 : undefined)
     if (kind === 'flows' && inputs.between?.some((id) => gone.has(id))) inputs.between = others(inputs.between).filter((id) => draft.features[id]?.type === 'polygon')
+    if ((kind === 'frequency' || kind === 'routeReach') && inputs.lines?.some((id) => gone.has(id))) inputs.lines = others(inputs.lines).filter((id) => isPath(draft.features[id]))
     if ('ids' in inputs && inputs.ids.some((id) => gone.has(id))) inputs.ids = others(inputs.ids)
     if ((kind === 'demand' || kind === 'times') && inputs.around?.some((id) => gone.has(id))) inputs.around = others(inputs.around)
     if ('geography' in inputs && inputs.geography && 'ids' in inputs.geography) {

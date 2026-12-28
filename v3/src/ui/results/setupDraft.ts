@@ -2,6 +2,7 @@
 import { isPoint } from '../../analyses/index.ts'
 import { areaState, type SetUp, type SetupChoices } from '../../areaState.ts'
 import { keysChosen } from '../../feeds.ts'
+import { isPath } from '../../project/shape.ts'
 import type { Id, Project } from '../../project/types.ts'
 import { store } from '../../session.ts'
 import { select, view } from '../../view.ts'
@@ -9,7 +10,7 @@ import { adding } from '../add/adding.ts'
 import { runCommand } from '../commands.ts'
 
 /** The commands that bring what a setup lacks. */
-export const LACKS = { point: 'draw.point', feed: 'add.gtfs', route: 'draw.transit' } as const
+export const LACKS = { point: 'draw.point', feed: 'add.gtfs', route: 'draw.transit', line: 'draw.line' } as const
 export type Lack = keyof typeof LACKS
 /** Does `then` once that is over, unless something else was wanted after all. */
 function bring(lack: Lack, then: () => void): void {
@@ -31,12 +32,15 @@ export function leaveSetup(setup: SetUp, draft: SetupChoices, lack: Lack): void 
   bring(lack, () => areaState.set({ setup, draft }))
 }
 /** Draws a point for a result or a zone, which gets it and shows again. */
-export function addPointTo(id: Id, take: (draft: Project, points: string[]) => void): void {
-  bring('point', () => {
+export const addPointTo = (id: Id, take: (draft: Project, points: string[]) => void): void => drawFor(id, 'point', isPoint, take)
+/** The same with a line for a result. */
+export const addLineTo = (id: Id, take: (draft: Project, lines: string[]) => void): void => drawFor(id, 'line', (project, key) => isPath(project.features[key]), take)
+function drawFor(id: Id, lack: Lack, isMeant: (project: Project, key: string) => boolean, take: (draft: Project, keys: string[]) => void): void {
+  bring(lack, () => {
     const [project, { selected, shapes }] = [store.get(), view.get()]
-    const points = keysChosen(project, selected, shapes).filter((key) => isPoint(project, key))
+    const drawn = keysChosen(project, selected, shapes).filter((key) => isMeant(project, key))
     if (!project.results[id] && !project.features[id]) return
-    if (points.length) store.edit('Set inputs', (draft) => take(draft, points))
+    if (drawn.length) store.edit('Set inputs', (draft) => take(draft, drawn))
     select([id])
   })
 }

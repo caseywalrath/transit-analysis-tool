@@ -12,6 +12,7 @@ import type { Walked } from '../engines/streets.ts'
 import { arrowId } from './arrow.ts'
 import { markOn } from '../project/colors.ts'
 import { membersOf, usedBy, visibleIds } from '../project/items.ts'
+import type { TripTo } from '../data/tripTo.ts'
 import { NETWORK_COLORS, type NetworkView } from '../project/mapInteraction.ts'
 import { listedOrder } from '../project/list.ts'
 import { featureLook, routeLook, type FullLook } from '../project/looks.ts'
@@ -22,7 +23,7 @@ import { placesOf } from '../project/travelshed.ts'
 import { shapesOf, type Shown } from '../timeline.ts'
 import type { Feature, Id, LngLat, PointFeature, Project, Result, ResultOf, TransitRoute } from '../project/types.ts'
 
-export type SourceName = 'results' | 'flow' | 'replay' | 'polygons' | 'lines' | 'points' | 'texts' | 'near' | 'glow' | 'preview' | 'draft' | 'handles'
+export type SourceName = 'results' | 'flow' | 'replay' | 'trip' | 'polygons' | 'lines' | 'points' | 'texts' | 'near' | 'glow' | 'preview' | 'draft' | 'handles'
 export interface Drawn extends GeoFeature {
   properties: { key: string; owner: Id } & Record<string, unknown>
 }
@@ -242,6 +243,18 @@ export const buildPreview = (shapes: readonly FileShape[]): Drawn[] => shapes.ma
   const kind = geometry.type
   return draw(String(i), '', kind === 'point' ? { type: 'Point', coordinates: geometry.at } : kind === 'line' ? lineOf(geometry.path) : { type: 'MultiPolygon', coordinates: geometry.parts }, { kind })
 })
+
+/** The trip to a spot: rides in the colors of their routes, past each stop, and walks as straight lines. */
+export function buildTrip(project: Project, id: Id, spot: LngLat, trip: TripTo | null | undefined, from: LngLat | null): Drawn[] {
+  const end = draw('spot', id, { type: 'Point', coordinates: spot }, { kind: 'spot' })
+  if (!trip) return [end]
+  const walks = [from, ...trip.steps.flatMap(({ path }) => [path[0] ?? null, path.at(-1) ?? null]), spot]
+  return [
+    ...trip.steps.flatMap(({ route, path }, i) => (path.length > 1 ? [draw(`ride ${i}`, id, lineOf(path), { kind: 'ride', color: routeShown(project, route)?.color ?? NETWORK_COLORS.both })] : [])),
+    ...walks.flatMap((at, i) => { const next = walks[i + 1]; return i % 2 === 0 && at && next ? [draw(`walk ${i}`, id, lineOf([at, next]), { kind: 'walk' })] : [] }),
+    end,
+  ]
+}
 
 /** The area around some points and lines, and the streets walked to fill it, in the color of the first. A stop's own gray would hardly show. */
 export function buildNear({ parts, streets }: { parts: LngLat[][][] | null; streets: readonly Walked[] }, first: Feature): Drawn[] {

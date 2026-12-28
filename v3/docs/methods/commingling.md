@@ -41,7 +41,7 @@ The zone's own trips are those of the typical case of [Microtransit](microtransi
 | Longest ride | 1.5 times the direct ride plus 15 minutes |
 | Refusals | None. If one ADA trip does not fit, the app adds a vehicle |
 
-These are planning values, and an agency's own policy may differ. You can change them in **Settings**, under **Commingling**. The limits for all other riders stay as they are in Microtransit. The zone never needs fewer vehicles with ADA trips than without.
+These are planning values, and an agency's own policy may differ. You can change them in **Settings**, under **Commingling**. The limits for all other riders stay as they are in Microtransit. The zone never needs fewer vehicles with ADA trips than without. If you set the number of vehicles, the zone starts with that number. ADA trips then add vehicles until the zone's own riders wait no longer, and are served no less often, than before or than the usual limits.
 
 ## Cost
 

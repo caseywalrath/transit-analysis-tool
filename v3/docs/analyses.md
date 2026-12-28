@@ -148,9 +148,10 @@ Other differences from 2.x are in [CHANGELOG.md](../CHANGELOG.md).
 - Several places make one area, each spot once. The area of each place is kept too, for up to 100 places, so that one can be chosen on the map or in the table. Its figures come from its own area, so the places add up to more than all of them where they overlap.
 - **On foot and transit** includes those who could simply walk, which 2.x leaves out.
 - **Transit** has only what is around stops that a ride reaches sooner than a walk would. The walk to the first stop, the wait and the walk from the last stop are part of the travel time. It can include spots that are also in walking distance, where a ride goes there too.
+- **A click on a place** in a Travelshed by transit works out the trip there. It uses the same timetable, walking speed and transfer rules as the map, with a departure every two minutes. The panel shows the middle departure, the quickest, and the slowest of nine in ten. The steps are those of the middle departure, and the first ride starts at the stop with the shortest walk to it. Someone who would get there sooner on foot walks, unless the result is by transit alone. The trip is not saved with the project. On Denver's feed, the total fell in the same time band as the map at all 39 places that were tried.
 - A trip by transit uses GTFS feeds and transit routes drawn in the app. It does not use routes from OpenStreetMap, because those have no schedule. Without any transit route there is no answer.
 
-**Code:** `reach` in `src/data/answers.ts`, `src/project/travelshed.ts`, `src/engines/walkShape.ts`, `src/engines/walkCost.ts`. **Tests:** `test/analyses.test.ts`, `test/near.test.ts`, `test/timetables.test.ts` (by transit, and each place), `test/e2e/results.spec.ts`, `test/e2e/feeds.spec.ts`.
+**Code:** `reach` in `src/data/answers.ts`, `src/data/tripTo.ts` and `src/tripTo.ts` (the trip to a place), `src/project/travelshed.ts`, `src/engines/walkShape.ts`, `src/engines/walkCost.ts`. **Tests:** `test/analyses.test.ts`, `test/near.test.ts`, `test/timetables.test.ts` (by transit, and each place), `test/e2e/results.spec.ts`, `test/e2e/feeds.spec.ts`.
 
 ## Service Equity
 
@@ -220,6 +221,8 @@ The method, what agencies do, and the federal position: [Service equity: method]
 - **By hour** takes the trips of one clock hour together, as on the map. A street counts in an hour when at least one trip passes in it.
 - **Each transit route by itself** goes by when its trips start. Its frequency is the average of both directions.
 - **An area** cuts streets to within about 130 feet of its edge.
+- **A corridor** is a drawn line in place of an area. Transit runs along it where its path is within 90 feet of the line and points within 30 degrees of it. A route counts when it does so for about 800 feet or more, which leaves out routes that cross or turn. The line is taken in pieces of about 260 feet, and each piece has a frequency, a first trip, a last trip and a number of trips for each direction. The panel shows the value that at least half of the pieces have or do better than. Buses and trains are not added together, and the better of the two counts. First and last trip are when a trip passes, so the span is from the first pass to the last.
+- **Street names** are those of the closest street within 60 feet that points the same way. A row has no name when less than half of it has one, as with a train on its own tracks. In central Denver, 98% of the miles got a name. A name counts when it holds for about 800 feet, or when it is the longest.
 - A pass time uses the departure plus the share of the average trip duration corresponding to the distance traveled. Times after midnight stay with the original service day. A new weekend day replacing another day appears as Days shifted.
 
 **Code:** `src/engines/sharedStreets.ts`, `src/data/frequency.ts`, `src/data/serviceNear.ts`. **Tests:** `test/serviceLevels.test.ts`, `test/e2e/resultPanel.spec.ts`, `test/frequency.test.ts`, `test/analyses.test.ts`, `test/e2e/demand.spec.ts`.
@@ -368,18 +371,21 @@ The timeline is calculated in the background after the answer, and it waits whil
 
 **Answers:** what trips, vehicles and cost would an on-demand zone have?
 
-**Shows** weekday trips, vehicles in service, vehicles needed, revenue hours, cost, trips per revenue hour and cost per trip for the **Low**, **Typical** and **High** case. For one zone, a table shows the wait, the trips served and the cost with one vehicle fewer and up to two more. For several zones, a table shows each of them. The map shows typical weekday trips per square mile where they begin or end, without those at the hub. The formulas, sources and limits are in [Microtransit: method](methods/microtransit.md).
+**Shows** weekday trips, vehicles in service, vehicles needed, revenue hours, cost, trips per revenue hour and cost per trip for the **Low**, **Typical** and **High** case. For one zone, a table shows the wait, the trips served and the cost with one vehicle fewer and up to two more. For several zones, a table shows each of them. The map shows typical weekday trips per square mile where they begin or end, without those at hubs. **Simulated weekday** plays the first simulated day of the typical case on the map. The formulas, sources and limits are in [Microtransit: method](methods/microtransit.md).
 
 - **A zone** is any polygon or study area. The setup starts with the selected polygons, or else with every microtransit zone of the project.
-- **A microtransit zone** is a polygon with **Microtransit zone** turned on. It has its own hours, target wait, hub, rate per hour and minimum vehicles, and every Microtransit and Commingling result about it uses them. Any other polygon uses the settings of the result.
+- **A microtransit zone** is a polygon with **Microtransit zone** turned on. It has its own hours, target wait or number of vehicles, trip pattern, hubs or set points, rate per hour and minimum vehicles, and every Microtransit and Commingling result about it uses them. Any other polygon uses the settings of the result.
 - **Zones with different settings** can be in one result. The map shows the first type of day on which any of them runs, so a zone without service that day has no trips on the map. The table of waits is for each zone's own first type of day.
 - **The hours** are set for each type of day and can go past midnight, up to 3 AM. It starts with weekdays from 6 AM to 8 PM and no service on weekends.
-- **The hub** is a point inside a zone. The list offers only such points.
+- **The vehicles and the wait** follow from each other. One of them is set, and the other field shows, in gray, what the answer found for the typical case. A typed number of vehicles clears the target wait and the minimum. The answer then has the average wait and the share of trips served, and the ratios count only the trips served.
+- **Trips** go anywhere, to or from hubs, or between set points. Hubs and set points are points in the zone or up to a mile outside it, and the list offers only those. Without a hub, or with fewer than two set points, a pattern has no answer.
+- **People near set points** are the residents and jobs in the zone within ¼ mile of one, in a straight line. Only they make trips there.
+- **The replay** takes 5 seconds. It is worked out when someone plays it, with the vehicles of the answer, and is not saved. Each trip starts at its simulated pickup and is drawn slower than it would be, so that it can be seen. For people who ask their computer for less motion, all trips of the day show at once and nothing moves.
 - **The page works out hours and cost** from the vehicles in the answer. A new rate, other days per year or another allowance therefore changes the figures at once.
 - **The same question always gives the same answer.** The simulated days use fixed random numbers.
-- **Warnings** name zones over 15 square miles, zones that overlap, zones without residents or jobs, and zones that would need over 60 vehicles in service.
+- **Warnings** name zones over 15 square miles, zones that overlap, zones without residents or jobs, zones that would need over 60 vehicles in service, hubs that are too far away, trip patterns without a rate of their own, and a number of vehicles that serves under 95% of typical trips.
 
-**Code:** `src/engines/microtransit.ts`, `src/engines/dispatch.ts`, `src/project/microtransit.ts`, `src/microtransit.ts`, `src/data/microtransit.ts`, `src/ui/results/MicrotransitAnswer.tsx`, `src/ui/results/MicrotransitInputs.tsx`, `src/ui/results/microtransitRows.ts`, `src/ui/results/zoneWords.ts`. **Tests:** `test/microtransit.test.ts`, `test/dispatch.test.ts`, `test/zones.test.ts`, `test/e2e/microtransit.spec.ts`, `test/e2e/zones.spec.ts`.
+**Code:** `src/engines/microtransit.ts`, `src/engines/dispatch.ts`, `src/project/microtransit.ts`, `src/microtransit.ts`, `src/data/microtransit.ts`, `src/replay.ts`, `src/map/replay.ts`, `src/ui/results/MicrotransitAnswer.tsx`, `src/ui/results/MicrotransitInputs.tsx`, `src/ui/results/microtransitRows.ts`, `src/ui/results/zoneWords.ts`. **Tests:** `test/microtransit.test.ts`, `test/replay.test.ts`, `test/dispatch.test.ts`, `test/zones.test.ts`, `test/e2e/microtransit.spec.ts`, `test/e2e/zones.spec.ts`.
 
 ## Commingling
 
@@ -387,7 +393,7 @@ The timeline is calculated in the background after the answer, and it waits whil
 
 **Shows** vehicles, hours and cost for **Separate** and **Commingled** side by side, and the change. **Break-even** is the share of paratransit hours that has to be saved for the same cost. A second table has the change in cost if 50%, 75% or 100% of those hours are saved. Below that are the waits, the ADA rides, and the trips inside the zone. It has no map. The formulas, sources and limits are in [Commingling: method](methods/commingling.md).
 
-- **One zone** at a time. The hours, the wait, the hub and the rate are those of the [microtransit zone](#microtransit), or else those of the result, and the zone's trips are its typical case.
+- **One zone** at a time. The service and the rate are those of the [microtransit zone](#microtransit), or else those of the result, and the zone's trips are its typical case.
 - **ADA trips in the zone** are estimated from the paratransit trips per year in Settings. You can type a count in their place. It is cleared when you choose another zone. **Growth per year** and **Year** take the estimate to a later year. Without either, the result asks for the trips per year.
 - **Only ADA trips with both ends in the zone** and in its hours are in the figures.
 - **The page works out the cost.** Rates, days per year and the shares of hours saved change the figures at once.

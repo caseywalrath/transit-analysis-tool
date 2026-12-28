@@ -69,7 +69,7 @@ function MethodSection({ result }: { result: Result }) {
   const over = result.kind === 'areaProfile' ? overOf(result) : null
   const isIn = (routes: RouteChoice, inFeed: boolean) => (routes === 'all' ? inFeed ? feedsIn(project).length > 0 : Object.keys(project.transitRoutes).length > 0 : routes.some((key) => !!feedKey(key) === inFeed))
   const isWalked = !!streetsOf(result) || result.kind === 'times' || result.kind === 'routeReach' || isTripped(result) || (result.kind === 'reach' && !!result.inputs.transit) || (result.kind === 'stops' && !!result.output?.waits)
-  const isNear = NEAR_STOPS.includes(result.kind) || (result.kind === 'demand' && !!result.inputs.without) || (result.kind === 'frequency' && !!result.inputs.people)
+  const isNear = NEAR_STOPS.includes(result.kind) || (result.kind === 'demand' && !!result.inputs.without) || (result.kind === 'frequency' && !!result.inputs.people && !result.inputs.lines?.length)
   return (
     <div className="c-section">
       {result.kind === 'coverage' && (
@@ -157,9 +157,11 @@ function MethodSection({ result }: { result: Result }) {
             </>}
           {result.inputs.metric === 'standard' && <Value label="Target">{'Every ' + (result.inputs.target ?? TARGET) + ' min or better'}</Value>}
           <Value label="Same street">Parallel paths within 90 ft</Value>
+          {!!result.output?.corridors && <Value label="Corridor figures">Half of its length or more</Value>}
+          {(result.inputs.names || !!result.output?.corridors) && <Value label="Street names">Closest parallel street within 60 ft</Value>}
           <Value label="Modes">Buses and BRT together, rail separately</Value>
           <SettingsRow label="Revenue hours" section="cost">Layover included, by running time</SettingsRow>
-          {result.inputs.people && <Value label="Residents and jobs">Best class near a stop</Value>}
+          {result.inputs.people && !result.inputs.lines?.length && <Value label="Residents and jobs">Best class near a stop</Value>}
         </>
       )}
       {result.kind === 'flows' && result.output && (

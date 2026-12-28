@@ -99,7 +99,7 @@ function fromChange(result: Result, shape: Shape, figures: (counts: Counts) => R
       const { changes, change, text, heading } = levelsOf(result)
       return result.output!.streets.flatMap((street) => street.paths.map((path): FileShape => ({
       geometry: { type: 'line', path }, name: street.routes.map(route).filter(Boolean).join(', ') || name,
-      fields: known({ type: 'Result', change: changes[change(street)], every_before: street.before ?? undefined, every_after: street.every ?? undefined, miles: round(lengthMi(path), 3),
+      fields: known({ type: 'Result', ...(street.names?.length && { street: street.names.join(', ') }), change: changes[change(street)], every_before: street.before ?? undefined, every_after: street.every ?? undefined, miles: round(lengthMi(path), 3),
         ...(result.output?.metric && result.output.metric !== 'frequency' && { measure: heading, level_before: text(street, true) ?? undefined, level_after: text(street) ?? undefined }) }),
       })))
     }
@@ -172,7 +172,7 @@ function fromResult(project: Project, inProject: Result, { route, stop }: Names)
       const { text, heading } = levelsOf(result)
       return result.output!.streets.flatMap((street) => street.paths.map((path): FileShape => ({
         geometry: { type: 'line', path }, name: street.routes.map(route).filter(Boolean).join(', '),
-        fields: known({ type: 'Result', every: street.every ?? undefined, miles: round(lengthMi(path), 3),
+        fields: known({ type: 'Result', ...(street.names?.length && { street: street.names.join(', ') }), every: street.every ?? undefined, miles: round(lengthMi(path), 3),
           ...(result.output?.metric && result.output.metric !== 'frequency' && { measure: heading, level: text(street) ?? undefined }) }),
       })))
     }

@@ -30,7 +30,7 @@ const TEXT_SIZE = ['interpolate', ['exponential', 2], ['zoom'], ...Array.from({ 
 const from = (source: SourceName) => ({ source })
 const isArea: ExpressionSpecification = ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]]
 const isLine: ExpressionSpecification = ['in', ['geometry-type'], ['literal', ['LineString', 'MultiLineString']]]
-export const SOURCES: readonly SourceName[] = ['results', 'flow', 'replay', 'near', 'polygons', 'lines', 'points', 'texts', 'glow', 'preview', 'draft', 'handles']
+export const SOURCES: readonly SourceName[] = ['results', 'flow', 'replay', 'near', 'polygons', 'lines', 'points', 'texts', 'glow', 'trip', 'preview', 'draft', 'handles']
 export const LAYERS: LayerSpecification[] = [
   { id: 'result-fill', type: 'fill', ...from('results'), filter: isArea, layout: { 'fill-sort-key': get('sort') }, paint: { 'fill-color': get('color'), 'fill-opacity': seen(get('fill')), 'fill-antialias': false } },
   { id: 'result-edge', type: 'line', ...from('results'), filter: isArea, layout: { 'line-sort-key': get('sort'), 'line-join': 'round' }, paint: { 'line-color': get('edge'), 'line-width': ['interpolate', ['linear'], ['zoom'], 10, ['case', ['<', get('width'), 1], 0, get('width')], 12, get('width')], 'line-opacity': seen(0.8) } },
@@ -57,6 +57,12 @@ export const LAYERS: LayerSpecification[] = [
   { id: 'result-dot', type: 'circle', ...from('results'), filter: ['all', ['==', ['geometry-type'], 'Point'], ['!', ['has', 'kind']]], layout: { 'circle-sort-key': get('sort') }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, ['*', get('size'), 0.2], 14, ['/', get('size'), 2]], 'circle-color': get('color'), 'circle-opacity': seen(get('fill')), 'circle-stroke-color': '#1f2937', 'circle-stroke-opacity': seen(['*', get('fill'), 0.7]), 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 9, 0.3, 14, 1] } },
   { id: 'result-place', type: 'circle', ...from('results'), filter: kindIs('place'), paint: { 'circle-radius': 4, 'circle-color': '#1f2937', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5, 'circle-opacity': seen(1), 'circle-stroke-opacity': seen(1) } },
   { id: 'result-name', type: 'symbol', ...from('results'), filter: kindIs('place'), layout: { 'symbol-sort-key': ['-', 0, get('sort')], 'text-field': get('name'), 'text-font': ['Inter'], 'text-size': 13, 'text-anchor': 'top', 'text-offset': [0, 0.55] }, paint: { 'text-color': '#1a202c', 'text-halo-color': '#ffffff', 'text-halo-width': 1.8, 'text-opacity': seen(1) } },
+  // The trip to a spot in a Travelshed.
+  { id: 'trip-casing', type: 'line', ...from('trip'), filter: kindIs('ride'), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 7 } },
+  { id: 'trip-ride', type: 'line', ...from('trip'), filter: kindIs('ride'), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': get('color'), 'line-width': 4 } },
+  { id: 'trip-walk-casing', type: 'line', ...from('trip'), filter: kindIs('walk'), layout: { 'line-cap': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 5, 'line-opacity': 0.85 } },
+  { id: 'trip-walk', type: 'line', ...from('trip'), filter: kindIs('walk'), paint: { 'line-color': MEASURED, 'line-width': 2.5, 'line-dasharray': [1.5, 1] } },
+  { id: 'trip-spot', type: 'circle', ...from('trip'), filter: kindIs('spot'), paint: { 'circle-radius': 6, 'circle-color': MEASURED, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2.5 } },
   { id: 'icon', type: 'symbol', ...from('points'), filter: kindIs('icon'), layout: { 'symbol-sort-key': get('sort'), 'icon-image': get('icon'), 'icon-size': ['/', get('size'), 12], 'icon-anchor': get('anchor'), 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: { 'icon-opacity': get('opacity') } },
   { id: 'text', type: 'symbol', ...from('texts'), layout: { 'symbol-sort-key': get('sort'), 'text-field': get('text'), 'text-font': ['Inter'], 'text-size': TEXT_SIZE, 'text-max-width': 1000, 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': get('color'), 'text-halo-color': '#ffffff', 'text-halo-width': 1.6, 'text-opacity': get('opacity') } },
   { id: 'preview-area', type: 'fill', ...from('preview'), filter: kindIs('polygon'), paint: { 'fill-color': DRAFT, 'fill-opacity': 0.12 } },

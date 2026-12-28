@@ -220,6 +220,23 @@ test('reach by transit goes farther than on foot', async ({ page }) => {
   const foot = (await area())!
   await details(page).getByRole('combobox', { name: 'Travel' }).selectOption('transit')
   await expect.poll(async () => { const now = await area(); return !!now && (now.minutes > foot.minutes || now.sqMi > foot.sqMi * 1.5) }, READ).toBe(true)
+  // A click in it says how to get there, and one elsewhere on the map ends that.
+  const trip = details(page).getByRole('region', { name: 'Trip to a place' })
+  await expect(trip).toContainText('Not chosen')
+  await page.evaluate(() => window.map.jumpTo({ center: [-104.97, 39.739], zoom: 13 }))
+  const click = async (at: [number, number]) => {
+    await page.waitForFunction(() => window.map.loaded() && !window.map.isMoving())
+    const { x, y } = await page.evaluate((place) => { const { left, top } = window.map.getContainer().getBoundingClientRect(); const { x, y } = window.map.project(place); return { x: left + x, y: top + y } }, at)
+    await page.mouse.click(x, y)
+  }
+  await click([-104.9585, 39.7388])
+  await expect(trip.getByRole('listitem')).toHaveText([/^Walk/, /^Wait/, /To .*min$/, /^Walk/], READ)
+  await expect(trip).toContainText('Capitol')
+  const drawn = () => page.evaluate(() => window.map.querySourceFeatures('trip').map(({ properties: { kind } }) => String(kind)))
+  await expect.poll(async () => [...new Set(await drawn())].sort()).toEqual(['ride', 'spot', 'walk'])
+  await row(page, 'Capitol').click()
+  await expect.poll(drawn).toEqual([])
+  await row(page, /Travelshed/).click()
   await details(page).getByRole('button', { name: 'Analysis settings' }).click()
   await expect(details(page).getByLabel('Leaving from')).toHaveValue('7:00 AM')
 })

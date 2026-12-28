@@ -50,13 +50,13 @@ This table shows what you can change for each analysis. Inputs are in the result
 | Market Analysis | Area or the buffers of points and lines, geography (hexagons of 96, 192 or 320 acres, block groups, tracts, polygons or walksheds), what to leave out, frequency that counts, day, time, future year, figure and colors | Buffers, Walking, Service bands, Census data, Supported frequency |
 | Commute Flows | Area, direction, what the lines stand for, all jobs or those up to $1,250 a month. For lines by transit trip: transit routes, time limit, day, time of leaving. For Connections: cities or polygons, one city, network | Walking, Transit trip assumptions, Census data |
 | Route Access | Transit routes, lines, time limit, day, future year | Buffers, Walking, Service bands, Census data, Supported frequency |
-| Service Levels | Transit routes, network, measure, target, area, day, time, whether residents and jobs are counted | Buffers, Walking, Service bands, Census data, Cost |
+| Service Levels | Transit routes, network, measure, target, corridors, area, day, time, whether residents and jobs are counted, street names | Buffers, Walking, Service bands, Census data, Cost |
 | Operating Cost | Transit routes, network; a rate of its own on any transit route | Service bands, Cost |
 | Stop Analysis | Transit routes, stops, stops or transfers, day, distance that makes two stops one, distance that is far apart, how close the stops of a transfer place are, figure on the map | Walking, Transit trip assumptions, Service bands |
 | Ridership Forecast | Transit routes, similar transit routes to leave out, future year | Buffers, Walking, Service bands, Census data, Ridership elasticity, Cost |
 | ADA Service Area | Transit routes and which are exempt, network, distance, basis, size of the gaps that are filled, area, out-of-service gap, future year | Service bands, Census data |
 | Paratransit | Transit routes, network, distance, basis, size of the gaps that are filled, area, out-of-service gap, growth per year, year, whether current riders are kept, future year | Service bands, Census data, Paratransit, Paratransit demand |
-| Microtransit | Zones and future year. Hours for each type of day, target wait, hub, rate per hour and minimum vehicles in service are in the details of each microtransit zone, or in the result for other polygons | Census data, Cost, Microtransit demand, Demand-response vehicles |
+| Microtransit | Zones and future year. Hours for each type of day, target wait or number of vehicles, where trips go, hubs or set points, trips per 1,000 people for those, rate per hour and minimum vehicles in service are in the details of each microtransit zone, or in the result for other polygons | Census data, Cost, Microtransit demand, Demand-response vehicles |
 | Commingling | Zone, weekday ADA trips in the zone and future year. The service of the zone is set as for Microtransit | Service bands, Census data, Cost, Paratransit, Microtransit demand, Demand-response vehicles, Commingling |
 | Service Equity | Transit routes, network, future year | Buffers, Walking, Service bands, Census data, Cost, Service equity, Major changes |
 
@@ -82,7 +82,7 @@ These are the assumptions behind the methods, with their usual values:
 | Microtransit demand | Trips per 1,000 residents and jobs | 2 (1 to 3) | [Microtransit](methods/microtransit.md#where-the-starting-numbers-come-from) |
 | | Saturday trips, of a weekday | 35% | [Microtransit](methods/microtransit.md#where-the-starting-numbers-come-from) |
 | | Sunday trips, of a weekday | 25% | [Microtransit](methods/microtransit.md#where-the-starting-numbers-come-from) |
-| | Trip ends at the hub | 15% | Our judgment |
+| | Trip ends at the hub, where trips go anywhere | 15% | Our judgment |
 | Demand-response vehicles | Average speed | 22 mph | [Demand-response vehicles](methods/demand-response-vehicles.md#how-the-simulation-works) |
 | | Seats | 6 | [Demand-response vehicles](methods/demand-response-vehicles.md#how-the-simulation-works) |
 | | Trips served | 95% | [Demand-response vehicles](methods/demand-response-vehicles.md#how-the-simulation-works) |
@@ -126,11 +126,13 @@ These numbers cannot be changed in the app. A developer can make one adjustable 
 | Out-of-service gap | 120 min | Between two trips, a transit route with no trip for longer than this is out of service, as commuter routes are at midday. It does not apply after the last trip. No rule sets a number. It is an input of the result | `USUAL_ADA` in `engines/serviceHours.ts` |
 | Distance of a paratransit scenario | Up to 3 miles | Some agencies serve more than the rule asks. This is the longest distance in the [Buffalo study](methods/paratransit.md#check-against-a-published-study). It is an input of the result | `MOST_PARATRANSIT_MILES` in `src/project/paratransit.ts` |
 | National figures for paratransit | 1.9 trips per revenue hour, $115 per revenue hour, 1,921 revenue hours per vehicle | They are medians for 2025. They only stand in for figures that you have not typed in Settings | `NATIONAL` in `engines/paratransit.ts` |
-| Longest wait for an on-demand vehicle | 1⅔ times the target wait, and at least 25 min | The simulation was compared with zones in operation with this rule. You choose the target wait in the result | `longestWaitOf` in `engines/dispatch.ts` |
+| Longest wait for an on-demand vehicle | 1⅔ times the target wait, and at least 25 min | The simulation was compared with zones in operation with this rule. You choose the target wait in the result. With a number of vehicles that you set, it is 25 min | `longestWaitOf` in `engines/dispatch.ts` |
 | Trips of on-demand service by hour | More in the afternoon, fewest in the evening | This is our judgment of a usual weekday. No source gave a profile for many zones | `BY_HOUR` in `engines/dispatch.ts` |
 | Most vehicles of an on-demand zone | 60 in service | The comparison with zones in operation goes up to 13. A larger zone would also take long to calculate | `MOST_VEHICLES` in `engines/dispatch.ts` |
 | ADA trips on a weekend | 42% of a weekday on Saturday, 30% on Sunday | They are national medians for 2025. They turn trips per year into trips per weekday | `ADA_DAYS` in `engines/commingling.ts` |
 | Hours of an ADA paratransit day | 6 AM to 9 PM | This is our judgment. It decides how many ADA trips fall within the hours of a zone | `ADA_DAY` in `engines/commingling.ts` |
+| How far a hub or set point can be from its zone | 1 mile | This is our judgment. It lets a zone serve a station just past its edge | `PLACE_MI` in `engines/microtransit.ts` |
+| Walk to a set point | ¼ mile in a straight line | This is the usual planning distance for a bus stop | `POINT_WALK_MI` in `engines/microtransit.ts` |
 | Zone that counts as large | Over 15 square miles | Smaller zones [tended to carry more riders per hour](methods/microtransit.md#where-it-stops-being-valid). The result has a warning and still an estimate | `LARGE_SQ_MI` in `engines/microtransit.ts` |
 | Walk that needs no transit in Connections | 20 min for the whole way | This is our judgment. It is a mile at 3 mph | `WALKED_MIN` in `engines/connected.ts` |
 | Lines on the map of Commute Flows | 30 at most, from pairs with 100 jobs or more | The 100 jobs are decision D2 of the [plan](plans/commute-flows.md#decisions-for-the-lead). More lines would hide each other | `src/project/flows.ts` |

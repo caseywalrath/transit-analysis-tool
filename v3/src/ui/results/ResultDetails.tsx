@@ -34,6 +34,7 @@ import { AdaInputs, AdaSubject, CostInputs, CoverageInputs, CoverageSubject, Dem
 import { RidershipAnswer } from './RidershipAnswer.tsx'
 import { ResultLookSection } from './ResultLook.tsx'
 import { StopsAnswer } from './StopsAnswer.tsx'
+import { TripSection } from './TripSection.tsx'
 
 /** The figures of a result. */
 export function answerOf(project: Project, result: Result): ReactNode {
@@ -141,7 +142,7 @@ export function ResultDetails({ id }: { id: Id }) {
           {copying === 'failed' && <Notice kind="error" text={warnings.copyFailed} />}
         </div>
       )}
-      {answer && <div className="answer" data-stale={stale.has(id) || undefined}><Folding value={result.kind}>{answer}</Folding></div>}
+      {answer && <div className="answer" data-stale={stale.has(id) || undefined}><Folding value={result.kind}>{answer}{result.kind === 'reach' && <TripSection project={project} result={result} />}</Folding></div>}
       {!answer && working === id && <div className="c-section waiting" aria-busy="true" aria-hidden>{[0, 1, 2, 3, 4, 5].map((i) => <i key={i} />)}</div>}
       <div key={id}>{inputsOf(result)}</div>
       {result.output && isDrawn(result) && <ResultLookSection result={result} />}

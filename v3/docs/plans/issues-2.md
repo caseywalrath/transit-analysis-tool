@@ -1,6 +1,6 @@
 # Second set of app issues
 
-**Status:** Approved by the lead on December 27, 2026, 10:48 PM Denver, with the recommended answers to D1 to D7. Under way.
+**Status:** Approved by the lead on December 27, 2026, 10:48 PM Denver, with the recommended answers to D1 to D7. Built on December 28, 2026, and waiting for the lead's test.
 
 The [review](https://claude.ai/artifact/TLHKkYxAF1BRNF4LSwigMW) has the findings behind each item. The numbers here are those of the review.
 
@@ -8,6 +8,8 @@ The lead changed two things:
 
 - **Commute Flows** draws arrows in every view. The user chooses whether their width shows all commutes, commutes without a transit trip or commutes with one.
 - **The replay of a microtransit day** takes about 5 seconds and then blends back into the usual map. A button starts it.
+
+The lead added one more on December 27, 2026, 11:42 PM Denver: the vehicles and the target wait of a microtransit zone each update the other.
 
 ## What is built
 

@@ -11,6 +11,7 @@ import { drawingAt, linkStops } from '../../project/transit.ts'
 import { hasOwnAreas, nextReaching, reachingTo } from '../../project/travelshed.ts'
 import type { Feature, Id, LngLat } from '../../project/types.ts'
 import { stopShown } from '../../feeds.ts'
+import { askTrip, hasTrips } from '../../tripTo.ts'
 import { select, toggled, view } from '../../view.ts'
 import { hasRows, isFilled } from '../../analyses/looks.ts'
 import { pickShapes, shapesShown } from '../layerShapes.ts'
@@ -328,8 +329,12 @@ export function editTool(tools: MapTools): () => void {
     const isWithin = !!only && rowAt(only, point) !== null && (again || found.every((one) => !isDrawing(one) && isFilled(store.get().results[one]!)))
     const id = isWithin ? only : nextOf(found, only, again)
     const row = rowAt(id, point)
-    if (row !== null) return select([id!], deeper(id === only, shapes, row))
-    choose(id ? [id] : [])
+    if (row === null) choose(id ? [id] : [])
+    else select([id!], deeper(id === only, shapes, row))
+    // A Travelshed that was already open says how to get to the spot.
+    const result = id && id === only ? store.get().results[id] : undefined
+    if (hasTrips(result)) void askTrip(store.get(), result, [lngLat.lng, lngLat.lat], view.get().shapes)
+    if (row !== null) return
     const route = id && store.get().transitRoutes[id]
     if (route) view.set({ drawingId: drawingAt(store.get(), route, [lngLat.lng, lngLat.lat]) })
   })

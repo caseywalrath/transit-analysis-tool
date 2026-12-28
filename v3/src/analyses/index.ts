@@ -33,6 +33,7 @@ import { weekdayAda } from '../engines/commingling.ts'
 import { USUAL_ZONE } from '../engines/microtransit.ts'
 import { agencyOf, growthOf } from '../project/paratransit.ts'
 import { usedBy, visibleIds } from '../project/items.ts'
+import { isPath } from '../project/shape.ts'
 import { hasBuffer, kindOfMode, milesOf } from '../project/near.ts'
 import { countedIn } from '../project/riders.ts'
 import type { SettingsId } from '../project/settings.ts'
@@ -498,11 +499,13 @@ const times: Analysis<'times'> = {
 const frequency: Analysis<'frequency'> = {
   name: 'Service Levels',
   start(project, selected) {
-    const areaId = areaFrom(project, selected) ?? project.study.areaId
-    return hasRoutes(project) ? { inputs: { ...routesFrom(project, selected), ...(areaId && { areaId }), time: middayOf(project.study), people: true } } : null
+    const lines = some(selected.filter((id) => isPath(project.features[id])))
+    const areaId = lines ? undefined : areaFrom(project, selected) ?? project.study.areaId
+    return hasRoutes(project) ? { inputs: { ...routesFrom(project, selected), ...(lines && { lines }), ...(areaId && { areaId, names: true }), time: middayOf(project.study), people: true } } : null
   },
-  ask(project, { inputs: { day = project.study.day, time, metric, target, areaId, people, ...inputs } }) {
-    const area = areaId ? project.features[areaId] : undefined
+  ask(project, { inputs: { day = project.study.day, time, metric, target, areaId, lines: ids = [], people, names, ...inputs } }) {
+    const lines = ids.flatMap((id) => { const line = project.features[id]; return isPath(line) ? [{ id, path: line.path }] : [] })
+    const area = areaId && !lines.length ? project.features[areaId] : undefined
     const peopleAsked = (chosen: Chosen): PeopleAsked => {
       const asked = (metric === 'days' ? DAY_TYPES : [day]).map((one) => oftenAsked(project, chosen, { day: one, ...(time && { time }) }, usualRule(project)))
       return { transit: asked.map(({ transit }) => transit), ways: asked[0]!.ways, census: censusFor(project) }
@@ -512,7 +515,7 @@ const frequency: Analysis<'frequency'> = {
         ? DAY_TYPES.flatMap((type) => runsOf(project, route, type).map((run) => ({ ...run, days: [type] })))
         : runsOf(project, route, day)),
       feeds, day, parts: partsOf(project.study), hours: hoursOf(project.study, time), ...(metric && { metric }), ...(metric === 'standard' && target && { target }),
-      cost: costAsked(project, { drawn, feeds }, 0), area: area?.type === 'polygon' ? area.parts : null, ...(people && { people: peopleAsked({ drawn, feeds }) }),
+      cost: costAsked(project, { drawn, feeds }, 0), area: area?.type === 'polygon' ? area.parts : null, ...(lines.length ? { lines } : people && { people: peopleAsked({ drawn, feeds }) }), ...((names || lines.length > 0) && { names: true }),
     }))
   },
 }
@@ -617,7 +620,7 @@ export const ANALYSES: { [K in AnalysisKind]: Analysis<K> } = { adaArea, paratra
 /** Settings that a result goes by without asking again, since the page works that part out from the answer. */
 export const ON_THE_PAGE: Partial<Record<AnalysisKind, readonly SettingsId[]>> = { equity: ['equity', 'major'], ridership: ['elasticity'], paratransit: ['paratransit', 'paratransitDemand'], microtransit: ['cost', 'zoneVehicles'], commingling: ['cost', 'paratransit', 'zoneVehicles', 'commingling'] }
 /** Whether residents and jobs are part of its answer. Commutes have no forecast. */
-export const hasPeople = ({ kind, inputs }: Pick<Result, 'kind' | 'inputs'>): boolean => kind !== 'cost' && kind !== 'flows' && kind !== 'stops' && !(kind === 'frequency' && !(inputs as { people?: boolean }).people) && !(kind === 'times' && (inputs as { measure: TimesMeasure }).measure === 'between')
+export const hasPeople = ({ kind, inputs }: Pick<Result, 'kind' | 'inputs'>): boolean => kind !== 'cost' && kind !== 'flows' && kind !== 'stops' && !(kind === 'frequency' && (!(inputs as { people?: boolean }).people || (inputs as { lines?: Id[] }).lines?.length)) && !(kind === 'times' && (inputs as { measure: TimesMeasure }).measure === 'between')
 /** By what they answer. */
 export const HEADINGS: { heading: string; kinds: AnalysisKind[] }[] = [
   { heading: 'Population and Equity', kinds: ['areaProfile', 'coverage', 'equity'] },

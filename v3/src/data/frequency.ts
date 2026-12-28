@@ -4,16 +4,19 @@ import { waysIn, type Dates } from '../engines/gtfs/copy.ts'
 import { field } from '../engines/gtfs/csv.ts'
 import { wayPath } from '../engines/gtfs/figures.ts'
 import { simplify } from '../engines/paths.ts'
+import { squareRect, squaresForBoxes, type Box } from '../engines/prefetchGrid.ts'
 import { DAY_TYPES } from '../engines/schedule.ts'
-import { milesByHour, streetService, type Ridden, type StreetRun } from '../engines/sharedStreets.ts'
+import { milesByHour, naming, serviceAlong, streetService, type Ridden, type StreetRun } from '../engines/sharedStreets.ts'
 import { modeOfType } from '../project/modes.ts'
 import { streetOf } from '../project/network.ts'
+import { wayOf } from '../project/transit.ts'
 import { routeKey, type FeedPart } from '../project/routes.ts'
-import type { DayType, Frequencies, LngLat, NetworkCost, Parts, RouteKey, RouteService, ServiceMeasure, StreetTrips } from '../project/types.ts'
+import type { Corridor, CorridorWay, DayType, Frequencies, Id, LngLat, NetworkCost, Parts, RouteKey, RouteService, ServiceMeasure, StreetTrips } from '../project/types.ts'
 import { answering, isBoth, type Both } from './answering.ts'
 import { networkCost, type CostQuestion } from './costs.ts'
-import type { Tools } from './near.ts'
+import { nullWhenRefused, type Tools } from './near.ts'
 import { peopleNear, type PeopleAsked } from './serviceNear.ts'
+import { SQUARE, waysNear } from './streetMap.ts'
 import { openParts } from './transit.ts'
 
 export interface FrequencyQuestion extends ServiceMeasure {
@@ -28,6 +31,10 @@ export interface FrequencyQuestion extends ServiceMeasure {
   cost: CostQuestion
   /** Leaves out what is outside. */
   area: Parts | null
+  /** Leaves out what does not run along one of these. */
+  lines?: { id: Id; path: LngLat[] }[]
+  /** Finds the names of the streets. */
+  names?: boolean
   /** Who is near is only counted when asked. */
   people?: PeopleAsked
 }
@@ -50,6 +57,37 @@ async function runsOf({ drawn, feeds, day, metric }: FrequencyQuestion, pause: T
     }
   }
   return runs
+}
+/** Streets have names for these, but transit does not run on them. */
+const UNNAMED = new Set(['footway', 'path', 'steps', 'cycleway'])
+/** Streets are read this many of their map squares at a time. */
+const AT_ONCE = 60
+/** The streets that each line is on, or null where they cannot be loaded. */
+async function namesOf(streets: readonly { paths: LngLat[][] }[], pause: Tools['pause']): Promise<string[][] | null> {
+  const boxes = streets.flatMap(({ paths }) => paths.flatMap((path) => path.slice(1).map(([lng, lat], i): Box => { const [x, y] = path[i]!; return [Math.min(x, lng), Math.min(y, lat), Math.max(x, lng), Math.max(y, lat)] })))
+  const squares = squaresForBoxes(boxes, SQUARE)
+  if (!squares.length) return null
+  const { add, names } = naming(streets.map(({ paths }) => paths))
+  for (let i = 0; i < squares.length; i += AT_ONCE) {
+    // The middle of each, since its edges touch its neighbors.
+    const middles = squares.slice(i, i + AT_ONCE).map(({ col, row }): Box => { const [west, south, east, north] = squareRect(col, row, SQUARE); const [lng, lat] = [(west + east) / 2, (south + north) / 2]; return [lng, lat, lng, lat] })
+    const found = await waysNear(middles, pause).catch(nullWhenRefused)
+    if (!found) return null
+    add(found.ways.flatMap(({ kind, name, path }) => (name && !UNNAMED.has(kind) && !kind.endsWith('_link') ? [{ name, path }] : [])))
+    await pause()
+  }
+  return names()
+}
+/** What runs along each line, now and in the existing network. */
+function corridorsOf({ lines, hours, parts, target, metric }: FrequencyQuestion, now: readonly StreetRun[], before: readonly StreetRun[] | null): Corridor[] {
+  const rounded = (way: CorridorWay | null | undefined): CorridorWay | null => way ? { ...way, every: way.every && Math.round(way.every), best: way.best && Math.round(way.best), worst: way.worst && Math.round(way.worst), first: way.first && Math.round(way.first), last: way.last && Math.round(way.last), ...(way.meets !== undefined && { meets: whole(way.meets, 3) }) } : null
+  return lines!.map(({ id, path }): Corridor => {
+    const [own, old] = [now, before].map((runs) => runs && serviceAlong(path, runs, hours ? [hours] : partsAsHours(parts), metric === 'standard' ? target : undefined))
+    const miles = new Map<RouteKey, number>()
+    for (const one of [...own!.routes, ...(old?.routes ?? [])]) miles.set(one.id, Math.max(miles.get(one.id) ?? 0, whole(one.miles)))
+    const ways = [path, [...path].reverse()].map((drawn, i) => ({ name: wayOf(drawn), now: rounded(own!.ways[i]), ...(before && { before: rounded(old!.ways[i]) }) }))
+    return { id, miles: whole(own!.miles), ways: ways.filter(({ now: after, before: was }) => after || was), routes: [...miles].map(([route, value]) => ({ id: route, miles: value })) }
+  })
 }
 const whole = (value: number, digits = 2) => Number(value.toFixed(digits))
 /** Each transit route by itself on one day, from the first stop of its trips. As often as both directions are on average. */
@@ -81,8 +119,9 @@ export const frequency = answering(async (question: FrequencyQuestion | Both<Fre
   const { proposed, existing } = isBoth(question) ? question : { proposed: question, existing: null }
   const { hours, parts, metric, target, area, day } = proposed
   const [now, before] = [await runsOf(proposed, pause), existing ? (await runsOf(existing, pause)).map((run) => ({ ...run, isBefore: true })) : []]
+  const only = { within: area, along: proposed.lines?.map(({ path }) => path) }
   const allDay = metric === 'standard' || metric === 'frequency' ? undefined : metric
-  const { streets: found, ridden, idle, all } = await streetService([...now, ...before], hours ? [hours] : partsAsHours(parts), pause, { ...(allDay && { metric: allDay }), compare: !!existing, within: area })
+  const { streets: found, ridden, idle, all } = await streetService([...now, ...before], hours ? [hours] : partsAsHours(parts), pause, { ...(allDay && { metric: allDay }), compare: !!existing, ...only })
   const streets = found.map(({ miles, paths, ...street }) => ({ ...street, miles: Number(miles.toFixed(2)), paths: paths.map((path) => path.map(place)) }))
   const measure: ServiceMeasure = { ...(metric && { metric }), ...(metric === 'standard' && target && { target }) }
 
@@ -97,14 +136,20 @@ export const frequency = answering(async (question: FrequencyQuestion | Both<Fre
   const [runsNow, runsOld] = [await onDay(proposed, now), existing && await onDay(existing, before)]
   const counted = proposed.people && await peopleNear(proposed.people, streets, measure, area, false, pause)
   const people = counted?.people
+  const names = proposed.names ? await namesOf(streets, pause) : null
+  const corridors = proposed.lines && corridorsOf(proposed, runsNow, runsOld)
+  const named = names ? streets.map((street, i) => ({ ...street, names: names[i]! })) : streets
+  const isOn = corridors && new Set(corridors.flatMap(({ routes }) => routes.map(({ id }) => id)))
+  const onLines = (routes: RouteService[]) => (isOn ? routes.filter(({ id }) => isOn.has(id)) : routes)
   const oldPeople = people && 'near' in people && existing?.people ? (await peopleNear(existing.people, streets, measure, area, true, pause)).people : null
   return {
     ...measure,
-    streets: isOneDay ? streets.map((street, i) => ({ ...street, trips: tripsNow(of(ridden[i]!, false)), ...(tripsOld && { oldTrips: tripsOld(of(ridden[i]!, true)) }) })) : streets,
+    streets: isOneDay ? named.map((street, i) => ({ ...street, trips: tripsNow(of(ridden[i]!, false)), ...(tripsOld && { oldTrips: tripsOld(of(ridden[i]!, true)) }) })) : named,
+    ...(corridors && { corridors }),
     ...(isOneDay && { idle: tripsNow(of(idle, false)), ...(tripsOld && { oldIdle: tripsOld(of(idle, true)) }) }),
-    routes: routesOf(runsNow, await milesOf(runsNow, false), proposed, cost),
-    ...(existing && { oldRoutes: routesOf(runsOld!, await milesOf(runsOld!, true), existing, oldCost!) }),
-    ...((metric ?? 'frequency') === 'frequency' && { byHour: (await milesByHour(now, pause, area)).map((some) => some.map((miles) => whole(miles, 1))) }),
+    routes: onLines(routesOf(runsNow, await milesOf(runsNow, false), proposed, cost)),
+    ...(existing && { oldRoutes: onLines(routesOf(runsOld!, await milesOf(runsOld!, true), existing, oldCost!)) }),
+    ...((metric ?? 'frequency') === 'frequency' && { byHour: (await milesByHour(now, pause, only)).map((some) => some.map((miles) => whole(miles, 1))) }),
     ...(people && { people: 'near' in people && oldPeople ? ('near' in oldPeople ? { ...people, before: oldPeople.near } : oldPeople) : people }),
     ...(counted?.measured && { streetsFrom: counted.measured.streetsFrom, ...(counted.measured.far.length > 0 && { far: counted.measured.far }) }),
   }

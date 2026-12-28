@@ -1,6 +1,6 @@
 # Microtransit: method
 
-This analysis estimates what an on-demand zone would take: weekday trips, vehicles, revenue hours, cost, trips per revenue hour and cost per trip. You choose the zones, the hours of service and the target wait.
+This analysis estimates what an on-demand zone would take: weekday trips, vehicles, revenue hours, cost, trips per revenue hour and cost per trip. You choose the zones, the hours of service, where trips can go, and either the target wait or the number of vehicles.
 
 **The number of trips is the weakest part.** Zones in operation differ by a factor of three in trips per person, and the app cannot tell why. If your agency has a zone in operation, use its own rate. You can change it in **Settings**, under **Microtransit demand**.
 
@@ -11,14 +11,43 @@ The method and its starting numbers were approved with the [plan](../archive/12-
 1. **Weekday trips** = (residents + jobs in the zone) ÷ 1,000 × the trip rate. The rate is 1, 2 and 3 for the Low, Typical and High case.
 2. **The hours of service** change the trips. The rate is for service from 6 AM to 8 PM or longer. A shorter day has the part of those trips that falls within its hours. The [profile by hour](demand-response-vehicles.md#how-the-simulation-works) is our judgment of a usual weekday. A longer day has no more trips.
 3. **Saturday and Sunday** have 35% and 25% of a weekday's trips, if the zone runs on those days.
-4. **Where trips begin and end** follows the demand of each census block, as in Market Analysis: residents, adjusted for the vehicles in their households, plus two for each job. If you choose a hub, 15% of trip ends are there.
-5. **Vehicles in service** come from a [simulation](demand-response-vehicles.md) of three days for each case and each type of day. It finds the fewest vehicles that keep to the target wait that you chose and serve 95% of the requests. The number of vehicles is the same all day. It is never below the minimum that you set, even on a day without trips.
+4. **Where trips begin and end** follows the demand of each census block, as in Market Analysis: residents, adjusted for the vehicles in their households, plus two for each job. If the zone has hubs, 15% of trip ends are there, spread evenly over the hubs. [Other patterns](#where-trips-can-go) change this step.
+5. **Vehicles in service** come from a [simulation](demand-response-vehicles.md) of three days for each case and each type of day. It finds the fewest vehicles that keep to the target wait that you chose and serve 95% of the requests. If you set the number of vehicles instead, it finds the [wait and the trips served](#a-number-of-vehicles-instead-of-a-wait). The number of vehicles is the same all day. It is never below the minimum that you set, even on a day without trips.
 6. **Revenue hours** = vehicles in service × hours of service × days in the year. **Cost** = revenue hours × rate per hour. The days in the year come from **Settings**, under **Cost**.
 7. **Vehicles needed** = vehicles in service on the busiest type of day × 1.33, rounded up. The allowance covers breaks, charging and busier times of day. It does not include spares.
 
 Here is an example. A zone of 10 square miles has 40,000 residents and jobs together, so it has 80 weekday trips in the typical case. With 2 vehicles in service for 14 hours on 255 weekdays, it has 7,140 revenue hours. At $90 per hour, that costs $642,600 a year, or $31.50 per trip, with 2.86 trips per revenue hour. The fleet is 3 vehicles.
 
-**Several zones** can each have their own hours, wait, hub and rate, and each has its own vehicles. Polygons that are not microtransit zones share the settings of the result. In the total, weekday trips are those of the zones that run on weekdays. Vehicles in service are for a weekday, or for the busiest day of a zone without weekday service. The total adds up their trips, vehicles, hours and cost. If zones overlap, the trips on the shared land count in each zone. The total counts the residents and jobs there once.
+**Several zones** can each have their own hours, wait or vehicles, trip pattern and rate, and each has its own vehicles. Polygons that are not microtransit zones share the settings of the result. In the total, weekday trips are those of the zones that run on weekdays. Vehicles in service are for a weekday, or for the busiest day of a zone without weekday service. The total adds up their trips, vehicles, hours and cost. If zones overlap, the trips on the shared land count in each zone. The total counts the residents and jobs there once.
+
+## A number of vehicles instead of a wait
+
+A budget often sets the vehicles, and the wait is what comes of it. When you type **Vehicles in service**, the same simulated days run with exactly that many vehicles. The result has two more figures:
+
+- **Average wait** is from the request to the pickup, over the riders who are served.
+- **Trips served** is the share of requests that get a ride. A request is turned down when no vehicle can be there within 25 minutes, or when the rider or someone on board would ride too long.
+
+Read the two together. With far too few vehicles, the average wait stays below 25 minutes only because many requests are turned down. The app warns you when fewer than 95% of the typical trips are served. **Weekday trips** still counts everyone who asks. **Trips/rev hr** and **Cost per trip** count only the trips that are served.
+
+The two ways agree for a target wait of up to 15 minutes. If a target wait of 15 minutes takes 4 vehicles, 4 vehicles that you type give the same days and the same wait. That wait is often shorter than the target, because vehicles only come in whole numbers. With a target wait over 15 minutes, riders may also wait longer than 25 minutes before a request is turned down, so the same number of vehicles serves more of them.
+
+## Where trips can go
+
+| Trips | Who counts | Where trips begin and end |
+|---|---|---|
+| **Anywhere** | All residents and jobs in the zone | Two places in the zone, by demand. With hubs, 15% of trip ends are at one of them |
+| **To or from hubs** | All residents and jobs in the zone | One end at a hub, each hub as likely as another. The other end is a place in the zone, by demand. Half of the trips go to the hub, at all hours |
+| **Between set points** | Residents and jobs in the zone within ¼ mile of a set point, in a straight line | Two set points, each as likely as the demand of the blocks that are nearest to it |
+
+A hub or set point can be up to a mile outside the zone. Vehicles then drive there in a straight line times 1.3, as they do inside.
+
+**We found no published trip rate for the last two patterns.** Services like them exist, such as the Denver Connector, which runs only between the curb and a hub, and MARTA Reach in Atlanta, which uses virtual stops ([review of peer systems](https://baltometro.org/wp-content/uploads/files/bmc_documents/general/transportation/transit/Microtransit-Solutions%20_Peer-Case-Studies-Report.pdf)). The number of trips per 1,000 people is therefore your judgment. Until you type one, the app uses the rate for trips anywhere and shows a warning. That rate is probably too high for hubs, because trips between two other places are no longer possible. The Low and High case stay as far from your number as they are from the usual one, at half and one and a half times.
+
+For the same number of trips, the pattern changes the vehicles little. In made-up square zones of 10 and 20 square miles with 80 to 400 trips, hubs and set points took from none to 2 fewer vehicles.
+
+## The simulated weekday on the map
+
+**Simulated weekday** plays the first of the three days of the typical case, with the number of vehicles in the result. Lines are straight because the simulation does not follow streets. Riders who get no ride are not drawn. A real day would have other trips, so use it to explain the calculation and not to show where people will ride.
 
 ## Where the starting numbers come from
 
@@ -26,7 +55,7 @@ Here is an example. A zone of 10 square miles has 40,000 residents and jobs toge
 |---|---|---|---|
 | Weekday trips per 1,000 residents and jobs | 1, 2 and 3 | A [study for Lexington](https://lextran.com/wp-content/uploads/2025/08/Lextran-Microtransit-Feasibility-Study-Exec-Summary-Final-Report1.02.pdf), later planning figures for Utah, and two Utah zones in operation, at about 1.3 and 3.9 | Weak |
 | Saturday and Sunday trips | 35% and 25% of a weekday | [National Transit Database](https://www.transit.dot.gov/ntd), 2025. The Saturday median is 28% for general-public services and 42% for ADA services. The Sunday medians are 15% and 30% | Weak |
-| Trip ends at the hub | 15% | Our judgment | Weak |
+| Trip ends at the hubs, where trips go anywhere | 15% | Our judgment | Weak |
 | Rate per hour | $90 | Published plans use $52 to $109 | Moderate, because contracts vary |
 | Vehicle allowance | 1.33 | [Comparison with studies and zones in operation](demand-response-vehicles.md#vehicles-in-service-and-vehicles-needed) | Moderate |
 
@@ -47,5 +76,5 @@ The numbers for the vehicles, such as speed and seats, are in [Demand-response v
 - **Large zones do worse.** In [Pennsylvania](https://www.pa.gov/content/dam/copapwp-pagov/en/penndot/documents/programs-and-doing-business/transit/informationandreports/studies/microtransit-study/penndot-bpt-microtransit-in-pennsylvania-study.pdf), zones under 15 square miles tended to carry more passengers per hour. The app shows a warning above that size.
 - **There is no estimate above 60 vehicles in service.** The comparison with zones in operation goes up to 13.
 - **Without jobs data,** trips count residents only, so they are too low. The app says so.
-- **Trips stay inside the zone.** The hub can be a transfer point, but it has to be in the zone as well.
+- **Trips stay inside the zone,** except to a hub or set point up to a mile outside it.
 - **A pilot with few riders** often has more vehicles in service than the simulation finds. Set the minimum vehicles if you know that the agency will always run more than one.

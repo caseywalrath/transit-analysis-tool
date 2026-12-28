@@ -13,7 +13,7 @@ test('a trip starts at its pickup, moves in a straight line, and stays until the
   assert.deepEqual(at(0.05), [])
   const [line, rider] = at(0.105) as [Drawn, Drawn]
   assert.deepEqual([line.properties.key, rider.geometry.type], ['trip 0', 'Point'])
-  const [x, y] = rider.geometry.coordinates as [number, number]
+  const [x, y] = (rider.geometry as GeoJSON.Point).coordinates as [number, number]
   assert.ok(Math.abs(x - 0.5) < 0.01 && y === 0)
   // One that is over is the same item each time, so that the map is not told again.
   assert.equal(at(0.4)[0], at(0.5)[0])

@@ -32,6 +32,7 @@ export const warnings = {
   updated: 'App was updated',
   outOfDate: 'Out of date',
   noReplay: 'No trips to show',
+  tripFailed: 'Trip not found',
   manyHexagons: (count: number) => `About ${(Math.round(count / 1000) * 1000).toLocaleString('en-US')} hexagons`,
   wideMap: (sqMi: number) => `About ${(Math.round(sqMi / 10) * 10).toLocaleString('en-US')} square miles`,
   lockedOld: 'Locked. These figures are out of date.',

@@ -7,7 +7,7 @@ This page lists what has changed in version 3.
 ### Opening analyses
 
 - **Analyze** now goes back to your last result of that kind when nothing else is selected. Select something different to start a new one. **New** in the panel always starts another.
-- The setup panel of an analysis now asks for the main choices of that analysis before it runs. Commute Flows asks what to show, between what and where. Travel Times and Travelshed ask for the day and time. Microtransit asks for the hours and the target wait. The rest stays in the settings of the result.
+- The setup panel of an analysis now asks for the main choices of that analysis before it runs. Commute Flows asks what to show, between what and where. Travel Times and Travelshed ask for the day and time. Microtransit asks for the hours, the vehicles or the target wait, and where trips go. The rest stays in the settings of the result.
 - **Add point** is now also in the list of places in Travelshed and Travel Times, before and after they run.
 
 ### Transfers and stops
@@ -25,9 +25,26 @@ This page lists what has changed in version 3.
 - **City** shows only the arrows from one city and to it, each way in its own color. The panel adds how many people live there and work elsewhere, work there and live elsewhere, or do both there. You can also click a city on the map.
 - Under **Area**, you can now choose a city or county by name, or the area around the network. A project no longer needs a polygon before you can run the analysis.
 
-### Names
+### Travelshed trips
 
-- In **Microtransit**, "Average wait" is now **Target wait**, and "In service" is **Vehicles in service**.
+- With a Travelshed by transit open, click a place on the map to see how someone gets there: the walk, the wait and each ride, with the routes and stops. The map draws the trip. **Travel time** is a typical departure in the period you chose, and **Range** shows how much it changes from one departure to the next.
+- When two networks are compared, the panel also has the travel time on the existing one.
+
+### Corridors in Service Levels
+
+- **Corridors** in Service Levels takes one or more lines that you drew along a street. For each direction, the panel shows the frequency of all routes together, the best and worst stretch, the first and last trip, the span and the trips. It lists every route on the corridor and how far it runs along it.
+- With the measure **Frequency target**, the panel also shows how much of the corridor meets the target.
+- You can also select a line first and then choose **Service Levels**. The map, the streets and the revenue hours are then only about the corridor.
+- The table of streets can now show the name of each street, so you can search for one. Names are on for a corridor or an area. For a whole network, turn on **Street names** under **Analysis settings**. A large region takes about half a minute longer the first time.
+
+### Microtransit
+
+- **Vehicles in service** and **Target wait** now stand side by side, and each follows from the other. Type a wait, and the vehicles show how many it takes. Type a number of vehicles, and the wait shows what riders can expect. "Average wait" was renamed **Target wait** where you set it, and "In service" is now **Vehicles in service**.
+- With a number of vehicles that you set, the result also shows the share of trips served. It warns you when that is below 95% in the typical case. The cost per trip then counts only the trips that are served.
+- **Trips** sets where riders can go: **Anywhere**, **To or from hubs**, or **Between set points**. A zone can now have several hubs, up to a mile outside its edge. A hub just outside a zone was left out before and now counts, so the figures of such a zone change.
+- For the last two, we found no published number of trips. Type your own under **Trips per 1,000 people**. Until you do, the app uses the rate for trips anywhere and says so.
+- **Simulated weekday** plays one of the simulated days on the map in about 5 seconds. Each straight line is one trip, drawn from its pickup. The map then goes back to the result.
+- The settings of a microtransit zone are folded until an analysis uses the zone, so a map that only shows a planned zone does not ask for them.
 
 ### Microtransit zones
 
@@ -36,7 +53,7 @@ This page lists what has changed in version 3.
 - Zones have their own section in the project list, **Microtransit zones**.
 - **Microtransit** starts with every zone in the project and can now compare zones that run at different hours or cost different amounts. The panel lists the hours and wait of each zone. Choose them to open the zone.
 - Polygons that are not zones work as before, with the settings of the analysis. When you make one a zone, it takes over the settings of an analysis that already uses it, so the figures stay the same.
-- Project files are now version 19. The app before this one cannot open them.
+- Project files are now version 20. The app before this one cannot open them.
 
 ### Area Profile over time
 

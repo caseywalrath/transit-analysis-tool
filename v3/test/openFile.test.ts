@@ -15,7 +15,7 @@ import { shapesOut } from '../src/project/shapesOut.ts'
 import { costOf, stopsOf } from '../src/project/transit.ts'
 import { hasOwnAreas, travelOf } from '../src/project/travelshed.ts'
 import { isFeed, routeKey } from '../src/project/routes.ts'
-import type { CostResult, CoverageResult, DemandResult, EquityResult, FrequencyResult, MicrotransitResult, ParatransitResult, PointFeature, Project, ReachResult, RouteReachResult, RidershipResult, ShapesSource, StopsResult, TimesResult } from '../src/project/types.ts'
+import type { CostResult, CoverageResult, DemandResult, EquityResult, FrequencyResult, MicrotransitResult, ParatransitResult, PointFeature, PolygonFeature, Project, ReachResult, RouteReachResult, RidershipResult, ShapesSource, StopsResult, TimesResult } from '../src/project/types.ts'
 import { adjustedFor } from '../src/ui/print/said.ts'
 import { sampleProject } from './fixtures/sample.ts'
 

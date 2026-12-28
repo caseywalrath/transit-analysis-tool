@@ -12,6 +12,7 @@ import { legendsNow } from '../legendState.ts'
 import { nearby, NOTHING, type Nearby } from '../nearby.ts'
 import { nearOf } from '../project/near.ts'
 import type { ProjectStore } from '../project/store.ts'
+import { stopShown } from '../feeds.ts'
 import { chosenCorridors, corridors, mappedMoment } from '../corridors.ts'
 import { hasOwnAreas } from '../project/travelshed.ts'
 import type { Feature, LngLat, Project } from '../project/types.ts'
@@ -19,6 +20,7 @@ import { endReplay, replay } from '../replay.ts'
 import { creditOf, SOURCES } from '../sources.ts'
 import { readValue, writeValue } from '../storage.ts'
 import { theme } from '../theme.ts'
+import { endTrip, followTrip, tripShown } from '../tripTo.ts'
 import { shownMoment, timeline } from '../timeline.ts'
 import { createStore, mapCommands, view } from '../view.ts'
 import { answered, createFades } from './fades.ts'
@@ -29,7 +31,7 @@ import { layerBounds, shapeGlow, showLayers } from './layerShapes.ts'
 import { takePicture } from './picture.ts'
 import { createReplay } from './replay.ts'
 import { drawRouteMaps } from './routeMaps.ts'
-import { buildChosen, buildGlow, buildCorridors, buildMoment, buildNear, buildOwnAreas, buildOwnGlow, buildPreview, buildScene, buildShapeGlow, type Drawn, type Scene } from './scene.ts'
+import { buildChosen, buildGlow, buildCorridors, buildMoment, buildNear, buildOwnAreas, buildOwnGlow, buildPreview, buildScene, buildShapeGlow, buildTrip, type Drawn, type Scene } from './scene.ts'
 import { createSources } from './sources.ts'
 import { drawTool } from './tools/draw.ts'
 import { editTool, xy, type MapTools } from './tools/edit.ts'
@@ -187,6 +189,12 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
     }
     drawProject()
     stops.push(createReplay(map, send, CALM, (owner) => ({ items: scene!.results.filter(({ properties }) => properties.owner === owner), color: markColor(dark) })))
+    const drawTrip = () => {
+      const { one } = tripShown.get()
+      const trip = one?.found?.trip
+      send('trip', one ? buildTrip(store.get(), one.id, one.spot, trip, trip ? stopShown(store.get(), trip.from)?.at ?? null : null) : [])
+    }
+    stops.push(tripShown.subscribe(drawTrip), followTrip())
     // Another project, another version of the result or another selection ends it.
     const keepsReplay = () => { const { one } = replay.get(); if (one && (view.get().presenting ? !store.get().results[one.id] : view.get().selected.join() !== one.id)) endReplay() }
     stops.push(view.subscribe(keepsReplay), store.subscribe(endReplay))
@@ -197,7 +205,7 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
     }))
   })
 
-  stops.push(followGround(), showBaseMap(map), keepCamera(map, store), followCommands(map, store, (is) => { if (is) { fades.finish(); endReplay() } flow?.hold(is); drawOver(is) }), panWithMiddleButton(map), followPanels(map), followPresenting(map))
+  stops.push(followGround(), showBaseMap(map), keepCamera(map, store), followCommands(map, store, (is) => { if (is) { fades.finish(); endReplay(); endTrip() } flow?.hold(is); drawOver(is) }), panWithMiddleButton(map), followPanels(map), followPresenting(map))
   if (TESTING) Object.assign(window, { map })
   return () => {
     for (const stop of stops) stop()

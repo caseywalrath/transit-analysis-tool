@@ -24,7 +24,7 @@ import { mappedParatransit } from '../../project/paratransit.ts'
 import { changeShown, NO_TRANSFER } from '../../project/transfers.ts'
 import { hasOwnAreas, placesOf } from '../../project/travelshed.ts'
 import { riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
-import type { AdaArea, AdaRoute, AreaProfileResult, ComminglingResult, CommuteFlows, Connections, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FlowsResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkChoice, NetworkCost, OverTime, ParatransitArea, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RouteService, RoutesChosen, ServiceFigures, RouteCrossing, StopsResult, TimesResult, TransferPlace, TransfersFound, WaitEnd } from '../../project/types.ts'
+import type { AdaArea, AdaRoute, AreaProfileResult, ComminglingResult, CommuteFlows, Connections, CorridorWay, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FlowsResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkChoice, NetworkCost, OverTime, ParatransitArea, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RouteService, RoutesChosen, ServiceFigures, RouteCrossing, StopsResult, TimesResult, TransferPlace, TransfersFound, WaitEnd } from '../../project/types.ts'
 import { hasTwoNetworks } from '../../project/routes.ts'
 import { countOf, ridersFor, ridersInAll, roughly, SCENARIOS, type RiderEstimate } from '../../ridership.ts'
 import { store } from '../../session.ts'
@@ -249,6 +249,7 @@ function frequencyTable(project: Project, result: FrequencyResult): ResultTable 
   return {
     label: 'Streets',
     columns: [
+      ...(result.output!.streets.some(({ names }) => names) ? [of('street', 'Street', ({ names = [] }) => names.join(', '), { width: 240, isList: true })] : []),
       of('routes', 'Transit routes', ({ routes }) => routes.map((key) => routeShown(project, key)?.number || nameByKey(project, key)).join(', '), { width: 220, isList: true }),
       ...(isChange ? [of('change', 'Change', (street) => changes[change(street)]!, { width: 110 }), of('before', `${heading}, existing`, (street) => text(street, true), { ...format, width: 160 })] : []),
       of('every', `${heading}${isChange ? ', proposed' : ''}`, (street) => text(street), { ...format, ...(isChange && { width: 160 }) }),
@@ -286,6 +287,30 @@ function serviceByRoute(project: Project, result: FrequencyResult): ResultTable[
       : { trips: sum(now, trips), hours: round(sum(now, hours), 1), miles: round(sum(now, miles)) }) } }),
   }]
 }
+/** What runs each way along the lines that were asked about. */
+function corridorTable(project: Project, result: FrequencyResult): ResultTable[] {
+  const found = result.output!.corridors?.flatMap(({ ways, ...line }) => ways.map((way) => ({ ...line, ...way }))) ?? []
+  if (!found.length) return []
+  const { rows, of } = rowsOf(found)
+  const isChange = found.some(({ before }) => before !== undefined)
+  type Own = (way: CorridorWay) => number | null
+  const figure = (id: string, label: string, value: Own, settings: Partial<Column<Line>> = {}) => (isChange ? [['before', 'existing'], ['now', 'proposed']] as const : [['now', '']] as const)
+    .map(([side, name]) => of(`${id}${side}`, name ? `${label}, ${name}` : label, (one) => { const way = one[side]; return way ? value(way) : null }, { width: name ? 160 : 110, ...settings }))
+  return [{
+    label: 'Corridors', rows, more: [],
+    columns: [
+      of('name', 'Corridor', ({ id }) => nameByKey(project, id), { width: 180 }), of('way', 'Direction', ({ name }) => name, { width: 120 }),
+      of('routes', 'Transit routes', ({ routes }) => routes.map(({ id }) => routeShown(project, id)?.number || nameByKey(project, id)).join(', '), { width: 220, isList: true }),
+      ...figure('every', 'Every (min)', ({ every }) => every, { decimals: 0 }), ...figure('best', 'Best (min)', ({ best }) => best, { decimals: 0 }), ...figure('worst', 'Worst (min)', ({ worst }) => worst, { decimals: 0 }),
+      ...figure('first', 'First trip', ({ first }) => first, { isTime: true }), ...figure('last', 'Last trip', ({ last }) => last, { isTime: true }),
+      ...figure('span', 'Span (h)', spanOf, { decimals: 1 }), ...figure('trips', 'Trips', ({ trips }) => trips, { decimals: 0 }),
+      ...(found.some(({ now, before }) => (now ?? before)?.meets !== undefined) ? figure('meets', 'Meets target (%)', ({ meets }) => (meets === undefined ? null : round(meets * 100)), { decimals: 0, width: 150 }) : []),
+      of('miles', 'Miles', ({ miles }) => round(miles, 1), { decimals: 1 }),
+    ],
+  }]
+}
+/** Hours from the first trip that comes by to the last. */
+export const spanOf = ({ first, last }: CorridorWay): number | null => (first === null || last === null ? null : round((last - first) / 60, 1))
 /** Miles of street in each class of frequency, hour by hour. */
 function byHourTable({ output }: FrequencyResult): ResultTable[] {
   const hours = output!.byHour?.flatMap((miles, hour) => (miles.some((one) => one > 0) ? [{ hour, miles }] : [])) ?? []
@@ -966,7 +991,7 @@ export function resultTables(project: Project, inProject: Result, times: TimesBy
     case 'commingling': return comminglingTables(result)
     case 'coverage': return isCompared(result) ? [coverageChange(project, result), groupsChange(result)] : [coverageTable(project, result), groupsTable(result)]
     case 'equity': return [runsTable(project, result), bearersTable(project, result), bearersMap(result)]
-    case 'frequency': return [frequencyTable(project, result), ...serviceByRoute(project, result), ...byHourTable(result)]
+    case 'frequency': return [...corridorTable(project, result), frequencyTable(project, result), ...serviceByRoute(project, result), ...byHourTable(result)]
     case 'reach': return [reachTable(project, result)]
     case 'areaProfile': return result.output.over ? [periodsTable(result, result.output.over), ...jobYearsTable(result.output.over), profileTable(project, result)] : [profileTable(project, result)]
     case 'flows': return !result.output.years.length ? [] : isConnections(result.output) ? [connectionsTable(result, result.output)] : flowTables(result, result.output)

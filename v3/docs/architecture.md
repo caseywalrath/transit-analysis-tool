@@ -85,7 +85,7 @@ One plain, unchanging object. Results, exports, undo and saving all read it. Wha
 
 ## Changing the saved shape
 
-Project files are **version 19**. Version 19 added microtransit zones, which are polygons with a service of their own. Version 18 added travelsheds by transit alone, and the area of each place of a Travelshed. Version 17 added Commute Flows. Version 16 adds which legends stay open, and keeps every legend open in a project from before. Version 15 added Commingling. Version 14 added Microtransit and the assumptions of on-demand zones. Version 13 added Paratransit, the agency's paratransit figures and the ranges of the forecast. Version 12 added ADA Service Area and which transit routes carry the paratransit requirement. Version 10 boundaries are copied to the results that used them. Study areas are polygons. The project list derives membership from the result inputs in `src/project/studyAreas.ts`. The last area used is a local preference keyed by project ID in `src/areaState.ts`. It cannot change a saved answer. For any change to what is saved:
+Project files are **version 20**. Version 20 added several hubs, set points and a given number of vehicles to microtransit zones, and corridors and street names to Service Levels. Version 19 added microtransit zones, which are polygons with a service of their own. Version 18 added travelsheds by transit alone, and the area of each place of a Travelshed. Version 17 added Commute Flows. Version 16 adds which legends stay open, and keeps every legend open in a project from before. Version 15 added Commingling. Version 14 added Microtransit and the assumptions of on-demand zones. Version 13 added Paratransit, the agency's paratransit figures and the ranges of the forecast. Version 12 added ADA Service Area and which transit routes carry the paratransit requirement. Version 10 boundaries are copied to the results that used them. Study areas are polygons. The project list derives membership from the result inputs in `src/project/studyAreas.ts`. The last area used is a local preference keyed by project ID in `src/areaState.ts`. It cannot change a saved answer. For any change to what is saved:
 
 1. Raise `version` in `src/project/types.ts`, and add a `fromVersionN` to the chain in `src/project/open.ts`.
 2. Save a sample of the version before in `test/fixtures/projects/`. `test/openFile.test.ts` opens every one of them. (There is none for version 8; the test makes that one itself.)
@@ -140,7 +140,7 @@ A new analysis needs the lead's approval first ([what to ask](decisions.md#what-
 - **Order,** from the bottom: base map, layers, results, polygons, glow, lines, points, icons, text, what is being drawn, handles. Within one kind, higher in the list is on top.
 - `HIT_LAYERS` in `src/map/layers.ts` are those that a click can find. `src/map/pick.ts` chooses among them.
 - `buildScene` is told whether the base map is dark, which decides the palettes. It is drawn again when that changes, also while a picture for paper is taken.
-- `src/map/fades.ts` has the only two things that move their colors. `src/map/flow.ts` moves the dashes on the chosen line of Connections, and stops while a picture is taken.
+- `src/map/fades.ts` has the only two moments when colors fade by themselves. `src/tripTo.ts` has the trip to a place that was clicked in a Travelshed, which `src/map/scene.ts` draws. `src/map/replay.ts` plays a simulated day of microtransit when someone asks for it, with the opacities that `fades.ts` uses too. `src/map/flow.ts` moves the dashes on the chosen line of Connections, and stops while a picture is taken.
 - Drawing is in `src/map/tools/draw.ts`, and editing in `src/map/tools/edit.ts`.
 - `src/map/routeMaps.ts` draws the maps of route sheets on a second map out of sight.
 
@@ -195,7 +195,7 @@ Commands are in the [README](../README.md#commands).
 
 ## Service Levels
 
-Use `src/project/serviceLevels.ts` for metric labels, thresholds and classification so the map, legend and results agree. `src/data/serviceNear.ts` counts who is near each class, and a failure there leaves the rest of the answer as it is.
+Use `src/project/serviceLevels.ts` for metric labels, thresholds and classification so the map, legend and results agree. `src/data/serviceNear.ts` counts who is near each class, and a failure there leaves the rest of the answer as it is. `serviceAlong` in `src/engines/sharedStreets.ts` has the figures of a corridor. `naming` finds the names of streets. It is given the streets of a few map squares at a time, so that a large region does not have to be in memory at once.
 
 ## Workflows
 

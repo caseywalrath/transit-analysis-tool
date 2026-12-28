@@ -1,6 +1,6 @@
 # Status
 
-This page lists what is unfinished, waiting or untested in version 3. It was last checked on December 26, 2026.
+This page lists what is unfinished, waiting or untested in version 3. It was last checked on December 28, 2026.
 
 Everything that was planned has been built, from phase 0 to phase 12. The [archive](archive/README.md) describes each phase. The version number is `3.0.0`. Version 3 is at the main address, and version 2 is at `/v2/`.
 
@@ -16,6 +16,8 @@ The [plan](plans/switch-to-main-address.md) has the details.
 **Area Profile over time** is published. The jobs of earlier years come from the workflow “Update jobs data”. If its files are missing, the app shows a warning in place of jobs by year.
 
 **Commute Flows** is published, with **Connections**. Its data comes from the workflow “Update jobs data”, which runs once a year and when someone starts it.
+
+The [second set of app issues](plans/issues-2.md) is built and not published yet. It changes how analyses open, transfers in Stop Analysis, arrows in Commute Flows, microtransit zones, trips in a Travelshed and corridors in Service Levels.
 
 The four **Demand Response** analyses are built. All four are published. **Paratransit**, **Microtransit** and **Commingling** need a test with an agency whose trips, hours, cost and zones are known. The [plan](archive/12-demand-response.md) is in the archive.
 
@@ -37,6 +39,7 @@ Area Profile already has the station-area figures that this analysis would need.
 | A real tablet | Drawing and turning the map with two fingers were only tried on a simulated tablet |
 | Version 2 session files from real work | The sample files were made for testing |
 | A real forecast file from a regional agency | The tests use made-up zones |
+| Travelshed trips, transfers and corridors on feeds other than Denver's | |
 | GTFS feeds larger than 25 MB | |
 | A linked project that stays open in both tools for a long time, in two tabs | |
 

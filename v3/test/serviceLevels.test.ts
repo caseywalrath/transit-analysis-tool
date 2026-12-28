@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { serviceLevels, targetFor } from '../src/project/serviceLevels.ts'
 import { frequencies, minutesSupported, shadeOf } from '../src/analyses/shades.ts'
 import { supportedBy } from '../src/engines/demand.ts'
-import { milesByHour, sharedStreets, streetService, type AllDay, type StreetRun } from '../src/engines/sharedStreets.ts'
+import { milesByHour, naming, serviceAlong, sharedStreets, streetService, type AllDay, type StreetRun } from '../src/engines/sharedStreets.ts'
 import { limitsOf } from '../src/project/assumptions.ts'
 
 const run: StreetRun = { route: '1', way: '0', kind: 'bus', path: [[0, 0], [0.01, 0]], starts: [1380, 1395, 1500], minutes: 0 }
@@ -104,6 +104,51 @@ test('An area leaves out the streets outside it', async () => {
   assert.ok(Math.abs(cut.streets[0]!.miles / whole.streets[0]!.miles - 0.5) < 0.05)
   assert.ok(Math.abs(sum(cut.ridden.flat()) / sum(whole.ridden.flat()) - 0.5) < 0.05)
   assert.equal(sum(cut.all), sum(whole.all))
+})
+const each = (every: number, from = 360, to = 1320) => Array.from({ length: Math.ceil((to - from) / every) }, (_, i) => from + i * every)
+test('A corridor has the trips of all transit routes along it, each way by itself', () => {
+  const MIDDAY = [{ from: 540, to: 900 }]
+  const line: [number, number][] = [[0, 0], [0.04, 0]]
+  const bus = (route: string, path: [number, number][], starts: number[], way = '0'): StreetRun => ({ route, way, kind: 'bus', path, starts, minutes: 0 })
+  const all = [
+    bus('1', [[-0.02, 0], [0.06, 0]], each(30)), bus('1', [[0.06, 0], [-0.02, 0]], each(60), '1'),
+    // It leaves after three quarters of the corridor.
+    bus('2', [[-0.01, 0.0001], [0.03, 0.0001], [0.03, 0.02]], each(30, 375)),
+    // Across it, and along the next street.
+    bus('X', [[0.02, -0.02], [0.02, 0.02]], each(5)), bus('N', [[0, 0.002], [0.04, 0.002]], each(5)),
+  ]
+  const { miles, ways: [there, back], routes } = serviceAlong(line, all, MIDDAY, 15)
+  assert.ok(Math.abs(miles - 0.04 * 69.1) < 0.02)
+  assert.deepEqual(routes.map(({ id }) => id), ['1', '2'])
+  assert.ok(Math.abs(routes[1]!.miles / miles - 0.75) < 0.03)
+  // Half of it or more has a trip every 15 minutes, and the rest one every 30.
+  assert.deepEqual([there!.every, there!.best, there!.worst, there!.trips], [15, 15, 30, 64])
+  assert.ok(Math.abs(there!.meets! - 0.75) < 0.03)
+  assert.deepEqual([there!.first, there!.last], [360, 1305])
+  assert.deepEqual([back!.every, back!.first, back!.last, back!.trips, back!.meets], [60, 360, 1260, 16, 0])
+  // Drawn the other way, it is the same corridor.
+  assert.deepEqual(serviceAlong([...line].reverse(), all, MIDDAY, 15).ways.map((way) => way!.every), [60, 15])
+  // Where most of it has no trip, there is no frequency to name.
+  const short = serviceAlong(line, [bus('3', [[0, 0], [0.01, 0]], each(15))], MIDDAY).ways[0]!
+  assert.deepEqual([short.every, short.best, short.worst, short.first, short.trips], [null, 15, null, null, 0])
+  assert.deepEqual(serviceAlong(line, [all[3]!], MIDDAY), { miles, ways: [null, null], routes: [] })
+})
+test('A corridor leaves out what does not run along it', async () => {
+  const across: StreetRun = { ...LONG, route: 'X', path: [[0.01, -0.01], [0.01, 0.01]] }
+  const { streets, idle } = await streetService([LONG, across], [{ from: 540, to: 600 }], undefined, { along: [[[0, 0], [0.01, 0]]] })
+  const whole = (await sharedStreets([LONG], [{ from: 540, to: 600 }]))[0]!.miles
+  assert.deepEqual(streets.map(({ routes }) => routes.join()), ['1'])
+  assert.ok(Math.abs(streets[0]!.miles / whole - 0.5) < 0.05)
+  assert.deepEqual(idle, [])
+})
+test('A street has the name of the closest one along it, the longest first', () => {
+  const { add, names } = naming([[[[0, 0], [0.04, 0]]], [[[0, 0.05], [0.04, 0.05]]]])
+  add([{ name: 'Main Street', path: [[-0.01, 0.0001], [0.025, 0.0001]] }, { name: 'Side Street', path: [[0, 0.0003], [0.04, 0.0003]] }])
+  // Given later, and across it.
+  add([{ name: 'High Street', path: [[0.025, 0], [0.05, 0]] }, { name: 'Cross Street', path: [[0.02, -0.01], [0.02, 0.01]] }])
+  // The second shares a street for a small part only.
+  add([{ name: 'Yard Road', path: [[0, 0.05], [0.008, 0.05]] }])
+  assert.deepEqual(names(), [['Main Street', 'High Street'], []])
 })
 test('Each hour has the miles of street with trips in it, by how often they come together', async () => {
   const hours = await milesByHour([LONG])

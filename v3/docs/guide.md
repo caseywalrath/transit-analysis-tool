@@ -76,6 +76,12 @@ The answer and its breakdown come next. Below them, open **Analysis settings** f
 
 Select map cells or table rows in **Market Analysis** or **Travel Times** to see their combined mapped area. Travel Times also shows the travel time or jobs within reach for at least 10%, 50% and 90% of residents. Clear the selection to see all origins. The map legend and headline figures continue to describe the whole result. See [Reporting geography](geography.md) for how the thresholds work.
 
+### Trips in a Travelshed
+
+A Travelshed by transit can show how someone gets to a place. Open the result and click a place on the map. **Trip to a place** in the panel lists the walk, the wait at each stop and each ride with its route, and the map draws the trip. Click another place to see its trip.
+
+**Travel time** is the middle one of all departures in the period you chose, two minutes apart. The steps are those of that departure, so another departure can use other routes. **Range** goes from the quickest departure to the slowest of nine in ten. Walks are drawn as straight lines. If you chose one place in the table, the trip starts there. Otherwise, it starts from the place that gets there first.
+
 ### Service Levels
 
 The panel lists, for each class on the map, the miles of street, the residents and jobs near it, and the revenue hours and miles that run on it. **By hour** shows how many miles of street have service in each hour of the day, by class of frequency. **Table** has the streets, each transit route by itself, and the hours of the day. Choose an **Area** to leave out everything outside a study area.
@@ -91,6 +97,18 @@ A trip at **1:00 +1** runs at 1 AM the following calendar day. Trips at 11 PM an
 Where trips run both ways on a street, the first trip, last trip, span and hours with trips are those of the worse direction. **Trips per day, both directions** adds the two.
 
 A **Frequency target** tests scheduled service in the time period named in the legend. It starts at the most frequent class of your standards, or at 15 minutes if you have none. The optional 10-minute **Supported frequency** tier in Market Analysis estimates service from density. Set both local thresholds under **Settings** to enable it, or choose a published set under **Values from**. See [Adjustable settings](adjusting.md).
+
+#### Corridors
+
+To see the service on one street, draw a line along it and choose it under **Corridors**. **Follow streets** keeps the line on the street. You can also select the line first and then run Service Levels. You can choose several lines.
+
+For each direction, the panel shows the frequency of all routes together, the first and last trip, the span and the trips in a day. Service often changes along a street, so each of these holds for at least half of the corridor's length. **Best to worst** shows how much the frequency varies. **None** means that most of the corridor has no trips in that direction. This happens where a street runs one way. Draw a second line on the other street of the pair.
+
+The list below has every route that runs along the corridor, with its miles there. Routes that only cross it are left out. Choose the measure **Frequency target** to see how much of the corridor meets a target. A corridor takes the place of the area, and residents and jobs are not counted for it.
+
+#### Street names
+
+The table of streets has a **Street** column for a corridor or an area. Search the table for a name, such as Colfax, to see every stretch of it. For a whole network, turn on **Street names** under **Analysis settings**. One row can have several names, because it holds all streets with the same routes and the same service. Names come from OpenStreetMap, so one street can have more than one along its way.
 
 ### Timetable of a GTFS route
 
@@ -154,15 +172,25 @@ The analysis does not know where riders travel. Before you use an estimate, ask 
 
 ### Microtransit
 
-Choose the **Polygon** tool, turn on **Microtransit zone** and draw each zone. For a polygon that is already there, turn on **Microtransit zone** in its details. Then set the zone's hours for each type of day, its **Average wait** and its rate per hour. **Microtransit** and **Commingling** both use these settings, so you enter them once.
+Choose the **Polygon** tool, turn on **Microtransit zone** and draw each zone. For a polygon that is already there, turn on **Microtransit zone** in its details. Then set the zone's hours for each type of day, its vehicles or its wait, and its rate per hour. **Microtransit** and **Commingling** both use these settings, so you enter them once.
 
-Run **Microtransit** to see all zones together, or choose some of them first. **Low**, **Typical** and **High** show the trips, vehicles, revenue hours and cost. Compare **Trips/rev hr** with the range of zones in operation below it. To see what a shorter wait costs, read the table of waits, or duplicate the zone and change the wait of the copy.
+**Vehicles in service** and **Target wait** follow from each other. If you want riders to wait 10 minutes on average, type 10 as the target wait. After the analysis has run, **Vehicles in service** shows how many vehicles that takes. If you have 3 vehicles, type 3 there, and **Average wait** shows the wait to expect. Clear the vehicles to go back to a target wait. With a number of vehicles that you set, also look at **Trips served**. When it is well below 100%, many riders would get no ride, and the average wait covers only those who do.
 
-You can also run Microtransit on a polygon or study area that is not a microtransit zone. Its hours, wait and rate are then in the panel of the result. A **Hub** is a point inside the zone where many trips begin or end, such as a transit center. The trip rate is the least certain number. If your agency has a zone in operation, enter its rate in **Settings**, under **Microtransit demand**. See the [Microtransit method](methods/microtransit.md).
+Run **Microtransit** to see all zones together, or choose some of them first. **Low**, **Typical** and **High** show the trips, vehicles, revenue hours and cost. Compare **Trips/rev hr** with the range of zones in operation below it. The table of waits shows what one vehicle more or less would do, and what it costs. **Simulated weekday** plays one of the days that the estimate comes from. Each straight line is one trip from where it starts to where it ends. These are simulated trips and not a forecast of who will ride where.
+
+You can also run Microtransit on a polygon or study area that is not a microtransit zone. Its hours, wait and rate are then in the panel of the result. The trip rate is the least certain number. If your agency has a zone in operation, enter its rate in **Settings**, under **Microtransit demand**. See the [Microtransit method](methods/microtransit.md).
+
+**Trips** sets where riders can go:
+
+- **Anywhere** is any two places in the zone. You can add **Hubs**, such as a transit center, where more trips begin or end.
+- **To or from hubs** gives every trip one end at a hub. The other end is anywhere in the zone.
+- **Between set points** takes riders only from one point to another. Choose at least two.
+
+A hub or set point can be up to a mile outside the zone. For the last two choices, type how many trips you expect under **Trips per 1,000 people**. No published rate was found for them, so this number is your judgment.
 
 ### Commingling
 
-First type the agency's figures under **Settings**, **Paratransit**. Select one zone and run **Commingling**. It uses the hours, wait, hub and rate of the zone. If you know how many ADA trips begin and end inside the zone, type them in **Weekday ADA trips in zone**. Clear the field to use the estimate again. The number belongs to one zone, so it is cleared when you choose another. For a later year, set **Growth per year** and **Year** under **Analysis settings**.
+First type the agency's figures under **Settings**, **Paratransit**. Select one zone and run **Commingling**. It uses the service and rate of the zone. If you know how many ADA trips begin and end inside the zone, type them in **Weekday ADA trips in zone**. Clear the field to use the estimate again. The number belongs to one zone, so it is cleared when you choose another. For a later year, set **Growth per year** and **Year** under **Analysis settings**.
 
 Start with **Break-even**. It says which share of the paratransit hours the agency has to save. Ask someone who schedules paratransit whether that is realistic. A small change in the number of trips can add a whole vehicle, so try a few numbers. See the [Commingling method](methods/commingling.md).
 

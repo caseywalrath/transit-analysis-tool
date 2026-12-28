@@ -40,7 +40,8 @@ import { settingsText } from '../print/said.ts'
 import { useProject } from '../hooks.ts'
 import { AROUND } from '../details/words.ts'
 import { GeographyFields, GeographySettings } from './Geography.tsx'
-import { addPointTo } from './setupDraft.ts'
+import { isPath } from '../../project/shape.ts'
+import { addLineTo, addPointTo } from './setupDraft.ts'
 import { AreaField, DayField, edit, optionsOf, ownRoutes, PartField, PeriodField, PlacesPicker, RoutesFields, RoutesPicker, setArea, setDay, setTime, transitOf, useFeedOptions, withUnlisted, withUsed, YearField } from './fields.tsx'
 
 /** Folded, it still says what the figures go by. One that is locked can be read, not changed. */
@@ -335,22 +336,25 @@ export function RouteReachInputs({ result }: { result: RouteReachResult }) {
 
 export function FrequencySubject({ result }: { result: FrequencyResult }) {
   const project = useProject((current) => current)
-  const { metric = 'frequency', target = TARGET } = result.inputs
+  const { metric = 'frequency', target = TARGET, lines = [] } = result.inputs
   const options = (Object.keys(METRICS) as (keyof typeof METRICS)[]).map((value) => ({ value, label: METRICS[value] }))
   return <>
     <RoutesSubject result={result} />
     <SelectField label="Measure" options={options} value={metric} onChange={(value) => edit('Set measure', result, ({ inputs }) => { inputs.metric = value; if (value === 'standard') inputs.target ??= targetFor(project.study) })} />
     {metric === 'standard' && <SelectField label="Target" options={targetsWith(target)} value={String(target)} onChange={(value) => edit('Set target', result, ({ inputs }) => { inputs.target = Number(value) })} />}
-    <AreaField inputs={result.inputs} none="Everywhere" onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />
+    <Picker label="Corridors" sections={optionsOf(project, (id) => isPath(project.features[id]))} chosen={lines} onChange={(next) => edit('Set corridors', result, ({ inputs }) => { if (next.length) inputs.lines = next as string[]; else delete inputs.lines })}
+      action={{ label: 'Draw line', onClick: () => addLineTo(result.id, ({ results }, drawn) => { const own = results[result.id]; if (own?.kind === 'frequency') own.inputs.lines = [...new Set([...own.inputs.lines ?? [], ...drawn])] }) }} />
+    {!lines.length && <AreaField inputs={result.inputs} none="Everywhere" onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />}
   </>
 }
 export function FrequencyInputs({ result }: { result: FrequencyResult }) {
-  const { day, time, people, metric = 'frequency' } = result.inputs
+  const { day, time, people, names, lines, metric = 'frequency' } = result.inputs
   return (
     <Inputs result={result}>
       {metric !== 'days' && <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />}
       {(metric === 'frequency' || metric === 'standard') && <PartField time={time} onChange={(value) => edit('Set time', result, ({ inputs }) => setTime(inputs, value))} />}
-      <Switch label="Residents and jobs" checked={!!people} onChange={(on) => edit('Count residents and jobs', result, ({ inputs }) => { inputs.people = on })} />
+      {!lines?.length && <Switch label="Residents and jobs" checked={!!people} onChange={(on) => edit('Count residents and jobs', result, ({ inputs }) => { inputs.people = on })} />}
+      {!lines?.length && <Switch label="Street names" checked={!!names} onChange={(on) => edit('Find street names', result, ({ inputs }) => { if (on) inputs.names = true; else delete inputs.names })} />}
     </Inputs>
   )
 }

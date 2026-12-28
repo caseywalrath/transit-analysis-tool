@@ -786,7 +786,7 @@ export interface TravelTime { from: StopKey; to: StopKey; minutes: number | null
 
 export type ServiceMetric = 'frequency' | AllDay | 'standard'
 export interface ServiceMeasure { metric?: ServiceMetric; target?: number }
-export interface FrequencyResult extends Answered<AtTime & RoutesChosen & ServiceMeasure & { areaId?: Id; /** Counts who is near as well, which takes longer. */ people?: boolean }, Frequencies> { kind: 'frequency' }
+export interface FrequencyResult extends Answered<AtTime & RoutesChosen & ServiceMeasure & { areaId?: Id; /** Only what runs along these lines, in place of an area. */ lines?: Id[]; /** Counts who is near as well, which takes longer. */ people?: boolean; /** Finds the names of streets as well, which takes longer. */ names?: boolean }, Frequencies> { kind: 'frequency' }
 export interface Frequencies extends ServiceMeasure {
   /** Each street once, the most frequent first. */
   streets: Street[]
@@ -798,6 +798,8 @@ export interface Frequencies extends ServiceMeasure {
   oldRoutes?: RouteService[]
   /** Miles of street in each class of frequency, in each hour from midnight. */
   byHour?: number[][]
+  /** What runs along each line that was asked about. */
+  corridors?: Corridor[]
   people?: PeopleNear
   /** Of the walks to stops, where people were counted. */
   streetsFrom?: Walked['streetsFrom']
@@ -878,6 +880,27 @@ export type Unanswered = 'streets' | 'failed' | 'tooLarge' | 'feed' | 'forecast'
 /** Everyone near transit of each level or a better one, from the best. Or why there is nobody to say. */
 export type PeopleNear = { near: Counts[]; before?: Counts[] } | { problem: Unanswered }
 /** Of all trips of a day: revenue hours with layover, and miles with riders. */
+/** What runs along a line, on the day and in the hours asked about. Everything runs along at least half of it. */
+export interface Corridor {
+  id: Id
+  miles: number
+  /** The way it was drawn first, and then back. Those without any trip are left out. */
+  ways: { name: string; now: CorridorWay | null; /** In the existing network, when two were compared. */ before?: CorridorWay | null }[]
+  /** Miles of the line that each runs along, in either network. */
+  routes: { id: RouteKey; miles: number }[]
+}
+export interface CorridorWay {
+  /** Minutes between trips of all transit routes together. */
+  every: number | null
+  best: number | null
+  worst: number | null
+  /** When the first and the last trip come by. */
+  first: Minutes | null
+  last: Minutes | null
+  trips: number
+  /** The share of the line where the frequency meets the target. */
+  meets?: number
+}
 export interface StreetTrips { hours: number; miles: number }
 export interface RouteService {
   id: RouteKey
@@ -903,6 +926,8 @@ export interface Street {
   before?: number | null
   miles: number
   paths: LngLat[][]
+  /** The streets it is on, the longest first. Without them, they were not looked up. */
+  names?: string[]
   /** What runs along it that day. */
   trips?: StreetTrips
   oldTrips?: StreetTrips
