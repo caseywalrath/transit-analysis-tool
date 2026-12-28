@@ -119,7 +119,7 @@ Each result keeps its own boundary. Change Area to move it, or choose **Duplicat
 
 To keep the figures of a result as they are, turn on **Locked** at the end of its details. It then no longer updates. If the project changes later, the result says so.
 
-Transit Coverage counts each location once under its best nearby headway. The cumulative view includes everyone in faster bands. A trip contributes to combined service at a shared stop when it leaves in a similar direction. Area Profile shows estimated counts beside survey percentages when available. Select a demographic row, then choose **Percent** or **Number** under **Map units**. A map value describes the entire census area even when only part of it appears on the map. Use the panel for the study area total.
+Transit Coverage counts each location once under its best nearby headway. **Equity populations** has the same count for groups such as households without a vehicle and residents in poverty. The cumulative view includes everyone in faster bands. A trip contributes to combined service at a shared stop when it leaves in a similar direction. Area Profile shows estimated counts beside survey percentages when available. Select a demographic row, then choose **Percent** or **Number** under **Map units**. A map value describes the entire census area even when only part of it appears on the map. Use the panel for the study area total.
 
 See [Geography](geography.md), [Map controls](map-interaction.md) and [Adjustable settings](adjusting.md).
 
@@ -161,7 +161,7 @@ Start with **Break-even**. It says which share of the paratransit hours the agen
 
 ### Legend
 
-The map shows the legend of the result or layer that you selected last. To keep a legend while you select others, right-click its result or layer and turn on **Keep legend open**. The project remembers this choice. Click the x of a legend to close it. **Present**, images and prints have the legends that are open. Click a class of a result to show only that class.
+The map shows the legend of the result or layer that you selected last. To see another one beside it, right-click its result or layer and choose **Open legend**. It then stays open while you select others. The project remembers this choice. Click the x of a legend to close it. **Present**, images and prints have the legends that are open. Click a class of a result to show only that class.
 
 ## Compare a proposal with today's network
 

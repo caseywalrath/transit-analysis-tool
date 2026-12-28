@@ -7,6 +7,8 @@ const ACRES_PER_SQ_MI = 640
 const fixed = (value: number, digits: number) => value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 
 export const miles = (value: number): string => (value < 0.2 ? `${fixed(value * FT_PER_MI, 0)} ft` : `${fixed(value, value < 10 ? 2 : 1)} mi`)
+/** In the unit that someone chose to measure in, however short or long. */
+export const measured = (value: number, unit: 'miles' | 'feet'): string => (unit === 'feet' ? feet(value * FT_PER_MI) : `${fixed(value, value < 0.1 ? 3 : value < 10 ? 2 : 1)} mi`)
 export const feet = (value: number): string => `${fixed(value, 0)} ft`
 export const squareMiles = (value: number): string => (value < 0.1 ? `${fixed(value * ACRES_PER_SQ_MI, 1)} acres` : `${fixed(value, value < 10 ? 2 : 1)} sq mi`)
 /** To three meaningful digits: more would claim a precision no plan has. */

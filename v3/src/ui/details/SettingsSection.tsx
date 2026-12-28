@@ -45,7 +45,7 @@ export function SettingsSection({ id, children }: { id: SettingsId; children: Re
       title={title}
       fold={{ isFolded, onToggle: toggle, ref }}
       actions={<>
-        {!isFolded && <a className="link" href={`dist/settings.html#${id}`} target="_blank" rel="noopener" title="Opens in a new tab" aria-label={`Guide to ${title}`}>Guide</a>}
+        {!isFolded && <a className="link" href={`dist/settings.html#${id}`} target="_blank" rel="noopener" title="Opens in a new tab" aria-label={`${title} Guide`}>Guide</a>}
         {canReset && <Button kind="quiet" onClick={() => store.edit(`Reset ${title.toLowerCase()}`, (draft) => resetSettings(draft, id))}>Reset</Button>}
       </>}
     >

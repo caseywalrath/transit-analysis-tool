@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronUp, Filter, Table2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { KeyboardEvent, PointerEvent } from 'react'
+import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
 import { openedFeed } from '../feeds.ts'
 import { everyOf } from '../project/network.ts'
 import { hoursOf } from '../project/timeline.ts'
@@ -53,6 +53,10 @@ const LABELS: Record<TableKind, string> = { transitRoutes: 'Transit routes', sto
 const MIN = 120
 /** The height of its bar, which is all that shows when it is closed. */
 export const BAR = 36
+/** In pixels, what is still a click and what opens a closed table. */
+const [SLACK, TO_OPEN] = [4, 24]
+/** Whether the pointer is on something in the bar that does its own thing. */
+const isControl = ({ target }: { target: EventTarget }) => !!(target as Element).closest('button,select,input,.table-tools')
 const round = (value: number, digits: number) => Number(value.toFixed(digits))
 
 export const tableKind = (project: Project, id: Id): TableKind | null => {
@@ -254,14 +258,30 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
     writeValue('tableHeight', String(next))
     onResize(next)
   }
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+  const wasDragged = useRef(false)
+  const toggle = () => view.set({ tableOpen: !isOpen })
+  /** From its edge, its handle or the empty part of its bar. A closed one opens once it is dragged up. */
+  const onPointerDown = (event: PointerEvent<HTMLElement>) => {
+    if (event.button || isControl(event)) return
     event.preventDefault()
-    const handle = event.currentTarget
-    const start = { y: event.clientY, height }
-    handle.setPointerCapture(event.pointerId)
-    handle.onpointermove = (moved) => resize(start.height + start.y - moved.clientY)
-    handle.onlostpointercapture = () => { handle.onpointermove = null }
+    const held = event.currentTarget
+    const start = { y: event.clientY, height: isOpen ? height : BAR }
+    wasDragged.current = false
+    held.setPointerCapture(event.pointerId)
+    held.onpointermove = (moved) => {
+      const up = start.y - moved.clientY
+      if (!wasDragged.current && Math.abs(up) < SLACK) return
+      wasDragged.current = true
+      if (!view.get().tableOpen) {
+        if (up < TO_OPEN) return
+        view.set({ tableOpen: true })
+      }
+      resize(start.height + up)
+    }
+    held.onlostpointercapture = () => { held.onpointermove = null }
   }
+  /** The click that ends a drag is not one. */
+  const onBarClick = (event: MouseEvent<HTMLElement>) => { if (!isControl(event) && !wasDragged.current) toggle() }
   const onKeyDown = (event: KeyboardEvent) => {
     const step = event.key === 'ArrowUp' ? 20 : event.key === 'ArrowDown' ? -20 : 0
     if (!step) return
@@ -371,8 +391,10 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
         onPointerDown={onPointerDown}
         onKeyDown={onKeyDown}
       />}
-      <div className="table-bar">
-        <button type="button" className="table-toggle" aria-expanded={isOpen} onClick={() => view.set({ tableOpen: !isOpen })}>
+      {/* The button named Table does the same from the keyboard. */}
+      <div className="table-handle" aria-hidden onPointerDown={onPointerDown} onClick={onBarClick}><Chevron size={12} strokeWidth={2} /></div>
+      <div className="table-bar" onPointerDown={onPointerDown} onClick={onBarClick}>
+        <button type="button" className="table-toggle" aria-expanded={isOpen} onClick={toggle}>
           <Table2 size={16} strokeWidth={1.75} aria-hidden />
           Table
           <Chevron size={14} strokeWidth={2} aria-hidden />

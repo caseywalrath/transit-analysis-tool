@@ -1,6 +1,6 @@
 // Who bears a change of the network, or how much runs near each group.
 import { eachResident, judged } from '../../engines/serviceEquity.ts'
-import { pairsGrouped, routeShown, type RouteShown } from '../../feeds.ts'
+import { pairsGrouped, routeShown, titleOf, type RouteShown } from '../../feeds.ts'
 import { percent, whole, signed } from '../../format.ts'
 import { equityPairs } from '../../project/changes.ts'
 import { changeOf, GROUP_NAMES, limitText, majorText, policyOf, runsTogether } from '../../project/equity.ts'
@@ -67,7 +67,7 @@ function MajorChanges({ project, result, output }: Props) {
       <table className="figures ranked">
         <tbody>
           {changes.slice(0, MOST_CHANGES).map(({ key, route, name, text }) => (
-            <tr key={key}><th scope="row"><span>{route && <Badge route={route} />}<span title={name}>{name}</span></span></th><td>{text}</td></tr>
+            <tr key={key}><th scope="row"><span title={route ? titleOf(route) : name}>{route && <Badge route={route} />}<span>{name}</span></span></th><td>{text}</td></tr>
           ))}
         </tbody>
       </table>

@@ -3,7 +3,8 @@ import './fixtures/fakeDb.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { geometryHits, normRect } from '../src/engines/boxHits.ts'
-import { legendsOpen } from '../src/legendState.ts'
+import { canOpenLegends, legendsOpen } from '../src/legendState.ts'
+import { measured } from '../src/format.ts'
 import { deeper } from '../src/map/pick.ts'
 import type { Layer, Project } from '../src/project/types.ts'
 import { sampleProject } from './fixtures/sample.ts'
@@ -27,6 +28,24 @@ test('the legend of what was selected last shows, and those kept open', () => {
   // A hidden one gives way to the highest that shows.
   own.layers.a!.hidden = true
   assert.deepEqual(open(own, ['a']).filter((id) => id !== 'a'), ['b', 'c'])
+})
+
+test('a legend can be opened while it is not on the map', () => {
+  const own = project()
+  // Before anything is selected, the highest one shows.
+  assert.equal(canOpenLegends(['a'], own), false)
+  assert.equal(canOpenLegends(['b'], own), true)
+  assert.equal(canOpenLegends(['a', 'b'], own), true)
+  own.layers.b!.keepsLegend = true
+  assert.equal(canOpenLegends(['b'], own), false)
+  // What is hidden has none.
+  own.layers.c!.hidden = true
+  assert.equal(canOpenLegends(['c'], own), false)
+})
+
+test('a measured length stays in its unit, however short', () => {
+  assert.deepEqual([0.02, 0.4, 12.34].map((length) => measured(length, 'miles')), ['0.020 mi', '0.40 mi', '12.3 mi'])
+  assert.deepEqual([0.02, 0.4, 12.34].map((length) => measured(length, 'feet')), ['106 ft', '2,112 ft', '65,155 ft'])
 })
 
 test('a click chooses the whole, then a unit, and that one again the whole', () => {

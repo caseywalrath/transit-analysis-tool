@@ -6,7 +6,7 @@ import { wayBetween } from '../../data/streetRouting.ts'
 import { directionOf, square, squareWith, type Figure } from '../../engines/arcs.ts'
 import { areaSqMi } from '../../engines/areas.ts'
 import { bearing, distMi, lengthMi } from '../../engines/paths.ts'
-import { miles } from '../../format.ts'
+import { measured, miles } from '../../format.ts'
 import { drawSettings } from '../../drawSettings.ts'
 import { addFeature, nextName } from '../../project/add.ts'
 import { waitingIn } from '../../project/pendingLegs.ts'
@@ -77,10 +77,10 @@ export function drawTool(tools: MapTools): () => void {
     if (draft.tool === 'measure' && points.length + (next ? 1 : 0) > 2) {
       path.slice(1).forEach((to, i) => {
         const segment = [path[i]!, to]
-        items.push(draw(`length${i}`, '', { type: 'LineString', coordinates: segment }, { kind: 'length', text: miles(lengthMi(segment)) }))
+        items.push(draw(`length${i}`, '', { type: 'LineString', coordinates: segment }, { kind: 'length', text: measured(lengthMi(segment), drawSettings.get().unit) }))
       })
     }
-    if (draft.tool === 'measure') items.push(draw('label', '', { type: 'Point', coordinates: closed ? last : cursor ?? last }, { kind: 'label', text: miles(lengthMi(total)) }))
+    if (draft.tool === 'measure') items.push(draw('label', '', { type: 'Point', coordinates: closed ? last : cursor ?? last }, { kind: 'label', text: measured(lengthMi(total), drawSettings.get().unit) }))
     send('draft', items)
     view.set({
       drawing: {

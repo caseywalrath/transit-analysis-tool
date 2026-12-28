@@ -1,7 +1,7 @@
 // Riders on a weekday, as scenarios of equal weight: a figure that stands out would be read as the answer.
 import { X } from 'lucide-react'
 import { perHour, type Range } from '../../engines/ridership.ts'
-import { routeShown } from '../../feeds.ts'
+import { routeShown, titleOf } from '../../feeds.ts'
 import { percentChange } from '../../engines/routePairs.ts'
 import { percent, whole, signed } from '../../format.ts'
 import type { Project, RidershipResult } from '../../project/types.ts'
@@ -32,7 +32,7 @@ export function RidershipAnswer({ project, result }: { project: Project; result:
   const peers = found.length === 1 ? only!.peers : null
   const changes = found.filter((one): one is RiderEstimate & { before: number; after: Range } => one.after !== null && one.before !== null && one.status !== 'same')
   const size = ({ before: was, after: is }: (typeof changes)[number]) => Math.abs(is.middle - was)
-  const nameOf = (key: string) => { const route = routeShown(project, key); return route && <span><Badge route={route} /><span title={route.name}>{route.name}</span></span> }
+  const nameOf = (key: string) => { const route = routeShown(project, key); return route && <span title={titleOf(route)}><Badge route={route} /><span>{route.name}</span></span> }
   const [riders] = riderFigures(all, isNew)
   const cases = riders!.sides.slice(isNew ? 0 : 1)
   return (

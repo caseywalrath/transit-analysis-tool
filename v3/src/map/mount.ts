@@ -20,7 +20,7 @@ import { createStore, mapCommands, view } from '../view.ts'
 import { answered, createFades } from './fades.ts'
 import { createFlow } from './flow.ts'
 import { arrowImage } from './arrow.ts'
-import { LAYERS, RESULT_LAYERS } from './layers.ts'
+import { LAYERS, raised, RESULT_LAYERS } from './layers.ts'
 import { layerBounds, shapeGlow, showLayers } from './layerShapes.ts'
 import { takePicture } from './picture.ts'
 import { drawRouteMaps } from './routeMaps.ts'
@@ -65,6 +65,8 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
   const stops: (() => void)[] = []
   const fades = createFades(map)
   let flow: ReturnType<typeof createFlow> | null = null
+  /** Draws the selected results over the others. */
+  let drawOver = (_isStill?: boolean): void => {}
   map.once('load', () => {
     const send = createSources(map)
     for (const layer of LAYERS) map.addLayer(layer)
@@ -90,11 +92,35 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
       if (stepNow() !== step && !frame) frame = requestAnimationFrame(() => { frame = 0; if (stepNow() !== step) drawResults() })
     }
     stops.push(() => cancelAnimationFrame(frame))
+    /** Pictures and Present have the same order without the fading, which is only there to work with. */
+    let isStill = false
+    let over = { chosen: null as readonly string[] | null, scene: null as Scene | null, ids: [] as string[], drawn: '' }
+    drawOver = (is = isStill) => {
+      isStill = is
+      const { selected, presenting, legendOf: last } = view.get()
+      const isChosen = selected.some((id) => project!.results[id])
+      // Without a selection, the one whose legend still shows stays on top.
+      const chosen = isChosen ? selected : last ?? []
+      if (over.chosen !== chosen || over.scene !== scene) {
+        const owners = new Set(scene!.results.map(({ properties }) => properties.owner))
+        const ids = chosen.filter((id) => owners.has(id))
+        over = { ...over, chosen, scene, ids: ids.length < owners.size ? ids : [] }
+      }
+      const isPlain = !isChosen || presenting || isStill
+      const now = over.ids.length ? `${over.ids.join()} ${isPlain}` : ''
+      if (now === over.drawn) return
+      over.drawn = now
+      for (const { id, layout, paint } of raised(over.ids, isPlain)) {
+        if (layout) map.setLayoutProperty(id, layout.name as 'line-sort-key', layout.value)
+        for (const { name, value } of paint) map.setPaintProperty(id, name as 'line-opacity', value)
+      }
+    }
     const drawGlow = () => {
       const { selected, hover, scope, shapes, presenting, hoverHit } = view.get()
       const choice = hoverHit ? [hoverHit.id] : selected
       const rows = hoverHit ? (hoverHit.shape === undefined ? [] : [hoverHit.shape]) : shapes
       flow!.show(choice.length === 1 && rows.length ? buildChosen(scene!, choice[0]!, rows) : null)
+      drawOver()
       if (presenting) return send('glow', [])
       const layer = choice.length === 1 ? project!.layers[choice[0]!] : undefined
       const chosen = !rows.length ? [] : layer ? shapeGlow(layer, rows, project!, network) : choice.length === 1 ? buildShapeGlow(scene!, choice[0]!, rows) : []
@@ -148,7 +174,7 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
     }))
   })
 
-  stops.push(followGround(), showBaseMap(map), keepCamera(map, store), followCommands(map, store, (is) => { if (is) fades.finish(); flow?.hold(is) }), panWithMiddleButton(map), followPanels(map), followPresenting(map))
+  stops.push(followGround(), showBaseMap(map), keepCamera(map, store), followCommands(map, store, (is) => { if (is) fades.finish(); flow?.hold(is); drawOver(is) }), panWithMiddleButton(map), followPanels(map), followPresenting(map))
   if (TESTING) Object.assign(window, { map })
   return () => {
     for (const stop of stops) stop()

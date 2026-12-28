@@ -1,8 +1,9 @@
 // Settings in words, for where they are only read.
 import { Circle, Clock, Route } from 'lucide-react'
+import { routeShown, stopShown } from '../../feeds.ts'
 import { assumed, ASSUMPTIONS, type AssumptionGroupId, type AssumptionId, type AssumptionRow } from '../../project/assumptions.ts'
-import { amountOf, measureOf, type Measure } from '../../project/near.ts'
-import type { DayType, NearRule, Study } from '../../project/types.ts'
+import { amountOf, kindOfMode, measureOf, nearOf, type Measure } from '../../project/near.ts'
+import type { DayType, NearRule, Project, Study } from '../../project/types.ts'
 import { showNumber } from '../controls/number.ts'
 
 /** Of figures that the census publishes for tracts only, where block groups are used. */
@@ -45,6 +46,11 @@ export const MEASURE_ICONS: { value: Measure; label: string; icon: typeof Circle
   { value: 'minutes', label: 'Walking minutes', icon: Clock, iconOnly: true },
 ]
 /** "0.25 mi straight". */
+/** How far the buffers of these places reach, each distance once. A polygon has none. `own` is what a result has instead of the project's. */
+export const bufferTexts = (project: Project, ids: readonly string[], own?: NearRule): string[] => [...new Set(ids.filter((id) => project.features[id]?.type !== 'polygon').map((id) => {
+  const route = routeShown(project, id)
+  return ruleText(own ?? (project.features[id] ? nearOf(project, id) : project.study.near[route ? kindOfMode(route.mode) : stopShown(project, id) ? 'bus' : 'point']))
+}))]
 export const ruleText = (rule: NearRule): string => `${showNumber(amountOf(rule))} ${MEASURES.find(({ value }) => value === measureOf(rule))!.label}`
 
 const said = (value: number) => showNumber(value).replace('-', '−')

@@ -8,7 +8,7 @@ test('Each settings category links to its own locally bundled guide entry', asyn
   for (const [id, { title }] of Object.entries(SETTINGS)) {
     const button = page.getByRole('button', { name: title, exact: true })
     if (await button.getAttribute('aria-expanded') !== 'true') await button.click()
-    const guide = page.getByRole('link', { name: 'Guide to ' + title, exact: true })
+    const guide = page.getByRole('link', { name: title + ' Guide', exact: true })
     await expect(guide).toHaveAttribute('href', 'dist/settings.html#' + id)
   }
   // Every setting says on hover what it does and which analyses use it.
@@ -17,13 +17,13 @@ test('Each settings category links to its own locally bundled guide entry', asyn
   await page.getByRole('complementary', { name: 'Details' }).getByText('Transfer time', { exact: true }).hover()
   await expect(page.getByRole('tooltip', { includeHidden: true })).toContainText('Used by Travelshed, Travel Times, Commute Flows and Stop Analysis.')
   const opened = page.waitForEvent('popup')
-  await page.getByRole('link', { name: /Guide to Supported frequency/ }).click()
+  await page.getByRole('link', { name: /Supported frequency Guide/ }).click()
   const tab = await opened
   await expect(tab.locator('section:target h2')).toHaveText('Supported frequency')
   for (const [id, { title }] of Object.entries(SETTINGS)) await expect(tab.locator('#' + id + ' h2')).toHaveText(title)
   await tab.locator('#supported').screenshot({ path: info.outputPath('guide.png') })
   await tab.close()
-  await page.getByRole('link', { name: /Guide to Supported frequency/ }).scrollIntoViewIfNeeded()
+  await page.getByRole('link', { name: /Supported frequency Guide/ }).scrollIntoViewIfNeeded()
   await page.locator('.details-body').screenshot({ path: info.outputPath('settings.png') })
 })
 
@@ -33,7 +33,7 @@ test('Travel Times shows resident thresholds and mapped area for Denver', async 
   await page.getByRole('menuitem', { name: 'Travel Times' }).click()
   const panel = page.getByRole('complementary', { name: 'Details' })
   await panel.getByRole('button', { name: 'Run' }).click()
-  await expect(panel.getByRole('link', { name: 'Guide to Travel Times' })).toHaveAttribute('href', 'dist/analysis-guide.html#times')
+  await expect(panel.getByRole('link', { name: 'Travel Times Guide' })).toHaveAttribute('href', 'dist/analysis-guide.html#times')
   const summary = panel.getByRole('region', { name: 'All hexagons' })
   await expect(summary).toContainText('Mapped area', { timeout: 30000 })
   await expect(panel.locator('.headline')).toHaveText('Median resident46,140 jobs')

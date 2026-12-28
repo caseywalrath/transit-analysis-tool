@@ -202,7 +202,7 @@ test('a polygon closes on its first point, and measuring saves nothing', async (
   await page.keyboard.press('Enter')
   await expect(bar(page)).toBeVisible()
   await bar(page).getByRole('button', { name: 'Close measure' }).click()
-  await expect(bar(page)).toHaveCount(0)
+  await expect(bar(page).getByRole('button', { name: 'Close measure' })).toHaveCount(0)
   expect(await count(page)).toBe(1)
 })
 
@@ -217,6 +217,13 @@ test('measuring shows the length of each segment once there are several', async 
   await expect.poll(lengths).toEqual(['label 0.27 mi', 'length 0.27 mi'])
   await click(page, p(-3, -1))
   await expect.poll(lengths).toEqual(['label 0.54 mi', 'length 0.27 mi', 'length 0.28 mi'])
+  // Also of what is measured already, and kept for the next visit.
+  await bar(page).getByRole('radio', { name: 'Feet' }).click()
+  await expect.poll(async () => (await lengths()).every((text) => /^\w+ [\d,]+ ft$/.test(text))).toBe(true)
+  await expect(bar(page)).toContainText(/\d,\d{3} ft/)
+  await page.reload()
+  await page.getByRole('button', { name: 'Measure' }).click()
+  await expect(bar(page).getByRole('radio', { name: 'Feet' })).toBeChecked()
 })
 
 test('a label is resized by its frame: sides set where it breaks, corners its size', async ({ page }) => {

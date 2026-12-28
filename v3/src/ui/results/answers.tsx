@@ -73,7 +73,7 @@ function CoverageChange({ result, output }: { result: CoverageResult; output: Co
         </Section>
       ))}
       {groups.length > 0 && (
-        <Section title="Groups">
+        <Section title="Equity populations">
           <ComparedTable of="Near transit" rows={groups.map(({ id, near: own }, i) => ({ label: figureOf(id).label, before: before!.groups[i]?.near.at(-1) ?? null, after: own.at(-1)! }))} />
         </Section>
       )}
@@ -126,7 +126,7 @@ function CoverageNow({ result, output }: { result: CoverageResult; output: Cover
         </table>
       </div>
       {groups.length > 0 && (
-        <Section title="Groups">
+        <Section title="Equity populations">
           {groups.map(({ id, near: own, whole: everyone }) => (
             <div key={id} className="headline headline-small">
               <span><FigureName label={figureOf(id).label} /></span>
@@ -486,10 +486,10 @@ export function RouteReachAnswer({ project, result, output: { routes } }: { proj
               return (
                 <tr key={key} aria-selected={chosen.includes(i)}>
                   <th scope="row">
-                    <button type="button" className="ranked-name" onClick={() => chooseRow(result.id, i)}>
+                    <button type="button" className="ranked-name" title={route ? titleOf(route) : name} onClick={() => chooseRow(result.id, i)}>
                       <Swatch color={at === null ? undefined : classes[at]?.color} />
                       {route && <Badge route={route} />}
-                      <span title={name}>{name}</span>
+                      <span>{name}</span>
                     </button>
                   </th>
                   <td className="num">{reached && whole(reached.residents)}</td>

@@ -26,7 +26,7 @@ import { costFrom } from '../costWords.ts'
 import { showNumber } from '../controls/number.ts'
 import { DAY_NAMES } from '../days.ts'
 import { ADA_BASIS } from '../details/ada.ts'
-import { AROUND, assumedText, LEVELS, PARTIAL, ruleText, TRACT_RATE } from '../details/words.ts'
+import { AROUND, assumedText, bufferTexts, LEVELS, PARTIAL, ruleText, TRACT_RATE } from '../details/words.ts'
 import { agencySaid } from '../results/paratransitRows.ts'
 import { timeLabel } from '../schedule/times.ts'
 import { METRICS, TARGET } from '../../project/serviceLevels.ts'
@@ -61,7 +61,10 @@ export function askedOf(project: Project, of: Result): Said[] {
     add('Transit routes', chosen.routes === 'all' ? 'All' : names(project, chosen.routes))
   }
   const transit = (own: ReachByTransit, label: string) => { routes(own); day(own.day); add(label, period(own.from, own.to)) }
-  const area = ({ areaId, around, buffers }: { areaId?: Id; around?: Id[]; buffers?: true }, none?: string) => add('Area', around ? `${buffers ? 'Buffers of' : '1 mi around'} ${names(project, around)}` : project.features[areaId ?? '']?.name ?? none)
+  const area = ({ areaId, around, buffers }: { areaId?: Id; around?: Id[]; buffers?: true }, none?: string) => {
+    add('Area', around ? `${buffers ? 'Buffers of' : '1 mi around'} ${names(project, around)}` : project.features[areaId ?? '']?.name ?? none)
+    if (around && buffers) add('Buffer distance', bufferTexts(project, around).join(', '))
+  }
   const near = (label: string, rule: NearRule) => add(label, ruleText(rule))
   const kinds = (chosen: RoutesChosen, own: Partial<Record<'bus' | 'rail', NearRule>> = {}) => {
     const used = new Set(routesMeant(project, chosen).map(({ mode }) => kindOfMode(mode)))
@@ -112,11 +115,7 @@ export function askedOf(project: Project, of: Result): Said[] {
     case 'areaProfile': {
       const { ids, near: own, whole } = result.inputs
       add('Around', names(project, ids))
-      const rules = [...new Set(ids.filter((id) => project.features[id]?.type !== 'polygon').map((id) => {
-        const route = routeShown(project, id)
-        return ruleText(own ?? (project.features[id] ? nearOf(project, id) : study.near[route ? kindOfMode(route.mode) : stopShown(project, id) ? 'bus' : 'point']))
-      }))]
-      add('Within', rules.join(', '))
+      add('Within', bufferTexts(project, ids, own).join(', '))
       add('From', !!whole && 'Whole line')
       const over = overOf(result)
       const shown = over && periodsShown(result, over)
@@ -193,7 +192,7 @@ export function askedOf(project: Project, of: Result): Said[] {
       break
     }
     case 'ridership': routes({ routes: result.inputs.routes }, true); kinds({ routes: result.inputs.routes, network: 'compare' }); add('Left out of similar', names(project, result.inputs.without ?? [])); break
-    case 'stops': { const { inputs } = result; routes(inputs); add('Stops', names(project, inputs.stops ?? [])); day(inputs.day); add('Combined within', `${inputs.closeFt} ft`); add('Far apart over', `${farOf(inputs)} ft`); break }
+    case 'stops': { const { inputs } = result; routes(inputs); add('Stops', names(project, inputs.stops ?? [])); day(inputs.day); add('Near threshold', `${inputs.closeFt} ft`); add('Far threshold', `${farOf(inputs)} ft`); break }
   }
   add('Residents and jobs', yearOf(project, result)?.toString())
   return said
@@ -236,7 +235,7 @@ function rowsOf(study: Study): Row[] {
 /** Of what a result is asked, those in its folded settings. */
 const FOLDED: Partial<Record<AnalysisKind, readonly string[]>> = {
   microtransit: ['Hub', 'Rate per hour', 'Minimum vehicles'], commingling: ['Hub', 'Rate per hour', 'Minimum vehicles'], adaArea: ['Basis', 'Filled gaps', 'Area'], paratransit: ['Basis', 'Filled gaps', 'Area', 'Growth'], areaProfile: ['Within', 'From'], coverage: ['Day', 'Time', 'Near bus stops', 'Near rail stations'], reach: ['Day', 'Leaving'], equity: ['Low-income', 'Limit'],
-  demand: ['Frequency', 'Day', 'Time'], routeReach: ['Day'], times: ['Day', 'Leaving', 'Arriving'], flows: ['Day', 'Leaving'], frequency: ['Day', 'Time'], stops: ['Day', 'Combine within'],
+  demand: ['Frequency', 'Day', 'Time'], routeReach: ['Day'], times: ['Day', 'Leaving', 'Arriving'], flows: ['Day', 'Leaving'], frequency: ['Day', 'Time'], stops: ['Day', 'Near threshold'],
 }
 /** How large the places of a map are, where that is one of its settings. */
 function cellsOf({ kind, inputs }: Result): string[] {
