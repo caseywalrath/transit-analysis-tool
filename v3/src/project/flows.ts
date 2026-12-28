@@ -1,5 +1,5 @@
 // What a map of commutes shows of its answer, which has both directions and all jobs beside those that pay the least.
-import { arrowBetween } from '../engines/arrows.ts'
+import { arrowsBetween } from '../engines/arrows.ts'
 import { CHANGES_OF_TRIP, NO_EITHER, NO_HOME, NO_WORK, ONE_SEAT, OVER, togetherIn, WALK } from '../engines/connected.ts'
 import { FEWEST, shareText, type Pay } from '../engines/flows.ts'
 import type { Figure } from '../engines/people.ts'
@@ -135,7 +135,8 @@ function pairsBetween({ areas, pairs }: Connections, pay: Pay, sized: Sized, cit
   const all = pairs.map(({ from, to, [pay]: jobs, before, changed }) => ({ from: areas[from]!, to: areas[to]!, jobs, ...togetherIn(jobs), share: shareText(togetherIn(jobs).all, areas[from]!.workers?.[pay] ?? 0), before: before ? togetherIn(before[pay]) : null, changed: changed?.[pay] ?? [], path: null as LngLat[] | null }))
   const size = (pair: PairShown) => (sized === 'change' ? gainedIn(pair.changed) + lostIn(pair.changed) : widthOf(pair, sized))
   const found = all.filter(({ from, to }) => !city || from === city || to === city).sort((a, b) => size(b) - size(a) || b.all - a.all)
-  for (const pair of found.filter((one) => one.from !== one.to && one.all >= FEWEST_DRAWN && size(one) >= FEWEST).slice(0, arrows)) pair.path = arrowBetween(pair.from, pair.to)
+  const drawn = found.filter((one) => one.from !== one.to && one.all >= FEWEST_DRAWN && size(one) >= FEWEST).slice(0, arrows)
+  arrowsBetween(drawn).forEach((path, i) => { drawn[i]!.path = path })
   return found
 }
 /** Between the area and the places at the other end, when nothing is known of transit. The area has no name here. */

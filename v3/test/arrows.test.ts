@@ -1,11 +1,12 @@
 // Arrows between places: their ends lie inside the borders and apart from each other.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { arrowBetween, DIRECTIONS, edgeOfParts, edgeOfSpots } from '../src/engines/arrows.ts'
+import { arrowsBetween, DIRECTIONS, edgeOfParts, edgeOfSpots, spread, type Ended } from '../src/engines/arrows.ts'
 import { distMi, MI_PER_DEG, type LngLat } from '../src/engines/paths.ts'
 
 const at = (east: number, north: number): LngLat => [-105 + east / (MI_PER_DEG * Math.cos((40 * Math.PI) / 180)), 40 + north / MI_PER_DEG]
 const box = (west: number, south: number, east: number, north: number) => [[[at(west, south), at(east, south), at(east, north), at(west, north), at(west, south)]]]
+const arrowBetween = (from: Ended, to: Ended) => arrowsBetween([{ from, to }])[0]!
 const flat = ([lng, lat]: LngLat) => [(lng + 105) * MI_PER_DEG * Math.cos((40 * Math.PI) / 180), (lat - 40) * MI_PER_DEG] as const
 
 test('the edge of a place is where its farthest side is in each direction', () => {
@@ -33,4 +34,14 @@ test('neighbors keep an arrow that is long enough to see, and a place without an
   assert.ok(flat(near[0]!)[0] < flat(near.at(-1)!)[0])
   const plain = arrowBetween({ at: at(0, 0) }, { at: at(5, 0) })
   assert.deepEqual([plain[0], plain.at(-1)], [at(0, 0), at(5, 0)])
+})
+test('arrows of one place that come from the same direction end apart, and the others stay', () => {
+  assert.deepEqual(spread([90, 200], 12), [90, 200])
+  assert.deepEqual(spread([200, 202, 90], 12), [195, 207, 90])
+  // Across north, in the order given.
+  assert.deepEqual(spread([1, 359], 12), [6, 354])
+  assert.deepEqual(spread([10, 10, 10], 10), [0, 10, 20])
+  const middle = { at: at(0, 0), edge: Array<number>(DIRECTIONS).fill(5) }
+  const tips = arrowsBetween([20, 21, 22].map((east) => ({ from: { at: at(east, 0) }, to: middle }))).map((path) => path.at(-1)!)
+  assert.ok(distMi(tips[0]!, tips[1]!) > 0.5 && distMi(tips[1]!, tips[2]!) > 0.5)
 })

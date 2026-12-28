@@ -83,12 +83,14 @@ const drawResult = remember((result: Result, sort: number, dark: boolean, isUnde
     ...drawn.flatMap(({ key, at, paths, width, ends, shape }) => (width === undefined ? [] : [directionOf(paths[0]!, draw(`${result.id}|${key} to`, result.id, { type: 'Point', coordinates: [0, 0] }, { sort: sort - shape / 10_000, shape, at, ends, kind: 'direction', icon: arrowId(colorOf(at)), fill: lineOpacity * strengthOf(width), size: Math.max(ARROW, 1.7 * widthOf(width)) }))])),
     ...drawn.flatMap(({ key, paths, amount, said, ends, shape }) => { const [path] = paths; const place = { type: 'Point' as const, coordinates: path![Math.floor(path!.length / 2)]! }; return [
       ...(amount ? [draw(`${result.id}|${key} amount`, result.id, place, { sort: sort - shape / 10_000, shape, ends, kind: 'amount', text: amount })] : []),
-      ...(said ? [draw(`${result.id}|${key} said`, result.id, place, { shape, ends, kind: 'said', text: said })] : []),
+      ...(said ? [draw(`${result.id}|${key} said`, result.id, place, { shape, ends, kind: 'said', text: said, anchor: besideOf(path!) })] : []),
     ] }),
     ...places.map(({ key, name, at, shape }, i) => draw(`${result.id}|${key}`, result.id, { type: 'Point', coordinates: at }, { sort: sort - i / 10_000, shape, kind: 'place', name, id: key, fill: opacity })),
     ...drawn.map(({ key, at, paths, width, ends, shape }) => draw(`${result.id}|${key}`, result.id, { type: 'MultiLineString', coordinates: paths }, { sort: sort - shape / 10_000, shape, at, ...(ends && { ends }), color: colorOf(at), fill: width === undefined ? lineOpacity : lineOpacity * strengthOf(width), width: width !== undefined ? widthOf(width) : result.kind === 'frequency' ? WIDTHS[at!]! : LINE })),
   ]
 })
+/** Where text at the middle of a line leaves the line free: below one that runs across, and to the right of one that runs up. */
+const besideOf = (path: LngLat[]): 'top' | 'left' => { const [[x1, y1], [x2, y2]] = [path[0]!, path.at(-1)!]; return Math.abs(x2 - x1) * Math.cos((y1 * Math.PI) / 180) > Math.abs(y2 - y1) ? 'top' : 'left' }
 /** Of a line that stands for an amount, at least and at most. */
 const AMOUNT = [2, 16] as const
 const widthOf = (share: number) => Math.max(AMOUNT[0], AMOUNT[1] * share)
