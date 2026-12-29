@@ -12,6 +12,7 @@ import type { ComminglingQuestion } from '../data/commingling.ts'
 import type { MicrotransitQuestion, ZoneTrips } from '../data/microtransit.ts'
 import type { ParatransitQuestion } from '../data/paratransit.ts'
 import type { DrawnRidden, RidershipQuestion } from '../data/ridership.ts'
+import type { Along } from '../data/segments.ts'
 import type { DrawnConnecting, RouteReachQuestion } from '../data/routeReach.ts'
 import type { StopQuestion, StopsQuestion } from '../data/stops.ts'
 import type { TimesQuestion } from '../data/times.ts'
@@ -21,6 +22,7 @@ import { everyOfRoute, partsAsHours, type Hours } from '../engines/frequency.ts'
 import { runsOf as serviceRuns, USUAL_ADA } from '../engines/serviceHours.ts'
 import { FT_PER_MI, lengthMi } from '../engines/paths.ts'
 import { bandsOn, DAY_TYPES, DAYS_A_WEEK, tripsOn } from '../engines/schedule.ts'
+import { placesOn } from '../engines/segments.ts'
 import { pointAlong } from '../engines/stopPlacing.ts'
 import { adaOf } from '../project/ada.ts'
 import { adaRulesOf, assumed, limitsOf, ridingOf, vehicleRulesOf, zoneDemandOf } from '../project/assumptions.ts'
@@ -109,13 +111,15 @@ const areaProfile: Analysis<'areaProfile'> = {
     // With only a feed there is everything to choose from, and nothing to begin with.
     return ids || hasRoutes(project) ? { inputs: { ids: ids ?? [] }, shade: 'residents' } : null
   },
-  ask(project, { inputs: { ids, near, whole, future, overTime } }) {
+  ask(project, { inputs: { ids, near, whole, future, overTime, geography } }) {
     const ruleFor: RuleFor = near ? () => near : usualRule(project)
     const things = ids.filter((id) => isPlace(project, id)).map((id) => ({ id, around: feedKey(id) ? null : aroundOf(project, [id], ruleFor, whole) }))
     const routes = things.flatMap(({ id }) => (feedKey(id)?.kind === 'route' ? [id] : []))
     const feeds = things.some(({ around }) => !around) ? { feeds: chosenRoutes(project, routes).feeds, stops: stopsIn(project, ids), near: nearsOf(project, ruleFor), ...(whole && { whole }) } : null
+    const mapped = overTime || !geography ? null : geographyOf(project, geography)
+    if (geography && !overTime && !mapped) return null
     // What was is not compared with a forecast.
-    return things.length ? { things, feeds, ways: waysFor(project, things.flatMap(({ around }) => around ?? []), feeds?.near), census: censusFor(project, overTime ? null : future), ...(overTime && { overTime }) } : null
+    return things.length ? { things, feeds, ways: waysFor(project, things.flatMap(({ around }) => around ?? []), feeds?.near), census: censusFor(project, overTime ? null : future), ...(overTime && { overTime }), ...(mapped && { geography: mapped as ProfileQuestion['geography'] & {} }) } : null
   },
 }
 
@@ -302,7 +306,7 @@ function zonesAsked(project: Project, { zones: ids, future, ...shared }: ResultO
 }
 
 const commingling: Analysis<'commingling'> = {
-  name: 'Commingling',
+  name: 'Paratransit',
   start(project, selected) {
     const { areaId } = project.study
     const zone = zonesOf(project, selected)[0]?.id ?? microtransitZones(project)[0] ?? areaId
@@ -333,7 +337,7 @@ const reach: Analysis<'reach'> = {
     // Without any, the setup offers to add one.
     return { inputs: { ids: ids ?? [], minutes: [5, 10, 15] } }
   },
-  ask(project, { inputs: { ids, minutes, transit, future } }) {
+  ask(project, { inputs: { ids, to: isTo, minutes, transit, future } }) {
     const { walking: { speedMph }, day } = project.study
     const places = ids.filter((id) => isPoint(project, id)).map((id) => { const point = project.features[id]; return { id, at: point?.type === 'point' ? point.at : null } })
     if (!places.length || !minutes.length) return null
@@ -342,7 +346,7 @@ const reach: Analysis<'reach'> = {
     if (!transit) return onFoot
     const { day: on = day, from, to, only } = transit
     // Without any transit route there is no answer, since one on foot would look like one by transit.
-    return perNetwork(project, transit, ({ drawn, feeds }): ReachQuestion => ({ ...onFoot, transit: { drawn: drawnParts(project, drawn, on), feeds, day: on, from, to, mph: speedMph, riding: ridingOf(project.study), ...(only && { only }) } }))
+    return perNetwork(project, transit, ({ drawn, feeds }): ReachQuestion => ({ ...onFoot, ...(isTo && { to: isTo }), transit: { drawn: drawnParts(project, drawn, on), feeds, day: on, from, to, mph: speedMph, riding: ridingOf(project.study), ...(only && { only }) } }))
   },
 }
 
@@ -367,15 +371,17 @@ function drawnRuns(project: Project, route: TransitRoute, places: EquityQuestion
 const equity: Analysis<'equity'> = {
   name: 'Service Equity',
   start: (project, selected) => (hasRoutes(project) ? { inputs: { ...routesFrom(project, selected), ...(hasTwoNetworks(project) && { network: 'compare' }) } } : null),
-  ask(project, { inputs: { future, ...inputs } }) {
+  ask(project, { inputs: { future, geography, ...inputs } }) {
     const ruleFor = usualRule(project)
+    const mapped = geography ? geographyOf(project, geography) : null
+    if (geography && !mapped) return null
     return perNetwork(project, inputs, (chosen): EquityQuestion => {
       const places: EquityQuestion['places'] = {}
       const drawn = chosen.drawn.map((route) => drawnRuns(project, route, places, ruleFor))
       const near = nearsOf(project, ruleFor)
       // What an hour costs plays no part.
       const cost = costAsked(project, chosen, 1)
-      return { drawn, places, near, ways: waysFor(project, Object.values(places), chosen.feeds.length ? near : undefined), cost, lowIncome: project.study.lowIncome, census: censusFor(project, future) }
+      return { drawn, places, near, ways: waysFor(project, Object.values(places), chosen.feeds.length ? near : undefined), cost, lowIncome: project.study.lowIncome, census: censusFor(project, future), ...(mapped && { geography: mapped }) }
     })
   },
 }
@@ -460,6 +466,23 @@ function drawnPlaces(id: Id, patterns: readonly (DrawnPattern & { path: readonly
   }
 }
 const isLine = (feature: Feature | undefined) => feature?.type === 'line' || feature?.type === 'route'
+/** Its path with the most trips one way, and all that runs along it. */
+function alongRoute(project: Project, route: TransitRoute, day: DayType): Along | null {
+  const dayCounts = project.study.cost.days
+  const all = route.directions.flatMap(({ id: way, patterns }) => patterns.map((pattern) => {
+    const { path, stops, runMinutes, miles } = patternOut(project, route, way, pattern, [])
+    const schedule = scheduleOf(route, pattern)
+    return { way, path, stops, runMinutes, miles, starts: startsOf(bandsOn(schedule, day)), trips: DAY_TYPES.reduce((sum, on) => sum + tripsOn(bandsOn(schedule, on)) * dayCounts[on], 0) }
+  }))
+  const main = all.filter(({ way }) => way === all[0]!.way).reduce<(typeof all)[number] | null>((best, one) => (best && best.trips >= one.trips ? best : one), null)
+  if (!main || main.path.length < 2) return null
+  const at = (id: Id): LngLat[] => { const point = project.features[id]; return point?.type === 'point' ? [point.at] : [] }
+  const placed = (stops: typeof main.stops, path: readonly LngLat[]) => (stops.length > 1 ? placesOn(main.path, stops.flatMap(({ id }) => at(id))) : placesOn(main.path, [path[0]!, path.at(-1)!]))
+  return {
+    path: [...main.path], stops: main.stops.map(({ id, mi }) => ({ name: project.features[id]?.name ?? '', feet: mi * FT_PER_MI })),
+    runs: all.map(({ way, path, stops, runMinutes, miles, starts, trips }) => ({ way: String(way), starts, trips, places: placed(stops, path), after: stops.length > 1 ? stops.map(({ mi }) => (miles > 0 ? (mi / miles) * runMinutes : 0)) : [0, runMinutes] })),
+  }
+}
 function connectingRoute(project: Project, route: TransitRoute, day: DayType, hours: Hours | null, ruleFor: RuleFor): DrawnConnecting {
   const patterns = patternsOf(route)
   const bands = patterns.flatMap((pattern) => bandsOn(scheduleOf(route, pattern), day).filter((band) => tripsOn([band])))
@@ -493,16 +516,21 @@ const routeReach: Analysis<'routeReach'> = {
     const all = listed(project, (_, id) => isAlone(id))
     return all.length ? { inputs: { routes: [], lines: all, ...asked } } : null
   },
-  ask(project, { inputs: { routes, network, lines = [], minutes, day = project.study.day, time, future } }) {
+  ask(project, { inputs: { routes, network, lines = [], minutes, day = project.study.day, time, future, segments } }) {
     const { drawn, feeds } = chosenRoutes(project, routes, networkMeant(project, network))
     const ruleFor = usualRule(project)
     const hours = hoursOf(project.study, time)
-    const own = [...drawn.map((route) => connectingRoute(project, route, day, hours, ruleFor)), ...lines.flatMap((id) => connectingLine(project, id, ruleFor))]
+    const own = [...drawn.map((route) => connectingRoute(project, route, day, hours, ruleFor)), ...lines.flatMap((id) => connectingLine(project, id, ruleFor))].map((one) => {
+      const route = project.transitRoutes[one.key]
+      const along = segments && (route ? alongRoute(project, route, day) : { path: one.paths[0]!, stops: [], runs: [] })
+      return along ? { ...one, along } : one
+    })
     if (!own.length && !feeds.length) return null
     const near = nearsOf(project, ruleFor)
     return {
       drawn: own, feeds: feeds.length ? { feeds, near } : null, day, hours, within: minutes, parts: partsOf(project.study), mph: project.study.walking.speedMph, limits: limitsOf(project.study),
       ways: waysFor(project, own.map(({ around }) => around), feeds.length ? near : undefined), census: censusFor(project, future),
+      ...(segments && { segments: { leastMi: segments.leastMi, cost: costAsked(project, { drawn, feeds }, 1) } }),
     }
   },
 }
@@ -515,14 +543,21 @@ const times: Analysis<'times'> = {
     // Points are where people go. Anything else is where they are.
     return { inputs: { measure: ids.length > 1 ? 'between' : ids.length ? 'to' : 'jobs', ids, ...mapFrom(project, ids.length ? [] : selected), minutes: 45, transit: { routes: 'all', from: 420, to: 480 } } }
   },
-  ask(project, { inputs: { measure, ids, areaId, around, minutes, transit, future, geography, allocation } }) {
+  ask(project, { inputs: { measure, ids, ends, areaId, around, minutes, transit, future, geography, allocation } }) {
     const { walking: { speedMph }, day } = project.study
-    const places = measure === 'jobs' ? [] : ids.filter((id) => isPoint(project, id)).map((id) => { const point = project.features[id]; return { id, at: point?.type === 'point' ? point.at : null } })
+    const placesIn = (some: readonly string[]) => some.flatMap((id) => {
+      const one = project.features[id]
+      return one?.type === 'polygon' ? (measure === 'between' ? [{ id, at: null, parts: one.parts }] : []) : isPoint(project, id) ? [{ id, at: one?.type === 'point' ? one.at : null }] : []
+    })
+    const places = measure === 'jobs' ? [] : placesIn(ids)
+    // Trips are between different places.
+    const ended = measure === 'between' && ends ? placesIn(ends) : null
+    if (ended && !places.some((from) => ended.some((to) => to.id !== from.id))) return null
     const field = measure === 'between' ? null : mappedField(project, fieldOf(project, { areaId, around }), geography, allocation)
-    if (places.length < { between: 2, to: 1, jobs: 0 }[measure] || (measure !== 'between' && !field)) return null
+    if (places.length < { between: ended ? 1 : 2, from: 1, to: 1, jobs: 0 }[measure] || (measure !== 'between' && !field)) return null
     const { day: on = day, from, to } = transit
     return perNetwork(project, transit, ({ drawn, feeds }) => ({
-      measure, places, stops: measure === 'jobs' ? [] : stopsIn(project, ids), field, minutes: measure === 'jobs' ? minutes : 0,
+      measure, places, ...(ended && { ends: ended }), stops: measure === 'jobs' ? [] : stopsIn(project, [...new Set([...ids, ...ended ? ends! : []])]), field, minutes: measure === 'jobs' ? minutes : 0,
       transit: { drawn: drawnParts(project, drawn, on), feeds, day: on, from, to, mph: speedMph, riding: ridingOf(project.study) }, census: censusFor(project, measure === 'between' ? null : future),
     }))
   },
@@ -657,7 +692,7 @@ export const HEADINGS: { heading: string; kinds: AnalysisKind[] }[] = [
   { heading: 'Access', kinds: ['coverage', 'reach'] },
   { heading: 'Market and Ridership', kinds: ['demand', 'flows', 'ridership'] },
   { heading: 'Operations', kinds: ['cost', 'stops'] },
-  { heading: 'Demand Response', kinds: ['adaArea', 'microtransit', 'commingling'] },
+  { heading: 'Demand Response', kinds: ['adaArea', 'microtransit'] },
 ]
 /** The kind that stands for its analysis in menus and in the guide. */
 export const listedAs = (kind: AnalysisKind): AnalysisKind => HEADINGS.flatMap(({ kinds }) => kinds).find((one) => isSameAnalysis(one, kind)) ?? kind

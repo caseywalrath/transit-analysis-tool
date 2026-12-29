@@ -20,13 +20,13 @@ import { endReplay, replay } from '../replay.ts'
 import { creditOf, SOURCES } from '../sources.ts'
 import { readValue, writeValue } from '../storage.ts'
 import { theme } from '../theme.ts'
-import { endTrip, followTrip, tripShown } from '../tripTo.ts'
+import { endTrip, followTrip, isTripTo, tripShown } from '../tripTo.ts'
 import { shownMoment, timeline } from '../timeline.ts'
 import { createStore, mapCommands, view } from '../view.ts'
 import { answered, createFades } from './fades.ts'
 import { createFlow } from './flow.ts'
-import { arrowImage } from './arrow.ts'
-import { LAYERS, raised, RESULT_LAYERS } from './layers.ts'
+import { arrowImage, MOVE_IMAGE, moveImage } from './arrow.ts'
+import { DRAFT, LAYERS, raised, RESULT_LAYERS } from './layers.ts'
 import { layerBounds, shapeGlow, showLayers } from './layerShapes.ts'
 import { takePicture } from './picture.ts'
 import { createReplay } from './replay.ts'
@@ -63,6 +63,7 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
   map.setMissingStyleImageResolver((name) => {
     const arrow = arrowImage(name, 3)
     if (arrow) return void map.addImage(name, arrow, { pixelRatio: 3 })
+    if (name === MOVE_IMAGE) return void map.addImage(name, moveImage(DRAFT, 3), { pixelRatio: 3 })
     const icon = parseImageId(name)
     if (!icon) return
     const canvas = iconCanvas(icon.id, icon.hex, 3)
@@ -155,7 +156,7 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
       const { band } = view.get()
       if (band === shownBand) return
       shownBand = band
-      for (const { id, filter } of RESULT_LAYERS) map.setFilter(id, band ? ['all', filter, ['any', ['!=', ['get', 'owner'], band.id], ['==', ['get', 'at'], band.at]]] : filter)
+      for (const { id, filter, any } of RESULT_LAYERS) map.setFilter(id, band ? ['all', any, ['case', ['==', ['get', 'owner'], band.id], ['==', ['get', 'at'], band.at], ['!', ['has', 'isAlone']]]] : filter)
     }
     let previewed: ReturnType<typeof view.get>['preview'] = null
     const drawPreview = () => {
@@ -193,7 +194,7 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
     const drawTrip = () => {
       const { one } = tripShown.get()
       const trip = one?.found?.trip
-      send('trip', one ? buildTrip(store.get(), one.id, one.spot, trip, trip ? stopShown(store.get(), trip.from)?.at ?? null : null) : [])
+      send('trip', one ? buildTrip(store.get(), one.id, one.spot, trip, trip ? stopShown(store.get(), trip.from)?.at ?? null : null, isTripTo(store.get(), one.id)) : [])
     }
     stops.push(tripShown.subscribe(drawTrip), followTrip())
     // Another project, another version of the result or another selection ends it.

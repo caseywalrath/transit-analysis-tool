@@ -6,10 +6,14 @@ import { Row } from '../controls/Row.tsx'
 import { Switch } from '../controls/Switch.tsx'
 
 const NAMES: { name: NetworkName; label: string }[] = [{ name: 'existing', label: 'Existing' }, { name: 'proposed', label: 'Proposed' }]
-const isIn = (one: Membership, name: NetworkName) => one === 'both' || one === name
-/** With one of the two turned on or off. The last one stays on, since a transit route in neither would count nowhere. */
-export const withNetwork = (was: Membership, name: NetworkName, on: boolean): Membership =>
-  on ? (isIn(was, name) ? was : 'both') : was === 'both' ? (name === 'existing' ? 'proposed' : 'existing') : was
+const isIn = (one: Membership | null, name: NetworkName) => one === 'both' || one === name
+/** With one of the two turned on or off. The last one stays on, since a transit route in neither would count nowhere, unless `canBeNone` says that it may. */
+export function withNetwork(was: Membership, name: NetworkName, on: boolean): Membership
+export function withNetwork(was: Membership | null, name: NetworkName, on: boolean, canBeNone: true): Membership | null
+export function withNetwork(was: Membership | null, name: NetworkName, on: boolean, canBeNone?: boolean): Membership | null {
+  if (on) return !was ? name : isIn(was, name) ? was : 'both'
+  return was === 'both' ? (name === 'existing' ? 'proposed' : 'existing') : canBeNone && was === name ? null : was
+}
 
 function Box({ label, on, disabled, onChange }: { label: string; on: boolean | null; disabled: boolean; onChange: (on: boolean) => void }) {
   const box = useRef<HTMLInputElement>(null)
@@ -19,13 +23,16 @@ function Box({ label, on, disabled, onChange }: { label: string; on: boolean | n
 }
 
 /** `values` are those of everything it is about. */
-export function NetworkField({ values, onChange }: { values: readonly Membership[]; onChange: (change: (was: Membership) => Membership) => void }) {
+type NetworkFieldProps = { values: readonly Membership[]; canBeNone?: false; onChange: (change: (was: Membership) => Membership) => void } | { values: readonly (Membership | null)[]; canBeNone: true; onChange: (change: (was: Membership | null) => Membership | null) => void }
+export function NetworkField({ values, ...props }: NetworkFieldProps) {
+  const change = (name: NetworkName, on: boolean) => (props.canBeNone ? props.onChange((was) => withNetwork(was, name, on, true)) : props.onChange((was) => withNetwork(was, name, on)))
+
   return (
     <Row label="Network">
       <div role="group" aria-label="Network" className="networks">
         {NAMES.map(({ name, label }) => {
           const count = values.filter((one) => isIn(one, name)).length
-          return <Box key={name} label={label} on={count === values.length ? true : count ? null : false} disabled={values.every((one) => one === name)} onChange={(on) => onChange((was) => withNetwork(was, name, on))} />
+          return <Box key={name} label={label} on={count === values.length ? true : count ? null : false} disabled={!props.canBeNone && values.every((one) => one === name)} onChange={(on) => change(name, on)} />
         })}
       </div>
     </Row>

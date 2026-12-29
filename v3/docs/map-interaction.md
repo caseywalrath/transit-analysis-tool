@@ -12,7 +12,9 @@ The first click on a result, an imported layer or a timetable selects all of it.
 
 Click **Select** and choose the box to pick several things by dragging. If a result or layer is selected, the box picks its units, and the panel shows their figures together where the analysis has them. Hold Shift to add to what is chosen.
 
-At the end of the details of a polygon, result or layer, turn on **Locked** to protect it from deletion. A locked polygon also blocks reshaping and merging. Hiding, inspection and export remain available. Turn off **Selectable** to let clicks pass through. Use the list to restore selection. Locks are saved with the project. The network view belongs to the current tab.
+To move a whole polygon, select it and drag the handle with four arrows in its middle. Dragging the border does nothing, so a polygon does not move or change by accident. The small dots on the border add a point, and so does **Add point here** after a right-click on the border.
+
+At the end of the details of a polygon, result or layer, turn on **Locked** to protect it from deletion. A locked polygon also blocks moving, reshaping and merging. Hiding, inspection and export remain available. Turn off **Selectable** to let clicks pass through. Use the list to restore selection. Locks are saved with the project. The network view belongs to the current tab.
 
 ## Imported layers and locks
 

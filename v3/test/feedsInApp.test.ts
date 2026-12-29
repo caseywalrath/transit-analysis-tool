@@ -52,7 +52,7 @@ const answered = async (result: string) => {
 
 test('the tables of a feed have what runs, and riders next to the names once there are any', async () => {
   await askFigures(store.get(), layer())
-  const { found } = feeds.get().figures.city!
+  const { found } = feeds.get().figures[id]!
   const [routes, stops] = [feedRoutesTable, feedStopsTable].map((tableOf) => () => { const { columns, rows } = tableOf(store.get(), layer(), feed, found); return lines(toCSV(columns, rows)) }) as [() => string[], () => string[]]
   assert.deepEqual(routes().slice(0, 2), ['Number,Name,Mode,Network,ADA paratransit,Weekday trips,Saturday trips,Sunday trips,Weekday every (min),Run time (min),Length (mi),Weekday boardings/day,Saturday boardings/day,Sunday boardings/day', '1,Broadway,Bus,Existing and proposed,Required,68,24,0,15,20,3.38,,,'])
   assert.deepEqual(await riders('Route,Weekday,Saturday\n1,"9,000",4000\nR,12000,\n'), [])
@@ -116,15 +116,15 @@ test('a feed among files is known by its timetable', async () => {
 test('dates that change back while others are worked out keep their own figures', async () => {
   const other = (weekday: string): FeedLayer => ({ ...layer(), source: { ...layer().source, dates: { ...feed.busiest, weekday } } })
   await askFigures(store.get(), layer())
-  const before = feeds.get().figures.city
+  const before = feeds.get().figures[id]
   // A Sunday, when little runs.
   const pending = askFigures(store.get(), other('20260104'))
   await askFigures(store.get(), layer())
   await pending
-  assert.equal(feeds.get().figures.city, before)
+  assert.equal(feeds.get().figures[id], before)
   await askFigures(store.get(), other('20260104'))
-  assert.equal(feeds.get().figures.city!.found!.routes.CX!.trips.weekday, 96)
-  assert.equal(feeds.get().figures.city!.found!.routes.BR!.trips.weekday, 0)
+  assert.equal(feeds.get().figures[id]!.found!.routes.CX!.trips.weekday, 96)
+  assert.equal(feeds.get().figures[id]!.found!.routes.BR!.trips.weekday, 0)
 })
 
 test('a project with results about a stop and a transit route of a feed opens again', () => {
@@ -190,4 +190,10 @@ test('stops and the transfers among them have a table each', async () => {
   const [stops, transfers] = resultTables(store.get(), await answered(made))
   assert.deepEqual([stops!.label, stops!.rows.length, transfers!.label, transfers!.rows.length], ['Stops', 2, 'Transfers', 8])
   assert.ok(lines(toCSV(transfers!.columns, transfers!.rows)).some((line) => line.startsWith('"1 Broadway, Southbound","2 Colfax, Eastbound",')))
+})
+
+test('two layers of one file have the figures of their own dates', async () => {
+  const copy: FeedLayer = { ...layer(), id: 'copy', source: { ...layer().source, dates: { ...feed.busiest, weekday: '20260104' } } }
+  await Promise.all([askFigures(store.get(), layer()), askFigures(store.get(), copy)])
+  assert.deepEqual([id, 'copy'].map((one) => feeds.get().figures[one]!.found!.routes.BR!.trips.weekday > 0), [true, false])
 })

@@ -15,14 +15,16 @@ import { feedKey, routeKey, type FeedPart } from '../project/routes.ts'
 import { reachOf } from '../project/reached.ts'
 import type { DayType, LngLat, RouteReach, RouteReached } from '../project/types.ts'
 import { answering } from './answering.ts'
+import { networkCost, type CostQuestion } from './costs.ts'
 import { livingNear, type LivingBlock } from './living.ts'
 import { acresOf, areasAround, piecesOf } from './near.ts'
+import { alongFeed, segmentsOf, type Along } from './segments.ts'
 import { boxOf } from './squares.ts'
 import { aroundsOf, openParts, type StopNears } from './transit.ts'
 
 type Runs = Pick<RouteReached, 'every' | 'trips' | 'from' | 'to' | 'mph'>
 /** A drawn transit route or line. */
-export interface DrawnConnecting { key: string; around: Around; part: DrawnPart; runs: Runs; paths: LngLat[][] }
+export interface DrawnConnecting { key: string; around: Around; part: DrawnPart; runs: Runs; paths: LngLat[][]; along?: Along }
 export interface RouteReachQuestion {
   drawn: DrawnConnecting[]
   feeds: { feeds: FeedPart[]; near: StopNears } | null
@@ -39,14 +41,16 @@ export interface RouteReachQuestion {
   limits: Support[]
   ways: Ways
   census: CensusAsked
+  /** What each of them costs is for the hours of its stretches. */
+  segments?: { leastMi: number; cost: CostQuestion }
 }
-interface Connecting { key: string; around: Around; stops: { id: string; at: LngLat }[]; /** The stops of the main pattern each way. */ mains: string[][]; runs: Runs; paths: LngLat[][] }
+interface Connecting { along?: Along | undefined; key: string; around: Around; stops: { id: string; at: LngLat }[]; /** The stops of the main pattern each way. */ mains: string[][]; runs: Runs; paths: LngLat[][] }
 
-export const routeReach = answering(async ({ drawn, feeds, day, hours, within, parts, mph, limits, ways, census }: RouteReachQuestion, pause): Promise<RouteReach | null> => {
+export const routeReach = answering(async ({ drawn, feeds, day, hours, within, parts, mph, limits, ways, census, segments }: RouteReachQuestion, pause): Promise<RouteReach | null> => {
   const opened = await openParts(feeds?.feeds ?? [], pause)
   const arounds = feeds ? await aroundsOf({ feeds: feeds.feeds, stops: [], near: feeds.near }, pause) : new Map<string, Around>()
-  const all: Connecting[] = drawn.map(({ key, around, part, runs, paths }) => ({
-    key, around, runs, paths, stops: part.stops.flatMap(({ id, at }) => (at ? [{ id: `d:${id}`, at }] : [])),
+  const all: Connecting[] = drawn.map(({ key, around, part, runs, paths, along }) => ({
+    key, around, runs, paths, along, stops: part.stops.flatMap(({ id, at }) => (at ? [{ id: `d:${id}`, at }] : [])),
     mains: ['0', '1'].flatMap((way) => { const main = part.patterns.find(({ directionId }) => directionId === way); return main ? [[...main.stops].sort((a, b) => a.mi - b.mi).map(({ id }) => `d:${id}`)] : [] }),
   }))
   for (const { layerId, feed, dates, routeIds } of opened) {
@@ -60,7 +64,7 @@ export const routeReach = answering(async ({ drawn, feeds, day, hours, within, p
       if (!week.length || !around) continue
       const figures = routeFigures(feed, id, only, parts)
       all.push({
-        key, around, paths: rounded([drawings.get(id) ?? []])[0]!,
+        key, around, ...(segments && { along: alongFeed(feed, week, day, segments.cost.settings.days) }), paths: rounded([drawings.get(id) ?? []])[0]!,
         runs: figures ? { every: everyBothWays(waysIn(feed, id, only).map((way) => way.flatMap(({ days }) => days[day].map(({ start }) => start / 60))), { parts, hours }), trips: figures.trips[day], from: figures.span[day]?.[0] ?? null, to: figures.span[day]?.[1] ?? null, mph: figures.runMinutes > 0 ? (figures.miles / figures.runMinutes) * 60 : null } : { every: null, trips: 0, from: null, to: null, mph: null },
         stops: feedStops(around, layerId),
         // Of a whole week, so that a day with fewer trips changes nothing.
@@ -76,15 +80,20 @@ export const routeReach = answering(async ({ drawn, feeds, day, hours, within, p
   if (!boxes.length) return { ...tier, streetsFrom: null, far: [], counts: { residents: { value: null, problem: 'none' }, jobs: { value: null, problem: 'none' } }, routes: [] }
   const living = await livingNear(boxes, census, pause)
   const found: RouteReached[] = []
+  const hoursOf = segments && (await networkCost(segments.cost, pause)).routes
   for (const [i, one] of all.entries()) {
     await pause()
-    found.push(connected(one, blocksInside(near[i]!, living.blocks), acresOf(measured.areas[i]!), within, mph, limits))
+    const [blocks, acres] = [blocksInside(near[i]!, living.blocks), acresOf(measured.areas[i]!)]
+    found.push({
+      ...connected(one, blocks, acres, within, mph, limits),
+      ...(segments && one.along && { segments: segmentsOf(one.along, one.around, near[i]!, blocks, acres, { hours: hoursOf?.[one.key]?.year.hours ?? null, limits, leastMi: segments.leastMi, when: { parts, hours } }) }),
+    })
   }
   const everyone = blocksInside(near.flat(), living.blocks)
   return {
     ...tier, streetsFrom: measured.streetsFrom, far: measured.far,
     counts: { residents: living.residentsOf(everyone), jobs: await living.jobsOf(everyone) },
-    routes: found.sort((a, b) => reachOf(b) - reachOf(a) || b.residents + b.jobs - a.residents - a.jobs),
+    routes: segments ? found : found.sort((a, b) => reachOf(b) - reachOf(a) || b.residents + b.jobs - a.residents - a.jobs),
   }
 })
 /** The stops of a feed among those something was measured from, as the network calls them. */

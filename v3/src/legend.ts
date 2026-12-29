@@ -5,11 +5,12 @@ import type { Counts, Figure } from './engines/people.ts'
 import { isDarkPaper } from './baseMaps.ts'
 import { openedFeed } from './feeds.ts'
 import { asAnswered } from './project/asAnswered.ts'
-import { classesBy } from './project/colorBy.ts'
+import { classesBy, noDataOn } from './project/colorBy.ts'
 import { flowJobs, isConnections } from './project/flows.ts'
 import { layerLook } from './project/looks.ts'
 import { NETWORK_COLORS, type NetworkView } from './project/mapInteraction.ts'
 import { hasRoutes, isFeed, type FeedLayer } from './project/routes.ts'
+import { segmentsIn } from './project/reached.ts'
 import { ridersOf } from './project/riders.ts'
 import type { Id, Project, Result, ShapesSource } from './project/types.ts'
 import { DAY_NAMES, timeLabel } from './format.ts'
@@ -35,6 +36,11 @@ const shownIn = (project: Project): Result[] => project.order.flatMap((id) => (p
 export function classesOn(result: Result, paper: string): { label: string; color: string }[] {
   const { opacity } = resultLook(result)
   return shownResult(result, isDarkPaper(paper)).classes.map(({ label, color }) => ({ label, color: blend(color, opacity, paper) }))
+}
+/** The stretches of a route between stops that are far apart, which support nothing. */
+function gapsOn(result: Result, paper: string): LegendPart['rows'] {
+  const hasGaps = result.kind === 'routeReach' && segmentsIn(result.output)?.some(({ supports }) => supports === null)
+  return hasGaps ? [{ label: 'No stops', color: blend(noDataOn(isDarkPaper(paper)), resultLook(result).opacity, paper), isPlain: true }] : []
 }
 /** "Weekday, 7:30 AM". */
 export const momentText = ({ day, at }: Pick<Shown, 'day' | 'at'>): string => `${DAY_NAMES[day]}, ${timeLabel(at)}`
@@ -63,7 +69,7 @@ const CHANGES: LegendPart = {
 export function legendOf(project: Project, paper: string, network: NetworkView = 'all', moment: Shown | null = null, isOpen: (id: Id) => boolean = () => true): LegendPart[] {
   const results = shownIn(project).filter((result) => isDrawn(result) && isOpen(result.id)).map((result): LegendPart => {
     const { unit } = shownResult(result)
-    return { key: result.id, ids: [result.id], title: result.name, isResult: true, unit: result.kind === 'stops' && result.output!.stops.some(({ key }) => ridersOf(project, key)) ? `${unit}, sized by riders` : unit, rows: classesOn(result, paper), ...(moment?.step && moment.result.id === result.id && rowsAt(moment, paper)) }
+    return { key: result.id, ids: [result.id], title: result.name, isResult: true, unit: result.kind === 'stops' && result.output!.stops.some(({ key }) => ridersOf(project, key)) ? `${unit}, sized by riders` : unit, rows: [...classesOn(result, paper), ...gapsOn(result, paper)], ...(moment?.step && moment.result.id === result.id && rowsAt(moment, paper)) }
   })
   const parts = [...(network === 'changes' && hasRoutes(project) ? [CHANGES] : []), ...results]
   const layers = project.order.flatMap((id) => (project.layers[id] && !project.layers[id].hidden && isOpen(id) ? [project.layers[id]] : []))

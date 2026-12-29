@@ -74,7 +74,7 @@ function pathsOf(project: Project, key: string): { paths: readonly (readonly Lng
   }
   const inFeed = feedKey(key)
   const layer = feedsIn(project).find(({ id }) => id === inFeed?.layerId)
-  const [feed, found] = [layer && openedFeed(layer), layer && feeds.get().figures[layer.source.fileId]?.found?.routes[inFeed!.id]]
+  const [feed, found] = [layer && openedFeed(layer), layer && feeds.get().figures[layer.id]?.found?.routes[inFeed!.id]]
   const own = feed?.routes[feed.routeAt.get(inFeed!.id) ?? -1]
   if (!own) return null
   return {
@@ -107,7 +107,7 @@ export async function sheetsOf(project: Project, keys: readonly string[], signal
     const network = membershipOf(project, key)
     const mine = stops.filter(({ routes }) => routes.includes(key))
     const figures = cost.routes[key] ?? null
-    const found = inFeed && feeds.get().figures[own.find(({ id }) => id === inFeed.layerId)!.source.fileId]?.found?.routes[inFeed.id]
+    const found = inFeed && feeds.get().figures[inFeed.layerId]?.found?.routes[inFeed.id]
     const day = (type: DayType): SheetDay => {
       const bands = drawn ? hoursOf(project, drawn, type) : found?.bands[type] ?? []
       return { bands, span: drawn ? (bands.length ? [bands[0]!.from, lastOf(bands.at(-1)!)] : null) : found?.span[type] ?? null, riders: shown.riders?.[type], figures: (figures?.days ?? BLANK)[type] }

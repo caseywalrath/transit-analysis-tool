@@ -3,6 +3,7 @@
 
 import type { AssumptionId } from './assumptions.ts'
 import type { LinkBasis, LinkCost, LinkFigures, LinkSide, Named, PublishedRoute } from './costingRecord.ts'
+import type { Geography, ProfileGeography, Zone } from './geography.ts'
 import type { PlaceKind } from './places.ts'
 import type { ClassMethod } from '../engines/classBreaks.ts'
 import type { CostSettings as CostRates } from '../engines/cost.ts'
@@ -29,7 +30,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 22
+  version: 23
   id: Id
   name: string
   study: Study
@@ -290,8 +291,8 @@ export interface FeedSource {
   hiddenRouteIds?: string[]
   /** Otherwise all of it is in both. */
   network?: NetworkName
-  /** The transit routes that are in others than the rest of the feed. */
-  networks?: Record<string, Membership>
+  /** The transit routes that are in others than the rest of the feed, or in none, as one that a proposal drops from a copy of the layer. */
+  networks?: Record<string, Membership | 'none'>
   /** By their ids in the feed. */
   riders?: { routes: Record<string, Riders>; stops: Record<string, Riders> }
   /** The classes that someone chose, by transit route. */
@@ -357,6 +358,8 @@ export interface AreaProfileResult extends Answered<InYear & {
   whole?: true
   /** At several times, and not only as the study's year has it. */
   overTime?: true
+  /** What the map is divided into. Without it, the census areas that residents are counted by. */
+  geography?: ProfileGeography
 }, AreaProfile> {
   kind: 'areaProfile'
   /** The figure that colors the map. */
@@ -374,7 +377,7 @@ export interface AreaProfile extends Walked {
   /** Of the total: which years they are from, and what is missing. */
   counts: Counts
   /** The census areas at least partly inside: the part inside, and the figures of the whole census area. */
-  areas: { geoid: string; parts: Parts; values: Record<string, number | null> }[]
+  areas: { geoid: string; /** Of a polygon. */ name?: string; parts: Parts; values: Record<string, number | null> }[]
   /** Then the map is of its hexagons and there are no census areas. */
   over?: OverTime
 }
@@ -411,6 +414,8 @@ export interface CoverageResult extends Answered<InYear & AtTime & RoutesChosen 
 export interface Coverage extends Walked, Compared<Coverage>, ServiceMeasure {
   /** What is drawn: near transit of each class of the measure, without what is near a better one. The best comes first: see `best` in project/serviceLevels.ts. For two networks, what changed instead. */
   parts: Parts[]
+  /** The part of the area that is not near transit, which the map only shows alone. */
+  outside?: Parts
   /** Who is in each part of what changed. */
   changed?: Counts[]
   /** Near transit of each class or a better one, so the last is near any. */
@@ -655,6 +660,8 @@ export interface ComminglingEstimate {
 export interface ReachResult extends Answered<InYear & {
   /** Points and stops. */
   ids: StopKey[]
+  /** People travel to them, not from them. */
+  to?: true
   /** Up to three. */
   minutes: number[]
   /** Otherwise on foot only. */
@@ -682,9 +689,9 @@ export interface Reached extends Counts { sqMi: number }
 
 /** Whose share of what changes is compared with that of everyone else. */
 export type EquityGroup = 'minority' | 'lowIncome'
-export interface EquityResult extends Answered<InYear & RoutesChosen, Equity> {
+export interface EquityResult extends Answered<InYear & RoutesChosen & { /** Hexagons of the usual size without it. */ geography?: Geography }, Equity> {
   kind: 'equity'
-  /** Whose hexagons the map shows: those where the group's share is at least its average. All of them without it. */
+  /** Whose hexagons or areas the map shows: those where the group's share is at least its average. All of them without it. */
   only?: EquityGroup
 }
 /** The trips of a week near those who live near one of the networks. */
@@ -694,6 +701,10 @@ export interface Equity extends Walked {
   groups: Record<EquityGroup, EquitySums>
   /** Where the grid is anchored; see hexagons.ts. */
   grid: LngLat
+  /** Where hexagons are not of the usual size. */
+  cellAcres?: number
+  /** Census areas or polygons in place of hexagons, by their numbers: the part of each that is near one of the networks. */
+  areas?: Record<number, Zone>
   /** Those where someone lives. `trips` are near the average resident, and the shares are from 0 to 1. */
   hexagons: ({ id: number; residents: number; trips: number; before?: number } & Record<EquityGroup, number>)[]
   routes: Record<RouteKey, RouteRuns>
@@ -713,7 +724,7 @@ export interface RouteRuns {
 }
 
 /** What a map covers: a polygon, or what is within a mile of some features and transit routes, by their keys. Otherwise everything within a mile of what is drawn. */
-interface Mapped { areaId?: Id; around?: Id[]; geography?: import('./geography.ts').Geography; allocation?: 'land' | 'whole' }
+interface Mapped { areaId?: Id; around?: Id[]; geography?: Geography; allocation?: 'land' | 'whole' }
 export interface DemandResult extends Answered<InYear & Mapped & {
   /** How far from points, lines and transit routes the map goes. A polygon counts as it is. 1 mile without it. */
   within?: NearRule
@@ -755,12 +766,38 @@ export interface RouteReachResult extends Answered<InYear & RoutesOfOne & AtTime
   lines?: Id[]
   /** What is within them does not depend on the day and the time, which are of what runs. */
   minutes: number
+  /** Each of them in stretches, with none shorter than these miles. */
+  segments?: { leastMi: number }
 }, RouteReach> { kind: 'routeReach' }
 export interface RouteReach extends Walked {
   tenMinute?: true
   counts: Counts
-  /** Those that reach the most first. */
+  /** Those that reach the most first. In stretches, in their own order. */
   routes: RouteReached[]
+}
+/** The stretches of the path that most of a route's trips take one way. */
+export interface RouteSegments {
+  all: RouteSegment[]
+  /** Near its branches, which are in none of the stretches. */
+  off?: { residents: number; jobs: number }
+}
+export interface RouteSegment {
+  /** The stops where it starts and ends, or nothing without any. */
+  start: string
+  end: string
+  /** Miles from the start of the path. */
+  from: number
+  to: number
+  /** Each person and job near the route is on the stretch closest to them. */
+  residents: number
+  jobs: number
+  /** Null for a long way without stops. */
+  supports: number | null
+  /** Of every trip that rides at least half of it. */
+  every: number | null
+  /** In service in a year. Null for a line that is no transit route. */
+  hours: number | null
+  path: LngLat[]
 }
 export interface RouteReached {
   key: RouteKey
@@ -783,13 +820,17 @@ export interface RouteReached {
   direct: number | null
   mph: number | null
   paths: LngLat[][]
+  segments?: RouteSegments
 }
 
-export type TimesMeasure = 'between' | 'to' | 'jobs'
+/** `from` and `to` are the minutes from some places and to them, of the residents of each hexagon. */
+export type TimesMeasure = 'between' | 'from' | 'to' | 'jobs'
 export interface TimesResult extends Answered<InYear & Mapped & {
   measure: TimesMeasure
-  /** Points and stops. Unused for jobs. */
+  /** Points and stops, and between places polygons as well. Unused for jobs. */
   ids: StopKey[]
+  /** Where trips between places end. Without them, that is where they start. */
+  ends?: StopKey[]
   /** For jobs within a time. */
   minutes: number
   transit: ReachByTransit
@@ -806,6 +847,10 @@ export interface Overlap<Figures> { ids: number[]; figures: Figures }
 export interface Times extends Compared<Times>, ReportingAreas {
   overlaps?: Overlap<{ residents: number }>[]
   pairs: TravelTime[]
+  /** Where the arrows between places are drawn: the middle of the people or jobs of an area, and how far its edge is. */
+  spots?: Record<StopKey, { at: LngLat; edge?: number[] }>
+  /** Polygons without residents or jobs. */
+  empty?: Id[]
   grid: LngLat
   /** `value` is minutes, or jobs. Null where it takes longer than anyone would. */
   hexagons: { id: number; value: number | null; residents: number }[]
@@ -814,7 +859,9 @@ export interface Times extends Compared<Times>, ReportingAreas {
   averages?: { id: string; value: number }[]
 }
 /** In minutes. Null when nobody gets there. */
-export interface TravelTime { from: StopKey; to: StopKey; minutes: number | null; walk: number; wait: number; ride: number; transfers: number }
+export interface TravelTime { from: StopKey; to: StopKey; minutes: number | null; walk: number; wait: number; ride: number; transfers: number; /** With an area at one of the ends. The minutes are then those of the middle one, and nothing is known of its parts. */ spread?: TravelSpread }
+/** Of the trips between two areas that take up to two hours, in minutes. `share` is how much of all trips those are, from 0 to 1, and `most` what nine in ten of them stay within. */
+export interface TravelSpread { shortest: number; most: number; longest: number; share: number }
 
 export interface FrequencyResult extends Answered<AtTime & RoutesChosen & ServiceMeasure & { areaId?: Id; /** Only what runs along these lines, in place of an area. None are chosen yet when it is empty. */ lines?: Id[]; /** Finds the names of streets as well, which takes longer. */ names?: boolean }, Frequencies> { kind: 'frequency' }
 export interface Frequencies extends ServiceMeasure {

@@ -79,6 +79,8 @@ const drawResult = remember((result: Result, sort: number, dark: boolean, isUnde
   return [
     ...shapes.map(({ key, at, parts, row: shape }) =>
       draw(`${result.id}|${key}`, result.id, { type: 'MultiPolygon', coordinates: parts }, { sort, shape, at, color: colorOf(at), fill: isUnder ? opacity * FAINT : opacity, edge: isUnder && result.kind === 'adaArea' ? edgeOf(colorOf(at), dark) : isMosaic ? (dark ? '#23262a' : '#ffffff') : colorOf(at), width: isUnder ? (result.kind === 'adaArea' ? 2 : 0) : isMosaic ? 0.6 : 1.2 })),
+    // Whoever asks for what is left out sees it alone.
+    ...(result.kind === 'coverage' && result.output?.outside?.length ? [draw(`${result.id}|outside`, result.id, { type: 'MultiPolygon', coordinates: result.output.outside }, { sort, at: classes.length, isAlone: true, color: noDataOn(dark), fill: opacity, edge: noDataOn(dark), width: 1.2 })] : []),
     // The best on top.
     ...drawn.flatMap(({ key, at, paths, width, ends, shape }) => (width === undefined ? [] : [directionOf(paths[0]!, draw(`${result.id}|${key} to`, result.id, { type: 'Point', coordinates: [0, 0] }, { sort: sort - shape / 10_000, shape, at, ends, kind: 'direction', icon: arrowId(colorOf(at)), fill: lineOpacity * strengthOf(width), size: Math.max(ARROW, 1.7 * widthOf(width)) }))])),
     ...drawn.flatMap(({ key, paths, amount, said, ends, shape }) => { const [path] = paths; const place = { type: 'Point' as const, coordinates: path![Math.floor(path!.length / 2)]! }; return [
@@ -256,10 +258,11 @@ export const buildPreview = (shapes: readonly FileShape[]): Drawn[] => shapes.ma
 })
 
 /** The trip to a spot: rides in the colors of their routes, past each stop, and walks as straight lines. */
-export function buildTrip(project: Project, id: Id, spot: LngLat, trip: TripTo | null | undefined, from: LngLat | null): Drawn[] {
+export function buildTrip(project: Project, id: Id, spot: LngLat, trip: TripTo | null | undefined, from: LngLat | null, isTo = false): Drawn[] {
   const end = draw('spot', id, { type: 'Point', coordinates: spot }, { kind: 'spot' })
   if (!trip) return [end]
-  const walks = [from, ...trip.steps.flatMap(({ path }) => [path[0] ?? null, path.at(-1) ?? null]), spot]
+  const [start, last] = isTo ? [spot, from] : [from, spot]
+  const walks = [start, ...trip.steps.flatMap(({ path }) => [path[0] ?? null, path.at(-1) ?? null]), last]
   return [
     ...trip.steps.flatMap(({ route, path }, i) => (path.length > 1 ? [draw(`ride ${i}`, id, lineOf(path), { kind: 'ride', color: routeShown(project, route)?.color ?? NETWORK_COLORS.both })] : [])),
     ...walks.flatMap((at, i) => { const next = walks[i + 1]; return i % 2 === 0 && at && next ? [draw(`walk ${i}`, id, lineOf([at, next]), { kind: 'walk' })] : [] }),

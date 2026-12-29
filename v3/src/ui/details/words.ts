@@ -9,7 +9,9 @@ import { showNumber } from '../controls/number.ts'
 /** Of figures that the census publishes for tracts only, where block groups are used. */
 export const TRACT_RATE = 'Rate of the tract'
 /** Of what is mapped by hexagons, without a study area. */
-export const AROUND = '1 mi around the project'
+export const AROUND = 'Entire project + 1 mi'
+/** Of what is near transit, without an area that limits it. */
+export const ENTIRE_NETWORK = 'Entire network'
 
 type Census = Study['census']
 export const LEVELS: { value: Census['level']; label: string }[] = [

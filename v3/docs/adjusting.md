@@ -43,10 +43,10 @@ This table shows what you can change for each analysis. Inputs are in the result
 
 | Analysis | Inputs, in the result | Sections of Settings that it uses |
 |---|---|---|
-| Area Profile | Places, transit routes, distance, stops or the whole line, future year, latest or over time | Buffers, Walking, Census data |
+| Area Profile | Places, transit routes, distance, stops or the whole line, how the map is divided, future year, latest or over time | Buffers, Walking, Census data |
 | Service Levels, People | Transit routes, network, area, measure, target, day, time, distances, future year | Buffers, Walking, Service bands, Census data |
-| Travel Times | From, to, between or jobs, places, up to three times or a time limit, on foot, by transit or both, area, how the map is divided, transit routes, network, day, time of leaving or arriving, future year | Walking, Transit trip assumptions, Census data |
-| Market Analysis | For **Places**: the entire project or the places it is around, distance in a straight line or walk along streets, whether each place is an area of its own, how the map is divided (hexagons of 96, 192 or 320 acres, block groups, tracts or polygons), what to leave out, frequency that counts, day, time, future year, figure and colors. For **Routes**: transit routes, network, lines, time limit, day, time, future year | Buffers, Walking, Service bands, Census data, Supported frequency |
+| Travel Times | Location, between or jobs, places at both ends, direction, area within a time or minutes, up to three times or a time limit, on foot, by transit or both, area, how the map is divided, transit routes, network, day, time of leaving or arriving, future year | Walking, Transit trip assumptions, Census data |
+| Market Analysis | For **Places**: the entire project or the places it is around, distance in a straight line or walk along streets, whether each place is an area of its own, how the map is divided (hexagons of 96, 192 or 320 acres, block groups, tracts or polygons), what to leave out, frequency that counts, day, time, future year, figure and colors. For **Routes** and **Segments**: transit routes, network, lines, longest one-seat trip or shortest segment, day, time, future year | Buffers, Walking, Service bands, Census data, Supported frequency |
 | Commute Flows | Into, out of or between, locations, all commutes or those with or without a transit trip, number of arrows, all pay or up to $1,250 a month. For commutes by transit trip: transit routes, network, time limit, day, time of leaving | Walking, Transit trip assumptions, Census data |
 | Service Levels, Streets and Corridors | Transit routes, network, area or corridors, measure, target, day, time, street names | Service bands, Cost |
 | Operating Cost | Transit routes, network; a rate of its own on any transit route | Service bands, Cost |
@@ -54,8 +54,8 @@ This table shows what you can change for each analysis. Inputs are in the result
 | Ridership Forecast | Transit routes, similar transit routes to leave out, future year | Buffers, Walking, Service bands, Census data, Ridership elasticity, Cost |
 | Paratransit | What it shows, transit routes and which are exempt, network, distance, distance to compare with, basis, size of the gaps that are filled, area, out-of-service gap, growth per year, year, whether current riders are kept, who the map is about, future year | Service bands, Census data, Paratransit, Paratransit demand |
 | Microtransit | Zones and future year. Hours for each type of day, target wait or number of vehicles, where trips go, hubs or set points, trips per 1,000 people for those, whether rides are shared, rate per hour and minimum vehicles in service are in the details of each microtransit zone, or in the result for other polygons | Census data, Cost, Microtransit demand, Demand-response vehicles |
-| Commingling | Zone, weekday ADA trips in the zone and future year. The service of the zone is set as for Microtransit | Service bands, Census data, Cost, Paratransit, Microtransit demand, Demand-response vehicles, Commingling |
-| Service Equity | Transit routes, network, future year | Buffers, Walking, Service bands, Census data, Cost, Service equity, Major changes |
+| Paratransit, Commingling | Zone, weekday ADA trips in the zone and future year. The service of the zone is set as for Microtransit | Service bands, Census data, Cost, Paratransit, Microtransit demand, Demand-response vehicles, Commingling |
+| Service Equity | Transit routes, network, how the map is divided, future year | Buffers, Walking, Service bands, Census data, Cost, Service equity, Major changes |
 
 The Walking settings apply whenever a distance is measured along streets.
 
@@ -65,8 +65,8 @@ These are the assumptions behind the methods, with their usual values:
 
 | Section | Number | Usual value | Source |
 |---|---|---|---|
-| Transit trip assumptions | Walk to a stop | 0.5 mi. For trips between places, this applies at both ends | Version 2 |
-| | Walk from a stop | 0.25 mi. This applies to From and Jobs in Travel Times | Version 2 |
+| Transit trip assumptions | Walk to a stop | 0.5 mi. In Travel Times, this applies at the location. For minutes and for trips between places, it applies at both ends | Version 2 |
+| | Walk from a stop | 0.25 mi. In Travel Times, this applies to the area within a time, at the end away from the location, and to Jobs | Version 2 |
 | | Longest first wait | 10 min of the wait before the first ride count in the travel time. An empty field counts the whole wait. This applies to Travel Times and to transit trips in Commute Flows | [Transit trip assumptions](analyses.md#transit-trip-assumptions) |
 | | Walk to transfer | 0.25 mi. It also says how near another transit route has to stop to count in Stop Analysis and on route sheets | Version 2 |
 | | Transfer time | 2 min, or the walking time if that is longer. This applies to Travel Times, to transit trips in Commute Flows, and to Stop Analysis | Version 2 uses it for stops. The project lead chose it for all trips |
@@ -114,7 +114,10 @@ These numbers cannot be changed in the app. A developer can make one adjustable 
 | When a map of hexagons waits for Run | More than 10,000 in its area | The app then offers the next size of hexagon that is below this. It stops waiting once the analysis has turned out to be quick | `MANY` in `src/project/geography.ts` |
 | Memory for feeds, jobs files and census tables that stay open | 500 MB with 8 GB of memory or more, 250 MB with 4 GB, 120 MB with less, 300 MB if the browser does not say | A browser stops a tab that takes too much. These numbers are our own choice and were not tested on small devices | `roomFor` in `src/data/shelf.ts` |
 | Travel time | Median for the period | The app also calculates the best and worst times. Showing them would be a small change | `engines/raptor.ts` |
-| Longest trip | 2 hours | | `LONGEST` in `data/times.ts` |
+| Longest trip | 2 hours | Trips between areas that take longer are left out of the times, and **With a trip** shows the share of the others | `LONGEST` in `data/times.ts` |
+| Starting points of an area in **Between** | 60 at most | More would take longer to calculate and hardly change the median. Nearby census blocks are put together until there are 60 or fewer | `MOST_STARTS` in `engines/journeys.ts` |
+| Shortest piece in **Segments** | Half a mile | A shorter piece has too few census blocks. The shortest segment itself can be changed in the result | `PIECE_FT` in `engines/segments.ts` |
+| Part of a route without stops in **Segments** | More than 2 miles between stops | A longer gap is usually a freeway. This is our judgment | `GAP_FT` in `engines/segments.ts` |
 | Walking distance to a stop, where it is estimated | 1.3 times the straight line | The same value is used for every estimated walk | `DETOUR` in `engines/paths.ts` |
 | Shape of a walking area | Grid size, holes, distance from streets | This matches version 2 | `engines/walkShape.ts` |
 | How close two routes must be to count as on the same street | 90 ft | This is about the width of a street | `BESIDE_FT` in `engines/sharedStreets.ts` |

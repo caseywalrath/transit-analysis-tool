@@ -123,7 +123,7 @@ function Memberships({ layer, routes }: Routes) {
   if (!keys.length) return null
   return (
     <>
-      <NetworkField values={keys.map((key) => membershipOf(project, key)!)} onChange={(change) => store.edit('Set network', (draft) => { for (const key of keys) setMembership(draft, key, change(membershipOf(draft, key)!)) })} />
+      <NetworkField canBeNone values={keys.map((key) => membershipOf(project, key))} onChange={(change) => store.edit('Set network', (draft) => { for (const key of keys) setMembership(draft, key, change(membershipOf(draft, key))) })} />
       <Paratransit layer={layer} routes={routes.filter(({ id }) => keys.includes(routeKey(layer.id, id)))} />
     </>
   )

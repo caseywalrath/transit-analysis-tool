@@ -29,12 +29,12 @@ const SURVEYED = ['residentDensity', 'householdDensity', 'income', ...FIGURES.fi
 const WORKED = ['jobDensity', 'daily']
 
 /** The census areas that a survey goes by, with the blocks that say where in them people live. `nameOf` is the area of a block. */
-interface Geography { areas: readonly CensusArea[]; blocks: readonly Block[]; nameOf: (block: Block) => string | undefined }
+export interface SurveyAreas { areas: readonly CensusArea[]; blocks: readonly Block[]; nameOf: (block: Block) => string | undefined }
 const lengthOf = (level: CensusAsked['level']) => (level === 'tract' ? 11 : 12)
-const byName = (level: CensusAsked['level']): Geography['nameOf'] => ({ geoid }) => geoid.slice(0, lengthOf(level))
+export const byName = (level: CensusAsked['level']): SurveyAreas['nameOf'] => ({ geoid }) => geoid.slice(0, lengthOf(level))
 
 /** The areas of 2010 with the blocks of 2020, each in the area that holds it. The areas get what those blocks count, and each block a name that begins with that of its area. */
-async function acrossCensuses(level: CensusAsked['level'], boxes: readonly Box[], used: readonly Block[], pause: Tools['pause']): Promise<Geography> {
+async function acrossCensuses(level: CensusAsked['level'], boxes: readonly Box[], used: readonly Block[], pause: Tools['pause']): Promise<SurveyAreas> {
   const near = await areasOf2010[level](boxes, pause)
   const placed = async (blocks: readonly Block[], some: readonly CensusArea[]) => {
     const names = new Map<string, string>()
@@ -62,7 +62,7 @@ async function acrossCensuses(level: CensusAsked['level'], boxes: readonly Box[]
 }
 
 /** The share of each census area that some blocks have, of its residents and of its homes. Where nobody lived in 2020, each block has as much. */
-function sharesOf(some: readonly Block[], { nameOf }: Geography, known: ReadonlyMap<string, CensusArea>, sizes: ReadonlyMap<string, number>): Inside {
+export function sharesOf(some: readonly Block[], { nameOf }: SurveyAreas, known: ReadonlyMap<string, CensusArea>, sizes: ReadonlyMap<string, number>): Inside {
   const [residents, homes] = [new Map<string, number>(), new Map<string, number>()]
   const add = (to: Map<string, number>, name: string, share: number) => { if (share > 0) to.set(name, Math.min(1, (to.get(name) ?? 0) + share)) }
   for (const block of some) {
@@ -118,13 +118,13 @@ export async function overTimeOf(pieces: Parts, blocks: readonly Block[], inside
   const hexagons = [...wanted].filter((id) => isLived(now.get(id)!) || isLived(then.get(id)!) || history?.sum(now.get(id)!.map(({ geoid }) => geoid)).jobs.some(Boolean))
     .sort((a, b) => a - b).map((id) => ({ id, survey: [] as (number | null)[][], jobs: [] as (number | null)[][] }))
 
-  const geographies = new Map<string, Promise<Geography>>()
+  const geographies = new Map<string, Promise<SurveyAreas>>()
   const geographyOf = (period: number) => {
     const by = censusesOf(period)
     const key = `${by.areas} ${by.blocks}`
     const known = geographies.get(key) ?? (by.areas !== by.blocks ? acrossCensuses(level, boxes, used, pause) : by.areas === 2010
-      ? areasOf2010[level](boxes, pause).then((areas): Geography => ({ areas, blocks: old, nameOf: byName(level) }))
-      : areasNear[level](boxes, pause).then((areas): Geography => ({ areas, blocks, nameOf: byName(level) })))
+      ? areasOf2010[level](boxes, pause).then((areas): SurveyAreas => ({ areas, blocks: old, nameOf: byName(level) }))
+      : areasNear[level](boxes, pause).then((areas): SurveyAreas => ({ areas, blocks, nameOf: byName(level) })))
     geographies.set(key, known)
     return known
   }

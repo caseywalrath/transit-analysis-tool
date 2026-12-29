@@ -27,7 +27,6 @@ const WITH_TEN = ['Every 10 min or better', ...FREQUENCIES]
 export const frequencies = (tenMinute?: boolean) => tenMinute ? WITH_TEN : FREQUENCIES
 /** Of a whole map, where the same words as those of the service would be taken for it. */
 const supporting = (labels: readonly string[]) => labels.map((label) => `Supports ${label[0]!.toLowerCase()}${label.slice(1)}`)
-export const minutesSupported = (index: number, tenMinute?: boolean) => tenMinute && index === 0 ? 10 : SUPPORTED[index - (tenMinute ? 1 : 0)]?.every ?? null
 export const SHADES: readonly Shade[] = [
   perAcre('demand', 'Transit demand', ({ riders, jobs }) => demandOf(riders, jobs), MANY),
   { id: 'supported', label: 'Supported frequency', unit: 'Supported frequency', labels: supporting(FREQUENCIES), classOf: frequencyOf },

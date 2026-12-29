@@ -213,7 +213,8 @@ A bar at the bottom edge always shows its tabs. A click on an empty part of it o
 
 **Editing**
 - Only what was already selected moves. A drag that starts anywhere else pans the map.
-- Handles sit at the points, and a dot in the middle of each stretch: click it for a point, drag it to pull one out, Ctrl and drag to bend. Dots hide where there is no room.
+- Handles sit at the points, and a dot in the middle of each stretch: click it for a point, drag it to pull one out, Ctrl and drag to bend. Dots hide where there is no room. A drag elsewhere on a line pulls out a point as well. On the border of a polygon only the dots do, and a right-click has Add point here.
+- A selected polygon has a handle with four arrows in its middle. Drag it to move all of the polygon. Only an outline moves along, and results about it update once it is let go. A locked polygon has none, and neither does one that is very small on the screen.
 - Click a handle, then Delete, removes that point. A right-click on a point is only about that point; one on a stretch has Follow streets, Bend and Split here under Edit path.
 - Clicking the same spot again picks the next drawing underneath. A result or layer is selected as a whole first, and the next click selects the unit under the pointer, such as a hexagon. That unit again, or Esc, goes back to the whole.
 - A click on **Select** shows a bar that switches between a pointer and a box. It goes away once one is chosen or a click lands elsewhere, and the button shows which one is in use. Shift and drag draws a box with either. With one result or layer selected, the box picks its units whose middle is inside.

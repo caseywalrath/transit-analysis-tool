@@ -47,7 +47,7 @@ function subjectOf(project: Project, about: About, called?: string): string {
     case 'demand': return place(inputs)
     case 'flows': return inputs.show !== 'connections' ? area(inputs.areaId) : (inputs.between ?? []).length > 1 ? `${inputs.between!.length} ${called ? 'Areas' : 'Locations'}` : area(inputs.between?.[0])
     case 'routeReach': return inputs.routes === 'all' && !inputs.lines?.length ? '' : nameOfAll(project, [...inputs.routes === 'all' ? [] : inputs.routes, ...inputs.lines ?? []])
-    case 'times': return inputs.measure === 'jobs' ? place(inputs) : nameOfAll(project, inputs.ids)
+    case 'times': return inputs.measure === 'jobs' ? place(inputs) : nameOfAll(project, inputs.measure === 'between' ? [...new Set([...inputs.ids, ...inputs.ends ?? []])] : inputs.ids)
     case 'stops': return inputs.stops ? nameOfAll(project, inputs.stops) : inputs.routes === 'all' ? '' : nameOfAll(project, inputs.routes)
   }
 }
@@ -68,10 +68,11 @@ function viewName({ kind, inputs, shows }: About): string {
   const name = titled(ANALYSES[kind].name)
   switch (kind) {
     case 'adaArea': return 'Paratransit Area'
+    case 'commingling': return 'Commingling'
     case 'paratransit': return `Paratransit ${shows === 'demand' ? 'Demand' : 'Cost'}`
     case 'frequency': return `${(inputs as FrequencyResult['inputs']).lines ? 'Corridor' : 'Street'} ${name}`
     // One that is about some transit routes or lines says so already.
-    case 'routeReach': { const { routes, lines = [] } = inputs as RouteReachResult['inputs']; return routes === 'all' && !lines.length ? `Route ${name}` : name }
+    case 'routeReach': { const { routes, lines = [], segments } = inputs as RouteReachResult['inputs']; return segments ? `Segment ${name}` : routes === 'all' && !lines.length ? `Route ${name}` : name }
     default: return name
   }
 }
@@ -82,7 +83,7 @@ function flowsName({ show, between = [] }: FlowsResult['inputs'], subject: strin
 }
 /** They say which places a trip is to or from. */
 function travelName({ kind, inputs }: ReachResult | TimesResult, subject: string, isChange: boolean): string {
-  const view = kind === 'reach' ? 'From' : { to: 'To', between: 'Between', jobs: null }[inputs.measure]
+  const view = kind === 'reach' ? inputs.to ? 'To' : 'From' : { from: 'From', to: 'To', between: 'Between', jobs: null }[inputs.measure]
   if (!view) return [subject, 'Job Access', isChange && 'Change'].filter(Boolean).join(' ')
   return [isChange ? 'Travel Time Change' : 'Travel Times', ...(subject ? [view, subject] : [])].join(' ')
 }

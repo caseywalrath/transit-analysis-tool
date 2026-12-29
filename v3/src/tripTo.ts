@@ -15,13 +15,15 @@ export const tripShown = createStore<{ one: TripShown | null }>({ one: null })
 let asked: { result: ReachResult; rows: readonly number[] } | null = null
 export const endTrip = (): void => { asked = null; tripShown.set({ one: null }) }
 
+/** Whether its trips go from the spot to its places. */
+export const isTripTo = ({ results }: Project, id: Id): boolean => { const one = results[id]; return one?.kind === 'reach' && !!one.inputs.to }
 export const hasTrips = (result: Result | undefined): result is ReachResult => result?.kind === 'reach' && !!result.inputs.transit && !!result.output
 /** From the places that are chosen in the table, or else from whichever gets there first. */
 export async function askTrip(project: Project, result: ReachResult, spot: LngLat, rows: readonly number[]): Promise<void> {
   const question = questionOf(project, result)
   if (!question) return endTrip()
   const chosen = new Set(rows.flatMap((row) => placesOf(result)[row] ?? []))
-  const own = (one: object): TripAsked => { const { places, stops, transit } = one as TripAsked; return { places: chosen.size ? places.filter(({ id }) => chosen.has(id)) : places, stops, transit } }
+  const own = (one: object): TripAsked => { const { places, stops, to, transit } = one as TripAsked; return { places: chosen.size ? places.filter(({ id }) => chosen.has(id)) : places, stops, ...(to && { to }), transit } }
   const one: TripShown = { id: result.id, spot, found: null, hasFailed: false }
   asked = { result, rows }
   tripShown.set({ one })

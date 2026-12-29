@@ -3,21 +3,21 @@ import { breaksFor, classLabels, decimalsIn } from '../engines/classBreaks.ts'
 import { bestIsFirst, levelsOf } from '../project/serviceLevels.ts'
 import { partsOfZone } from '../project/geography.ts'
 import { EDGES } from '../engines/frequency.ts'
-import { ringOf } from '../engines/hexagons.ts'
 import { classColors } from '../engines/palettes.ts'
 import { jobsText } from '../engines/flows.ts'
 import { changeClass, changeSteps, differenceOf } from '../engines/overTime.ts'
 import { figureOf, SHADED_BY, type Unit } from '../engines/profile.ts'
 import { amount, DAY_NAMES, exactly } from '../format.ts'
-import type { AnalysisKind, AreaProfileResult, DemandResult, EquityResult, FlowsResult, LngLat, OverTime, Parts, Result, ResultLook, ServiceMeasure, StopFigures, StopsResult } from '../project/types.ts'
+import type { AnalysisKind, AreaProfileResult, DemandResult, EquityResult, FlowsResult, LngLat, OverTime, Parts, Result, ResultLook, RouteReach, ServiceMeasure, StopFigures, StopsResult, Times, TimesResult } from '../project/types.ts'
 import { asAnswered } from '../project/asAnswered.ts'
 import { CHANGED, demandPairs, equityPairs, isCompared, nearLabels, timesPairs } from '../project/changes.ts'
+import { hasAreas, tripsShown } from '../project/journeys.ts'
 import { gainedIn, isConnections, linesBy, linesOf, lostIn, mappedFlows, pairName, payOf, sharesSaid, sideOf, widthOf, type LinesShown, type PairShown, type Sized } from '../project/flows.ts'
 import { averageShare, isShownFor } from '../project/equity.ts'
 import { dayShown, mappedMicrotransit } from '../project/microtransit.ts'
 import { figureShown, isWorked, mappedAs, mappedName, overOf, partsOfHexagon, periodsShown, shownText, valueIn, type PeriodsShown } from '../project/overTime.ts'
 import { mappedParatransit, whoLabel } from '../project/paratransit.ts'
-import { reachOf } from '../project/reached.ts'
+import { reachOf, segmentsIn } from '../project/reached.ts'
 import { NO_TRANSFER, transferDots, WAIT_CLASSES } from '../project/transfers.ts'
 import { travelLabel } from '../project/travelshed.ts'
 import { shadeOf } from './shades.ts'
@@ -77,6 +77,7 @@ const DEFAULTS: Record<AnalysisKind, Required<Pick<ResultLook, 'ramp' | 'reverse
 }
 /** The most frequent supported service stands out the most: darkest on a light base map, lightest on a dark one. */
 const EVERY = { ramp: 'greens', reverse: true, opacity: 0.65 }
+const EVERY_LINE = { ...EVERY, opacity: 1 }
 /** Lines between places. The fewer commutes have a trip, the more they stand out. */
 const CONNECTED = { ramp: 'olive', reverse: true, opacity: 0.85 }
 /** Lines of all commutes, which stand out from the colors of a map under them. */
@@ -86,14 +87,18 @@ export const markColor = (dark: boolean): string => classColors(COMMUTES.ramp, 5
 /** Better is blue, worse is orange, and gray is the same. */
 const CHANGE = { ramp: 'change', reverse: false, opacity: 0.65 }
 type Looked = Pick<Result, 'kind' | 'output' | 'look'>
+const isArrows = ({ kind, output }: Pick<Looked, 'kind' | 'output'>): boolean => kind === 'times' && !!(output as Partial<Times> | null)?.pairs?.length
 function usualLook(result: Pick<Looked, 'kind' | 'output'>) {
   const own = DEFAULTS[result.kind]
   if (result.kind === 'flows' && isConnections(result.output as FlowsResult['output'])) {
     const by = linesBy(linesOf(result as FlowsResult)!)
     return by === 'share' ? CONNECTED : by === 'all' ? COMMUTES : { ...CHANGE, ...(by === 'way' && { opacity: CONNECTED.opacity }) }
   }
+  // Arrows between places stand out from what is under them.
+  if (isArrows(result)) return { ...(isCompared(result) ? CHANGE : own), opacity: CONNECTED.opacity }
   if (isCompared(result)) return { ...CHANGE, ...(own.opacity === 1 && { opacity: 1 }) }
   if (result.kind === 'coverage' || result.kind === 'frequency') return { ...own, reverse: bestIsFirst(result.output as ServiceMeasure | null) }
+  if (result.kind === 'routeReach' && segmentsIn(result.output as RouteReach | null)) return EVERY_LINE
   return result.kind === 'demand' && (result as { shade?: string }).shade === 'supported' ? EVERY : own
 }
 /** Colors its map by another of its figures. Where classes of the last one ended means nothing for this one. */
@@ -112,11 +117,11 @@ export function forgetBreaks(result: Result): void {
 }
 /** Whether it has anything to show on the map. */
 export const isDrawn = (result: Pick<Result, 'kind' | 'inputs'>): boolean => {
-  const { kind, inputs } = asAnswered(result as Result)
-  return kind !== 'cost' && kind !== 'ridership' && kind !== 'commingling' && !(kind === 'times' && inputs.measure === 'between')
+  const { kind } = result
+  return kind !== 'cost' && kind !== 'ridership' && kind !== 'commingling'
 }
 /** Whether it colors a whole area, so that another one over it would mix with it. */
-export const isFilled = (result: Pick<Result, 'kind' | 'inputs'>): boolean => isDrawn(result) && !(result.kind === 'flows' && (result.inputs as FlowsResult['inputs']).show === 'connections') && ['adaArea', 'paratransit', 'microtransit', 'flows', 'areaProfile', 'demand', 'equity', 'times'].includes(result.kind)
+export const isFilled = (result: Pick<Result, 'kind' | 'inputs'>): boolean => isDrawn(result) && !(result.kind === 'flows' && (result.inputs as FlowsResult['inputs']).show === 'connections') && !(result.kind === 'times' && asAnswered(result as TimesResult).inputs.measure === 'between') && ['adaArea', 'paratransit', 'microtransit', 'flows', 'areaProfile', 'demand', 'equity', 'times'].includes(result.kind)
 /** Whether each of its shapes is a row of its table, so that they can be chosen one by one. */
 export const hasRows = ({ kind }: Pick<Result, 'kind'>): boolean => kind === 'demand' || kind === 'paratransit' || kind === 'microtransit' || kind === 'flows' || kind === 'equity' || kind === 'routeReach' || kind === 'times' || kind === 'frequency' || kind === 'stops'
 export const resultLook = (result: Looked) => (isBetweenPeriods(result) ? { ...CHANGE, opacity: result.look?.opacity ?? CHANGE.opacity } : { ...usualLook(result), ...result.look })
@@ -126,11 +131,14 @@ export function isBetweenPeriods(result: Looked): boolean {
   const over = result.kind === 'areaProfile' && overOf(own)
   return !!over && !!periodsShown(own, over)?.isChange
 }
+const UNSEEN = 2
 /** `dark` is for a dark base map. A color that someone chose is the same on both. */
 export function colorsOf(result: Looked, count: number, dark = false): string[] {
   const { ramp, reverse, colors = [] } = resultLook(result)
+  // An arrow in the last colors, which are close to the map's own, could not be seen.
+  if (isArrows(result) && reverse) return (classColors(ramp, count + UNSEEN, reverse, dark) ?? classColors(DEFAULTS.times.ramp, count + UNSEEN, reverse, dark)!).slice(0, count).map((color, i) => colors[i] ?? color)
   // Reserve the first color for projects with an optional 10-minute tier.
-  const all = usualLook(result) === EVERY ? EDGES.length + 1 : count
+  const all = [EVERY, EVERY_LINE].includes(usualLook(result) as typeof EVERY) ? EDGES.length + 1 : count
   const own = (classColors(ramp, all, reverse, dark) ?? classColors(usualLook(result).ramp, all, reverse, dark)!).slice(...(reverse ? [all - count] : [0, count]))
   return own.map((color, i) => colors[i] ?? color)
 }
@@ -214,6 +222,25 @@ export function placeAt(lines: LinesShown, shape: number): PairShown['from'] | u
 }
 /** Minutes, up to and including each. */
 const TIMES = [15, 30, 45, 60]
+const TIME_LABELS = [`Up to ${TIMES[0]}`, ...TIMES.slice(1).map((edge, i) => `${TIMES[i]! + 1}–${edge}`), `Over ${TIMES.at(-1)}`]
+/** As the whole minutes that people read. */
+const classOfTime = (value: number | null) => (value === null ? TIMES.length : TIMES.filter((edge) => Math.round(value) > edge).length)
+/** Trips between places say how long they take, and not how many people make them, so that all arrows are as wide. */
+const ARROW_WIDTH = 0.3
+function arrowsOf(output: Times): ShownResult['lines'] {
+  const trips = tripsShown(output)
+  const few = trips.filter(({ path }) => path).length <= LABELED_TIMES
+  const text = (minutes: number | null | undefined) => (minutes == null ? 'No trip' : `${Math.round(minutes)} min`)
+  return trips.map(({ pair, before, at, path }, i) => {
+    const label = before ? `${text(before.minutes)} to ${text(pair.minutes)}` : text(pair.minutes)
+    return {
+      key: `${pair.from} ${pair.to}`, at: output.before ? at : classOfTime(pair.minutes), paths: path ? [path] : [], width: ARROW_WIDTH, shape: i, ends: [pair.from, pair.to],
+      ...(path && { said: pair.spread ? `${label}\n${Math.round(pair.spread.shortest)} to ${Math.round(pair.spread.longest)} min` : label, ...(few && !output.before && { amount: text(pair.minutes) }) }),
+    }
+  })
+}
+/** With more of them, the texts would lie over each other. */
+const LABELED_TIMES = 12
 interface DrawnResult extends Partial<Pick<ShownResult, 'dots' | 'lines' | 'places' | 'breaks'>> { unit: string; labels: string[]; marks?: string[]; shapes?: Omit<ShownResult['shapes'][number], 'row'>[] }
 const equityUnit = ({ only, output }: EquityResult): string => `Trips per week${only && output ? `, at least ${exactly('percent', averageShare(output, only) * 100)} ${only === 'minority' ? 'minority' : 'low-income'}` : ''}`
 /** What changed between two networks. */
@@ -229,7 +256,7 @@ function changedOf(result: Result): DrawnResult | null {
     case 'demand': return { unit: '', labels: nearLabels(!!result.inputs.without?.under), shapes: demandPairs(result.output!).map(({ id, at }) => ({ key: String(id), at, parts: partsOfZone(result.output!, id) })) }
     case 'times': {
       const { measure, minutes } = result.inputs
-      return measure === 'between' ? null : { unit: measure === 'jobs' ? `Jobs within ${minutes} min` : '', labels: CHANGED[measure === 'jobs' ? 'jobs' : 'minutes'], shapes: timesPairs(result.output!, measure).map(({ id, at }) => ({ key: String(id), at, parts: partsOfZone(result.output!, id) })) }
+      return measure === 'between' ? { unit: 'Median trip', labels: CHANGED.minutes, lines: arrowsOf(result.output!) } : { unit: measure === 'jobs' ? `Jobs within ${minutes} min` : '', labels: CHANGED[measure === 'jobs' ? 'jobs' : 'minutes'], shapes: timesPairs(result.output!, measure).map(({ id, at }) => ({ key: String(id), at, parts: partsOfZone(result.output!, id) })) }
     }
     case 'flows': {
       const lines = linesOf(result)
@@ -237,7 +264,7 @@ function changedOf(result: Result): DrawnResult | null {
     }
     case 'equity': {
       const isShown = isShownFor(result.output!, result.only)
-      return { unit: equityUnit(result), labels: CHANGED.jobs, shapes: equityPairs(result.output!).map((one) => ({ key: String(one.id), at: one.at, parts: isShown(one) ? [[ringOf(result.output!.grid, one.id)]] : [] })) }
+      return { unit: equityUnit(result), labels: CHANGED.jobs, shapes: equityPairs(result.output!).map((one) => ({ key: String(one.id), at: one.at, parts: isShown(one) ? partsOfZone(result.output!, one.id) : [] })) }
     }
     default: return null
   }
@@ -324,25 +351,30 @@ function drawnOf(result: Result): DrawnResult {
       }
     }
     case 'equity': {
-      const { grid, hexagons } = result.output ?? { grid: [0, 0] as LngLat, hexagons: [] }
+      const hexagons = result.output?.hexagons ?? []
       const { classOf, ...classes } = classesOf(result, hexagons.map(({ trips }) => trips))
       const isShown = result.output ? isShownFor(result.output, result.only) : () => true
-      return { unit: equityUnit(result), ...classes, shapes: hexagons.map((one) => ({ key: String(one.id), at: classOf(one.trips), parts: isShown(one) ? [[ringOf(grid, one.id)]] : [] })) }
+      return { unit: equityUnit(result), ...classes, shapes: hexagons.map((one) => ({ key: String(one.id), at: classOf(one.trips), parts: isShown(one) ? partsOfZone(result.output!, one.id) : [] })) }
     }
     case 'routeReach': {
+      const segments = segmentsIn(result.output)
+      if (segments) {
+        const { labels } = shadeOf('supported', result.output!.tenMinute)
+        return { unit: 'Supported frequency', labels, lines: segments.map(({ route, supports, path }, i) => ({ key: `${route} ${i}`, at: supports, paths: [path] })) }
+      }
       const routes = result.output?.routes ?? []
       const { classOf, ...classes } = classesOf(result, routes.filter(({ reached }) => reached).map(reachOf))
       return { unit: `Residents and jobs within ${result.inputs.minutes} min`, ...classes, lines: routes.map((one) => ({ key: one.key, at: classOf(one.reached && reachOf(one)), paths: one.paths })) }
     }
     case 'times': {
       const { measure, minutes } = result.inputs
-      if (measure === 'between') return { unit: '', labels: [] }
+      if (measure === 'between') return { unit: result.output && hasAreas(result.output) ? 'Median minutes' : 'Minutes', labels: TIME_LABELS, lines: result.output ? arrowsOf(result.output) : [] }
       const hexagons = result.output?.hexagons ?? []
       // The shortest times and the most jobs come first, and both are the darkest.
       const jobs = classesOf(result, hexagons.flatMap(({ value }) => value ?? []))
-      const classOf = (value: number | null) => (measure === 'jobs' ? value === null ? null : jobs.labels.length - 1 - jobs.classOf(value)! : value === null ? TIMES.length : TIMES.filter((edge) => value > edge).length)
+      const classOf = (value: number | null) => (measure === 'jobs' ? value === null ? null : jobs.labels.length - 1 - jobs.classOf(value)! : classOfTime(value))
       return {
-        unit: measure === 'jobs' ? `Jobs within ${minutes} min` : 'Minutes', labels: measure === 'jobs' ? jobs.labels.toReversed() : [`Up to ${TIMES[0]}`, ...TIMES.slice(1).map((edge, i) => `${TIMES[i]! + 1}–${edge}`), `Over ${TIMES.at(-1)}`],
+        unit: measure === 'jobs' ? `Jobs within ${minutes} min` : 'Minutes', labels: measure === 'jobs' ? jobs.labels.toReversed() : TIME_LABELS,
         breaks: measure === 'jobs' ? jobs.breaks : null,
         shapes: hexagons.map(({ id, value }) => ({ key: String(id), at: classOf(value), parts: partsOfZone(result.output!, id) })),
       }

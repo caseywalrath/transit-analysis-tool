@@ -205,6 +205,7 @@ function MethodSection({ result }: { result: Result }) {
       {result.kind === 'areaProfile' && (
         <>
           <Value label="Percentages">Whole census areas</Value>
+          {result.inputs.geography && !over && <Value label={result.inputs.geography.kind === 'hex' ? 'People in a hexagon' : 'People in a polygon'}>Census areas divided by block residents</Value>}
           <Value label="Income">Median of all households inside</Value>
           {level === 'blockGroup' && <Value label="Disability, difficulty walking">{TRACT_RATE}</Value>}
           {over && <>
@@ -224,7 +225,7 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Trip">Walk, wait, ride, walk</Value>
           {isIn(result.inputs.transit.routes, true) && <Value label="Rides, feeds">Every trip in the timetable</Value>}
           {isIn(result.inputs.transit.routes, false) && <Value label="Rides, drawn">Trips at even intervals</Value>}
-          <Value label="Leaving">Every 2 minutes of the period</Value>
+          <Value label={result.inputs.to ? 'Arriving' : 'Leaving'}>Every 2 minutes of the period</Value>
           <Value label="Travel time">Median of those</Value>
         </>
       )}
@@ -264,7 +265,7 @@ function MethodSection({ result }: { result: Result }) {
       {result.kind === 'times' && (
         <>
           <Value label="Trip">Walk, wait, ride, walk</Value>
-          <Value label="Leaving">{`Every ${result.inputs.measure === 'jobs' ? 5 : 2} minutes of the period`}</Value>
+          <Value label={result.inputs.measure === 'to' ? 'Arriving' : 'Leaving'}>{`Every ${result.inputs.measure === 'jobs' ? 5 : 2} minutes of the period`}</Value>
           {result.inputs.measure !== 'between' && <Value label="At the boundary">Only people inside counted</Value>}
           <Value label="Travel time">Median of those</Value>
         </>

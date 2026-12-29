@@ -183,8 +183,8 @@ const residentsOf = (all: readonly Counts[]) => all.map(({ residents }) => Math.
 
 test('coverage says who gains and loses, and the rest is as if each network were asked about alone', async () => {
   const { result, now, turned, still, was, is } = await compared('coverage', { network: 'compare' })
-  assert.deepEqual(without(now, 'before', 'changed', 'parts'), without(is, 'parts'))
-  assert.deepEqual(without(now.before!, 'parts'), without(was, 'parts'))
+  assert.deepEqual(without(now, 'before', 'changed', 'parts'), without(is, 'parts', 'outside'))
+  assert.deepEqual(without(now.before!, 'parts'), without(was, 'parts', 'outside'))
   const [gained, better, same, worse, lost] = residentsOf(now.changed!)
   assert.ok(gained! > 0 && same! > 0 && worse! > 0 && lost! > 0, String([gained, better, same, worse, lost]))
   // Everyone near one of the two networks is in one of the classes.

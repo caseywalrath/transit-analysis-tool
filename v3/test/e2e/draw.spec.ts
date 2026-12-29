@@ -297,6 +297,24 @@ test('the inside and the border of a polygon are as strong as each is set', asyn
   await expect.poll(() => page.evaluate(() => window.map.queryRenderedFeatures({ filter: ['all', ['==', ['get', 'key'], 'a'], ['has', 'fill']] })[0]?.properties)).toMatchObject({ fill: 0, opacity: 0.6 })
 })
 
+test('a polygon moves by its handle, and its border stays as it is', async ({ page }) => {
+  await openSample(page)
+  const ring = [p(-8, 3), p(-3, 3), p(-3, -1), p(-8, -1), p(-8, 3)]
+  await add(page, { type: 'polygon', id: 'a', name: 'City', parts: [[ring]] })
+  const partsNow = async () => ((await project(page)).features.a as Extract<Feature, { type: 'polygon' }>).parts
+  await item(page, 'City').click()
+  await expect.poll(() => page.evaluate(() => window.map.queryRenderedFeatures({ layers: ['handle-move'] }).length)).toBe(1)
+  // A drag of the border, away from its corners and the dots between them, leaves the polygon alone.
+  await drag(page, p(-4, 3), p(-4, 3.4))
+  expect(await partsNow()).toEqual([[ring]])
+  const from = p(-5.5, 1)
+  await drag(page, from, p(-4.5, 2))
+  await expect.poll(async () => Math.abs((await partsNow())[0]![0]![0]![0] - p(-7, 4)[0]) < 0.0003).toBe(true)
+  expect((await partsNow())[0]![0]).toHaveLength(5)
+  await page.keyboard.press('Control+z')
+  await expect.poll(partsNow).toEqual([[ring]])
+})
+
 test('new points snap to a stop, but not with Alt', async ({ page }) => {
   const york: LngLat = [-104.9598, 39.7402]
   await openSample(page, york)

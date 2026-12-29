@@ -73,7 +73,10 @@ for (const theme of ['light', 'dark'] as const) {
     await page.keyboard.press('Enter')
     await expect.poll(async () => (await kept()).micro!.estimate!.zones[1]!.cases[1]!.cost).toBe(micro!.estimate!.zones[1]!.cases[1]!.cost! * 2)
 
-    await analyze(page, 'Commingling')
+    await page.keyboard.press('Escape')
+    await analyze(page, 'Paratransit')
+    await panel.getByRole('radio', { name: 'Commingling', exact: true }).click()
+    await panel.getByRole('combobox', { name: 'Zone' }).selectOption(await page.evaluate(() => Object.values(window.session.store.get().features).find((one) => (one as PolygonFeature).zone?.perHour === 150)!.id))
     await expect.poll(async () => (await kept()).share?.estimate?.apart.zoneCost, { timeout: 30000 }).toBe((await kept()).micro!.estimate!.zones[1]!.cases[1]!.cost)
     await expect(panel.getByRole('button', { name: /20 min wait$/ })).toBeVisible()
     await page.screenshot({ path: info.outputPath(`share-${theme}.png`) })

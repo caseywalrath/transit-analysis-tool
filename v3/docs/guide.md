@@ -63,7 +63,7 @@ The **Search** box is at the top of the left panel. Press / or Ctrl + K to open 
 | Who gains or loses paratransit when the network changes? | Paratransit, **Area**, with **Network** set to **Change** | Existing and proposed transit routes |
 | What trips, hours and cost would ADA paratransit require after a change? | Paratransit, **Cost** | Transit routes, and the agency's paratransit trips per year |
 | What trips, vehicles and cost would an on-demand zone have? | Microtransit | A microtransit zone, polygon or study area |
-| Would ADA trips on a zone's vehicles cost less than separate service? | Commingling | A microtransit zone, polygon or study area, and the agency's paratransit trips per year |
+| Would ADA trips on a zone's vehicles cost less than separate service? | Paratransit, **Commingling** | A microtransit zone, transit routes, and the agency's paratransit trips per year |
 
 To see a short description of an analysis, point to its name in the **Analyze** menu.
 
@@ -87,22 +87,56 @@ Below that, **Show as** divides the map into hexagons, census areas or your own 
 
 With two or more places, **Separate areas** gives each place one area with totals of its own. Use it to compare stations, or a transit route with a downtown. **Table** has a row for each. If two areas overlap, each one counts everybody in it, and the total for all of them counts shared land once.
 
+#### Routes and segments
+
+**Routes** ranks transit routes and lines. **Residents reached** and **Jobs reached** say how many people and jobs someone reaches without a transfer. **One-seat trip up to**, under **Analysis settings**, sets how long that trip may take. Every route gets the same wait and speed, so this compares where routes go. It is not a travel time.
+
+**Supported** holds for a route as a whole. Strong and weak parts average out. **Segments** shows them apart. Choose one or more transit routes, and each is divided into stretches that support different frequencies. The panel draws every route as a strip, all to the same scale, and the map has the same colors. The table has the miles, residents, jobs, supported and scheduled frequency, and the revenue hours per year of each segment. Click a segment to find it on the map and in the table.
+
+**Shortest segment** starts at 1 mile. A shorter stretch joins its most similar neighbor. A long part without stops, such as a freeway, is its own segment and says **No stops**.
+
+Segments help you find weak ends that could be cut, and strong ends that could be joined. Keep three limits in mind:
+
+- The result shows what homes and jobs support, and not how many people ride.
+- A weak segment in the middle may carry riders between two strong ends.
+- A segment close to a threshold can change its class when the threshold, the shortest segment or its ends change a little. Try another length before you rely on it.
+
 ### Travel Times
 
-The four buttons at the top say what you want to know:
+The three buttons at the top say what you want to know:
 
-- **From** maps how far people can get from one or more places, in up to three times.
-- **To** maps how long it takes to get to a place from everywhere.
-- **Between** lists the times between places.
+- **Location** maps the trips from or to one or more places.
+- **Between** has the times between places, which can be points, stops, polygons and microtransit zones.
 - **Jobs** maps how many jobs people can reach within a time limit.
 
-The places, the day and the transit routes stay when you change from one to another. Under **Travel**, turn on **On foot**, **Transit** or both. To see only what a ride adds, turn off **On foot**.
+The places, the day and the transit routes stay when you change from one to another.
+
+#### Location
+
+**Direction** says whether people start at the location (**From here**) or travel to it (**To here**). The two can differ where peak service runs mostly one way. For **To here**, the period is when people arrive.
+
+**Map** says what you see. **Area within** shades what is in reach in up to three times, with the residents, jobs and square miles. Under **Travel**, turn on **On foot**, **Transit** or both. To see only what a ride adds, turn off **On foot**. **Minutes** gives every hexagon, census area or polygon the travel time of its middle resident.
+
+Within each map, both directions use the same walking distances, so a difference between them comes from the timetable. The two maps count a little differently. **Minutes** allows a walk of up to half a mile at both ends. **Area within** allows half a mile at the location and a quarter mile at the other end. You can change both distances in **Settings**, under **Transit trip assumptions**.
+
+#### Between areas
+
+Choose where trips start under **From** and where they end under **To**. Until you change **To**, it is the same as **From**, so every place is compared with every other one.
+
+Between two points there is one trip, with its walk, wait and ride. Between areas, there are many: from where people live in the first area to the homes and jobs in the second. The panel has these times for each pair:
+
+- **Shortest** is the quickest of them.
+- **Median** is the middle one. Each home counts by its residents, and each destination by its residents and jobs.
+- **Longest** is the slowest one within two hours. A single remote block can set it. **9 in 10 within** is steadier, because nine in ten trips take no longer than this.
+- **With a trip** is the share of all these trips that take two hours or less. The times above are only of those, so read them together with this share.
+
+The map has an arrow for each pair, colored by its median. Click a row or an arrow to see one pair. The starting points are always homes. To look at the way home from an employment area, put the homes under **From** and use the morning, or use points.
 
 #### The trip to a place
 
-With **From** and **Transit**, the result can show how someone gets to a place. Click a place on the map. **Trip to a place** in the panel lists the walk, the wait at each stop and each ride with its route, and the map draws the trip. Click another place to see its trip.
+With **Area within** and **Transit**, the result can show how someone travels between the location and another place. Click a place on the map. The panel then lists the walk, the wait at each stop and each ride with its route, and the map draws the trip. Click another place to see its trip.
 
-**Travel time** is the middle one of all departures in the period you chose, two minutes apart. The steps are those of that departure, so another departure can use other routes. **Range** goes from the quickest departure to the slowest of nine in ten. Walks are drawn as straight lines. If you chose one place in the table, the trip starts there. Otherwise, it starts from the place that gets there first.
+**Travel time** is the middle one of all departures in the period you chose, two minutes apart. The steps are those of that departure, so another departure can use other routes. **Range** goes from the quickest departure to the slowest of nine in ten. Walks are drawn as straight lines. If you chose one place in the table, the trip starts there. Otherwise, it starts from the place that gets there first. With **To here**, the trip ends at the location, and **Early arrival** is the wait there before the time to be there.
 
 ### Service Levels
 
@@ -112,11 +146,13 @@ Service Levels has three views at the top. They share the transit routes, the ar
 - **Streets** has the miles of street, the revenue hours and the revenue miles of each class. **By hour** shows how many miles of street have service in each hour of the day, by class of frequency. **Table** has the streets, each transit route by itself, and the hours of the day.
 - **Corridors** has the service along lines that you draw.
 
-Choose an **Area** to leave out everything outside a study area.
+Choose an **Area** to leave out everything outside a study area. **People** then also has the residents and jobs as a percentage of everyone in the area. **Not near** has those without transit nearby. Click it to shade where they are. Without an area, the analysis covers the **Entire network**, which is everything that the chosen transit routes serve.
+
+For a large network, choose **Run** when you have made your choices. The panel says how large the map is.
 
 The frequency of a transit route is the average of both directions in the part of the day that you chose. The tables of Service Levels and the routes of Market Analysis use the same figure, and so does Operating Cost at midday. All of them start with midday.
 
-Revenue hours are those of Operating Cost for the chosen day, layover included. Each street has the share of a route's hours that its trips spend there. The class is judged in the time period of the map, but the hours are of the whole day. **Not at this time** has the hours on streets without service in that period.
+Revenue hours are those of Operating Cost for the chosen day, layover included. Each street has the share of a route's hours that its trips spend there. The class is judged in the time period of the map, but the hours are of the whole day. **None** has the hours on streets without service in that period. A few hours there are normal, for example from a route that only runs in the peaks.
 
 Choose **Measure** to go by frequency, first or last trip, service span, hours with trips, daily trips, days of service or a frequency target. **Analysis settings** offers a day for daily measures and a time period for frequency and its target. Days of service checks all three representative days.
 
@@ -143,6 +179,10 @@ The table of streets has a **Street** column for a corridor or an area. Search t
 Select a transit route of a feed, open **Table** and choose **Timetable**. Each row is a trip, and the times go from left to right along the route. Choose the day, the direction and the pattern above the table. The date is the one that the feed uses for that kind of day.
 
 The columns are the timepoints that the feed marks, with the first and the last stop. Choose **All stops** to see the rest. A feed that marks no timepoints always shows all stops. A blank cell means that the trip does not stop there, or that the feed has no time for it. **+1** marks a time on the next calendar day. The columns hold the time a trip leaves a stop, except at its last stop, where they hold the time it arrives. **Export** has the same rows and columns as a CSV file. Drawn transit routes have frequencies and no single trips, so they have no timetable.
+
+### Area Profile as hexagons or polygons
+
+Area Profile colors whole census areas, because the survey publishes its figures for those. Under **Show as**, you can choose hexagons or your own polygons. The figures are then spread from the census areas by where people live. This makes places easier to compare, but the figure of a small hexagon is less certain than that of its census area.
 
 ### Area Profile over time
 
@@ -172,7 +212,7 @@ With two networks, set **Network** to **Compare** to see who gains or loses a tr
 
 ## Study areas
 
-Choose **Add → Study area** to draw a boundary, search for a city or county, use a project polygon or copy polygon records from a layer. Select an area to see its size, residents and jobs. The eye hides its maps together. Boundary hides just the outline. The last area used is the starting choice for a new analysis. In the list, results under an area leave out its name.
+Choose **Add → Study area** to draw a boundary, search for a city or county, use a project polygon or copy polygon records from a layer. Select an area to see its size, residents and jobs. To move a whole area or polygon, select it and drag the handle with four arrows in its middle. Lock a polygon to protect it. The eye hides its maps together. Boundary hides just the outline. The last area used is the starting choice for a new analysis. In the list, results under an area leave out its name.
 
 With two or more study areas, select one and choose **Compare study areas**. The table includes hidden areas. Under **Compare**, choose size and people, Area Profile or Service Levels. Every area is calculated with the same settings. Sort by a column and choose **Export CSV** to keep that order. The file keeps unrounded values. Blank numbers indicate missing data or an undefined density. A **Data notes** column appears when an estimate is incomplete. Each boundary is counted independently, so adding overlapping areas would count some residents and jobs twice.
 
@@ -238,7 +278,7 @@ A hub or set point can be up to a mile outside the zone. For the last two choice
 
 ### Commingling
 
-First type the agency's figures under **Settings**, **Paratransit**. Select one zone and run **Commingling**. It uses the service and rate of the zone. If you know how many ADA trips begin and end inside the zone, type them in **Weekday ADA trips in zone**. Clear the field to use the estimate again. The number belongs to one zone, so it is cleared when you choose another. For a later year, set **Growth per year** and **Year** under **Analysis settings**.
+First type the agency's figures under **Settings**, **Paratransit**. Run **Paratransit** and set **Show** to **Commingling**. The button is gray until a polygon is marked as a microtransit zone. Choose the zone under **Zone**. The result uses the service and rate of the zone. If you know how many ADA trips begin and end inside the zone, type them in **Weekday ADA trips in zone**. Clear the field to use the estimate again. The number belongs to one zone, so it is cleared when you choose another. For a later year, set **Growth per year** and **Year** under **Analysis settings**.
 
 Start with **Break-even**. It says which share of the paratransit hours the agency has to save. Ask someone who schedules paratransit whether that is realistic. A small change in the number of trips can add a whole vehicle, so try a few numbers. See the [Commingling method](methods/commingling.md).
 
@@ -248,7 +288,7 @@ Start with **Break-even**. It says which share of the paratransit hours the agen
 2. In **Settings**, check the low-income definition, major change rules and comparison limit against your agency’s policy.
 3. Run **Service Equity** on the routes being studied. Set **Network** to **Compare**.
 4. Review the change in weekly trips nearby per resident for each group and for other residents. A dash means the baseline did not support a percentage change. Review losses and gains separately and check which routes meet the major change rules.
-5. Choose **Show on map** to see only the hexagons with an above-average share of minority or low-income residents.
+5. **Show as** divides the map into hexagons, census areas or your own polygons. Choose **Show on map** to see only those with an above-average share of minority or low-income residents.
 6. Export the Groups and route tables and record your assumptions. The screening alone cannot establish Title VI compliance. See the [Service Equity method](methods/service-equity.md).
 
 ### Legend
@@ -262,6 +302,8 @@ Every transit route belongs to a network. It can be **Existing**, **Proposed** o
 When you copy a route from a timetable, the app marks the copy as proposed and the original as existing. **Replaces**, in the details of the copy, says which timetable routes it stands in for. You can choose several, for example when one new route takes over two old ones. Several new routes can also replace the same old route. Comparisons then show the group as a whole and each of its routes. If one route replaces only part of another, copy the old route, shorten the copy and keep it in the proposed network.
 
 Once your two networks differ, you can choose what each result shows. Pick **Existing** or **Proposed** to see one network. Pick **Compare** to see what people gain and lose.
+
+You can also start from a whole GTFS layer. Select the layer and choose **Duplicate** in its menu. The original then belongs to the existing network and the copy to the proposed one. Both read the same file, so the copy hardly uses more memory. Each has its own dates, networks and hidden routes. The copy starts without ridership counts. In the table of the copy, set **Network** to **None** for a route that the proposal cuts. To change a route, copy it into a drawn transit route as before.
 
 ## Check how reliable a number is
 

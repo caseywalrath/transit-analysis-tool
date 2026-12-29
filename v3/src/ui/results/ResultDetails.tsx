@@ -1,11 +1,11 @@
 // The panel of a result: its answer, what it is about, how it looks, and where its figures come from.
-import { useState, type ReactNode } from 'react'
+import { useState, type MouseEvent, type ReactNode } from 'react'
 import { isDrawn } from '../../analyses/looks.ts'
 import { useAllFeeds, useResults } from '../hooks.ts'
 import { asAnswered } from '../../project/asAnswered.ts'
 import { ANALYSES, listedAs } from '../../analyses/index.ts'
 import { HEXAGON_ACRES } from '../../engines/hexagons.ts'
-import { manyHexagons } from '../../project/geography.ts'
+import { lighterFor, manyHexagons } from '../../project/geography.ts'
 import type { AnalysisKind, DemandResult, Id, Project, Result, TimesResult } from '../../project/types.ts'
 import { isFrozen, runResult, wideOf } from '../../results.ts'
 import { view } from '../../view.ts'
@@ -105,21 +105,35 @@ export const GuideLink = ({ kind }: { kind: AnalysisKind }) => (
 function RunBar({ id, isOld }: { id: Id; isOld: boolean }) {
   const project = useProject((current) => current)
   const result = project.results[id]!
-  const many = manyHexagons(project, result)
-  const wide = wideOf(project, result)
-  const large = many ? warnings.manyHexagons(many.count) : typeof wide === 'number' ? warnings.wideMap(wide) : null
+  const { text: large, lighter } = sizeOf(project, result)
   return (
     <div className="run-bar">
       {(large || isOld) && <span>{large ?? warnings.outOfDate}</span>}
-      {many?.lighter && <Button onClick={() => setCells(result as DemandResult | TimesResult, many.lighter!)}>{`Use ${many.lighter} acres`}</Button>}
+      {lighter && <Button onClick={() => setCells(result as DemandResult | TimesResult, lighter)}>{`Use ${lighter} acres`}</Button>}
       <Button kind="main" onClick={() => runResult(id)}>Run</Button>
     </div>
   )
+}
+/** How large a map is when it is large, and hexagons that make it quicker. */
+export function sizeOf(project: Project, result: Result): { text: string | null; lighter: number | null } {
+  const many = manyHexagons(project, result)
+  if (many) return { text: warnings.manyHexagons(many.count), lighter: many.lighter }
+  const wide = wideOf(project, result)
+  return typeof wide === 'number' ? { text: warnings.wideMap(wide), lighter: lighterFor(result, wide * 640) } : { text: null, lighter: null }
 }
 const setCells = (result: DemandResult | TimesResult, acres: number) => edit('Set geography', result, ({ inputs }) => {
   if (acres === HEXAGON_ACRES) delete inputs.geography
   else inputs.geography = { kind: 'hex', acres }
 })
+
+/** A row of a table that can be chosen by its name can be clicked anywhere. A row that is a switch is only one where it says so. */
+function clickRow({ target, currentTarget }: MouseEvent<HTMLElement>): void {
+  const spot = target as HTMLElement
+  if (spot.closest('button, a, input, label') || String(getSelection() ?? '')) return
+  const row = spot.closest('tbody tr')
+  const names = row && currentTarget.contains(row) ? row.querySelectorAll<HTMLButtonElement>(':scope > th button:not([role="checkbox"])') : []
+  if (names.length === 1) names[0]!.click()
+}
 
 export function ResultDetails({ id }: { id: Id }) {
   const project = useProject((current) => current)
@@ -141,7 +155,7 @@ export function ResultDetails({ id }: { id: Id }) {
           {copying === 'failed' && <Notice kind="error" text={warnings.copyFailed} />}
         </div>
       )}
-      {answer && <div className="answer" data-stale={stale.has(id) || undefined}><Folding value={result.kind}>{answer}{result.kind === 'reach' && <TripSection project={project} result={result} />}</Folding></div>}
+      {answer && <div className="answer" data-stale={stale.has(id) || undefined} onClick={clickRow}><Folding value={result.kind}>{answer}{result.kind === 'reach' && <TripSection project={project} result={result} />}</Folding></div>}
       {!answer && working === id && <div className="c-section waiting" aria-busy="true" aria-hidden>{[0, 1, 2, 3, 4, 5].map((i) => <i key={i} />)}</div>}
       <div key={id}>{inputsOf(result)}</div>
       {result.output && isDrawn(result) && <ResultLookSection result={result} />}

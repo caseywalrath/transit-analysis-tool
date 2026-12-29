@@ -22,7 +22,7 @@ const BANNED = /\b(?:CDI|TPI|MSC|LODES|ACS|GEOID|isochrones?|travelsheds?|walksh
 // The name that the rule gives to what is around transit routes.
 const ADA = /ADA service area/gi
 const SERVICE_OK = new Set(['Service and cost', 'Service equity', 'Service Equity', 'Service Levels', 'Service filter', 'Service change screening'])
-const INSTRUCTION_START = /^(?:click |select a|choose a|drag |drop |use this|press |tip:|note:)/i
+const INSTRUCTION_START = /^(?:click |select an?\b|choose an?\b|drag |drop |use this|press |tip:|note:)/i
 // Matched in any case: a lower-case "you can" mid-sentence is as much an instruction as the capitalized form.
 const INSTRUCTION_ANYWHERE = /successfully|you can/i
 

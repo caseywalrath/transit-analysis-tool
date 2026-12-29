@@ -20,11 +20,12 @@ Object.defineProperty(globalThis, 'sessionStorage', { value: { getItem: (name: s
 mock.timers.enable({ apis: ['setTimeout'] })
 let now = 0
 mock.method(performance, 'now', () => now)
-const { addResult, followResults, results, runResult, showAs, stopResult, wideOf } = await import('../src/results.ts')
+const { addResult, followResults, isLarge, results, resultToBe, runResult, showAs, stopResult, wideOf } = await import('../src/results.ts')
 const { store } = await import('../src/session.ts')
 const { select } = await import('../src/view.ts')
 const { duplicateItems } = await import('../src/project/duplicate.ts')
 const { removeItems, setHidden } = await import('../src/project/arrange.ts')
+const { feeds } = await import('../src/feeds.ts')
 const { manyHexagons } = await import('../src/project/geography.ts')
 const { brokenLinks } = await import('../src/project/check.ts')
 const tab = Object.assign(new EventTarget(), { hidden: false })
@@ -337,6 +338,26 @@ test('a map around a large network waits for someone to say so', async () => {
   runResult(map)
   await settle()
   assert.equal(last().job, 'demand')
+  // The same land for a map that is not added yet.
+  const toBe = resultToBe(store.get(), ['times', [], null, (inputs) => { (inputs as { measure: string }).measure = 'jobs' }])
+  assert.equal(toBe && wideOf(store.get(), toBe), wide)
+})
+
+test('service levels and paratransit of a large feed wait for someone to say so', async () => {
+  await answer(found(10))
+  const stops = Array.from({ length: 400 }, (_, i) => ({ id: String(i), name: '', code: '', at: [-112 + (i % 20) * 0.04, 40 + Math.floor(i / 20) * 0.03], routes: [0] }))
+  const opened = { agency: null, range: null, busiest: { weekday: '20260107', saturday: null, sunday: null }, problems: [], routes: [{ id: '1', number: '1', name: '', mode: 'bus', color: null, paths: [] }], stops }
+  const feedsNow = feeds.get()
+  store.edit('Add feed', (draft) => { draft.layers.wide = { id: 'wide', name: 'Wide', source: { kind: 'feed', fileId: 'wide', dates: opened.busiest } } as never; draft.order.push('wide') })
+  feeds.set({ opened: { ...feedsNow.opened, wide: opened as never } })
+  for (const kind of ['coverage', 'paratransit', 'adaArea'] as const) {
+    const made = resultToBe(store.get(), [kind, [], null, (inputs) => { if (kind === 'coverage') Object.assign(inputs, { near: { bus: { along: 'straight', miles: 0.5 } } }) }])!
+    const wide = wideOf(store.get(), made)
+    assert.ok(typeof wide === 'number' && wide > 150, `${kind} ${wide}`)
+    assert.equal(isLarge(store.get(), made), true)
+  }
+  feeds.set(feedsNow)
+  store.undo()
 })
 
 test('a map of a feed starts once the feed is read, and waits if that is large', async () => {

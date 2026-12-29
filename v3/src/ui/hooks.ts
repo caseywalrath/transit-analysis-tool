@@ -41,9 +41,9 @@ export function useFeed({ source: { fileId } }: FeedLayer): OpenedFeed | null | 
 export function useFigures(layers: readonly FeedLayer[]): (FeedFigures | null)[] {
   const project = useProject((current) => current)
   const { dayParts, cost: { layover } } = project.study
-  useEffect(() => { for (const layer of layers) void askFigures(project, layer).catch(console.error) }, [dayParts, layover.percent, JSON.stringify(layers.map(({ source: { fileId, dates } }) => [fileId, dates]))])
+  useEffect(() => { for (const layer of layers) void askFigures(project, layer).catch(console.error) }, [dayParts, layover.percent, JSON.stringify(layers.map(({ id, source: { fileId, dates } }) => [id, fileId, dates]))])
   const { figures } = useFeeds()
-  return layers.map(({ source }) => figures[source.fileId]?.found ?? null)
+  return layers.map(({ id }) => figures[id]?.found ?? null)
 }
 /** Reads every feed of the project, for names out of them. */
 export function useAllFeeds(): FeedLayer[] {

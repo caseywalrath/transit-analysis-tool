@@ -1,10 +1,14 @@
 // What a paratransit result is about, what the agency says about itself, and how the estimate is made.
-import { Accessibility, Briefcase, DollarSign, House, PersonStanding, Shapes, Users } from 'lucide-react'
+import { Accessibility, Briefcase, Combine, DollarSign, House, PersonStanding, Shapes, Users } from 'lucide-react'
+import { ANALYSES } from '../../analyses/index.ts'
 import { forgetBreaks } from '../../analyses/looks.ts'
 import { USUAL_ADA } from '../../engines/serviceHours.ts'
+import { brokenLinks } from '../../project/check.ts'
+import { microtransitZones } from '../../project/microtransit.ts'
 import { agencyOf, MOST_PARATRANSIT_MILES, WHO, yearOf } from '../../project/paratransit.ts'
-import type { ComminglingResult, Study } from '../../project/types.ts'
+import type { ComminglingResult, Id, Result, Study } from '../../project/types.ts'
 import { showAs } from '../../results.ts'
+import { store } from '../../session.ts'
 import { AmountField } from '../controls/AmountField.tsx'
 import { ChoiceField } from '../controls/Choice.tsx'
 import { NumberField } from '../controls/NumberField.tsx'
@@ -17,7 +21,32 @@ import { edit, ownRoutes, RoutesFields, YearField } from './fields.tsx'
 import { type AdaLike, AdaRules, hasAdaRules, Inputs, resetAdaRules } from './inputs.tsx'
 import { agencySaid } from './paratransitRows.ts'
 
-const VIEWS = [{ value: 'area', label: 'Area', icon: Shapes }, { value: 'demand', label: 'Demand', icon: Users }, { value: 'cost', label: 'Cost', icon: DollarSign }] as const
+const VIEWS = [{ value: 'area', label: 'Area', icon: Shapes }, { value: 'demand', label: 'Demand', icon: Users }, { value: 'cost', label: 'Cost', icon: DollarSign }, { value: 'commingling', label: 'Commingling', icon: Combine }] as const
+/** What a result had in the views that work with an area, or with a zone, until the page is closed. */
+const left = new Map<string, Result['inputs']>()
+const keyOf = (id: Id, isZone: boolean) => `${id} ${isZone}`
+/** The inputs that a view had before, if everything in them is still there. */
+function inputsBefore(result: Result, isZone: boolean): Result['inputs'] | null {
+  const inputs = left.get(keyOf(result.id, isZone))
+  const candidate = { ...result, kind: isZone ? 'commingling' : 'adaArea', inputs } as Result
+  return inputs && !brokenLinks({ ...store.get(), results: { [result.id]: candidate } }).length ? structuredClone(inputs) : null
+}
+export function ParatransitView({ result }: { result: AdaLike | ComminglingResult }) {
+  const hasZones = useProject((project) => result.kind === 'commingling' || microtransitZones(project).length > 0)
+  const view = result.kind === 'adaArea' ? 'area' : result.kind === 'commingling' ? 'commingling' : result.shows
+  const show = (next: (typeof VIEWS)[number]['value']) => {
+    const [was, now] = [result.kind === 'commingling', next === 'commingling']
+    const changeInputs = (own: { inputs: object }) => {
+      if (was === now) return
+      left.set(keyOf(result.id, was), result.inputs)
+      own.inputs = inputsBefore(result, now) ?? ANALYSES[now ? 'commingling' : 'adaArea'].start(store.get(), [])?.inputs ?? own.inputs
+    }
+    if (next === 'commingling') showAs('Show commingling', result, next, changeInputs)
+    else if (next === 'area') showAs('Show area', result, 'adaArea', changeInputs)
+    else showAs(`Show ${next}`, result, 'paratransit', (own) => { changeInputs(own); own.shows = next; own.who ??= 'walking'; if (result.kind === 'paratransit') forgetBreaks(own) })
+  }
+  return <ChoiceField label="Show" look="icons" value={view} options={VIEWS.map((one) => (one.value === 'commingling' && !hasZones ? { ...one, disabled: 'Needs a microtransit zone' } : one))} onChange={show} />
+}
 /** In little room, with what each is called elsewhere. */
 const ON_MAP = [{ value: 'walking', label: 'Walking', icon: Accessibility }, { value: 'over64', label: '65+', icon: PersonStanding }, { value: 'residents', label: 'Residents', icon: House }, { value: 'jobs', label: 'Jobs', icon: Briefcase }] as const
 const WHO_BUTTONS = ON_MAP.map((one) => ({ ...one, full: WHO.find(({ value }) => value === one.value)!.label }))
@@ -37,12 +66,10 @@ const useWasMiles = ({ id }: AdaLike) => useField<number | null>('Set distance t
 export function ParatransitSubject({ result }: { result: AdaLike }) {
   const [miles, was] = [useMiles(result), useWasMiles(result)]
   const view = result.kind === 'adaArea' ? 'area' : result.shows
-  const show = (next: (typeof VIEWS)[number]['value']) => (next === 'area' ? showAs('Show area', result, 'adaArea', () => {})
-    : showAs(`Show ${next}`, result, 'paratransit', (own) => { own.shows = next; own.who ??= 'walking'; if (result.kind === 'paratransit') forgetBreaks(own) }))
   const range = { min: USUAL_ADA.miles, max: MOST_PARATRANSIT_MILES, step: 0.25, decimals: 2 }
   return (
     <>
-      <ChoiceField label="Show" look="icons" value={view} options={VIEWS} onChange={show} />
+      <ParatransitView result={result} />
       <RoutesFields result={result} of={ownRoutes} canCompare={view === 'area'} compareLabel="Change" />
       <AmountField label="Distance" numberLabel="Distance in miles" unit="mi" from={range.min} to={range.max} {...range} {...miles} />
       {view === 'area' && <NumberField label="Compared with" unit="mi" placeholder="None" optional {...range} {...was} />}

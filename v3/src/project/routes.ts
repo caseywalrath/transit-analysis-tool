@@ -36,6 +36,7 @@ export function membershipOf({ transitRoutes, layers }: Pick<Project, 'transitRo
   if (!inFeed) return transitRoutes[key]?.network ?? 'proposed'
   const layer = layers[inFeed.layerId]
   const own = isFeed(layer) ? layer.source.networks?.[inFeed.id] ?? layer.source.network ?? 'both' : 'both'
+  if (own === 'none') return null
   const instead = Object.values(transitRoutes).flatMap(({ replaces, network }): Membership[] => (replaces?.includes(key) ? [network ?? 'proposed'] : []))
   if (!instead.length) return own
   const left = NETWORKS.filter((network) => isIn(own, network) && !instead.some((one) => isIn(one, network)))
@@ -45,12 +46,12 @@ export const isInNetwork = (project: Pick<Project, 'transitRoutes' | 'layers'>, 
   const own = membershipOf(project, key)
   return !!own && isIn(own, network)
 }
-/** Puts a transit route in others than it was in. */
-export function setMembership(draft: Project, key: RouteKey, network: Membership): void {
+/** Puts a transit route in others than it was in. Null is for one of a feed that is in neither. */
+export function setMembership(draft: Project, key: RouteKey, network: Membership | null): void {
   const inFeed = feedKey(key)
   if (!inFeed) {
     const route = draft.transitRoutes[key]
-    if (!route) return
+    if (!route || !network) return
     if (network === 'proposed') delete route.network
     else route.network = network
     return
@@ -58,7 +59,7 @@ export function setMembership(draft: Project, key: RouteKey, network: Membership
   const layer = draft.layers[inFeed.layerId]
   if (!isFeed(layer)) return
   const { [inFeed.id]: _, ...others } = layer.source.networks ?? {}
-  const next = network === (layer.source.network ?? 'both') ? others : { ...others, [inFeed.id]: network }
+  const next = network === (layer.source.network ?? 'both') ? others : { ...others, [inFeed.id]: network ?? ('none' as const) }
   if (Object.keys(next).length) layer.source.networks = next
   else delete layer.source.networks
 }

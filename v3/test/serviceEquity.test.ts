@@ -107,6 +107,25 @@ test('trips are those that stop near a block, each once and not where they end',
   assert.equal(shownResult({ ...ANALYSES.equity.start(project, [])!, kind: 'equity', output: found } as unknown as EquityResult).classes.length, 5)
 })
 
+test('the map can be of census areas or larger hexagons, and the totals stay', async () => {
+  const project = denver()
+  const question = asked(project) as EquityQuestion
+  const usual = await answer(question)
+  const totals = ({ grid: _, hexagons: __, cellAcres: ___, areas: ____, ...rest }: Equity) => rest
+  const sum = (found: Equity, of: 'residents' | 'trips') => found.hexagons.reduce((all, one) => all + one.residents * (of === 'trips' ? one.trips : 1), 0)
+  for (const geography of [{ kind: 'census', level: 'tract' }, { kind: 'hex', acres: 320 }] as const) {
+    const found = await answer({ ...question, geography })
+    assert.deepEqual(totals(found), totals(usual))
+    near(sum(found, 'residents'), sum(usual, 'residents'), 30)
+    near(sum(found, 'trips') / sum(found, 'residents'), sum(usual, 'trips') / sum(usual, 'residents'), 0.3)
+    assert.ok(found.hexagons.length < usual.hexagons.length)
+    assert.equal(geography.kind === 'census', !!found.areas && Object.values(found.areas).every(({ name }) => name.length === 11))
+    const shown = shownResult({ ...ANALYSES.equity.start(project, [])!, kind: 'equity', output: found } as unknown as EquityResult)
+    assert.equal(shown.shapes.length, found.hexagons.length)
+    assert.ok(shown.shapes.every(({ parts }) => parts.length > 0))
+  }
+})
+
 test('the map can leave only the hexagons where a group is at or above its average', async () => {
   const project = denver()
   const output = await answer(asked(project) as EquityQuestion)

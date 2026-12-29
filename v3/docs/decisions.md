@@ -155,6 +155,23 @@ On December 28, 2026, the lead approved joining four analyses that repeated each
 | Words (D4) | **Scheduled** is what runs and **Supported** is what density allows. **Residents reached** and **Jobs reached** are for a ride, and **near** is for a walk to a stop |
 | Time of day (D5) | Midday is the starting time everywhere |
 
+### Fourth set of app issues
+
+On December 28, 2026, the lead approved the recommendations of the [review](https://claude.ai/artifact/Y614kmnC83gWv7PpxadSCy), with one change of a name:
+
+| Subject | Decision |
+|---|---|
+| Large networks (D1) | **People** in Service Levels and Paratransit wait for **Run**, by the rule of Market Analysis. The setup panel shows the size |
+| Lists with checkboxes (D2) | **Select all** and **Select none** in one line under the search field. During a search they act on what was found |
+| **Show as** (D3) | Area Profile and Service Equity have it too. Area Profile still starts with census areas |
+| Duplicate a GTFS layer (D4) | The original becomes existing and the copy proposed. Both read one file |
+| Travel Times, direction (D5) | One view for trips from and to a place. The lead named it **Location** |
+| Travel Times between areas (D6) | Shortest, median and longest trip, weighted by residents, with arrows |
+| Moving a polygon (D7) | A handle in its middle. Dragging the border does nothing |
+| Names (D8) | **Entire network**, **Entire project**, **Entire project + 1 mi**, **None** and **One-seat trip up to** |
+| Commingling (D9) | The fourth view of Paratransit. It is gray until a microtransit zone exists |
+| Segments (D10) | The third view of Market Analysis |
+
 ### Area Profile over time
 
 On December 26, 2026, the lead approved the proposal for showing change over time:

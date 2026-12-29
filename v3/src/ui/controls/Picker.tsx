@@ -4,6 +4,7 @@ import type { KeyboardEvent, ReactNode } from 'react'
 import { Popover } from './Popover.tsx'
 import { nextIndex } from './roving.ts'
 import { Field } from './Row.tsx'
+import { useTooltip } from './Tooltip.tsx'
 
 export interface PickerOption {
   id: string
@@ -64,6 +65,14 @@ export function Picker({ label, hideLabel, sections, chosen, withAll, all: meant
     return found.length ? [{ title, options: inOrder.slice(0, MOST), left: Math.max(0, found.length - MOST) }] : []
   })
 
+  /** All of them that a search found, also those that are left out of the list. */
+  const found = new Set(words.length ? listed.filter(({ label: name, more = '' }) => { const own = `${name} ${more}`.toLowerCase(); return words.every((word) => own.includes(word)) }).flatMap(({ id: one, members }) => members ?? [one]) : every)
+  const isAll = withAll && !words.length ? chosen === 'all' : every.every((one) => !found.has(one) || picked.has(one))
+  const isMany = !words.length && !withAll && sections.some(({ options }) => options.length > MOST)
+  const takeAll = () => (withAll && !words.length ? onChange('all') : onChange(every.filter((one) => found.has(one) || picked.has(one))))
+  const takeNone = () => onChange(words.length ? every.filter((one) => !found.has(one) && picked.has(one)) : [])
+  const manyTip = useTooltip(isMany ? 'This list is long. Search first, then select all that is found.' : undefined)
+
   const toggle = (ids: readonly string[]) => {
     const isOn = ids.every((one) => picked.has(one))
     // In the order of the list, so that the same choice is always the same.
@@ -91,7 +100,7 @@ export function Picker({ label, hideLabel, sections, chosen, withAll, all: meant
   const row = ({ label: name, more, mark, isMember }: Omit<PickerOption, 'id'>, checked: boolean | 'mixed', onClick: () => void) => {
     const own = place++
     return (
-      <button key={own} type="button" role="checkbox" aria-checked={checked} tabIndex={own === stop ? 0 : -1} className="c-pick" data-label={name} data-member={isMember || undefined} onClick={() => { setStop(own); onClick() }}>
+      <button key={own} type="button" role="checkbox" aria-checked={checked} tabIndex={own === stop ? 0 : -1} data-focus={(own === 0 && !canSearch) || undefined} className="c-pick" data-label={name} data-member={isMember || undefined} onClick={() => { setStop(own); onClick() }}>
         <span className="c-pick-box" aria-hidden>{checked === 'mixed' ? <Minus size={12} strokeWidth={3} /> : checked && <Check size={12} strokeWidth={3} />}</span>
         {mark}
         <span className="c-pick-label">{name}</span>
@@ -125,10 +134,16 @@ export function Picker({ label, hideLabel, sections, chosen, withAll, all: meant
         <Popover at={at} label={label} onClose={() => setAt(null)}>
           {canSearch && (
             <input
-              ref={search} type="text" className="c-input c-pick-search" aria-label="Search" placeholder="Search" value={typed}
+              ref={search} data-focus type="text" className="c-input c-pick-search" aria-label="Search" placeholder="Search" value={typed}
               onChange={({ target }) => { setTyped(target.value); setStop(0) }}
               onKeyDown={(event) => { if (event.key !== 'ArrowDown') return; event.preventDefault(); list.current!.querySelector<HTMLButtonElement>('button')?.focus() }}
             />
+          )}
+          {single.length > 1 && (
+            <div className="c-pick-bar">
+              <span {...manyTip}><button type="button" className="link" disabled={isAll || isMany || !found.size} onClick={takeAll}>Select all</button></span>
+              <button type="button" className="link" disabled={![...found].some((one) => picked.has(one)) && !(chosen === 'all' && !words.length)} onClick={takeNone}>Select none</button>
+            </div>
           )}
           <div ref={list} className="c-picks" onKeyDown={onKeyDown}>
             {withAll && !words.length && row({ label: 'All' }, chosen === 'all' || (picked.size > 0 && 'mixed'), () => onChange(chosen === 'all' ? [] : 'all'))}

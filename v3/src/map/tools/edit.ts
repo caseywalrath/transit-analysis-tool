@@ -2,14 +2,15 @@
 import type { Map as LibreMap, Point } from 'maplibre-gl'
 import type { Geometry } from 'geojson'
 import { geometryHits, lineHits, normRect, pointInRect, polygonHits, type XY } from '../../engines/boxHits.ts'
+import { placeInside } from '../../engines/areas.ts'
 import { itemOf } from '../../project/items.ts'
 import { chooseAt } from '../../corridors.ts'
 import type { MapHit } from '../../project/mapInteraction.ts'
-import { bendsFor, cutMiddle, editable, handlesOf, insertHandle, middlesOf, moveHandle, setBend, sideNear, USUAL_BEND, type Handle, type Middle, type Shape, type Side } from '../../project/shape.ts'
+import { bendsFor, cutMiddle, editable, handlesOf, insertHandle, middlesOf, movedBy, moveHandle, setBend, sideNear, USUAL_BEND, type Handle, type Middle, type Shape, type Side } from '../../project/shape.ts'
 import type { ProjectStore } from '../../project/store.ts'
 import { drawingAt, linkStops } from '../../project/transit.ts'
 import { hasOwnAreas, nextReaching, reachingTo } from '../../project/travelshed.ts'
-import type { Feature, Id, LngLat } from '../../project/types.ts'
+import type { Feature, Id, LngLat, PolygonFeature } from '../../project/types.ts'
 import { stopShown } from '../../feeds.ts'
 import { askTrip, hasTrips } from '../../tripTo.ts'
 import { select, toggled, view } from '../../view.ts'
@@ -28,6 +29,9 @@ const SNAP = 10
 /** Handles closer together than this cannot be told apart. */
 const CROWDED = 11
 const EDGE = 48
+/** A polygon narrower than this on the screen has no handle to move it by. */
+const SMALL = 48
+const MOVE_REACH = COARSE ? 20 : 12
 /** A middle this close to an end of its side is left out. */
 const ROOM = 18
 /** How near a bend has to come to a neat one to take it. */
@@ -63,6 +67,8 @@ export function editTool(tools: MapTools): () => void {
   let handles: { handle: Handle; at: LngLat }[] = []
   let middles: Middle[] = []
   let ghost: LngLat | null = null
+  /** Where the polygon that is selected can be taken hold of to move all of it. */
+  let mover: LngLat | null = null
   let busy = false
   const label = textFrame(tools, HANDLE_REACH)
   const choose = (ids: readonly Id[]) => {
@@ -84,6 +90,7 @@ export function editTool(tools: MapTools): () => void {
     const active = view.get().handle
     handles = []
     middles = []
+    mover = feature?.type === 'polygon' ? moverOf(feature) : null
     if (feature) {
       const { clientWidth, clientHeight } = map.getContainer()
       const all = handlesOf(feature)
@@ -111,10 +118,25 @@ export function editTool(tools: MapTools): () => void {
       } else handles = handles.filter(({ handle, at }) => sameHandle(handle, active) || (feature.type !== 'polygon' && (at === all[0]!.at || at === all.at(-1)!.at)))
     }
     send('handles', [
+      ...(mover ? [mark('move', mover, 'move')] : []),
       ...middles.map(({ part, ring, leg, at }) => mark(`middle.${part}.${ring}.${leg}`, at, 'middle')),
       ...handles.map(({ handle, at }) => mark(`${handle.part}.${handle.ring}.${handle.index}`, at, sameHandle(handle, active) ? 'active' : 'handle')),
       ...(ghost ? [mark('ghost', ghost, 'ghost')] : []),
     ])
+  }
+  /** Not on a polygon so small that it would hide it. */
+  const moverOf = (feature: PolygonFeature): LngLat | null => {
+    const points = feature.parts.flat(2).map(project)
+    const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)]
+    const wide = Math.min(xs.reduce((a, b) => Math.max(a, b), -Infinity) - xs.reduce((a, b) => Math.min(a, b), Infinity), ys.reduce((a, b) => Math.max(a, b), -Infinity) - ys.reduce((a, b) => Math.min(a, b), Infinity))
+    return wide < SMALL ? null : placeInside(feature.parts)
+  }
+  /** Not under a stop, a point or a handle there. */
+  const isAtMover = (point: Point) => {
+    if (!mover || handleAt(point)) return false
+    const [x, y] = project(mover)
+    const top = atPoint(point)[0]
+    return Math.hypot(x - point.x, y - point.y) <= MOVE_REACH && !(top && 'at' in (store.get().features[top] ?? {}))
   }
   const nearestOf = <T extends { at: LngLat }>(all: readonly T[], { x, y }: Point): T | null => {
     let best: T | null = null
@@ -138,6 +160,8 @@ export function editTool(tools: MapTools): () => void {
   const pullAt = ({ x, y }: Point) => {
     const feature = shape()
     if (!feature || handleAt({ x, y } as Point)) return null
+    // The border of a polygon gets a point only from the dots in the middle of its sides, so that a drag beside them does not change it.
+    if (feature.type === 'polygon' && !middleAt({ x, y } as Point)) return null
     const paths = feature.type === 'polygon' ? feature.parts.flatMap((rings, part) => rings.map((path, ring) => ({ part, ring, path }))) : [{ part: 0, ring: 0, path: feature.path }]
     let best: { part: number; ring: number; segIndex: number; at: LngLat; away: number } | null = null
     for (const { part, ring, path } of paths) {
@@ -180,6 +204,25 @@ export function editTool(tools: MapTools): () => void {
       store.edit('Move point', (draft) => { draft.features[start.id] = moveHandle(feature, held, at) })
       view.set({ handle: held })
     })
+  }
+  /** Only an outline moves along, so that no analysis starts before the polygon is where it should be. */
+  const dragPolygon = (start: PolygonFeature, from: LngLat, grabbed: Point): Drag => {
+    const [x, y] = project(from)
+    let moved: PolygonFeature | null = null
+    const clear = () => { send('draft', []); busy = false }
+    return {
+      move({ point }) {
+        const to = map.unproject([x + point.x - grabbed.x, y + point.y - grabbed.y] as [number, number])
+        busy = true
+        moved = movedBy(start, from, [to.lng, to.lat])
+        send('draft', moved.parts.flatMap((rings, i) => [draw(`area${i}`, '', { type: 'Polygon', coordinates: rings }, { kind: 'area' }), ...rings.map((ring, j) => draw(`line${i}.${j}`, '', { type: 'LineString', coordinates: ring }, { kind: 'line' }))]))
+      },
+      end() {
+        clear()
+        if (moved) store.edit('Move polygon', (draft) => { draft.features[start.id] = moved! })
+      },
+      cancel: clear,
+    }
   }
   const dragBend = (start: Shape, side: Side): Drag => gesture('Bend', ({ lngLat, alt }) => {
     const { bend, neat } = bendsFor(start, side, [lngLat.lng, lngLat.lat])
@@ -258,6 +301,7 @@ export function editTool(tools: MapTools): () => void {
     const feature = shape()
     const held = handleAt(press.point)
     if (feature && held) return dragHandle(feature, held.handle)
+    if (feature?.type === 'polygon' && mover && isAtMover(press.point)) return dragPolygon(feature, mover, press.point)
     const { selected } = view.get()
     const { features } = store.get()
     const top = atPoint(press.point)[0]
@@ -389,9 +433,10 @@ export function editTool(tools: MapTools): () => void {
       const held = handleAt(at)
       const top = held ? null : atPoint(at)[0] ?? null
       const isMovable = top !== null && view.get().selected.includes(top) && 'at' in (store.get().features[top] ?? {})
-      const pull = held || isMovable || originalEvent.shiftKey ? null : middleAt(at) ?? pullAt(at)
+      const isMover = !originalEvent.shiftKey && !view.get().boxing && isAtMover(at)
+      const pull = held || isMovable || isMover || originalEvent.shiftKey ? null : middleAt(at) ?? pullAt(at)
       const arrow = top && store.get().results[top]?.kind === 'flows' ? rowAt(top, at) : null
-      point({ hover: top, pointed: arrow === null ? null : { id: top!, shape: arrow }, ghost: view.get().boxing ? null : pull?.at ?? null, cursor: view.get().boxing ? 'crosshair' : held || isMovable || pull ? 'move' : 'default' })
+      point({ hover: top, pointed: arrow === null ? null : { id: top!, shape: arrow }, ghost: view.get().boxing ? null : pull?.at ?? null, cursor: view.get().boxing ? 'crosshair' : held || isMovable || isMover || pull ? 'move' : 'default' })
     })
   })
   map.on('mouseout', () => {

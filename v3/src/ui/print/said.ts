@@ -129,10 +129,10 @@ export function askedOf(project: Project, of: Result): Said[] {
       break
     }
     case 'reach': {
-      const { ids, transit: own } = result.inputs
-      add('From', names(project, ids))
+      const { ids, to: isTo, transit: own } = result.inputs
+      add(isTo ? 'To' : 'From', names(project, ids))
       add('Travel', travelLabel(result.inputs))
-      if (own) transit(own, 'Leaving')
+      if (own) transit(own, isTo ? 'Arriving' : 'Leaving')
       break
     }
     case 'equity': routes(result.inputs); kinds(result.inputs); add('Low-income', LOW_INCOME[study.lowIncome]); if (networkMeant(project, result.inputs.network) === 'compare') add('Limit', limitText(policyOf(study).limit)); add('Shown on map', !!result.only && `${GROUP_NAMES[result.only]} at or above average`); break
@@ -168,12 +168,12 @@ export function askedOf(project: Project, of: Result): Said[] {
       transit(ridesFor(inputs), 'Leaving')
       break
     }
-    case 'routeReach': { const { inputs } = result; routes(inputs); add('Lines', names(project, inputs.lines ?? [])); add('Within', `${inputs.minutes} min`); day(inputs.day); time(inputs.time); break }
+    case 'routeReach': { const { inputs } = result; routes(inputs); add('Lines', names(project, inputs.lines ?? [])); if (inputs.segments) add('Shortest segment', `${inputs.segments.leastMi} mi`); else add('One-seat trip up to', `${inputs.minutes} min`); day(inputs.day); time(inputs.time); break }
     case 'times': {
-      const { measure, ids, minutes, transit: own, ...inputs } = result.inputs
-      if (measure === 'between') add('Between', names(project, ids))
+      const { measure, ids, ends, minutes, transit: own, ...inputs } = result.inputs
+      if (measure === 'between' && ends) { add('From', names(project, ids)); add('To', names(project, ends)) } else if (measure === 'between') add('Between', names(project, ids))
       else area(inputs, AROUND)
-      if (measure === 'to') add('To', names(project, ids))
+      if (measure === 'to' || measure === 'from') add(measure === 'to' ? 'To' : 'From', names(project, ids))
       if (measure === 'jobs') add('Travel time limit', `${minutes} min`)
       transit(own, measure === 'to' ? 'Arriving' : 'Leaving')
       break

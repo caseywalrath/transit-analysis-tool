@@ -21,6 +21,8 @@ The [second set of app issues](plans/issues-2.md) is published. It changes how a
 
 The [third set of app issues](plans/issues-3.md) is published. It joins Travelshed with Travel Times and ADA Service Area with Paratransit, and changes Commute Flows, the area of Market Analysis, and the controls of most panels.
 
+The [fourth set of app issues](plans/issues-4.md) is published. It adds **Segments** to Market Analysis, trips between areas to Travel Times, and copies of GTFS layers.
+
 **Service Levels and Market Analysis** in place of four analyses is published. Service Levels takes in Transit Coverage, and Market Analysis takes in Route Access ([decisions](decisions.md#two-analyses-in-place-of-four)). Frequencies of transit routes in tables changed, because every analysis now uses one rule.
 
 The **Demand Response** analyses are published. **Paratransit**, **Microtransit** and **Commingling** need a test with an agency whose trips, hours, cost and zones are known. The [plan](archive/12-demand-response.md) is in the archive.
@@ -44,6 +46,8 @@ Area Profile already has the station-area figures that this analysis would need.
 | Version 2 session files from real work | The sample files were made for testing |
 | A real forecast file from a regional agency | The tests use made-up zones |
 | The trip to a place, transfers and corridors on feeds other than Denver's | |
+| Segments, trips between areas and copies of a layer on feeds other than UTA's | |
+| Trips between many large areas | Three areas to three places took about 24 seconds with UTA's feed, download included |
 | GTFS feeds larger than 25 MB | |
 | A linked project that stays open in both tools for a long time, in two tabs | |
 
@@ -54,6 +58,8 @@ Nothing checks the outside data sources on a schedule. If a source changes, the 
 - **Ridership Forecast.** The estimate for a new route depends too much on its frequency. Do not use it to choose between frequencies. The ridership method [explains why](methods/ridership.md#frequency-of-a-new-transit-route).
 - **Service Equity.** The federal rules were last checked on December 24, 2026. Check [where they stand](methods/service-equity.md#where-the-federal-rules-stand) before each release.
 - **Market Analysis, Routes.** This view does not count transfers. A route that feeds a rail line will look weaker than it is.
+- **Market Analysis, Segments.** It shows what homes and jobs support, and not riders. A segment near a threshold can change its class with a small change of the shortest segment.
+- **Travel Times, Between.** Trips of more than two hours are left out of the times, so they have to be read with the share **With a trip**. Trips always start where people live.
 - **Area Profile over time.** The margin of error of a hexagon does not include the error of dividing block groups, so [a single hexagon](methods/change-over-time.md#whether-a-change-is-real) is less certain than it looks. The survey years also need a new price factor when a survey is added.
 - **Commute Flows.** It counts workers at the address that the employer reports, so remote workers and headquarters distort it. It is [not meant](methods/commute-flows.md#where-it-stops-being-valid) for pairs of small areas. It plans every transit trip in the morning and [does not count park-and-ride](methods/commute-flows.md#what-to-keep-in-mind).
 - **Paratransit.** The app does not know where riders travel. For a smaller service area, only the Low case came close to a [published plan](methods/paratransit.md#comparison-with-other-agencies-plans).

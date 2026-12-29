@@ -32,9 +32,9 @@ export const SETTINGS_TIPS: Readonly<Record<SettingsId, Tips>> = {
   },
   walking: { Speed: 'Turns walking minutes into distance. Lower it to represent slower walkers.', 'Major crossing': DELAY, 'Minor crossing': DELAY },
   riding: {
-    'Walk to a stop': 'The longest walk at the start of a trip.',
+    'Walk to a stop': 'The longest walk at the start of a trip. In Location it is the longest walk at the location in both directions. For minutes and for trips between places it applies at both ends.',
     'Longest first wait': 'How much of the wait before the first ride counts in the travel time, since riders time their walk to infrequent service. Waits for transfers count in full. Clear it to count the whole wait, for instance to compare frequencies.',
-    'Walk from a stop': 'The longest walk at the end of a trip.',
+    'Walk from a stop': 'The longest walk at the end of a trip. In Location, the area within a time reaches this far from each stop, in both directions.',
     'Walk to transfer': 'The longest walk between two stops during a trip.',
     'Transfer time': 'The least time between getting off and the next departure.',
     Transfers: 'The most transfers in one trip.',
@@ -67,7 +67,8 @@ export const SETTINGS_TIPS: Readonly<Record<SettingsId, Tips>> = {
     'Riders/hour': 'The fewest riders per revenue hour. Without a number, riders are not judged.',
     Modes: 'The modes this class is for. A transit route is only placed in a class for its mode.',
   },
-  equity: {
+  equity: { 'Show as': 'Only the map and its table change. The figures of the groups count census blocks, whatever the map shows.',
+   
     Limit: 'The largest difference between a group and everyone else before it counts as a disproportionate effect.',
     'Low-income': 'Who counts as low-income.',
   },
@@ -126,7 +127,7 @@ const AREA_RULES: Tips = {
   Distance: 'How far the area reaches from bus routes and rail stations. The federal minimum is ¾ mile.',
   'Fill gaps to': 'Pockets up to this size, surrounded by the area, count as inside it.',
   'Out-of-service gap': 'Applies only when trips resume later, as on commuter or split routes. During a wait longer than this, the route’s corridor leaves the area. After the last trip, service simply ends.',
-  Within: 'Counts only the part of the area inside this polygon.',
+  Within: 'Entire network counts the whole area. A polygon counts only the part inside it.',
   'Compared with': 'Another distance to set against this one. With two networks, it is the distance of the existing one.',
   'Growth per year': GROWTH,
   Year: 'The year of the estimate.',
@@ -149,6 +150,11 @@ export const ZONE_TIPS: Tips = {
 export const ROUTE_TIPS: Tips = {
   Replaces: 'The timetable routes that this one stands in for. They leave the networks it is in, and comparisons treat it as a change of them. Several are also compared as a group.',
 }
+const SHOWN_TIPS: Tips = {
+  Direction: 'Whether people start at the location or travel to it. The walks are limited in the same way both times, so a difference comes from the timetable.',
+  Map: 'Area within shades what is in reach of the location for up to three times. Minutes gives every hexagon, census area or polygon the travel time of its middle resident.',
+}
+const AROUND_TIP = 'Entire project + 1 mi is within a mile, in a straight line, of every drawn transit route, every stop of every GTFS layer and every other drawing. A polygon counts as it is.'
 const COMMON: Tips = {
   ...FIGURE_TIPS,
   Geography: 'The units that the map is divided into. Totals stay the same, but density differs with the size of the units.',
@@ -158,6 +164,8 @@ const COMMON: Tips = {
 }
 /** Of all views of Service Levels. */
 const SERVICE: Tips = {
+  Area: 'Entire network counts everything near the chosen transit routes. A polygon counts only what is inside it, and then shows shares of all its residents and jobs.',
+  None: 'These streets have no trips in the chosen part of the day. The hours and miles are of the whole day, such as those of trips that only run at the peaks.',
   Target: 'A street or a stop meets the target when trips come at least this often.',
   Measure: 'What the classes are of. A stop has the best class of the streets that its transit routes run along there.',
   Corridors: 'Lines drawn along streets. The result is then only about what runs along them. Turn on Follow streets to keep a line on its street.',
@@ -177,26 +185,36 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
     From: 'Whether distance is measured from the stops of a transit route or from its whole line.',
     Within: 'How far from the points, stops and lines counts as inside.',
     Period: 'Over time compares surveys five years apart, and the jobs of each year since 2010. The map then has hexagons.',
+    'Show as': 'Census areas are what the survey counts. The figures of hexagons and polygons are spread from them by where people live, so they are less certain, above all in small hexagons. The totals stay the same.',
     'Map units': 'Percent colors the map by share, and Number by how many people there are.',
   },
   coverage: SERVICE,
-  reach: { Leaving: 'The result uses the middle travel time of trips that leave during this period.', Minutes: 'Up to three time limits, each with an area of its own.',
+  reach: { ...SHOWN_TIPS, Leaving: 'The result uses the middle travel time of trips that leave during this period.', Arriving: 'The result uses the middle travel time of trips that arrive during this period.', Minutes: 'Up to three time limits, each with an area of its own.',
+    'Early arrival': 'The wait at the location before the time to be there. It counts up to the longest first wait in Settings.',
     Place: 'Click a place in the area to see the trip there: each walk, wait and ride.',
     'Travel time': 'The middle one of the trips that leave during the period, as on the map. The steps below are those of that trip.',
     Range: 'From the quickest departure to the slowest of nine in ten.',
     Existing: 'The middle travel time to the same place on the existing network.' },
   routeReach: {
-    Within: 'The longest trip on one transit route, including the walk and an average wait of half of 15 minutes.',
+    'Shortest segment': 'A shorter stretch joins the neighbor that supports the most similar service.',
+    'One-seat trip up to': 'How long a trip on one transit route may take. Every route has the same 7.5 minute wait and 12 mph, and the walks count. It compares where routes go, not how fast or how often they run.',
     'Residents reached': 'Residents along the route that the average resident near it gets to within the minutes, without a transfer.',
-    'Jobs reached': 'Jobs along the route that the average resident near it gets to within the minutes, without a transfer.',
+    'Jobs reached': 'Jobs along the route that the average resident near it gets to within these minutes, without a transfer.',
     Scheduled: 'The minutes between trips on this day and at this time, as the average of both directions.',
     Supported: 'The frequency that the households and jobs near its stops can support.',
     Time: 'When the scheduled frequency is taken. What the route reaches does not depend on it.',
   },
   times: {
+    ...SHOWN_TIPS,
+    'Origin area': AROUND_TIP, Area: AROUND_TIP,
     'Travel time limit': 'A job counts when the trip takes no longer than this.',
     Leaving: 'The result uses the middle travel time of trips that leave during this period.',
     Arriving: 'The result uses the middle travel time of trips that arrive during this period.',
+    Shortest: 'The quickest trip from any home in the first area to any home or job in the second.',
+    Median: 'Half of the trips take less time. Each home in the first area counts by its residents, and each destination by its residents and jobs.',
+    '9 in 10 within': 'Nine in ten trips take no longer than this. One remote block hardly moves it.',
+    Longest: 'The slowest trip within two hours. One remote block can set it.',
+    'With a trip': 'The share of all trips between the two areas that take two hours or less. The times above are of those.',
   },
   demand: {
     'Entire project': 'Everything drawn and every transit route in the project.',

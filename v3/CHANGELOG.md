@@ -4,6 +4,44 @@ This page lists what has changed in version 3.
 
 ## Unreleased
 
+### Segments of a route
+
+- **Market Analysis** has a third view, **Segments**. It divides the transit routes that you choose into stretches that support different frequencies. The panel draws each route as a strip, and the map has the same colors. The table has the residents, jobs, supported and scheduled frequency, and revenue hours of each segment.
+- **Shortest segment** sets how short a stretch can be. It starts at 1 mile.
+
+### Travel Times
+
+- **Location** replaces **From** and **To**. **Direction** says whether people start at the location or travel to it. **Map** shows the area within a time or the minutes for each part of the map. Both maps now work in both directions.
+- **Between** now takes polygons and microtransit zones as well as points and stops, with one list for where trips start and one for where they end. For areas, the panel has the shortest, median and longest trip, the time that nine in ten trips stay within, and the share that can be made in two hours.
+- The map of **Between** has an arrow for each pair, colored by its travel time.
+- A click on the map also works out the trip to a location, and not only from it.
+
+### GTFS layers
+
+- **Duplicate** in the menu of a GTFS layer makes a second layer on the same file. The original belongs to the existing network and the copy to the proposed one. Each has its own dates, networks and hidden routes, and the copy hardly uses more memory.
+- A route of a layer can now be in neither network. Choose **None** under **Network** in the table.
+
+### Service Levels
+
+- With an area, **People** can show the residents and jobs as a percentage of everyone in the area.
+- **Not near** can be selected, which shades the parts of the area without transit nearby.
+- **None** replaces **Not at this time** for streets without a trip in the chosen part of the day.
+- **People** and **Paratransit** wait for **Run** when the network is large. The setup panel shows how large the map is.
+
+### Maps, lists and polygons
+
+- **Area Profile** and **Service Equity** have **Show as**, with hexagons, census areas and polygons.
+- A selected polygon has a handle in its middle that moves all of it. Dragging the border no longer adds a point.
+- Long lists with checkboxes have **Select all** and **Select none**. During a search, they act on what was found.
+- A click anywhere in a row of a panel's table selects it.
+- **Everywhere** is now **Entire network** or **Entire project**, and **1 mi around the project** is **Entire project + 1 mi**. **Within** for routes in Market Analysis is **One-seat trip up to**.
+- **Commingling** is now the fourth view of **Paratransit**. It can be chosen once there is a microtransit zone.
+
+### Results from before
+
+- Results that were saved before are calculated again when a project opens.
+- Project files are now version 23. A copy of the app from before cannot open them.
+
 ### Service Levels and Market Analysis take in two other analyses
 
 - **Service Levels** now has three buttons at the top. **People** is the former Transit Coverage. **Streets** is the map of service on each street, and **Corridors** has the service along lines that you draw. The transit routes, the area, the measure, the day and the time stay when you change from one to another.
@@ -18,7 +56,7 @@ This page lists what has changed in version 3.
 
 ### Travel Times and Travelshed are one analysis
 
-- **Travel Times** now has four buttons at the top. **From** is the former Travelshed. **To** and **Between** are times to a place and between places. **Jobs** is the former Job Access. The places, the day and the transit routes stay when you change from one to another.
+- **Travel Times** now also has the former Travelshed, under **Location**, and the former Job Access, under **Jobs**. The places, the day and the transit routes stay when you change from one to another.
 - **On foot** and **Transit** are two buttons that can be on together.
 - Saved results open as before. Their names follow the new wording unless you typed your own.
 
@@ -61,10 +99,6 @@ This page lists what has changed in version 3.
 
 - Short choices are now buttons, switches or sliders in place of dropdowns. **Network** and **Day** are buttons in every panel, so a comparison of existing and proposed is easier to find.
 - **Add point** is the same icon everywhere, at the right of the field.
-
-### Project files
-
-- Project files are now version 22. A copy of the app from before cannot open them.
 
 ### Opening analyses
 
