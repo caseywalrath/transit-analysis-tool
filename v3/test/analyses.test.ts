@@ -23,6 +23,7 @@ import { times } from '../src/data/times.ts'
 import { areaSqMi } from '../src/engines/areas.ts'
 import { lengthMi } from '../src/engines/paths.ts'
 import type { Counts } from '../src/engines/people.ts'
+import { boardingsAt, setRiders } from '../src/project/riders.ts'
 import { drawingsOf } from '../src/project/transit.ts'
 import type { AnalysisKind, AreaProfile, Coverage, CoverageResult, Id, NearRule, Project, Result, ResultOf } from '../src/project/types.ts'
 
@@ -293,6 +294,16 @@ test('the stretches of a route add up to the route, and one stretch as long as t
     // Drawn without short turns, so that every stretch has the frequency of the route.
     assert.deepEqual([...new Set(all.map(({ every }) => every))], [same.every])
   }
+  // Each stop with a place on the path is on one of them.
+  for (const { key, segments } of own.routes) {
+    const stops = segments!.all.flatMap((one) => one.stops!)
+    assert.ok(stops.length > 1 && new Set(stops).size === stops.length, key)
+  }
+  const [busy] = own.routes
+  const { all: parts } = busy!.segments!
+  const counted = structuredClone(project)
+  parts[0]!.stops!.slice(0, 2).forEach((id, i) => setRiders(counted, id, 'weekday', 10 + i))
+  assert.deepEqual([boardingsAt(counted, parts[0]!.stops!, 'weekday'), boardingsAt(counted, parts[0]!.stops!, 'sunday')], [{ boardings: 21, counted: 2 }, null])
   const long = await answer(project, 'routeReach', { segments: { leastMi: 100 } })
   for (const { segments, supports } of long.routes) assert.deepEqual(segments!.all.map((one) => one.supports), [supports])
   assert.ok(own.routes.some(({ segments }) => segments!.all.length > 1))

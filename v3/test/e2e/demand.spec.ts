@@ -21,8 +21,8 @@ test('the demand map shows one figure at a time, and can leave out what transit 
   await openDenver(page)
   await analyze(page, 'Market Analysis')
   const figure = (name: string) => details(page).getByRole('radio', { name: new RegExp(`^${name}`) })
-  await expect(figure('Supported frequency')).toBeChecked(ANSWERED)
-  await expect(legend(page)).toContainText('Supported frequency')
+  await expect(figure('Supported service')).toBeChecked(ANSWERED)
+  await expect(legend(page)).toContainText('Supported service')
   await expect(figure('Residents 675,547')).toBeVisible()
   await figure('Transit demand 33.1 per acre').click()
   await expect(legend(page)).toContainText('Transit demand per acre')
@@ -34,11 +34,11 @@ test('the demand map shows one figure at a time, and can leave out what transit 
   await expect(figure('Residents [\\d,]+$')).toBeVisible()
   // What supports more than it has is shown by how much it supports.
   await choose('Underserved')
-  await expect(figure('Supported frequency')).toBeChecked()
+  await expect(figure('Supported service')).toBeChecked()
   await details(page).getByRole('button', { name: 'Analysis settings' }).click()
   await expect(details(page).getByRole('radio', { name: /^Midday/ })).toBeChecked()
-  await expect(page.locator('.figures tbody tr').first()).toHaveText(/^Supports every 15 min[1-9]/, ANSWERED)
-  await expect(page.locator('.figures tbody tr').last()).toHaveText(/^Supports less often00$/, ANSWERED)
+  await expect(page.locator('.figures tbody tr').first()).toHaveText(/^High[1-9]/, ANSWERED)
+  await expect(page.locator('.figures tbody tr').last()).toHaveText(/^Very low00$/, ANSWERED)
 })
 
 test('route reach is of the place, beside what runs there and what it supports', async ({ page }) => {
@@ -46,11 +46,11 @@ test('route reach is of the place, beside what runs there and what it supports',
   await analyze(page, 'Market Analysis', 'Routes')
   const rows = page.locator('.figures tbody tr')
   await expect(rows).toHaveCount(5, ANSWERED)
-  await expect(rows.first()).toHaveText(/Broadway12 min15 min[\d,]+$/)
+  await expect(rows.first()).toHaveText(/Broadway12 minHigh[\d,]+$/)
   const reached = await rows.first().innerText()
   await page.getByRole('button', { name: 'Table', exact: true }).click()
   await expect(table(page).getByRole('row', { name: /Broadway/ })).toBeVisible()
-  for (const heading of ['Residents reached in 45 min', 'Jobs reached in 45 min', 'Supported every (min)', 'Directness (%)', 'Both ways (%)']) await expect(table(page).getByRole('columnheader', { name: heading })).toBeVisible()
+  for (const heading of ['Residents reached in 45 min', 'Jobs reached in 45 min', 'Supported service', 'Directness (%)', 'Both ways (%)']) await expect(table(page).getByRole('columnheader', { name: heading })).toBeVisible()
   // Another day has another timetable, and reaches as many.
   await details(page).getByRole('button', { name: 'Analysis settings' }).click()
   await details(page).getByRole('radio', { name: 'Sunday', exact: true }).click()
@@ -167,7 +167,7 @@ test('the Method of every analysis leads to what it goes by', async ({ page }) =
     ['Area Profile', ['2020–2024']],
     ['Service Levels', ['9:00 AM to 3:00 PM']],
     ['Service Levels', ['9:00 AM to 3:00 PM'], 'Streets'],
-    ['Market Analysis', ['12 households or 13 jobs per acre']],
+    ['Market Analysis', ['26 per acre, every 15 min']],
     ['Market Analysis', ['0.25 mi straight', '3.1 mph'], 'Routes'],
     ['Operating Cost', ['$200 per revenue hour', 'Weekdays 255, Saturdays 52, Sundays 58']],
     ['Ridership Forecast', ['0.65 (0.3 to 1)', '−0.4 (−0.2 to −0.6)']],
@@ -381,4 +381,23 @@ test('a map around a large network says how large it is and waits for Run, also 
   // Anything it would download on its own would fail the test.
   await expect(details(page)).toContainText(/About 1,\d{3} square miles/)
   await expect(details(page).getByRole('button', { name: 'Run' })).toBeEnabled()
+})
+
+test('densities can be tuned to a network, and Reset takes them back', async ({ page }) => {
+  await openDenver(page)
+  await page.locator('header').getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Supported service', exact: true }).click()
+  const from = page.getByRole('combobox', { name: 'Values from' })
+  await expect(from).toContainText('Rhode Island standards')
+  await page.getByRole('button', { name: /^Tune to (existing )?network$/ }).click()
+  await expect(from.locator('option:checked')).toHaveText(/^Tuned to /, ANSWERED)
+  // Too few drawn routes run every hour for a density of their own.
+  await expect(page.locator('.c-notice').filter({ hasText: /^Low: \d transit routes?, published value$/ })).toBeVisible()
+  await checkAccess(page)
+  await page.getByRole('textbox', { name: 'High, density per acre' }).fill('50')
+  await page.keyboard.press('Enter')
+  await expect(from.locator('option:checked')).toHaveText('Your own')
+  await page.getByRole('button', { name: 'Reset', exact: true }).click()
+  await expect(from.locator('option:checked')).toHaveText('Rhode Island standards')
+  expect((await project(page)).study.tuned).toBeUndefined()
 })

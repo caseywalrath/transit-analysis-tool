@@ -21,7 +21,7 @@ test('segments of a route share its length, and one that is clicked is chosen', 
   await strips.first().locator('.strip-track button').first().click()
   await expect(strips.first().locator('[aria-pressed="true"]')).toHaveCount(1)
   await page.getByRole('button', { name: 'Table', exact: true }).click()
-  await expect(table(page).getByRole('columnheader', { name: 'Supported every (min)' })).toBeVisible()
+  await expect(table(page).getByRole('columnheader', { name: 'Supported service' })).toBeVisible()
   await checkAccess(page)
 })
 

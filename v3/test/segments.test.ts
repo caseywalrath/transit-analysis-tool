@@ -6,10 +6,10 @@ import { distFt, type LngLat } from '../src/engines/paths.ts'
 import { everyOn, nearestOn, partsOf, PIECE_FT, placesOn, stretchesOf, timeOn, type Piece, type RunOn } from '../src/engines/segments.ts'
 
 const when = { parts: [0], hours: { from: 600, to: 720 } }
-/** One piece of so many miles, with homes per acre. */
-const piecesOf = (all: readonly (readonly [miles: number, homes: number])[]): Piece[] => {
+/** One piece of so many miles, with residents and jobs per acre, half of them jobs. */
+const piecesOf = (all: readonly (readonly [miles: number, people: number])[]): Piece[] => {
   let at = 0
-  return all.map(([miles, homes]) => { const from = at; at += miles * 5280; return { from, to: at, residents: homes * 200, homes: homes * 100, jobs: 0, acres: 100 } })
+  return all.map(([miles, people]) => { const from = at; at += miles * 5280; return { from, to: at, residents: people * 100, jobs: people * 50, acres: 100 } })
 }
 const said = (pieces: readonly Piece[], least: number) => stretchesOf(pieces, SUPPORTED, least * 5280).map(({ from, to, supports }) => [Math.round((to - from) / 528) / 10, supports])
 
@@ -26,15 +26,15 @@ test('a long way without stops is a stretch of its own, which supports nothing a
 })
 test('neighbors that support the same are one stretch, and a short one joins the neighbor most like it', () => {
   assert.deepEqual(said(piecesOf([[0.5, 13], [0.5, 14], [0.5, 4], [1, 3.5]]), 1), [[1, 0], [1.5, 2]])
-  // Half a mile at 30 minutes, between 15 and none: with the first it supports 30.
-  assert.deepEqual(said(piecesOf([[1, 12], [0.5, 7], [2, 0]]), 1), [[1.5, 1], [2, 3]])
-  assert.deepEqual(said(piecesOf([[1, 12], [0.5, 7], [2, 0]]), 0.5), [[1, 0], [0.5, 1], [2, 3]])
+  // Half a mile of Medium, between High and Very low: with the first it is Medium.
+  assert.deepEqual(said(piecesOf([[1, 13], [0.5, 7], [2, 0]]), 1), [[1.5, 1], [2, 3]])
+  assert.deepEqual(said(piecesOf([[1, 13], [0.5, 7], [2, 0]]), 0.5), [[1, 0], [0.5, 1], [2, 3]])
   assert.deepEqual(said(piecesOf([[0.5, 7]]), 1), [[0.5, 1]])
 })
-test('stretches keep every person, home, job and acre of the pieces', () => {
+test('stretches keep every person, job and acre of the pieces', () => {
   const pieces = piecesOf([[0.5, 13], [0.6, 2], [0.5, 7], [0.7, 0], [1.2, 5], [0.5, 12]])
   const found = stretchesOf(pieces, SUPPORTED, 5280)
-  for (const key of ['residents', 'homes', 'jobs', 'acres'] as const) assert.equal(found.reduce((sum, one) => sum + one[key], 0), pieces.reduce((sum, one) => sum + one[key], 0))
+  for (const key of ['residents', 'jobs', 'acres'] as const) assert.equal(found.reduce((sum, one) => sum + one[key], 0), pieces.reduce((sum, one) => sum + one[key], 0))
   assert.deepEqual([found[0]!.from, found.at(-1)!.to], [0, pieces.at(-1)!.to])
   found.slice(1).forEach(({ from }, i) => assert.equal(from, found[i]!.to))
 })

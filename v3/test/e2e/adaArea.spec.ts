@@ -209,7 +209,10 @@ test('a gained piece has its own figures, the three views share the settings, an
   await expect(panel.getByRole('radio', { name: 'Change', exact: true })).toBeChecked()
   await panel.getByRole('radio', { name: 'Proposed', exact: true }).click()
   await panel.getByRole('textbox', { name: 'Compared with' }).fill('0.75')
-  await expect(panel.getByRole('columnheader', { name: '0.75 mi' })).toBeVisible({ timeout: 20000 })
-  await expect(panel.getByRole('columnheader', { name: '1.5 mi' })).toBeVisible()
+  // The table of the busiest time has the same columns, and comes a moment later.
+  for (const about of ['Peak extent', /^Weekday, /]) {
+    const distances = panel.getByRole('table').filter({ has: page.getByRole('cell', { name: about }) }).filter({ has: page.getByRole('columnheader', { name: '0.75 mi' }) })
+    await expect(distances.getByRole('columnheader', { name: '1.5 mi' })).toBeVisible({ timeout: 20000 })
+  }
   await page.screenshot({ path: info.outputPath('distances.png') })
 })

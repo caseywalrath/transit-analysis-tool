@@ -67,6 +67,9 @@ export const warnings = {
   notHere: 'Not on this computer',
   linkFailed: 'Costing link could not be loaded',
   notSent: 'Changes could not be sent',
+  tuningFailed: 'Network could not be read',
+  fewRoutes: (rating: string, count: number) => `${rating}: ${count} transit route${count === 1 ? '' : 's'}, published value`,
+  ratingOrder: (higher: string, lower: string) => `${higher} must exceed ${lower}`,
 } as const
 
 /** Why a file could not be read. */

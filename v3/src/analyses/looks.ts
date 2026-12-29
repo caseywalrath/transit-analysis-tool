@@ -2,7 +2,7 @@
 import { breaksFor, classLabels, decimalsIn } from '../engines/classBreaks.ts'
 import { bestIsFirst, levelsOf } from '../project/serviceLevels.ts'
 import { partsOfZone } from '../project/geography.ts'
-import { EDGES } from '../engines/frequency.ts'
+import { RATINGS } from '../engines/demand.ts'
 import { classColors } from '../engines/palettes.ts'
 import { jobsText } from '../engines/flows.ts'
 import { changeClass, changeSteps, differenceOf } from '../engines/overTime.ts'
@@ -20,7 +20,7 @@ import { mappedParatransit, whoLabel } from '../project/paratransit.ts'
 import { reachOf, segmentsIn } from '../project/reached.ts'
 import { NO_TRANSFER, transferDots, WAIT_CLASSES } from '../project/transfers.ts'
 import { travelLabel } from '../project/travelshed.ts'
-import { shadeOf } from './shades.ts'
+import { RATED, shadeOf } from './shades.ts'
 import { spacingLabels, spacingOf, TRANSFERS, transfersOf } from './stopShades.ts'
 
 /** A color as it looks half transparent over another. */
@@ -75,9 +75,12 @@ const DEFAULTS: Record<AnalysisKind, Required<Pick<ResultLook, 'ramp' | 'reverse
   cost: { ramp: 'gray', reverse: false, opacity: 1 },
   ridership: { ramp: 'gray', reverse: false, opacity: 1 },
 }
-/** The most frequent supported service stands out the most: darkest on a light base map, lightest on a dark one. */
+/** The highest rating stands out the most: darkest on a light base map, lightest on a dark one. */
 const EVERY = { ramp: 'greens', reverse: true, opacity: 0.65 }
 const EVERY_LINE = { ...EVERY, opacity: 1 }
+const isRated = (result: Pick<Looked, 'kind' | 'output'>): boolean => ([EVERY, EVERY_LINE] as object[]).includes(usualLook(result))
+/** The colors of the ratings, out of 17 along a ramp. */
+const RATED_AT = [0, 5, 12, 16]
 /** Lines between places. The fewer commutes have a trip, the more they stand out. */
 const CONNECTED = { ramp: 'olive', reverse: true, opacity: 0.85 }
 /** Lines of all commutes, which stand out from the colors of a map under them. */
@@ -137,9 +140,9 @@ export function colorsOf(result: Looked, count: number, dark = false): string[] 
   const { ramp, reverse, colors = [] } = resultLook(result)
   // An arrow in the last colors, which are close to the map's own, could not be seen.
   if (isArrows(result) && reverse) return (classColors(ramp, count + UNSEEN, reverse, dark) ?? classColors(DEFAULTS.times.ramp, count + UNSEEN, reverse, dark)!).slice(0, count).map((color, i) => colors[i] ?? color)
-  // Reserve the first color for projects with an optional 10-minute tier.
-  const all = [EVERY, EVERY_LINE].includes(usualLook(result) as typeof EVERY) ? EDGES.length + 1 : count
-  const own = (classColors(ramp, all, reverse, dark) ?? classColors(usualLook(result).ramp, all, reverse, dark)!).slice(...(reverse ? [all - count] : [0, count]))
+  const inRamp = (some: number) => classColors(ramp, some, reverse, dark) ?? classColors(usualLook(result).ramp, some, reverse, dark)!
+  // Service every half hour or better stands apart from less of it, so the colors between the two are farther apart.
+  const own = isRated(result) ? inRamp(17).filter((_, i) => RATED_AT.includes(i)) : inRamp(count)
   return own.map((color, i) => colors[i] ?? color)
 }
 
@@ -311,7 +314,7 @@ function drawnOf(result: Result): DrawnResult {
       return { unit: 'Trips per day', ...classes, dots: found.map(({ key, at, trips }) => ({ key, at: classOf(trips), place: at })) }
     }
     case 'demand': {
-      const { unit, labels, classOf } = shadeOf(result.shade, result.output?.tenMinute)
+      const { unit, labels, classOf } = shadeOf(result.shade)
       const hexagons = result.output?.hexagons ?? []
       return { unit, labels, shapes: hexagons.map((one) => ({ key: String(one.id), at: classOf(one), parts: partsOfZone(result.output!, one.id) })) }
     }
@@ -359,8 +362,7 @@ function drawnOf(result: Result): DrawnResult {
     case 'routeReach': {
       const segments = segmentsIn(result.output)
       if (segments) {
-        const { labels } = shadeOf('supported', result.output!.tenMinute)
-        return { unit: 'Supported frequency', labels, lines: segments.map(({ route, supports, path }, i) => ({ key: `${route} ${i}`, at: supports, paths: [path] })) }
+        return { unit: RATED, labels: [...RATINGS], lines: segments.map(({ route, supports, path }, i) => ({ key: `${route} ${i}`, at: supports, paths: [path] })) }
       }
       const routes = result.output?.routes ?? []
       const { classOf, ...classes } = classesOf(result, routes.filter(({ reached }) => reached).map(reachOf))

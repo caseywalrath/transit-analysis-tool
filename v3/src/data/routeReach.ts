@@ -1,7 +1,7 @@
 // How many residents and jobs each transit route connects people to, whatever it runs, and what it runs beside that. Runs in the worker.
 import { rounded } from '../engines/clip.ts'
 import { bothWays, directness, milesRidden, placesOf, reachedOn, walkMinutes, type Nearby } from '../engines/connections.ts'
-import { supportedBy, type Support } from '../engines/demand.ts'
+import { demandOf, supportedBy, type Support } from '../engines/demand.ts'
 import { everyBothWays, type Hours } from '../engines/frequency.ts'
 import { waysIn, type Dates } from '../engines/gtfs/copy.ts'
 import { routePaths } from '../engines/gtfs/drawing.ts'
@@ -37,7 +37,7 @@ export interface RouteReachQuestion {
   parts: number[]
   /** Walking. */
   mph: number
-  /** What each frequency takes. */
+  /** What each rating takes. */
   limits: Support[]
   ways: Ways
   census: CensusAsked
@@ -64,7 +64,7 @@ export const routeReach = answering(async ({ drawn, feeds, day, hours, within, p
       if (!week.length || !around) continue
       const figures = routeFigures(feed, id, only, parts)
       all.push({
-        key, around, ...(segments && { along: alongFeed(feed, week, day, segments.cost.settings.days) }), paths: rounded([drawings.get(id) ?? []])[0]!,
+        key, around, ...(segments && { along: alongFeed(feed, layerId, week, day, segments.cost.settings.days) }), paths: rounded([drawings.get(id) ?? []])[0]!,
         runs: figures ? { every: everyBothWays(waysIn(feed, id, only).map((way) => way.flatMap(({ days }) => days[day].map(({ start }) => start / 60))), { parts, hours }), trips: figures.trips[day], from: figures.span[day]?.[0] ?? null, to: figures.span[day]?.[1] ?? null, mph: figures.runMinutes > 0 ? (figures.miles / figures.runMinutes) * 60 : null } : { every: null, trips: 0, from: null, to: null, mph: null },
         stops: feedStops(around, layerId),
         // Of a whole week, so that a day with fewer trips changes nothing.
@@ -76,8 +76,7 @@ export const routeReach = answering(async ({ drawn, feeds, day, hours, within, p
   if (!measured) return null
   const near = measured.areas.map((area) => piecesOf([area]))
   const boxes = near.flat().map(([outer]) => boxOf(outer!))
-  const tier = limits[0]?.every === 10 ? { tenMinute: true as const } : {}
-  if (!boxes.length) return { ...tier, streetsFrom: null, far: [], counts: { residents: { value: null, problem: 'none' }, jobs: { value: null, problem: 'none' } }, routes: [] }
+  if (!boxes.length) return { streetsFrom: null, far: [], counts: { residents: { value: null, problem: 'none' }, jobs: { value: null, problem: 'none' } }, routes: [] }
   const living = await livingNear(boxes, census, pause)
   const found: RouteReached[] = []
   const hoursOf = segments && (await networkCost(segments.cost, pause)).routes
@@ -91,7 +90,7 @@ export const routeReach = answering(async ({ drawn, feeds, day, hours, within, p
   }
   const everyone = blocksInside(near.flat(), living.blocks)
   return {
-    ...tier, streetsFrom: measured.streetsFrom, far: measured.far,
+    streetsFrom: measured.streetsFrom, far: measured.far,
     counts: { residents: living.residentsOf(everyone), jobs: await living.jobsOf(everyone) },
     routes: segments ? found : found.sort((a, b) => reachOf(b) - reachOf(a) || b.residents + b.jobs - a.residents - a.jobs),
   }
@@ -107,10 +106,9 @@ function connected({ key, stops, mains, runs, paths }: Connecting, blocks: reado
   // Whoever is closest to a stop that only some trips make is near the transit route, but this is of its main path.
   const isMain = new Set(ways.flat())
   const near = places.map((): Nearby[] => [])
-  const sum = { residents: 0, households: 0, jobs: 0 }
-  for (const { at, residents, households, jobs } of blocks) {
+  const sum = { residents: 0, jobs: 0 }
+  for (const { at, residents, jobs } of blocks) {
     sum.residents += residents
-    sum.households += households
     sum.jobs += jobs
     let [best, least] = [-1, Infinity]
     places.forEach((one, i) => { const miles = distMi(at, one); if (miles < least) [best, least] = [i, miles] })
@@ -119,9 +117,10 @@ function connected({ key, stops, mains, runs, paths }: Connecting, blocks: reado
   const ridden = milesRidden(ways, places)
   const reached = ways.length ? reachedOn(ridden, places, near, within, mph) : null
   const direct = directness(ridden, places)
+  const density = acres > 0 ? demandOf(sum.residents, sum.jobs) / acres : 0
   return {
     key, paths, reached: reached && { residents: three(reached.residents), jobs: three(reached.jobs) },
-    supports: supportedBy(acres > 0 ? sum.households / acres : 0, acres > 0 ? sum.jobs / acres : 0, limits),
+    supports: supportedBy(density, limits), density: Number(density.toFixed(1)),
     residents: Math.round(sum.residents), jobs: Math.round(sum.jobs), ...runs, mph: runs.mph === null ? null : Number(runs.mph.toFixed(1)),
     both: ways.length ? Number(bothWays(ways, places.length).toFixed(3)) : null, direct: direct === null ? null : Number(direct.toFixed(3)),
   }

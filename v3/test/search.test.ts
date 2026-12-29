@@ -75,7 +75,7 @@ test('settings have their values', () => {
   assert.equal(valueOf(own, 'setting.cost.Rate per hour')!.value, '$200')
   assert.equal(valueOf(own, 'setting.near.Bus stops')!.value, '0.25 mi straight')
   assert.equal(valueOf(own, 'setting.dayParts.AM peak')!.value, 'From 6:00 AM')
-  assert.equal(valueOf(own, 'setting.supported.Every 15 min')!.value, '12 households, 13 jobs')
+  assert.equal(valueOf(own, 'setting.supported.High')!.value, '26 per acre, every 15 min')
   // Both of these stand for the median of the whole country until they are typed.
   assert.equal(valueOf(own, 'setting.paratransit.Rate per hour')!.value, null)
   own.study.paratransit = { perHour: 90 }
@@ -83,7 +83,7 @@ test('settings have their values', () => {
   assume(own, 'transferTime', 7)
   assert.equal(valueOf(own, 'setting.riding.Transfer time')!.value, '7 min')
   const rows = Object.values(GROUPS).reduce((sum, group) => sum + group.rows.length, 0)
-  assert.equal(settingsNow(own).filter(({ section, field }) => section in GROUPS && field !== null).length, rows + 2)
+  assert.equal(settingsNow(own).filter(({ section, field }) => section in GROUPS && field !== null).length, rows + 1)
 })
 
 test('deadhead leads to what the rate covers until its field shows', () => {

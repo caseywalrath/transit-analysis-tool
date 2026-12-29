@@ -281,8 +281,8 @@ for (const theme of ['light', 'dark'] as const) {
     await details(page).getByRole('radio', { name: 'Westbound' }).click()
     await checkAccess(page)
     await page.getByRole('button', { name: 'Settings' }).click()
-    for (const name of ['Transit trip assumptions', 'Supported frequency', 'Ridership elasticity', 'Cost']) await details(page).getByRole('button', { name }).click()
-    await details(page).getByRole('textbox', { name: 'Every 15 min, jobs per acre' }).fill('20')
+    for (const name of ['Transit trip assumptions', 'Supported service', 'Ridership elasticity', 'Cost']) await details(page).getByRole('button', { name }).click()
+    await details(page).getByRole('textbox', { name: 'High, density per acre' }).fill('30')
     await checkAccess(page)
   })
 }

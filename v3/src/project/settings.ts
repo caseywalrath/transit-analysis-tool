@@ -9,7 +9,7 @@ export type SettingsId = 'near' | 'walking' | 'dayParts' | 'census' | 'cost' | '
 type Adjusted = { study: Study; costing?: CostingPair }
 type Reset = (draft: Adjusted, usual: Study) => void
 const resetGroup = (id: AssumptionGroupId): Reset => (draft) => {
-  if (id === 'supported') delete draft.study.tenMinute
+  if (id === 'supported') delete draft.study.tuned
   for (const one of GROUPS[id].rows.flatMap(({ ids }) => ids)) assume(draft, one, ASSUMPTIONS[one].usual)
 }
 const group = (id: AssumptionGroupId) => ({ title: GROUPS[id].title, reset: resetGroup(id) })

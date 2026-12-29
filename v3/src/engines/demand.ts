@@ -48,21 +48,20 @@ export function adjustment(homes: readonly number[], ratios: RideRatios): number
 export const PER_JOB = 2
 export const demandOf = (riders: number, jobs: number): number => riders + PER_JOB * jobs
 
-// ---- How often transit an area can support ----
+// ---- How much service an area can support ----
 
-/** Minutes between trips, with the least homes and the least jobs per acre. */
-export interface Support { every: number; homes: number; jobs: number }
-/** The usual ones. See docs/analyses.md for whose limits these are. */
+/** From the most to the least. The last is for what no other one takes. */
+export const RATINGS = ['High', 'Medium', 'Low', 'Very low'] as const
+/** The least residents and jobs per acre for a rating, a job counting as in `demandOf`, and the minutes between trips that it stands for. */
+export interface Support { every: number; density: number }
+/** The usual ones. See docs/adjusting.md for whose limits these are. */
 export const SUPPORTED: readonly Support[] = [
-  { every: 15, homes: 12, jobs: 13 },
-  { every: 30, homes: 6, jobs: 8 },
-  { every: 60, homes: 3, jobs: 4 },
+  { every: 15, density: 26 },
+  { every: 30, density: 13 },
+  { every: 60, density: 6.5 },
 ]
-/** The best that either homes or jobs support, as a place in the list above. Its length when that is none of them. */
-export function supportedBy(homes: number, jobs: number, limits: readonly Support[] = SUPPORTED): number {
-  const found = limits.findIndex((one) => homes >= one.homes || jobs >= one.jobs)
+/** The rating of a density, as a place in the list above. */
+export function supportedBy(density: number, limits: readonly Support[] = SUPPORTED): number {
+  const found = limits.findIndex((one) => density >= one.density)
   return found < 0 ? limits.length : found
 }
-
-/** Minutes between trips of a class of supported frequency. Null for the lowest one. */
-export const minutesSupported = (index: number, tenMinute?: boolean): number | null => (tenMinute && index === 0 ? 10 : SUPPORTED[index - (tenMinute ? 1 : 0)]?.every ?? null)

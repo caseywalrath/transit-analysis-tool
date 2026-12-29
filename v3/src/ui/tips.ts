@@ -5,22 +5,25 @@ import type { AnalysisKind } from '../project/types.ts'
 import type { Tips } from './controls/tips.ts'
 
 export const TRACT_TIP = 'Published for census tracts only. Each block group uses the rate of its tract, so this shows less local detail than the map suggests.'
-/** Where the optional tier's button gets its numbers. */
-export const TEN_TIP = 'From the Fort Worth market study: 45 residents or 25 jobs per acre, at 2.2 residents per household.'
+/** What the button does to the densities. */
+export const TUNE_TIP = 'Sets each density so that three in four transit routes with that frequency reach it, at midday on a weekday. The whole network counts, wherever the study area is.'
 
 const APPORTION = 'How an area partly inside a boundary is counted. Residents shares it by where people live, Land area by how much of it is inside, and Entire area counts every area it touches in full.'
 const DEMAND = 'Residents, weighted by vehicles at home, plus two for each job, per acre.'
+const DENSITY = 'Residents plus two for each job, per acre. Parks and water count as land.'
+const SUPPORTED_SAID = 'A rating of how much service the residents and jobs per acre support. The densities, and the minutes that each rating stands for, are in Settings.'
 /** Of figures that are the project's own. */
 export const FIGURE_TIPS: Tips = {
   'Transit demand': DEMAND,
   'Transit demand per acre': DEMAND,
   'Revenue hours': 'The time that vehicles are in service, with layover. In Service Levels, each street has the share of a route’s hours that its trips spend there.',
   'Revenue miles': 'The miles of all trips from their first stop to their last. Deadhead is left out.',
-  'Supported frequency': 'The best frequency that household or job density supports. The thresholds are in Settings.',
+  'Supported service': SUPPORTED_SAID,
+  'Density per acre': DENSITY,
 }
 
 const DELAY = 'Seconds added for each crossing of this kind when walking is measured in minutes.'
-const SUPPORTED = 'An area supports this frequency when it has at least this many households or jobs per acre.'
+const SUPPORTED = 'Two numbers: the least residents per acre, with two added for each job, and the minutes between trips that this rating stands for.'
 const DAYS = 'How many days a year run this schedule. Yearly hours and cost follow from it.'
 const STARTS = 'When this part of the day starts. The part before it ends then.'
 /** By section, then by the label of the row. */
@@ -46,7 +49,7 @@ export const SETTINGS_TIPS: Readonly<Record<SettingsId, Tips>> = {
     'Apportion by': APPORTION,
     Forecast: 'Adds the growth in a forecast layer to today’s residents and jobs.',
   },
-  supported: { 'Values from': 'The published study or standards whose densities are used. Another choice replaces all the values below.', Source: 'The document that the densities come from.', 'Every 10 min': SUPPORTED, 'Every 15 min': SUPPORTED, 'Every 30 min': SUPPORTED, 'Every 60 min': SUPPORTED },
+  supported: { 'Values from': 'The published study, standards or network that the densities come from. Another choice replaces all the values below.', Source: 'The document that the densities come from.', High: SUPPORTED, Medium: SUPPORTED, Low: SUPPORTED },
   elasticity: {
     Trips: 'How strongly riders respond to more or fewer trips. At 0.65, 10% more trips bring about 6% more riders.',
     'Demand nearby': 'How strongly riders respond to more or fewer people and jobs near the stops.',
@@ -196,12 +199,13 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
     Range: 'From the quickest departure to the slowest of nine in ten.',
     Existing: 'The middle travel time to the same place on the existing network.' },
   routeReach: {
-    'Shortest segment': 'A shorter stretch joins the neighbor that supports the most similar service.',
+    'Shortest segment': 'A shorter stretch joins the neighbor with the closest rating.',
     'One-seat trip up to': 'How long a trip on one transit route may take. Every route has the same 7.5 minute wait and 12 mph, and the walks count. It compares where routes go, not how fast or how often they run.',
     'Residents reached': 'Residents along the route that the average resident near it gets to within the minutes, without a transfer.',
     'Jobs reached': 'Jobs along the route that the average resident near it gets to within these minutes, without a transfer.',
     Scheduled: 'The minutes between trips on this day and at this time, as the average of both directions.',
-    Supported: 'The frequency that the households and jobs near its stops can support.',
+    Supported: SUPPORTED_SAID,
+    'Stop boardings': 'Average boardings on the chosen kind of day at the stops there, in both directions and by every transit route that serves them. Only stops with counts are included.',
     Time: 'When the scheduled frequency is taken. What the route reaches does not depend on it.',
   },
   times: {
@@ -220,7 +224,7 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
     'Entire project': 'Everything drawn and every transit route in the project.',
     Distance: 'How far the area reaches from points, lines and transit routes. Polygons count as they are.',
     'Separate areas': 'Each place is an area with totals of its own. The total for all of them counts shared land once.',
-    'Service filter': 'Not near transit leaves out places that the network reaches. Underserved keeps places with half of the trips they could support, or fewer.',
+    'Service filter': 'Not near transit leaves out places that the network reaches. Underserved keeps places with half of the trips that their rating stands for, or fewer.',
     Frequency: 'Only service at least this frequent counts as near transit.',
     Time: TIME,
   },

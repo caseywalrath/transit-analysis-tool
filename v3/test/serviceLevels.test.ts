@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { serviceLevels, targetFor } from '../src/project/serviceLevels.ts'
-import { frequencies, shadeOf } from '../src/analyses/shades.ts'
-import { minutesSupported, supportedBy } from '../src/engines/demand.ts'
+import { shadeOf } from '../src/analyses/shades.ts'
+import { supportedBy } from '../src/engines/demand.ts'
 import { milesByHour, naming, serviceAlong, sharedStreets, streetService, type AllDay, type StreetRun } from '../src/engines/sharedStreets.ts'
 import { limitsOf } from '../src/project/assumptions.ts'
 
@@ -69,17 +69,10 @@ test('A 10 minute frequency target includes exactly 10 minutes and compares pass
   assert.equal(target.changes[target.change({ ...street, before: 10, every: 11 })], 'No longer meets')
 })
 
-test('Supported service requires both local thresholds, then either density qualifies', () => {
-  const usual = limitsOf({})
-  for (const tenMinute of [{ homes: 18 }, { jobs: 20 }, { homes: 12, jobs: 20 }, { homes: 18, jobs: 13 }]) {
-    assert.deepEqual(limitsOf({ tenMinute }), usual)
-  }
-  const limits = limitsOf({ tenMinute: { homes: 18, jobs: 20 } })
-  assert.deepEqual(limits.slice(1), usual)
-  assert.deepEqual([supportedBy(18, 0, limits), supportedBy(0, 20, limits), supportedBy(17, 19, limits)], [0, 0, 1])
-  assert.deepEqual(shadeOf('supported', true).labels, ['Supports every 10 min or better', 'Supports every 15 min', 'Supports every 30 min', 'Supports every 60 min', 'Supports less often'])
-  assert.deepEqual(frequencies(true).map((_, i) => minutesSupported(i, true)), [10, 15, 30, 60, null])
-  assert.deepEqual(frequencies().map((_, i) => minutesSupported(i)), [15, 30, 60, null])
+test('Supported service is a rating of residents and jobs together', () => {
+  const limits = limitsOf({ assumptions: { densityHigh: 40, everyHigh: 10 } })
+  assert.deepEqual(limits, [{ every: 10, density: 40 }, ...limitsOf({}).slice(1)])
+  assert.deepEqual([40, 39.9, 13, 6.5, 6.4].map((density) => supportedBy(density, limits)), [0, 1, 1, 2, 3])
 })
 
 const LONG: StreetRun = { route: '1', way: '0', kind: 'bus', path: [[0, 0], [0.02, 0]], starts: [540, 555, 570, 585, 600], minutes: 20 }

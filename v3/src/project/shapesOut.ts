@@ -4,7 +4,7 @@ import { joinAreas } from '../engines/clip.ts'
 import { shapesFromGeoJson } from '../engines/files/geojson.ts'
 import { segmentsIn } from './reached.ts'
 import type { FieldValue, FileShape, Geometry } from '../engines/files/shapes.ts'
-import { demandOf, minutesSupported } from '../engines/demand.ts'
+import { demandOf, RATINGS } from '../engines/demand.ts'
 import { attributesOfZone, partsOfZone } from './geography.ts'
 import { tripsShown } from './journeys.ts'
 import { gainedIn, isConnections, linesOf, lostIn, mappedFlows, pairName, tripKinds, sideOf } from './flows.ts'
@@ -203,7 +203,7 @@ function fromResult(project: Project, inProject: Result, { route, stop }: Names)
         riders: ridersOf(project, key)?.[result.inputs.day ?? project.study.day],
       }),
     }))
-    case 'demand': return result.output!.hexagons.flatMap(({ id, whole, ...one }) => shape(partsOfZone(result.output!, id), { ...attributesOfZone(result.output!, id), demand_per_acre: round(demandOf((whole ?? one).riders, (whole ?? one).jobs) / (whole?.acres ?? one.acres ?? HEXAGON_ACRES), 2), ...Object.fromEntries(Object.entries(one).map(([figure, value]) => [column(figure), value])) }))
+    case 'demand': return result.output!.hexagons.flatMap(({ id, whole, supports, ...one }) => shape(partsOfZone(result.output!, id), { ...attributesOfZone(result.output!, id), demand_per_acre: round(demandOf((whole ?? one).riders, (whole ?? one).jobs) / (whole?.acres ?? one.acres ?? HEXAGON_ACRES), 2), supported: supports === undefined ? undefined : RATINGS[supports], ...Object.fromEntries(Object.entries(one).map(([figure, value]) => [column(figure), value])) }))
     case 'times': return result.inputs.measure === 'between' ? tripsOut(result.output!, stop) : result.output!.hexagons.flatMap(({ id, value, residents }) => shape(partsOfZone(result.output!, id), { ...attributesOfZone(result.output!, id), [result.inputs.measure === 'jobs' ? 'jobs' : 'minutes']: value ?? undefined, residents }))
     case 'equity': return result.output!.hexagons.flatMap(({ id, trips, residents, minority, lowIncome }) => shape(partsOfZone(result.output!, id), { ...attributesOfZone(result.output!, id), trips, residents, minority, low_income: lowIncome }))
     case 'paratransit': return mappedParatransit(result).flatMap(({ parts, acres, count, trips, perSqMi }) => shape(parts, { acres: round(acres, 1), [whoLabel(result) === 'Difficulty walking' ? 'difficulty_walking' : whoLabel(result) === '65 and over' ? 'age_65_and_over' : whoLabel(result).toLowerCase()]: round(count, 1), trips_per_year: trips === null ? undefined : round(trips, 0), [trips === null ? 'per_sq_mile' : 'trips_per_sq_mile']: round(perSqMi, 1) }))
@@ -222,12 +222,12 @@ function fromResult(project: Project, inProject: Result, { route, stop }: Names)
       }),
       ...mappedMicrotransit(result).flatMap(({ parts, acres, trips, perSqMi }) => shape(parts, { part: 'hexagon', acres: round(acres, 1), trips: round(trips, 1), trips_per_sq_mile: round(perSqMi, 1) })),
     ]
-    case 'routeReach': return segmentsIn(result.output)?.map(({ route: key, path, start, end, from, to, residents, jobs, supports, every, hours }): FileShape => ({
+    case 'routeReach': return segmentsIn(result.output)?.map(({ route: key, path, start, end, from, to, residents, jobs, supports, density, every, hours }): FileShape => ({
       geometry: { type: 'line', path }, name: route(key),
-      fields: known({ type: 'Result', from: start || undefined, to: end || undefined, miles: round(to - from, 2), residents, jobs, supported_every: (supports !== null && minutesSupported(supports, result.output!.tenMinute)) || undefined, every: every ?? undefined, revenue_hours_per_year: hours ?? undefined }),
-    })) ?? result.output!.routes.flatMap(({ key, paths, reached, every, trips, both, direct, residents, jobs }) => paths.map((path): FileShape => ({
+      fields: known({ type: 'Result', from: start || undefined, to: end || undefined, miles: round(to - from, 2), residents, jobs, supported: supports === null ? undefined : RATINGS[supports], per_acre: density ?? undefined, every: every ?? undefined, revenue_hours_per_year: hours ?? undefined }),
+    })) ?? result.output!.routes.flatMap(({ key, paths, reached, supports, density, every, trips, both, direct, residents, jobs }) => paths.map((path): FileShape => ({
       geometry: { type: 'line', path }, name: route(key),
-      fields: known({ type: 'Result', residents: reached?.residents, jobs: reached?.jobs, minutes: result.inputs.minutes, every: every ?? undefined, trips, both_ways: both ?? undefined, directness: direct ?? undefined, residents_near: residents, jobs_near: jobs }),
+      fields: known({ type: 'Result', residents: reached?.residents, jobs: reached?.jobs, minutes: result.inputs.minutes, every: every ?? undefined, trips, both_ways: both ?? undefined, directness: direct ?? undefined, residents_near: residents, jobs_near: jobs, supported: RATINGS[supports], per_acre: density }),
     })))
     // Nowhere in particular.
     case 'cost': case 'ridership': case 'commingling': return []

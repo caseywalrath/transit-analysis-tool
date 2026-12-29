@@ -55,7 +55,7 @@ On December 25, 2026, the lead approved the study areas of format 11, after a re
 | Names and menu | The analyses keep their new names. **Analyze** groups them by Population and Equity, Access, Demand and Operations. Paratransit later added a fifth group, [Demand Response](#paratransit-and-microtransit) |
 | Before an analysis runs | Most analyses run at once, from the selection or the entire network. Travel Times always opens a setup panel first, because the kind of question decides what the answer is. Area Profile does without a selection or a study area |
 | Study areas | A project can have several. Each result keeps its own boundary |
-| Edge of a study area | Maps count only who is inside. Density and supported frequency are those of the whole hexagon or census area |
+| Edge of a study area | Maps count only who is inside. Density and supported service are those of the whole hexagon or census area |
 | Areas that overlap | Each area is counted in full. Totals count shared land once |
 | Trips both ways on a street | First trip, last trip, span and hours with trips are those of the worse direction |
 | Frequency target | It starts at the project's own standard. The usual is 15 minutes |
@@ -171,6 +171,20 @@ On December 28, 2026, the lead approved the recommendations of the [review](http
 | Names (D8) | **Entire network**, **Entire project**, **Entire project + 1 mi**, **None** and **One-seat trip up to** |
 | Commingling (D9) | The fourth view of Paratransit. It is gray until a microtransit zone exists |
 | Segments (D10) | The third view of Market Analysis |
+
+### Ratings of supported service
+
+On December 28, 2026, the lead found that segments of busy routes came out too low, and approved ratings with minutes that the planner sets:
+
+| Subject | Decision |
+|---|---|
+| Density | Residents plus two for each job, per acre, in Places, Routes and Segments. Before, homes or jobs alone had to reach a density |
+| Classes | **High**, **Medium**, **Low** and **Very low** in place of minutes. Agencies run different service at the same density, so the planner decides what a rating stands for |
+| Minutes | 15, 30 and 60 to start with. They are used for Underserved and for tuning. Colors separate Medium from Low, because service less often than every half hour is much less useful |
+| Usual densities | Published ones, and not those of one agency |
+| Tune to network | A button, with Reset. It never runs by itself, because a rating would then change its meaning without anyone noticing |
+| Boardings | In Segments, where stops have counts |
+| 10-minute level | Dropped. The minutes and density of High can be changed instead |
 
 ### Area Profile over time
 

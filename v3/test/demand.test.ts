@@ -55,9 +55,9 @@ test('a ratio that nobody can be sure of is pulled toward 1, and there is none w
   assert.deepEqual(rideRatios(exact(0, 0, 0), exact(100, 400, 1500), [1, 1, 1]), EVEN)
   assert.deepEqual(rideRatios([{ value: 20, margin: null }, { value: 30, margin: null }, { value: 50, margin: null }], exact(100, 400, 1500), [1, 1, 1]), EVEN)
 })
-test('a job counts twice, and either homes or jobs support a frequency', () => {
+test('a job counts twice, and residents and jobs together have a rating', () => {
   assert.equal(demandOf(100, 50), 200)
-  assert.deepEqual([[12, 0], [11.9, 8], [0, 4], [6, 0], [2.9, 3.9]].map(([homes, jobs]) => supportedBy(homes!, jobs!)), [0, 1, 2, 1, 3])
+  assert.deepEqual([[26, 0], [0, 13], [10, 8], [10, 7.9], [3, 5], [5, 0.5], [6, 0.2], [0, 0]].map(([residents, jobs]) => supportedBy(demandOf(residents!, jobs!))), [0, 0, 0, 1, 1, 3, 3, 3])
 })
 
 // ---- Connections ----

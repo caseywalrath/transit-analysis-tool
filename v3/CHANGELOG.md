@@ -4,9 +4,19 @@ This page lists what has changed in version 3.
 
 ## Unreleased
 
+### Ratings in Market Analysis
+
+- **Results change for every project.** Market Analysis now counts homes and jobs together. Before, a place needed enough households or enough jobs, so places with some of both came out too low. The density is residents plus two for each job, per acre.
+- **Supported service** replaces Supported frequency. Places, transit routes and segments are rated **High**, **Medium**, **Low** or **Very low**. In **Settings**, each rating has its density and the minutes between trips that it stands for. High starts at 26 per acre and 15 minutes, Medium at 13 and 30, and Low at 6.5 and 60.
+- **Tune to network** in Settings takes the densities from the transit routes in the project. **Reset** brings the usual ones back.
+- **Segments** has the boardings at the stops of each segment, when the project has counts for stops.
+- The tables have the density of each place, transit route and segment. In exported files, `supported` has the rating and replaces `supported_every`.
+- The optional 10-minute level is gone. To use one, change the minutes and the density of High.
+- Project files are version 24. Older versions of the app cannot open them. If you typed your own households and jobs per acre, they become one density: households times 2.2 or jobs times 2, whichever is lower. Saved results are calculated again, except those that are locked.
+
 ### Segments of a route
 
-- **Market Analysis** has a third view, **Segments**. It divides the transit routes that you choose into stretches that support different frequencies. The panel draws each route as a strip, and the map has the same colors. The table has the residents, jobs, supported and scheduled frequency, and revenue hours of each segment.
+- **Market Analysis** has a third view, **Segments**. It divides the transit routes that you choose into stretches with different ratings. The panel draws each route as a strip, and the map has the same colors. The table has the residents, jobs, rating, scheduled frequency and revenue hours of each segment.
 - **Shortest segment** sets how short a stretch can be. It starts at 1 mile.
 
 ### Travel Times

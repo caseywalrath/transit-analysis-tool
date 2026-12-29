@@ -9,7 +9,7 @@ The maps of Market Analysis, Travel Times, Area Profile and Service Equity have 
 
 Polygons and separate areas may overlap. Each one keeps all of its own land, people and jobs, whatever order you chose them in. Totals count shared land once, so they can be smaller than the sum of the rows. The result says when areas overlap.
 
-Densities use acres of land, parks and water. A hexagon or census area that the boundary cuts keeps the density and supported frequency of the whole hexagon or census area. Its color then does not depend on where the boundary falls.
+Densities use acres of land, parks and water. A hexagon or census area that the boundary cuts keeps the density and supported service of the whole hexagon or census area. Its color then does not depend on where the boundary falls.
 
 Census blocks place residents and households by their 2020 distribution and jobs by workplace block. By land area spreads survey counts uniformly across each source census area. Jobs remain at workplace blocks. This option applies to Market Analysis polygons, census areas and separate areas without a forecast or service filter. Service filters and forecasts require block locations and use the block method.
 

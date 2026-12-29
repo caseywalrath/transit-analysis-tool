@@ -1,5 +1,5 @@
-// A transit route in stretches, each with the frequency that the homes and jobs around it support, what runs there, and its share of the hours.
-import { supportedBy, type Support } from './demand.ts'
+// A transit route in stretches, each with the service that the residents and jobs around it support, what runs there, and its share of the hours.
+import { demandOf, supportedBy, type Support } from './demand.ts'
 import { everyBothWays, type Hours } from './frequency.ts'
 import { distFt, nearestOnSegment, type LngLat } from './paths.ts'
 
@@ -36,17 +36,19 @@ export function partsOf(stops: readonly number[], length: number, near = 0): Par
   return parts
 }
 
-export interface People { residents: number; homes: number; jobs: number; acres: number }
+export interface People { residents: number; jobs: number; acres: number }
 export interface Piece extends People, Part {}
+/** Residents and jobs to an acre, a job counting as in `demandOf`. */
+export const densityOn = ({ residents, jobs, acres }: People): number => (acres > 0 ? demandOf(residents, jobs) / acres : 0)
 /** What a stretch without stops supports is not a question. */
 export interface Stretch extends Piece { supports: number | null }
-const added = (a: Piece, b: Piece): Piece => ({ from: a.from, to: b.to, residents: a.residents + b.residents, homes: a.homes + b.homes, jobs: a.jobs + b.jobs, acres: a.acres + b.acres })
+const added = (a: Piece, b: Piece): Piece => ({ from: a.from, to: b.to, residents: a.residents + b.residents, jobs: a.jobs + b.jobs, acres: a.acres + b.acres })
 /**
  * Neighbors that support the same are one stretch. Then the shortest one under the least length joins the neighbor nearest to it in what it
  * supports, and what they support together is worked out again, until none is too short. One without stops stays as it is.
  */
 export function stretchesOf(pieces: readonly Piece[], limits: readonly Support[], least: number): Stretch[] {
-  const classed = (piece: Piece): Stretch => ({ ...piece, supports: piece.isGap ? null : piece.acres > 0 ? supportedBy(piece.homes / piece.acres, piece.jobs / piece.acres, limits) : limits.length })
+  const classed = (piece: Piece): Stretch => ({ ...piece, supports: piece.isGap ? null : supportedBy(densityOn(piece), limits) })
   const all = pieces.map(classed)
   const joinAlike = () => {
     for (let i = all.length - 1; i > 0; i--) if (all[i]!.supports !== null && all[i]!.supports === all[i - 1]!.supports) all.splice(i - 1, 2, { ...added(all[i - 1]!, all[i]!), supports: all[i]!.supports })

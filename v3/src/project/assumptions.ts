@@ -4,7 +4,7 @@ import { NO_LIMIT, USUAL_RIDING, type Riding } from '../engines/byTransit.ts'
 import { USUAL_RIDE, USUAL_RULES } from '../engines/dispatch.ts'
 import { USUAL_ADA_RIDE, USUAL_SAVED, type AdaRules } from '../engines/commingling.ts'
 import { USUAL_ALLOWANCE, USUAL_ZONE_DEMAND, type ZoneDemand } from '../engines/microtransit.ts'
-import { SUPPORTED, type Support } from '../engines/demand.ts'
+import { RATINGS, SUPPORTED, type Support } from '../engines/demand.ts'
 import { USUAL_DEMAND, type Cases, type ParatransitDemand } from '../engines/paratransit.ts'
 import { USUAL_ELASTICITIES, type Elasticities, type Range } from '../engines/ridership.ts'
 import type { AnalysisKind, Study } from './types.ts'
@@ -12,9 +12,10 @@ import type { AnalysisKind, Study } from './types.ts'
 /** `off` is what the most is called where it stands for no limit. An empty field means that too. */
 export interface Assumption { usual: number; min: number; max: number; step: number; decimals?: number; unit?: string; off?: string }
 const miles = (usual: number, max: number): Assumption => ({ usual, min: 0.05, max, step: 0.05, unit: 'mi' })
-const perAcre = (usual: number): Assumption => ({ usual, min: 0.1, max: 500, step: 1 })
+const perAcre = ({ density }: Support): Assumption => ({ usual: density, min: 0.1, max: 1000, step: 1, decimals: 1 })
+const everyMin = ({ every }: Support): Assumption => ({ usual: every, min: 5, max: 120, step: 5, decimals: 0 })
 const elasticity = (usual: number): Assumption => ({ usual, min: usual < 0 ? -3 : 0, max: usual < 0 ? 0 : 3, step: 0.05 })
-const [quarter, half, hour] = SUPPORTED as [Support, Support, Support]
+const [high, medium, low] = SUPPORTED as [Support, Support, Support]
 const { trips, nearby, pace } = USUAL_ELASTICITIES
 const { response, productivity } = USUAL_DEMAND
 const { per1000 } = USUAL_ZONE_DEMAND
@@ -30,9 +31,8 @@ const EACH = {
   transferTime: { usual: USUAL_RIDING.transferMin, min: 0, max: 30, step: 1, unit: 'min' },
   firstWait: { usual: USUAL_RIDING.firstWaitMin, min: 0, max: NO_LIMIT, step: 1, unit: 'min', off: 'No limit' },
   transfers: { usual: USUAL_RIDING.transfers, min: 0, max: 4, step: 1, decimals: 0 },
-  homes15: perAcre(quarter.homes), jobs15: perAcre(quarter.jobs),
-  homes30: perAcre(half.homes), jobs30: perAcre(half.jobs),
-  homes60: perAcre(hour.homes), jobs60: perAcre(hour.jobs),
+  densityHigh: perAcre(high), densityMedium: perAcre(medium), densityLow: perAcre(low),
+  everyHigh: everyMin(high), everyMedium: everyMin(medium), everyLow: everyMin(low),
   tripsLow: elasticity(trips.low), tripsMiddle: elasticity(trips.middle), tripsHigh: elasticity(trips.high),
   nearbyLow: elasticity(nearby.low), nearbyMiddle: elasticity(nearby.middle), nearbyHigh: elasticity(nearby.high),
   paceLow: elasticity(pace.low), paceMiddle: elasticity(pace.middle), paceHigh: elasticity(pace.high),
@@ -82,8 +82,8 @@ export const GROUPS: Readonly<Record<AssumptionGroupId, AssumptionGroup>> = {
     rows: [{ label: 'Walk to a stop', ids: ['walkToStop'] }, { label: 'Longest first wait', ids: ['firstWait'] }, { label: 'Walk from a stop', ids: ['walkFromStop'] }, { label: 'Walk to transfer', ids: ['walkBetweenStops'], also: ['stops'] }, { label: 'Transfer time', ids: ['transferTime'], also: ['stops'] }, { label: 'Transfers', ids: ['transfers'] }],
   },
   supported: {
-    title: 'Supported frequency', in: ['demand', 'routeReach'], columns: ['Households per acre', 'Jobs per acre'], order: 'down',
-    rows: [{ label: 'Every 15 min', ids: ['homes15', 'jobs15'] }, { label: 'Every 30 min', ids: ['homes30', 'jobs30'] }, { label: 'Every 60 min', ids: ['homes60', 'jobs60'] }],
+    title: 'Supported service', in: ['demand', 'routeReach'], columns: ['Density per acre', 'Every (min)'], order: 'down',
+    rows: [{ label: RATINGS[0], ids: ['densityHigh', 'everyHigh'] }, { label: RATINGS[1], ids: ['densityMedium', 'everyMedium'] }, { label: RATINGS[2], ids: ['densityLow', 'everyLow'] }],
   },
   elasticity: {
     title: 'Ridership elasticity', in: ['ridership'], columns: ['Low', 'Typical', 'High'], order: 'across',
@@ -120,7 +120,7 @@ export const GROUPS: Readonly<Record<AssumptionGroupId, AssumptionGroup>> = {
 export const rowsIn = (id: AssumptionGroupId, kind: AnalysisKind): readonly AssumptionRow[] =>
   GROUPS[id].rows.filter(({ also }) => GROUPS[id].in.includes(kind) || also?.includes(kind))
 
-type Assuming = Pick<Study, 'assumptions' | 'tenMinute'>
+type Assuming = Pick<Study, 'assumptions'>
 export const assumed = ({ assumptions }: Assuming, id: AssumptionId): number => assumptions?.[id] ?? ASSUMPTIONS[id].usual
 /** What stands for no limit, where the number does now. */
 export const offText = (study: Assuming, id: AssumptionId): string | null => { const { off, max } = ASSUMPTIONS[id]; return off && assumed(study, id) >= max ? off : null }
@@ -135,7 +135,6 @@ export function assume({ study }: { study: Study }, id: AssumptionId, value: num
 export function limitsNow(study: Assuming, { rows, order }: AssumptionGroup, row: number, column: number): { min: number; max: number } {
   const id = rows[row]!.ids[column]!
   let { min, max } = ASSUMPTIONS[id]
-  if (id === 'homes15' || id === 'jobs15') max = Math.min(max, study.tenMinute?.[id === 'homes15' ? 'homes' : 'jobs'] ?? max)
   const beside = order === 'across' ? [rows[row]!.ids[column - 1], rows[row]!.ids[column + 1]] : order === 'down' ? [rows[row - 1]?.ids[column], rows[row + 1]?.ids[column]] : []
   for (const other of beside) {
     if (!other) continue
@@ -149,14 +148,7 @@ export function limitsNow(study: Assuming, { rows, order }: AssumptionGroup, row
 
 export const ridingOf = (study: Assuming): Riding =>
   ({ toStop: assumed(study, 'walkToStop'), fromStop: assumed(study, 'walkFromStop'), between: assumed(study, 'walkBetweenStops'), transfers: assumed(study, 'transfers'), transferMin: assumed(study, 'transferTime'), firstWaitMin: assumed(study, 'firstWait') })
-export function limitsOf(study: Assuming): Support[] {
-  const limits = GROUPS.supported.rows.map(({ ids: [homes, jobs] }, i) => ({ every: SUPPORTED[i]!.every, homes: assumed(study, homes!), jobs: assumed(study, jobs!) }))
-  const { homes, jobs } = study.tenMinute ?? {}
-  if (homes !== undefined && jobs !== undefined && homes > limits[0]!.homes && jobs > limits[0]!.jobs && homes <= ASSUMPTIONS.homes15.max && jobs <= ASSUMPTIONS.jobs15.max) {
-    limits.unshift({ every: 10, homes, jobs })
-  }
-  return limits
-}
+export const limitsOf = (study: Assuming): Support[] => GROUPS.supported.rows.map(({ ids: [density, every] }) => ({ every: assumed(study, every!), density: assumed(study, density!) }))
 export function elasticitiesOf(study: Assuming): Elasticities {
   const [ofTrips, ofNearby, ofPace] = GROUPS.elasticity.rows.map(({ ids: [low, middle, high] }): Range => ({ low: assumed(study, low!), middle: assumed(study, middle!), high: assumed(study, high!) }))
   return { trips: ofTrips!, nearby: ofNearby!, pace: ofPace! }
