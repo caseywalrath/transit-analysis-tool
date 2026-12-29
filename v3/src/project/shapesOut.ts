@@ -7,6 +7,7 @@ import { segmentsIn } from './reached.ts'
 import type { FieldValue, FileShape, Geometry } from '../engines/files/shapes.ts'
 import { demandOf } from '../engines/demand.ts'
 import { attributesOfZone, partsOfZone } from './geography.ts'
+import { tripsShown } from './journeys.ts'
 import { gainedIn, isConnections, linesOf, lostIn, mappedFlows, pairName, tripKinds, sideOf } from './flows.ts'
 import { mappedMicrotransit } from './microtransit.ts'
 import { differenceOf } from '../engines/overTime.ts'
@@ -30,7 +31,7 @@ import { ridersOf } from './riders.ts'
 import type { FeedLayer, ShapesLayer } from './routes.ts'
 import { costOf, directionName, milesOf, runMinutesOf, scheduleOf, tripPath } from './transit.ts'
 import { NO_TRANSFER } from './transfers.ts'
-import type { AreaProfileResult, Connections, Feature, Id, LngLat, Mode, OverTime, Parts, PeopleFigures, Project, Result, RouteKey, StopKey, TransfersFound, TransitRoute } from './types.ts'
+import type { AreaProfileResult, Connections, Feature, Id, LngLat, Mode, OverTime, Parts, PeopleFigures, Project, Result, RouteKey, StopKey, Times, TransfersFound, TransitRoute } from './types.ts'
 
 const round = (value: number, digits: number) => Number(value.toFixed(digits))
 /** As the other columns of a file are written. */
@@ -91,7 +92,7 @@ function fromRoute(project: Project, route: TransitRoute): FileShape[] {
 
 type Shape = (parts: Parts, fields: Record<string, FieldValue | undefined>) => FileShape[]
 /** What changed between two networks. */
-function fromChange(result: Result, shape: Shape, figures: (counts: Counts) => Record<string, number | undefined>, route: Names['route'], name: string): FileShape[] {
+function fromChange(result: Result, shape: Shape, figures: (counts: Counts) => Record<string, number | undefined>, { route, stop }: Names, name: string): FileShape[] {
   switch (result.kind) {
     case 'adaArea': return result.output!.changed!.flatMap(({ parts, sqMi, ...counts }, at) => shape(parts, { change: CHANGED.adaArea[at], sq_miles: round(sqMi, 4), ...figures(counts) }))
     case 'coverage': return result.output!.parts.flatMap((parts, at) => shape(parts, { ...(result.output!.metric && { measure: levelsOf(result).measure }), change: levelsOf(result).nearChanges[at], ...figures(result.output!.changed![at]!) }))
@@ -109,6 +110,7 @@ function fromChange(result: Result, shape: Shape, figures: (counts: Counts) => R
     }))
     case 'times': {
       const { measure } = result.inputs
+      if (measure === 'between') return tripsOut(result.output!, stop)
       const what = measure === 'jobs' ? 'jobs' : 'minutes'
       return timesPairs(result.output!, measure).flatMap(({ id, before, after, at, residents }) => shape(partsOfZone(result.output!, id), { ...attributesOfZone(result.output!, id), change: CHANGED[what][at], [`${what}_before`]: before ?? undefined, [`${what}_after`]: after ?? undefined, residents }))
     }
@@ -133,6 +135,20 @@ function linesOut(result: Extract<Result, { kind: 'flows' }>, more: (pair: PairS
       ...(!lines.isPlain && { minutes: between!.minutes, with_trip: roundJobs(pair.connected) ?? undefined, without_trip: roundJobs(pair.gap) ?? undefined, ...more(pair) }),
     }),
   }] : []))
+}
+/** The arrows between places. */
+function tripsOut(output: Times, nameOf: Names['stop']): FileShape[] {
+  const minutes = (value: number | null | undefined) => (value == null ? undefined : round(value, 1))
+  return tripsShown(output).flatMap(({ pair, before, path }): FileShape[] => {
+    const [from, to, { spread }] = [nameOf(pair.from), nameOf(pair.to), pair]
+    return path ? [{
+      geometry: { type: 'line', path }, name: `${from} to ${to}`,
+      fields: known({
+        type: 'Result', from, to, minutes: minutes(pair.minutes), ...(output.before && { minutes_before: minutes(before?.minutes) }),
+        ...(spread ? { shortest: minutes(spread.shortest), nine_in_ten: minutes(spread.most), longest: minutes(spread.longest), with_trip: round(100 * spread.share, 1) } : { walk: minutes(pair.walk), wait: minutes(pair.wait), ride: minutes(pair.ride), transfers: pair.transfers }),
+      }),
+    }] : []
+  })
 }
 /** The jobs of a pair by the kind of trip. */
 const kindsOut = (output: Connections) => { const kinds = tripKinds(output); return (pair: PairShown) => Object.fromEntries(kinds.map(({ label, at }) => [column(label).toLowerCase(), roundJobs(pair.jobs[at]!) ?? undefined])) }
@@ -160,7 +176,7 @@ function fromResult(project: Project, inProject: Result, { route, stop }: Names)
   if (!output) return []
   const figures = ({ residents, jobs }: Counts) => ({ residents: residents.value === null ? undefined : Math.round(residents.value), jobs: jobs.value ?? undefined })
   const shape = (parts: Parts, fields: Record<string, FieldValue | undefined>): FileShape[] => (parts.length ? [{ geometry: { type: 'polygon', parts }, name, fields: known({ type: 'Result', ...fields }) }] : [])
-  if (isCompared(result)) return fromChange(result, shape, figures, route, name)
+  if (isCompared(result)) return fromChange(result, shape, figures, { route, stop }, name)
   switch (result.kind) {
     // The gaps are part of the area, and a shape of their own.
     case 'adaArea': {
@@ -189,7 +205,7 @@ function fromResult(project: Project, inProject: Result, { route, stop }: Names)
       }),
     }))
     case 'demand': return result.output!.hexagons.flatMap(({ id, whole, ...one }) => shape(partsOfZone(result.output!, id), { ...attributesOfZone(result.output!, id), demand_per_acre: round(demandOf((whole ?? one).riders, (whole ?? one).jobs) / (whole?.acres ?? one.acres ?? HEXAGON_ACRES), 2), ...Object.fromEntries(Object.entries(one).map(([figure, value]) => [column(figure), value])) }))
-    case 'times': return result.output!.hexagons.flatMap(({ id, value, residents }) => shape(partsOfZone(result.output!, id), { ...attributesOfZone(result.output!, id), [result.inputs.measure === 'jobs' ? 'jobs' : 'minutes']: value ?? undefined, residents }))
+    case 'times': return result.inputs.measure === 'between' ? tripsOut(result.output!, stop) : result.output!.hexagons.flatMap(({ id, value, residents }) => shape(partsOfZone(result.output!, id), { ...attributesOfZone(result.output!, id), [result.inputs.measure === 'jobs' ? 'jobs' : 'minutes']: value ?? undefined, residents }))
     case 'equity': return result.output!.hexagons.flatMap(({ id, trips, residents, minority, lowIncome }) => shape(partsOfZone(result.output!, id), { ...attributesOfZone(result.output!, id), trips, residents, minority, low_income: lowIncome }))
     case 'paratransit': return mappedParatransit(result).flatMap(({ parts, acres, count, trips, perSqMi }) => shape(parts, { acres: round(acres, 1), [whoLabel(result) === 'Difficulty walking' ? 'difficulty_walking' : whoLabel(result) === '65 and over' ? 'age_65_and_over' : whoLabel(result).toLowerCase()]: round(count, 1), trips_per_year: trips === null ? undefined : round(trips, 0), [trips === null ? 'per_sq_mile' : 'trips_per_sq_mile']: round(perSqMi, 1) }))
     // Lines as on the map, with all jobs or those that the map is about.
@@ -244,7 +260,7 @@ export function shapesOut(project: Project, ids: readonly Id[], names = drawnNam
 }
 
 /** Whether any of these is somewhere on the map. */
-export const hasShapes = ({ results }: Pick<Project, 'results'>, ids: readonly Id[]) => ids.some((id) => { const one = results[id]; return !one || (one.output && one.kind !== 'cost' && one.kind !== 'commingling' && !(one.kind === 'times' && asAnswered(one).inputs.measure === 'between')) })
+export const hasShapes = ({ results }: Pick<Project, 'results'>, ids: readonly Id[]) => ids.some((id) => { const one = results[id]; return !one || (one.output && one.kind !== 'cost' && one.kind !== 'commingling') })
 
 interface InFeed {
   routes: readonly { id: string; number: string; name: string; mode: Mode; color: string | null; paths: LngLat[][] }[]

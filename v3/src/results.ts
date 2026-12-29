@@ -38,7 +38,7 @@ const NONE: Results = { stale: new Set(), waiting: new Set(), working: null, kep
 export const results = createStore<Results>(NONE)
 
 /** Raised when the calculations change, so that saved answers are worked out again. */
-const METHOD = 20
+const METHOD = 21
 /** Work quicker than this shows nothing while it lasts, so that nothing blinks. */
 const QUICK_MS = 400
 /** A question still being worked on after this long gives way to a newer one. Before, it finishes, so a drag shows figures along the way. */
@@ -103,7 +103,7 @@ export const isLarge = (project: Project, result: Result): boolean => !!manyHexa
 function isSlow(project: Project, result: Result): boolean {
   const own = took.get(result.id)
   const known = own?.about === aboutOf(result) ? own : null
-  return (result.kind === 'times' && result.inputs.measure === 'jobs') || (result.kind === 'flows' && hasTrips(result.inputs)) || manyHexagons(project, result) || typeof wideOf(project, result) === 'number' ? !known || known.last > WAIT_MS : !!known && Math.min(known.last, known.before) > WAIT_MS
+  return (result.kind === 'times' && (result.inputs.measure === 'jobs' || (result.inputs.measure === 'between' && result.inputs.ids.some((id) => project.features[id]?.type === 'polygon')))) || (result.kind === 'flows' && hasTrips(result.inputs)) || manyHexagons(project, result) || typeof wideOf(project, result) === 'number' ? !known || known.last > WAIT_MS : !!known && Math.min(known.last, known.before) > WAIT_MS
 }
 
 /** Its answer is kept. One without an answer gets its first. */

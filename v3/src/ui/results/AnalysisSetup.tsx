@@ -33,7 +33,7 @@ import { AddPoint, AreaField, DayField, NETWORK_CHOICES, optionsOf, PeriodField,
 import { SHOWN } from './flowWords.ts'
 import { LocationField, LocationsField, TransitField } from './LocationFields.tsx'
 import { PERIODS } from './inputs.tsx'
-import { MinutesFields, ShownFields, TravelField } from './TravelInputs.tsx'
+import { EndsFields, MinutesFields, ShownFields, TravelField } from './TravelInputs.tsx'
 import { PatternFields, SizeFields } from './MicrotransitInputs.tsx'
 import { sizeOf } from './ResultDetails.tsx'
 import { leaveSetup, type Lack } from './setupDraft.ts'
@@ -50,21 +50,21 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
   const isTravel = kind === 'reach' || kind === 'times'
   const isFlows = kind === 'flows'
   const isZones = kind === 'microtransit'
-  const fits = (key: string) => (isZones || isFlows ? isPolygon : kind === 'areaProfile' ? isPlace : isPoint)(project, key)
   const feeds = useFeedOptions({ withRoutes: kind === 'areaProfile', withStops: !isZones && !isFlows })
 
   // What it had before something was added that it lacked.
   const [draft] = useState(() => areaState.get().draft)
   useEffect(() => areaState.set({ draft: null }), [])
   const [begun] = useState(() => keysChosen(project, selected, shapes))
-  const own = begun.filter(fits)
+  const usualFit = isZones || isFlows ? isPolygon : kind === 'areaProfile' ? isPlace : isPoint
+  const first = begun.filter((key) => usualFit(project, key))
   const [choices, setChoices] = useState<SetupChoices>(() => {
-    if (draft) return { ...draft, ids: draft.ids && together(draft.ids, own) }
+    if (draft) return { ...draft, ids: draft.ids && together(draft.ids, first) }
     const travel: ReachResult['inputs'] = usualInputs('reach', { ids: [], minutes: [...USUAL_TIMES.foot] })
     const { day, from, to }: SetupChoices['ride'] = travel.transit ?? USUAL_PERIOD
     return {
-      ids: null, field: null, view: null, isTo: false, map: 'area', minutes: isFlows ? USUAL_MINUTES : MINUTES, network: 'proposed', ride: isTravel ? { ...(day && { day }), from, to } : USUAL_PERIOD,
-      travel, routes: 'all', show: isFlows && own.length > 1 ? 'connections' : 'home', split: [], lines: 'all',
+      ids: null, field: null, ends: null, view: null, isTo: false, map: 'area', minutes: isFlows ? USUAL_MINUTES : MINUTES, network: 'proposed', ride: isTravel ? { ...(day && { day }), from, to } : USUAL_PERIOD,
+      travel, routes: 'all', show: isFlows && first.length > 1 ? 'connections' : 'home', split: [], lines: 'all',
       overTime: false, service: { hours: { ...USUAL_ZONE.hours } },
     }
   })
@@ -76,7 +76,10 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
 
   // Points are where people go or come from. A polygon is where they are.
   const isArea = begun.length === 1 && isPolygon(project, begun[0])
-  const view = !isTravel ? null : choices.view ?? (kind === 'reach' ? 'location' : own.length > 1 ? 'between' : own.length ? 'location' : 'jobs')
+  const view = !isTravel ? null : choices.view ?? (kind === 'reach' ? 'location' : first.length > 1 ? 'between' : first.length ? 'location' : 'jobs')
+  // Between places, an area can be one of them.
+  const fits = (key: string) => usualFit(project, key) || (view === 'between' && isPolygon(project, key))
+  const own = begun.filter(fits)
   const { isTo, map } = choices
   const isReach = view === 'location' && map === 'area'
   const isTimes = isTravel && !isReach
@@ -117,9 +120,10 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
 
   const close = () => areaState.set({ setup: null })
   useBack(close)
-  const least = view ? { location: 1, jobs: 0, between: 2 }[view] : isBetween && !splitOf({ between: ids, split }).length ? 2 : 1
+  const ends = view === 'between' ? choices.ends?.filter(fits) ?? null : null
+  const least = view ? ends ? 1 : { location: 1, jobs: 0, between: 2 }[view] : isBetween && !splitOf({ between: ids, split }).length ? 2 : 1
   const lacksPlaces = isShared && zonesOf(project, ids).some((zone) => !zone.zone && placesOf(project, zone.parts, service).length < leastPlaces(patternOf(service)))
-  const canRun = ids.length >= least && !lacksPlaces && (!hasField || field.around?.length !== 0) && (!(view === 'jobs' || isRiding) || !!minutes) && !lacksRoutes && (!isReach || travel.minutes.length > 0)
+  const canRun = ids.length >= least && (!ends || ids.some((from) => ends.some((to) => to !== from))) && !lacksPlaces && (!hasField || field.around?.length !== 0) && (!(view === 'jobs' || isRiding) || !!minutes) && !lacksRoutes && (!isReach || travel.minutes.length > 0)
   const add = (lack: Lack) => leaveSetup(kind, { ...choices, view, ids: choices.ids ?? ids }, lack)
   const toBe = (): NewResult => {
     const ridden = () => ({ ...ride, ...(network !== 'proposed' && { network }) })
@@ -127,7 +131,7 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
       ? ['times', [], field.areaId ?? null, (inputs) => {
         if (hasField) setArea(inputs as Area, field)
         const times = inputs as ResultOf<'times'>['inputs']
-        Object.assign(times, { measure: measureFor({ view: view!, isTo }), ids: view === 'jobs' ? [] : ids, minutes: minutes ?? MINUTES })
+        Object.assign(times, { measure: measureFor({ view: view!, isTo }), ids: view === 'jobs' ? [] : ids, minutes: minutes ?? MINUTES, ...(ends && { ends }) })
         times.transit = { routes, ...ridden() }
       }]
       : [isReach ? 'reach' : kind, ids, null, (inputs) => {
@@ -157,7 +161,7 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
     select([id])
     runResult(id)
   }
-  const label = view ? { location: 'Location', between: 'Places', jobs: '' }[view] : { areaProfile: 'Around', microtransit: 'Zones', flows: 'Locations', reach: '', times: '' }[kind]
+  const label = view ? 'Location' : { areaProfile: 'Around', microtransit: 'Zones', flows: 'Locations', reach: '', times: '' }[kind]
   const { weekday } = service.hours
   const opened = useFeeds().opened
   const large = useMemo(() => {
@@ -175,7 +179,8 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
           {isOne && <LocationField value={ids[0]} onChange={(id) => set({ ids: [id] })} onDraw={() => add('polygon')} />}
           {isBetween && <LocationsField between={ids} split={split} onChange={(locations) => set({ ids: locations.between, split: locations.split })} onDraw={() => add('polygon')} />}
           {isFlows && <TransitField value={lines} onChange={(value) => set({ lines: value! })} />}
-          {hasPicker && !isOne && !isFlows && (
+          {view === 'between' && <EndsFields ids={ids} ends={ends} beside={<AddPoint onClick={() => add('point')} />} onChange={set} />}
+          {hasPicker && !isOne && !isFlows && view !== 'between' && (
             <Picker label={label} sections={isZones ? optionsOf(project, fits) : [...withUsed(project, fits), ...feeds]} chosen={ids} onChange={(next) => { if (next !== 'all') set({ ids: next }) }}
               {...(isTravel && { beside: <AddPoint onClick={() => add('point')} /> })} />
           )}

@@ -1,5 +1,6 @@
 // Reading any listed thing by its id, whatever its kind.
 import { isConnections, linesOf } from './flows.ts'
+import { tripsShown } from './journeys.ts'
 import { inView, type NetworkView } from './mapInteraction.ts'
 import { partsOfZone } from './geography.ts'
 import { mappedMicrotransit } from './microtransit.ts'
@@ -82,7 +83,9 @@ function placesOf(result: Result): LngLat[] {
     case 'areaProfile': return output.over ? output.over.hexagons.flatMap((hexagon) => edges(partsOfHexagon(output.over!, hexagon))) : output.areas.flatMap(({ parts }) => edges(parts))
     case 'flows': return isConnections(output) ? linesOf(result)!.pairs.flatMap(({ path }) => path ?? []) : output.areas.flatMap(({ parts }) => edges(parts))
     case 'stops': return [...output.stops, ...output.transfers?.places ?? [], ...output.transfers?.crossings ?? []].map(({ at }) => at)
-    case 'demand': case 'times': return [...new Set([...output.hexagons.map(({ id }) => id), ...(output.before?.hexagons.map(({ id }) => id) ?? [])])].flatMap((id) => partsOfZone(output, id).flat(2))
+    case 'times': if (output.pairs.length) return [...tripsShown(output).flatMap(({ path }) => path ?? []), ...Object.values(output.spots ?? {}).map(({ at }) => at)]
+    // falls through
+    case 'demand': return [...new Set([...output.hexagons.map(({ id }) => id), ...(output.before?.hexagons.map(({ id }) => id) ?? [])])].flatMap((id) => partsOfZone(output, id).flat(2))
     case 'paratransit': return mappedParatransit(result).flatMap(({ parts }) => parts.flat(2))
     case 'microtransit': return mappedMicrotransit({ output }).flatMap(({ parts }) => parts.flat(2))
     case 'equity': return output.hexagons.flatMap(({ id }) => partsOfZone(output, id).flat(2))

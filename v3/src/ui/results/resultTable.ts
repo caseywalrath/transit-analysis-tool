@@ -18,6 +18,7 @@ import { HOW_OFTEN, levelsOf } from '../../project/serviceLevels.ts'
 import { changeOf, GROUP_NAMES, limitText, majorText, policyOf, runsTogether } from '../../project/equity.ts'
 import { itemOf, nameOf } from '../../project/items.ts'
 import { ENDS } from './flowWords.ts'
+import { hasAreas } from '../../project/journeys.ts'
 import { arrowTo, CHANGE_NAMES, isConnections, isRidden, linesOf, mappedFlows, payOf, sideOf, tripKinds } from '../../project/flows.ts'
 import { dayShown, mappedMicrotransit } from '../../project/microtransit.ts'
 import { changeIn, figureShown, isWorked, periodsOf, periodsShown, totalIn } from '../../project/overTime.ts'
@@ -26,7 +27,7 @@ import { mappedParatransit, whoIn, whoLabel } from '../../project/paratransit.ts
 import { changeShown, NO_TRANSFER } from '../../project/transfers.ts'
 import { hasOwnAreas, placesOf } from '../../project/travelshed.ts'
 import { riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
-import type { AdaArea, AdaAreaResult, AdaRoute, AreaProfileResult, ComminglingResult, CommuteFlows, Connections, CorridorWay, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FlowsResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkCost, OverTime, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReach, RouteReachResult, RouteService, RoutesChosen, ServiceFigures, ServiceMeasure, RouteCrossing, StopsResult, TimesResult, TransferPlace, TransfersFound, WaitEnd } from '../../project/types.ts'
+import type { AdaArea, AdaAreaResult, AdaRoute, AreaProfileResult, ComminglingResult, CommuteFlows, Connections, CorridorWay, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FlowsResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkCost, OverTime, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReach, RouteReachResult, RouteService, RoutesChosen, ServiceFigures, ServiceMeasure, RouteCrossing, StopsResult, TimesResult, TransferPlace, TransfersFound, WaitEnd, TravelSpread, TravelTime } from '../../project/types.ts'
 import { hasTwoNetworks } from '../../project/routes.ts'
 import { countOf, ridersFor, ridersInAll, roughly, SCENARIOS, type RiderEstimate } from '../../ridership.ts'
 import { store } from '../../session.ts'
@@ -860,8 +861,11 @@ function routeReachTable(project: Project, { inputs: { minutes }, output }: Rout
   }
 }
 
+/** A trip between two points is one, so that it is the shortest and the longest as well. */
+const spreadIn = (one: TravelTime | undefined, id: keyof TravelSpread): number | null => (!one ? null : id === 'share' ? 100 * (one.spread?.share ?? (one.minutes === null ? 0 : 1)) : one.minutes === null ? null : one.spread ? one.spread[id] : one.minutes)
 function timesTable(project: Project, { inputs, output }: TimesResult): ResultTable {
   const { pairs, grid, hexagons, before } = output!
+  const isAreas = hasAreas(output!)
   if (before && inputs.measure !== 'between') {
     const found = timesPairs(output!, inputs.measure)
     const { rows, of } = rowsOf(found)
@@ -873,11 +877,13 @@ function timesTable(project: Project, { inputs, output }: TimesResult): ResultTa
   if (before) {
     const { rows, of } = rowsOf(pairs)
     const part = (id: 'minutes' | 'walk' | 'wait' | 'ride', label: string) => beforeAfter(id, label, (row, side) => { const one = (side === 'before' ? before.pairs : pairs)[Number(row.id)]; return !one || one.minutes === null ? null : one[id] }, 1, 150)
+    const spread = (id: keyof TravelSpread, label: string) => beforeAfter(id, label, (row, side) => spreadIn((side === 'before' ? before.pairs : pairs)[Number(row.id)], id), 1, 150)
     return {
-      label: 'Trips', rows, more: [],
+      label: 'Trips', rows, more: [], isShapes: true,
       columns: [
         of('from', 'From', ({ from }) => nameByKey(project, from), { width: 220 }), of('to', 'To', ({ to }) => nameByKey(project, to), { width: 220 }),
-        ...part('minutes', 'Minutes'), ...part('walk', 'Walk'), ...part('wait', 'Wait'), ...part('ride', 'Ride'),
+        ...part('minutes', isAreas ? 'Median minutes' : 'Minutes'),
+        ...(isAreas ? [...spread('shortest', 'Shortest'), ...spread('most', '9 in 10 within'), ...spread('longest', 'Longest'), ...spread('share', 'With a trip (%)')] : [...part('walk', 'Walk'), ...part('wait', 'Wait'), ...part('ride', 'Ride')]),
       ],
     }
   }
@@ -887,15 +893,16 @@ function timesTable(project: Project, { inputs, output }: TimesResult): ResultTa
     return { label: output!.areas ? 'Areas' : 'Hexagons', columns: [...areaColumns(output!, hexagons), of('value', label, ({ value }) => value, { ...number, width: 160 }), of('residents', 'Residents', ({ residents }) => residents, number)], rows, more: output!.areas ? [] : middles(grid, hexagons, output!.cellAcres), isShapes: true }
   }
   const { rows, of } = rowsOf(pairs)
-  const minutes = (id: 'walk' | 'wait' | 'ride', label: string) => of(id, label, (one) => (one.minutes === null ? null : one[id]), { decimals: 1 })
+  const minutes = (id: 'walk' | 'wait' | 'ride', label: string) => of(id, label, (one) => (one.minutes === null || one.spread ? null : one[id]), { decimals: 1 })
   return {
-    label: 'Trips',
+    label: 'Trips', isShapes: true,
     columns: [
       of('from', 'From', ({ from }) => nameByKey(project, from), { width: 220 }),
       of('to', 'To', ({ to }) => nameByKey(project, to), { width: 220 }),
-      of('minutes', 'Minutes', ({ minutes: all }) => all, { decimals: 1 }),
-      minutes('walk', 'Walk'), minutes('wait', 'Wait'), minutes('ride', 'Ride'),
-      of('transfers', 'Transfers', (one) => (one.minutes === null || !one.ride ? null : one.transfers), number),
+      of('minutes', isAreas ? 'Median minutes' : 'Minutes', ({ minutes: all }) => all, { decimals: 1 }),
+      ...(isAreas ? [['shortest', 'Shortest'], ['most', '9 in 10 within'], ['longest', 'Longest'], ['share', 'With a trip (%)']] as const : []).map(([id, label]) => of(id, label, (one) => spreadIn(one, id), { decimals: 1, width: 130 })),
+      ...(isAreas && pairs.every(({ spread }) => spread) ? [] : [minutes('walk', 'Walk'), minutes('wait', 'Wait'), minutes('ride', 'Ride'),
+      of('transfers', 'Transfers', (one) => (one.minutes === null || !one.ride ? null : one.transfers), number)]),
     ],
     rows, more: [],
   }

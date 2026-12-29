@@ -1,5 +1,8 @@
 // How long trips by transit take: between places, to a place from everywhere, and how many jobs are within a time. Runs in the worker.
 import { cellFor, ridesOf, walksBetween, type Riding } from '../engines/byTransit.ts'
+import { edgeOfParts } from '../engines/arrows.ts'
+import { placeInside } from '../engines/areas.ts'
+import { gathered, journeysUpTo, middleOfSpots, type Spot } from '../engines/journeys.ts'
 import { buildNetwork, type DrawnPart } from '../engines/gtfs/network.ts'
 import { DETOUR, distMi } from '../engines/paths.ts'
 import { squaresForBoxes, type Box } from '../engines/prefetchGrid.ts'
@@ -19,10 +22,14 @@ import { livingNear, MOST_SQUARES, type LivingBlock } from './living.ts'
 import type { Tools } from './near.ts'
 import { openParts, placesIn, type FeedStops } from './transit.ts'
 
+/** An area has `parts`, and its people and jobs are where trips start and end. */
+interface AskedPlace { id: StopKey; at: LngLat | null; parts?: Parts }
 export interface TimesQuestion {
   measure: TimesMeasure
   /** `at` is null for the stops of feeds. */
-  places: { id: StopKey; at: LngLat | null }[]
+  places: AskedPlace[]
+  /** Where trips between places end, when that is not where they start. */
+  ends?: AskedPlace[]
   stops: FeedStops[]
   /** Of the map. Null between places. */
   field: FieldAsked | null
@@ -35,9 +42,10 @@ const LONGEST = 7200
 /** Between two times to leave, in seconds. Fewer for a map, whose every hexagon is a start. */
 const STEP = { pairs: 120, map: 300 }
 
-export const times = comparing(async ({ measure, places: asked, stops, field, minutes, transit: { drawn, feeds, day, from, to, mph, riding }, census }: TimesQuestion, pause): Promise<Times> => {
+export const times = comparing(async ({ measure, places: asked, ends: askedEnds, stops, field, minutes, transit: { drawn, feeds, day, from, to, mph, riding }, census }: TimesQuestion, pause): Promise<Times> => {
   const inFeeds = await placesIn(stops, pause)
-  const places = asked.flatMap(({ id, at }) => { const own = at ?? inFeeds.get(id); return own ? [{ id, at: own }] : [] })
+  const found = (some: readonly AskedPlace[]) => some.flatMap(({ id, at, parts }) => { const own = parts ? placeInside(parts) : at ?? inFeeds.get(id); return own ? [{ id, at: own, ...(parts && { parts }) }] : [] })
+  const places = found(asked)
   const opened = await openParts(feeds, pause)
   const network = buildNetwork({ feeds: opened.map(({ layerId, feed, dates, routeIds }) => ({ key: layerId, feed, date: dates[day], routeIds })), drawn, day })
   await pause()
@@ -51,11 +59,23 @@ export const times = comparing(async ({ measure, places: asked, stops, field, mi
   const transfers = walksBetween(network.stops, mph, riding.between)
   if (measure === 'between') {
     const prepared = prepare(kept)
-    const pairs: TravelTime[] = []
-    for (const start of places) for (const end of places) if (start.id !== end.id) {
-      pairs.push({ from: start.id, to: end.id, ...await between(prepared, near(start.at, riding.toStop), near(end.at, riding.toStop), transfers, first, last, secondsOnFoot(start.at, end.at, mph), riding, pause) })
+    const ends = askedEnds ? found(askedEnds) : places
+    const people = await peopleIn(places, ends, census, pause)
+    const spots: Times['spots'] = {}
+    for (const { id, at, parts } of [...places, ...ends]) {
+      const own = people?.middles.get(id) ?? at
+      spots[id] ??= { at: own.map((one) => Number(one.toFixed(5))) as LngLat, ...(parts && { edge: edgeOfParts(own, parts) }) }
     }
-    return { pairs, grid: [0, 0], hexagons: [], counts: null }
+    const pairs: TravelTime[] = []
+    for (const start of places) {
+      const toAreas = people ? ends.filter((end) => end.id !== start.id && (start.parts || end.parts)) : []
+      const ofAreas = toAreas.length ? await betweenAreas(people!.starts.get(start.id)!, toAreas.map(({ id }) => people!.ends.get(id)!), prepared, near, transfers, first, last, mph, riding, pause) : []
+      for (const end of ends) if (start.id !== end.id) {
+        const at = toAreas.indexOf(end)
+        pairs.push({ from: start.id, to: end.id, ...(at >= 0 ? ofAreas[at]! : await between(prepared, near(start.at, riding.toStop), near(end.at, riding.toStop), transfers, first, last, secondsOnFoot(start.at, end.at, mph), riding, pause)) })
+      }
+    }
+    return { pairs, spots, ...(people?.empty.length && { empty: people.empty }), grid: [0, 0], hexagons: [], counts: people?.counts ?? null }
   }
   const boundary = await fieldPieces(field!, pause)
   const { mapped } = await reporting(field!, boundary, boxesAround(boundary), pause)
@@ -128,6 +148,47 @@ async function between(prepared: Prepared, access: Access[], egress: Access[], t
   const middle = all.length ? all[(all.length - 1) >> 1]! : walked
   const inMinutes = (seconds: number) => Math.round(seconds / 6) / 10
   return middle ? { minutes: inMinutes(middle.total), walk: inMinutes(middle.walk), wait: inMinutes(middle.wait), ride: inMinutes(middle.ride), transfers: Math.max(0, middle.rides - 1) } : { minutes: null, walk: 0, wait: 0, ride: 0, transfers: 0 }
+}
+
+interface Place { id: StopKey; at: LngLat; parts?: Parts }
+/** The people of each area that trips start in, the people and jobs of each that they end in, and a point as itself. Null without any area. */
+async function peopleIn(places: readonly Place[], ends: readonly Place[], census: CensusAsked, pause: Tools['pause']) {
+  const areas = [...places, ...ends].flatMap(({ parts }) => (parts ? [parts] : []))
+  if (!areas.length) return null
+  const living = await livingNear([...new Set(areas)].flatMap((parts) => boxesAround(parts)), census, pause)
+  const inside = new Map<StopKey, LivingBlock[]>()
+  for (const { id, parts } of [...places, ...ends]) if (parts && !inside.has(id)) inside.set(id, blocksInside(parts, living.blocks))
+  const spotsOf = ({ id, at, parts }: Place, weightOf: (block: LivingBlock) => number): Spot[] => (parts ? inside.get(id)!.map((block) => ({ at: block.at, weight: weightOf(block) })).filter(({ weight }) => weight > 0) : [{ at, weight: 1 }])
+  const everything = ({ residents, jobs }: LivingBlock) => residents + jobs
+  const starts = new Map(places.map((place) => [place.id, gathered(spotsOf(place, ({ residents }) => residents))]))
+  const middles = new Map<StopKey, LngLat | null>()
+  for (const place of [...places, ...ends]) if (place.parts) middles.set(place.id, middleOfSpots(spotsOf(place, everything)))
+  const blocksOf = (some: readonly Place[]) => [...new Set(some.flatMap(({ id }) => inside.get(id) ?? []))]
+  const last = new Map(ends.map((place) => [place.id, spotsOf(place, everything)]))
+  return {
+    starts, ends: last, middles, empty: [...new Set([...places.filter(({ id }) => !starts.get(id)!.length), ...ends.filter(({ id }) => !last.get(id)!.length)].map(({ id }) => id))],
+    counts: { residents: living.residentsOf(blocksOf(places)), jobs: await living.jobsOf(blocksOf(ends)) },
+  }
+}
+/** Trips from every spot of a place to every spot of others, on foot where that is quicker. Residents count by how many they are, and where trips end by its residents and jobs. */
+async function betweenAreas(starts: readonly Spot[], ends: readonly (readonly Spot[])[], prepared: Prepared, near: ReturnType<typeof stopsAround>, transfers: Transfers, from: number, to: number, mph: number, riding: Riding, pause: Tools['pause']): Promise<Omit<TravelTime, 'from' | 'to'>[]> {
+  const sums = ends.map(() => journeysUpTo(LONGEST))
+  const around = ends.map((spots) => spots.map(({ at }) => near(at, riding.toStop)))
+  for (const { at, weight } of starts) {
+    const access = near(at, riding.toStop)
+    const typical = access.length ? (await profile(prepared, access, transfers, from, to, STEP.map, { maxSec: LONGEST, ...ridesOf(riding) }, pause)).typical : null
+    await pause()
+    ends.forEach((spots, i) => spots.forEach((end, k) => {
+      let least = secondsOnFoot(at, end.at, mph)
+      if (typical) for (const { stop, sec } of around[i]![k]!) least = Math.min(least, typical[stop]! + sec)
+      sums[i]!.add(least, weight * end.weight)
+    }))
+  }
+  const inMinutes = (seconds: number) => Math.round(seconds / 6) / 10
+  return sums.map((sum) => {
+    const { shortest, middle, most, longest, share } = sum.found() ?? { shortest: 0, middle: null, most: 0, longest: 0, share: 0 }
+    return { minutes: middle === null ? null : inMinutes(middle), walk: 0, wait: 0, ride: 0, transfers: 0, spread: { shortest: inMinutes(shortest), most: inMinutes(most), longest: inMinutes(longest), share: Number(share.toFixed(3)) } }
+  })
 }
 
 type ValueOf = (blocks: readonly LivingBlock[]) => number | null | Promise<number | null>

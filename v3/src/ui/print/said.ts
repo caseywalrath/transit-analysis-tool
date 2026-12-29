@@ -170,8 +170,8 @@ export function askedOf(project: Project, of: Result): Said[] {
     }
     case 'routeReach': { const { inputs } = result; routes(inputs); add('Lines', names(project, inputs.lines ?? [])); if (inputs.segments) add('Shortest segment', `${inputs.segments.leastMi} mi`); else add('One-seat trip up to', `${inputs.minutes} min`); day(inputs.day); time(inputs.time); break }
     case 'times': {
-      const { measure, ids, minutes, transit: own, ...inputs } = result.inputs
-      if (measure === 'between') add('Between', names(project, ids))
+      const { measure, ids, ends, minutes, transit: own, ...inputs } = result.inputs
+      if (measure === 'between' && ends) { add('From', names(project, ids)); add('To', names(project, ends)) } else if (measure === 'between') add('Between', names(project, ids))
       else area(inputs, AROUND)
       if (measure === 'to' || measure === 'from') add(measure === 'to' ? 'To' : 'From', names(project, ids))
       if (measure === 'jobs') add('Travel time limit', `${minutes} min`)

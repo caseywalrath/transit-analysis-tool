@@ -13,6 +13,8 @@ export interface SetupChoices {
   /** Null until someone changes it, as are the next two. */
   ids: string[] | null
   field: { areaId?: Id; around?: Id[] } | null
+  /** Of Travel Times between places: where trips end, when that is not where they start. */
+  ends: string[] | null
   /** Of Travel Times. Null until someone chooses what it is about. */
   view: TravelView | null
   isTo: boolean

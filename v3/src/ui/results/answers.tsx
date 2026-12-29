@@ -1,6 +1,7 @@
 import { useState as useChoice } from 'react'
 import { ClassName } from './ClassName.tsx'
 import { LongList, useRows } from './LongList.tsx'
+import { TripsAnswer } from './TripsAnswer.tsx'
 import { Segmented as Choice } from '../controls/Segmented.tsx'
 import { useTip } from '../controls/tips.ts'
 // What each analysis found.
@@ -635,37 +636,13 @@ function RoutesAnswer({ project, result, output: { routes } }: RouteReachProps) 
   )
 }
 
-/** On paper. The rest are in the table. */
-const FEW_PAIRS = 12
 type TimesProps = { project: Project; result: TimesResult; output: Times }
 /** What the average of everyone and of each group reaches, or how long it takes half of the residents. */
-function TimesChange({ project, result, output }: TimesProps) {
-  const { pairs, before, averages = [] } = output
-  const listed = useRows(pairs, FEW_PAIRS)
+function TimesChange({ result, output }: TimesProps) {
+  const { before, averages = [] } = output
   const classes = classesOn(result, usePaper())
   const chosen = useChosen(result.id)
   const { measure } = result.inputs
-  if (measure === 'between') {
-    return (
-      <div className="c-section">
-        <LongList count={pairs.length} few={FEW_PAIRS} of="Walk, wait and ride" hasMore><table className="figures trips compared">
-          <thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Existing</th><th scope="col">Proposed</th><th scope="col">Change</th></tr></thead>
-          <tbody>
-            {listed.map(({ from, to, minutes }, i) => {
-              const old = before!.pairs[i]?.minutes ?? null
-              return (
-                <tr key={`${from} ${to}`}>
-                  <th scope="row">{nameByKey(project, from)}</th><th scope="row">{nameByKey(project, to)}</th>
-                  {[old, minutes].map((value, side) => <td key={side} className="num">{value === null ? 'Over 120' : whole(value)}</td>)}
-                  <td className="num">{old === null || minutes === null ? '' : signed(minutes - old, whole)}</td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table></LongList>
-      </div>
-    )
-  }
   const isJobs = measure === 'jobs'
   const found = timesPairs(output, measure)
   const one = chosen.length === 1 ? found[chosen[0]!] : undefined
@@ -692,12 +669,16 @@ function TimesChange({ project, result, output }: TimesProps) {
 }
 export function TimesAnswer(props: TimesProps) {
   const { output, result } = props
+  return result.inputs.measure === 'between' ? <TripsAnswer {...props} /> : <MapTimes {...props} />
+}
+function MapTimes(props: TimesProps) {
+  const { output, result } = props
   const chosen = useChosen(result.id)
   const selected = chosen.flatMap(i => output.hexagons[i] ?? [])
   const rows = selected.length ? selected : output.hexagons
   const jobs = result.inputs.measure === 'jobs'
   const answer = output.before ? <TimesChange {...props} /> : <TimesNow {...props} />
-  if (result.inputs.measure === 'between' || !rows.length) return answer
+  if (!rows.length) return answer
   const ids = new Set(rows.map(row => row.id))
   const after = accessDistribution(rows, jobs, output.overlaps)
   const before = output.before && accessDistribution(output.before.hexagons.filter(row => ids.has(row.id)), jobs, output.before.overlaps)
@@ -721,28 +702,9 @@ export function TimesAnswer(props: TimesProps) {
   </>
 }
 const residentsOf = (rows: readonly Times['hexagons'][number][], overlaps: Times['overlaps']) => togetherIn(rows, overlaps, ({ residents }) => residents)
-function TimesNow({ project, result, output: { pairs, hexagons, overlaps } }: TimesProps) {
-  const listed = useRows(pairs, FEW_PAIRS)
+function TimesNow({ result, output: { hexagons, overlaps } }: TimesProps) {
   const classes = classesOn(result, usePaper())
   const chosen = useChosen(result.id).flatMap((at) => hexagons[at] ?? [])
-  if (result.inputs.measure === 'between') {
-    return (
-      <div className="c-section">
-        <LongList count={pairs.length} few={FEW_PAIRS} of="Walk, wait and ride" hasMore><table className="figures trips">
-          <thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Minutes</th></tr></thead>
-          <tbody>
-            {listed.map(({ from, to, minutes }) => (
-              <tr key={`${from} ${to}`}>
-                <th scope="row">{nameByKey(project, from)}</th>
-                <th scope="row">{nameByKey(project, to)}</th>
-                <td className="num">{minutes === null ? 'Over 120' : whole(minutes)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table></LongList>
-      </div>
-    )
-  }
   const { shapes } = shownResult(result)
   const residents = classes.map((_, own) => residentsOf(shapes.flatMap(({ at, row }) => (at === own ? hexagons[row]! : [])), overlaps))
   const isJobs = result.inputs.measure === 'jobs'

@@ -1,8 +1,8 @@
 // What a result of Travel Times is about, and how it is worked out. Of a location it can have the area within a time, and otherwise how long
 // trips take. Those are two kinds of result, with the same places and transit wherever both have them.
 import { ArrowLeftRight, Briefcase, BusFront, Footprints, MapPin } from 'lucide-react'
-import { useRef, useState } from 'react'
-import { hasRoutes } from '../../project/routes.ts'
+import { useRef, useState, type ReactNode } from 'react'
+import { feedKey, hasRoutes } from '../../project/routes.ts'
 import { measureFor, mostMinutes, setTravel, shownIn, travelOf, USUAL_RIDE, USUAL_TIMES, type Shown, type Travel } from '../../project/travelshed.ts'
 import type { Id, ReachResult, TimesResult } from '../../project/types.ts'
 import { showAs } from '../../results.ts'
@@ -36,14 +36,20 @@ export function ShownFields({ value, onChange }: { value: Shown; onChange: (chan
   )
 }
 /** What a result was asked before it showed something else, for when it goes back. Undo has the rest. */
-const before = new Map<Id, { reach?: ReachResult['inputs']; times?: TimesResult['inputs']; /** The last one of a location. */ location?: Shown }>()
+const before = new Map<Id, { reach?: ReachResult['inputs']; times?: TimesResult['inputs']; /** Between places, areas can be among them. */ ids?: Id[]; /** The last one of a location. */ location?: Shown }>()
 function show(result: ReachResult | TimesResult, change: Partial<Shown>): void {
   const { id, kind, inputs } = result
   const now = shownIn(result)
   // Jobs and trips between places have no direction or map to go by.
   const next = { ...now, ...(change.view === 'location' && now.view !== 'location' && (before.get(id)?.location ?? { map: 'area' as const })), ...change }
   if (now.view === 'location') before.set(id, { ...before.get(id), location: now })
-  const { ids, transit } = inputs
+  const { transit } = inputs
+  // An area is only a place that trips start or end in between several.
+  if (now.view === 'between') before.set(id, { ...before.get(id), ids: inputs.ids })
+  const { features } = store.get()
+  const places = next.view === 'location' ? inputs.ids.filter((one) => features[one]?.type !== 'polygon') : inputs.ids
+  const past = before.get(id)?.ids
+  const ids = next.view === 'between' && now.view !== 'between' && past && places.every((one) => past.includes(one)) ? past.filter((one) => features[one] || feedKey(one)) : places
   const shared = { ids: [...ids], ...(inputs.future !== undefined && { future: inputs.future }) }
   if (next.view === 'location' && next.map === 'area') {
     if (kind === 'reach') return edit('Set direction', result, ({ inputs: own }) => { if (next.isTo) own.to = true; else delete own.to })
@@ -55,7 +61,7 @@ function show(result: ReachResult | TimesResult, change: Partial<Shown>): void {
     })
   }
   const measure = measureFor(next)
-  if (kind === 'times') return edit('Set times', result, (own) => { own.inputs.measure = measure })
+  if (kind === 'times') return edit('Set times', result, (own) => { Object.assign(own.inputs, { measure, ids: [...ids] }) })
   before.set(id, { ...before.get(id), reach: inputs })
   const old = before.get(id)!.times
   showAs('Set times', result, 'times', (own, { study: { areaId } }) => {
@@ -130,13 +136,25 @@ function MinutesField({ at, value, max, onChange }: { at: number; value: number 
   return <NumberField label={names[at]!} hideLabel min={1} max={max} step={5} decimals={0} optional value={value ?? added} onChange={change} onStart={() => store.beginGesture('Set minutes')} onEnd={end} onCancel={() => { setAdded(null); store.cancelGesture() }} />
 }
 
+/** Where trips between places start and end. Until someone chooses the ends, those are the places where they start. */
+export function EndsFields({ ids, ends, beside, onChange }: { ids: readonly Id[]; ends: readonly Id[] | null; beside: ReactNode; onChange: (change: { ids?: Id[]; ends?: Id[] }) => void }) {
+  const project = useProject((current) => current)
+  const sections = withUsed(project, (id) => project.features[id]?.type === 'point' || project.features[id]?.type === 'polygon')
+  return (
+    <>
+      <PlacesPicker label="From" sections={sections} chosen={ids} onChange={(chosen) => onChange({ ids: chosen })} beside={beside} />
+      <PlacesPicker label="To" sections={sections} chosen={ends ?? ids} onChange={(chosen) => onChange({ ends: chosen })} />
+    </>
+  )
+}
 export function TimesSubject({ result }: { result: TimesResult }) {
   const project = useProject((current) => current)
-  const { measure, ids } = result.inputs
+  const { measure, ids, ends } = result.inputs
   return (
     <>
       <ShownFields value={shownIn(result)} onChange={(change) => show(result, change)} />
-      {measure !== 'jobs' && <PlacesPicker label={measure === 'between' ? 'Places' : 'Location'} sections={withUsed(project, (id) => project.features[id]?.type === 'point')} chosen={ids} onChange={(chosen) => edit('Set inputs', result, ({ inputs }) => { inputs.ids = chosen })} beside={pointFor(result)} />}
+      {measure === 'between' && <EndsFields ids={ids} ends={ends ?? null} beside={pointFor(result)} onChange={(change) => edit('Set inputs', result, ({ inputs }) => { Object.assign(inputs, change) })} />}
+      {(measure === 'from' || measure === 'to') && <PlacesPicker label="Location" sections={withUsed(project, (id) => project.features[id]?.type === 'point')} chosen={ids} onChange={(chosen) => edit('Set inputs', result, ({ inputs }) => { inputs.ids = chosen })} beside={pointFor(result)} />}
       {measure === 'jobs' && <WithinField result={result} />}
       {measure !== 'between' && <AreaField label={measure === 'jobs' ? 'Origin area' : 'Area'} canBeNear inputs={result.inputs} none={AROUND} onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />}
       {measure !== 'between' && <GeographyFields result={result} />}

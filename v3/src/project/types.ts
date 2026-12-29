@@ -827,8 +827,10 @@ export interface RouteReached {
 export type TimesMeasure = 'between' | 'from' | 'to' | 'jobs'
 export interface TimesResult extends Answered<InYear & Mapped & {
   measure: TimesMeasure
-  /** Points and stops. Unused for jobs. */
+  /** Points and stops, and between places polygons as well. Unused for jobs. */
   ids: StopKey[]
+  /** Where trips between places end. Without them, that is where they start. */
+  ends?: StopKey[]
   /** For jobs within a time. */
   minutes: number
   transit: ReachByTransit
@@ -845,6 +847,10 @@ export interface Overlap<Figures> { ids: number[]; figures: Figures }
 export interface Times extends Compared<Times>, ReportingAreas {
   overlaps?: Overlap<{ residents: number }>[]
   pairs: TravelTime[]
+  /** Where the arrows between places are drawn: the middle of the people or jobs of an area, and how far its edge is. */
+  spots?: Record<StopKey, { at: LngLat; edge?: number[] }>
+  /** Polygons without residents or jobs. */
+  empty?: Id[]
   grid: LngLat
   /** `value` is minutes, or jobs. Null where it takes longer than anyone would. */
   hexagons: { id: number; value: number | null; residents: number }[]
@@ -853,7 +859,9 @@ export interface Times extends Compared<Times>, ReportingAreas {
   averages?: { id: string; value: number }[]
 }
 /** In minutes. Null when nobody gets there. */
-export interface TravelTime { from: StopKey; to: StopKey; minutes: number | null; walk: number; wait: number; ride: number; transfers: number }
+export interface TravelTime { from: StopKey; to: StopKey; minutes: number | null; walk: number; wait: number; ride: number; transfers: number; /** With an area at one of the ends. The minutes are then those of the middle one, and nothing is known of its parts. */ spread?: TravelSpread }
+/** Of the trips between two areas that take up to two hours, in minutes. `share` is how much of all trips those are, from 0 to 1, and `most` what nine in ten of them stay within. */
+export interface TravelSpread { shortest: number; most: number; longest: number; share: number }
 
 export interface FrequencyResult extends Answered<AtTime & RoutesChosen & ServiceMeasure & { areaId?: Id; /** Only what runs along these lines, in place of an area. None are chosen yet when it is empty. */ lines?: Id[]; /** Finds the names of streets as well, which takes longer. */ names?: boolean }, Frequencies> { kind: 'frequency' }
 export interface Frequencies extends ServiceMeasure {

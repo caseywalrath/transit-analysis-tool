@@ -346,6 +346,28 @@ test('trips between places wait for the next one, ride, and walk when that is qu
   assert.ok(quick.length > 3)
 })
 
+test('trips between areas go from everyone in one to everything in the other', async () => {
+  const project = structuredClone(city)
+  const box = (west: number, south: number): [number, number][][][] => [[[[west, south], [west + 0.02, south], [west + 0.02, south + 0.012], [west, south + 0.012], [west, south]]]]
+  const [north, south] = [box(-104.997, 39.752), box(-104.997, 39.708)]
+  Object.assign(project.features, { north: { type: 'polygon', id: 'north', name: 'North', parts: north }, south: { type: 'polygon', id: 'south', name: 'South', parts: south }, stop: { type: 'point', id: 'stop', name: 'Stop', at: [-104.9875, 39.7111], role: null }, away: { type: 'polygon', id: 'away', name: 'Away', parts: box(-104.2, 39.1) } })
+  project.order.push('north', 'south', 'stop', 'away')
+  const transit = { routes: 'all' as const, day: 'weekday' as const, from: 420, to: 480 }
+  const output = await answer(project, 'times', { measure: 'between', ids: ['north'], ends: ['south', 'stop', 'north'], transit })
+  assert.deepEqual(output.pairs.map(({ from, to }) => [from, to]), [['north', 'south'], ['north', 'stop']])
+  for (const { minutes, spread } of output.pairs) {
+    assert.ok(spread!.shortest <= minutes! && minutes! <= spread!.most && spread!.most <= spread!.longest && spread!.share > 0 && spread!.share <= 1, JSON.stringify([minutes, spread]))
+    // The ride alone takes 20 minutes from one end to the other.
+    assert.ok(spread!.shortest > 10 && minutes! < 90)
+  }
+  assert.ok(output.spots!.north!.edge && !output.spots!.stop!.edge && output.counts!.residents.value! > 0)
+  // An area has no single place to go from in the other views, and trips to itself are no trips.
+  assert.equal(questionOf(project, { id: 'x', name: '', kind: 'times', inputsHash: '', output: null, inputs: { measure: 'to', ids: ['north'], minutes: 45, transit } }), null)
+  assert.equal(questionOf(project, { id: 'x', name: '', kind: 'times', inputsHash: '', output: null, inputs: { measure: 'between', ids: ['north'], ends: ['north'], minutes: 45, transit } }), null)
+  const nobody = await answer(project, 'times', { measure: 'between', ids: ['away'], ends: ['stop'], transit })
+  assert.deepEqual([nobody.empty, nobody.pairs[0]!.minutes, nobody.pairs[0]!.spread!.share], [['away'], null, 0])
+})
+
 test('drawn transit routes exported as a feed load back with the same trips, and give the same answers', async () => {
   const project = denver()
   const routes = Object.values(project.transitRoutes)

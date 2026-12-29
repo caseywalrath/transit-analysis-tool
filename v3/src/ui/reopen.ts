@@ -19,9 +19,9 @@ function suits(project: Project, kind: AnalysisKind, key: string): boolean {
 }
 /** Everything that a result says it is about, each in a list of its own. */
 function aboutOf(project: Project, { inputs }: Result): (readonly string[])[] {
-  const own = inputs as { ids?: Id[]; zones?: Id[]; between?: Id[]; around?: Id[]; lines?: Id[]; stops?: Id[]; areaId?: Id } & Partial<RoutesChosen>
+  const own = inputs as { ids?: Id[]; ends?: Id[]; zones?: Id[]; between?: Id[]; around?: Id[]; lines?: Id[]; stops?: Id[]; areaId?: Id } & Partial<RoutesChosen>
   const routes = own.routes && routesMeant(project, { routes: own.routes, ...(own.network && { network: own.network }) }).map(({ key }) => key)
-  return [own.ids, own.zones, own.between, own.around, own.lines, own.stops, routes, own.areaId ? [own.areaId] : undefined].filter((one) => one !== undefined)
+  return [own.ids, own.ends, own.zones, own.between, own.around, own.lines, own.stops, routes, own.areaId ? [own.areaId] : undefined].filter((one) => one !== undefined)
 }
 const isSame = (a: readonly string[], b: readonly string[]) => a.length === b.length && new Set([...a, ...b]).size === new Set(a).size
 /** The result to go back to: the one that is selected, or else the last one, unless something else is selected that it is not about. One that

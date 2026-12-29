@@ -184,6 +184,8 @@ function rideProblems(project: Project, { inputs, output }: ReachResult | TimesR
   const chosen = (meant === 'compare' ? NETWORKS : [meant]).map((one) => chosenIn(project, transit.routes, one))
   // One that is locked keeps its answer.
   if (!output && !chosen.some(({ drawn, feeds }) => drawn.length || feeds.length)) return [{ text: warnings.noRoutes, fixes: hasRoutes(project) ? ['change'] : ['addFeed', 'drawRoute'] }]
+  const empty = output && 'empty' in output ? output.empty ?? [] : []
+  if (empty.length) return [{ text: `No residents or jobs in ${fewOf(namesOf(project, empty))}` }]
   const names = namesOf(project, output && 'idle' in output ? output.idle ?? [] : [])
   return names.length ? [{ text: `No rides in time from ${fewOf(names)}` }] : []
 }

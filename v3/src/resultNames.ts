@@ -47,7 +47,7 @@ function subjectOf(project: Project, about: About, called?: string): string {
     case 'demand': return place(inputs)
     case 'flows': return inputs.show !== 'connections' ? area(inputs.areaId) : (inputs.between ?? []).length > 1 ? `${inputs.between!.length} ${called ? 'Areas' : 'Locations'}` : area(inputs.between?.[0])
     case 'routeReach': return inputs.routes === 'all' && !inputs.lines?.length ? '' : nameOfAll(project, [...inputs.routes === 'all' ? [] : inputs.routes, ...inputs.lines ?? []])
-    case 'times': return inputs.measure === 'jobs' ? place(inputs) : nameOfAll(project, inputs.ids)
+    case 'times': return inputs.measure === 'jobs' ? place(inputs) : nameOfAll(project, inputs.measure === 'between' ? [...new Set([...inputs.ids, ...inputs.ends ?? []])] : inputs.ids)
     case 'stops': return inputs.stops ? nameOfAll(project, inputs.stops) : inputs.routes === 'all' ? '' : nameOfAll(project, inputs.routes)
   }
 }

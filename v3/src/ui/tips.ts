@@ -210,6 +210,11 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
     'Travel time limit': 'A job counts when the trip takes no longer than this.',
     Leaving: 'The result uses the middle travel time of trips that leave during this period.',
     Arriving: 'The result uses the middle travel time of trips that arrive during this period.',
+    Shortest: 'The quickest trip from any home in the first area to any home or job in the second.',
+    Median: 'Half of the trips take less time. Each home in the first area counts by its residents, and each destination by its residents and jobs.',
+    '9 in 10 within': 'Nine in ten trips take no longer than this. One remote block hardly moves it.',
+    Longest: 'The slowest trip within two hours. One remote block can set it.',
+    'With a trip': 'The share of all trips between the two areas that take two hours or less. The times above are of those.',
   },
   demand: {
     'Entire project': 'Everything drawn and every transit route in the project.',

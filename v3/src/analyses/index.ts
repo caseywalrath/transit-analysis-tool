@@ -543,14 +543,21 @@ const times: Analysis<'times'> = {
     // Points are where people go. Anything else is where they are.
     return { inputs: { measure: ids.length > 1 ? 'between' : ids.length ? 'to' : 'jobs', ids, ...mapFrom(project, ids.length ? [] : selected), minutes: 45, transit: { routes: 'all', from: 420, to: 480 } } }
   },
-  ask(project, { inputs: { measure, ids, areaId, around, minutes, transit, future, geography, allocation } }) {
+  ask(project, { inputs: { measure, ids, ends, areaId, around, minutes, transit, future, geography, allocation } }) {
     const { walking: { speedMph }, day } = project.study
-    const places = measure === 'jobs' ? [] : ids.filter((id) => isPoint(project, id)).map((id) => { const point = project.features[id]; return { id, at: point?.type === 'point' ? point.at : null } })
+    const placesIn = (some: readonly string[]) => some.flatMap((id) => {
+      const one = project.features[id]
+      return one?.type === 'polygon' ? (measure === 'between' ? [{ id, at: null, parts: one.parts }] : []) : isPoint(project, id) ? [{ id, at: one?.type === 'point' ? one.at : null }] : []
+    })
+    const places = measure === 'jobs' ? [] : placesIn(ids)
+    // Trips are between different places.
+    const ended = measure === 'between' && ends ? placesIn(ends) : null
+    if (ended && !places.some((from) => ended.some((to) => to.id !== from.id))) return null
     const field = measure === 'between' ? null : mappedField(project, fieldOf(project, { areaId, around }), geography, allocation)
-    if (places.length < { between: 2, from: 1, to: 1, jobs: 0 }[measure] || (measure !== 'between' && !field)) return null
+    if (places.length < { between: ended ? 1 : 2, from: 1, to: 1, jobs: 0 }[measure] || (measure !== 'between' && !field)) return null
     const { day: on = day, from, to } = transit
     return perNetwork(project, transit, ({ drawn, feeds }) => ({
-      measure, places, stops: measure === 'jobs' ? [] : stopsIn(project, ids), field, minutes: measure === 'jobs' ? minutes : 0,
+      measure, places, ...(ended && { ends: ended }), stops: measure === 'jobs' ? [] : stopsIn(project, [...new Set([...ids, ...ended ? ends! : []])]), field, minutes: measure === 'jobs' ? minutes : 0,
       transit: { drawn: drawnParts(project, drawn, on), feeds, day: on, from, to, mph: speedMph, riding: ridingOf(project.study) }, census: censusFor(project, measure === 'between' ? null : future),
     }))
   },
