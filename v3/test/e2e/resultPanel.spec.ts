@@ -215,7 +215,7 @@ test('the views of Service Levels and Market Analysis share what was chosen', as
   await expect(panel.getByRole('combobox', { name: 'Area' }).locator('option:checked')).toHaveText('East Denver study area')
   await expect(near).toContainText('139,074', { timeout: 20000 })
   await analyze(page, 'Market Analysis', 'Routes')
-  await expect(panel.locator('.ranked tbody tr')).toHaveCount(5, { timeout: 20000 })
+  await expect(panel.locator('.strip-row')).toHaveCount(5, { timeout: 20000 })
   await view('Places').click()
   await expect(panel.getByRole('radiogroup', { name: 'Service filter' })).toBeVisible()
 })

@@ -17,7 +17,7 @@ import { averageShare, isShownFor } from '../project/equity.ts'
 import { dayShown, mappedMicrotransit } from '../project/microtransit.ts'
 import { figureShown, isWorked, mappedAs, mappedName, overOf, partsOfHexagon, periodsShown, shownText, valueIn, type PeriodsShown } from '../project/overTime.ts'
 import { mappedParatransit, whoLabel } from '../project/paratransit.ts'
-import { reachOf, segmentsIn } from '../project/reached.ts'
+import { segmentsShown } from '../project/reached.ts'
 import { NO_TRANSFER, transferDots, WAIT_CLASSES } from '../project/transfers.ts'
 import { travelLabel } from '../project/travelshed.ts'
 import { RATED, shadeOf } from './shades.ts'
@@ -68,7 +68,7 @@ const DEFAULTS: Record<AnalysisKind, Required<Pick<ResultLook, 'ramp' | 'reverse
   // A few downtown tracts have a hundred times the jobs of the others.
   flows: { ramp: 'olive', reverse: false, opacity: 0.65, method: 'geometric' },
   demand: { ramp: 'greens', reverse: false, opacity: 0.65 },
-  routeReach: { ramp: 'indigo', reverse: false, opacity: 1 },
+  routeReach: { ramp: 'greens', reverse: true, opacity: 1 },
   equity: { ramp: 'purples', reverse: false, opacity: 0.65 },
   times: { ramp: 'slate', reverse: true, opacity: 0.6 },
   stops: { ramp: 'burgundy', reverse: false, opacity: 0.9 },
@@ -101,7 +101,7 @@ function usualLook(result: Pick<Looked, 'kind' | 'output'>) {
   if (isArrows(result)) return { ...(isCompared(result) ? CHANGE : own), opacity: CONNECTED.opacity }
   if (isCompared(result)) return { ...CHANGE, ...(own.opacity === 1 && { opacity: 1 }) }
   if (result.kind === 'coverage' || result.kind === 'frequency') return { ...own, reverse: bestIsFirst(result.output as ServiceMeasure | null) }
-  if (result.kind === 'routeReach' && segmentsIn(result.output as RouteReach | null)) return EVERY_LINE
+  if (result.kind === 'routeReach') return EVERY_LINE
   return result.kind === 'demand' && (result as { shade?: string }).shade === 'supported' ? EVERY : own
 }
 /** Colors its map by another of its figures. Where classes of the last one ended means nothing for this one. */
@@ -360,13 +360,8 @@ function drawnOf(result: Result): DrawnResult {
       return { unit: equityUnit(result), ...classes, shapes: hexagons.map((one) => ({ key: String(one.id), at: classOf(one.trips), parts: isShown(one) ? partsOfZone(result.output!, one.id) : [] })) }
     }
     case 'routeReach': {
-      const segments = segmentsIn(result.output)
-      if (segments) {
-        return { unit: RATED, labels: [...RATINGS], lines: segments.map(({ route, supports, path }, i) => ({ key: `${route} ${i}`, at: supports, paths: [path] })) }
-      }
-      const routes = result.output?.routes ?? []
-      const { classOf, ...classes } = classesOf(result, routes.filter(({ reached }) => reached).map(reachOf))
-      return { unit: `Residents and jobs within ${result.inputs.minutes} min`, ...classes, lines: routes.map((one) => ({ key: one.key, at: classOf(one.reached && reachOf(one)), paths: one.paths })) }
+      const lines = segmentsShown(result)?.map(({ route, supports, path }, i) => ({ key: `${route} ${i}`, at: supports, paths: [path] })) ?? result.output?.routes.map(({ key, supports, paths }) => ({ key, at: supports, paths })) ?? []
+      return { unit: RATED, labels: [...RATINGS], lines }
     }
     case 'times': {
       const { measure, minutes } = result.inputs

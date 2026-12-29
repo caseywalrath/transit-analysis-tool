@@ -10,7 +10,7 @@ import { flowJobs, isConnections } from './project/flows.ts'
 import { layerLook } from './project/looks.ts'
 import { NETWORK_COLORS, type NetworkView } from './project/mapInteraction.ts'
 import { hasRoutes, isFeed, type FeedLayer } from './project/routes.ts'
-import { segmentsIn } from './project/reached.ts'
+import { segmentsShown } from './project/reached.ts'
 import { ridersOf } from './project/riders.ts'
 import type { Id, Project, Result, ShapesSource } from './project/types.ts'
 import { DAY_NAMES, timeLabel } from './format.ts'
@@ -39,7 +39,7 @@ export function classesOn(result: Result, paper: string): { label: string; color
 }
 /** The stretches of a route between stops that are far apart, which support nothing. */
 function gapsOn(result: Result, paper: string): LegendPart['rows'] {
-  const hasGaps = result.kind === 'routeReach' && segmentsIn(result.output)?.some(({ supports }) => supports === null)
+  const hasGaps = result.kind === 'routeReach' && segmentsShown(result)?.some(({ supports }) => supports === null)
   return hasGaps ? [{ label: 'No stops', color: blend(noDataOn(isDarkPaper(paper)), resultLook(result).opacity, paper), isPlain: true }] : []
 }
 /** "Weekday, 7:30 AM". */

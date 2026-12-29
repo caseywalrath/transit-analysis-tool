@@ -506,12 +506,24 @@ function connectingLine(project: Project, id: Id, ruleFor: RuleFor): DrawnConnec
     part: drawnPlaces(id, [line.path, line.path.toReversed()].map((path, i) => ({ id: `${id}${i}`, directionId: String(i), path, bands: none, runMinutes: 0, miles: 0, stops: [] }))),
   }]
 }
+/** The shortest segment, at first. */
+export const USUAL_LEAST_MI = 1
+/** All of a network, for where the routes that were asked about stand in it. */
+function rankedIn(project: Project, asked: readonly TransitRoute[], { drawn, feeds }: Chosen, day: DayType, ruleFor: RuleFor): RouteReachQuestion['network'] {
+  const others = drawn.filter(({ id }) => !asked.some((one) => one.id === id)).flatMap((route) => {
+    const [along, patterns] = [alongRoute(project, route, day), patternsOf(route)]
+    // What runs there changes nothing about who is near it.
+    return along ? [{ key: route.id, around: aroundRoute(project, route, stopIdsOf(project, patterns), patterns, ruleFor), along: { ...along, runs: [], served: [] } }] : []
+  })
+  const near = nearsOf(project, ruleFor)
+  return { keys: drawn.map(({ id }) => id), drawn: others, feeds: feeds.length ? { feeds, near } : null, ways: waysFor(project, others.map(({ around }) => around), feeds.length ? near : undefined) }
+}
 const routeReach: Analysis<'routeReach'> = {
   name: 'Market Analysis',
   start(project, selected) {
     const isAlone = (id: Id) => isLine(project.features[id]) && isOnItsOwn(project, id)
     const [routes, lines] = [selected.filter((key) => isRoute(project, key)), selected.filter(isAlone)]
-    const asked = { minutes: 45, ...(hasRoutes(project) && { time: middayOf(project.study) }) }
+    const asked = { minutes: 45, ...(hasRoutes(project) && { time: middayOf(project.study) }), segments: { leastMi: USUAL_LEAST_MI } }
     if (lines.length) return { inputs: { routes, lines, ...asked } }
     if (hasRoutes(project)) return { inputs: { ...ofOne(routesFrom(project, selected)), ...asked } }
     const all = listed(project, (_, id) => isAlone(id))
@@ -523,7 +535,7 @@ const routeReach: Analysis<'routeReach'> = {
     const hours = hoursOf(project.study, time)
     const own = [...drawn.map((route) => connectingRoute(project, route, day, hours, ruleFor)), ...lines.flatMap((id) => connectingLine(project, id, ruleFor))].map((one) => {
       const route = project.transitRoutes[one.key]
-      const along = segments && (route ? alongRoute(project, route, day) : { path: one.paths[0]!, stops: [], runs: [], served: [] })
+      const along = route ? alongRoute(project, route, day) : { path: one.paths[0]!, stops: [], runs: [], served: [] }
       return along ? { ...one, along } : one
     })
     if (!own.length && !feeds.length) return null
@@ -531,7 +543,8 @@ const routeReach: Analysis<'routeReach'> = {
     return {
       drawn: own, feeds: feeds.length ? { feeds, near } : null, day, hours, within: minutes, parts: partsOf(project.study), mph: project.study.walking.speedMph, limits: limitsOf(project.study),
       ways: waysFor(project, own.map(({ around }) => around), feeds.length ? near : undefined), census: censusFor(project, future),
-      ...(segments && { segments: { leastMi: segments.leastMi, cost: costAsked(project, { drawn, feeds }, 1) } }),
+      leastMi: segments?.leastMi ?? USUAL_LEAST_MI, cost: costAsked(project, { drawn, feeds }, 1),
+      network: rankedIn(project, drawn, chosenRoutes(project, 'all', networkMeant(project, network)), day, ruleFor),
     }
   },
 }

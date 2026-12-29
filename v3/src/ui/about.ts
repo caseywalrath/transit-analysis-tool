@@ -12,7 +12,7 @@ export const ABOUT: Record<AnalysisKind, string> = {
   equity: 'Who gains or loses service under the proposal?',
   demand: 'Where do households and jobs support more service, and what does each route connect?',
   flows: 'Where do residents work, and where do workers live?',
-  routeReach: 'What does each route connect its nearby residents to, without a transfer?',
+  routeReach: 'How much service do residents and jobs along each route support, and what does it connect?',
   times: 'How many jobs can each part of the map reach, or how long is the trip to a place?',
   frequency: 'What runs along each street or corridor, and when?',
   cost: 'What vehicles, hours and funding does this network require?',

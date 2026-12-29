@@ -1,5 +1,5 @@
 // The rows and columns behind a result.
-import { segmentsIn } from '../../project/reached.ts'
+import { segmentsShown, type segmentsIn } from '../../project/reached.ts'
 import { densityOf, peoplePerAcre, RATED, ratingOf, SHADES } from '../../analyses/shades.ts'
 import { RATINGS } from '../../engines/demand.ts'
 import { SPACINGS, spacingOf } from '../../analyses/stopShades.ts'
@@ -828,6 +828,7 @@ function segmentsTable(project: Project, day: DayType, segments: NonNullable<Ret
       of('every', 'Scheduled every (min)', ({ every }) => every, { ...number, width: 160 }),
       of('supported', RATED, ({ supports }) => (supports === null ? '' : RATINGS[supports]!), { width: 140 }),
       of('density', 'Density per acre', ({ density }) => density ?? null, { decimals: 1, width: 140 }),
+      ...(segments.some(({ ranks }) => ranks) ? [of('percentile', 'Density percentile', ({ ranks }) => ranks?.density ?? null, { ...number, width: 150 })] : []),
       of('miles', 'Miles', ({ from, to }) => round(to - from, 2), { decimals: 2 }),
       of('residents', 'Residents nearby', ({ residents }) => residents, { ...number, width: 140 }),
       of('jobs', 'Jobs nearby', ({ jobs }) => jobs, number),
@@ -837,8 +838,9 @@ function segmentsTable(project: Project, day: DayType, segments: NonNullable<Ret
     rows, more: [], isShapes: true,
   }
 }
-function routeReachTable(project: Project, { inputs: { minutes, day = project.study.day }, output }: RouteReachResult): ResultTable {
-  const segments = segmentsIn(output)
+function routeReachTable(project: Project, result: RouteReachResult): ResultTable {
+  const { inputs: { minutes, day = project.study.day }, output } = result
+  const segments = segmentsShown(result)
   if (segments) return segmentsTable(project, day, segments)
   const { rows, of } = rowsOf(output!.routes)
   const share = (value: number | null) => round(value === null ? null : value * 100)
@@ -852,6 +854,8 @@ function routeReachTable(project: Project, { inputs: { minutes, day = project.st
       of('every', 'Scheduled every (min)', ({ every }) => round(every), { ...number, width: 160 }),
       of('supported', RATED, ({ supports }) => RATINGS[supports]!, { width: 140 }),
       of('density', 'Density per acre', ({ density }) => density ?? null, { decimals: 1, width: 140 }),
+      ...(output!.routes.some(({ ranks }) => ranks) ? [of('percentile', 'Density percentile', ({ ranks }) => ranks?.density ?? null, { ...number, width: 150 })] : []),
+      of('miles', 'Miles', ({ segments: own }) => own?.all.at(-1)?.to ?? null, { decimals: 1 }),
       of('residents', `Residents reached in ${minutes} min`, ({ reached }) => reached?.residents ?? null, { ...number, width: 200 }),
       of('jobs', `Jobs reached in ${minutes} min`, ({ reached }) => reached?.jobs ?? null, { ...number, width: 170 }),
       of('from', 'First trip', ({ from }) => time(from), { width: 100 }),

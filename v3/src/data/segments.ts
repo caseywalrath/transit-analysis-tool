@@ -95,7 +95,7 @@ export function segmentsOf({ path, stops, runs, served }: Along, around: Around,
   return {
     all: found.map(({ from, to, residents, jobs, acres: land, supports }, i) => ({
       start: nameAt(from), end: nameAt(to), from: mi(from), to: mi(to), residents: Math.round(residents), jobs: Math.round(jobs), supports,
-      density: supports === null ? null : Number(densityOn({ residents, jobs, acres: land }).toFixed(1)),
+      density: supports === null ? null : Number(densityOn({ residents, jobs, acres: land }).toFixed(1)), acres: Number(land.toFixed(1)),
       // Each stop is on one of them only, the last one also at the end of the path.
       stops: served.flatMap(({ key, feet }) => (feet >= from && (feet < to || i === found.length - 1) ? [key] : [])),
       every: everyOn(runs, { from, to }, when), hours: hours === null ? null : Math.round(hours * shares[i]!),

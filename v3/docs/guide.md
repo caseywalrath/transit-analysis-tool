@@ -89,9 +89,22 @@ With two or more places, **Separate areas** gives each place one area with total
 
 #### Routes and segments
 
-**Routes** ranks transit routes and lines. **Residents reached** and **Jobs reached** say how many people and jobs someone reaches without a transfer. **One-seat trip up to**, under **Analysis settings**, sets how long that trip may take. Every route gets the same wait and speed, so this compares where routes go. It is not a travel time.
+**Routes** rates the residents and jobs near each transit route or line as High, Medium, Low or Very low. The map has the same colors as the panel.
 
-**Supported** rates the residents and jobs near a route as High, Medium, Low or Very low. It holds for the route as a whole. Strong and weak parts average out. **Segments** shows them apart. Choose one or more transit routes, and each is divided into stretches with different ratings. The panel draws every route as a strip, all to the same scale, and the map has the same colors. The table has the miles, residents, jobs, density, rating, scheduled frequency and revenue hours per year of each segment. If the project has boardings at stops, it has those as well. Click a segment to find it on the map and in the table.
+**Show segments** divides each route where the rating changes. It is on to start with, because one rating for a whole route hides its strong and weak parts. Switch it off to see one rating for each route.
+
+With nothing selected, the panel shows how much of the network has each rating. The list below it has every route, and **Sort by** orders them by number, density or scheduled frequency. Click a route or a part of its strip to see why it has its rating:
+
+- The bar shows residents and jobs per acre. Each job counts twice. The lines across the bar are the densities where the ratings start, so you can see how close a segment is to the next one.
+- **Percentile** compares it with the whole network, even if you chose only a few routes. The 80th percentile means that 80 percent of the network is less dense. A route is compared with other routes, and a segment with all route miles. Networks of fewer than 10 routes have no percentiles.
+
+Percentiles do not change the rating. In a sparse network, even the densest segment can have a Low rating.
+
+An express route can have a High rating because only the area around its stops counts. Its segments show the long stretches without stops.
+
+**Residents reached** and **Jobs reached** say how many people and jobs someone reaches without a transfer. **One-seat trip up to**, under **Analysis settings**, sets how long that trip may take. Every route gets the same wait and speed, so this compares where routes go. It is not a travel time.
+
+The table has the miles, residents, jobs, density, percentile, rating and scheduled frequency of each route or segment. For segments, it also has the revenue hours per year, and the boardings if the project has them at stops.
 
 **Shortest segment** starts at 1 mile. A shorter stretch joins its most similar neighbor. A long part without stops, such as a freeway, is its own segment and says **No stops**.
 

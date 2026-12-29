@@ -4,6 +4,15 @@ This page lists what has changed in version 3.
 
 ## Unreleased
 
+### Routes and segments in one view
+
+- **Market Analysis** has two views, **Places** and **Routes**. **Segments** is now a switch in Routes, **Show segments**. It is on in a new analysis.
+- **Routes colors the map by rating.** Before, it colored transit routes by the residents and jobs that they reach. Those figures are still in the panel and the table.
+- A selected route or segment shows why it has its rating. A bar has its residents and jobs per acre, with the densities where the ratings start.
+- **Percentiles** compare a route or segment with the whole network. They do not change ratings. Networks of fewer than 10 routes have none. The table and exported files have the percentile of the density.
+- With nothing selected, the panel shows how many routes, or route miles, have each rating. **Sort by** orders the list by number, density or scheduled frequency.
+- Saved results are calculated again, except those that are locked. An analysis of a few routes takes longer the first time, because the app looks at the whole network for the percentiles.
+
 ### Ratings in Market Analysis
 
 - **Results change for every project.** Market Analysis now counts homes and jobs together. Before, a place needed enough households or enough jobs, so places with some of both came out too low. The density is residents plus two for each job, per acre.

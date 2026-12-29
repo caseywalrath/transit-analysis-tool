@@ -25,6 +25,8 @@ The [fourth set of app issues](plans/issues-4.md) is published. It adds **Segmen
 
 **Ratings in Market Analysis** are published. Density is rated High to Very low with residents and jobs together, and can be tuned to a network ([decisions](decisions.md#ratings-of-supported-service)).
 
+**Routes and segments in one view** of Market Analysis is published. A panel explains each rating and compares it with the network ([decisions](decisions.md#routes-and-segments-in-one-view)).
+
 **Service Levels and Market Analysis** in place of four analyses is published. Service Levels takes in Transit Coverage, and Market Analysis takes in Route Access ([decisions](decisions.md#two-analyses-in-place-of-four)). Frequencies of transit routes in tables changed, because every analysis now uses one rule.
 
 The **Demand Response** analyses are published. **Paratransit**, **Microtransit** and **Commingling** need a test with an agency whose trips, hours, cost and zones are known. The [plan](archive/12-demand-response.md) is in the archive.
@@ -59,8 +61,8 @@ Nothing checks the outside data sources on a schedule. If a source changes, the 
 
 - **Ridership Forecast.** The estimate for a new route depends too much on its frequency. Do not use it to choose between frequencies. The ridership method [explains why](methods/ridership.md#frequency-of-a-new-transit-route).
 - **Service Equity.** The federal rules were last checked on December 24, 2026. Check [where they stand](methods/service-equity.md#where-the-federal-rules-stand) before each release.
-- **Market Analysis, Routes.** This view does not count transfers. A route that feeds a rail line will look weaker than it is.
-- **Market Analysis, Segments.** It shows what homes and jobs support, and not riders. A segment near a threshold can change its class with a small change of the shortest segment.
+- **Market Analysis, Routes.** Residents and jobs reached do not count transfers. A route that feeds a rail line will look weaker than it is. An express can have a high rating, because only the area around its stops counts. Percentiles count a street once for each route on it.
+- **Market Analysis, segments.** A rating shows what homes and jobs support, and not riders. A segment near a threshold can change its class with a small change of the shortest segment.
 - **Travel Times, Between.** Trips of more than two hours are left out of the times, so they have to be read with the share **With a trip**. Trips always start where people live.
 - **Area Profile over time.** The margin of error of a hexagon does not include the error of dividing block groups, so [a single hexagon](methods/change-over-time.md#whether-a-change-is-real) is less certain than it looks. The survey years also need a new price factor when a survey is added.
 - **Commute Flows.** It counts workers at the address that the employer reports, so remote workers and headquarters distort it. It is [not meant](methods/commute-flows.md#where-it-stops-being-valid) for pairs of small areas. It plans every transit trip in the morning and [does not count park-and-ride](methods/commute-flows.md#what-to-keep-in-mind).

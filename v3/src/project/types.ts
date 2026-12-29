@@ -15,6 +15,7 @@ import type { ParatransitCase } from '../engines/paratransit.ts'
 import type { Counts, Figure } from '../engines/people.ts'
 import type { LngLat } from '../engines/paths.ts'
 import type { Profile } from '../engines/profile.ts'
+import type { Ranks } from '../engines/ranks.ts'
 import type { MajorChange } from '../engines/routePairs.ts'
 import type { Band, DayType, Schedule } from '../engines/schedule.ts'
 import type { RunsByDay } from '../engines/serviceHours.ts'
@@ -764,12 +765,14 @@ export interface RouteReachResult extends Answered<InYear & RoutesOfOne & AtTime
   lines?: Id[]
   /** What is within them does not depend on the day and the time, which are of what runs. */
   minutes: number
-  /** Each of them in stretches, with none shorter than these miles. */
-  segments?: { leastMi: number }
+  /** Each of them in stretches, with none shorter than these miles. `hidden` while whole routes show. Without it, whole routes show as well. */
+  segments?: { leastMi: number; hidden?: true }
 }, RouteReach> { kind: 'routeReach' }
 export interface RouteReach extends Walked {
   counts: Counts
-  /** Those that reach the most first. In stretches, in their own order. */
+  /** What the ratings started at, in residents and jobs per acre. Older answers have none. */
+  limits?: number[]
+  /** Those that reach the most first. */
   routes: RouteReached[]
 }
 /** The stretches of the path that most of a route's trips take one way. */
@@ -792,6 +795,10 @@ export interface RouteSegment {
   supports: number | null
   /** Residents and jobs per acre near it, a job counting as two residents. Answers from before version 24 have none. */
   density?: number | null
+  /** Around it. Older answers have none. */
+  acres?: number
+  /** Where it stands among all miles of the network. None in a small network, or in older answers. */
+  ranks?: Ranks
   /** Those of any trip on it, both ways. Answers from before version 24 have none. */
   stops?: StopKey[]
   /** Of every trip that rides at least half of it. */
@@ -808,6 +815,10 @@ export interface RouteReached {
   supports: number
   /** Those per acre, a job counting as two residents. Answers from before version 24 have none. */
   density?: number
+  /** Around it. Older answers have none. */
+  acres?: number
+  /** Where it stands among the routes of the network. None in a small network, or in older answers. */
+  ranks?: Ranks
   /** Near it. */
   residents: number
   jobs: number
