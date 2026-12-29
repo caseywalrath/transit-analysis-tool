@@ -314,7 +314,9 @@ The map shows the legend of the result or layer that you selected last. To see a
 
 For ridership imports, use average daily boardings for a single period. A generic Riders column still means weekday. The app skips identified period totals and stops a count import with identical data rows, unless they have no riders. The warning names the rows. A fiscal year in a column name is fine when the name also has a type of day or an average, such as FY2025 Weekday Boardings. Keep direction labels when rows are separate parts of a route. Separate route totals from stop detail and check names across agencies before importing. Matching counts can take effect immediately.
 
-For future population or jobs, import polygons as a layer. In its details, use **Add forecast** and **Columns** when the file has only future totals. **Totals** needs an earlier reference with the same measure. **Changes** means the values already represent additions or losses. If the earlier count was 10,000 and the future total is 12,000, the change is 2,000. Check any mappings and counts saved before this correction.
+For future population or jobs, import polygons as a layer. If **Forecast** is missing from the layer details, choose **Add forecast**. Use **Totals** when you have counts for a base year and a later year. Use **Changes** only when the file already gives additions or losses. A future total alone cannot tell you how much growth to expect.
+
+Check the **Change** row for each year as you choose columns. With **Totals**, a rise from 10,000 to 12,000 residents shows +2,000. With **Changes**, selecting 12,000 alone adds all 12,000. The figures cover the whole layer before the app assigns growth to census blocks. A blank means no polygon has the values needed for that measure. A zero means the gains and losses add up to zero. Check these figures when reopening older forecasts.
 
 Every transit route belongs to a network. It can be **Existing**, **Proposed** or both. You can set this with the two boxes in the route's details. To change many routes at once, use the table.
 

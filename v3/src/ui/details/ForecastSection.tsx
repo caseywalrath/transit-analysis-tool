@@ -1,7 +1,9 @@
 // Residents and jobs in future years: which columns of a layer hold them, and which year figures are for.
 import { Plus, X } from 'lucide-react'
 import type { FeatureCollection } from 'geojson'
-import type { Forecast } from '../../engines/forecast.ts'
+import { useMemo } from 'react'
+import { layerChanges, type Forecast } from '../../engines/forecast.ts'
+import { signed, whole } from '../../format.ts'
 import { renameYear, tidyFutures, yearsAhead } from '../../project/forecast.ts'
 import type { ShapesLayer } from '../../project/routes.ts'
 import type { FutureYear, Project, ShapesSource } from '../../project/types.ts'
@@ -51,6 +53,7 @@ export function ForecastSection({ layer, data }: { layer: ShapesLayer; data: Fea
       onChange={(column) => edit(({ years }) => { if (column) years[at]![kind] = column; else delete years[at]![kind] })}
     />
   )
+  const changes = useMemo(() => layerChanges(forecast, data), [forecast, data])
   const last = forecast.years.at(-1)!.year
   return (
     <Section title="Forecast">
@@ -75,6 +78,20 @@ export function ForecastSection({ layer, data }: { layer: ShapesLayer; data: Fea
           ))}
         </tbody>
       </table>
+      {changes.length > 0 && (
+        <table className="figures" aria-label="Forecast change">
+          <thead><tr><th scope="col">Change</th><th scope="col">Residents</th><th scope="col">Jobs</th></tr></thead>
+          <tbody>
+            {changes.map(({ year, residents, jobs }) => (
+              <tr key={year}>
+                <th scope="row">{year}</th>
+                <td>{residents === null ? '' : signed(residents, whole)}</td>
+                <td>{jobs === null ? '' : signed(jobs, whole)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
       <Button kind="quiet" icon={Plus} onClick={() => edit(({ years }) => { years.push({ year: Math.min(2100, last + 5) }) })}>Add year</Button>
     </Section>
   )

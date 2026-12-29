@@ -1,4 +1,5 @@
 // Residents and jobs in a future year: which columns of a file say so, and where inside each zone the change goes.
+import type { FeatureCollection } from 'geojson'
 import type { FieldValue } from './files/shapes.ts'
 
 type Kind = 'residents' | 'jobs'
@@ -71,15 +72,36 @@ const numberOf = (value: FieldValue | null | undefined): number | null => {
   const number = typeof value === 'string' ? Number(value.replaceAll(',', '').trim() || NaN) : typeof value === 'number' ? value : NaN
   return Number.isFinite(number) ? number : null
 }
-/** What one zone gains, or loses below zero. Nothing where a column is empty. */
-export function changeIn(fields: Readonly<Record<string, FieldValue | null>>, { from, to }: FutureColumns): Record<Kind, number> {
+type Fields = Readonly<Record<string, FieldValue | null>>
+type LayerChange = Record<Kind, number | null>
+
+/** The layer summary keeps missing values distinct from zero. A missing value adds nothing to a block. */
+export function changeIn(fields: Fields, columns: FutureColumns): Record<Kind, number>
+export function changeIn(fields: Fields, columns: FutureColumns, missing: null): LayerChange
+export function changeIn(fields: Fields, { from, to }: FutureColumns, missing: null | 0 = 0): LayerChange {
   const change = (kind: Kind) => {
     const [before, after] = [from ? from[kind] : null, to[kind]]
-    if (!after || before === undefined) return 0
+    if (!after || before === undefined) return missing
     const [a, b] = [before === null ? 0 : numberOf(fields[before]), numberOf(fields[after])]
-    return a === null || b === null ? 0 : b - a
+    return a === null || b === null ? missing : b - a
   }
   return { residents: change('residents'), jobs: change('jobs') }
+}
+
+/** Sum the changes in the file before the analysis distributes them among census blocks. */
+export function layerChanges(forecast: Forecast, { features }: FeatureCollection): (LayerChange & { year: number })[] {
+  return futureYears(forecast).map(({ year }) => {
+    const columns = columnsFor(forecast, year)!
+    const total: LayerChange = { residents: null, jobs: null }
+    for (const { geometry, properties } of features) {
+      if (geometry.type !== 'Polygon' && geometry.type !== 'MultiPolygon') continue
+      if (!geometry.coordinates.length || !properties) continue
+      const { residents, jobs } = changeIn(properties, columns, null)
+      if (residents !== null) total.residents = (total.residents ?? 0) + residents
+      if (jobs !== null) total.jobs = (total.jobs ?? 0) + jobs
+    }
+    return { year, ...total }
+  })
 }
 
 export interface Growth {

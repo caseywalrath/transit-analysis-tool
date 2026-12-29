@@ -4,6 +4,10 @@ This page lists what has changed in version 3.
 
 ## Unreleased
 
+### Forecast layers
+
+- The **Forecast** section shows how many residents and jobs the layer adds or removes in each year. The figures update when you change columns or switch between **Totals** and **Changes**. A blank means the file has no usable values for that measure.
+
 ### Routes and segments in one view
 
 - **Market Analysis** has two views, **Places** and **Routes**. **Segments** is now a switch in Routes, **Show segments**. It is on in a new analysis.

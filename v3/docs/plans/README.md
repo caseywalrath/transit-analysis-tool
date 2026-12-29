@@ -4,6 +4,7 @@ This folder has one file for each piece of work that is agreed or under way. Fin
 
 | Plan | Status |
 |---|---|
+| [Forecasting changes](forecasting-changes.md) | Part A is in progress. Part B has not started. |
 | [App-wide search](app-wide-search.md) | Approved December 26, 2026. All three phases are built, and Phases 2 and 3 wait for the lead's test |
 | [Commute Flows](commute-flows.md) | Approved December 26, 2026. Both phases are published, and they wait for the lead's test |
 | [Second set of app issues](issues-2.md) | Approved December 27, 2026. Published, and waiting for the lead's test |
