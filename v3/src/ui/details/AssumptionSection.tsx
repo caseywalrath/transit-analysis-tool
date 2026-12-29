@@ -54,7 +54,8 @@ function SetField() {
 /** What the densities lack, and the way to take them from a network. */
 function Tuning() {
   const project = useProject((current) => current)
-  const { working, problem } = useSyncExternalStore(tuning.subscribe, tuning.get)
+  const known = useSyncExternalStore(tuning.subscribe, tuning.get)
+  const { working, problem } = known.of === project.id ? known : { working: null, problem: null }
   const [tuned, at] = [tunedNow(project.study), outOfOrder(project.study)]
   const isTwo = hasTwoNetworks(project)
   return (
