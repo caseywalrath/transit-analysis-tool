@@ -21,8 +21,8 @@ export interface OpenedFeed extends FeedDrawing {
 interface Feeds {
   /** By file. Null when it cannot be read. */
   opened: Readonly<Record<Id, OpenedFeed | null>>
-  /** The latest of each feed, which may still be for other dates. */
-  figures: Readonly<Record<Id, { asked: string; found: FeedFigures | null }>>
+  /** The latest of each layer, which may still be for other dates. Two layers can share a file and not its dates. */
+  figures: Readonly<Record<Id, { fileId: Id; asked: string; found: FeedFigures | null }>>
   /** By file. Something went wrong on the way, so it may work the next time. */
   failed: Readonly<Record<Id, boolean>>
 }
@@ -75,27 +75,28 @@ export function thingAt(feed: OpenedFeed, shape: number): { kind: 'route'; route
 /** Lets go of all feeds but these. Another one that is asked for again is read again. */
 export function releaseFeeds(used: ReadonlySet<Id>): void {
   const { opened, figures, failed } = feeds.get()
-  const gone = Object.keys({ ...opened, ...figures }).filter((id) => !used.has(id))
-  if (!gone.length) return
-  for (const id of gone) { reading.delete(id); wanted.delete(id) }
+  const gone = new Set([...Object.keys(opened), ...Object.values(figures).map(({ fileId }) => fileId)].filter((id) => !used.has(id)))
+  if (!gone.size) return
+  for (const id of gone) reading.delete(id)
+  for (const [id, { fileId }] of Object.entries(figures)) if (gone.has(fileId)) wanted.delete(id)
   const rest = <T>(all: Readonly<Record<Id, T>>) => Object.fromEntries(Object.entries(all).filter(([id]) => used.has(id)))
-  feeds.set({ opened: rest(opened), figures: rest(figures), failed: rest(failed) })
+  feeds.set({ opened: rest(opened), figures: Object.fromEntries(Object.entries(figures).filter(([, { fileId }]) => used.has(fileId))), failed: rest(failed) })
 }
 
-/** The dates and parts of the day last asked about, by file. */
+/** The file, dates and parts of the day last asked about, by layer. */
 const wanted = new Map<Id, string>()
 /** Asks for the figures of a feed on its dates, if they are not known. */
-export async function askFigures({ study }: Pick<Project, 'study'>, { source: { fileId, dates } }: FeedLayer): Promise<void> {
+export async function askFigures({ study }: Pick<Project, 'study'>, { id, source: { fileId, dates } }: Pick<FeedLayer, 'id' | 'source'>): Promise<void> {
   const parts = partsOf(study)
   const layoverShare = study.cost.layover.percent
-  const asked = JSON.stringify([dates, parts, layoverShare])
-  wanted.set(fileId, asked)
-  if (feeds.get().figures[fileId]?.asked === asked) return
+  const asked = JSON.stringify([fileId, dates, parts, layoverShare])
+  wanted.set(id, asked)
+  if (feeds.get().figures[id]?.asked === asked) return
   setFailed(fileId, false)
   try {
-    const found = await run('feedFigures', { fileId, dates, parts, layoverShare }, { slot: `feedFigures:${fileId}` })
+    const found = await run('feedFigures', { fileId, dates, parts, layoverShare }, { slot: `feedFigures:${id}` })
     // The dates may have changed back meanwhile.
-    if (wanted.get(fileId) === asked) feeds.set({ figures: { ...feeds.get().figures, [fileId]: { asked, found } } })
+    if (wanted.get(id) === asked) feeds.set({ figures: { ...feeds.get().figures, [id]: { fileId, asked, found } } })
   } catch (error) {
     if (isCanceled(error)) return
     setFailed(fileId, true)

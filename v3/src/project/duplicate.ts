@@ -1,5 +1,6 @@
-// Copies of drawings, transit routes and results, each placed just above its original.
+// Copies of drawings, transit routes, results and timetables, each placed just above its original.
 import { newId } from './create.ts'
+import { feedKey, isFeed, routeKey, type FeedLayer } from './routes.ts'
 import type { Feature, Id, LngLat, Project, TransitRoute } from './types.ts'
 
 // A JSON round trip copies a draft as well as a plain object, and everything saved survives it.
@@ -15,7 +16,8 @@ const namesOf = (table: Record<Id, { name: string }>) => new Set(Object.values(t
 
 /**
  * Copies features, transit routes and results and returns the new ids, in the order given. Points, text and polygons move by
- * `offset` degrees; lines stay put. A transit route gets its own copies of its paths and keeps its stops.
+ * `offset` degrees; lines stay put. A transit route gets its own copies of its paths and keeps its stops. A timetable is there twice
+ * to compare two networks: the original is the existing one, and its copy, which uses the same file, the proposed one.
  */
 export function duplicateItems(draft: Project, ids: readonly Id[], offset: LngLat): Id[] {
   const above = new Map<Id, Id[]>()
@@ -48,6 +50,24 @@ export function duplicateItems(draft: Project, ids: readonly Id[], offset: LngLa
     return route
   }
 
+  const copyFeed = (original: FeedLayer): Id => {
+    const copy = { ...clone(original), id: newId(), name: copyName(original.name, namesOf(draft.layers)) }
+    // The counts are of what runs today.
+    delete copy.source.riders
+    draft.layers[copy.id] = copy
+    for (const [{ source }, network] of [[original, 'existing'], [copy, 'proposed']] as const) {
+      source.network = network
+      delete source.networks
+    }
+    // A proposed route that stands in for some of it now stands in for those of the copy, and one in both networks for either.
+    for (const route of Object.values(draft.transitRoutes)) if (route.replaces && route.network !== 'existing') route.replaces = route.replaces.flatMap((key) => {
+      const inFeed = feedKey(key)
+      return inFeed?.layerId !== original.id ? [key] : [...(route.network === 'both' ? [key] : []), routeKey(copy.id, inFeed.id)]
+    })
+    place(original.id, copy.id)
+    return copy.id
+  }
+
   const made = ids.flatMap((id) => {
     const route = draft.transitRoutes[id]
     if (route) return [copyRoute(route).id]
@@ -58,6 +78,8 @@ export function duplicateItems(draft: Project, ids: readonly Id[], offset: LngLa
       place(id, copy.id)
       return [copy.id]
     }
+    const layer = draft.layers[id]
+    if (isFeed(layer)) return [copyFeed(layer)]
     const source = draft.features[id]
     if (!source) return []
     const name = copyName(source.name, namesOf(draft.features))

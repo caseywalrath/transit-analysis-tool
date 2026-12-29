@@ -78,9 +78,10 @@ export const leaveDrawing = (): void => view.set({ tool: 'select' })
 
 /** How far a copy lands from its original, right and down. */
 const COPY_PIXELS = 16
+const canCopy = (project: Project, id: Id): boolean => !!(project.features[id] || project.transitRoutes[id] || project.results[id]) || isFeed(project.layers[id])
 export function duplicate(ids: readonly Id[]): void {
   const project = store.get()
-  if (!ids.length || !ids.every((id) => project.features[id] || project.transitRoutes[id] || project.results[id])) return
+  if (!ids.length || !ids.every((id) => canCopy(project, id))) return
   const [lng, lat] = view.get().pixel
   let made: Id[] = []
   store.edit('Duplicate', (draft) => { made = duplicateItems(draft, ids, [lng * COPY_PIXELS, -lat * COPY_PIXELS]) })
@@ -401,7 +402,7 @@ function menuFor(ids: readonly Id[], spot: LngLat | null, extras: MenuItem[] | n
   const whole = groupOf(project, ids)
   const named = ids.length === 1 ? ids[0]! : whole
   const { hidden } = visibility(project, onMap(project, ids))
-  const copyable = ids.every((id) => project.features[id] || project.transitRoutes[id] || project.results[id])
+  const copyable = ids.every((id) => canCopy(project, id))
   const analyses = analysesOf(project, ids)
   const merge = merging(project, ids)
   const layer = ids.length === 1 ? project.layers[ids[0]!] : undefined
@@ -418,7 +419,7 @@ function menuFor(ids: readonly Id[], spot: LngLat | null, extras: MenuItem[] | n
     ],
     [
       !!named && { label: `Rename${what}`, icon: Pencil, shortcut: 'F2', onSelect: () => startRename(named) },
-      copyable && { label: 'Duplicate', icon: Copy, shortcut: 'Ctrl+D', onSelect: () => duplicate(ids) },
+      copyable && { label: `Duplicate${what}`, icon: Copy, shortcut: 'Ctrl+D', onSelect: () => duplicate(ids) },
       edit,
       together('Edit path', Waypoints, [spot && following(project, ids, spot), spot && addingPoint(project, ids, spot), spot && bending(project, ids, spot), splitItem, !!merge && { label: 'Merge', icon: Combine, onSelect: merge }, ...transitMenu(project, ids)]),
     ],

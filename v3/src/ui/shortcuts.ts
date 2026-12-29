@@ -61,7 +61,8 @@ const SHORTCUTS: Record<string, () => void> = {
   'mod+y': () => store.redo(),
   delete: deleteChosen,
   backspace: deleteChosen,
-  'mod+d': () => duplicate(view.get().selected),
+  // With some of its transit routes chosen, it is not about the whole timetable.
+  'mod+d': () => { const { selected, shapes } = view.get(); if (!shapes.length || !selected.some((id) => store.get().layers[id])) duplicate(selected) },
   escape,
   'mod+a': () => select(everything()),
   h: () => toggleHidden(view.get().selected),
