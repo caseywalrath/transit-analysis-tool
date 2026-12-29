@@ -45,12 +45,12 @@ These are planning values, and an agency's own policy may differ. You can change
 
 ## Cost
 
-1. **Zone cost** = vehicles in service × hours of service × days in the year × the zone's rate per hour.
+1. **Zone cost** uses the scheduled vehicle-hours plus time finishing accepted rides after closing. Compute that time separately for each fleet, including final unloading of booked rides on shared vehicles. Multiply daily vehicle-hours by days of that type and the zone's hourly rate, then add the day types.
 2. **Paratransit hours** = ADA trips in the zone in a year ÷ the agency's trips per revenue hour. **Paratransit cost** = those hours × the agency's rate per hour.
 3. **Hours saved** is the share of those paratransit hours that the agency would no longer run. The three cases are **50%, 75% and 100%**. We found no published value. If a few trips leave a vehicle's day, the day does not get shorter by the same amount, so 100% is the best possible case. The Commingled column shows 75%.
 4. **Break-even** = added zone cost ÷ paratransit cost. It is the share of hours that has to be saved. If it is over 100%, the app shows **Never**. If the zone needs no more vehicles, it is 0%.
 
-Here is an example. A zone needs 3 vehicles in service alone and 4 with 30 ADA trips on a weekday. It runs 14 hours on 255 days at $90 per hour. Paratransit has 1.9 trips per revenue hour at $115.
+Assume the last riders finish by closing. A zone needs 3 vehicles in service alone and 4 with 30 ADA trips on a weekday. It runs 14 hours on 255 days at $90 per hour. Paratransit has 1.9 trips per revenue hour at $115.
 
 | | Separate | Commingled at 75% |
 |---|---:|---:|

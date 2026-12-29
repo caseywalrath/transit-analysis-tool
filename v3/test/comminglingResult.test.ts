@@ -51,7 +51,10 @@ test('apart, the zone is the typical case of Microtransit', async () => {
   const { output } = await microtransit(question as never, tools) as { output: Microtransit }
   const own = today.output!.days.weekday!
   const typical = output.zones[0]!.cases[1]!.weekday!
-  assert.deepEqual([own.trips, own.hours, own.apart], [typical.trips, typical.hours, { vehicles: typical.vehicles, averageWait: typical.averageWait }])
+  assert.ok(typical.extraHours! > 0)
+  assert.deepEqual([own.trips, own.hours, own.apart], [typical.trips, typical.hours, { vehicles: typical.vehicles, averageWait: typical.averageWait, extraHours: typical.extraHours }])
+  const scheduled = typical.vehicles! * 14 * 255
+  assert.ok(Math.abs(today.estimate!.apart.zoneHours - scheduled - typical.extraHours! * 255) < 1e-8)
   assert.deepEqual([today.output!.zone.residents, today.output!.zone.jobs], [output.zones[0]!.residents, output.zones[0]!.jobs])
 })
 

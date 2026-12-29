@@ -32,11 +32,16 @@ for (const theme of ['light', 'dark'] as const) {
 
     const figure = (name: string | RegExp) => panel.getByRole('row', { name }).first()
     const cost = async () => (await figure(/^Cost per year \$/).getByRole('cell').nth(1).innerText())
-    const kept = () => page.evaluate(() => { const one = Object.values(window.session.store.get().results).find((result): result is MicrotransitResult => result.kind === 'microtransit')!; return { inputs: one.inputs, typical: one.estimate?.zones[0]!.cases[1], waits: one.output?.zones[0]!.waits.length } })
+    const kept = () => page.evaluate(() => { const one = Object.values(window.session.store.get().results).find((result): result is MicrotransitResult => result.kind === 'microtransit')!; return { inputs: one.inputs, typical: one.estimate?.zones[0]!.cases[1], day: one.output?.zones[0]!.cases[1]!.weekday, waits: one.output?.zones[0]!.waits.length } })
     await expect(figure(/^Weekday trips/)).toBeVisible({ timeout: 30000 })
     await expect(page.getByRole('region', { name: 'Legend' })).toContainText('Weekday trips per sq mi')
-    const { inputs, typical, waits } = await kept()
-    expect([inputs.zones.length, inputs.hours.saturday, typical!.revenueHours]).toEqual([1, null, typical!.vehicles! * 14 * 255])
+    const { inputs, typical, day, waits } = await kept()
+    expect([inputs.zones.length, inputs.hours.saturday, day!.hours]).toEqual([1, null, 14])
+    const scheduled = typical!.vehicles! * 14 * 255
+    expect(day!.extraHours).toBeGreaterThan(0)
+    const finishing = day!.extraHours! * 255
+    expect(typical!.revenueHours! - scheduled).toBeCloseTo(finishing, 7)
+    expect(typical!.cost).toBeCloseTo((scheduled + finishing) * 90, 5)
     expect(waits).toBeGreaterThan(2)
     const usual = await cost()
     await page.screenshot({ path: info.outputPath(`zone-${theme}.png`) })

@@ -247,7 +247,14 @@ test('zones with other settings are answered together, each by its own', async (
   assert.equal(Math.round(both.output!.hexagons.reduce((all, { trips }) => all + trips, 0)), Math.round(first.cases[1]!.weekday!.trips))
   const [, typical] = both.estimate!.total
   assert.equal(typical!.weekdayTrips, first.cases[1]!.weekday!.trips)
-  assert.equal(both.estimate!.zones[1]!.cases[1]!.cost, second.cases[1]!.saturday!.vehicles! * 10 * 52 * 60)
+  const saturday = second.cases[1]!.saturday!
+  const scheduled = saturday.vehicles! * 10 * 52
+  const finishing = saturday.extraHours! * 52
+  assert.equal(saturday.hours, 10)
+  assert.ok(finishing > 0)
+  const year = both.estimate!.zones[1]!.cases[1]!
+  assert.ok(Math.abs(year.revenueHours! - scheduled - finishing) < 1e-8)
+  assert.ok(Math.abs(year.cost! - scheduled * 60 - finishing * 60) < 1e-8)
   assert.deepEqual(resultTables(own, both)[1]!.columns.map(({ label }) => label).slice(0, 4), ['Zone', 'Day', 'Vehicles in service', 'Average wait (min)'])
   const said = Object.fromEntries(askedOf(own, both))
   assert.equal(said['Zone B'], 'Weekday hours: No service, Saturday hours: 10 AM–8 PM, Sunday hours: No service, Target wait: 30 min, Rate per hour: $60')

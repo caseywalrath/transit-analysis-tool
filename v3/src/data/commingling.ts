@@ -34,7 +34,7 @@ export interface ComminglingQuestion {
   typed: number | null
 }
 
-type Fleet = Pick<DispatchFound, 'vehicles' | 'averageWait' | 'booked'>
+type Fleet = Pick<DispatchFound, 'vehicles' | 'averageWait' | 'booked' | 'extraHours'>
 /** Other draws than those of the zone's own trips, which are then the same with and without ADA trips. */
 const ADA_SEED = 100
 /** Homes and jobs are put together in squares, as small as this many allow. */
@@ -105,7 +105,8 @@ export const commingling = answering(async ({ zone: { id, parts, trips: going },
     const { vehicles: given } = rules
     const idle: Fleet = { vehicles: given ?? rules.leastVehicles, averageWait: 0 }
     if (!blocks.length) return { ...found, apart: idle, shared: idle }
-    const { dispatching, drawn } = serviceOf(riding.length ? riding : blocks, riding.length ? going : { ...going, pattern: 'anywhere' }, demand.hub, rules, placed)
+    const { dispatching: base, drawn } = serviceOf(riding.length ? riding : blocks, riding.length ? going : { ...going, pattern: 'anywhere' }, demand.hub, rules, placed)
+    const dispatching = { ...base, close: own.to }
     const requests = trips > 0 ? drawn(trips, own) : SEEDS.map((): Request[] => [])
     const alone = given && trips > 0 ? servedBy(given, requests, dispatching) : null
     const apart: Fleet | null = alone ?? (trips > 0 ? await fleetFor(requests, dispatching, pause, rules.leastVehicles) : idle)
@@ -116,7 +117,7 @@ export const commingling = answering(async ({ zone: { id, parts, trips: going },
     const booked = adaHere > 0 ? SEEDS.map((seed) => { const random = randomFrom(ADA_SEED + seed); return drawBooked(Math.max(1, Math.round(adaHere)), from, to, random, () => trip!(random), ride) }) : null
     // More trips never take fewer vehicles.
     const shared: Fleet | null = apart && booked ? await fleetFor(requests.map((some, i) => [...some, ...booked[i]!].sort((a, b) => a.at - b.at)), kept, pause, apart.vehicles) : apart
-    const short = (one: Fleet | null) => ({ vehicles: one?.vehicles ?? null, averageWait: tidyNumber(one?.averageWait ?? 0) })
+    const short = (one: Fleet | null) => ({ vehicles: one?.vehicles ?? null, averageWait: tidyNumber(one?.averageWait ?? 0), ...(one?.extraHours && { extraHours: tidyNumber(one.extraHours) }) })
     const rides = shared?.booked
     return { ...found, apart: short(apart), shared: { ...short(shared), ...(rides && { averageRide: tidyNumber(rides.averageRide), longestRide: tidyNumber(rides.longestRide) }) } }
   }

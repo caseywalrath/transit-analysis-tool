@@ -27,9 +27,11 @@ export interface DispatchRules {
   served: number
   /** Where vehicles wait at the start of the day, one after another and then from the first again. */
   starts: readonly Place[]
+  /** Last request time in minutes. Vehicles finish accepted rides. */
+  close?: number
 }
-/** Averages of the days. The longest ride is that of all of them. `booked` is for the trips that were, and the rest for the others. */
-export interface DispatchFound { vehicles: number; served: number; averageWait: number; longestRide: number; /** The share of the riders who had someone else on board for some of the way. */ shared: number; booked?: { averageRide: number; longestRide: number } }
+/** Wait and sharing are per rider. Extra vehicle-hours are per simulated day. The longest ride is that of all of them. `booked` is for the trips that were, and the rest for the others. */
+export interface DispatchFound { extraHours?: number; vehicles: number; served: number; averageWait: number; longestRide: number; /** The share of the riders who had someone else on board for some of the way. */ shared: number; booked?: { averageRide: number; longestRide: number } }
 
 /** What an on-demand trip is like, unless someone says otherwise. */
 export const USUAL_RIDE = { boardMin: 1, rideShare: 1.5, rideExtra: 5 } as const
@@ -87,14 +89,14 @@ export function drawBooked(count: number, from: number, to: number, random: () =
   }).sort((a, b) => a.at - b.at)
 }
 /** The trips of a day in the order of their times. `trip` finds both ends of one. */
-export function drawRequests(count: number, from: number, to: number, random: () => number, trip: () => readonly [Place, Place], ride: Pick<Request, 'boardMin' | 'rideShare' | 'rideExtra'> = USUAL_RIDE): Request[] {
+export function drawRequests(count: number, from: number, to: number, random: () => number, trip: (lastTry: boolean) => readonly [Place, Place], ride: Pick<Request, 'boardMin' | 'rideShare' | 'rideExtra'> = USUAL_RIDE): Request[] {
   const hours = hoursWithin(from, to)
   const all = hours.reduce((sum, { weight }) => sum + weight, 0)
   if (!all) return []
   const found: Request[] = []
   for (let tries = 1; found.length < count; tries++) {
     const hour = oneOf(hours, all, random)
-    const [start, end] = trip()
+    const [start, end] = trip(tries === MOST_TRIES)
     if (between(start, end) < WALKED_MI && tries < MOST_TRIES) continue
     tries = 0
     found.push({ at: hour.from + random() * (hour.to - hour.from), from: start, to: end, ...ride })
@@ -253,7 +255,7 @@ export const servedBy = (vehicles: number, days: readonly (readonly Request[])[]
 function servedUntil(vehicles: number, all: readonly (readonly Request[])[], rules: DispatchRules, mostRefused: number): DispatchFound | null {
   const days = all.filter(({ length }) => length)
   let left = mostRefused * days.length
-  const found: Omit<DispatchFound, 'vehicles'>[] = []
+  const found: (Omit<DispatchFound, 'vehicles'> & { carried: number })[] = []
   const rideOf = ({ pickup, dropoff, request }: Ridden) => dropoff - pickup - request.boardMin
   const longest = (some: readonly Ridden[]) => some.reduce((most, one) => Math.max(most, rideOf(one)), 0)
   for (const requests of days) {
@@ -263,17 +265,28 @@ function servedUntil(vehicles: number, all: readonly (readonly Request[])[], rul
     const [riders, booked] = [all.filter(({ request }) => request.window === undefined), all.filter(({ request }) => request.window !== undefined)]
     const served = asked ? riders.length / asked : 1
     left -= 1 - served
+    // The last drop-off on each vehicle ends its paid time, including the final unloading.
+    const after = new Map<number, number>()
+    if (rules.close !== undefined) for (const { vehicle, dropoff, request } of all) {
+      const minutes = dropoff + request.boardMin - rules.close
+      if (minutes > (after.get(vehicle) ?? 0)) after.set(vehicle, minutes)
+    }
     found.push({
+      carried: riders.length, extraHours: [...after.values()].reduce((sum, minutes) => sum + minutes, 0) / 60,
       served, averageWait: riders.reduce((sum, { pickup, request }) => sum + pickup - request.at, 0) / (riders.length || 1), longestRide: longest(riders),
       shared: sharing(all, ({ request }) => request.window === undefined) / (riders.length || 1),
       ...(booked.length && { booked: { averageRide: booked.reduce((sum, one) => sum + rideOf(one), 0) / booked.length, longestRide: longest(booked) } }),
     })
   }
   const withBooked = found.flatMap(({ booked }) => booked ?? [])
-  const mean = (of: (day: (typeof found)[number]) => number) => found.reduce((sum, day) => sum + of(day), 0) / found.length
   if (!found.length) return { ...NONE, vehicles }
+  const sum = (of: (day: (typeof found)[number]) => number) => found.reduce((total, day) => total + of(day), 0)
+  const carried = sum((one) => one.carried)
+  const perRider = (key: 'averageWait' | 'shared') => sum((one) => one.carried * one[key]) / (carried || 1)
+  const extraHours = sum((one) => one.extraHours ?? 0) / found.length
   return {
-    vehicles, served: mean(({ served }) => served), averageWait: mean(({ averageWait }) => averageWait), longestRide: Math.max(...found.map(({ longestRide }) => longestRide)), shared: mean(({ shared }) => shared),
+    vehicles, served: sum(({ served }) => served) / found.length, averageWait: perRider('averageWait'), longestRide: Math.max(...found.map(({ longestRide }) => longestRide)), shared: perRider('shared'),
+    ...(extraHours > 0 && { extraHours }),
     ...(withBooked.length && { booked: { averageRide: withBooked.reduce((sum, { averageRide }) => sum + averageRide, 0) / withBooked.length, longestRide: Math.max(...withBooked.map(({ longestRide }) => longestRide)) } }),
   }
 }

@@ -33,7 +33,7 @@ export const layerFile = (shapes: readonly FileShape[]): Blob =>
   new Blob([JSON.stringify(toGeoJson(shapes.map(({ geometry, color, fields }) => ({ geometry, fields: color ? { ...fields, color } : fields }))))], { type: 'application/geo+json' })
 
 /** Its columns with residents or jobs in future years. */
-export const forecastOf = (shapes: readonly FileShape[]) => forecastIn(columnsOf(shapes.map(({ fields }) => fields)), new Date().getFullYear())
+export const forecastOf = (shapes: readonly FileShape[]) => forecastIn(columnsOf(shapes.map(({ fields }) => fields)), new Date().getFullYear(), 'import')
 
 const KINDS = ['point', 'line', 'polygon'] as const
 export const kindsIn = (shapes: readonly FileShape[]): ShapesSource['has'] => KINDS.filter((kind) => shapes.some(({ geometry }) => geometry.type === kind))

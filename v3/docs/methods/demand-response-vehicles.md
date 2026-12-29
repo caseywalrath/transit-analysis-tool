@@ -6,7 +6,7 @@ This is how the app finds the number of vehicles that an on-demand zone needs. I
 
 ## How the simulation works
 
-**Trips.** The app draws the start, the end and the time of each trip. The draw uses fixed random numbers, so the same question always gives the same answer. Trips shorter than 0.4 miles are drawn again, because most people walk that far. The hours of a day differ in demand. From 6 AM to 9 PM the weights are 3, 5, 7, 6, 5, 5, 6, 6, 6, 8, 9, 8, 6, 4 and 3. Any other hour has a weight of 3. This profile is our judgment of a usual weekday.
+**Trips.** The app draws the start, the end and the time of each trip. The draw uses fixed random numbers, so the same question always gives the same answer. The simulation tries up to 20 draws for a trip at least 0.4 miles long. A shorter trip is allowed on the last draw. If both ends coincide, it draws a different reachable end from the available locations, keeping any hub requirement. This rare fallback gives each eligible entry equal weight. If there is demand but no valid pair, the analysis stops with a warning. Two points on the map can still have only one point with residents or jobs near it. The hours of a day differ in demand. From 6 AM to 9 PM the weights are 3, 5, 7, 6, 5, 5, 6, 6, 6, 8, 9, 8, 6, 4 and 3. Any other hour has a weight of 3. This profile is our judgment of a usual weekday.
 
 **Dispatch.** Trips are assigned in the order of the requests. The app tries every vehicle, and every place in that vehicle's list of stops. It takes the one that adds the least driving time, and it also counts 0.3 minutes for each minute that the new rider waits. A place is allowed only if every rider on that vehicle keeps to the limits. A vehicle that is on its way to a stop finishes that leg first.
 
@@ -21,7 +21,7 @@ This is how the app finds the number of vehicles that an on-demand zone needs. I
 | Distance by street | 1.3 times the straight line |
 | Getting on and getting off | 1 minute each |
 
-**Vehicles.** The app tries 1, 2, 3 vehicles and so on, up to 60. It stops when the average of three simulated days is within the limits.
+**Vehicles.** The app tries 1, 2, 3 vehicles and so on, up to 60. It stops when the three simulated days meet the limits. Each day draws the same number of requests. Wait is the sum of minutes to pickup divided by pickups across all three days. Sharing uses the same denominator. A day with no pickups contributes refusals and zero wait observations. For cost, find each vehicle's last drop-off plus unloading, subtract closing time, and keep only positive differences. Sum those minutes over vehicles, average over all simulated days and divide by 60. Two overlapping late rides on one vehicle count once.
 
 ## Check against zones in operation
 

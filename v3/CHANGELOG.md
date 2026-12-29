@@ -23,6 +23,14 @@ This page lists what has changed in version 3.
 - The optional 10-minute level is gone. To use one, change the minutes and the density of High.
 - Project files are version 24. Older versions of the app cannot open them. If you typed your own households and jobs per acre, they become one density: households times 2.2 or jobs times 2, whichever is lower. Saved results are calculated again, except those that are locked.
 
+### Ridership and microtransit calculations
+
+- A proposed branch can no longer count its original route a second time when a split has to be estimated as separate routes. This also holds when you set **Change of** for one of the branches, or when the result has only the branches.
+- A zone with a wait target keeps that target even when a zone with a fixed fleet comes first. Productivity and cost per trip use completed rides in both modes and in combined results.
+- Wait and sharing follow the riders who got a ride. Vehicles finish accepted rides after closing at the usual hourly rate, including in commingling comparisons. A zone with demand and no distinct trip ends now gives a warning.
+- Count imports skip identified period totals and block exact duplicate rows. The warning names the rows. Repeated rows without riders are fine, and so are columns such as FY2025 Weekday Boardings. A future population or jobs total without a base no longer becomes growth on import. Check mappings and counts already saved in older projects.
+- Unlocked results refresh under the new method when recalculated. No new settings.
+
 ### Segments of a route
 
 - **Market Analysis** has a third view, **Segments**. It divides the transit routes that you choose into stretches with different ratings. The panel draws each route as a strip, and the map has the same colors. The table has the residents, jobs, rating, scheduled frequency and revenue hours of each segment.

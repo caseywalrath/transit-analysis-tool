@@ -52,7 +52,7 @@ For every analysis, the question it asks is in `src/analyses/index.ts`, the colo
 
 `src/engines/forecast.ts`, `src/data/forecast.ts`, `src/project/forecast.ts`
 
-- A layer with residents or jobs in a year to come is a forecast. Its columns are recognized by name and can be corrected. Values may be totals or changes.
+- A new polygon layer can supply a forecast from named changes or totals with a base year. Future totals alone require a manual mapping. A measure without its own base contributes no change in Totals mode.
 - Each zone's **change** is shared among its census blocks by who is there today, evenly where nobody is. Never by land area. No block goes below zero, and the zone's total change is kept. A loss larger than everyone there is named in Sources.
 - Household size and shares stay as they are today. Margins of error are not shown.
 - The year is part of the result's name.
@@ -489,7 +489,7 @@ The fourth view of Paratransit. It can be chosen once a polygon is marked as a m
 - **A microtransit zone** is a polygon with **Microtransit zone** turned on. It has its own hours, target wait or number of vehicles, trip pattern, hubs or set points, rate per hour and minimum vehicles, and every Microtransit and Commingling result about it uses them. Any other polygon uses the settings of the result.
 - **Zones with different settings** can be in one result. The map shows the first type of day on which any of them runs, so a zone without service that day has no trips on the map. The table of waits is for each zone's own first type of day.
 - **The hours** are set for each type of day and can go past midnight, up to 3 AM. It starts with weekdays from 6 AM to 8 PM and no service on weekends.
-- **The vehicles and the wait** follow from each other. One of them is set, and the other field shows, in gray, what the answer found for the typical case. A typed number of vehicles clears the target wait and the minimum. The answer then has the average wait and the share of trips served, and the ratios count only the trips served.
+- **The vehicles and the wait** follow from each other. One of them is set, and the other field shows, in gray, what the answer found for the typical case. A typed number of vehicles clears the target wait and the minimum. The answer then has the average wait and the share of trips served. In either mode the ratios count only completed rides. Hours include paid time to finish accepted rides after closing. A zone with demand needs two distinct usable trip ends.
 - **Estimate**, beside the empty field in the details of a zone, runs the analysis for that zone. The number that comes back says that it is estimated. It goes when the zone changes.
 - **Shared trips** is the share of riders who have someone else on board for some of the way. **Shared rides** can be turned off to see what the same trips take without it.
 - **Trips** go anywhere, to or from hubs, or between set points. Hubs and set points are points in the zone or up to a mile outside it, and the list offers only those. Without a hub, or with fewer than two set points, a pattern has no answer.

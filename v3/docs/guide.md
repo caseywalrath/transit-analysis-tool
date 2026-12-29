@@ -271,6 +271,8 @@ The analysis does not know where riders travel. Before you use an estimate, ask 
 
 ### Microtransit
 
+Weekday trips count requests. Trips per revenue hour and cost per trip count rides served, even when the app chooses the fleet. Closing time ends requests. The cost covers finishing accepted rides through the last unloading on each vehicle. If the zone has demand but only one usable trip end, check which set points have people or jobs within walking distance.
+
 Choose the **Polygon** tool, turn on **Microtransit zone** and draw each zone. For a polygon that is already there, turn on **Microtransit zone** in its details. Then set the zone's hours for each type of day, its vehicles or its wait, and its rate per hour. **Microtransit** and **Commingling** both use these settings, so you enter them once.
 
 **Vehicles in service** and **Target wait** follow from each other. If you want riders to wait 10 minutes on average, type 10 as the target wait. Choose **Estimate** beside the empty field, or run Microtransit, and **Vehicles in service** shows how many vehicles that takes. If you have 3 vehicles, type 3 there, and **Average wait** shows the wait to expect. Clear the vehicles to go back to a target wait. With a number of vehicles that you set, also look at **Trips served**. When it is well below 100%, many riders would get no ride, and the average wait covers only those who do.
@@ -309,6 +311,10 @@ Start with **Break-even**. It says which share of the paratransit hours the agen
 The map shows the legend of the result or layer that you selected last. To see another one beside it, right-click its result or layer and choose **Open legend**. It then stays open while you select others. The project remembers this choice. Click the x of a legend to close it. **Present**, images and prints have the legends that are open. Click a class of a result to show only that class. The rows of the classes in the side panel do the same.
 
 ## Compare a proposal with today's network
+
+For ridership imports, use average daily boardings for a single period. A generic Riders column still means weekday. The app skips identified period totals and stops a count import with identical data rows, unless they have no riders. The warning names the rows. A fiscal year in a column name is fine when the name also has a type of day or an average, such as FY2025 Weekday Boardings. Keep direction labels when rows are separate parts of a route. Separate route totals from stop detail and check names across agencies before importing. Matching counts can take effect immediately.
+
+For future population or jobs, import polygons as a layer. In its details, use **Add forecast** and **Columns** when the file has only future totals. **Totals** needs an earlier reference with the same measure. **Changes** means the values already represent additions or losses. If the earlier count was 10,000 and the future total is 12,000, the change is 2,000. Check any mappings and counts saved before this correction.
 
 Every transit route belongs to a network. It can be **Existing**, **Proposed** or both. You can set this with the two boxes in the route's details. To change many routes at once, use the table.
 

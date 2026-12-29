@@ -15,7 +15,7 @@ export function zonesEstimated({ inputs, output }: Pick<MicrotransitResult, 'inp
     const typical = cases[1]!
     const rates = { ...shared, perHour: designOf(serviceFor(project, id, inputs)).perHour }
     const day = DAY_TYPES.find((one) => typical[one])
-    return { id, cases: cases.map((one) => zoneFigures(one, rates)), waitCosts: waits.map(({ vehicles }) => zoneFigures({ ...typical, [day!]: { ...typical[day!]!, vehicles } }, rates).cost) }
+    return { id, cases: cases.map((one) => zoneFigures(one, rates)), waitCosts: waits.map(({ vehicles, extraHours = 0 }) => zoneFigures({ ...typical, [day!]: { ...typical[day!]!, vehicles, extraHours } }, rates).cost) }
   })
   return { days: { ...shared.days }, zones, total: [0, 1, 2].map((i) => zonesTogether(zones.map(({ cases }) => cases[i]!))) }
 }

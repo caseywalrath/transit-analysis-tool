@@ -13,7 +13,7 @@ import { OpenError, type OpenProblem } from '../project/open.ts'
 import { unpackProject, type PackedFile } from '../project/projectFile.ts'
 import { isSession, readSession } from '../project/readSession.ts'
 import type { LngLat, Project } from '../project/types.ts'
-import { countsIn, type CountRow } from '../engines/riderCounts.ts'
+import { readCounts, type CountProblem, type CountRow } from '../engines/riderCounts.ts'
 import { shapesOf } from './census.ts'
 import { timesIn } from './feeds.ts'
 import { FetchError } from './fetchJson.ts'
@@ -30,12 +30,13 @@ export interface ShapeSet {
   table?: { columns: string[]; places: Places | null }
   /** Boardings, in a CSV that has them. */
   counts?: CountRow[]
+  countProblem?: CountProblem
   /** What a table without places holds, until they are found. */
   unplaced?: Table
 }
 /** A transit feed, still packed. Its tables are read once it is in the browser's files. */
 export interface FeedFile { name: string; data: Blob }
-export interface Unread { name: string; problem: FileProblem | OpenProblem | 'noMatch' | 'noAreas' }
+export interface Unread { name: string; problem: FileProblem | OpenProblem | CountProblem['problem'] | 'noMatch' | 'noAreas'; /** The rows it is about. */ rows?: string[] }
 export interface Found {
   /** A project, or a session of the current app. Whatever came with it is left out. */
   project?: { project: Project; files: PackedFile[] }
@@ -207,14 +208,15 @@ function sessionFrom(data: Parameters<typeof readSession>[0], name: string): Pro
 }
 
 /** Without places, a table is still to be asked about: its columns come back with no shapes. */
-function placeRows(table: Table, byHand: Places | undefined): FileShapes & Pick<ShapeSet, 'table' | 'counts' | 'unplaced'> {
+function placeRows(table: Table, byHand: Places | undefined): FileShapes & Pick<ShapeSet, 'table' | 'counts' | 'countProblem' | 'unplaced'> {
   const chosen = byHand ?? placeColumns(table)
   const { columns } = table
-  const counts = countsIn(table) ?? undefined
-  if (!chosen) return { shapes: [], skipped: 0, ...(counts && { counts }), unplaced: table, table: { columns, places: null } }
+  const counts = readCounts(table)
+  const boardings = Array.isArray(counts) ? { counts } : counts ? { countProblem: counts } : {}
+  if (!chosen) return { shapes: [], skipped: 0, ...boardings, unplaced: table, table: { columns, places: null } }
   try {
     const found = shapesFrom(table, chosen)
-    return { ...found, ...(counts && { counts }), table: { columns, places: byHand ?? (found.shapes.length ? chosen : null) } }
+    return { ...found, ...boardings, table: { columns, places: byHand ?? (found.shapes.length ? chosen : null) } }
   } catch (error) {
     // Columns chosen by hand that hold something else can be chosen again.
     if (!byHand || !(error instanceof FileError)) throw error
