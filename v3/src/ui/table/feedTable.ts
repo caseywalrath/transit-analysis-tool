@@ -12,7 +12,7 @@ import { judge, setStandard } from '../../project/standards.ts'
 import { DAYS } from '../days.ts'
 import { MODES } from '../details/modes.ts'
 import { ADA_OPTIONS } from '../details/ada.ts'
-import { NETWORK_OPTIONS } from '../details/networks.ts'
+import { FEED_NETWORK_OPTIONS } from '../details/networks.ts'
 import type { Cell, Column } from './tableModel.ts'
 
 export type Write = (draft: Project, id: string, value: Cell) => void
@@ -55,7 +55,7 @@ export function feedRoutesTable(project: Project, layer: FeedLayer, feed: Opened
   const of = (id: string) => figures?.routes[id]
   const linked = linkedCosts(project, [layer.id]).linked?.[layer.id]
   const replaced = new Set(replacedIn(project, layer.id))
-  const setNetwork: Write = (draft, id, value) => { if (!replaced.has(id)) setMembership(draft, routeKey(layer.id, id), value as Membership) }
+  const setNetwork: Write = (draft, id, value) => { if (!replaced.has(id)) setMembership(draft, routeKey(layer.id, id), value === 'none' ? null : value as Membership) }
   const writeAda: Write = (draft, id, value) => { const at = feed.routeAt.get(id); if (at !== undefined) setAda(draft, routeKey(layer.id, id), feed.routes[at]!.mode, value as AdaStatus) }
   const rows = feed.routes.map(({ id }, at) => ({ id, key: routeKey(layer.id, id), at }))
   return {
@@ -65,7 +65,7 @@ export function feedRoutesTable(project: Project, layer: FeedLayer, feed: Opened
       { id: 'name', label: 'Name', width: 220, value: ({ at }) => feed.routes[at]!.name },
       { id: 'mode', label: 'Mode', width: 110, value: ({ at }) => MODES.find(({ value }) => value === feed.routes[at]!.mode)!.label },
       {
-        id: 'network', label: 'Network', width: 170, value: ({ key }) => membershipOf(project, key), edit: { kind: 'choice', options: NETWORK_OPTIONS }, write: setNetwork,
+        id: 'network', label: 'Network', width: 170, value: ({ key }) => membershipOf(project, key) ?? 'none', edit: { kind: 'choice', options: FEED_NETWORK_OPTIONS }, write: setNetwork,
         // One that is replaced is where its copies are not.
         canEdit: ({ id }) => !replaced.has(id), onEdit: (some, value) => store.edit('Set network', (draft) => { for (const { id } of some) setNetwork(draft, id, value) }),
       },

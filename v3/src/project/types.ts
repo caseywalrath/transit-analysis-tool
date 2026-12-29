@@ -291,8 +291,8 @@ export interface FeedSource {
   hiddenRouteIds?: string[]
   /** Otherwise all of it is in both. */
   network?: NetworkName
-  /** The transit routes that are in others than the rest of the feed. */
-  networks?: Record<string, Membership>
+  /** The transit routes that are in others than the rest of the feed, or in none, as one that a proposal drops from a copy of the layer. */
+  networks?: Record<string, Membership | 'none'>
   /** By their ids in the feed. */
   riders?: { routes: Record<string, Riders>; stops: Record<string, Riders> }
   /** The classes that someone chose, by transit route. */

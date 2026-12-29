@@ -8,7 +8,7 @@ import type { AdaStatus, Membership, Mode, Project } from '../../project/types.t
 import { store } from '../../session.ts'
 import { ADA_OPTIONS } from '../details/ada.ts'
 import { MODES } from '../details/modes.ts'
-import { NETWORK_OPTIONS } from '../details/networks.ts'
+import { FEED_NETWORK_OPTIONS } from '../details/networks.ts'
 import type { Writable, Write } from './feedTable.ts'
 
 /** Its id is its key. A drawn one has no shape in a layer. */
@@ -39,9 +39,9 @@ export function anyRouteColumns(project: Project, rows: readonly AnyRoute[]): Wr
     { id: 'source', label: 'Source', width: 160, value: ({ source }) => source },
     editable('Set mode', { id: 'mode', label: 'Mode', width: 140, value: ({ mode }) => mode, edit: { kind: 'choice', options: MODES }, canEdit: isDrawn, write: (draft, id, value) => { if (draft.transitRoutes[id]) setMode(draft, id, value as Mode) } }),
     editable('Set network', {
-      id: 'network', label: 'Network', width: 170, value: ({ id }) => membershipOf(project, id), edit: { kind: 'choice', options: NETWORK_OPTIONS },
+      id: 'network', label: 'Network', width: 170, value: ({ id }) => membershipOf(project, id) ?? 'none', edit: { kind: 'choice', options: FEED_NETWORK_OPTIONS },
       // One that is replaced is where its copies are not.
-      canEdit: ({ isReplaced }) => !isReplaced, write: (draft, id, value) => { if (byKey.get(id)?.isReplaced === false) setMembership(draft, id, value as Membership) },
+      canEdit: ({ isReplaced }) => !isReplaced, write: (draft, id, value) => { if (byKey.get(id)?.isReplaced === false) setMembership(draft, id, value === 'none' ? null : value as Membership) },
     }),
     editable('Set ADA paratransit', {
       id: 'ada', label: 'ADA paratransit', width: 140, value: ({ id, mode }) => adaOf(project, id, mode), edit: { kind: 'choice', options: ADA_OPTIONS },

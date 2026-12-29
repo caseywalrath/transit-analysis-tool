@@ -50,6 +50,7 @@ export function duplicateItems(draft: Project, ids: readonly Id[], offset: LngLa
     return route
   }
 
+  // Each has all of the transit routes. The copy can then leave some out.
   const copyFeed = (original: FeedLayer): Id => {
     const copy = { ...clone(original), id: newId(), name: copyName(original.name, namesOf(draft.layers)) }
     // The counts are of what runs today.
