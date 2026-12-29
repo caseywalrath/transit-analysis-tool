@@ -25,7 +25,7 @@ The [fourth set of app issues](plans/issues-4.md) is published. It adds **Segmen
 
 **Ratings in Market Analysis** are published. Density is rated High to Very low with residents and jobs together, and can be tuned to a network ([decisions](decisions.md#ratings-of-supported-service)).
 
-**Routes and segments in one view** of Market Analysis is not published yet. A panel explains each rating and compares it with the network ([decisions](decisions.md#routes-and-segments-in-one-view)).
+**Routes and segments in one view** of Market Analysis is published. A panel explains each rating and compares it with the network ([decisions](decisions.md#routes-and-segments-in-one-view)).
 
 **Service Levels and Market Analysis** in place of four analyses is published. Service Levels takes in Transit Coverage, and Market Analysis takes in Route Access ([decisions](decisions.md#two-analyses-in-place-of-four)). Frequencies of transit routes in tables changed, because every analysis now uses one rule.
 
