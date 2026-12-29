@@ -59,6 +59,7 @@ Nothing checks the outside data sources on a schedule. If a source changes, the 
 
 ## Known limits of the methods
 
+- **Boarding counts.** Use a single agency and reporting period per table. Counts for the same route number in different agencies or seasons can still be combined. Check [how the app handles totals](methods/ridership.md#boardings-from-a-file) before importing.
 - **Ridership Forecast.** The estimate for a new route depends too much on its frequency. Do not use it to choose between frequencies. The ridership method [explains why](methods/ridership.md#frequency-of-a-new-transit-route).
 - **Service Equity.** The federal rules were last checked on December 24, 2026. Check [where they stand](methods/service-equity.md#where-the-federal-rules-stand) before each release.
 - **Market Analysis, Routes.** Residents and jobs reached do not count transfers. A route that feeds a rail line will look weaker than it is. An express can have a high rating, because only the area around its stops counts. Percentiles count a street once for each route on it.

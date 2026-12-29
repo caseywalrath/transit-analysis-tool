@@ -312,7 +312,11 @@ The map shows the legend of the result or layer that you selected last. To see a
 
 ## Compare a proposal with today's network
 
-For ridership imports, use average daily boardings for a single period. A generic Riders column still means weekday. The app skips identified period totals and stops a count import with identical data rows, unless they have no riders. The warning names the rows. A fiscal year in a column name is fine when the name also has a type of day or an average, such as FY2025 Weekday Boardings. Keep direction labels when rows are separate parts of a route. Separate route totals from stop detail and check names across agencies before importing. Matching counts can take effect immediately.
+For ridership imports, use average daily boardings for a single period. A generic Riders column still means weekday. The app skips identified period totals and stops a count import with identical data rows, unless they have no riders. The warning names the rows. A fiscal year in a column name is fine when the name also has a type of day or an average, such as FY2025 Weekday Boardings. Check that route numbers refer to one agency before importing. Matching counts can take effect immediately.
+
+You can include route totals and stop counts in the same file. Leave the stop blank for the route total. If Route 15 has 9,000 boardings and its stops have 5,000 and 4,000, the route gets 9,000. Both stops keep their own counts. If only the stops have Saturday counts, the app adds those for Saturday.
+
+Keep headings such as **Direction**, **Branch**, **Pattern**, **Trip ID** or **Time of day**. A row marked **Total**, **All**, **Both** or **Combined** takes the place of the parts it covers. The app skips a footer whose route is **Total**. If two totals overlap and neither covers the other, supply one overall total or a single breakdown. Use **Undo** to take back an import.
 
 For future population or jobs, import polygons as a layer. If **Forecast** is missing from the layer details, choose **Add forecast**. Use **Totals** when you have counts for a base year and a later year. Use **Changes** only when the file already gives additions or losses. A future total alone cannot tell you how much growth to expect.
 

@@ -150,7 +150,8 @@ async function read(): Promise<void> {
   for (const set of found.sets) {
     if (set.countProblem) unread.push({ name: set.name, ...set.countProblem })
     const left = isCounts(set) && await addCounts(set.counts!)
-    if (left) missed.push(...left)
+    if (Array.isArray(left)) missed.push(...left)
+    else if (left) unread.push({ name: set.name, ...left })
     else sets.push(set)
     // It may still have places, in columns that say so in some other way.
     if (left === null) unread.push({ name: set.name, problem: 'noMatch' })
@@ -239,8 +240,9 @@ export async function finishAdding(): Promise<void> {
   const sets = chosenOf(adding.get())
   if (as === 'riders') {
     const missed = await addCounts(sets.flatMap(({ counts }) => counts ?? []))
-    if (missed?.length === 0) return stopAdding()
+    if (Array.isArray(missed) && !missed.length) return stopAdding()
     view.set({ preview: null })
+    if (missed && !Array.isArray(missed)) return adding.set({ sets: [], missed: [], unread: [{ name: sets.map((set) => set.name).join(', '), ...missed }] })
     return adding.set({ sets: [], missed: missed ?? [], unread: missed ? [] : sets.map(({ name }) => ({ name, problem: 'noMatch' })) })
   }
   const chosen = sets.filter(({ shapes }) => shapes.length).map((set) => {

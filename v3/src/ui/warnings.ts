@@ -81,6 +81,7 @@ export function unreadText({ name, problem, rows = [] }: Unread): string {
     case 'damaged': return `${name} is damaged`
     case 'noAreas': return `Census areas in ${name} could not be loaded`
     case 'countPeriod': return `Counts skipped in ${name}. Expected daily boardings for one period.`
+    case 'overlappingCounts': return `Counts skipped in ${name}. Overlapping totals for ${fewOf(rows)}.`
     case 'duplicateCounts': return `Counts skipped in ${name}. Duplicate rows: ${fewOf(rows)}.`
     case 'noMatch': return `Nothing here matches ${name}`
     default: return `Cannot read ${name}`

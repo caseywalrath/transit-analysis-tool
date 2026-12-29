@@ -1,5 +1,5 @@
 // Boardings from a file, given to the transit routes and stops of the project.
-import { matchCounts, type Countable, type CountRow } from '../../engines/riderCounts.ts'
+import { matchCounts, type Countable, type CountProblem, type CountRow } from '../../engines/riderCounts.ts'
 import { openedFeed, readFeed, titleOf } from '../../feeds.ts'
 import { setRiders } from '../../project/riders.ts'
 import { feedKey, feedsIn, routeKey, stopKey } from '../../project/routes.ts'
@@ -15,8 +15,8 @@ export function showCounts(): void {
   view.set({ tableOpen: true, feedPart: 'routes', tableColumn: 'weekdayRiders' })
 }
 
-/** The names nothing has, or null when nothing has any of them. */
-export async function addCounts(rows: readonly CountRow[]): Promise<string[] | null> {
+/** Unmatched names, null if nothing matched, or a conflict that prevents the whole edit. */
+export async function addCounts(rows: readonly CountRow[]): Promise<string[] | CountProblem | null> {
   await Promise.all(feedsIn(store.get()).map(({ source }) => readFeed(source.fileId).catch(() => null)))
   const project = store.get()
   const drawn: Countable[] = [
@@ -30,7 +30,8 @@ export async function addCounts(rows: readonly CountRow[]): Promise<string[] | n
       ...(feed?.stops ?? []).map(({ id, code, name }): Countable => ({ key: stopKey(layer.id, id), kind: 'stop', names: [code, id, name] })),
     ]
   })
-  const { riders, missed } = matchCounts(rows, drawn, feeds)
+  const { riders, missed, problem } = matchCounts(rows, drawn, feeds)
+  if (problem) return problem
   if (!riders.size) return null
   store.edit('Add riders', (draft) => {
     for (const [key, counted] of riders) for (const day of DAY_TYPES) if (counted[day] !== undefined) setRiders(draft, key, day, counted[day])

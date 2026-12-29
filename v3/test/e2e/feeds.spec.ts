@@ -170,12 +170,34 @@ test('two feeds are open at once, and what is drawn goes out and back with the s
   expect(theirs).toEqual(mine)
 })
 
+for (const theme of ['light', 'dark'] as const) {
+  test(`route and stop counts apply once and crossing subtotals preserve them in ${theme}`, async ({ page }, info) => {
+    await useTheme(page, theme)
+    await openApp(page)
+    await addCity(page)
+    const csv = 'Route,Stop,Direction,Weekday\n1,,Both,9000\n1,b1,North,5000\n1,b2,South,4000\n2,,North,220\n2,,South,180\n2,,Total,400\n'
+    await add(page, 'counts.csv', csv)
+    await expect(cell(page, '1 Broadway')).toContainText('9,000')
+    await expect(cell(page, '2 Colfax')).toContainText('400')
+    await add(page, 'overlap.csv', 'Route,Direction,Time of Day,Weekday\n1,N,All,50\n1,Both,AM,40\n2,N,AM,30\n')
+    const warning = details(page).getByRole('alert')
+    await expect(warning).toContainText('Overlapping totals for Route 1.')
+    await expect(cell(page, '1 Broadway')).toContainText('9,000')
+    await expect(cell(page, '2 Colfax')).toContainText('400')
+    await details(page).screenshot({ path: info.outputPath(`overlap-${theme}.png`) })
+    await checkAccess(page)
+  })
+}
+
 test('a count of riders finds its transit routes, and shows in the table and per hour', async ({ page }) => {
   await openApp(page)
   await addCity(page)
   await add(page, 'riders.csv', 'Route,Weekday,Saturday\n1,9000,4000\n2,20000,12000\nTotal,29000,16000\n')
-  await expect(page.getByText('No match for Total')).toBeVisible()
   await expect(cell(page, '1 Broadway')).toContainText('9,000')
+  await expect(page.getByText('No match for Total')).toHaveCount(0)
+  await expect(details(page).getByRole('heading', { name: 'Add', exact: true })).toHaveCount(0)
+  await add(page, 'unmatched.csv', 'Route,Weekday\n1,9000\n99,10\nTotal,9010\n')
+  await expect(page.getByText('No match for 99', { exact: true })).toBeVisible()
   await details(page).getByRole('button', { name: 'Back' }).click()
   await analyze(page, 'Operating Cost')
   await expect(details(page)).toContainText('Riders per revenue hour', READ)

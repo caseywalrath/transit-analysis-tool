@@ -1,6 +1,6 @@
 # Forecasting changes: design brief
 
-**Status:** Part A is in progress on `codex/v3-forecasting-changes` from main at `88095a8` (PR #95). Phase 1 is complete locally. Phase 2 is next. Part B has not started.
+**Status:** Part A is in progress on `codex/v3-forecasting-changes` from main at `88095a8` (PR #95). Phases 1 and 2 are complete locally. Phase 3 is next. Part B has not started.
 
 ## Session plan
 
@@ -299,4 +299,14 @@ The example used a synthetic polygon. The live table showed +2,000 residents and
 
 Both TypeScript checks, the full unit suite, all 281 browser tests and the production build passed. The checks used the local tools directly. Both themes were inspected. The dedicated code review skill was unavailable, so the primary implementer reviewed the changes directly. No agency file was tested.
 
-Next is Phase 2. Start with `readCounts` and `matchCounts` in `src/engines/riderCounts.ts`. The current name-matching test expects an unmatched Total footer, and the current reader rejects several years. Keep the existing low-level assertions. Test the new import behavior at the point where the app resolves the file before applying its counts. Keep the data needed for Phase 3 until the agency and period are known.
+### Phase 2 • A1 count arithmetic
+
+The primary implementer handled parsing, matching, warnings and verification without delegation. The lead approved replacing the two tests that required an unmatched Total footer. Both still test real unmatched names. No other existing expected values changed.
+
+The reader drops a route called Total before checking periods and duplicate rows. For recognized part columns, `CountRow.parts` holds the values in column order. A null marks a subtotal. `matchCounts` resolves names before combining counts. For each route and day it uses rows without stops when present. Stops keep their own counts. For crossing subtotals without a covering total, the importer now refuses the affected count set before any edit. This prevents a double count when the same boarding belongs to both subtotals.
+
+Tests cover the 9,000 and 400 examples, per-day fallback, zero, aliases, shared stops, nested and conflicting totals, unmatched routes, a repeated footer and one-step undo. The two browser themes use a synthetic feed. No agency file, saved project change or formula change was part of this phase.
+
+Both type checks, all 1,719 unit tests, all 283 Chromium tests and the production build passed using the installed tools directly. The warning was inspected in both themes. The primary implementer reviewed the diff directly because the code review skill was unavailable. An additional synthetic file with 25,002 rows in both orders gave 30,000 weekday boardings and 50,000 Saturday boardings with the same counts at all 100 stops.
+
+Next is Phase 3. In `src/data/openFile.ts`, `placeRows` passes the source table to `readCounts`. Resolve agency and period choices while the table still has its original headings and values. The app discards the unplaced table in `placeAreas`. Keep pending choices out of project data. Apply them before totals, duplicate checks on the selected rows and writes. Keep rejection of period totals. Check both the immediate and manual paths in `src/ui/add/adding.ts`. The result of `addCounts` can now be unmatched names, null for no match, or a `CountProblem` for overlapping totals. Test cancel, undo, route and stop column focus and a delayed feed load.

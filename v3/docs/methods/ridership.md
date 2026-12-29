@@ -11,6 +11,15 @@ The method was approved on December 23, 2026 (decision G6). You can change the e
 
 We tested the method on 420 bus routes at five agencies, 16 new routes and 75 service changes. The results are in [Ridership: validation](ridership-validation.md).
 
+## Boardings from a file
+
+The app matches route and stop names before adding boardings. It calculates weekday, Saturday and Sunday counts separately. A zero is a reported count. An empty cell gives no count.
+
+- **Routes.** Use the rows without a stop when they have counts for that day. Otherwise add the stop rows. The individual stops keep their counts either way.
+- **Parts.** Add the directions, branches, patterns, trips or time periods unless a row marked Total, All, Both or Combined covers them. For example, a total of 400 covers 220 northbound and 180 southbound. A morning total leaves afternoon trips separate. The app skips a footer with Total in a route field.
+- **Overlapping totals.** A northbound count for the whole day and a morning count for both directions both include northbound morning riders. If there is no overall count, the app skips the counts in that table and names the affected route or stop.
+- **Older imports.** Saved counts do not include the original rows. Import the source file again to correct a count that included the same riders twice.
+
 ## A transit route that changes
 
 The app uses this formula:

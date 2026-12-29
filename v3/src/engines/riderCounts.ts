@@ -4,7 +4,13 @@ import { DAY_TYPES, type DayType } from './schedule.ts'
 
 type Counted = Partial<Record<DayType, number>>
 /** What one row counts, by whatever the row calls its transit route and stop. */
-export interface CountRow { route: string[]; stop: string[]; riders: Counted }
+export interface CountRow {
+  route: string[]
+  stop: string[]
+  riders: Counted
+  /** In column order. Null stands for an explicit total across that part. */
+  parts?: (string | null)[]
+}
 
 const wordsOf = (text: string) => text.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).join(' ').replace(/\bweek (?=days?\b)/g, 'week').replace(/\bfiscal year\b/g, 'fy').split(' ').filter(Boolean)
 const DAYS: Record<DayType, RegExp> = { weekday: /^(weekdays?|wkda?y|wd|mon fri|m f)$/, saturday: /^sat(urdays?)?$/, sunday: /^sun(days?)?$/ }
@@ -20,8 +26,12 @@ const NAMES = {
   stop: [/^(bus |transit )?(stop|station)( (no|num|number|code))?$/, /^(stop|station) id$/, /^(stop|station) name$/],
 }
 
+// Only a heading for a service part can turn a label like "All" into a subtotal.
+const PART = /^(?:(?:route|service) )?(?:dir|direction|branch|pattern|trip|time|time of day|time period|period|day part|daypart|hour|departure|departure time|start time)(?: id| code| number| name| no)?$/
+const isTotal = (text: string) => /^(total|all|both|combined)$/i.test(text.trim())
+
 /** `rows` names those that are there more than once. */
-export interface CountProblem { problem: 'countPeriod' | 'duplicateCounts'; rows?: string[] }
+export interface CountProblem { problem: 'countPeriod' | 'duplicateCounts' | 'overlappingCounts'; rows?: string[] }
 const PERIOD: CountProblem = { problem: 'countPeriod' }
 export const countsIn = (table: Table): CountRow[] | null => {
   const result = readCounts(table)
@@ -40,6 +50,8 @@ export function readCounts({ columns, rows }: Table): CountRow[] | CountProblem 
   const named = (kind: keyof typeof NAMES) => NAMES[kind].flatMap((pattern) => heads.flatMap((words, i) => (pattern.test(words.join(' ')) ? [i] : [])))
   const [routes, stops] = [named('route'), named('stop')]
   if (!routes.length && !stops.length) return null
+  // A footer can also have an empty year or repeat on every page of a report.
+  if (routes.length) rows = rows.filter((row) => !routes.some((i) => /^total$/i.test(row[i]!.trim())))
   const potential = heads.flatMap((words, i) => (isOther(words) || routes.includes(i) || stops.includes(i) ? [] : [{ i, words, day: dayIn(words) }]))
   const usable = potential.filter(({ words }) => !longerPeriod(words))
   const byDay = DAY_TYPES.flatMap((day) => {
@@ -55,6 +67,7 @@ export function readCounts({ columns, rows }: Table): CountRow[] | CountProblem 
 
   if (heads.some((words, i) => /^(period|units?|count type|time period|day type)$/.test(words.join(' ')) && rows.some((row) => longerPeriod(wordsOf(row[i]!))))) return PERIOD
 
+  const parts = heads.flatMap((words, i) => i !== dayAt && PART.test(words.join(' ')) ? [i] : [])
   const seen = new Set<string>()
   const repeated = new Set<string>()
   const found = rows.flatMap((row): CountRow[] => {
@@ -73,7 +86,9 @@ export function readCounts({ columns, rows }: Table): CountRow[] | CountProblem 
     // Without riders, a row can be there again and change nothing.
     if (seen.has(key) && Object.values(riders).some((count) => count > 0)) repeated.add([route[0], stop[0]].filter(Boolean).join(' '))
     seen.add(key)
-    return [{ route, stop, riders }]
+    const counted: CountRow = { route, stop: route.length && stop.length && isTotal(stop[0]!) ? [] : stop, riders }
+    if (parts.length) counted.parts = parts.map((i) => isTotal(row[i]!) ? null : row[i]!.trim().toLowerCase())
+    return [counted]
   })
   if (repeated.size) return { problem: 'duplicateCounts', rows: [...repeated] }
   return found.length ? found : null
@@ -99,13 +114,73 @@ function indexOf(things: readonly Countable[], kind: Countable['kind']): Map<str
   return index
 }
 
+/** A subtotal covers rows with the same remaining parts, e.g. Both for AM leaves PM alone.
+ * Compare the columns each kind of subtotal uses, not every pair of trips in a large file. */
+function withoutDetail(rows: CountRow[], other: Map<CountRow, string>, day: DayType): CountRow[] | null {
+  if (!rows.some((row) => row.parts?.includes(null))) return rows
+  const key = (row: CountRow, at: number[]) => JSON.stringify([other.get(row), ...at.map((i) => row.parts?.[i])])
+  const totals = new Map<string, { at: number[]; rows: CountRow[] }>()
+  let detail: CountRow[] = []
+  for (const row of rows) {
+    if (!row.parts?.includes(null)) {
+      detail.push(row)
+      continue
+    }
+    const at = row.parts.flatMap((part, i) => part ? [i] : [])
+    const mask = at.join(',')
+    if (!totals.has(mask)) totals.set(mask, { at, rows: [] })
+    totals.get(mask)!.rows.push(row)
+  }
+  // Remove rows covered by the broadest totals first. Never sum two partial totals
+  // that cross, like North all day and both directions in the morning.
+  const groups = [...totals.values()].sort((a, b) => a.at.length - b.at.length)
+  const used: CountRow[] = []
+  for (const [i, group] of groups.entries()) {
+    const seen = new Map<string, number>()
+    for (const row of group.rows) {
+      const name = key(row, group.at)
+      const value = row.riders[day]!
+      if (seen.has(name) && (value || seen.get(name))) return null
+      seen.set(name, value)
+      used.push(row)
+    }
+    for (const next of groups.slice(i + 1)) {
+      const common = group.at.filter((at) => next.at.includes(at))
+      if (common.length === group.at.length) {
+        next.rows = next.rows.filter((row) => !seen.has(key(row, common)))
+      } else {
+        const covered = new Set(group.rows.map((row) => key(row, common)))
+        if (next.rows.some((row) => covered.has(key(row, common)))) return null
+      }
+    }
+    detail = detail.filter((row) => !seen.has(key(row, group.at)))
+  }
+  return used.concat(detail)
+}
+
+/** A route-wide count can be present for just one day. Never discard the stop's own count. */
+function countsOf(rows: CountRow[], kind: Countable['kind'], other: Map<CountRow, string>): Counted | null {
+  const sum: Counted = {}
+  for (const day of DAY_TYPES) {
+    const counted = rows.filter((row) => row.riders[day] !== undefined)
+    if (!counted.length) continue
+    const direct = kind === 'route' ? counted.filter((row) => !row.stop.length) : []
+    const used = withoutDetail(direct.length ? direct : counted, other, day)
+    if (!used) return null
+    sum[day] = Math.round(used.reduce((total, row) => total + row.riders[day]!, 0) * 10) / 10
+  }
+  return sum
+}
+
 /**
  * The riders of each thing the rows name, added up, and the names nothing has. `drawn` things and those of one feed can both
  * have the same count, since a copy is counted instead of what it was copied from. Of several feeds, the one that has more of
  * the names comes first.
  */
-export function matchCounts(rows: readonly CountRow[], drawn: readonly Countable[], feeds: readonly (readonly Countable[])[]): { riders: Map<string, Counted>; missed: string[] } {
-  const riders = new Map<string, Counted>()
+export function matchCounts(rows: readonly CountRow[], drawn: readonly Countable[], feeds: readonly (readonly Countable[])[]): { riders: Map<string, Counted>; missed: string[]; problem?: CountProblem } {
+  const groups = new Map<string, { kind: Countable['kind']; rows: CountRow[] }>()
+  // The same stop may serve several routes, and the same route may be called by number or id.
+  const identity = { route: new Map<CountRow, string>(), stop: new Map<CountRow, string>() }
   const missed = new Set<string>()
   for (const kind of ['route', 'stop'] as const) {
     const named = rows.filter((row) => row[kind].length)
@@ -119,13 +194,24 @@ export function matchCounts(rows: readonly CountRow[], drawn: readonly Countable
       for (const index of inFeeds) inFeed ??= keyIn(index, row[kind]) ?? undefined
       const keys = [keyIn(inDrawn, row[kind]), inFeed].filter((key) => key !== null && key !== undefined)
       if (!keys.length) missed.add(row[kind][0]!)
+      identity[kind].set(row, keys.at(-1) ?? `unmatched:${plain(row[kind][0]!)}`)
       for (const key of keys) {
-        const sum = riders.get(key) ?? {}
-        for (const day of DAY_TYPES) if (row.riders[day] !== undefined) sum[day] = (sum[day] ?? 0) + row.riders[day]
-        riders.set(key, sum)
+        if (!groups.has(key)) groups.set(key, { kind, rows: [] })
+        groups.get(key)!.rows.push(row)
       }
     }
   }
-  for (const sum of riders.values()) for (const day of DAY_TYPES) if (sum[day] !== undefined) sum[day] = Math.round(sum[day] * 10) / 10
+  const riders = new Map<string, Counted>()
+  const overlaps = new Set<string>()
+  for (const [key, group] of groups) {
+    const counts = countsOf(group.rows, group.kind, identity[group.kind === 'route' ? 'stop' : 'route'])
+    if (counts) riders.set(key, counts)
+    else {
+      const label = group.kind === 'route' ? 'Route' : 'Stop'
+      const name = group.rows[0]![group.kind][0]!
+      overlaps.add(name.toLowerCase().startsWith(label.toLowerCase() + ' ') ? name : `${label} ${name}`)
+    }
+  }
+  if (overlaps.size) return { riders: new Map(), missed: [], problem: { problem: 'overlappingCounts', rows: [...overlaps] } }
   return { riders, missed: [...missed] }
 }

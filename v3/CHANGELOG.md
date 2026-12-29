@@ -4,6 +4,11 @@ This page lists what has changed in version 3.
 
 ## Unreleased
 
+### Boarding counts
+
+- A route total and its stop counts can now share a file. For each type of day, the app uses the route count if there is one and otherwise adds the stops. A labeled total also takes precedence over the parts it covers. The app skips a route called **Total** and warns about overlapping subtotals.
+- Existing counts stay as they were. If an earlier import included totals and detail, import the file again to correct the counts.
+
 ### Forecast layers
 
 - The **Forecast** section shows how many residents and jobs the layer adds or removes in each year. The figures update when you change columns or switch between **Totals** and **Changes**. A blank means the file has no usable values for that measure.
