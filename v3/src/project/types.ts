@@ -30,7 +30,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 22
+  version: 23
   id: Id
   name: string
   study: Study

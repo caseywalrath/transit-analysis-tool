@@ -133,7 +133,7 @@ test('a project file holds the project and its files', async () => {
 })
 
 /** Results that only the files of the last versions have. */
-const ADDED = ['levels', 'along', 'near', 'fromHere', 'toHere', 'cities', 'districts', 'adaAll', 'walks', 'walksheds']
+const ADDED = ['levels', 'along', 'near', 'fromHere', 'toHere', 'cities', 'districts', 'adaAll', 'walks', 'walksheds', 'toClinic', 'fromClinic', 'people']
 // Never made again: each file was written by the version it is named for, and has to open forever.
 test('project files of every version open with all they held', async () => {
   for (const name of readdirSync(new URL('fixtures/projects/', import.meta.url))) {
@@ -204,7 +204,7 @@ test('project files of every version open with all they held', async () => {
     }
     if (name.startsWith('version-15')) assert.deepEqual([project.results.share!.kind, project.results.share!.inputs], ['commingling', { zones: (project.results.micro as MicrotransitResult).inputs.zones.slice(0, 1), hours: (project.results.micro as MicrotransitResult).inputs.hours, adaTrips: 25 }], name)
     // Every legend showed until version 16.
-    assert.deepEqual([...Object.values(project.results), ...Object.values(project.layers)].filter(({ keepsLegend, id }) => !keepsLegend && !ADDED.includes(id)).map(({ id }) => id), name.startsWith('version-16') ? ['cover'] : ['version-17', 'version-18', 'version-19', 'version-20', 'version-21'].some((one) => name.startsWith(one)) ? ['cover', 'away'] : [], name)
+    assert.deepEqual([...Object.values(project.results), ...Object.values(project.layers)].filter(({ keepsLegend, id }) => !keepsLegend && !ADDED.includes(id)).map(({ id }) => id), name.startsWith('version-16') ? ['cover'] : ['version-17', 'version-18', 'version-19', 'version-20', 'version-21', 'version-22'].some((one) => name.startsWith(one)) ? ['cover', 'away'] : [], name)
     // Until version 18 a Travelshed by transit always had what is as near on foot, and no area of each place.
     if (name.startsWith('version-17')) assert.deepEqual([travelOf((project.results.away as ReachResult).inputs), hasOwnAreas(project.results.away)], ['both', false], name)
     // Until version 19 a polygon had no service of its own as a microtransit zone.
@@ -227,6 +227,12 @@ test('project files of every version open with all they held', async () => {
       // Without people it has no year to name.
       assert.equal(nameWithYear(project, levels!), 'Downtown Service Levels')
       assert.ok(hasUsualName(project, along!) && hasUsualName(project, project.results.near!), name)
+    }
+    // Version 23 has both directions of a location, trips between areas, stretches of a route and feeds in neither network. Nothing from before changes.
+    if (name.startsWith('version-22')) {
+      const { toClinic, fromClinic } = project.results
+      assert.deepEqual([(toClinic as TimesResult).inputs.measure, (toClinic as TimesResult).output!.hexagons[0]!.value, (fromClinic as ReachResult).inputs.to, nameWithYear(project, toClinic!)], ['to', 22, undefined, 'To Clinic'], name)
+      assert.deepEqual(Object.values(project.layers).find(isFeed)!.source.networks, { BR: 'existing', CX: 'both' }, name)
     }
     if (name.startsWith('version-16')) assert.equal(project.features.label!.look!.atZoom, 12.5, name)
     if (name.startsWith('version-13') || name.startsWith('version-14')) {

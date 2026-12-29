@@ -87,7 +87,7 @@ export const markColor = (dark: boolean): string => classColors(COMMUTES.ramp, 5
 /** Better is blue, worse is orange, and gray is the same. */
 const CHANGE = { ramp: 'change', reverse: false, opacity: 0.65 }
 type Looked = Pick<Result, 'kind' | 'output' | 'look'>
-const isArrows = ({ kind, output }: Pick<Looked, 'kind' | 'output'>): boolean => kind === 'times' && !!(output as Times | null)?.pairs.length
+const isArrows = ({ kind, output }: Pick<Looked, 'kind' | 'output'>): boolean => kind === 'times' && !!(output as Partial<Times> | null)?.pairs?.length
 function usualLook(result: Pick<Looked, 'kind' | 'output'>) {
   const own = DEFAULTS[result.kind]
   if (result.kind === 'flows' && isConnections(result.output as FlowsResult['output'])) {

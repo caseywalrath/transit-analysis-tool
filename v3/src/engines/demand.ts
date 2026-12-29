@@ -63,3 +63,6 @@ export function supportedBy(homes: number, jobs: number, limits: readonly Suppor
   const found = limits.findIndex((one) => homes >= one.homes || jobs >= one.jobs)
   return found < 0 ? limits.length : found
 }
+
+/** Minutes between trips of a class of supported frequency. Null for the lowest one. */
+export const minutesSupported = (index: number, tenMinute?: boolean): number | null => (tenMinute && index === 0 ? 10 : SUPPORTED[index - (tenMinute ? 1 : 0)]?.every ?? null)

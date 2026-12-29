@@ -1,6 +1,7 @@
 // The rows and columns behind a result.
 import { segmentsIn } from '../../project/reached.ts'
-import { densityOf, frequencies, frequencyOf, minutesSupported, SHADES } from '../../analyses/shades.ts'
+import { densityOf, frequencies, frequencyOf, SHADES } from '../../analyses/shades.ts'
+import { minutesSupported } from '../../engines/demand.ts'
 import { SPACINGS, spacingOf } from '../../analyses/stopShades.ts'
 import { DAY_TYPES } from '../../engines/schedule.ts'
 import { middleOf } from '../../engines/hexagons.ts'
