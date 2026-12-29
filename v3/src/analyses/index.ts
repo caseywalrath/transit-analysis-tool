@@ -480,6 +480,7 @@ function alongRoute(project: Project, route: TransitRoute, day: DayType): Along 
   const placed = (stops: typeof main.stops, path: readonly LngLat[]) => (stops.length > 1 ? placesOn(main.path, stops.flatMap(({ id }) => at(id))) : placesOn(main.path, [path[0]!, path.at(-1)!]))
   return {
     path: [...main.path], stops: main.stops.map(({ id, mi }) => ({ name: project.features[id]?.name ?? '', feet: mi * FT_PER_MI })),
+    served: [...new Set(all.flatMap(({ stops }) => stops.map(({ id }) => id)))].flatMap((id) => { const [feet] = placesOn(main.path, at(id)); return feet == null ? [] : [{ key: id, feet }] }),
     runs: all.map(({ way, path, stops, runMinutes, miles, starts, trips }) => ({ way: String(way), starts, trips, places: placed(stops, path), after: stops.length > 1 ? stops.map(({ mi }) => (miles > 0 ? (mi / miles) * runMinutes : 0)) : [0, runMinutes] })),
   }
 }
@@ -522,7 +523,7 @@ const routeReach: Analysis<'routeReach'> = {
     const hours = hoursOf(project.study, time)
     const own = [...drawn.map((route) => connectingRoute(project, route, day, hours, ruleFor)), ...lines.flatMap((id) => connectingLine(project, id, ruleFor))].map((one) => {
       const route = project.transitRoutes[one.key]
-      const along = segments && (route ? alongRoute(project, route, day) : { path: one.paths[0]!, stops: [], runs: [] })
+      const along = segments && (route ? alongRoute(project, route, day) : { path: one.paths[0]!, stops: [], runs: [], served: [] })
       return along ? { ...one, along } : one
     })
     if (!own.length && !feeds.length) return null

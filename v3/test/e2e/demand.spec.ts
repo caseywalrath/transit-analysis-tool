@@ -21,8 +21,8 @@ test('the demand map shows one figure at a time, and can leave out what transit 
   await openDenver(page)
   await analyze(page, 'Market Analysis')
   const figure = (name: string) => details(page).getByRole('radio', { name: new RegExp(`^${name}`) })
-  await expect(figure('Supported frequency')).toBeChecked(ANSWERED)
-  await expect(legend(page)).toContainText('Supported frequency')
+  await expect(figure('Supported service')).toBeChecked(ANSWERED)
+  await expect(legend(page)).toContainText('Supported service')
   await expect(figure('Residents 675,547')).toBeVisible()
   await figure('Transit demand 33.1 per acre').click()
   await expect(legend(page)).toContainText('Transit demand per acre')
@@ -34,7 +34,7 @@ test('the demand map shows one figure at a time, and can leave out what transit 
   await expect(figure('Residents [\\d,]+$')).toBeVisible()
   // What supports more than it has is shown by how much it supports.
   await choose('Underserved')
-  await expect(figure('Supported frequency')).toBeChecked()
+  await expect(figure('Supported service')).toBeChecked()
   await details(page).getByRole('button', { name: 'Analysis settings' }).click()
   await expect(details(page).getByRole('radio', { name: /^Midday/ })).toBeChecked()
   await expect(page.locator('.figures tbody tr').first()).toHaveText(/^Supports every 15 min[1-9]/, ANSWERED)
@@ -50,7 +50,7 @@ test('route reach is of the place, beside what runs there and what it supports',
   const reached = await rows.first().innerText()
   await page.getByRole('button', { name: 'Table', exact: true }).click()
   await expect(table(page).getByRole('row', { name: /Broadway/ })).toBeVisible()
-  for (const heading of ['Residents reached in 45 min', 'Jobs reached in 45 min', 'Supported every (min)', 'Directness (%)', 'Both ways (%)']) await expect(table(page).getByRole('columnheader', { name: heading })).toBeVisible()
+  for (const heading of ['Residents reached in 45 min', 'Jobs reached in 45 min', 'Supported service', 'Directness (%)', 'Both ways (%)']) await expect(table(page).getByRole('columnheader', { name: heading })).toBeVisible()
   // Another day has another timetable, and reaches as many.
   await details(page).getByRole('button', { name: 'Analysis settings' }).click()
   await details(page).getByRole('radio', { name: 'Sunday', exact: true }).click()

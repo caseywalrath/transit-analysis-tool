@@ -30,7 +30,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 23
+  version: 24
   id: Id
   name: string
   study: Study
@@ -749,13 +749,11 @@ export interface PeopleFigures { residents: number; riders: number; homes: numbe
 /** One that the boundary cuts counts who is inside. How dense it is goes by all of it, `whole`: a sliver with one building says nothing about a place. */
 export interface HexagonFigures extends PeopleFigures { acres?: number; whole?: PeopleFigures & { acres: number } }
 export interface Demand extends Walked, Compared<Demand>, ReportingAreas {
-  /** The saved support indices include a 10-minute tier before the 15-minute tier. */
-  tenMinute?: true
   overlaps?: Overlap<PeopleFigures>[]
   counts: Counts
   /** Where the grid is anchored; see hexagons.ts. */
   grid: LngLat
-  /** Those with anybody or any job, the most demand first. `supports` is the frequency that its homes and jobs support, or when only underserved places are asked for, those of all of it. */
+  /** Those with anybody or any job, the most demand first. `supports` is the rating of its residents and jobs, or when only underserved places are asked for, of all of it, as a place in `RATINGS`. */
   hexagons: ({ id: number; supports?: number } & HexagonFigures)[]
   /** How much people ride with no vehicle at home, one, and more, compared with everyone in the region. One set for each region. */
   ratios: [none: number, one: number, more: number][]
@@ -770,7 +768,6 @@ export interface RouteReachResult extends Answered<InYear & RoutesOfOne & AtTime
   segments?: { leastMi: number }
 }, RouteReach> { kind: 'routeReach' }
 export interface RouteReach extends Walked {
-  tenMinute?: true
   counts: Counts
   /** Those that reach the most first. In stretches, in their own order. */
   routes: RouteReached[]
@@ -791,8 +788,12 @@ export interface RouteSegment {
   /** Each person and job near the route is on the stretch closest to them. */
   residents: number
   jobs: number
-  /** Null for a long way without stops. */
+  /** The rating, as a place in `RATINGS`. Null for a long way without stops. */
   supports: number | null
+  /** Residents and jobs per acre near it, a job counting as two residents. Answers from before version 24 have none. */
+  density?: number | null
+  /** Those of any trip on it, both ways. Answers from before version 24 have none. */
+  stops?: StopKey[]
   /** Of every trip that rides at least half of it. */
   every: number | null
   /** In service in a year. Null for a line that is no transit route. */
@@ -803,8 +804,10 @@ export interface RouteReached {
   key: RouteKey
   /** What is near it that the average resident near it gets to within the minutes, if every transit route ran as often and as fast. Null without two stops or residents. */
   reached: { residents: number; jobs: number } | null
-  /** The frequency that the homes and jobs near it support, as a place in the list in engines/demand.ts. */
+  /** The rating of the residents and jobs near it, as a place in `RATINGS`. */
   supports: number
+  /** Those per acre, a job counting as two residents. Answers from before version 24 have none. */
+  density?: number
   /** Near it. */
   residents: number
   jobs: number
@@ -1186,8 +1189,8 @@ export interface Study {
   equity?: EquityPolicy
   /** What a method takes as given, where someone chose another number than the usual one. */
   assumptions?: Partial<Record<AssumptionId, number>>
-  /** Optional local thresholds. Both must be supplied before the tier applies. */
-  tenMinute?: { homes?: number; jobs?: number }
+  /** Where the numbers of supported service come from, when they were read from a network: its name, what they were then, and how many routes each comes from. */
+  tuned?: { name: string; limits: { every: number; density: number }[]; routes: number[] }
 }
 /** Trips are one-way, in a year. Vehicles are those in service at once, without spares. Miles are how far from a transit route it goes today. */
 export interface AgencyParatransit { trips?: number; year?: number; perRevenueHour?: number; perHour?: number; vehicles?: number; miles?: number }

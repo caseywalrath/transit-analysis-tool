@@ -12,14 +12,14 @@ for (const theme of ['light', 'dark'] as const) {
     const settings = panel.getByRole('button', { name: 'Analysis settings' })
     const appearance = panel.getByRole('button', { name: 'Appearance' })
     await expect(appearance).toHaveAttribute('aria-expanded', 'false', { timeout: 20000 })
-    await expect(panel.getByRole('radio', { name: /^Supported frequency/ })).toBeVisible()
+    await expect(panel.getByRole('radio', { name: /^Supported service/ })).toBeVisible()
     // What the map is made of is with what it covers. Nothing else is left to set, until some places are left out.
     const cellSize = panel.getByRole('radiogroup', { name: 'Cell size' })
     await expect(cellSize).toBeVisible()
     await expect(settings).toHaveCount(0)
     await panel.getByRole('radio', { name: 'Not near transit' }).click()
     await expect(settings).toHaveAttribute('aria-expanded', 'false')
-    await expect(panel.getByRole('radio', { name: /^Supported frequency/ })).toBeVisible({ timeout: 20000 })
+    await expect(panel.getByRole('radio', { name: /^Supported service/ })).toBeVisible({ timeout: 20000 })
     const frequency = panel.getByRole('radiogroup', { name: 'Frequency' })
     await expect(frequency).toBeHidden()
     const order = await panel.locator('.subject, .answer, .c-section-fold, button.link').evaluateAll(nodes =>
@@ -97,15 +97,14 @@ test('Service Levels changes the legend and keeps only applicable settings', asy
   await expect(legend).toContainText('Every 10 min or better')
 })
 
-test('Market Analysis displays the local 10-minute tier in its table and legend', async ({ page }) => {
+test('Market Analysis displays its ratings in the table and legend', async ({ page }) => {
   const project = denver()
-  project.study.tenMinute = { homes: 18, jobs: 20 }
   await openDenver(page, project)
   await page.getByRole('button', { name: 'Analyze', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Market Analysis' }).click()
   const panel = page.getByRole('complementary', { name: 'Details' })
-  await expect(panel.locator('.figures tbody tr').first()).toContainText('Supports every 10 min or better', { timeout: 20000 })
-  await expect(page.getByRole('region', { name: 'Legend' })).toContainText('Supports every 10 min or better')
+  await expect(panel.locator('.figures tbody tr').first()).toContainText('High', { timeout: 20000 })
+  await expect(page.getByRole('region', { name: 'Legend' })).toContainText('Very low')
 })
 
 test('sections of an answer close, and stay closed for that analysis', async ({ page }) => {

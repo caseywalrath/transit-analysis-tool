@@ -249,7 +249,7 @@ function MethodSection({ result }: { result: Result }) {
           {result.output?.areas ? <Value label="Area">Measured acres, water and parks included</Value> : <Value label="Hexagon">{String(result.output?.cellAcres ?? HEXAGON_ACRES) + ' acres, water and parks included'}</Value>}
           <Value label="At the boundary">Counts inside, density of the whole</Value>
           {result.inputs.without && <Together stop time={result.inputs.without.time} />}
-          {result.inputs.without?.under && <Value label="Underserved">Half the supported trips or fewer</Value>}
+          {result.inputs.without?.under && <Value label="Underserved">Half its rating’s trips or fewer</Value>}
         </>
       )}
       {result.kind === 'routeReach' && (
@@ -257,7 +257,7 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Within">{`${result.inputs.minutes} min of the average resident`}</Value>
           <Value label="Trip">Walk, wait, ride, walk</Value>
           <Value label="Same for all">{`Every ${EVEN.every} min, ${EVEN.mph} mph`}</Value>
-          <Value label="Supported frequency">Average near its stops</Value>
+          <Value label="Supported service">Average density near its stops</Value>
           <PartRow name={middayOf(project.study)} />
           <Value label="Transfers">Not counted</Value>
         </>

@@ -5,7 +5,7 @@ import { limitText, LOW_INCOME, policyOf } from '../../project/equity.ts'
 import { yearsAhead } from '../../project/forecast.ts'
 import { agencyOf } from '../../project/paratransit.ts'
 import { SETTINGS, type SettingsId } from '../../project/settings.ts'
-import { supportedSet } from '../../project/supportedSets.ts'
+import { supportedFrom } from '../../project/supportedSets.ts'
 import type { Project } from '../../project/types.ts'
 import { showNumber } from '../controls/number.ts'
 import { assumedText, DAYS, HOURS, LEVELS, PARTIAL, RULES, ruleText } from '../details/words.ts'
@@ -31,7 +31,6 @@ const labelOf = <T,>(options: readonly { value: T; label: string }[], chosen: T)
 function groupFields(project: Project, id: AssumptionGroupId): Fields {
   const { study } = project
   return GROUPS[id].rows.map((row) => {
-    if (id === 'supported') return [row.label, `${showNumber(assumed(study, row.ids[0]!))} households, ${showNumber(assumed(study, row.ids[1]!))} jobs`]
     if (row.ids.length > 1) return [row.label, assumedText(study, id, row)]
     const { unit } = ASSUMPTIONS[row.ids[0]!]
     return [row.label, offText(study, row.ids[0]!) ?? `${showNumber(assumed(study, row.ids[0]!))}${unit === '%' ? unit : unit ? ` ${unit}` : ''}`]
@@ -81,13 +80,7 @@ function fieldsOf(project: Project, id: SettingsId): Fields {
       const said = (value: number | null, before = '') => (value === null ? null : before + showNumber(value))
       return [['Trips per year', said(trips)], ['Year of trips', String(year)], ['Trips/rev hr', said(perRevenueHour)], ['Rate per hour', said(perHour, '$')], ['Peak vehicles', said(vehicles)], ['Distance in use', `${showNumber(miles)} mi`]]
     }
-    case 'supported': {
-      const { homes, jobs } = study.tenMinute ?? {}
-      return [
-        ['Values from', supportedSet(study)?.name ?? 'Your own'],
-        ['Every 10 min', homes === undefined || jobs === undefined ? null : `${showNumber(homes)} households, ${showNumber(jobs)} jobs`], ...groupFields(project, id),
-      ]
-    }
+    case 'supported': return [['Values from', supportedFrom(study)], ...groupFields(project, id)]
     default: return groupFields(project, id)
   }
 }

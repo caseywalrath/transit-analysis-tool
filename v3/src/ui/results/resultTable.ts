@@ -1,7 +1,7 @@
 // The rows and columns behind a result.
 import { segmentsIn } from '../../project/reached.ts'
-import { densityOf, frequencies, frequencyOf, SHADES } from '../../analyses/shades.ts'
-import { minutesSupported } from '../../engines/demand.ts'
+import { densityOf, peoplePerAcre, RATED, ratingOf, SHADES } from '../../analyses/shades.ts'
+import { RATINGS } from '../../engines/demand.ts'
 import { SPACINGS, spacingOf } from '../../analyses/stopShades.ts'
 import { DAY_TYPES } from '../../engines/schedule.ts'
 import { middleOf } from '../../engines/hexagons.ts'
@@ -27,8 +27,8 @@ import { adaSides } from '../../project/ada.ts'
 import { mappedParatransit, whoIn, whoLabel } from '../../project/paratransit.ts'
 import { changeShown, NO_TRANSFER } from '../../project/transfers.ts'
 import { hasOwnAreas, placesOf } from '../../project/travelshed.ts'
-import { riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
-import type { AdaArea, AdaAreaResult, AdaRoute, AreaProfileResult, ComminglingResult, CommuteFlows, Connections, CorridorWay, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FlowsResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkCost, OverTime, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReach, RouteReachResult, RouteService, RoutesChosen, ServiceFigures, ServiceMeasure, RouteCrossing, StopsResult, TimesResult, TransferPlace, TransfersFound, WaitEnd, TravelSpread, TravelTime } from '../../project/types.ts'
+import { boardingsAt, riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
+import type { AdaArea, AdaAreaResult, AdaRoute, AreaProfileResult, ComminglingResult, CommuteFlows, Connections, CorridorWay, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FlowsResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkCost, OverTime, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RouteService, RoutesChosen, ServiceFigures, StopKey, ServiceMeasure, RouteCrossing, StopsResult, TimesResult, TransferPlace, TransfersFound, WaitEnd, TravelSpread, TravelTime } from '../../project/types.ts'
 import { hasTwoNetworks } from '../../project/routes.ts'
 import { countOf, ridersFor, ridersInAll, roughly, SCENARIOS, type RiderEstimate } from '../../ridership.ts'
 import { store } from '../../session.ts'
@@ -805,7 +805,8 @@ function demandTable({ output }: DemandResult): ResultTable {
     columns: [...areaColumns(output!, hexagons),
       of('rank', 'Rank', (_, at) => at + 1, { ...number, width: 80 }),
       of('demand', 'Transit demand per acre', (one) => round(densityOf(one, demand.of!), 1), { decimals: 1, width: 180 }),
-      of('supported', 'Supported frequency', (one) => frequencies(output?.tenMinute)[frequencyOf(one)]!, { width: 160 }),
+      of('supported', RATED, (one) => RATINGS[ratingOf(one)]!, { width: 140 }),
+      of('density', 'Density per acre', (one) => round(peoplePerAcre(one), 1), { decimals: 1, width: 140 }),
       ...counts.map((shade) => of(shade.id, shade.label, (one) => round(shade.of!(one)), { ...number, width: 150 })),
     ],
     rows, more: output!.areas ? [] : middles(grid, hexagons, output!.cellAcres), isShapes: true,
@@ -814,8 +815,9 @@ function demandTable({ output }: DemandResult): ResultTable {
 }
 
 /** Each stretch of each route, with its share of the hours. */
-function segmentsTable(project: Project, output: RouteReach, segments: NonNullable<ReturnType<typeof segmentsIn>>): ResultTable {
+function segmentsTable(project: Project, day: DayType, segments: NonNullable<ReturnType<typeof segmentsIn>>): ResultTable {
   const { rows, of } = rowsOf(segments)
+  const ridden = ({ stops = [] }: { stops?: StopKey[] }) => boardingsAt(project, stops, day)?.boardings ?? null
   return {
     label: 'Segments',
     columns: [
@@ -824,18 +826,20 @@ function segmentsTable(project: Project, output: RouteReach, segments: NonNullab
       of('start', 'From', ({ start, from }) => start || `${from.toFixed(1)} mi`, { width: 200 }),
       of('end', 'To', ({ end, to }) => end || `${to.toFixed(1)} mi`, { width: 200 }),
       of('every', 'Scheduled every (min)', ({ every }) => every, { ...number, width: 160 }),
-      of('supported', 'Supported every (min)', ({ supports }) => (supports === null ? null : minutesSupported(supports, output.tenMinute)), { ...number, width: 160 }),
+      of('supported', RATED, ({ supports }) => (supports === null ? '' : RATINGS[supports]!), { width: 140 }),
+      of('density', 'Density per acre', ({ density }) => density ?? null, { decimals: 1, width: 140 }),
       of('miles', 'Miles', ({ from, to }) => round(to - from, 2), { decimals: 2 }),
       of('residents', 'Residents nearby', ({ residents }) => residents, { ...number, width: 140 }),
       of('jobs', 'Jobs nearby', ({ jobs }) => jobs, number),
+      ...(segments.some((one) => ridden(one) !== null) ? [of('boardings', 'Stop boardings', ridden, { ...number, width: 130 })] : []),
       of('hours', 'Revenue hours per year', ({ hours }) => hours, { ...number, width: 170 }),
     ],
     rows, more: [], isShapes: true,
   }
 }
-function routeReachTable(project: Project, { inputs: { minutes }, output }: RouteReachResult): ResultTable {
+function routeReachTable(project: Project, { inputs: { minutes, day = project.study.day }, output }: RouteReachResult): ResultTable {
   const segments = segmentsIn(output)
-  if (segments) return segmentsTable(project, output!, segments)
+  if (segments) return segmentsTable(project, day, segments)
   const { rows, of } = rowsOf(output!.routes)
   const share = (value: number | null) => round(value === null ? null : value * 100)
   const time = (value: number | null) => (value === null ? '' : timeLabel(Math.round(value)))
@@ -846,7 +850,8 @@ function routeReachTable(project: Project, { inputs: { minutes }, output }: Rout
       of('number', 'Number', ({ key }) => routeShown(project, key)?.number ?? '', { width: 90 }),
       of('name', 'Name', ({ key }) => routeShown(project, key)?.name ?? nameByKey(project, key), { width: 220 }),
       of('every', 'Scheduled every (min)', ({ every }) => round(every), { ...number, width: 160 }),
-      of('supported', 'Supported every (min)', ({ supports }) => minutesSupported(supports, output?.tenMinute), { ...number, width: 160 }),
+      of('supported', RATED, ({ supports }) => RATINGS[supports]!, { width: 140 }),
+      of('density', 'Density per acre', ({ density }) => density ?? null, { decimals: 1, width: 140 }),
       of('residents', `Residents reached in ${minutes} min`, ({ reached }) => reached?.residents ?? null, { ...number, width: 200 }),
       of('jobs', `Jobs reached in ${minutes} min`, ({ reached }) => reached?.jobs ?? null, { ...number, width: 170 }),
       of('from', 'First trip', ({ from }) => time(from), { width: 100 }),

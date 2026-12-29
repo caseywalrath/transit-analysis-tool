@@ -62,7 +62,7 @@ const CHANGES: Record<SettingsId, ((study: Study) => void) | null> = {
   equity: (study) => { study.lowIncome = 'twicePoverty' },
   major: (study) => { setPolicy({ study }, ({ major }) => { major.span = 25 }) },
   riding: (study) => { assume({ study }, 'transferTime', 5) },
-  supported: (study) => { assume({ study }, 'jobs60', 3) },
+  supported: (study) => { assume({ study }, 'densityLow', 5) },
   elasticity: (study) => { assume({ study }, 'tripsHigh', 0.8) },
   paratransit: (study) => { study.paratransit = { trips: 120_000 } },
   paratransitDemand: (study) => { assume({ study }, 'responseHigh', 1.5) },
@@ -143,18 +143,19 @@ test('a printed page has words for whatever is not as usual', () => {
 test('only what is not usual is saved', () => {
   const own = structuredClone(project)
   assume(own, 'transfers', 1)
-  assume(own, 'homes15', 20)
-  assert.deepEqual(own.study.assumptions, { transfers: 1, homes15: 20 })
+  assume(own, 'densityHigh', 30)
+  assert.deepEqual(own.study.assumptions, { transfers: 1, densityHigh: 30 })
   assume(own, 'transfers', 2)
-  assert.deepEqual([own.study.assumptions, assumed(own.study, 'transfers')], [{ homes15: 20 }, 2])
-  assume(own, 'homes15', 12)
+  assert.deepEqual([own.study.assumptions, assumed(own.study, 'transfers')], [{ densityHigh: 30 }, 2])
+  assume(own, 'densityHigh', 26)
   assert.ok(!('assumptions' in own.study))
 })
 
 test('a number stays between its neighbors', () => {
   assert.deepEqual(limitsNow({}, GROUPS.elasticity, 0, 1), { min: 0.3, max: 1 })
   assert.deepEqual(limitsNow({}, GROUPS.elasticity, 2, 0), { min: -0.4, max: 0 })
-  assert.deepEqual(limitsNow({ assumptions: { homes30: 9 } }, GROUPS.supported, 0, 0), { min: 9, max: 500 })
+  assert.deepEqual(limitsNow({ assumptions: { densityMedium: 20, everyLow: 45 } }, GROUPS.supported, 0, 0), { min: 20, max: 1000 })
+  assert.deepEqual(limitsNow({ assumptions: { everyLow: 45 } }, GROUPS.supported, 1, 1), { min: 15, max: 45 })
   assert.deepEqual(limitsNow({}, GROUPS.riding, 0, 0), { min: 0.05, max: 2 })
 })
 
@@ -209,14 +210,13 @@ test('travel times go by the same walks and transfers', async () => {
   assert.ok(await jobs(withNumber('transfers', 0)) < usual)
 })
 
-test('what takes more homes and jobs is supported in fewer places', async () => {
-  const own = withNumber('homes15', 40)
-  assume(own, 'jobs15', 60)
+test('fewer places are High when High takes more residents and jobs', async () => {
+  const own = withNumber('densityHigh', 90)
   const often = async (one: Project) => (await answer(one, 'demand')).hexagons.filter(({ supports }) => supports === 0).length
   assert.ok(await often(own) < await often(project))
   const [before, after] = [await answer(project, 'routeReach'), await answer(own, 'routeReach')]
   const all = structuredClone(own)
-  for (const id of ['homes30', 'jobs30', 'homes60', 'jobs60'] as const) assume(all, id, 40)
+  for (const id of ['densityMedium', 'densityLow'] as const) assume(all, id, 60)
   assert.deepEqual(after.routes.map(({ reached }) => reached), before.routes.map(({ reached }) => reached))
   assert.ok((await answer(all, 'routeReach')).routes.some(({ key, supports }) => supports > before.routes.find((one) => one.key === key)!.supports))
 })

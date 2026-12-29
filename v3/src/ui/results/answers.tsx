@@ -14,16 +14,16 @@ import type { Counts, Figure } from '../../engines/people.ts'
 import { canMapCount, FIGURES, figureOf, type Amount, type FigureKind } from '../../engines/profile.ts'
 import { shadeBy, shownResult } from '../../analyses/looks.ts'
 import { changeText, exactChange } from './profileRows.ts'
-import { frequencies, frequencyOf, SHADES, shadeOf } from '../../analyses/shades.ts'
+import { RATED, ratingOf, SHADES, shadeOf } from '../../analyses/shades.ts'
 import { SPACINGS, spacingLabels, spacingOf, TRANSFERS, transfersOf } from '../../analyses/stopShades.ts'
 import { FT_PER_MI } from '../../engines/paths.ts'
 import { routesClose } from '../../engines/transfers.ts'
 import { assumed } from '../../project/assumptions.ts'
-import { ridersOf } from '../../project/riders.ts'
+import { boardingsAt, ridersOf } from '../../project/riders.ts'
 import { EDGES, classOf as classOfEvery } from '../../engines/frequency.ts'
 import { accessDistribution, mappedAcres, togetherIn, zoneOf } from '../../project/geography.ts'
 import { demandPairs, isCompared, timesPairs } from '../../project/changes.ts'
-import { minutesSupported, SUPPORTED } from '../../engines/demand.ts'
+import { RATINGS } from '../../engines/demand.ts'
 import { amount, feet, percent, short, shortDollars, shortWay, squareMiles, whole, signed } from '../../format.ts'
 import { changeIn, figureShown, isWorked, periodsOf, periodsShown, totalIn, type PeriodsShown } from '../../project/overTime.ts'
 import type { Corridor, CorridorWay, StopFigures, AreaProfile, AreaProfileResult, CostResult, Coverage, CoverageResult, Demand, DemandResult, Equity, Frequencies, FrequencyResult, Id, NetworkCost, OverTime, Project, Reach, Reached, ReachResult, Result, RouteCostFigures, RouteReach, RouteReachResult, StopsFound, StopsResult, Street, Times, TimesResult, TransferWait } from '../../project/types.ts'
@@ -450,7 +450,7 @@ function DemandNow({ result, output: { hexagons, counts } }: { result: DemandRes
   const chosen = useChosen(result.id).flatMap((at) => hexagons[at] ?? [])
   const classAt = classTotals(result, result.output!)
   const shown = shadeOf(result.shade)
-  // The most comes first, as frequencies already have it.
+  // The most comes first, as ratings already have it.
   const listed = classes.map(({ label, color: one }, i) => ({ label, one, i }))
   const rows = shown.id === 'supported' ? listed : listed.toReversed()
   const of = chosen.length ? chosen : hexagons
@@ -458,7 +458,7 @@ function DemandNow({ result, output: { hexagons, counts } }: { result: DemandRes
   const color = (id: string) => { if (id !== result.shade) store.edit('Color map', (draft) => { shadeBy(draft.results[result.id] as DemandResult, id) }) }
   const { residents } = counts
   const value = ({ id, of: figure }: (typeof SHADES)[number]) => {
-    if (!figure) return of.length === 1 ? frequencies(result.output?.tenMinute)[frequencyOf(of[0]!)]! : ''
+    if (!figure) return of.length === 1 ? RATINGS[ratingOf(of[0]!)]! : ''
     return demandText(result.output!, of, { id, of: figure })
   }
   const title = reportingTitle(result.output!, chosen, hexagons.indexOf(chosen[0]!))
@@ -507,7 +507,6 @@ const FEW_ROUTES = 12
 const NO_STOPS = 'No stops'
 type RouteReachProps = { project: Project; result: RouteReachResult; output: RouteReach }
 export const RouteReachAnswer = (props: RouteReachProps) => { const segments = segmentsIn(props.output); return segments ? <SegmentsAnswer {...props} segments={segments} /> : <RoutesAnswer {...props} /> }
-const supportedText = (supports: number | null, tenMinute?: boolean) => { if (supports === null) return NO_STOPS; const supported = minutesSupported(supports, tenMinute); return supported ? `${supported} min` : `Over ${SUPPORTED.at(-1)!.every}` }
 /** Each route as a strip of its stretches, all to one scale, and the stretches of one of them. */
 function SegmentsAnswer({ project, result, output, segments }: RouteReachProps & { segments: NonNullable<ReturnType<typeof segmentsIn>> }) {
   const chosen = useChosen(result.id)
@@ -522,6 +521,10 @@ function SegmentsAnswer({ project, result, output, segments }: RouteReachProps &
   const nameOf = ({ start, end, from, to }: (typeof segments)[number]) => `${placeOf(start, from)} to ${placeOf(end, to)}`
   const open = (rows: readonly number[]) => { leaveDrawing(); select([result.id], rows) }
   const lookOf = (supports: number | null) => (supports === null ? { label: NO_STOPS, color: noDataOn(isDarkPaper(paper)) } : classes[supports]!)
+  const day = result.inputs.day ?? project.study.day
+  const boardingsOn = ({ stops = [] }: { stops?: string[] }) => boardingsAt(project, stops, day)
+  const isCounted = !!shown?.segments?.all.some(boardingsOn)
+  const ridden = one && boardingsOn(one)
   let before = 0
   return (
     <>
@@ -547,13 +550,14 @@ function SegmentsAnswer({ project, result, output, segments }: RouteReachProps &
       {shown?.segments && (
         <Section title={nameByKey(project, shown.key)}>
           <table className="figures ranked">
-            <thead><tr><td /><th scope="col">Scheduled</th><th scope="col">Supported</th></tr></thead>
+            <thead><tr><td /><th scope="col">Scheduled</th><th scope="col">Supported</th>{isCounted && <th scope="col" className="two-lines">Stop boardings</th>}</tr></thead>
             <tbody>
               {shown.segments.all.map((segment, i) => (
                 <tr key={i} aria-selected={chosen.includes(first + i)}>
                   <th scope="row"><button type="button" className="ranked-name segment-name" title={nameOf({ ...segment, route: shown.key })} onClick={() => chooseRow(result.id, first + i)}><Swatch color={lookOf(segment.supports).color} /><span>{placeOf(segment.start, segment.from)}<small>{placeOf(segment.end, segment.to)}</small></span></button></th>
                   <td className="num">{segment.every === null ? '' : `${whole(segment.every)} min`}</td>
-                  <td className="num">{supportedText(segment.supports, output.tenMinute)}</td>
+                  <td className="num">{segment.supports === null ? NO_STOPS : RATINGS[segment.supports]}</td>
+                  {isCounted && <td className="num">{((found) => found && whole(found.boardings))(boardingsOn(segment))}</td>}
                 </tr>
               ))}
             </tbody>
@@ -567,6 +571,9 @@ function SegmentsAnswer({ project, result, output, segments }: RouteReachProps &
           <Value label="Length">{`${(one.to - one.from).toFixed(1)} mi`}</Value>
           <Value label="Residents nearby">{whole(one.residents)}</Value>
           <Value label="Jobs nearby">{whole(one.jobs)}</Value>
+          {one.density != null && <Value label="Density per acre">{one.density.toFixed(1)}</Value>}
+          {ridden && <Value label="Stop boardings">{whole(ridden.boardings)}</Value>}
+          {ridden && ridden.counted < one.stops!.length && <Value label="Stops with counts">{`${ridden.counted} of ${one.stops!.length}`}</Value>}
           {one.hours !== null && <Value label="Revenue hours per year">{whole(one.hours)}</Value>}
         </Section>
       )}
@@ -596,7 +603,8 @@ function RoutesAnswer({ project, result, output: { routes } }: RouteReachProps) 
     ['Residents nearby', whole(one.residents)],
     ['Jobs nearby', whole(one.jobs)],
     ['Scheduled frequency', one.every === null ? null : `Every ${whole(one.every)} min`],
-    ['Supported frequency', frequencies(result.output?.tenMinute)[one.supports]!],
+    [RATED, RATINGS[one.supports]!],
+    ['Density per acre', one.density === undefined ? null : one.density.toFixed(1)],
     ['Trips', one.from === null || one.to === null ? null : `${timeLabel(Math.round(one.from))}–${timeLabel(Math.round(one.to))}`],
     ['Both ways', percentage(one.both)],
     ['Directness', percentage(one.direct)],
@@ -623,7 +631,7 @@ function RoutesAnswer({ project, result, output: { routes } }: RouteReachProps) 
                     </button>
                   </th>
                   <td className="num">{every === null ? '' : `${whole(every)} min`}</td>
-                  <td className="num">{supportedText(supports, result.output?.tenMinute)}</td>
+                  <td className="num">{RATINGS[supports]}</td>
                   <td className="num">{reached && whole(reached.residents)}</td>
                   <td className="num">{reached && whole(reached.jobs)}</td>
                 </tr>

@@ -204,7 +204,7 @@ test('project files of every version open with all they held', async () => {
     }
     if (name.startsWith('version-15')) assert.deepEqual([project.results.share!.kind, project.results.share!.inputs], ['commingling', { zones: (project.results.micro as MicrotransitResult).inputs.zones.slice(0, 1), hours: (project.results.micro as MicrotransitResult).inputs.hours, adaTrips: 25 }], name)
     // Every legend showed until version 16.
-    assert.deepEqual([...Object.values(project.results), ...Object.values(project.layers)].filter(({ keepsLegend, id }) => !keepsLegend && !ADDED.includes(id)).map(({ id }) => id), name.startsWith('version-16') ? ['cover'] : ['version-17', 'version-18', 'version-19', 'version-20', 'version-21', 'version-22'].some((one) => name.startsWith(one)) ? ['cover', 'away'] : [], name)
+    assert.deepEqual([...Object.values(project.results), ...Object.values(project.layers)].filter(({ keepsLegend, id }) => !keepsLegend && !ADDED.includes(id)).map(({ id }) => id), name.startsWith('version-16') ? ['cover'] : ['version-17', 'version-18', 'version-19', 'version-20', 'version-21', 'version-22', 'version-23'].some((one) => name.startsWith(one)) ? ['cover', 'away'] : [], name)
     // Until version 18 a Travelshed by transit always had what is as near on foot, and no area of each place.
     if (name.startsWith('version-17')) assert.deepEqual([travelOf((project.results.away as ReachResult).inputs), hasOwnAreas(project.results.away)], ['both', false], name)
     // Until version 19 a polygon had no service of its own as a microtransit zone.
@@ -233,6 +233,14 @@ test('project files of every version open with all they held', async () => {
       const { toClinic, fromClinic } = project.results
       assert.deepEqual([(toClinic as TimesResult).inputs.measure, (toClinic as TimesResult).output!.hexagons[0]!.value, (fromClinic as ReachResult).inputs.to], ['to', 22, undefined], name)
       assert.deepEqual(Object.values(project.layers).find(isFeed)!.source.networks, { BR: 'existing', CX: 'both' }, name)
+    }
+    // Until version 24 homes or jobs alone supported a frequency, and there could be one of every 10 minutes before the others.
+    if (name.startsWith('version-23')) {
+      assert.deepEqual([project.study.assumptions, 'tenMinute' in project.study], [{ transferTime: 4, densityHigh: 44, densityMedium: 13 }, false], name)
+      const [places, parts] = [project.results.demand as DemandResult, project.results.parts as RouteReachResult]
+      assert.deepEqual([places.output!.hexagons.map(({ supports }) => supports), 'tenMinute' in places.output!], [places.output!.hexagons.map((_, i) => i % 5), false], name)
+      const [route] = parts.output!.routes
+      assert.deepEqual([route!.supports, route!.segments!.all.map(({ supports }) => supports), 'tenMinute' in parts.output!, parts.locked], [1, [0, null], false, true], name)
     }
     if (name.startsWith('version-16')) assert.equal(project.features.label!.look!.atZoom, 12.5, name)
     if (name.startsWith('version-13') || name.startsWith('version-14')) {

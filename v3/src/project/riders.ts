@@ -13,6 +13,12 @@ export function ridersOf({ layers, transitRoutes, features }: Project, key: Rout
   return transitRoutes[key]?.riders ?? (feature?.type === 'point' ? feature.riders : undefined)
 }
 
+/** The boardings at some stops on a day, by every transit route there, and at how many of the stops someone counted. Null without any. */
+export function boardingsAt(project: Project, stops: readonly StopKey[], day: DayType): { boardings: number; counted: number } | null {
+  const counts = stops.flatMap((key) => ridersOf(project, key)?.[day] ?? [])
+  return counts.length ? { boardings: counts.reduce((sum, one) => sum + one, 0), counted: counts.length } : null
+}
+
 /** Every transit route with a weekday count. */
 export const countedIn = ({ layers, transitRoutes }: Project): RouteKey[] => [
   ...Object.values(transitRoutes).flatMap(({ id, riders }) => (riders?.weekday === undefined ? [] : [id])),

@@ -17,13 +17,13 @@ test('Each settings category links to its own locally bundled guide entry', asyn
   await page.getByRole('complementary', { name: 'Details' }).getByText('Transfer time', { exact: true }).hover()
   await expect(page.getByRole('tooltip', { includeHidden: true })).toContainText('Used by Travel Times, Commute Flows and Stop Analysis.')
   const opened = page.waitForEvent('popup')
-  await page.getByRole('link', { name: /Supported frequency Guide/ }).click()
+  await page.getByRole('link', { name: /Supported service Guide/ }).click()
   const tab = await opened
-  await expect(tab.locator('section:target h2')).toHaveText('Supported frequency')
+  await expect(tab.locator('section:target h2')).toHaveText('Supported service')
   for (const [id, { title }] of Object.entries(SETTINGS)) await expect(tab.locator('#' + id + ' h2')).toHaveText(title)
   await tab.locator('#supported').screenshot({ path: info.outputPath('guide.png') })
   await tab.close()
-  await page.getByRole('link', { name: /Supported frequency Guide/ }).scrollIntoViewIfNeeded()
+  await page.getByRole('link', { name: /Supported service Guide/ }).scrollIntoViewIfNeeded()
   await page.locator('.details-body').screenshot({ path: info.outputPath('settings.png') })
 })
 

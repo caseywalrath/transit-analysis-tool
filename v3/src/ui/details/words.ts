@@ -59,7 +59,7 @@ const said = (value: number) => showNumber(value).replace('-', '−')
 /** A row in words, from its numbers as Settings has them. */
 const IN_WORDS: Record<AssumptionGroupId, (numbers: string[], unit: string | undefined, id: AssumptionId) => string> = {
   riding: ([number], unit, id) => (id === 'transferTime' ? `${number} min or the walk` : `${number}${unit ? ` ${unit}` : ''} at most`),
-  supported: ([homes, jobs]) => `${homes} households or ${jobs} jobs per acre`,
+  supported: ([density, every]) => `${density} per acre, every ${every} min`,
   elasticity: ([low, middle, high]) => `${middle} (${low} to ${high})`,
   paratransitDemand: ([low, middle, high]) => `${middle} (${low} to ${high})`,
   zoneDemand: ([low, middle, high], unit) => (middle === undefined ? `${low}${unit}` : `${middle} (${low} to ${high})`),

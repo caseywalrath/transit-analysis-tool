@@ -20,7 +20,7 @@ export interface FieldAsked extends Reporting { area: Parts | null; around: Arou
 export interface DemandQuestion extends FieldAsked {
   /** What transit reaches is left out: any, or that with a trip every `within` minutes, or often enough for the place. Null for nothing. */
   without: { transit: OftenAsked; within: number | 'enough' | null } | null
-  /** What each frequency takes. */
+  /** What each rating takes. */
   limits: Support[]
   ways: Ways
   census: CensusAsked
@@ -88,7 +88,7 @@ export const demand = comparing(async ({ without, limits, ways, census, ...asked
   const blocks = without && !isUnder ? living.blocks.filter((block) => !reached[0]!.has(block)) : living.blocks
   const own = blocks.filter((block) => inside.has(block))
   const ratios = living.ratios.map((of) => of.map((one) => Number(one.toFixed(3)))) as Demand['ratios']
-  const details = { ...mapped, streetsFrom, far, ...(limits?.[0]?.every === 10 && { tenMinute: true as const }) }
+  const details = { ...mapped, streetsFrom, far }
   const nobody = { ...details, counts: { residents: living.residentsOf([]), jobs: await living.jobsOf([]) }, grid: [0, 0] as LngLat, hexagons: [], ratios }
   const byLand = areas && asked.allocation === 'land' && !without && !census.future
   if (!own.length && !byLand) return nobody
@@ -110,8 +110,7 @@ export const demand = comparing(async ({ without, limits, ways, census, ...asked
   })
   // What a place supports goes by all of it, and not only by those who are too far from what runs.
   if (isUnder) left = left.flatMap((one): Hexagon[] => {
-    const per = (of: 'households' | 'jobs') => one.all.reduce((sum, block) => sum + block[of], 0) / one.wholeAcres
-    const supports = supportedBy(per('households'), per('jobs'), limits)
+    const supports = supportedBy(one.all.reduce((sum, { residents, jobs }) => sum + demandOf(residents, jobs), 0) / one.wholeAcres, limits)
     const some = supports < limits.length ? one.some.filter((block) => !reached[supports]!.has(block)) : []
     return some.length ? [{ ...one, some, supports }] : []
   })
@@ -119,8 +118,8 @@ export const demand = comparing(async ({ without, limits, ways, census, ...asked
   const hexagons = left.map(({ id, some, all, acres, wholeAcres, supports }) => {
     const own = figuresIn(some, living.groups)
     const whole = wholeAcres > acres ? { ...figuresIn(all, living.groups), acres: wholeAcres } : undefined
-    const { homes, jobs } = whole ?? own
-    return { id, supports: supports ?? supportedBy(homes / wholeAcres, jobs / wholeAcres, limits), ...own, ...((areas || cellAcres || whole) && { acres }), ...(whole && { whole }) }
+    const { residents, jobs } = whole ?? own
+    return { id, supports: supports ?? supportedBy(demandOf(residents, jobs) / wholeAcres, limits), ...own, ...((areas || cellAcres || whole) && { acres }), ...(whole && { whole }) }
   })
   // Everyone counts once in the total, however many polygons or walksheds they are in.
   const once = new Set(left.flatMap(({ some }) => some))
