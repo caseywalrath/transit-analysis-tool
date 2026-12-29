@@ -1,6 +1,6 @@
 # Fourth set of app issues
 
-**Status:** Approved by the lead on December 28, 2026, 4:29 PM Denver, with the recommended answers to D1 to D10. Built, and not published yet.
+**Status:** Approved by the lead on December 28, 2026, 4:29 PM Denver, with the recommended answers to D1 to D10. Built and published on December 28, 2026, and waiting for the lead's test.
 
 The [review](https://claude.ai/artifact/Y614kmnC83gWv7PpxadSCy) has the findings behind each item. The numbers here are those of the review.
 
