@@ -109,6 +109,7 @@ function foundIn(zones: readonly MicrotransitZone[], given: number | undefined):
     const day = DAY_TYPES.flatMap((one) => typical?.[one] ?? [])[0]
     // An answer from before the change says nothing about it.
     if (!day || day.vehicles === null || (day.served !== undefined) !== !!given || (given && day.vehicles !== given)) return []
+    if (given && (!day.trips || day.served === 0)) return []
     return [given ? Math.round(day.averageWait) : day.vehicles]
   })
   if (!some.length) return null

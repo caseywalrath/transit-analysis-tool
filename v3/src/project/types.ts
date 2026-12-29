@@ -599,7 +599,7 @@ export interface MicrotransitZone {
   /** Low, typical and high. */
   cases: ZoneDays[]
   /** What other numbers of vehicles would do in the typical case, on a weekday or else on the first day with service. Shares are from 0 to 1. */
-  waits: { vehicles: number; averageWait: number; served: number }[]
+  waits: { vehicles: number; averageWait: number; served: number; extraHours?: number }[]
 }
 export interface MicrotransitEstimate {
   /** Those it was worked out with. */
@@ -640,8 +640,8 @@ export interface ComminglingDay {
   hours: number
   trips: number
   adaTrips: number
-  apart: { vehicles: number | null; averageWait: number }
-  shared: { vehicles: number | null; averageWait: number; /** Of ADA trips. */ averageRide?: number; longestRide?: number }
+  apart: { vehicles: number | null; averageWait: number; extraHours?: number }
+  shared: { vehicles: number | null; averageWait: number; extraHours?: number; /** Of ADA trips. */ averageRide?: number; longestRide?: number }
 }
 /** In a year, but for vehicles. Paratransit is that of the ADA trips inside the zone. */
 export interface ComminglingSide { vehicles: number; needed: number; zoneHours: number; zoneCost: number; adaHours: number; adaCost: number; total: number }
@@ -982,7 +982,7 @@ export interface CommuteSide extends JobCount {
 }
 
 /** Why there is no answer. `streets` or `failed`: something could not be downloaded. `feed` or `forecast`: the file of one is not in this browser. */
-export type Unanswered = 'streets' | 'failed' | 'tooLarge' | 'feed' | 'forecast'
+export type Unanswered = 'noTripPair' | 'streets' | 'failed' | 'tooLarge' | 'feed' | 'forecast'
 /** Of all trips of a day: revenue hours with layover, and miles with riders. */
 /** What runs along a line, on the day and in the hours asked about. Everything runs along at least half of it. */
 export interface Corridor {

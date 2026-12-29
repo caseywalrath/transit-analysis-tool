@@ -33,41 +33,48 @@ const weightOf = ({ from, to }: Run) => hoursWithin(from, to).reduce((sum, { wei
 export const tripsOn = (people: number, per1000: number, day: DayType, hours: Run, demand: Pick<ZoneDemand, 'saturday' | 'sunday'>): number =>
   (people / 1000) * per1000 * (day === 'weekday' ? 1 : demand[day]) * Math.min(1, weightOf(hours) / weightOf(FULL_DAY))
 
-/** A day of one type. Vehicles are those in service, and null where there would have to be more than the simulation goes to. `served` is only for a given number of vehicles, as a share of the trips that people ask for. */
-export interface ZoneDay { hours: number; trips: number; vehicles: number | null; averageWait: number; served?: number; /** The share of the riders who ride with someone else for some of the way. */ shared?: number }
+/** A day of one type. Vehicles are those in service, and null where there would have to be more than the simulation goes to. The share served is `served` for a given fleet and `completion` for a wait target. `extraHours` is the fleet's time after closing. */
+export interface ZoneDay { extraHours?: number; completion?: number; hours: number; trips: number; vehicles: number | null; averageWait: number; served?: number; /** The share of the riders who ride with someone else for some of the way. */ shared?: number }
 export type ZoneDays = Partial<Record<DayType, ZoneDay>>
 export interface ZoneRates { perHour: number; days: Record<DayType, number>; allowance: number }
 /** In a year, but for the trips of a weekday. `vehicles` are in service on a weekday or else on the busiest day, and `needed` are for the busiest. With a given number of vehicles, `served` and `averageWait` are over all of the year's trips, and the ratios count those that are served. */
-export interface ZoneFigures { served?: number; averageWait?: number; /** Over all of the year's trips that are served. */ shared?: number; weekdayTrips: number | null; vehicles: number | null; needed: number | null; trips: number; revenueHours: number | null; cost: number | null; perRevenueHour: number | null; perTrip: number | null }
+export interface ZoneFigures { completed?: number; served?: number; averageWait?: number; /** Over all of the year's trips that are served. */ shared?: number; weekdayTrips: number | null; vehicles: number | null; needed: number | null; trips: number; revenueHours: number | null; cost: number | null; perRevenueHour: number | null; perTrip: number | null }
 
-const withRatios = (one: Omit<ZoneFigures, 'perRevenueHour' | 'perTrip'>): ZoneFigures => { const carried = one.trips * (one.served ?? 1); return { ...one, perRevenueHour: one.revenueHours ? carried / one.revenueHours : null, perTrip: carried > 0 && one.cost !== null ? one.cost / carried : null } }
-/** Nothing where it is not known of all of them. */
-function sharedOf(some: readonly { trips: number; served?: number; shared?: number }[]): Pick<ZoneFigures, 'shared'> {
-  const own = some.filter(({ trips }) => trips > 0)
-  if (!own.length || own.some(({ shared }) => shared === undefined)) return {}
-  const carried = own.reduce((all, { trips, served = 1 }) => all + trips * served, 0)
-  return carried > 0 ? { shared: own.reduce((all, { trips, served = 1, shared }) => all + trips * served * shared!, 0) / carried } : {}
+/** The automatic fleet can also decline requests. Older results have no completion measure. */
+const completed = (one: { trips: number; completed?: number; served?: number; completion?: number }) =>
+  one.completed ?? one.trips * (one.served ?? one.completion ?? 1)
+
+const withRatios = (one: Omit<ZoneFigures, 'perRevenueHour' | 'perTrip'>): ZoneFigures => {
+  const rides = completed(one)
+  return { ...one, perRevenueHour: one.revenueHours ? rides / one.revenueHours : null, perTrip: rides > 0 && one.cost !== null ? one.cost / rides : null }
 }
-/** Over trips that are served in part. Nothing when no fleet was given. */
-function service(some: readonly { trips: number; served?: number; averageWait?: number }[]): Pick<ZoneFigures, 'served' | 'averageWait'> {
-  if (!some.some(({ served }) => served !== undefined)) return {}
-  const sum = (of: (one: (typeof some)[number]) => number) => some.reduce((all, one) => all + of(one), 0)
-  const [trips, carried] = [sum((one) => one.trips), sum((one) => one.trips * (one.served ?? 1))]
-  return { served: trips > 0 ? carried / trips : 1, averageWait: carried > 0 ? sum((one) => one.trips * (one.served ?? 1) * (one.averageWait ?? 0)) / carried : 0 }
+
+/** Add riders first. A day without a pickup contributes no observations to wait or sharing. */
+function service(some: readonly (ZoneDay | ZoneFigures)[]): Pick<ZoneFigures, 'completed' | 'served' | 'averageWait' | 'shared'> {
+  const total = (of: (one: (typeof some)[number]) => number) => some.reduce((sum, one) => sum + of(one), 0)
+  const [requests, rides] = [total((one) => one.trips), total(completed)]
+  const fixed = some.some(({ served }) => served !== undefined) && some.every(({ trips, served }) => !trips || served !== undefined)
+  const average = (key: 'averageWait' | 'shared') => total((one) => (completed(one) / rides) * (one[key] ?? 0))
+  return {
+    completed: rides,
+    ...(fixed && requests > 0 && { served: rides / requests }),
+    ...(fixed && rides > 0 && { averageWait: average('averageWait') }),
+    ...(rides > 0 && some.every((one) => !completed(one) || one.shared !== undefined) && { shared: average('shared') }),
+  }
 }
 export function zoneFigures(all: ZoneDays, { perHour, days, allowance }: ZoneRates): ZoneFigures {
   const run = DAY_TYPES.flatMap((day) => (all[day] ? [{ ...all[day], count: days[day] }] : []))
   const isKnown = run.every(({ vehicles }) => vehicles !== null)
   const most = isKnown ? Math.max(0, ...run.map(({ vehicles }) => vehicles!)) : null
-  const revenueHours = isKnown ? run.reduce((sum, { vehicles, hours, count }) => sum + vehicles! * hours * count, 0) : null
+  const revenueHours = isKnown ? run.reduce((sum, { vehicles, hours, count, extraHours = 0 }) => sum + (vehicles! * hours + extraHours) * count, 0) : null
   return withRatios({
     weekdayTrips: all.weekday?.trips ?? null, trips: run.reduce((sum, { trips, count }) => sum + trips * count, 0),
     vehicles: all.weekday ? all.weekday.vehicles : most, needed: most === null ? null : roundUp(most * allowance), revenueHours, cost: revenueHours === null ? null : revenueHours * perHour,
-    ...service(run.map((one) => ({ ...one, trips: one.trips * one.count }))), ...sharedOf(run.map((one) => ({ ...one, trips: one.trips * one.count }))),
+    ...(isKnown && service(run.map((one) => ({ ...one, trips: one.trips * one.count })))),
   })
 }
 /** Several zones, each with vehicles of its own. Unknown when one of them is. One that does not run on weekdays has no trips then. */
 export function zonesTogether(zones: readonly ZoneFigures[]): ZoneFigures {
   const sum = (of: (one: ZoneFigures) => number | null) => zones.reduce<number | null>((all, one) => { const value = of(one); return all === null || value === null ? null : all + value }, 0)
-  return withRatios({ weekdayTrips: zones.some(({ weekdayTrips }) => weekdayTrips !== null) ? sum(({ weekdayTrips }) => weekdayTrips ?? 0) : null, trips: sum(({ trips }) => trips)!, vehicles: sum(({ vehicles }) => vehicles), needed: sum(({ needed }) => needed), revenueHours: sum(({ revenueHours }) => revenueHours), cost: sum(({ cost }) => cost), ...(zones.every(({ served }) => served !== undefined) && service(zones)), ...sharedOf(zones) })
+  return withRatios({ weekdayTrips: zones.some(({ weekdayTrips }) => weekdayTrips !== null) ? sum(({ weekdayTrips }) => weekdayTrips ?? 0) : null, trips: sum(({ trips }) => trips)!, vehicles: sum(({ vehicles }) => vehicles), needed: sum(({ needed }) => needed), revenueHours: sum(({ revenueHours }) => revenueHours), cost: sum(({ cost }) => cost), ...(zones.every(({ revenueHours }) => revenueHours !== null) && service(zones)) })
 }

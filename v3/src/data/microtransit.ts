@@ -14,7 +14,7 @@ import type { Run } from '../engines/serviceHours.ts'
 import type { CensusAsked } from '../project/forecast.ts'
 import { dayShown } from '../project/microtransit.ts'
 import type { Id, LngLat, Microtransit, MicrotransitZone, Parts } from '../project/types.ts'
-import { answering, tidyNumber } from './answering.ts'
+import { answering, CannotAnswer, tidyNumber } from './answering.ts'
 import { boxesAround, gridOf, hexagonsOf } from './demand.ts'
 import { cutHexagons } from './geography.ts'
 import { livingNear, type LivingBlock } from './living.ts'
@@ -73,14 +73,34 @@ function pointFor({ at }: LivingBlock, places: readonly LngLat[]): LngLat | null
 /** Those who can use the zone: everyone in it, or whoever is within a walk of a set point. */
 export const ridersIn = (blocks: readonly LivingBlock[], { pattern, places }: ZoneTrips): readonly LivingBlock[] => (pattern === 'points' ? blocks.filter((block) => pointFor(block, places)) : blocks)
 /** Draws the two ends of trips in a zone. `end` is where one of them may be. */
-function tripsIn(blocks: readonly LivingBlock[], { pattern, places }: ZoneTrips, hubShare: number, placed: (at: LngLat) => Place): { end: (random: () => number) => Place; trip: (random: () => number) => [Place, Place] } {
-  const drawn = drawing(blocks.map((block) => ({ place: placed(pattern === 'points' ? pointFor(block, places)! : block.at), weight: weightOf(block) })), ({ weight }) => weight)
+function tripsIn(blocks: readonly LivingBlock[], { pattern, places }: ZoneTrips, hubShare: number, placed: (at: LngLat) => Place): { end: (random: () => number) => Place; trip: (random: () => number, lastTry: boolean) => [Place, Place] } {
+  const options = blocks.map((block) => ({ place: placed(pattern === 'points' ? pointFor(block, places)! : block.at), weight: weightOf(block) }))
+  const drawn = drawing(options, ({ weight }) => weight)
   const hubs = pattern === 'points' ? [] : places.map(placed)
   // One hub is as likely as another.
   const hub = (random: () => number) => (hubs.length > 1 ? hubs[Math.floor(random() * hubs.length)]! : hubs[0]!)
   const end = (random: () => number) => (hubs.length && random() < (pattern === 'hubs' ? 0.5 : hubShare) ? hub(random) : drawn(random).place)
-  if (pattern !== 'hubs') return { end, trip: (random) => [end(random), end(random)] }
-  return { end, trip: (random) => { const [at, other] = [hub(random), drawn(random).place]; return random() < 0.5 ? [at, other] : [other, at] } }
+  // The sampler can relax its minimum distance for short trips. Even then the ends must differ.
+  const local = options.filter(({ weight }) => weight > 0).map(({ place }) => place)
+  const available = pattern === 'anywhere' && hubs.length && hubShare > 0 ? (hubShare >= 1 ? hubs : local.concat(hubs)) : local
+  const origins = pattern === 'hubs' ? hubs : available
+  const different = (a: Place, b: Place) => a[0] !== b[0] || a[1] !== b[1]
+  const pair = (random: () => number): [Place, Place] => {
+    if (pattern !== 'hubs') return [end(random), end(random)]
+    const [at, other] = [hub(random), drawn(random).place]
+    return random() < 0.5 ? [at, other] : [other, at]
+  }
+  const trip = (random: () => number, lastTry: boolean): [Place, Place] => {
+    const [a, b] = pair(random)
+    if (!lastTry || different(a, b)) return [a, b]
+    // A coincident draw is common for set points. Keep the hub constraint when finding another end.
+    const alternatives = available.filter((place) => different(a, place))
+    const choices = alternatives.length ? alternatives : origins.filter((place) => different(a, place))
+    if (!choices.length) throw new CannotAnswer('noTripPair')
+    const other = choices[Math.floor(random() * choices.length)]!
+    return random() < 0.5 ? [a, other] : [other, a]
+  }
+  return { end, trip }
 }
 /** Who lives or works in a zone, in an order that does not depend on how they were loaded. */
 export const blocksOf = (parts: Parts, all: readonly LivingBlock[]): LivingBlock[] => blocksInside(parts, all).filter((block) => weightOf(block) > 0).sort((a, b) => (a.geoid < b.geoid ? -1 : 1))
@@ -89,7 +109,7 @@ export function serviceOf(blocks: readonly LivingBlock[], trips: ZoneTrips, hubS
   const { end, trip } = tripsIn(blocks, trips, hubShare, placed)
   const start = randomFrom(START_SEED)
   const dispatching: DispatchRules = { ...USUAL_RULES, mph, seats, served, averageWait, longestWait: longestWaitOf(averageWait), starts: Array.from({ length: STARTS }, () => end(start)) }
-  const drawn = (count: number, { from, to }: Run): Request[][] => SEEDS.map((seed) => { const random = randomFrom(seed); return drawRequests(Math.max(1, Math.round(count)), from, to, random, () => trip(random), { boardMin, rideShare, rideExtra }) })
+  const drawn = (count: number, { from, to }: Run): Request[][] => SEEDS.map((seed) => { const random = randomFrom(seed); return drawRequests(Math.max(1, Math.round(count)), from, to, random, (lastTry) => trip(random, lastTry), { boardMin, rideShare, rideExtra }) })
   return { dispatching, drawn }
 }
 
@@ -100,11 +120,13 @@ export const microtransit = answering(async ({ zones: asked, hours, demand, rule
   const inZone = asked.map(({ parts }) => blocksOf(parts, living.blocks))
   const riding = asked.map(({ trips }, i) => ridersIn(inZone[i]!, trips))
   const zones: MicrotransitZone[] = []
-  for (const [i, { id, parts, trips, own: { hours: own = hours, ...promised } = {} }] of asked.entries()) {
+  for (const [i, { id, parts, trips, own }] of asked.entries()) {
     await pause()
     const blocks = inZone[i]!
     const figures = { id, parts, sqMi: tidyNumber(areaSqMi(joinAreas(parts))), residents: living.residentsOf(blocks), jobs: await living.jobsOf(blocks), ...(trips.pattern === 'points' && { near: tidyNumber(peopleIn(riding[i]!)) }) }
-    zones.push({ ...figures, ...(await servedIn(riding[i]!, trips, daysOf(own), demand, { ...rules, ...promised }, pause)) })
+    // An override describes the entire fleet choice. Omitted vehicles mean a wait target.
+    const fleet = own ? { ...rules, ...own, vehicles: own.vehicles } : rules
+    zones.push({ ...figures, ...(await servedIn(riding[i]!, trips, daysOf(own?.hours ?? hours), demand, fleet, pause)) })
   }
   const once = [...new Set(inZone.flat())]
   const sqMi = tidyNumber(areaSqMi(joinAreas(everywhere)))
@@ -133,12 +155,13 @@ async function servedIn(blocks: readonly LivingBlock[], trips: ZoneTrips, days: 
       const count = tripsOn(people, per1000, day, run, demand)
       if (!(count > 0)) { own[day] = idle({ run }); continue }
       const requests = drawn(count, run)
-      const found = given ? servedBy(given, requests, dispatching) : await fleetFor(requests, dispatching, pause, leastVehicles)
-      own[day] = { ...idle({ run }), trips: tidyNumber(count), vehicles: found?.vehicles ?? null, averageWait: tidyNumber(found?.averageWait ?? 0), ...(found && { shared: tidyNumber(found.shared) }), ...(given && { served: tidyNumber(found!.served) }) }
+      const timed = { ...dispatching, close: run.to }
+      const found = given ? servedBy(given, requests, timed) : await fleetFor(requests, timed, pause, leastVehicles)
+      own[day] = { ...idle({ run }), trips: tidyNumber(count), vehicles: found?.vehicles ?? null, averageWait: tidyNumber(found?.averageWait ?? 0), ...(found && { shared: tidyNumber(found.shared), ...(given ? { served: tidyNumber(found.served) } : { completion: tidyNumber(found.served) }), ...(found.extraHours && { extraHours: tidyNumber(found.extraHours) }) }) }
       // What one vehicle less or more would do, on the first type of day that has service.
       if (at !== TYPICAL || day !== days[0]!.day || !found) continue
       const sizes = [-1, 0, 1, 2].map((more) => found.vehicles + more).filter((vehicles) => vehicles >= 1 && vehicles <= MOST_VEHICLES)
-      waits = sizes.map((vehicles) => { const one = vehicles === found.vehicles ? found : servedBy(vehicles, requests, dispatching); return { vehicles, averageWait: tidyNumber(one.averageWait), served: tidyNumber(one.served) } })
+      waits = sizes.map((vehicles) => { const one = vehicles === found.vehicles ? found : servedBy(vehicles, requests, timed); return { vehicles, averageWait: tidyNumber(one.averageWait), served: tidyNumber(one.served), ...(one.extraHours && { extraHours: tidyNumber(one.extraHours) }) } })
     }
     cases.push(own)
   }

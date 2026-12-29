@@ -570,7 +570,7 @@ function microtransitTables(project: Project, result: MicrotransitResult): Resul
       label: 'Wait by vehicles', rows: byWait.rows, more: [],
       columns: [
         byWait.of('zone', 'Zone', ({ zone }) => name(zone), { width: 200 }), ...(waitDays.length > 1 ? [byWait.of('day', 'Day', ({ day }) => day, { width: 100 })] : []), byWait.of('vehicles', 'Vehicles in service', ({ vehicles }) => vehicles, { ...number, width: 150 }),
-        byWait.of('wait', waitDays.length > 1 ? 'Average wait (min)' : `${waitDays[0]} average wait (min)`, ({ averageWait }) => minutes(averageWait), { decimals: 1, width: 200 }), byWait.of('served', 'Trips served (%)', ({ served }) => round(100 * served, 1), { decimals: 1, width: 130 }),
+        byWait.of('wait', waitDays.length > 1 ? 'Average wait (min)' : `${waitDays[0]} average wait (min)`, ({ averageWait, served }) => served ? minutes(averageWait) : null, { decimals: 1, width: 200 }), byWait.of('served', 'Trips served (%)', ({ served }) => round(100 * served, 1), { decimals: 1, width: 130 }),
         byWait.of('cost', 'Cost per year ($)', ({ cost }) => round(cost), { ...number, width: 140 }),
       ],
     }] : []),
@@ -579,7 +579,7 @@ function microtransitTables(project: Project, result: MicrotransitResult): Resul
       columns: [
         byDay.of('zone', 'Zone', ({ zone }) => name(zone), { width: 200 }), byDay.of('case', 'Case', ({ title }) => title, { width: 90 }), byDay.of('day', 'Day', ({ type }) => DAY_NAMES[type], { width: 100 }),
         byDay.of('hours', 'Hours of service', ({ hours }) => round(hours, 2), { width: 130 }), byDay.of('trips', 'Trips', ({ trips }) => round(trips), number),
-        byDay.of('vehicles', 'Vehicles in service', ({ vehicles }) => vehicles, { ...number, width: 150 }), byDay.of('wait', 'Average wait (min)', ({ vehicles, averageWait }) => (vehicles ? minutes(averageWait) : null), { decimals: 1, width: 150 }),
+        byDay.of('vehicles', 'Vehicles in service', ({ vehicles }) => vehicles, { ...number, width: 150 }), byDay.of('wait', 'Average wait (min)', ({ vehicles, trips, served, completion, averageWait }) => (vehicles && trips && (served ?? completion ?? 1) ? minutes(averageWait) : null), { decimals: 1, width: 150 }),
       ],
     },
     {

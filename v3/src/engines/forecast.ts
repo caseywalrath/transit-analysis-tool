@@ -22,8 +22,8 @@ function yearOf(column: string): number | null {
   const [, short] = /(?:^|\D)(\d\d)(?:\D|$)/.exec(column) ?? []
   return short ? 2000 + Number(short) : null
 }
-/** The columns that look like residents or jobs by year. Null when none is for a year after `now`. */
-export function forecastIn(columns: readonly string[], now: number): Forecast | null {
+/** A suggested mapping. Only explicit changes or totals with a base can be applied on import. */
+export function forecastIn(columns: readonly string[], now: number, mode: 'suggest' | 'import' = 'suggest'): Forecast | null {
   const found = columns.flatMap((column) => {
     const year = yearOf(column)
     const kind: Kind | null = OTHER.test(column) ? null : RESIDENTS.test(column) ? 'residents' : JOBS.test(column) ? 'jobs' : null
@@ -44,9 +44,10 @@ export function forecastIn(columns: readonly string[], now: number): Forecast | 
   if (totals.length > 1 && totals[0]!.year <= now && totals.at(-1)!.year > now) return { changes: false, years: totals }
   const changes = pick(true).filter(({ year }) => year > now)
   if (changes.length) return { changes: true, years: changes }
-  // With nothing to compare them with, they can only be changes.
+  // A future total alone says nothing about growth. Leave the layer available for manual mapping.
+  if (mode === 'import') return null
   const years = totals.filter(({ year }) => year > now)
-  return years.length ? { changes: true, years } : null
+  return years.length > 1 ? { changes: true, years } : null
 }
 
 const inOrder = (years: readonly ForecastYear[]) => [...years].sort((a, b) => a.year - b.year)

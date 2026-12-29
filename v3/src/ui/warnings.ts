@@ -80,6 +80,8 @@ export function unreadText({ name, problem }: Unread): string {
     case 'newer': return `${name} is from a newer version`
     case 'damaged': return `${name} is damaged`
     case 'noAreas': return `Census areas in ${name} could not be loaded`
+    case 'countPeriod': return `Counts skipped in ${name}. Expected daily boardings for one period.`
+    case 'duplicateCounts': return `Counts skipped in ${name}. Duplicate rows.`
     case 'noMatch': return `Nothing here matches ${name}`
     default: return `Cannot read ${name}`
   }
@@ -138,6 +140,7 @@ const PROBLEMS: Record<ResultProblem, { text: string; fixes: readonly Fix[] }> =
   failed: { text: 'Census data could not be loaded', fixes: ['retry'] },
   tooLarge: { text: warnings.tooLarge, fixes: ['change'] },
   feed: { text: 'Transit feed is missing', fixes: ['replaceFeed'] },
+  noTripPair: { text: 'A zone has no two distinct trip ends', fixes: ['change'] },
   forecast: { text: 'Forecast is missing', fixes: ['removeForecast'] },
   crashed: { text: 'Calculation failed', fixes: ['copyDetails'] },
   updated: { text: warnings.updated, fixes: ['reload'] },

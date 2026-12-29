@@ -148,6 +148,7 @@ async function read(): Promise<void> {
   const missed: string[] = []
   const sets: ShapeSet[] = []
   for (const set of found.sets) {
+    if (set.countProblem) unread.push({ name: set.name, problem: set.countProblem })
     const left = isCounts(set) && await addCounts(set.counts!)
     if (left) missed.push(...left)
     else sets.push(set)

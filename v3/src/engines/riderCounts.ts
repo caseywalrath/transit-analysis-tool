@@ -20,15 +20,24 @@ const NAMES = {
   stop: [/^(bus |transit )?(stop|station)( (no|num|number|code))?$/, /^(stop|station) id$/, /^(stop|station) name$/],
 }
 
-/** Null when the table is something else, or holds more than one month or year, which cannot be added together. */
-export function countsIn({ columns, rows }: Table): CountRow[] | null {
+export type CountProblem = 'countPeriod' | 'duplicateCounts'
+export const countsIn = (table: Table): CountRow[] | null => {
+  const result = readCounts(table)
+  return typeof result === 'string' ? null : result
+}
+
+/** A year in a daily count's label is fine. A whole year's boardings cannot stand in for a weekday. */
+const longerPeriod = (words: readonly string[]) => words.some((word) => /^(annual(ly)?|monthly|yearly|weekly|quarterly|years?|quarters?|months?|weeks?|ytd|fy(?:\d{2,4})?)$/.test(word))
+  && !words.some((word) => /^(avg|ave|average|mean|daily)$/.test(word) && (word === 'daily' || dayIn(words)))
+
+/** An unsafe count file can still be used for its map features. */
+export function readCounts({ columns, rows }: Table): CountRow[] | CountProblem | null {
   const heads = columns.map(wordsOf)
   const named = (kind: keyof typeof NAMES) => NAMES[kind].flatMap((pattern) => heads.flatMap((words, i) => (pattern.test(words.join(' ')) ? [i] : [])))
   const [routes, stops] = [named('route'), named('stop')]
   if (!routes.length && !stops.length) return null
-  if (heads.some((words, i) => words.some((word) => /^(month|date|year|quarter)$/.test(word)) && new Set(rows.map((row) => row[i]!.trim())).size > 1)) return null
-
-  const usable = heads.flatMap((words, i) => (isOther(words) || routes.includes(i) || stops.includes(i) ? [] : [{ i, words, day: dayIn(words) }]))
+  const potential = heads.flatMap((words, i) => (isOther(words) || routes.includes(i) || stops.includes(i) ? [] : [{ i, words, day: dayIn(words) }]))
+  const usable = potential.filter(({ words }) => !longerPeriod(words))
   const byDay = DAY_TYPES.flatMap((day) => {
     const own = usable.filter((one) => one.day === day)
     const best = own.find(({ words }) => isCount(words)) ?? own.find(({ words }) => isOnlyDay(words))
@@ -37,20 +46,31 @@ export function countsIn({ columns, rows }: Table): CountRow[] | null {
   const single = usable.find(({ words, day }) => !day && isCount(words))
   // A row for each type of day instead of a column.
   const dayAt = byDay.length ? -1 : heads.findIndex((_, i) => rows.some((row) => dayIn(wordsOf(row[i]!))) && rows.every((row) => wordsOf(row[i]!).length < 4) && !routes.includes(i) && !stops.includes(i))
-  if (!byDay.length && !single) return null
+  if (!byDay.length && !single) return potential.some(({ words }) => isCount(words) && longerPeriod(words)) ? 'countPeriod' : null
+  if (heads.some((words, i) => !isCount(words) && words.some((word) => /^(week|month|date|year|quarter)$/.test(word)) && new Set(rows.map((row) => row[i]!.trim())).size > 1)) return 'countPeriod'
 
+  if (heads.some((words, i) => /^(period|units?|count type|time period|day type)$/.test(words.join(' ')) && rows.some((row) => longerPeriod(wordsOf(row[i]!))))) return 'countPeriod'
+
+  const seen = new Set<string>()
+  let duplicate = false
   const found = rows.flatMap((row): CountRow[] => {
     const text = (at: number[]) => at.map((i) => row[i]!.trim()).filter(Boolean)
     const riders: Counted = {}
     const count = (day: DayType | undefined, i: number) => {
       const value = row[i]!.trim().replaceAll(',', '')
-      if (day && value && Number(value) >= 0) riders[day] = Number(value)
+      if (day && value && Number.isFinite(Number(value)) && Number(value) >= 0) riders[day] = Number(value)
     }
     if (byDay.length) for (const { day, i } of byDay) count(day, i)
     else count(dayAt < 0 ? 'weekday' : dayIn(wordsOf(row[dayAt]!)), single!.i)
     const [route, stop] = [text(routes), text(stops)]
-    return Object.keys(riders).length && (route.length || stop.length) ? [{ route, stop, riders }] : []
+    if (!Object.keys(riders).length || (!route.length && !stop.length)) return []
+    // Compare the entire row so that equal counts in two directions remain separate.
+    const key = JSON.stringify(row.map((cell) => cell.trim()))
+    if (seen.has(key)) duplicate = true
+    seen.add(key)
+    return [{ route, stop, riders }]
   })
+  if (duplicate) return 'duplicateCounts'
   return found.length ? found : null
 }
 

@@ -40,7 +40,7 @@ export function MicrotransitAnswer({ project, result, output }: { project: Proje
               {waits.map(({ vehicles, averageWait, served }, i) => (
                 <tr key={vehicles} aria-current={vehicles === found || undefined}>
                   <th scope="row">{vehicles === found ? <strong>{vehicles}</strong> : vehicles}</th>
-                  {cell(averageWait, (value) => `${whole(value)} min`)}
+                  {cell(served ? averageWait : null, (value) => `${whole(value)} min`)}
                   {cell(100 * served, (value) => `${whole(value)}%`)}
                   {cell(estimate?.zones[0]?.waitCosts[i], row('cost').text)}
                 </tr>

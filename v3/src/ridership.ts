@@ -44,7 +44,7 @@ function pairsOf(project: Project, routes: RouteChoice): Pick<PairMeant, 'existi
   if (!hasTwoNetworks(project) && networkMeant(project, undefined) === 'existing') return routesMeant(project, { routes }).map(({ key }) => ({ existing: key, proposed: key }))
   const pairs = pairsGrouped(project, routes)
   const taken = new Set(pairs.map(({ existing }) => existing))
-  return pairs.map((pair) => (pair.existing === null && !taken.has(pair.proposed) && countOf(project, pair.proposed) !== undefined && project.study.pairs?.[pair.proposed!] !== null ? { ...pair, existing: pair.proposed } : pair))
+  return pairs.map((pair) => (!pair.isMember && pair.existing === null && !taken.has(pair.proposed) && countOf(project, pair.proposed) !== undefined && project.study.pairs?.[pair.proposed!] !== null ? { ...pair, existing: pair.proposed } : pair))
 }
 const onWeekday = ({ trips, pace, isLoop, isRail }: RiderFigures, nearby: NearbyRiders | null): RouteOnWeekday => ({ trips, pace, isLoop: !!isLoop, isRail: !!isRail, near: nearby?.all ?? 0, demand: nearby?.perAcre ?? 0 })
 
