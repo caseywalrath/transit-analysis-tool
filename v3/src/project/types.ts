@@ -660,6 +660,8 @@ export interface ComminglingEstimate {
 export interface ReachResult extends Answered<InYear & {
   /** Points and stops. */
   ids: StopKey[]
+  /** People travel to them, not from them. */
+  to?: true
   /** Up to three. */
   minutes: number[]
   /** Otherwise on foot only. */
@@ -821,7 +823,8 @@ export interface RouteReached {
   segments?: RouteSegments
 }
 
-export type TimesMeasure = 'between' | 'to' | 'jobs'
+/** `from` and `to` are the minutes from some places and to them, of the residents of each hexagon. */
+export type TimesMeasure = 'between' | 'from' | 'to' | 'jobs'
 export interface TimesResult extends Answered<InYear & Mapped & {
   measure: TimesMeasure
   /** Points and stops. Unused for jobs. */

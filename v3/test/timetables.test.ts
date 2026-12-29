@@ -136,6 +136,25 @@ test('a spot in a Travelshed has the walk, the wait and each ride of a typical t
   assert.equal(await tripFrom(project, { transit: { ...transit, only: true } }, ['start'], [-104.6, 39.9]), null)
 })
 
+test('a trip to a location is told in the order in which it is ridden', async () => {
+  const transit = { routes: 'all' as const, day: 'weekday' as const, from: 420, to: 480 }
+  const project = structuredClone(city)
+  // From York on Colfax to a corner of Broadway: two rides.
+  project.features.start = { type: 'point', id: 'start', name: 'Start', at: [-104.9872, 39.7111], role: null }
+  const spot: LngLat = [-104.9598, 39.7411]
+  const [there, back] = [(await tripFrom(project, { transit }, ['start'], spot))!, (await tripFrom(project, { transit, to: true }, ['start'], spot))!]
+  assert.deepEqual([there.steps.length, there.steps[0]!.route, back.steps.length, back.steps[0]!.route, back.steps[1]!.route], [2, key('BR'), 2, key('CX'), key('BR')])
+  assert.equal(back.steps[0]!.from, there.steps[1]!.to)
+  assert.equal(back.steps[1]!.to, there.steps[0]!.from)
+  // The first one waits for nobody, and someone who has to be there at a time comes before it.
+  assert.equal(back.steps[0]!.wait, 0)
+  const sum = back.steps.reduce((all, { walk, wait, ride }) => all + walk + wait + ride, back.last + (back.early ?? 0))
+  assert.ok(Math.abs(sum - back.minutes) < 0.5, `${sum} ${back.minutes}`)
+  assert.ok(back.leaves! + back.minutes >= 420 - 1 && back.leaves! + back.minutes <= 480, `${back.leaves}`)
+  // Backward the walks are the same ones.
+  assert.ok(Math.abs(back.steps[0]!.walk - there.last) < 0.11 && Math.abs(back.last - there.steps[0]!.walk) < 0.11)
+})
+
 test('a copy has the timetable\'s trips, times and stops, and stands in for the original', async () => {
   const project = structuredClone(city)
   const all = await answer(project, 'cost')
@@ -232,6 +251,26 @@ test('riding reaches farther than walking, and only as far as the trips go', asy
   const on = async (day: 'weekday' | 'sunday') => (await answer(project, 'reach', { minutes: [30], transit: { ...transit, routes: [key('BR')], day } }, ['start'])).times[0]!.sqMi
   assert.ok(Math.abs(await on('sunday') - foot.times[0]!.sqMi) < 0.001, 'Broadway has no trips on Sunday')
   assert.ok(await on('weekday') > foot.times[0]!.sqMi)
+})
+
+test('the area within a time and the minutes agree, from a location and to it', async () => {
+  const project = structuredClone(city)
+  project.features.start = { type: 'point', id: 'start', name: 'Start', at: [-104.9872, 39.7111], role: null }
+  project.order.push('start')
+  const transit = { routes: 'all' as const, day: 'weekday' as const, from: 420, to: 480 }
+  const residents: number[] = []
+  for (const isTo of [false, true]) {
+    const { times: [area] } = await answer(project, 'reach', { minutes: [40], transit, ...(isTo && { to: true as const }) }, ['start'])
+    const { hexagons } = await answer(project, 'times', { measure: isTo ? 'to' : 'from', transit }, ['start'])
+    const within = hexagons.reduce((sum, { value, residents: some }) => sum + (value !== null && value <= 40 ? some : 0), 0)
+    assert.ok(area!.residents.value! > 1000 && Math.abs(within / area!.residents.value! - 1) < 0.35, `${within} ${area!.residents.value}`)
+    residents.push(area!.residents.value!)
+  }
+  // Both directions of these routes run as often and as fast.
+  assert.ok(Math.abs(residents[0]! / residents[1]! - 1) < 0.1, String(residents))
+  // Without a ride there is no direction.
+  const foot = (to: boolean) => answer(project, 'reach', { minutes: [10], ...(to && { to: true as const }) }, ['start'])
+  assert.deepEqual((await foot(true)).times[0]!.sqMi, (await foot(false)).times[0]!.sqMi)
 })
 
 test('by transit alone, only what rides reach counts, and a place without rides says so', async () => {

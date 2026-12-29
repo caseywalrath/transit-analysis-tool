@@ -1,7 +1,7 @@
 // Dialog requests and the last area used are per project. Selecting a boundary is not an undoable project change.
 import { readValue, writeValue } from './storage.ts'
 import { createStore, view } from './view.ts'
-import type { TravelView } from './project/travelshed.ts'
+import type { TravelMap, TravelView } from './project/travelshed.ts'
 import { isStudyArea, studyAreas } from './project/studyAreas.ts'
 import type { AnalysisKind, DayType, FlowLines, Id, NetworkChoice, Project, ReachResult, RouteChoice, ZoneService } from './project/types.ts'
 
@@ -13,8 +13,10 @@ export interface SetupChoices {
   /** Null until someone changes it, as are the next two. */
   ids: string[] | null
   field: { areaId?: Id; around?: Id[] } | null
-  /** Of Travel Times. */
-  measure: TravelView | null
+  /** Of Travel Times. Null until someone chooses what it is about. */
+  view: TravelView | null
+  isTo: boolean
+  map: TravelMap
   /** Of Travel Times by transit. */
   routes: RouteChoice
   minutes: number | null

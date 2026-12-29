@@ -337,7 +337,7 @@ const reach: Analysis<'reach'> = {
     // Without any, the setup offers to add one.
     return { inputs: { ids: ids ?? [], minutes: [5, 10, 15] } }
   },
-  ask(project, { inputs: { ids, minutes, transit, future } }) {
+  ask(project, { inputs: { ids, to: isTo, minutes, transit, future } }) {
     const { walking: { speedMph }, day } = project.study
     const places = ids.filter((id) => isPoint(project, id)).map((id) => { const point = project.features[id]; return { id, at: point?.type === 'point' ? point.at : null } })
     if (!places.length || !minutes.length) return null
@@ -346,7 +346,7 @@ const reach: Analysis<'reach'> = {
     if (!transit) return onFoot
     const { day: on = day, from, to, only } = transit
     // Without any transit route there is no answer, since one on foot would look like one by transit.
-    return perNetwork(project, transit, ({ drawn, feeds }): ReachQuestion => ({ ...onFoot, transit: { drawn: drawnParts(project, drawn, on), feeds, day: on, from, to, mph: speedMph, riding: ridingOf(project.study), ...(only && { only }) } }))
+    return perNetwork(project, transit, ({ drawn, feeds }): ReachQuestion => ({ ...onFoot, ...(isTo && { to: isTo }), transit: { drawn: drawnParts(project, drawn, on), feeds, day: on, from, to, mph: speedMph, riding: ridingOf(project.study), ...(only && { only }) } }))
   },
 }
 
@@ -547,7 +547,7 @@ const times: Analysis<'times'> = {
     const { walking: { speedMph }, day } = project.study
     const places = measure === 'jobs' ? [] : ids.filter((id) => isPoint(project, id)).map((id) => { const point = project.features[id]; return { id, at: point?.type === 'point' ? point.at : null } })
     const field = measure === 'between' ? null : mappedField(project, fieldOf(project, { areaId, around }), geography, allocation)
-    if (places.length < { between: 2, to: 1, jobs: 0 }[measure] || (measure !== 'between' && !field)) return null
+    if (places.length < { between: 2, from: 1, to: 1, jobs: 0 }[measure] || (measure !== 'between' && !field)) return null
     const { day: on = day, from, to } = transit
     return perNetwork(project, transit, ({ drawn, feeds }) => ({
       measure, places, stops: measure === 'jobs' ? [] : stopsIn(project, ids), field, minutes: measure === 'jobs' ? minutes : 0,

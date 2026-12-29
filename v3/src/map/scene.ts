@@ -258,10 +258,11 @@ export const buildPreview = (shapes: readonly FileShape[]): Drawn[] => shapes.ma
 })
 
 /** The trip to a spot: rides in the colors of their routes, past each stop, and walks as straight lines. */
-export function buildTrip(project: Project, id: Id, spot: LngLat, trip: TripTo | null | undefined, from: LngLat | null): Drawn[] {
+export function buildTrip(project: Project, id: Id, spot: LngLat, trip: TripTo | null | undefined, from: LngLat | null, isTo = false): Drawn[] {
   const end = draw('spot', id, { type: 'Point', coordinates: spot }, { kind: 'spot' })
   if (!trip) return [end]
-  const walks = [from, ...trip.steps.flatMap(({ path }) => [path[0] ?? null, path.at(-1) ?? null]), spot]
+  const [start, last] = isTo ? [spot, from] : [from, spot]
+  const walks = [start, ...trip.steps.flatMap(({ path }) => [path[0] ?? null, path.at(-1) ?? null]), last]
   return [
     ...trip.steps.flatMap(({ route, path }, i) => (path.length > 1 ? [draw(`ride ${i}`, id, lineOf(path), { kind: 'ride', color: routeShown(project, route)?.color ?? NETWORK_COLORS.both })] : [])),
     ...walks.flatMap((at, i) => { const next = walks[i + 1]; return i % 2 === 0 && at && next ? [draw(`walk ${i}`, id, lineOf([at, next]), { kind: 'walk' })] : [] }),

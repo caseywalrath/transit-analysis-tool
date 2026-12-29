@@ -83,7 +83,7 @@ function flowsName({ show, between = [] }: FlowsResult['inputs'], subject: strin
 }
 /** They say which places a trip is to or from. */
 function travelName({ kind, inputs }: ReachResult | TimesResult, subject: string, isChange: boolean): string {
-  const view = kind === 'reach' ? 'From' : { to: 'To', between: 'Between', jobs: null }[inputs.measure]
+  const view = kind === 'reach' ? inputs.to ? 'To' : 'From' : { from: 'From', to: 'To', between: 'Between', jobs: null }[inputs.measure]
   if (!view) return [subject, 'Job Access', isChange && 'Change'].filter(Boolean).join(' ')
   return [isChange ? 'Travel Time Change' : 'Travel Times', ...(subject ? [view, subject] : [])].join(' ')
 }

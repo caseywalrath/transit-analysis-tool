@@ -2,6 +2,7 @@
 // Runs in the worker.
 import { areaSqMi } from '../engines/areas.ts'
 import { reachedByTransit, ridesOf, walksBetween, type Riding } from '../engines/byTransit.ts'
+import { reversed } from '../engines/trips.ts'
 import type { Circle } from '../engines/circles.ts'
 import { CHANGES, changedAreas } from '../engines/changedAreas.ts'
 import { beyond, joinAreas, rounded, sharedBy } from '../engines/clip.ts'
@@ -45,8 +46,10 @@ export interface CoverageQuestion extends LevelsAsked {
   census: CensusAsked
 }
 export interface ReachQuestion {
-  /** Where people start. `at` is null for the stops of feeds. */
+  /** Where people start, or with `to` where they go. `at` is null for the stops of feeds. */
   places: { id: StopKey; at: LngLat | null }[]
+  /** The period of `transit` is then when they arrive. */
+  to?: true
   stops: FeedStops[]
   /** How far a walk takes them. */
   limits: { minutes: number; miles: number }[]
@@ -280,7 +283,7 @@ export async function fetchAhead({ boxes, census }: { boxes: Box[]; census: Cens
 /** Of more places, only the figures of each are kept and not its area, which would make the project file very large. */
 const MOST_OWN = 100
 interface ReachedArea { answer: Omit<Reach, 'times'>; counted: Reached[]; classes: Upto[] }
-async function reachedFrom({ places: asked, stops, limits, transit, delays, ways, census }: ReachQuestion, pause: Tools['pause']): Promise<ReachedArea | null> {
+async function reachedFrom({ places: asked, to: isTo, stops, limits, transit, delays, ways, census }: ReachQuestion, pause: Tools['pause']): Promise<ReachedArea | null> {
   const inFeeds = await placesIn(stops, pause)
   const places = asked.flatMap(({ id, at }) => { const own = at ?? inFeeds.get(id); return own ? [{ id, at: own }] : [] })
   const around = (some: typeof places, miles: number): Around => ({ straight: [], paths: [], parts: [], walks: transit?.only ? [] : [{ places: some, miles, delays }] })
@@ -289,7 +292,7 @@ async function reachedFrom({ places: asked, stops, limits, transit, delays, ways
   if (!measured) return null
   let idle: string[] = []
   if (transit) {
-    const ridden = await riddenFrom(places.map(({ at }) => at), limits.map(({ minutes }) => minutes), transit, pause)
+    const ridden = await riddenFrom(places.map(({ at }) => at), limits.map(({ minutes }) => minutes), transit, !!isTo, pause)
     idle = places.filter((_, i) => ridden[i]!.every((circles) => !circles.length)).map(({ id }) => id)
     ridden.forEach((own, i) => own.forEach((circles, at) => {
       for (const area of [measured.areas[at]!, ...(alone.length ? [measured.areas[limits.length * (i + 1) + at]!] : [])]) area.circles = [...area.circles, ...circles]
@@ -332,14 +335,16 @@ export const reach = comparing(reachedFrom, async ({ answer, counted, classes },
   return { ...answer, times: timesOf(counted), changed: await changedIn(before.classes, classes, census, undefined, pause), before: { ...before.answer, times: timesOf(before.counted) } }
 })
 
-/** What rides reach from each place in each number of minutes. */
-async function riddenFrom(starts: readonly LngLat[], minutes: readonly number[], { drawn, feeds, day, from, to, mph, riding }: NonNullable<ReachQuestion['transit']>, pause: Tools['pause']): Promise<Circle[][][]> {
+/** What rides reach from each place in each number of minutes, or from where they reach it. */
+async function riddenFrom(starts: readonly LngLat[], minutes: readonly number[], { drawn, feeds, day, from, to, mph, riding }: NonNullable<ReachQuestion['transit']>, isTo: boolean, pause: Tools['pause']): Promise<Circle[][][]> {
   const opened = await openParts(feeds, pause)
   const network = buildNetwork({ feeds: opened.map(({ layerId, feed, dates, routeIds }) => ({ key: layerId, feed, date: dates[day], routeIds })), drawn, day })
   await pause()
-  const [first, last] = [from * 60, (to + Math.max(...minutes)) * 60 + lookAhead(ridesOf(riding))]
-  const trips = network.trips.filter(({ arr, dep }) => arr[arr.length - 1]! >= first && dep[0]! <= last)
-  const rides = { prepared: prepare({ ...network, trips }), stops: network.stops, transfers: walksBetween(network.stops, mph, riding.between), mph, riding, from: first, to: to * 60 }
+  const around = Math.max(...minutes) * 60 + lookAhead(ridesOf(riding))
+  const [first, last] = isTo ? [from * 60 - around, to * 60] : [from * 60, to * 60 + around]
+  const kept = { ...network, trips: network.trips.filter(({ arr, dep }) => arr[arr.length - 1]! >= first && dep[0]! <= last) }
+  // Whoever leaves backward at the end of the period arrives then. The first wait is how early they get there.
+  const rides = { prepared: prepare(isTo ? reversed(kept, to * 60) : kept), stops: network.stops, transfers: walksBetween(network.stops, mph, riding.between), mph, riding, ...(isTo ? { from: 0, to: (to - from) * 60 } : { from: from * 60, to: to * 60 }) }
   const found: Circle[][][] = []
   for (const at of starts) found.push(await reachedByTransit(at, minutes, rides, pause))
   return found

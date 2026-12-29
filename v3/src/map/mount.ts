@@ -20,7 +20,7 @@ import { endReplay, replay } from '../replay.ts'
 import { creditOf, SOURCES } from '../sources.ts'
 import { readValue, writeValue } from '../storage.ts'
 import { theme } from '../theme.ts'
-import { endTrip, followTrip, tripShown } from '../tripTo.ts'
+import { endTrip, followTrip, isTripTo, tripShown } from '../tripTo.ts'
 import { shownMoment, timeline } from '../timeline.ts'
 import { createStore, mapCommands, view } from '../view.ts'
 import { answered, createFades } from './fades.ts'
@@ -194,7 +194,7 @@ export function mountMap(element: HTMLElement, store: ProjectStore): () => void 
     const drawTrip = () => {
       const { one } = tripShown.get()
       const trip = one?.found?.trip
-      send('trip', one ? buildTrip(store.get(), one.id, one.spot, trip, trip ? stopShown(store.get(), trip.from)?.at ?? null : null) : [])
+      send('trip', one ? buildTrip(store.get(), one.id, one.spot, trip, trip ? stopShown(store.get(), trip.from)?.at ?? null : null, isTripTo(store.get(), one.id)) : [])
     }
     stops.push(tripShown.subscribe(drawTrip), followTrip())
     // Another project, another version of the result or another selection ends it.

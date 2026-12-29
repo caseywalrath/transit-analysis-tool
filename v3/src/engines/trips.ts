@@ -110,10 +110,11 @@ function quickest({ count, trips }: Prepared, access: readonly Access[], egress:
 /** The same timetable run backward, to find how long it takes to one place from everywhere. Times count down from `end`. */
 export const reversed = ({ stops, trips }: { stops: readonly unknown[]; trips: readonly RoutedTrip[] }, end: number) => ({
   stops,
-  trips: trips.map(({ id, stops: own, arr, dep, not }): RoutedTrip => {
+  trips: trips.map((trip): RoutedTrip => {
+    const { stops: own, arr, dep, not } = trip
     const back = (times: ArrayLike<number>) => Array.from(times, (time) => end - time).reverse()
     // Where riders cannot get off, they cannot get on the other way around.
     const other = not && Array.from(not, (one) => (one & NO_BOARDING ? NO_ALIGHTING : 0) | (one & NO_ALIGHTING ? NO_BOARDING : 0)).reverse()
-    return { id, stops: own.toReversed(), arr: back(dep), dep: back(arr), ...(other && { not: other }) }
+    return { ...trip, stops: own.toReversed(), arr: back(dep), dep: back(arr), ...(other && { not: other }) }
   }),
 })

@@ -1,11 +1,22 @@
 // How people travel in Travel Times from some places, and the area that each of those reaches.
 import { distMi } from '../engines/paths.ts'
 import { isInside } from './microtransit.ts'
-import type { Id, LngLat, ReachResult, Result, TimesMeasure } from './types.ts'
+import type { Id, LngLat, ReachResult, Result, TimesResult } from './types.ts'
 
 type Inputs = ReachResult['inputs']
-/** What Travel Times can show: what is within a time from some places, or how long trips take. */
-export type TravelView = 'from' | TimesMeasure
+/** What Travel Times is about: trips from or to a location, those between several, or the jobs within a time. */
+export type TravelView = 'location' | 'between' | 'jobs'
+/** What the map of a location shows: the area within some times, or the minutes of the residents of each hexagon. */
+export type TravelMap = 'area' | 'minutes'
+/** All of it. The last two are only of a location. */
+export interface Shown { view: TravelView; isTo: boolean; map: TravelMap }
+export function shownIn({ kind, inputs }: ReachResult | TimesResult): Shown {
+  if (kind === 'reach') return { view: 'location', isTo: !!inputs.to, map: 'area' }
+  const { measure } = inputs
+  return measure === 'between' || measure === 'jobs' ? { view: measure, isTo: false, map: 'minutes' } : { view: 'location', isTo: measure === 'to', map: 'minutes' }
+}
+/** What a result with the minutes of trips is asked for. */
+export const measureFor = ({ view, isTo }: Pick<Shown, 'view' | 'isTo'>): TimesResult['inputs']['measure'] => (view === 'location' ? (isTo ? 'to' : 'from') : view)
 /** `transit` leaves out what can only be reached on foot. */
 export type Travel = 'foot' | 'transit' | 'both'
 export const TRAVELS = [{ value: 'foot', label: 'On foot' }, { value: 'transit', label: 'Transit' }, { value: 'both', label: 'On foot and transit' }] as const satisfies readonly { value: Travel; label: string }[]

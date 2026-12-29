@@ -32,9 +32,9 @@ export const SETTINGS_TIPS: Readonly<Record<SettingsId, Tips>> = {
   },
   walking: { Speed: 'Turns walking minutes into distance. Lower it to represent slower walkers.', 'Major crossing': DELAY, 'Minor crossing': DELAY },
   riding: {
-    'Walk to a stop': 'The longest walk at the start of a trip.',
+    'Walk to a stop': 'The longest walk at the start of a trip. In Location it is the longest walk at the location in both directions. For minutes and for trips between places it applies at both ends.',
     'Longest first wait': 'How much of the wait before the first ride counts in the travel time, since riders time their walk to infrequent service. Waits for transfers count in full. Clear it to count the whole wait, for instance to compare frequencies.',
-    'Walk from a stop': 'The longest walk at the end of a trip.',
+    'Walk from a stop': 'The longest walk at the end of a trip. In Location, the area within a time reaches this far from each stop, in both directions.',
     'Walk to transfer': 'The longest walk between two stops during a trip.',
     'Transfer time': 'The least time between getting off and the next departure.',
     Transfers: 'The most transfers in one trip.',
@@ -150,6 +150,10 @@ export const ZONE_TIPS: Tips = {
 export const ROUTE_TIPS: Tips = {
   Replaces: 'The timetable routes that this one stands in for. They leave the networks it is in, and comparisons treat it as a change of them. Several are also compared as a group.',
 }
+const SHOWN_TIPS: Tips = {
+  Direction: 'Whether people start at the location or travel to it. The walks are limited in the same way both times, so a difference comes from the timetable.',
+  Map: 'Area within shades what is in reach of the location for up to three times. Minutes gives every hexagon, census area or polygon the travel time of its middle resident.',
+}
 const AROUND_TIP = 'Entire project + 1 mi is within a mile, in a straight line, of every drawn transit route, every stop of every GTFS layer and every other drawing. A polygon counts as it is.'
 const COMMON: Tips = {
   ...FIGURE_TIPS,
@@ -185,7 +189,8 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
     'Map units': 'Percent colors the map by share, and Number by how many people there are.',
   },
   coverage: SERVICE,
-  reach: { Leaving: 'The result uses the middle travel time of trips that leave during this period.', Minutes: 'Up to three time limits, each with an area of its own.',
+  reach: { ...SHOWN_TIPS, Leaving: 'The result uses the middle travel time of trips that leave during this period.', Arriving: 'The result uses the middle travel time of trips that arrive during this period.', Minutes: 'Up to three time limits, each with an area of its own.',
+    'Early arrival': 'The wait at the location before the time to be there. It counts up to the longest first wait in Settings.',
     Place: 'Click a place in the area to see the trip there: each walk, wait and ride.',
     'Travel time': 'The middle one of the trips that leave during the period, as on the map. The steps below are those of that trip.',
     Range: 'From the quickest departure to the slowest of nine in ten.',
@@ -200,7 +205,8 @@ const OWN: Readonly<Partial<Record<AnalysisKind, Tips>>> = {
     Time: 'When the scheduled frequency is taken. What the route reaches does not depend on it.',
   },
   times: {
-    'Origin area': AROUND_TIP,
+    ...SHOWN_TIPS,
+    'Origin area': AROUND_TIP, Area: AROUND_TIP,
     'Travel time limit': 'A job counts when the trip takes no longer than this.',
     Leaving: 'The result uses the middle travel time of trips that leave during this period.',
     Arriving: 'The result uses the middle travel time of trips that arrive during this period.',

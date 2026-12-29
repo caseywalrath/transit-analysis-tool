@@ -44,7 +44,8 @@ export const times = comparing(async ({ measure, places: asked, stops, field, mi
   const [first, last, longest] = [from * 60, to * 60, measure === 'jobs' ? minutes * 60 : LONGEST]
   // Someone who arrives by the end of the period may have left long before it.
   const ahead = lookAhead(ridesOf(riding))
-  const [open, shut] = measure === 'to' ? [first - longest - ahead, last] : [first, last + longest + ahead]
+  const isTo = measure === 'to'
+  const [open, shut] = isTo ? [first - longest - ahead, last] : [first, last + longest + ahead]
   const kept = { ...network, trips: network.trips.filter(({ arr, dep }) => arr[arr.length - 1]! >= open && dep[0]! <= shut) }
   const near = stopsAround(network.stops, mph, Math.max(riding.toStop, riding.fromStop))
   const transfers = walksBetween(network.stops, mph, riding.between)
@@ -70,8 +71,9 @@ export const times = comparing(async ({ measure, places: asked, stops, field, mi
   const cuts = areas ? {} : await cutHexagons(pieces, grid, blocksIn.keys(), cellAcres, pause)
   const overlaps = isCensus ? [] : overlapsOf(blocksIn).map(({ ids, blocks }) => ({ ids, figures: { residents: Math.round(blocks.reduce((sum, one) => sum + one.residents, 0)) } }))
   const everyone = [...new Set([...blocksIn.values()].flat())]
-  const value = measure === 'to'
-    ? await minutesTo(places.map(({ at }) => at), kept, near, transfers, first, last, mph, riding, pause)
+  const value = measure !== 'jobs'
+    // Whoever leaves backward at the end of the period arrives then. The first wait is how early they get there.
+    ? await minutesFor(places.map(({ at }) => at), prepare(isTo ? reversed(kept, last) : kept), near, transfers, isTo ? 0 : first, isTo ? last - first : last, mph, riding, pause)
     : await jobsWithin(await worksites(network.stops, pieces, longest, mph, riding, census, pause), prepare(kept), near, transfers, first, last, longest, mph, riding, pause)
   const hexagons: Times['hexagons'] = []
   const sums = measure === 'jobs' ? AVERAGED.map((id) => ({ id, people: 0, all: 0 })) : []
@@ -129,12 +131,14 @@ async function between(prepared: Prepared, access: Access[], egress: Access[], t
 }
 
 type ValueOf = (blocks: readonly LivingBlock[]) => number | null | Promise<number | null>
-/** Minutes to the closest of some places for the middle resident of a hexagon, arriving at any time in the period. */
-async function minutesTo(places: readonly LngLat[], network: { stops: readonly { at: LngLat | null }[]; trips: Parameters<typeof reversed>[0]['trips'] }, near: ReturnType<typeof stopsAround>, transfers: Transfers, from: number, to: number, mph: number, riding: Riding, pause: Tools['pause']): Promise<ValueOf> {
+/**
+ * Minutes between the closest of some places and the middle resident of a hexagon, from the places, or to them on a timetable that is
+ * run backward. The longest walk is the same at both ends, so that both directions count people in the same way.
+ */
+async function minutesFor(places: readonly LngLat[], prepared: Prepared, near: ReturnType<typeof stopsAround>, transfers: Transfers, from: number, to: number, mph: number, riding: Riding, pause: Tools['pause']): Promise<ValueOf> {
   const access = new Map<number, number>()
   for (const at of places) for (const { stop, sec } of near(at, riding.toStop)) access.set(stop, Math.min(sec, access.get(stop) ?? Infinity))
-  // Whoever leaves backward at the end of the period arrives then. The first wait is how early they get there.
-  const { typical } = await profile(prepare(reversed(network, to)), [...access].map(([stop, sec]) => ({ stop, sec })), transfers, 0, to - from, STEP.pairs, { maxSec: LONGEST, ...ridesOf(riding) }, pause)
+  const { typical } = await profile(prepared, [...access].map(([stop, sec]) => ({ stop, sec })), transfers, from, to, STEP.pairs, { maxSec: LONGEST, ...ridesOf(riding) }, pause)
   const secondsFrom = (at: LngLat) => Math.min(...places.map((place) => secondsOnFoot(at, place, mph)), ...near(at, riding.toStop).map(({ stop, sec }) => typical[stop]! + sec))
   return (blocks) => {
     const all = blocks.filter(({ residents }) => residents > 0).map(({ at, residents }) => ({ residents, seconds: secondsFrom(at) })).sort((a, b) => a.seconds - b.seconds)

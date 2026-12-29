@@ -1,15 +1,16 @@
-// What a result of Travel Times is about, and how it is worked out. From some places it has the area within a time, and otherwise how long
+// What a result of Travel Times is about, and how it is worked out. Of a location it can have the area within a time, and otherwise how long
 // trips take. Those are two kinds of result, with the same places and transit wherever both have them.
-import { ArrowLeftRight, ArrowRight, Briefcase, BusFront, Footprints, MapPin } from 'lucide-react'
+import { ArrowLeftRight, Briefcase, BusFront, Footprints, MapPin } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { hasRoutes } from '../../project/routes.ts'
-import { mostMinutes, setTravel, travelOf, USUAL_RIDE, USUAL_TIMES, type Travel, type TravelView } from '../../project/travelshed.ts'
+import { measureFor, mostMinutes, setTravel, shownIn, travelOf, USUAL_RIDE, USUAL_TIMES, type Shown, type Travel } from '../../project/travelshed.ts'
 import type { Id, ReachResult, TimesResult } from '../../project/types.ts'
 import { showAs } from '../../results.ts'
 import { store } from '../../session.ts'
 import { ChoiceField, TogglesField } from '../controls/Choice.tsx'
 import { NumberField } from '../controls/NumberField.tsx'
 import { Row } from '../controls/Row.tsx'
+import { Segmented } from '../controls/Segmented.tsx'
 import { AROUND } from '../details/words.ts'
 import { useProject } from '../hooks.ts'
 import { AddPoint, AreaField, DayField, edit, PeriodField, PlacesPicker, RoutesFields, setArea, setDay, transitOf, withUsed, YearField } from './fields.tsx'
@@ -17,32 +18,49 @@ import { GeographyFields, GeographySettings } from './Geography.tsx'
 import { Inputs, WithinField } from './inputs.tsx'
 import { addPointTo } from './setupDraft.ts'
 
-const VIEWS = [
-  { value: 'from', label: 'From', full: 'From places', icon: MapPin }, { value: 'to', label: 'To', full: 'To places', icon: ArrowRight },
-  { value: 'between', label: 'Between', full: 'Between places', icon: ArrowLeftRight }, { value: 'jobs', label: 'Jobs', full: 'Jobs within reach', icon: Briefcase },
-] as const
-export const ViewField = ({ value, onChange }: { value: TravelView; onChange: (view: TravelView) => void }) => <ChoiceField label="Show" look="icons" value={value} options={VIEWS} onChange={onChange} />
+const VIEWS = [{ value: 'location', label: 'Location', icon: MapPin }, { value: 'between', label: 'Between', icon: ArrowLeftRight }, { value: 'jobs', label: 'Jobs', full: 'Jobs within reach', icon: Briefcase }] as const
+const DIRECTIONS = [{ value: 'from', label: 'From here' }, { value: 'to', label: 'To here' }] as const
+const MAPS = [{ value: 'area', label: 'Area within' }, { value: 'minutes', label: 'Minutes' }] as const
+/** What it is about, and for a location which way people travel and what the map shows. */
+export function ShownFields({ value, onChange }: { value: Shown; onChange: (change: Partial<Shown>) => void }) {
+  return (
+    <>
+      <ChoiceField label="Show" look="icons" value={value.view} options={VIEWS} onChange={(view) => onChange({ view })} />
+      {value.view === 'location' && (
+        <>
+          <Row label="Direction"><Segmented label="Direction" value={value.isTo ? 'to' : 'from'} options={DIRECTIONS} onChange={(way) => onChange({ isTo: way === 'to' })} /></Row>
+          <Row label="Map"><Segmented label="Map" value={value.map} options={MAPS} onChange={(map) => onChange({ map })} /></Row>
+        </>
+      )}
+    </>
+  )
+}
 /** What a result was asked before it showed something else, for when it goes back. Undo has the rest. */
-const before = new Map<Id, { reach?: ReachResult['inputs']; times?: TimesResult['inputs'] }>()
-function showView(result: ReachResult | TimesResult, view: TravelView): void {
+const before = new Map<Id, { reach?: ReachResult['inputs']; times?: TimesResult['inputs']; /** The last one of a location. */ location?: Shown }>()
+function show(result: ReachResult | TimesResult, change: Partial<Shown>): void {
   const { id, kind, inputs } = result
+  const now = shownIn(result)
+  // Jobs and trips between places have no direction or map to go by.
+  const next = { ...now, ...(change.view === 'location' && now.view !== 'location' && (before.get(id)?.location ?? { map: 'area' as const })), ...change }
+  if (now.view === 'location') before.set(id, { ...before.get(id), location: now })
   const { ids, transit } = inputs
   const shared = { ids: [...ids], ...(inputs.future !== undefined && { future: inputs.future }) }
-  if (view === 'from') {
-    if (kind === 'reach') return
+  if (next.view === 'location' && next.map === 'area') {
+    if (kind === 'reach') return edit('Set direction', result, ({ inputs: own }) => { if (next.isTo) own.to = true; else delete own.to })
     before.set(id, { ...before.get(id), times: inputs })
     const old = before.get(id)!.reach
-    return showAs('Show from places', result, 'reach', (own) => {
+    return showAs('Show area', result, 'reach', (own) => {
       const only = old?.transit?.only
-      own.inputs = { ...shared, minutes: [...old?.minutes ?? USUAL_TIMES.transit], ...((!old || old.transit) && { transit: { ...structuredClone(transit!), ...(only && { only }) } }) }
+      own.inputs = { ...shared, ...(next.isTo && { to: true }), minutes: [...old?.minutes ?? USUAL_TIMES.transit], ...((!old || old.transit) && { transit: { ...structuredClone(transit!), ...(only && { only }) } }) }
     })
   }
-  if (kind === 'times') return edit('Set times', result, (own) => { own.inputs.measure = view })
+  const measure = measureFor(next)
+  if (kind === 'times') return edit('Set times', result, (own) => { own.inputs.measure = measure })
   before.set(id, { ...before.get(id), reach: inputs })
   const old = before.get(id)!.times
   showAs('Set times', result, 'times', (own, { study: { areaId } }) => {
     const { only: _, ...ride } = structuredClone(transit) ?? { ...USUAL_RIDE }
-    own.inputs = { minutes: 45, ...(areaId && { areaId }), ...(old && structuredClone(old)), ...shared, measure: view, transit: ride }
+    own.inputs = { minutes: 45, ...(areaId && { areaId }), ...(old && structuredClone(old)), ...shared, measure, transit: ride }
     if (inputs.future === undefined) delete own.inputs.future
   })
 }
@@ -59,22 +77,22 @@ export function ReachSubject({ result }: { result: ReachResult }) {
   const project = useProject((current) => current)
   return (
     <>
-      <ViewField value="from" onChange={(view) => showView(result, view)} />
-      <PlacesPicker label="From" sections={withUsed(project, (id) => project.features[id]?.type === 'point')} chosen={result.inputs.ids} onChange={(chosen) => edit('Set inputs', result, ({ inputs }) => { inputs.ids = chosen })} beside={pointFor(result)} />
+      <ShownFields value={shownIn(result)} onChange={(change) => show(result, change)} />
+      <PlacesPicker label="Location" sections={withUsed(project, (id) => project.features[id]?.type === 'point')} chosen={result.inputs.ids} onChange={(chosen) => edit('Set inputs', result, ({ inputs }) => { inputs.ids = chosen })} beside={pointFor(result)} />
       <TravelField inputs={result.inputs} onChange={(travel) => edit('Set travel', result, ({ inputs }) => setTravel(inputs, travel))} />
       {result.inputs.transit && hasRoutes(project) && <RoutesFields result={result} of={transitOf} />}
     </>
   )
 }
 export function ReachInputs({ result }: { result: ReachResult }) {
-  const { minutes, transit } = result.inputs
+  const { minutes, to: isTo, transit } = result.inputs
   const change = (label: string, set: (own: NonNullable<ReachResult['inputs']['transit']>) => void) => edit(label, result, ({ inputs }) => { if (inputs.transit) set(inputs.transit) })
   return (
     <Inputs result={result}>
       {transit && (
         <>
           <DayField day={transit.day} onChange={(day) => change('Set day', (own) => setDay(own, day))} />
-          <PeriodField label="Leaving" from={transit.from} to={transit.to} onChange={(from, to) => change('Set period', (own) => Object.assign(own, { from, to }))} />
+          <PeriodField label={isTo ? 'Arriving' : 'Leaving'} from={transit.from} to={transit.to} onChange={(from, to) => change('Set period', (own) => Object.assign(own, { from, to }))} />
         </>
       )}
       <MinutesFields minutes={minutes} max={mostMinutes(result.inputs)} onChange={(set) => edit('Set minutes', result, ({ inputs }) => set(inputs.minutes))} />
@@ -117,10 +135,10 @@ export function TimesSubject({ result }: { result: TimesResult }) {
   const { measure, ids } = result.inputs
   return (
     <>
-      <ViewField value={measure} onChange={(view) => showView(result, view)} />
-      {measure !== 'jobs' && <PlacesPicker label={measure === 'to' ? 'To' : 'Places'} sections={withUsed(project, (id) => project.features[id]?.type === 'point')} chosen={ids} onChange={(chosen) => edit('Set inputs', result, ({ inputs }) => { inputs.ids = chosen })} beside={pointFor(result)} />}
+      <ShownFields value={shownIn(result)} onChange={(change) => show(result, change)} />
+      {measure !== 'jobs' && <PlacesPicker label={measure === 'between' ? 'Places' : 'Location'} sections={withUsed(project, (id) => project.features[id]?.type === 'point')} chosen={ids} onChange={(chosen) => edit('Set inputs', result, ({ inputs }) => { inputs.ids = chosen })} beside={pointFor(result)} />}
       {measure === 'jobs' && <WithinField result={result} />}
-      {measure !== 'between' && <AreaField label="Origin area" canBeNear inputs={result.inputs} none={AROUND} onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />}
+      {measure !== 'between' && <AreaField label={measure === 'jobs' ? 'Origin area' : 'Area'} canBeNear inputs={result.inputs} none={AROUND} onChange={(area) => edit('Set area', result, ({ inputs }) => setArea(inputs, area))} />}
       {measure !== 'between' && <GeographyFields result={result} />}
       <RoutesFields result={result} of={transitOf} />
     </>

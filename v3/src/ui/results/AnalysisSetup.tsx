@@ -11,7 +11,7 @@ import { keysChosen, routesFor } from '../../feeds.ts'
 import { isRidden, splitOf, USUAL_MINUTES, USUAL_PERIOD } from '../../project/flows.ts'
 import { hasRoutes, hasTwoNetworks, networkMeant } from '../../project/routes.ts'
 import { isZone, leastPlaces, microtransitZones, patternOf, placesOf, zonesOf } from '../../project/microtransit.ts'
-import { mostMinutes, setTravel, USUAL_TIMES } from '../../project/travelshed.ts'
+import { measureFor, mostMinutes, setTravel, USUAL_TIMES } from '../../project/travelshed.ts'
 import type { FlowsResult, NetworkChoice, Project, ReachResult, ResultOf, ZoneService } from '../../project/types.ts'
 import { addResult, resultToBe, runResult, usualInputs, type NewResult } from '../../results.ts'
 import { select } from '../../view.ts'
@@ -33,7 +33,7 @@ import { AddPoint, AreaField, DayField, NETWORK_CHOICES, optionsOf, PeriodField,
 import { SHOWN } from './flowWords.ts'
 import { LocationField, LocationsField, TransitField } from './LocationFields.tsx'
 import { PERIODS } from './inputs.tsx'
-import { MinutesFields, TravelField, ViewField } from './TravelInputs.tsx'
+import { MinutesFields, ShownFields, TravelField } from './TravelInputs.tsx'
 import { PatternFields, SizeFields } from './MicrotransitInputs.tsx'
 import { sizeOf } from './ResultDetails.tsx'
 import { leaveSetup, type Lack } from './setupDraft.ts'
@@ -63,7 +63,7 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
     const travel: ReachResult['inputs'] = usualInputs('reach', { ids: [], minutes: [...USUAL_TIMES.foot] })
     const { day, from, to }: SetupChoices['ride'] = travel.transit ?? USUAL_PERIOD
     return {
-      ids: null, field: null, measure: null, minutes: isFlows ? USUAL_MINUTES : MINUTES, network: 'proposed', ride: isTravel ? { ...(day && { day }), from, to } : USUAL_PERIOD,
+      ids: null, field: null, view: null, isTo: false, map: 'area', minutes: isFlows ? USUAL_MINUTES : MINUTES, network: 'proposed', ride: isTravel ? { ...(day && { day }), from, to } : USUAL_PERIOD,
       travel, routes: 'all', show: isFlows && own.length > 1 ? 'connections' : 'home', split: [], lines: 'all',
       overTime: false, service: { hours: { ...USUAL_ZONE.hours } },
     }
@@ -76,8 +76,9 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
 
   // Points are where people go or come from. A polygon is where they are.
   const isArea = begun.length === 1 && isPolygon(project, begun[0])
-  const view = !isTravel ? null : choices.measure ?? (kind === 'reach' ? 'from' : own.length > 1 ? 'between' : own.length ? 'to' : 'jobs')
-  const isReach = view === 'from'
+  const view = !isTravel ? null : choices.view ?? (kind === 'reach' ? 'location' : own.length > 1 ? 'between' : own.length ? 'location' : 'jobs')
+  const { isTo, map } = choices
+  const isReach = view === 'location' && map === 'area'
   const isTimes = isTravel && !isReach
   const isBetween = isFlows && show === 'connections'
   /** Only one polygon. */
@@ -116,24 +117,24 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
 
   const close = () => areaState.set({ setup: null })
   useBack(close)
-  const least = view ? { from: 1, jobs: 0, to: 1, between: 2 }[view] : isBetween && !splitOf({ between: ids, split }).length ? 2 : 1
+  const least = view ? { location: 1, jobs: 0, between: 2 }[view] : isBetween && !splitOf({ between: ids, split }).length ? 2 : 1
   const lacksPlaces = isShared && zonesOf(project, ids).some((zone) => !zone.zone && placesOf(project, zone.parts, service).length < leastPlaces(patternOf(service)))
   const canRun = ids.length >= least && !lacksPlaces && (!hasField || field.around?.length !== 0) && (!(view === 'jobs' || isRiding) || !!minutes) && !lacksRoutes && (!isReach || travel.minutes.length > 0)
-  const add = (lack: Lack) => leaveSetup(kind, { ...choices, measure: view, ids: choices.ids ?? ids }, lack)
+  const add = (lack: Lack) => leaveSetup(kind, { ...choices, view, ids: choices.ids ?? ids }, lack)
   const toBe = (): NewResult => {
     const ridden = () => ({ ...ride, ...(network !== 'proposed' && { network }) })
     return isTimes
       ? ['times', [], field.areaId ?? null, (inputs) => {
         if (hasField) setArea(inputs as Area, field)
         const times = inputs as ResultOf<'times'>['inputs']
-        Object.assign(times, { measure: view, ids: view === 'jobs' ? [] : ids, minutes: minutes ?? MINUTES })
+        Object.assign(times, { measure: measureFor({ view: view!, isTo }), ids: view === 'jobs' ? [] : ids, minutes: minutes ?? MINUTES })
         times.transit = { routes, ...ridden() }
       }]
       : [isReach ? 'reach' : kind, ids, null, (inputs) => {
         if (isReach) {
           const { transit, minutes } = travel
           delete (inputs as ReachResult['inputs']).transit
-          Object.assign(inputs, { ids, minutes, ...(transit && { transit: { routes, ...ridden(), ...(transit.only && { only: transit.only }) } }) })
+          Object.assign(inputs, { ids, minutes, ...(isTo && { to: true }), ...(transit && { transit: { routes, ...ridden(), ...(transit.only && { only: transit.only }) } }) })
         } else if (isFlows) {
           const own = inputs as FlowsResult['inputs']
           delete own.show
@@ -156,7 +157,7 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
     select([id])
     runResult(id)
   }
-  const label = view ? { from: 'From', to: 'To', between: 'Places', jobs: '' }[view] : { areaProfile: 'Around', microtransit: 'Zones', flows: 'Locations', reach: '', times: '' }[kind]
+  const label = view ? { location: 'Location', between: 'Places', jobs: '' }[view] : { areaProfile: 'Around', microtransit: 'Zones', flows: 'Locations', reach: '', times: '' }[kind]
   const { weekday } = service.hours
   const opened = useFeeds().opened
   const large = useMemo(() => {
@@ -169,7 +170,7 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
       <div className="details-body">
         <div className="c-section setup-fields">
           <TipsContext.Provider value={resultTips(isTimes ? 'times' : kind === 'times' ? 'reach' : kind)}>
-          {view && <ViewField value={view} onChange={(value) => set({ measure: value })} />}
+          {view && <ShownFields value={{ view, isTo, map }} onChange={(value) => set(value)} />}
           {isFlows && <ChoiceField label="Commutes" look="icons" value={show} options={SHOWN} onChange={(value) => set({ show: value })} />}
           {isOne && <LocationField value={ids[0]} onChange={(id) => set({ ids: [id] })} onDraw={() => add('polygon')} />}
           {isBetween && <LocationsField between={ids} split={split} onChange={(locations) => set({ ids: locations.between, split: locations.split })} onDraw={() => add('polygon')} />}
@@ -181,13 +182,13 @@ export function AnalysisSetup({ kind }: { kind: SetUp }) {
           {isReach && <TravelField inputs={travel} onChange={(value) => changeTravel((inputs) => setTravel(inputs, value))} />}
           {lacksRoutes && <Notice kind="warn" text={warnings.noRoutes} actions={[{ label: 'Add GTFS feed', onClick: () => add('feed') }, { label: 'Draw transit route', onClick: () => add('route') }]} />}
           {isReach && <MinutesFields minutes={travel.minutes} max={mostMinutes(travel)} onChange={(change) => changeTravel(({ minutes }) => change(minutes))} />}
-          {hasField && <AreaField label="Origin area" canBeNear inputs={field} none={AROUND} onChange={(value) => set({ field: value })} />}
+          {hasField && <AreaField label={view === 'jobs' ? 'Origin area' : 'Area'} canBeNear inputs={field} none={AROUND} onChange={(value) => set({ field: value })} />}
           {(view === 'jobs' || isRiding) && <AmountField label="Travel time limit" numberLabel="Within minutes" unit="min" min={5} max={90} from={15} to={90} step={5} decimals={0} value={minutes} onChange={(value) => set({ minutes: value })} />}
           {isByTransit && !lacksRoutes && (
             <>
               {isTravel && <RoutesPicker network={networkMeant(project, network)} chosen={routes} onChange={(chosen) => set({ routes: chosen })} />}
               <DayField day={ride.day} onChange={(day) => { const next = { ...ride }; setDay(next, day); set({ ride: next }) }} />
-              <PeriodField label={view === 'to' ? 'Arriving' : 'Leaving'} from={ride.from} to={ride.to} onChange={(from, to) => set({ ride: { ...ride, from, to } })} />
+              <PeriodField label={view === 'location' && isTo ? 'Arriving' : 'Leaving'} from={ride.from} to={ride.to} onChange={(from, to) => set({ ride: { ...ride, from, to } })} />
             </>
           )}
           {isByTransit && (!isFlows || isBetween) && hasTwoNetworks(project) && (
