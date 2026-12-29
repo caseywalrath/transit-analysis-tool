@@ -91,13 +91,13 @@ With two or more places, **Separate areas** gives each place one area with total
 
 **Routes** ranks transit routes and lines. **Residents reached** and **Jobs reached** say how many people and jobs someone reaches without a transfer. **One-seat trip up to**, under **Analysis settings**, sets how long that trip may take. Every route gets the same wait and speed, so this compares where routes go. It is not a travel time.
 
-**Supported** holds for a route as a whole. Strong and weak parts average out. **Segments** shows them apart. Choose one or more transit routes, and each is divided into stretches that support different frequencies. The panel draws every route as a strip, all to the same scale, and the map has the same colors. The table has the miles, residents, jobs, supported and scheduled frequency, and the revenue hours per year of each segment. Click a segment to find it on the map and in the table.
+**Supported** rates the residents and jobs near a route as High, Medium, Low or Very low. It holds for the route as a whole. Strong and weak parts average out. **Segments** shows them apart. Choose one or more transit routes, and each is divided into stretches with different ratings. The panel draws every route as a strip, all to the same scale, and the map has the same colors. The table has the miles, residents, jobs, density, rating, scheduled frequency and revenue hours per year of each segment. If the project has boardings at stops, it has those as well. Click a segment to find it on the map and in the table.
 
 **Shortest segment** starts at 1 mile. A shorter stretch joins its most similar neighbor. A long part without stops, such as a freeway, is its own segment and says **No stops**.
 
 Segments help you find weak ends that could be cut, and strong ends that could be joined. Keep three limits in mind:
 
-- The result shows what homes and jobs support, and not how many people ride.
+- The rating is about residents and jobs, and not about how many people ride.
 - A weak segment in the middle may carry riders between two strong ends.
 - A segment close to a threshold can change its class when the threshold, the shortest segment or its ends change a little. Try another length before you rely on it.
 
@@ -160,7 +160,7 @@ A trip at **1:00 +1** runs at 1 AM the following calendar day. Trips at 11 PM an
 
 Where trips run both ways on a street, the first trip, last trip, span and hours with trips are those of the worse direction. **Trips per day, both directions** adds the two.
 
-A **Frequency target** tests scheduled service in the time period named in the legend. It starts at the most frequent class of your standards, or at 15 minutes if you have none. The optional 10-minute **Supported frequency** tier in Market Analysis estimates from density how much service a place supports. Its classes say **Supports every 15 min**, and scheduled service says **Every 15 min**. Set both local thresholds under **Settings** to enable it, or choose a published set under **Values from**. See [Adjustable settings](adjusting.md).
+A **Frequency target** tests scheduled service in the time period named in the legend. It starts at the most frequent class of your standards, or at 15 minutes if you have none. **Supported service** in Market Analysis answers another question. It rates from density how much service a place supports, as High, Medium, Low or Very low. **Settings** has the density of each rating and the minutes that it stands for. You can choose a published source there, tune the densities to a network, or type your own. See [Adjustable settings](adjusting.md#supported-service).
 
 #### Corridors
 

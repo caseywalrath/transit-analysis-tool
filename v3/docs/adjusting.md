@@ -18,24 +18,43 @@ When you change a setting, every result that uses it updates, unless the result 
 
 **Appearance** is separate. It changes the colors, the opacity and how values are grouped into classes. It never changes the numbers in a result.
 
-## Ten-minute service
+## Supported service
 
-In Supported frequency, enter both local density thresholds above their 15-minute counterparts. Either density then qualifies a location for service every ten minutes or better. Clear either value to disable this optional tier. No new threshold is assumed for existing projects.
+Market Analysis rates the density of a place, a transit route or a segment as **High**, **Medium**, **Low** or **Very low**. The density is residents plus two for each job, per acre, so homes and jobs count together.
 
-The button **Use 21 households, 25 jobs** fills in both. The numbers come from the [Fort Worth market study](https://www.fortworthtexas.gov/files/assets/public/tpw/documents/tmfw-3-market.pdf), which asks for 45 residents or 25 jobs per acre. The [Rhode Island market review](https://www.ripta.com/wp-content/uploads/2020/12/ripta_market_review_v7.pdf) is close, at 47 residents or 24 jobs.
+Each rating has two numbers in Settings. **Density per acre** is the least density for the rating. **Every (min)** is the frequency that the rating stands for in your study. High starts at 15 minutes, Medium at 30 and Low at 60. Very low is for everything below Low, where on-demand service or none may fit better. You can change both numbers. A High place in one region may stand for a train every 15 minutes, and in another for a bus every 10.
+
+The minutes matter in two places. **Underserved** compares them with the service that runs, and **Tune to network** uses them to find the routes for each rating. They do not change a rating by themselves.
+
+If a density is not above the one after it, that rating can never come up. The section then says so, for example **High must exceed Medium**.
 
 ## Published densities to start from
 
-**Values from**, at the top of Supported frequency, replaces all the densities with those of a published source. The numbers stay editable, and the field then says **Your own**. Changing them updates every result that uses them.
+**Values from**, at the top of Supported service, replaces all six numbers with those of a published source. The numbers stay editable, and the field then says **Your own**. Changing them updates every result that uses them.
 
-| Values from | Every 10 min | Every 15 min | Every 30 min | Every 60 min |
-|---|---|---|---|---|
-| Rhode Island standards, the usual one | None | 12 / 13 | 6 / 8 | 3 / 4 |
-| Rhode Island, 10-minute tier added | 21 / 25 | 12 / 13 | 6 / 8 | 3 / 4 |
-| [Rhode Island market review](https://www.ripta.com/wp-content/uploads/2020/12/ripta_market_review_v7.pdf) | 21 / 24 | 14 / 16 | 7 / 8 | 4 / 4 |
-| [Fort Worth market study](https://www.fortworthtexas.gov/files/assets/public/tpw/documents/tmfw-3-market.pdf) | 21 / 25 | 14 / 15 | 7 / 10 | 5 / 5 |
+| Values from | High, every 15 min | Medium, every 30 min | Low, every 60 min |
+|---|---|---|---|
+| [Rhode Island standards](https://www.cdta.org/sites/default/files/CDTA%20TDP%202025%20Standards.pdf), the usual one | 26 | 13 | 6.5 |
+| [Rhode Island market review](https://www.ripta.com/wp-content/uploads/2020/12/ripta_market_review_v7.pdf) | 31 | 15.5 | 8 |
+| [Fort Worth market study](https://www.fortworthtexas.gov/files/assets/public/tpw/documents/tmfw-3-market.pdf) | 30 | 15 | 10 |
 
-Each cell gives households, then jobs, per acre. The two market studies count residents, not households. Their residents are divided by 2.2 per household and rounded, so 31 residents become 14 households. They give ranges, and the low end is used. These are the studies' own planning values. None of them was measured in your area, so check the original document before you quote one.
+The sources do not publish these numbers in this form. Each one gives a density for homes or residents and another one for jobs. For example, the Rhode Island standards ask for 12 households or 13 jobs per acre for service every 15 minutes. We count 2.2 residents to a household and two for each job, which gives 26.4 and 26, and use the lower one. A place that had enough of either then keeps its rating.
+
+Adding the two is our own reading. The Fort Worth study says that residents and jobs “or a combination thereof” can support service, but no source gives a formula. None of these densities was measured in your area. Check the original document before you quote one, and say that the numbers were combined.
+
+## Densities from your own network
+
+**Tune to network** takes the densities from the transit routes in the project. It runs only when you click it. With an existing and a proposed network there is a button for each, and the existing one is usually the right choice.
+
+1. It reads every route of the network at midday on a weekday, wherever the study area is.
+2. It sorts the routes by the minutes of the ratings. With the usual minutes, a route that runs up to about every 17 minutes belongs to High, up to about every 35 to Medium, and up to about every 69 to Low.
+3. For each rating it takes the density that three in four of its routes reach. The densities are those around the stops of the whole route.
+
+Routes with 15% or more of their length far from any stop are left out, because the density near a few stops says little about an express route. **Values from** then says **Tuned to** and the name of the feed. **Reset** brings the usual numbers back.
+
+If fewer than five routes run at the frequency of a rating, it keeps the density of the Rhode Island standards, and the section says so. This can put the densities out of order. You then have to type one yourself.
+
+Tuned densities describe what an agency runs today and not what it should run. If its frequent routes are in the wrong places, the densities follow them. They answer a different question from the published ones: how a place compares with those that already have the service.
 
 ## What can be changed now
 
@@ -46,7 +65,7 @@ This table shows what you can change for each analysis. Inputs are in the result
 | Area Profile | Places, transit routes, distance, stops or the whole line, how the map is divided, future year, latest or over time | Buffers, Walking, Census data |
 | Service Levels, People | Transit routes, network, area, measure, target, day, time, distances, future year | Buffers, Walking, Service bands, Census data |
 | Travel Times | Location, between or jobs, places at both ends, direction, area within a time or minutes, up to three times or a time limit, on foot, by transit or both, area, how the map is divided, transit routes, network, day, time of leaving or arriving, future year | Walking, Transit trip assumptions, Census data |
-| Market Analysis | For **Places**: the entire project or the places it is around, distance in a straight line or walk along streets, whether each place is an area of its own, how the map is divided (hexagons of 96, 192 or 320 acres, block groups, tracts or polygons), what to leave out, frequency that counts, day, time, future year, figure and colors. For **Routes** and **Segments**: transit routes, network, lines, longest one-seat trip or shortest segment, day, time, future year | Buffers, Walking, Service bands, Census data, Supported frequency |
+| Market Analysis | For **Places**: the entire project or the places it is around, distance in a straight line or walk along streets, whether each place is an area of its own, how the map is divided (hexagons of 96, 192 or 320 acres, block groups, tracts or polygons), what to leave out, frequency that counts, day, time, future year, figure and colors. For **Routes** and **Segments**: transit routes, network, lines, longest one-seat trip or shortest segment, day, time, future year | Buffers, Walking, Service bands, Census data, Supported service |
 | Commute Flows | Into, out of or between, locations, all commutes or those with or without a transit trip, number of arrows, all pay or up to $1,250 a month. For commutes by transit trip: transit routes, network, time limit, day, time of leaving | Walking, Transit trip assumptions, Census data |
 | Service Levels, Streets and Corridors | Transit routes, network, area or corridors, measure, target, day, time, street names | Service bands, Cost |
 | Operating Cost | Transit routes, network; a rate of its own on any transit route | Service bands, Cost |
@@ -71,7 +90,7 @@ These are the assumptions behind the methods, with their usual values:
 | | Walk to transfer | 0.25 mi. It also says how near another transit route has to stop to count in Stop Analysis and on route sheets | Version 2 |
 | | Transfer time | 2 min, or the walking time if that is longer. This applies to Travel Times, to transit trips in Commute Flows, and to Stop Analysis | Version 2 uses it for stops. The project lead chose it for all trips |
 | | Transfers | 2 | Version 2 |
-| Supported frequency | Every 15 min, Every 30 min, Every 60 min | 12, 6 and 3 households or 13, 8 and 4 jobs per acre | [Demand per acre](analyses.md#demand-per-acre) |
+| Supported service | High, Medium, Low | At least 26, 13 and 6.5 residents and jobs per acre, a job counting as two residents. They stand for a trip every 15, 30 and 60 min | [Published densities](#published-densities-to-start-from) |
 | Ridership elasticity | Trips | 0.65 (0.3 to 1) | [Ridership Forecast](methods/ridership.md) |
 | | Demand nearby | 0.65 (0.3 to 1) | [Ridership Forecast](methods/ridership.md) |
 | | Minutes per mile | −0.4 (−0.2 to −0.6) | [Ridership Forecast](methods/ridership.md) |
@@ -108,7 +127,9 @@ These numbers cannot be changed in the app. A developer can make one adjustable 
 | Similar routes used for a new route | 3 to 8 | This was tested on real counts. You can leave out any route by hand | `PEERS`, `FEWEST` in `engines/ridership.ts` |
 | Ridership range for a new route | At least half to twice the middle estimate | Ask first. This was tested on routes that were really launched. A narrower range was wrong half the time | `LAUNCH` in `engines/ridership.ts` |
 | Classes of frequency | 10, 15, 30, 60 min | Every map and chart uses the same classes. About ten places in the code depend on them | `EDGES` in `engines/frequency.ts` |
-| Frequencies that an area can support | 15, 30, 60 min | You can change the density that each one needs, but not the frequencies | `SUPPORTED` in `engines/demand.ts` |
+| Ratings of supported service | High, Medium, Low, Very low | You can change the density and the minutes of each, but not how many there are | `RATINGS` in `engines/demand.ts` |
+| Share of routes that reach a tuned density | Three in four | This is our judgment. A lower share would let a few dense routes set the number | `BELOW` in `engines/tuning.ts` |
+| Fewest routes for a tuned density | 5 | This is our judgment. With fewer, one route decides | `FEW_RUNNING` in `engines/tuning.ts` |
 | How much a class break can be rounded | 5% of the variance | You can type your own class breaks. The method and number of classes are in Look | `ROUND_LOSS` in `engines/classBreaks.ts` |
 | When an analysis waits for Run | 5 seconds | After about this long, most people would rather finish choosing first | `WAIT_MS` in `src/results.ts` |
 | When a map of hexagons waits for Run | More than 10,000 in its area | The app then offers the next size of hexagon that is below this. It stops waiting once the analysis has turned out to be quick | `MANY` in `src/project/geography.ts` |

@@ -73,7 +73,7 @@ The user can always see and use the map, the list and the menus.
 | **Network** | **Existing** or **Proposed**. Each transit route is in one or both |
 
 - **Names of analyses** are proper names in title case: Service Levels, Travel Times. Everything else on the screen is in sentence case: Analysis settings, Job access, Compare study areas.
-- **Service Levels** and **Service Equity** are analysis names. Service filter and Service change screening describe transit availability. What runs is **Scheduled** or **Every 15 min**, and what density allows is **Supported** or **Supports every 15 min**. Use “transit route” for a route and “near” for the area around a stop.
+- **Service Levels** and **Service Equity** are analysis names. Service filter and Service change screening describe transit availability. What runs is **Scheduled** or **Every 15 min**. What density allows is **Supported**, and it is a rating: **High**, **Medium**, **Low** or **Very low**. Use “transit route” for a route and “near” for the area around a stop.
 - **"CDI", "TPI", "MSC", "LODES", "ACS", "GEOID"** only in Method, Sources and exports.
 - **A drawing is never called a route.** "Route" alone is fine where it can only mean a transit route, as in "Route 1".
 - **Among people and agents:** "line feature" for a drawing, "transit route" for transit. In code a line feature is a `LineFeature`, or a `RouteFeature` when some of it follows streets.

@@ -79,8 +79,8 @@ const DEFAULTS: Record<AnalysisKind, Required<Pick<ResultLook, 'ramp' | 'reverse
 const EVERY = { ramp: 'greens', reverse: true, opacity: 0.65 }
 const EVERY_LINE = { ...EVERY, opacity: 1 }
 const isRated = (result: Pick<Looked, 'kind' | 'output'>): boolean => ([EVERY, EVERY_LINE] as object[]).includes(usualLook(result))
-/** Between Medium and Low. */
-const BREAK = 2
+/** The colors of the ratings, out of 17 along a ramp. */
+const RATED_AT = [0, 5, 12, 16]
 /** Lines between places. The fewer commutes have a trip, the more they stand out. */
 const CONNECTED = { ramp: 'olive', reverse: true, opacity: 0.85 }
 /** Lines of all commutes, which stand out from the colors of a map under them. */
@@ -141,8 +141,8 @@ export function colorsOf(result: Looked, count: number, dark = false): string[] 
   // An arrow in the last colors, which are close to the map's own, could not be seen.
   if (isArrows(result) && reverse) return (classColors(ramp, count + UNSEEN, reverse, dark) ?? classColors(DEFAULTS.times.ramp, count + UNSEEN, reverse, dark)!).slice(0, count).map((color, i) => colors[i] ?? color)
   const inRamp = (some: number) => classColors(ramp, some, reverse, dark) ?? classColors(usualLook(result).ramp, some, reverse, dark)!
-  // Service every half hour or better stands apart from less of it, so the color between the two is left out.
-  const own = isRated(result) ? inRamp(count + 1).filter((_, i) => i !== BREAK) : inRamp(count)
+  // Service every half hour or better stands apart from less of it, so the colors between the two are farther apart.
+  const own = isRated(result) ? inRamp(17).filter((_, i) => RATED_AT.includes(i)) : inRamp(count)
   return own.map((color, i) => colors[i] ?? color)
 }
 

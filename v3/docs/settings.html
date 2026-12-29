@@ -35,11 +35,12 @@ header { padding: var(--sp-16) }
 <section id="census"><h2>Census data</h2>
 <p><b>Areas and year.</b> Block groups give finer detail. Tracts cover more people and can give more stable estimates. New projects start with 2024 block groups. Use the same year and geography when comparing alternatives.</p>
 <p><b>Apportion by.</b> Residents uses the population distribution to estimate the share inside a boundary. Land area assumes an even distribution. Entire area includes all of an intersecting area and can overstate a narrow corridor’s population. Some analyses require block locations.</p></section>
-<section id="supported"><h2>Supported frequency</h2>
-<p>These thresholds estimate how often an area could support transit based on density. They come from Rhode Island transit planning benchmarks. A location qualifies for the most frequent row it meets in either column.</p>
-<p><b>Households or jobs per acre.</b> The 15-minute row starts at 12 households or 13 jobs, the 30-minute row at 6 or 8, and the 60-minute row at 3 or 4. Compare local densities with service on productive routes before replacing these values.</p>
-<p><b>Values from.</b> Choose a published source to replace all the densities at once: the Rhode Island standards that the app starts with, the Rhode Island market review, or the Fort Worth market study. See <a href="adjusting.md#published-densities-to-start-from">how each one was read</a>.</p>
-<p><b>Every 10 minutes.</b> This tier starts empty. The button fills in 21 households or 25 jobs per acre, from the Fort Worth market study. You can also enter both values above their 15-minute counterparts. Clear either field to disable it. Use Service Levels to check what actually runs.</p></section>
+<section id="supported"><h2>Supported service</h2>
+<p>Market Analysis rates how much service the residents and jobs of an area support: High, Medium, Low or Very low. A job counts as two residents.</p>
+<p><b>Density per acre.</b> High starts at 26, Medium at 13 and Low at 6.5. An area gets the first rating that its density reaches. Below Low it is Very low.</p>
+<p><b>Every (min).</b> The frequency that each rating stands for in your study. The usual ones are 15, 30 and 60 minutes. They are used to find underserved places and to tune the densities. You can treat Low as on-demand service if that fits your area.</p>
+<p><b>Values from.</b> Choose a published source to replace all the numbers at once: the Rhode Island standards that the app starts with, the Rhode Island market review, or the Fort Worth market study. See <a href="adjusting.md#published-densities-to-start-from">how each one was read</a>.</p>
+<p><b>Tune to network.</b> Takes the densities from the transit routes in the project. Each density is the one that three in four routes with that frequency reach at midday on a weekday. With fewer than five routes at a frequency, the published density stays. Tuned densities describe what runs today, and not what should run. <b>Reset</b> brings the usual numbers back.</p></section>
 <section id="elasticity"><h2>Ridership elasticity</h2>
 <p>Elasticity describes the response to a proportional change. With a typical trips value of 0.65, a 10% increase in trips predicts roughly 6% more riders if other factors stay fixed.</p>
 <p><b>Trips and demand nearby.</b> Both start at 0.30, 0.65 and 1.00 for low, typical and high response. <b>Minutes per mile</b> starts at −0.20, −0.40 and −0.60 because slower service tends to attract fewer riders. Use observed changes on similar routes to refine the range.</p></section>

@@ -43,7 +43,10 @@ For every analysis, the question it asks is in `src/analyses/index.ts`, the colo
 - Residents, adjusted for vehicles at home, plus two for each job. The adjustment for homes with none, one or more vehicles is their share of commutes by transit over everyone's, in the same metropolitan region.
 - A ratio with a wide margin of error is pulled toward 1. Where nobody rides, there is no adjustment.
 - No weights to set, and classes that mean the same everywhere (5, 10, 20 and 40 per acre).
-- **Supported frequency** takes homes or jobs per acre, whichever supports more ([limits](adjusting.md#what-can-be-changed-now)). They are those of Rhode Island's transit agency, as compared with others in [another agency's standards](https://www.cdta.org/sites/default/files/CDTA%20TDP%202025%20Standards.pdf) (Table 1). Other published sets can be [chosen in Settings](adjusting.md#published-densities-to-start-from).
+- **Supported service** rates the same sum without the adjustment for vehicles: residents plus two for each job, per acre. It is High, Medium, Low or Very low. The [densities](adjusting.md#published-densities-to-start-from) start from those of Rhode Island's transit agency and can be [tuned to a network](adjusting.md#densities-from-your-own-network).
+- Until version 24 of the project files, homes or jobs alone had to reach a density. Corridors with some of both then came out too low. With 3 households and 7 jobs per acre, for example, neither was enough for service every 30 minutes.
+- The adjustment for vehicles is left out. In a test with the public boardings of one large network, it did not match ridership better, and the published densities do not have it.
+- The rating explains only part of ridership. In the same test, the rank correlation between density and boardings per hour was about 0.4. Speed, connections, destinations and schedules matter as well.
 
 ### Future years
 
@@ -273,18 +276,18 @@ Three views are at the top, **Places**, **Routes** and **Segments**. They share 
 
 **Places**
 
-**Shows** hexagons of 0.3 square miles on a fixed grid, cut at the boundary, and the residents and jobs in each class. It opens on supported frequency. Transit demand, residents, jobs or one group can be shown instead.
+**Shows** hexagons of 0.3 square miles on a fixed grid, cut at the boundary, and the residents and jobs in each class. It opens on supported service. Transit demand, residents, jobs or one group can be shown instead.
 
 - Each block's people and jobs go to the hexagon that holds its inside point. Only blocks inside the boundary count. Densities and classes are those of the whole hexagon ([geography](geography.md)). Hexagons without anybody are not drawn.
 - **Not near transit** counts only the blocks that a network does not reach, by the distances of Buffers. Its time of day starts as midday, as in Service Levels.
-- **Underserved** counts those with half of the trips that their place supports, or fewer.
+- **Underserved** counts those with half of the trips that the rating of their place stands for, or fewer.
 - **Entire project** covers everything drawn and every transit route, and what is within 1 mile of them. Otherwise **Around** has the routes, places and study areas that the map is about.
 - **Distance** is a straight line in miles or a walk along streets in minutes, 1 mile to start with. It applies to points, lines and transit routes. A polygon counts as it is. Places that already have different distances can each keep their own.
 - **Separate areas** gives each place an area with totals of its own, in place of hexagons, census areas or polygons. Areas may overlap. The total for all of them counts shared land once.
 
 **Routes**
 
-**Shows** transit routes and lines ranked by the residents and jobs that a rider reaches within a time limit without a transfer. **Scheduled** is the frequency that each runs in the chosen part of the day, and **Supported** is the one that its homes and jobs support. The table adds transit demand, trips, directness, how much runs both ways, and speed.
+**Shows** transit routes and lines ranked by the residents and jobs that a rider reaches within a time limit without a transfer. **Scheduled** is the frequency that each runs in the chosen part of the day, and **Supported** is the rating of the residents and jobs near it. The table adds the density, trips, directness, how much runs both ways, and speed.
 
 - **Residents reached and Jobs reached take every transit route to run the same,** every 15 minutes at 12 mph. So they say where a transit route goes, not how it runs. Agencies run more where more people ride, and more people ride where they run more. With the timetable in it, this would partly measure itself ([the test](archive/8a-after-studies.md#the-route-score-without-the-timetable)).
 - The time is the walk, half of the 15 minutes, the ride and the walk. Stops within 0.13 miles of each other are one place.
@@ -293,14 +296,15 @@ Three views are at the top, **Places**, **Routes** and **Segments**. They share 
 
 **Segments**
 
-**Shows** which stretches of a transit route support which frequency. **Supported** in Routes is for a route as a whole, so strong and weak parts average out there.
+**Shows** how the stretches of a transit route are rated. **Supported** in Routes is for a route as a whole, so strong and weak parts average out there.
 
 - A route is taken along the path of its most used pattern, and divided at its stops into pieces of at least half a mile. A drawn route is divided at its stops as well.
-- Residents, households and jobs within the distances of Buffers go to the nearest piece, so each counts once. Those near a branch that the most used pattern does not take are left out. Land is shared in the same way. [Demand per acre](#demand-per-acre) then gives the frequency that a piece supports.
-- Neighbors that support the same are one segment. After that, the shortest segment below **Shortest segment**, 1 mile to start with, joins the neighbor that is most like it. What they support together is worked out again, until none is too short.
-- A stretch of more than 2 miles between two stops, such as a freeway, is a segment by itself without a class. It says **No stops**.
+- Residents and jobs within the distances of Buffers go to the nearest piece, so each counts once. Those near a branch that the most used pattern does not take are left out. Land is shared in the same way. [Demand per acre](#demand-per-acre) then gives the rating of a piece.
+- Neighbors with the same rating are one segment. After that, the shortest segment below **Shortest segment**, 1 mile to start with, joins the neighbor that is most like it. Their rating together is worked out again, until none is too short.
+- A stretch of more than 2 miles between two stops, such as a freeway, is a segment by itself without a rating. It says **No stops**.
 - **Scheduled** counts the trips that ride at least half of the segment, in the chosen part of the day. **Revenue hours** divide the route's hours per year by the running time that its trips spend on each segment.
-- It describes land use and not riders. A weak middle can carry people between two strong ends. A segment near a threshold changes its class with small changes of the threshold or the shortest segment.
+- **Stop boardings** adds up the counts at the stops of the segment, in both directions, when the project has counts for stops. A count includes every route that serves the stop. **Stops with counts** says how many there are when some are missing.
+- It describes land use and not riders. A weak middle can carry people between two strong ends. A segment near a threshold changes its rating with small changes of the threshold or the shortest segment.
 
 **In code** the analysis is of two kinds, `demand` for **Places** and `routeReach` for **Routes** and **Segments**. Routes was an analysis of its own, Route Access, until version 22 of the project files.
 

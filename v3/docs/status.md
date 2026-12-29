@@ -23,6 +23,8 @@ The [third set of app issues](plans/issues-3.md) is published. It joins Travelsh
 
 The [fourth set of app issues](plans/issues-4.md) is published. It adds **Segments** to Market Analysis, trips between areas to Travel Times, and copies of GTFS layers.
 
+**Ratings in Market Analysis** are built on a branch and not published. Density is rated High to Very low with residents and jobs together, and can be tuned to a network ([decisions](decisions.md#ratings-of-supported-service)).
+
 **Service Levels and Market Analysis** in place of four analyses is published. Service Levels takes in Transit Coverage, and Market Analysis takes in Route Access ([decisions](decisions.md#two-analyses-in-place-of-four)). Frequencies of transit routes in tables changed, because every analysis now uses one rule.
 
 The **Demand Response** analyses are published. **Paratransit**, **Microtransit** and **Commingling** need a test with an agency whose trips, hours, cost and zones are known. The [plan](archive/12-demand-response.md) is in the archive.
