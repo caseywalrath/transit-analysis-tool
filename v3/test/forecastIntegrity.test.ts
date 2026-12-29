@@ -26,12 +26,12 @@ mock.method(globalThis, 'fetch', async (address: string | URL) => String(address
 const tools = { pause: async () => {}, progress: () => {} }
 
 test('moving a branch out of a split cannot give it the original route’s past', async () => {
-  const baseline = async (branch: string, reverse: boolean) => {
+  const baseline = async (branch: string, reverse: boolean, { pairs, only, isGone, own }: { pairs?: Record<string, string>; only?: true; isGone?: true; own?: number } = {}) => {
     const p = denver()
     const routes = Object.values(p.transitRoutes)
     const id = (number: string) => routes.find((route) => route.number === number)!.id
     for (const r of routes) {
-      setMembership(p, r.id, r.number === '0' ? 'existing' : 'both')
+      setMembership(p, r.id, r.number === '0' ? (isGone ? 'proposed' : 'existing') : 'both')
       setRiders(p, r.id, 'weekday', r.number === '0' ? 9000 : 1000)
     }
     const copies = [['main', '0'], ['branch', branch]] as [string, string][]
@@ -41,19 +41,28 @@ test('moving a branch out of a split cannot give it the original route’s past'
       p.order.push(name)
       setMembership(p, name, 'proposed')
     }
-    const result: RidershipResult = { ...ANALYSES.ridership.start(p, [])!, id: 'r', name: 'Ridership', kind: 'ridership', inputsHash: '', output: null, inputs: { routes: 'all' } }
+    if (own) setRiders(p, 'branch', 'weekday', own)
+    if (pairs) p.study.pairs = Object.fromEntries(Object.entries(pairs).map(([key, number]) => [key, id(number)]))
+    const result: RidershipResult = { ...ANALYSES.ridership.start(p, [])!, id: 'r', name: 'Ridership', kind: 'ridership', inputsHash: '', output: null, inputs: { routes: only ? ['main', 'branch'] : 'all' } }
     const answer = await ridership(questionOf(p, result) as Parameters<typeof ridership>[0], tools)
     assert.ok('output' in answer)
     const rows = ridersFor(p, { ...result, output: answer.output })
-    assert.ok(!rows.some(({ existing }) => existing === 'branch' || existing === 'main'))
     const totals = ridersInAll(p, rows)!
+    if (only) return [totals.before]
+    assert.ok(!rows.some(({ existing }) => existing === 'branch' || existing === 'main'))
     assert.equal(totals.before, 13_000)
-    assert.equal(totals.trips.before, 626)
+    if (!isGone) assert.equal(totals.trips.before, 626)
     return [totals.cost.before, totals.hours.before].map((n) => n.toFixed(4))
   }
   const base = await baseline('0', false)
   assert.deepEqual(await baseline('15', false), base)
   assert.deepEqual(await baseline('15', true), base)
+  // Said by hand for one branch, which leaves the other alone. A count of its own does not add to the original's either.
+  for (const branch of ['0', '15']) assert.deepEqual(await baseline(branch, false, { pairs: { main: '0' } }), base)
+  assert.deepEqual(await baseline('0', false, { pairs: { branch: '0' } }), base)
+  assert.deepEqual(await baseline('0', false, { pairs: { main: '0' }, own: 4000 }), base)
+  assert.deepEqual(await baseline('15', false, { only: true }), [9000])
+  await baseline('15', false, { isGone: true })
 })
 
 const hours = USUAL_ZONE.hours
@@ -166,13 +175,20 @@ test('set points require distinct usable endpoints, even on the last draw', () =
 
 test('period totals and identical rows stop the count import while distinct directions remain valid', () => {
   const read = (name: string, rows = [['15', '200']]) => readCounts({ columns: ['Route', name], rows })
-  for (const name of ['Annual Boardings', 'Monthly Ridership', 'Weekly Riders', 'Quarterly Boardings']) assert.equal(read(name), 'countPeriod')
-  assert.equal(read('Weekday', [['15', '200'], ['15', '200 ']]), 'duplicateCounts')
+  for (const name of ['Annual Boardings', 'Monthly Ridership', 'Weekly Riders', 'Quarterly Boardings']) assert.deepEqual(read(name), { problem: 'countPeriod' })
+  assert.deepEqual(read('Weekday', [['15', '200'], ['15', '200 ']]), { problem: 'duplicateCounts', rows: ['15'] })
   assert.equal(read('Weekday', [['15', 'Infinity']]), null)
-  assert.equal(read('FY2025 Boardings'), 'countPeriod')
-  assert.equal(readCounts({ columns: ['Route', 'Period', 'Riders'], rows: [['15', 'Annual', '75000']] }), 'countPeriod')
+  assert.deepEqual(read('FY2025 Boardings'), { problem: 'countPeriod' })
+  assert.deepEqual(readCounts({ columns: ['Route', 'Period', 'Riders'], rows: [['15', 'Annual', '75000']] }), { problem: 'countPeriod' })
   assert.deepEqual(readCounts({ columns: ['Route', 'Annual Boardings', 'Weekday'], rows: [['15', '75000', '200']] }), [{ route: ['15'], stop: [], riders: { weekday: 200 } }])
   assert.ok(Array.isArray(read('Average Weekday Boardings FY 2025')))
+  for (const name of ['FY2025 Weekday Boardings', 'Weekday Ridership FY25', 'Boardings (Mon-Fri FY24)', 'FY25 Average Riders', 'Fiscal Year 2025 Weekday Boardings', 'Week Day Riders', 'WEEK_DAY_RIDERS']) assert.deepEqual(read(name), [{ route: ['15'], stop: [], riders: { weekday: 200 } }], name)
+  for (const name of ['Fiscal Year 2025 Riders', 'Annual Weekday Boardings', 'FY25 Annual Average Riders', 'Riders per Week']) assert.ok(!Array.isArray(read(name)), name)
+  assert.deepEqual(readCounts({ columns: ['Route', 'FY', 'Riders'], rows: [['15', '2024', '200'], ['15', '2025', '210']] }), { problem: 'countPeriod' })
+  const atStops = (riders: string) => readCounts({ columns: ['Route', 'Stop Name', 'Weekday Boardings'], rows: [['15', 'Main', riders], ['15', 'Main', riders], ['15', 'Oak', '9']] })
+  const zeros = atStops('0')
+  assert.ok(Array.isArray(zeros) && zeros.length === 3)
+  assert.deepEqual(atStops('12'), { problem: 'duplicateCounts', rows: ['15 Main'] })
   const byDirection = readCounts({ columns: ['Route', 'Weekday', 'Direction'], rows: [['15', '200', 'N'], ['15', '200', 'S']] })
   assert.ok(Array.isArray(byDirection) && byDirection.length === 2)
 })

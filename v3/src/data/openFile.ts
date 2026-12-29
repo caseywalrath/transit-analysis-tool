@@ -36,7 +36,7 @@ export interface ShapeSet {
 }
 /** A transit feed, still packed. Its tables are read once it is in the browser's files. */
 export interface FeedFile { name: string; data: Blob }
-export interface Unread { name: string; problem: FileProblem | OpenProblem | CountProblem | 'noMatch' | 'noAreas' }
+export interface Unread { name: string; problem: FileProblem | OpenProblem | CountProblem['problem'] | 'noMatch' | 'noAreas'; /** The rows it is about. */ rows?: string[] }
 export interface Found {
   /** A project, or a session of the current app. Whatever came with it is left out. */
   project?: { project: Project; files: PackedFile[] }
@@ -212,7 +212,7 @@ function placeRows(table: Table, byHand: Places | undefined): FileShapes & Pick<
   const chosen = byHand ?? placeColumns(table)
   const { columns } = table
   const counts = readCounts(table)
-  const boardings = typeof counts === 'string' ? { countProblem: counts } : counts ? { counts } : {}
+  const boardings = Array.isArray(counts) ? { counts } : counts ? { countProblem: counts } : {}
   if (!chosen) return { shapes: [], skipped: 0, ...boardings, unplaced: table, table: { columns, places: null } }
   try {
     const found = shapesFrom(table, chosen)

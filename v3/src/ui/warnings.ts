@@ -73,7 +73,7 @@ export const warnings = {
 } as const
 
 /** Why a file could not be read. */
-export function unreadText({ name, problem }: Unread): string {
+export function unreadText({ name, problem, rows = [] }: Unread): string {
   switch (problem) {
     case 'projection': return `Unknown projection in ${name}`
     case 'empty': return `No shapes in ${name}`
@@ -81,7 +81,7 @@ export function unreadText({ name, problem }: Unread): string {
     case 'damaged': return `${name} is damaged`
     case 'noAreas': return `Census areas in ${name} could not be loaded`
     case 'countPeriod': return `Counts skipped in ${name}. Expected daily boardings for one period.`
-    case 'duplicateCounts': return `Counts skipped in ${name}. Duplicate rows.`
+    case 'duplicateCounts': return `Counts skipped in ${name}. Duplicate rows: ${fewOf(rows)}.`
     case 'noMatch': return `Nothing here matches ${name}`
     default: return `Cannot read ${name}`
   }

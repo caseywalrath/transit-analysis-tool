@@ -36,7 +36,7 @@ for (const theme of ['light', 'dark'] as const) {
     const panel = page.getByRole('complementary', { name: 'Details' })
     for (const [csv, warning] of [
       ['Route,Annual Boardings\n15,75000\n', 'Expected daily boardings for one period.'],
-      ['Route,Weekday\n15,200\n15,200\n', 'Duplicate rows.'],
+      ['Route,Weekday\n15,200\n15,200\n', 'Duplicate rows: 15.'],
     ] as const) {
       await add(csv)
       await expect(panel.getByRole('alert')).toContainText(warning)

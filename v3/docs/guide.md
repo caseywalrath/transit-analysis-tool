@@ -312,7 +312,7 @@ The map shows the legend of the result or layer that you selected last. To see a
 
 ## Compare a proposal with today's network
 
-For ridership imports, use average daily boardings for a single period. A generic Riders column still means weekday. The app skips identified period totals and stops a count import with identical data rows. Keep direction labels when rows are separate parts of a route. Separate route totals from stop detail and check names across agencies before importing. Matching counts can take effect immediately.
+For ridership imports, use average daily boardings for a single period. A generic Riders column still means weekday. The app skips identified period totals and stops a count import with identical data rows, unless they have no riders. The warning names the rows. A fiscal year in a column name is fine when the name also has a type of day or an average, such as FY2025 Weekday Boardings. Keep direction labels when rows are separate parts of a route. Separate route totals from stop detail and check names across agencies before importing. Matching counts can take effect immediately.
 
 For future population or jobs, import polygons as a layer. In its details, use **Add forecast** and **Columns** when the file has only future totals. **Totals** needs an earlier reference with the same measure. **Changes** means the values already represent additions or losses. If the earlier count was 10,000 and the future total is 12,000, the change is 2,000. Check any mappings and counts saved before this correction.
 

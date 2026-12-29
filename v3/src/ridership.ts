@@ -44,7 +44,17 @@ function pairsOf(project: Project, routes: RouteChoice): Pick<PairMeant, 'existi
   if (!hasTwoNetworks(project) && networkMeant(project, undefined) === 'existing') return routesMeant(project, { routes }).map(({ key }) => ({ existing: key, proposed: key }))
   const pairs = pairsGrouped(project, routes)
   const taken = new Set(pairs.map(({ existing }) => existing))
-  return pairs.map((pair) => (!pair.isMember && pair.existing === null && !taken.has(pair.proposed) && countOf(project, pair.proposed) !== undefined && project.study.pairs?.[pair.proposed!] !== null ? { ...pair, existing: pair.proposed } : pair))
+  const isOwn = ({ existing, proposed, isMember }: (typeof pairs)[number]) => !isMember && existing === null && !taken.has(proposed) && countOf(project, proposed) !== undefined && project.study.pairs?.[proposed!] !== null
+  const originalsOf = (key: RouteKey | null) => project.transitRoutes[key!]?.replaces ?? []
+  const hasCount = (key: RouteKey | null) => ridersOf(project, key!)?.weekday !== undefined
+  // The riders of an original are in the past once: as its own, or else as those of the first that stands in for it.
+  const claimed = new Set([...taken, ...pairs.filter((pair) => isOwn(pair) && hasCount(pair.proposed)).map(({ proposed }) => proposed)])
+  return pairs.map((pair) => {
+    const originals = originalsOf(pair.proposed)
+    if (!isOwn(pair) || originals.some((key) => (hasCount(pair.proposed) ? taken : claimed).has(key))) return pair
+    if (!hasCount(pair.proposed)) for (const key of originals) claimed.add(key)
+    return { ...pair, existing: pair.proposed }
+  })
 }
 const onWeekday = ({ trips, pace, isLoop, isRail }: RiderFigures, nearby: NearbyRiders | null): RouteOnWeekday => ({ trips, pace, isLoop: !!isLoop, isRail: !!isRail, near: nearby?.all ?? 0, demand: nearby?.perAcre ?? 0 })
 

@@ -6,7 +6,7 @@ type Counted = Partial<Record<DayType, number>>
 /** What one row counts, by whatever the row calls its transit route and stop. */
 export interface CountRow { route: string[]; stop: string[]; riders: Counted }
 
-const wordsOf = (text: string) => text.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+const wordsOf = (text: string) => text.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).join(' ').replace(/\bweek (?=days?\b)/g, 'week').replace(/\bfiscal year\b/g, 'fy').split(' ').filter(Boolean)
 const DAYS: Record<DayType, RegExp> = { weekday: /^(weekdays?|wkda?y|wd|mon fri|m f)$/, saturday: /^sat(urdays?)?$/, sunday: /^sun(days?)?$/ }
 const dayIn = (words: readonly string[]) => DAY_TYPES.find((day) => words.some((word, i) => DAYS[day].test(word) || DAYS[day].test(`${word} ${words[i + 1]}`)))
 const isCount = (words: readonly string[]) => words.some((word) => /^(board(ings?|ed)?|ons?|rider(s|ship)?|passengers?)$/.test(word))
@@ -20,14 +20,18 @@ const NAMES = {
   stop: [/^(bus |transit )?(stop|station)( (no|num|number|code))?$/, /^(stop|station) id$/, /^(stop|station) name$/],
 }
 
-export type CountProblem = 'countPeriod' | 'duplicateCounts'
+/** `rows` names those that are there more than once. */
+export interface CountProblem { problem: 'countPeriod' | 'duplicateCounts'; rows?: string[] }
+const PERIOD: CountProblem = { problem: 'countPeriod' }
 export const countsIn = (table: Table): CountRow[] | null => {
   const result = readCounts(table)
-  return typeof result === 'string' ? null : result
+  return Array.isArray(result) ? result : null
 }
 
 /** A year in a daily count's label is fine. A whole year's boardings cannot stand in for a weekday. */
-const longerPeriod = (words: readonly string[]) => words.some((word) => /^(annual(ly)?|monthly|yearly|weekly|quarterly|years?|quarters?|months?|weeks?|ytd|fy(?:\d{2,4})?)$/.test(word))
+const longerPeriod = (words: readonly string[]) => (words.some((word) => /^(annual(ly)?|monthly|yearly|weekly|quarterly|years?|quarters?|months?|weeks?|ytd)$/.test(word))
+  // A fiscal year only says when, beside a type of day or an average.
+  || (words.some((word) => /^fy(\d{2}|\d{4})?$/.test(word)) && !dayIn(words) && !words.some((word) => /^(avg|ave|average|mean|daily)$/.test(word))))
   && !words.some((word) => /^(avg|ave|average|mean|daily)$/.test(word) && (word === 'daily' || dayIn(words)))
 
 /** An unsafe count file can still be used for its map features. */
@@ -46,13 +50,13 @@ export function readCounts({ columns, rows }: Table): CountRow[] | CountProblem 
   const single = usable.find(({ words, day }) => !day && isCount(words))
   // A row for each type of day instead of a column.
   const dayAt = byDay.length ? -1 : heads.findIndex((_, i) => rows.some((row) => dayIn(wordsOf(row[i]!))) && rows.every((row) => wordsOf(row[i]!).length < 4) && !routes.includes(i) && !stops.includes(i))
-  if (!byDay.length && !single) return potential.some(({ words }) => isCount(words) && longerPeriod(words)) ? 'countPeriod' : null
-  if (heads.some((words, i) => !isCount(words) && words.some((word) => /^(week|month|date|year|quarter)$/.test(word)) && new Set(rows.map((row) => row[i]!.trim())).size > 1)) return 'countPeriod'
+  if (!byDay.length && !single) return potential.some(({ words }) => isCount(words) && longerPeriod(words)) ? PERIOD : null
+  if (heads.some((words, i) => !isCount(words) && words.some((word) => /^(week|month|date|year|quarter|fy)$/.test(word)) && new Set(rows.map((row) => row[i]!.trim())).size > 1)) return PERIOD
 
-  if (heads.some((words, i) => /^(period|units?|count type|time period|day type)$/.test(words.join(' ')) && rows.some((row) => longerPeriod(wordsOf(row[i]!))))) return 'countPeriod'
+  if (heads.some((words, i) => /^(period|units?|count type|time period|day type)$/.test(words.join(' ')) && rows.some((row) => longerPeriod(wordsOf(row[i]!))))) return PERIOD
 
   const seen = new Set<string>()
-  let duplicate = false
+  const repeated = new Set<string>()
   const found = rows.flatMap((row): CountRow[] => {
     const text = (at: number[]) => at.map((i) => row[i]!.trim()).filter(Boolean)
     const riders: Counted = {}
@@ -66,11 +70,12 @@ export function readCounts({ columns, rows }: Table): CountRow[] | CountProblem 
     if (!Object.keys(riders).length || (!route.length && !stop.length)) return []
     // Compare the entire row so that equal counts in two directions remain separate.
     const key = JSON.stringify(row.map((cell) => cell.trim()))
-    if (seen.has(key)) duplicate = true
+    // Without riders, a row can be there again and change nothing.
+    if (seen.has(key) && Object.values(riders).some((count) => count > 0)) repeated.add([route[0], stop[0]].filter(Boolean).join(' '))
     seen.add(key)
     return [{ route, stop, riders }]
   })
-  if (duplicate) return 'duplicateCounts'
+  if (repeated.size) return { problem: 'duplicateCounts', rows: [...repeated] }
   return found.length ? found : null
 }
 

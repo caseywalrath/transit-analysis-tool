@@ -25,10 +25,10 @@ This page lists what has changed in version 3.
 
 ### Ridership and microtransit calculations
 
-- A proposed branch can no longer count its original route a second time when a split has to be estimated as separate routes.
+- A proposed branch can no longer count its original route a second time when a split has to be estimated as separate routes. This also holds when you set **Change of** for one of the branches, or when the result has only the branches.
 - A zone with a wait target keeps that target even when a zone with a fixed fleet comes first. Productivity and cost per trip use completed rides in both modes and in combined results.
 - Wait and sharing follow the riders who got a ride. Vehicles finish accepted rides after closing at the usual hourly rate, including in commingling comparisons. A zone with demand and no distinct trip ends now gives a warning.
-- Count imports skip identified period totals and block exact duplicate rows. A future population or jobs total without a base no longer becomes growth on import. Check mappings and counts already saved in older projects.
+- Count imports skip identified period totals and block exact duplicate rows. The warning names the rows. Repeated rows without riders are fine, and so are columns such as FY2025 Weekday Boardings. A future population or jobs total without a base no longer becomes growth on import. Check mappings and counts already saved in older projects.
 - Unlocked results refresh under the new method when recalculated. No new settings.
 
 ### Segments of a route
