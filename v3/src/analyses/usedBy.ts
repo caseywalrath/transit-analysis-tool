@@ -10,7 +10,7 @@ export const USES: Readonly<Record<AnalysisKind, readonly SettingsId[]>> = {
   coverage: PEOPLE,
   equity: [...PEOPLE, 'cost', 'equity', 'major'],
   reach: ['walking', 'riding', 'census'],
-  routeReach: [...PEOPLE, 'supported'],
+  routeReach: [...PEOPLE, 'supported', 'cost'],
   times: ['walking', 'riding', 'census'],
   demand: [...PEOPLE, 'supported'],
   flows: ['walking', 'riding', 'census'],

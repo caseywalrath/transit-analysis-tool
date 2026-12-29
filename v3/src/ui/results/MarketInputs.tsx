@@ -1,7 +1,7 @@
 // What a result of Market Analysis is about: where, how far around it, and what the map shows. It is about the places on a map, or about
-// what each transit route or line connects. Those are two kinds of result.
-import { Footprints, Hexagon, MapPinned, Route, Ruler, Spline } from 'lucide-react'
-import { ANALYSES, isPlace, isPoint, isRoute, middayOf } from '../../analyses/index.ts'
+// what is along each transit route or line. Those are two kinds of result.
+import { Footprints, Hexagon, MapPinned, Route, Ruler } from 'lucide-react'
+import { ANALYSES, isPlace, isPoint, isRoute, middayOf, USUAL_LEAST_MI } from '../../analyses/index.ts'
 import { yearsAhead } from '../../project/forecast.ts'
 import { hasRoutes } from '../../project/routes.ts'
 import { amountOf, isAllPolygons, measureOf, MOST, nearOf, remeasured, ruleOf, USUAL_WITHIN } from '../../project/near.ts'
@@ -9,6 +9,7 @@ import { isPath } from '../../project/shape.ts'
 import type { DemandResult, Id, NearRule, Project, RouteReachResult } from '../../project/types.ts'
 import { showAs } from '../../results.ts'
 import { store } from '../../session.ts'
+import { select, view } from '../../view.ts'
 import { AmountField } from '../controls/AmountField.tsx'
 import { ChoiceField } from '../controls/Choice.tsx'
 import { Picker } from '../controls/Picker.tsx'
@@ -21,9 +22,7 @@ import { Inputs, LEAST, WithinField } from './inputs.tsx'
 import { addPointTo } from './setupDraft.ts'
 
 type Inputs = DemandResult['inputs']
-const VIEWS = [{ value: 'places', label: 'Places', icon: Hexagon }, { value: 'routes', label: 'Routes', icon: Route }, { value: 'segments', label: 'Segments', icon: Spline }] as const
-/** The shortest segment, at first. */
-const LEAST_MI = 1
+const VIEWS = [{ value: 'places', label: 'Places', icon: Hexagon }, { value: 'routes', label: 'Routes', icon: Route }] as const
 /** What each view was asked before it showed the other, for when it goes back. Undo has the rest. */
 const views = new Map<Id, { places?: Pick<DemandResult, 'inputs' | 'shade'>; routes?: RouteReachResult['inputs'] }>()
 function showView(result: DemandResult | RouteReachResult, view: (typeof VIEWS)[number]['value']): void {
@@ -34,18 +33,14 @@ function showView(result: DemandResult | RouteReachResult, view: (typeof VIEWS)[
     const { inputs, shade } = result
     views.set(id, { ...known, places: { inputs, shade } })
     const { without, future, around = [] } = inputs
-    const own = known?.routes ?? (ANALYSES.routeReach.start(project, around)?.inputs ?? { routes: 'all', minutes: 45 })
+    const own = known?.routes ?? (ANALYSES.routeReach.start(project, around)?.inputs ?? { routes: 'all', minutes: 45, segments: { leastMi: USUAL_LEAST_MI } })
     return showAs(`Show ${view}`, result, 'routeReach', (next) => {
       delete (next as { shade?: string }).shade
-      const { future: _, segments = { leastMi: LEAST_MI }, ...rest } = own
-      next.inputs = structuredClone({ ...rest, ...(view === 'segments' && { segments }), ...(without?.day && { day: without.day }), ...(without?.time && { time: without.time }), ...(without?.network === 'existing' && { network: 'existing' as const }), ...(future !== undefined && { future }) })
+      const { future: _, ...rest } = own
+      next.inputs = structuredClone({ ...rest, ...(without?.day && { day: without.day }), ...(without?.time && { time: without.time }), ...(without?.network === 'existing' && { network: 'existing' as const }), ...(future !== undefined && { future }) })
     })
   }
-  if (result.kind !== 'routeReach') return
-  if (view !== 'places') {
-    if ((view === 'segments') === !!result.inputs.segments) return
-    return edit(`Show ${view}`, result, ({ inputs }) => { if (view === 'segments') inputs.segments = { leastMi: LEAST_MI }; else delete inputs.segments })
-  }
+  if (result.kind !== 'routeReach' || view !== 'places') return
   views.set(id, { ...known, routes: result.inputs })
   const { routes, lines = [], future } = result.inputs
   const { inputs, shade } = known?.places ?? ANALYSES.demand.start(project, [...routes === 'all' ? [] : routes, ...lines]) ?? { inputs: {}, shade: 'supported' }
@@ -59,7 +54,7 @@ function showView(result: DemandResult | RouteReachResult, view: (typeof VIEWS)[
 function ViewField({ result }: { result: DemandResult | RouteReachResult }) {
   const project = useProject((current) => current)
   if (result.kind === 'demand' && !ANALYSES.routeReach.start(project, [])) return null
-  return <ChoiceField label="Show" look="icons" value={result.kind === 'demand' ? 'places' : result.inputs.segments ? 'segments' : 'routes'} options={VIEWS} onChange={(view) => showView(result, view)} />
+  return <ChoiceField label="Show" look="icons" value={result.kind === 'demand' ? 'places' : 'routes'} options={VIEWS} onChange={(view) => showView(result, view)} />
 }
 /** A polygon by itself is the area of the result, which is then listed under it. */
 function setPlaces(inputs: Inputs, chosen: readonly string[], project: Project): void {
@@ -172,7 +167,8 @@ export function DemandInputs({ result }: { result: DemandResult }) {
 
 export function RouteReachSubject({ result }: { result: RouteReachResult }) {
   const project = useProject((current) => current)
-  const { lines = [] } = result.inputs
+  const { lines = [], segments } = result.inputs
+  const isSplit = !!segments && !segments.hidden
   const sections = optionsOf(project, (id) => isPath(project.features[id]))
   return (
     <>
@@ -184,11 +180,26 @@ export function RouteReachSubject({ result }: { result: RouteReachResult }) {
           else delete inputs.lines
         })} />
       )}
+      <Switch label="Show segments" checked={isSplit} onChange={(on) => showSegments(result, on)} />
+      {isSplit && <LeastField result={result} />}
     </>
   )
 }
+/** Whatever is chosen stays so: a route by all of its segments, and a segment by its route. */
+function showSegments(result: RouteReachResult, on: boolean): void {
+  const { selected, shapes } = view.get()
+  const routes = (selected.length === 1 && selected[0] === result.id && result.output?.routes) || []
+  const firsts = routes.map((_, i) => routes.slice(0, i).reduce((sum, { segments }) => sum + (segments?.all.length ?? 0), 0))
+  const chosen = shapes.map((row) => (on ? row : firsts.findLastIndex((first) => first <= row)))
+  const rows = on ? chosen.flatMap((at) => (routes[at]?.segments?.all ?? []).map((_, i) => firsts[at]! + i)) : [...new Set(chosen)]
+  edit(on ? 'Show segments' : 'Hide segments', result, ({ inputs }) => {
+    const { leastMi } = inputs.segments ?? { leastMi: USUAL_LEAST_MI }
+    inputs.segments = { leastMi, ...(!on && { hidden: true as const }) }
+  })
+  if (shapes.length && routes.length) select([result.id], rows)
+}
 function LeastField({ result }: { result: RouteReachResult }) {
-  const least = useField<number | null>('Set shortest segment', [result.id], ({ results }, id) => (results[id] as RouteReachResult).inputs.segments?.leastMi ?? LEAST_MI, ({ results }, id, value) => { const { segments } = (results[id] as RouteReachResult).inputs; if (value && segments) segments.leastMi = value })
+  const least = useField<number | null>('Set shortest segment', [result.id], ({ results }, id) => (results[id] as RouteReachResult).inputs.segments?.leastMi ?? USUAL_LEAST_MI, ({ results }, id, value) => { const { segments } = (results[id] as RouteReachResult).inputs; if (value && segments) segments.leastMi = value })
   return <AmountField label="Shortest segment" numberLabel="Shortest segment in miles" unit="mi" min={0.5} max={10} from={0.5} to={5} step={0.5} decimals={1} {...least} />
 }
 export function RouteReachInputs({ result }: { result: RouteReachResult }) {
@@ -196,7 +207,7 @@ export function RouteReachInputs({ result }: { result: RouteReachResult }) {
   const { day, time } = result.inputs
   return (
     <Inputs result={result}>
-      {result.inputs.segments ? <LeastField result={result} /> : <WithinField result={result} />}
+      <WithinField result={result} />
       {hasRoutes(project) && (
         <>
           <DayField day={day} onChange={(value) => edit('Set day', result, ({ inputs }) => setDay(inputs, value))} />

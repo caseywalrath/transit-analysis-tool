@@ -170,7 +170,7 @@ On December 28, 2026, the lead approved the recommendations of the [review](http
 | Moving a polygon (D7) | A handle in its middle. Dragging the border does nothing |
 | Names (D8) | **Entire network**, **Entire project**, **Entire project + 1 mi**, **None** and **One-seat trip up to** |
 | Commingling (D9) | The fourth view of Paratransit. It is gray until a microtransit zone exists |
-| Segments (D10) | The third view of Market Analysis |
+| Segments (D10) | The third view of Market Analysis. Later joined with Routes, [below](#routes-and-segments-in-one-view) |
 
 ### Ratings of supported service
 
@@ -185,6 +185,19 @@ On December 28, 2026, the lead found that segments of busy routes came out too l
 | Tune to network | A button, with Reset. It never runs by itself, because a rating would then change its meaning without anyone noticing |
 | Boardings | In Segments, where stops have counts |
 | 10-minute level | Dropped. The minutes and density of High can be changed instead |
+
+### Routes and segments in one view
+
+On December 28, 2026, the lead approved joining the two views of Market Analysis, with a panel that explains each rating:
+
+| Subject | Decision |
+|---|---|
+| Routes and Segments | One view, **Routes**, with a switch **Show segments**. It is on at first, because most routes have a segment with another rating than the route as a whole |
+| Color of the map | The rating, with and without segments. Residents and jobs reached stay in the panel and the table |
+| Why a rating | A bar with residents and jobs as the rating counts them, over the densities where the ratings start |
+| Percentiles | Beside the rating, and never a part of it. Always of the whole network. Routes are compared with routes, and segments with route miles |
+| Small networks | No percentiles with fewer than 10 routes |
+| Nothing selected | A summary of all routes by rating |
 
 ### Area Profile over time
 

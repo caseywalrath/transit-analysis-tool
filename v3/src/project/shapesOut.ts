@@ -2,7 +2,7 @@
 import { areaSqMi } from '../engines/areas.ts'
 import { joinAreas } from '../engines/clip.ts'
 import { shapesFromGeoJson } from '../engines/files/geojson.ts'
-import { segmentsIn } from './reached.ts'
+import { segmentsShown } from './reached.ts'
 import type { FieldValue, FileShape, Geometry } from '../engines/files/shapes.ts'
 import { demandOf, RATINGS } from '../engines/demand.ts'
 import { attributesOfZone, partsOfZone } from './geography.ts'
@@ -222,12 +222,12 @@ function fromResult(project: Project, inProject: Result, { route, stop }: Names)
       }),
       ...mappedMicrotransit(result).flatMap(({ parts, acres, trips, perSqMi }) => shape(parts, { part: 'hexagon', acres: round(acres, 1), trips: round(trips, 1), trips_per_sq_mile: round(perSqMi, 1) })),
     ]
-    case 'routeReach': return segmentsIn(result.output)?.map(({ route: key, path, start, end, from, to, residents, jobs, supports, density, every, hours }): FileShape => ({
+    case 'routeReach': return segmentsShown(result)?.map(({ route: key, path, start, end, from, to, residents, jobs, supports, density, ranks, every, hours }): FileShape => ({
       geometry: { type: 'line', path }, name: route(key),
-      fields: known({ type: 'Result', from: start || undefined, to: end || undefined, miles: round(to - from, 2), residents, jobs, supported: supports === null ? undefined : RATINGS[supports], per_acre: density ?? undefined, every: every ?? undefined, revenue_hours_per_year: hours ?? undefined }),
-    })) ?? result.output!.routes.flatMap(({ key, paths, reached, supports, density, every, trips, both, direct, residents, jobs }) => paths.map((path): FileShape => ({
+      fields: known({ type: 'Result', from: start || undefined, to: end || undefined, miles: round(to - from, 2), residents, jobs, supported: supports === null ? undefined : RATINGS[supports], per_acre: density ?? undefined, percentile: ranks?.density, every: every ?? undefined, revenue_hours_per_year: hours ?? undefined }),
+    })) ?? result.output!.routes.flatMap(({ key, paths, reached, supports, density, ranks, every, trips, both, direct, residents, jobs }) => paths.map((path): FileShape => ({
       geometry: { type: 'line', path }, name: route(key),
-      fields: known({ type: 'Result', residents: reached?.residents, jobs: reached?.jobs, minutes: result.inputs.minutes, every: every ?? undefined, trips, both_ways: both ?? undefined, directness: direct ?? undefined, residents_near: residents, jobs_near: jobs, supported: RATINGS[supports], per_acre: density }),
+      fields: known({ type: 'Result', residents: reached?.residents, jobs: reached?.jobs, minutes: result.inputs.minutes, every: every ?? undefined, trips, both_ways: both ?? undefined, directness: direct ?? undefined, residents_near: residents, jobs_near: jobs, supported: RATINGS[supports], per_acre: density, percentile: ranks?.density }),
     })))
     // Nowhere in particular.
     case 'cost': case 'ridership': case 'commingling': return []

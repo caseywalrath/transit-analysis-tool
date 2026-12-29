@@ -45,6 +45,9 @@
   --on-every:light-dark(#ffffff,#0a2f2a);
   --in-every:light-dark(#0a2f2a,#06201c);
   --low-every:light-dark(#0a2f2a,#ffffff);
+  /* What a rating is made of. */
+  --residents:light-dark(#2b6cb0,#5b9be0);
+  --jobs:#d9822b;
   --focus:light-dark(#6f88a8,#7f97b5);
   --danger:light-dark(#b3363e,#f0959b);
   --warn:light-dark(#7a5210,#e8c77a);

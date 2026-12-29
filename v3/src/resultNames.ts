@@ -62,7 +62,7 @@ const titled = (text: string) => text.split(' ').map((word) => (SMALL.has(word) 
 export const yearOf = (project: Project, about: About): number | undefined => (hasPeople(about) && !('overTime' in about.inputs && about.inputs.overTime) ? futureOf(project, (about.inputs as { future?: FutureYear | null }).future)?.year : undefined)
 /** What an analysis was called before. Results in saved projects still have that name. */
 const FORMER: Partial<Record<AnalysisKind, string>> = { demand: 'Transit Demand', flows: 'Commute Flows', adaArea: 'ADA Service Area', reach: 'Travelshed', times: 'Travel Times', coverage: 'Transit Coverage', frequency: 'Service Levels', routeReach: 'Route Access' }
-const formerIn = ({ kind, name }: Result): string | undefined => (kind === 'times' && /Travel Times (From|To|Between) /.test(name) ? undefined : kind === 'paratransit' ? (/Paratransit(?! (Demand|Cost))/.test(name) ? 'Paratransit' : undefined) : kind === 'frequency' && /(Street|Corridor) Service Levels/.test(name) ? undefined : FORMER[kind] && name.includes(FORMER[kind]) ? FORMER[kind] : undefined)
+const formerIn = ({ kind, name }: Result): string | undefined => (kind === 'times' && /Travel Times (From|To|Between) /.test(name) ? undefined : kind === 'paratransit' ? (/Paratransit(?! (Demand|Cost))/.test(name) ? 'Paratransit' : undefined) : kind === 'frequency' && /(Street|Corridor) Service Levels/.test(name) ? undefined : kind === 'routeReach' && name.includes('Segment Market Analysis') ? 'Segment Market Analysis' : FORMER[kind] && name.includes(FORMER[kind]) ? FORMER[kind] : undefined)
 /** What an analysis with several views is called in each. */
 function viewName({ kind, inputs, shows }: About): string {
   const name = titled(ANALYSES[kind].name)
@@ -72,7 +72,7 @@ function viewName({ kind, inputs, shows }: About): string {
     case 'paratransit': return `Paratransit ${shows === 'demand' ? 'Demand' : 'Cost'}`
     case 'frequency': return `${(inputs as FrequencyResult['inputs']).lines ? 'Corridor' : 'Street'} ${name}`
     // One that is about some transit routes or lines says so already.
-    case 'routeReach': { const { routes, lines = [], segments } = inputs as RouteReachResult['inputs']; return segments ? `Segment ${name}` : routes === 'all' && !lines.length ? `Route ${name}` : name }
+    case 'routeReach': { const { routes, lines = [] } = inputs as RouteReachResult['inputs']; return routes === 'all' && !lines.length ? `Route ${name}` : name }
     default: return name
   }
 }

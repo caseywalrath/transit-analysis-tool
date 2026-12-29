@@ -270,9 +270,9 @@ Three views share the transit routes, the network, the area, the measure, the da
 
 ## Market Analysis
 
-**Answers:** where can homes and jobs support frequent transit, and which transit routes and lines reach the most of them?
+**Answers:** where can homes and jobs support frequent transit, and which transit routes and lines run where they do?
 
-Three views are at the top, **Places**, **Routes** and **Segments**. They share the study area, the transit routes and the time of day.
+Two views are at the top, **Places** and **Routes**. They share the study area, the transit routes and the time of day.
 
 **Places**
 
@@ -287,7 +287,20 @@ Three views are at the top, **Places**, **Routes** and **Segments**. They share 
 
 **Routes**
 
-**Shows** transit routes and lines ranked by the residents and jobs that a rider reaches within a time limit without a transfer. **Scheduled** is the frequency that each runs in the chosen part of the day, and **Supported** is the rating of the residents and jobs near it. The table adds the density, trips, directness, how much runs both ways, and speed.
+**Shows** the rating of the residents and jobs near transit routes and lines. **Show segments** divides each of them where the rating changes, and is on to start with. Without it, each has one rating as a whole, so strong and weak parts average out. The map is colored by the rating either way. Both are calculated together, so the switch shows the other at once.
+
+- With nothing selected, the panel sums up all of the routes: route miles by rating with segments, and routes by rating without.
+- **A selected route or segment** has a bar with its residents and jobs per acre. Jobs count twice, as in [demand per acre](#demand-per-acre). The lines across it are the densities that the ratings start at.
+- **Scheduled** is the frequency that each runs in the chosen part of the day. The panel and the table add trips, directness, how much runs both ways, and speed.
+
+**Percentiles**
+
+- They say which share of the network is less dense. They never change a rating, because the densest part of a sparse network would otherwise always look strong.
+- A route is ranked among the routes of the network, each counted once. A segment is ranked among the miles of all segments, without the parts that have no stops. A street with several routes counts once for each of them.
+- They are of the whole network, whichever routes were chosen. For a few routes, the app therefore looks at the residents and jobs near all of them. A line is ranked in the network without being part of it.
+- A network of fewer than 10 routes has no percentiles. There are none either when a part of the network cannot be downloaded or is too large.
+
+**Residents and jobs reached**
 
 - **Residents reached and Jobs reached take every transit route to run the same,** every 15 minutes at 12 mph. So they say where a transit route goes, not how it runs. Agencies run more where more people ride, and more people ride where they run more. With the timetable in it, this would partly measure itself ([the test](archive/8a-after-studies.md#the-route-score-without-the-timetable)).
 - The time is the walk, half of the 15 minutes, the ride and the walk. Stops within 0.13 miles of each other are one place.
@@ -295,8 +308,6 @@ Three views are at the top, **Places**, **Routes** and **Segments**. They share 
 - A loop reaches little, because the way back is long. Transfers are left out, so one that feeds rail looks weak.
 
 **Segments**
-
-**Shows** how the stretches of a transit route are rated. **Supported** in Routes is for a route as a whole, so strong and weak parts average out there.
 
 - A route is taken along the path of its most used pattern, and divided at its stops into pieces of at least half a mile. A drawn route is divided at its stops as well.
 - Residents and jobs within the distances of Buffers go to the nearest piece, so each counts once. Those near a branch that the most used pattern does not take are left out. Land is shared in the same way. [Demand per acre](#demand-per-acre) then gives the rating of a piece.
@@ -306,9 +317,9 @@ Three views are at the top, **Places**, **Routes** and **Segments**. They share 
 - **Stop boardings** adds up the counts at the stops of the segment, in both directions, when the project has counts for stops. A count includes every route that serves the stop. **Stops with counts** says how many there are when some are missing.
 - It describes land use and not riders. A weak middle can carry people between two strong ends. A segment near a threshold changes its rating with small changes of the threshold or the shortest segment.
 
-**In code** the analysis is of two kinds, `demand` for **Places** and `routeReach` for **Routes** and **Segments**. Routes was an analysis of its own, Route Access, until version 22 of the project files.
+**In code** the analysis is of two kinds, `demand` for **Places** and `routeReach` for **Routes**, with and without segments. Routes was an analysis of its own, Route Access, until version 22 of the project files.
 
-**Code:** `src/engines/demand.ts`, `src/engines/hexagons.ts`, `src/data/demand.ts`, `src/engines/connections.ts` and `src/data/routeReach.ts` (Routes), `src/engines/segments.ts` and `src/data/segments.ts` (Segments), `src/analyses/shades.ts` (what it can be colored by), `src/data/geography.ts` (how the area is divided), `src/ui/results/MarketInputs.tsx`. **Tests:** `test/demand.test.ts`, `test/analyses.test.ts`, `test/nearData.test.ts`, `test/e2e/demand.spec.ts`, `test/e2e/firstUse.spec.ts`.
+**Code:** `src/engines/demand.ts`, `src/engines/hexagons.ts`, `src/data/demand.ts`, `src/engines/connections.ts` and `src/data/routeReach.ts` (Routes), `src/engines/segments.ts` and `src/data/segments.ts` (segments), `src/engines/ranks.ts` (percentiles), `src/analyses/shades.ts` (what it can be colored by), `src/data/geography.ts` (how the area is divided), `src/ui/results/MarketInputs.tsx`, `src/ui/results/RoutesAnswer.tsx`, `src/ui/results/RatingPanel.tsx`. **Tests:** `test/demand.test.ts`, `test/segments.test.ts`, `test/ranks.test.ts`, `test/analyses.test.ts`, `test/nearData.test.ts`, `test/e2e/demand.spec.ts`, `test/e2e/firstUse.spec.ts`.
 
 ## Commute Flows
 

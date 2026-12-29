@@ -269,7 +269,8 @@ test('what a transit route connects is the same whatever it runs', async () => {
   const schedule = changed.transitRoutes[of]!.schedule
   schedule.weekday = schedule.weekday.map((band) => ({ ...band, everyMin: band.everyMin / 2 }))
   const more = one(await answer(changed, 'routeReach'), of)
-  assert.deepEqual({ ...more, every: 0, trips: 0, to: 0 }, { ...one(before, of), every: 0, trips: 0, to: 0 })
+  const still = (route: typeof more) => ({ ...route, every: 0, trips: 0, to: 0, segments: route.segments!.all.map((part) => ({ ...part, every: 0, hours: 0 })) })
+  assert.deepEqual(still(more), still(one(before, of)))
   assert.ok(more.trips > one(before, of).trips * 1.8 && more.every! < one(before, of).every!)
   schedule.weekday = []
   const none = one(await answer(changed, 'routeReach'), of)
@@ -283,9 +284,10 @@ test('the stretches of a route add up to the route, and one stretch as long as t
   const [whole, own] = [await answer(project, 'routeReach'), await answer(project, 'routeReach', { segments: { leastMi: 1 } })]
   const costs = await answer(project, 'cost')
   assert.deepEqual(own.routes.map(({ key }) => key).sort(), whole.routes.map(({ key }) => key).sort())
-  for (const { key, segments, ...rest } of own.routes) {
-    const same = whole.routes.find((one) => one.key === key)!
-    assert.deepEqual({ key, ...rest }, same)
+  // Hiding the segments changes nothing about them, so that they are there at once.
+  assert.deepEqual(whole, own)
+  assert.deepEqual((await answer(project, 'routeReach', { segments: { leastMi: 1, hidden: true } })), own)
+  for (const { key, segments, ...same } of own.routes) {
     const { all, off = { residents: 0, jobs: 0 } } = segments!
     assert.ok(all.length > 0)
     for (const people of ['residents', 'jobs'] as const) assert.ok(Math.abs(all.reduce((sum, one) => sum + one[people], off[people]) - same[people]) <= all.length, `${people} of ${key}`)
@@ -309,6 +311,24 @@ test('the stretches of a route add up to the route, and one stretch as long as t
   assert.ok(own.routes.some(({ segments }) => segments!.all.length > 1))
   const [line] = (await answer(project, 'routeReach', { segments: { leastMi: 1 } }, [named('Speer–Leetsdale concept')])).routes
   assert.deepEqual([line!.segments!.all[0]!.start, line!.segments!.all[0]!.every, line!.segments!.all[0]!.hours], ['', null, null])
+})
+test('a route and its segments stand at the same place in the network whichever routes are asked about', async () => {
+  assert.equal((await answer(project, 'routeReach')).routes.some(({ ranks }) => ranks), false)
+  // Ten transit routes, two of each, and one that is in neither network.
+  const more = structuredClone(project)
+  for (const { id } of routes) { more.transitRoutes[`${id}-2`] = { ...structuredClone(more.transitRoutes[id]!), id: `${id}-2` }; more.order.push(`${id}-2`) }
+  const all = await answer(more, 'routeReach')
+  assert.equal(all.routes.length, 10)
+  for (const { ranks, segments, density } of all.routes) {
+    assert.equal(ranks!.density, Math.max(1, 10 * all.routes.filter((other) => other.density! < density!).length))
+    for (const part of segments!.all) assert.ok(part.ranks!.density >= 1 && part.ranks!.density <= 99)
+  }
+  const of = idOf('24')
+  const { counts, routes: [own] } = await answer(more, 'routeReach', { routes: [of] })
+  assert.deepEqual(own, all.routes.find(({ key }) => key === of))
+  assert.ok(counts.residents.value! < all.counts.residents.value!)
+  const line = named('Speer–Leetsdale concept')
+  assert.ok((await answer(more, 'routeReach', { routes: [], lines: [line] })).routes[0]!.ranks!.density >= 1)
 })
 const withNear = (miles: number) => { const changed = structuredClone(project); changed.study.near.bus = straight(miles); return changed }
 

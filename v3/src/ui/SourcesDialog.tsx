@@ -258,6 +258,7 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Trip">Walk, wait, ride, walk</Value>
           <Value label="Same for all">{`Every ${EVEN.every} min, ${EVEN.mph} mph`}</Value>
           <Value label="Supported service">Average density near its stops</Value>
+          {result.output?.routes.some(({ ranks }) => ranks) && <Value label="Percentile">Share of the network below it</Value>}
           <PartRow name={middayOf(project.study)} />
           <Value label="Transfers">Not counted</Value>
         </>

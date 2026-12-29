@@ -271,15 +271,37 @@ button.row:active{background:var(--soft)}
 .bar span{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--control-edge) 45%,transparent);transition:width var(--t-slow) var(--ease-out)}
 @starting-style{.bar span{width:0!important}}
 .bar span+span{border-left:1px solid var(--surface)}
-.strip-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--sp-8);padding-block-end:var(--sp-8);font-size:var(--fs-13)}
-.strip-row .ranked-name>:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.strip-row>.num{color:var(--muted)}
-.strip-row[aria-current] .ranked-name{font-weight:var(--fw-600)}
+.figures tbody .strip-row{border-top:0}
+.figures .strip-row td{height:auto;padding:0 0 var(--sp-4)}
 /* Taller to click than it looks. */
-.strip-track{grid-column:1/-1;display:flex;gap:1px;forced-color-adjust:none}
-.strip-track button{box-sizing:border-box;min-width:3px;height:24px;padding:0;border:0;border-block:6px solid var(--surface);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--control-edge) 45%,transparent);cursor:pointer}
+.strip-track{display:flex;gap:1px;forced-color-adjust:none}
+.strip-track button{box-sizing:border-box;min-width:3px;height:24px;padding:0;border:0;border-block:6px solid transparent;background-clip:padding-box!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--control-edge) 45%,transparent);cursor:pointer}
 .strip-track button:is(:hover,[aria-pressed="true"]){border-block-width:3px}
 .strip-track button[aria-pressed="true"]{outline:2px solid var(--navy-fill);outline-offset:-3px}
+/* Why something has its rating. */
+.beside-title{color:var(--muted);font-size:var(--fs-13)}
+.rating-ends{display:grid;margin-block-end:var(--sp-8);color:var(--muted);font-size:var(--fs-12)}
+.rating-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-8);margin-block:var(--sp-8)}
+.rating-head strong{display:inline-flex;align-items:center;gap:var(--sp-8);font-size:var(--fs-17);font-weight:var(--fw-600)}
+.rating-bar{margin-block-end:var(--sp-12)}
+.rating-limits,.rating-names{position:relative;height:16px;color:var(--muted);font-size:var(--fs-11);line-height:16px}
+:is(.rating-limits,.rating-names) span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.rating-names [data-own]{color:var(--ink);font-weight:var(--fw-600)}
+.rating-track{position:relative;display:flex;height:18px;border-radius:3px;background:var(--bar-track);forced-color-adjust:none}
+.rating-track i:first-child{border-radius:3px 0 0 3px}
+.rating-track i+i{border-left:2px solid var(--surface)}
+.rating-track b{position:absolute;top:-2px;width:1px;height:26px;background:var(--ink)}
+.rating-zones{display:flex;gap:1px;margin-block:3px 4px;forced-color-adjust:none}
+.rating-zones i{height:5px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--control-edge) 45%,transparent)}
+.ranks{margin-block-start:var(--sp-12);padding-block-start:var(--sp-12);border-top:1px solid var(--rule);font-size:var(--fs-13)}
+.ranks h4{margin:0 0 var(--sp-4);font-size:var(--fs-13);font-weight:var(--fw-600)}
+.rank,.ranks p{display:grid;grid-template-columns:70px minmax(0,1fr) 36px;align-items:center;column-gap:var(--sp-12);min-height:26px}
+.rank strong{font-weight:var(--fw-600);text-align:end}
+.rank-track{position:relative;height:6px;border-radius:3px;background:linear-gradient(90deg,transparent calc(25% - 1px),var(--surface) 0 25%,transparent 0 calc(50% - 1px),var(--surface) 0 50%,transparent 0 calc(75% - 1px),var(--surface) 0 75%,transparent 0),var(--bar-track);forced-color-adjust:none}
+.rank-track i{position:absolute;top:-4px;width:14px;height:14px;margin-inline-start:-7px;border:2px solid var(--surface);border-radius:50%}
+.ranks p{display:flex;justify-content:space-between;min-height:0;margin-inline:calc(70px + var(--sp-12)) calc(36px + var(--sp-12));color:var(--muted);font-size:var(--fs-11)}
+.bar.rated{height:18px;margin-block-end:var(--sp-8);gap:2px;background:none}
+.bar.rated span+span{border-left:0}
 .segment-name{padding-block:var(--sp-4)}
 .segment-name small{overflow:hidden;text-overflow:ellipsis}
 .figures{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
@@ -355,6 +377,7 @@ button.shade:hover{background:var(--hover)}
 /* It ends in the middle of a row, which shows that there are more. */
 .long-list[data-long]{max-height:384px;margin-inline:calc(-1 * var(--sp-4));padding-inline:var(--sp-4);overflow-y:auto;overscroll-behavior:contain}
 .long-list[data-long] thead{position:sticky;z-index:1;top:0;background:var(--surface)}
+.c-row+.long-list{margin-top:var(--sp-4)}
 .long-list+.link{margin-top:var(--sp-8)}
 .class-name{display:flex;align-items:center;gap:var(--sp-8);width:calc(100% + 2 * var(--sp-4));min-height:24px;margin-inline:calc(-1 * var(--sp-4));padding:0 var(--sp-4);border:0;border-radius:var(--r-control);background:none;text-align:start;cursor:pointer}
 /* The whole row does what its name does. */
