@@ -163,7 +163,7 @@ test('Travel Times offers to add the point and the transit routes that it lacks'
   await page.getByRole('button', { name: 'Analyze', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Travel Times', exact: true }).click()
   const run = details(page).getByRole('button', { name: 'Run', exact: true })
-  await expect(details(page).getByRole('button', { name: 'From' })).toHaveText('None')
+  await expect(details(page).getByRole('button', { name: 'Location', exact: true })).toHaveText('None')
   await expect(run).toBeDisabled()
   await details(page).getByRole('button', { name: 'Add point' }).click()
   await expect(details(page)).toHaveCount(0)
@@ -171,7 +171,7 @@ test('Travel Times offers to add the point and the transit routes that it lacks'
   const at = (x: number, y: number) => [map.x + map.width * x, map.y + map.height * y] as const
   await page.mouse.click(...at(0.4, 0.5))
   // Back, with the new point in it.
-  await expect(details(page).getByRole('button', { name: 'From' })).toHaveText('Point 1')
+  await expect(details(page).getByRole('button', { name: 'Location', exact: true })).toHaveText('Point 1')
   await expect(run).toBeEnabled()
   await details(page).getByRole('button', { name: 'Transit', exact: true }).click()
   await expect(details(page).getByLabel('First time')).toHaveValue('30')
@@ -186,7 +186,7 @@ test('Travel Times offers to add the point and the transit routes that it lacks'
   await page.mouse.click(...at(0.3, 0.4))
   await page.mouse.click(...at(0.6, 0.4))
   await page.keyboard.press('Enter')
-  await expect(details(page).getByRole('button', { name: 'From' })).toHaveText('Point 1')
+  await expect(details(page).getByRole('button', { name: 'Location', exact: true })).toHaveText('Point 1')
   await expect(run).toBeEnabled()
 })
 

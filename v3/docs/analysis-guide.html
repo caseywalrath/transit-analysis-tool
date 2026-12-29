@@ -30,6 +30,7 @@ header { padding: var(--sp-16) }
 <li>Collect the station-area figures that FTA’s land use criteria use.</li>
 <li>Show how residents and jobs changed since 2010, with <b>Period</b> set to <b>Over time</b>.</li>
 </ul>
+<p>The map can show census areas, hexagons or your own polygons. Hexagons are easier to compare, but their figures are spread from census areas and are less certain.</p>
 <p><b>Keep in mind.</b> Every figure is an estimate from a five-year survey. Shares of a small area have wide margins of error, which the panel shows when you hover over a figure. The map colors whole census areas, even where only a part is inside. A straight-line distance ignores rivers and freeways, so choose a walking distance where they matter.</p>
 <p>Over time, a change that is within the margin of error reads Unclear and is gray on the map. A single hexagon is less certain than a group of hexagons that changed in the same direction. Jobs have no published margin of error. The survey of 2020 to 2024 includes the pandemic, which changed how people commute.</p></section>
 <section id="equity"><h2>Service Equity</h2>
@@ -60,11 +61,10 @@ header { padding: var(--sp-16) }
 </ul>
 <p><b>Keep in mind.</b> It shows scheduled service. Trips of different routes that go the same way count together, even if they are not evenly spaced, so riders who need one particular route may wait longer. People counts who is near a stop, and not where the service takes them. For that, use Travel Times. A result without a study area has counts and no percentages.</p></section>
 <section id="reach"><h2>Travel Times</h2>
-<p>How far people can get in a given time, and how long trips take. The four choices at the top share the places and the transit settings:</p>
+<p>How far people can get in a given time, and how long trips take. The three choices at the top share the places and the transit settings:</p>
 <ul>
-<li><b>From</b> maps how far someone can get from chosen places, on foot, by transit or both.</li>
-<li><b>To</b> maps how long the trip to a place takes from everywhere.</li>
-<li><b>Between</b> lists the times from each place to each other one.</li>
+<li><b>Location</b> maps the trips from or to chosen places. You see the area within a time, or the minutes for each part of the map.</li>
+<li><b>Between</b> compares places with each other, which can be points, stops, polygons and zones. For areas you get the shortest, median and longest trip.</li>
 <li><b>Jobs</b> maps how many jobs people in each area can reach within a time limit.</li>
 </ul>
 <p><b>Use it to:</b></p>
@@ -73,25 +73,30 @@ header { padding: var(--sp-16) }
 <li>Show what a new route makes reachable from a station.</li>
 <li>Check whether a hospital can be reached from each neighborhood.</li>
 <li>Compare access to jobs under two networks.</li>
+<li>Compare trips from several neighborhoods to downtown, a campus and a hospital.</li>
 </ul>
-<p><b>Keep in mind.</b> Trips follow the schedule, so delays and crowding are not included. The map shows a middle result for the period you choose. Some departures do better and others worse. In To and Jobs, each area is measured from where its middle resident lives, and trips over two hours are not shown.</p>
+<p><b>Keep in mind.</b> Trips follow the schedule, so delays and crowding are not included. The map shows a middle result for the period you choose. Some departures do better and others worse. With Minutes, each area is measured for its middle resident, and in Jobs from the middle of its residents. Trips over two hours are not shown.</p>
+<p>Between areas, trips start at homes and end at homes and jobs. The times are of trips within two hours, so always read them together with the share <b>With a trip</b>. The longest trip can depend on one remote block. <b>9 in 10 within</b> is steadier.</p>
 <p>From several places, the main figures are for all of them together. Click an area on the map to see the figures of one. By transit, a click also shows the trip to that spot: each walk, wait and ride.</p></section>
 <section id="demand"><h2>Market Analysis</h2>
-<p>Where homes and jobs are dense enough for frequent transit, and what each transit route connects. The two choices at the top are about different things:</p>
+<p>Where homes and jobs are dense enough for frequent transit, and what each transit route connects. The three choices at the top are about different things:</p>
 <ul>
 <li><b>Places</b> maps the frequency that each part of an area can support, and other figures such as residents and jobs per acre.</li>
 <li><b>Routes</b> ranks transit routes and lines by the residents and jobs that a rider reaches without a transfer. It also puts the frequency that each route has beside the one that its surroundings support. This was Route Access.</li>
+<li><b>Segments</b> divides chosen routes into stretches that support different frequencies.</li>
 </ul>
 <p><b>Use it to:</b></p>
 <ul>
 <li>Find places that could support more service than they have.</li>
 <li>Choose corridors to study, and rank alignments before there is a schedule.</li>
 <li>Find routes that run more or less often than their surroundings support.</li>
+<li>See which part of a route supports frequent service, when you think about cutting, splitting or joining routes.</li>
 <li>Find routes that pass many people but connect them to little.</li>
 <li>Compare several places side by side, each with the residents and jobs within the same distance or walk.</li>
 </ul>
 <p><b>Keep in mind.</b> Density is a planning guide and not a forecast of riders. Agencies use different thresholds, so choose a set and name it. The size of the hexagons or census areas moves people between classes, although the totals stay the same. Use one geography throughout a study, and report a range when it matters.</p>
-<p>In Routes, <b>Residents reached</b> and <b>Jobs reached</b> take every route to run every 15 minutes at 12 miles per hour. This ranking is about where a route goes and not how often it runs. Transfers are left out. A route that mainly feeds rail therefore looks weaker than it is.</p></section>
+<p>In Routes, <b>Residents reached</b> and <b>Jobs reached</b> take every route to run every 15 minutes at 12 miles per hour. This ranking is about where a route goes and not how often it runs. Transfers are left out. A route that mainly feeds rail therefore looks weaker than it is.</p>
+<p>In Segments, the supported frequency is about homes and jobs near each stretch, and not about riders. A weak middle stretch may carry riders between two strong ends. A stretch close to a threshold can change its class when you change the shortest segment, so try more than one length.</p></section>
 <section id="flows"><h2>Commute Flows</h2>
 <p>Who commutes into a place, where its residents commute to, and how many people commute between places. The three choices at the top are <b>Into</b>, <b>Out of</b> and <b>Between</b>.</p>
 <p><b>Use it to:</b></p>

@@ -126,7 +126,7 @@ function DistanceFields({ result, canBeOwn }: { result: DemandResult; canBeOwn: 
   )
 }
 
-const SHOWN = [{ value: 'all', label: 'All', full: 'Everywhere' }, { value: 'not', label: 'Not near', full: 'Not near transit' }, { value: 'under', label: 'Underserved' }] as const
+const SHOWN = [{ value: 'all', label: 'All' }, { value: 'not', label: 'Not near', full: 'Not near transit' }, { value: 'under', label: 'Underserved' }] as const
 export function DemandSubject({ result }: { result: DemandResult }) {
   const project = useProject((current) => current)
   const { without } = result.inputs

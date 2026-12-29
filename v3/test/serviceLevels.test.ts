@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { serviceLevels, targetFor } from '../src/project/serviceLevels.ts'
-import { frequencies, minutesSupported, shadeOf } from '../src/analyses/shades.ts'
-import { supportedBy } from '../src/engines/demand.ts'
+import { frequencies, shadeOf } from '../src/analyses/shades.ts'
+import { minutesSupported, supportedBy } from '../src/engines/demand.ts'
 import { milesByHour, naming, serviceAlong, sharedStreets, streetService, type AllDay, type StreetRun } from '../src/engines/sharedStreets.ts'
 import { limitsOf } from '../src/project/assumptions.ts'
 

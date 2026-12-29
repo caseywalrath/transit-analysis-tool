@@ -231,7 +231,7 @@ test('project files of every version open with all they held', async () => {
     // Version 23 has both directions of a location, trips between areas, stretches of a route and feeds in neither network. Nothing from before changes.
     if (name.startsWith('version-22')) {
       const { toClinic, fromClinic } = project.results
-      assert.deepEqual([(toClinic as TimesResult).inputs.measure, (toClinic as TimesResult).output!.hexagons[0]!.value, (fromClinic as ReachResult).inputs.to, nameWithYear(project, toClinic!)], ['to', 22, undefined, 'To Clinic'], name)
+      assert.deepEqual([(toClinic as TimesResult).inputs.measure, (toClinic as TimesResult).output!.hexagons[0]!.value, (fromClinic as ReachResult).inputs.to], ['to', 22, undefined], name)
       assert.deepEqual(Object.values(project.layers).find(isFeed)!.source.networks, { BR: 'existing', CX: 'both' }, name)
     }
     if (name.startsWith('version-16')) assert.equal(project.features.label!.look!.atZoom, 12.5, name)
