@@ -60,7 +60,7 @@ Tuned densities describe what an agency runs today and not what it should run. I
 
 This table shows what you can change for each analysis. Inputs are in the result panel. Settings apply to the whole project.
 
-For Ridership Forecast, the [agency and reporting period](methods/ridership.md#boardings-from-a-file) apply only to the file being imported. The project keeps the resulting counts. To use another period, import the file again.
+For Ridership Forecast, the [agency and reporting period](methods/ridership.md#boardings-from-a-file) apply only to the file being imported. The project keeps the resulting counts. To use another period, import the file again. The [bus count warning](methods/ridership.md#very-high-riders-per-revenue-hour) has a fixed threshold. It does not change the forecast.
 
 | Analysis | Inputs, in the result | Sections of Settings that it uses |
 |---|---|---|

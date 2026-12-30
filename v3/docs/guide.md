@@ -312,7 +312,7 @@ The map shows the legend of the result or layer that you selected last. To see a
 
 ## Compare a proposal with today's network
 
-Use average daily boardings. The app reads **Riders** as weekday boardings and accepts headings such as **FY2025 Weekday Boardings**. It skips labeled monthly and annual totals. Check the units if a column just says **Riders**.
+Use average daily boardings. The app reads **Riders** as weekday boardings and accepts headings such as **FY2025 Weekday Boardings**. It skips labeled monthly and annual totals. Check the units if a column just says **Riders**. Ridership Forecast names any bus route above 150 weekday boardings per revenue hour. A monthly count can cause this warning. The count stays in use until you correct it.
 
 Choose **Add** and then **File**. A clear count file applies immediately. If the file also has coordinates, choose **Riders** under **Add as**. The table opens at **Weekday boardings/day** after import.
 

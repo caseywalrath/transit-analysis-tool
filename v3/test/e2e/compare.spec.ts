@@ -60,6 +60,15 @@ test('a transit route is put in a network, and coverage of both says who gains a
 })
 
 for (const theme of ['light', 'dark'] as const) {
+  test(`ridership names the bus with very high boardings (${theme})`, async ({ page }, info) => {
+    await useTheme(page, theme)
+    await openDenver(page, twoNetworks({ 15: 250000, 0: 900, 40: 300, 21: 250 }))
+    await analyze(page, 'Ridership Forecast')
+    await expect(details(page).getByText('Very high riders per revenue hour: 15', { exact: true })).toBeVisible(ANSWERED)
+    await expect(details(page).locator('.scenarios')).toContainText('251,450')
+    await details(page).screenshot({ path: info.outputPath(`high-bus-${theme}.png`) })
+  })
+
   test(`service equity holds a change to the limit of the agency (${theme})`, async ({ page }) => {
     await useTheme(page, theme)
     await openDenver(page, twoNetworks())

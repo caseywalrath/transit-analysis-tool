@@ -6,6 +6,7 @@ This page lists what has changed in version 3.
 
 ### Boarding counts
 
+- Ridership Forecast warns when an existing bus route exceeds 150 weekday boardings per revenue hour. The warning includes similar routes used to estimate a new route. It leaves counts and estimates unchanged.
 - A file with competing counts now asks which agency, season or reporting period to use. The app picks the agency when just one name matches the project's feeds. Clear count files still apply immediately. The table opens at weekday boardings.
 - If two rows still give different counts for the same part of the same day, the app names the affected route or stop and skips the counts in that file. Repeated zeros are accepted.
 - A route total and its stop counts can now share a file. For each type of day, the app uses the route count if there is one and otherwise adds the stops. A labeled total also takes precedence over the parts it covers. The app skips a route called **Total** and warns about overlapping subtotals.

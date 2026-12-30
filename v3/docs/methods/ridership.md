@@ -23,6 +23,12 @@ The app matches route and stop names before adding boardings. It calculates week
 - **Overlapping totals.** A northbound count for the whole day and a morning count for both directions both include northbound morning riders. If there is no overall count, the app skips the counts in that table and names the affected route or stop.
 - **Older imports.** Saved counts do not include the original rows. Import the source file again to correct a count that included the same riders twice.
 
+### Very high riders per revenue hour
+
+Ridership Forecast warns when existing weekday boardings divided by existing weekday revenue hours exceed 150 for a bus. It checks each counted route and each similar route used in an estimate once. It skips rail and routes without positive trips and hours. A count with no weekday trips has a separate warning.
+
+The warning leaves the count and the estimate in place. Check the count period and the service date. The highest rate in the [five-agency check](ridership-validation.md#bus-count-warning) was 84.8. The limit is deliberately higher so a busy route seldom triggers a warning. A lower rate does not verify the units.
+
 ## A transit route that changes
 
 The app uses this formula:

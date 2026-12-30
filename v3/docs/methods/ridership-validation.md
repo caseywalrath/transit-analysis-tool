@@ -56,6 +56,26 @@ The next table shows how far real counts were from the estimates. It covers the 
 - We used Salt Lake City, Pittsburgh and Chicago while we were choosing the method. **We did not use Portland or Miami.** We tested those two after the method was final.
 - The data files are not in this repository. They are large, and they belong to the agencies.
 
+## Bus count warning
+
+A warning above 150 weekday boardings per revenue hour flagged none of the 420 matched routes. The highest rate was 84.8. The threshold leaves room for unusually productive routes. It is a check for possible unit errors. A route above it can have a valid count, and some monthly totals can fall below it.
+
+We repeated the route and hour calculation on December 29, 2026. The route counts and the two medians above agree at the displayed precision. The busiest route by boardings often differs from the one with the highest rate.
+
+| Agency and timetable | V3 weekday | Most boardings | Rate on that route | Highest rate route | Boardings | Revenue hours | Highest rate |
+|---|---|---|---:|---|---:|---:|---:|
+| [UTA](https://gtfsfeed.rideuta.com/GTFS.zip) | Jan 15, 2027 | 830X (8,557) | 33.9 | 602 | 1,520.4 | 17.93 | 84.8 |
+| [PRT](https://data.wprdc.org/dataset/d0175115-c16b-48a0-b2cc-ca967b23bd40/resource/5a7d1556-8d45-4adb-b1b6-db3a7118480a/download/gtfs_2602_260417_clever.zip) | Feb 23, 2026 | 51 (6,013) | 33.1 | P1 | 5,985.9 | 104.58 | 57.2 |
+| [CTA](https://www.transitchicago.com/downloads/sch_data/google_transit.zip) | Dec 16, 2026 | 53 (19,983) | 35.4 | 20 | 15,877.5 | 330.89 | 48.0 |
+| [TriMet](https://developer.trimet.org/schedule/gtfs.zip) | Dec 31, 2026 | 72 (10,943) | 36.2 | FX2 | 8,501 | 233.65 | 36.4 |
+| [Miami-Dade](https://www.miamidade.gov/transit/googletransit/current/google_transit.zip) | Nov 23, 2026 | 100 (14,343) | 30.2 | 2 | 2,181 | 52.90 | 41.2 |
+
+Use the periods in the data table above. Match the agency's route number to the GTFS short name. Use `busiestDate(feed, 'weekday')` and `routeServiceDay` from V3 with the default 13% layover share. Divide the weekday count by `revenueSec / 3600` for bus routes with positive hours. Rank before display rounding.
+
+- Average the three WKD values from [UTA's route table](https://maps.rideuta.com/server/rest/services/Hosted/UTA_ROUTE_LEVEL_BOARDINGS/FeatureServer/0). Regular and UTA Rapid reproduce the earlier 59-route sample. Adding 20 matched express, ski and deviation routes did not change the maximum.
+- Use WEEKDAY and Avg_Riders for Pittsburgh and avg_weekday_rides for Chicago. For [TriMet's fall passenger census](https://trimet.org/about/pdf/census/2026fall/route_stop_level_passenger_census_report_weekday.pdf), add the Ons at every stop in both directions. For Miami use the July weekday column on pages 9 to 11 and include route 601 on page 15.
+- No rate was available for UTA 667, PRT 53 and 99E/N/S/W, CTA 19, 128, 130 and 1001, or Miami 132. Miami's named shuttles were outside the numbered route match. Timetable dates differ from count dates. Seasonal shuttles such as UTA 602 can be especially sensitive to that difference. The live feeds change over time.
+
 ## New transit routes
 
 ### Existing bus routes, estimated as if they were new

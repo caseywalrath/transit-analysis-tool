@@ -136,6 +136,22 @@ export function ridersFor(project: Project, result: RidershipResult): RiderEstim
   return found
 }
 
+// Leave room above the highest rate in the five-agency check (about 85). A monthly total can look like a weekday count.
+const HIGH_BUS_RATE = 150
+
+/** Check only individual counts in the result, including the peers actually used. A group has its own row for each member. */
+export function highBusCounts(found: readonly RiderEstimate[]): RouteKey[] {
+  const keys = new Set<RouteKey>()
+  const check = (key: RouteKey, riders: number, { isRail, trips, hours }: Pick<RiderFigures, 'trips' | 'hours'> & { isRail?: boolean }) => {
+    if (!isRail && trips > 0 && hours > 0 && riders / hours > HIGH_BUS_RATE) keys.add(key)
+  }
+  for (const { existing, was, before, group, peers } of found) {
+    if (!group && existing && was && before !== null) check(existing, before, was)
+    for (const peer of peers ?? []) check(peer.key, peer.riders, peer)
+  }
+  return [...keys]
+}
+
 /** All of those with an estimate. Null without any. */
 export function ridersInAll(project: Pick<Project, 'study'>, found: readonly RiderEstimate[]): RidersOfAll | null {
   const sure = found.filter((one): one is RiderEstimate & { before: number; after: Range } => one.before !== null && one.after !== null)

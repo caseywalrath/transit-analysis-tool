@@ -9,6 +9,7 @@ import type { Answer } from '../src/data/answering.ts'
 import { cost } from '../src/data/costs.ts'
 import { ridership } from '../src/data/ridership.ts'
 import { routeReach } from '../src/data/routeReach.ts'
+import { countsIn } from '../src/engines/riderCounts.ts'
 import { exactly } from '../src/engines/ridership.ts'
 import { duplicateItems } from '../src/project/duplicate.ts'
 import { setRiders } from '../src/project/riders.ts'
@@ -65,6 +66,31 @@ test('what is found about a transit route is what the other analyses say of it',
   assert.deepEqual(routes.filter(({ id }) => output.routes[id]!.covered !== undefined).map(({ id }) => id), [university])
   const { covered, onto } = output.routes[university]!
   assert.ok(covered! > 0 && covered! < 1 && Array.isArray(onto), String(covered))
+})
+
+test('a monthly-sized Riders value stays intact and warns once for the bus, including when used only as a peer', async () => {
+  const count = countsIn({ columns: ['Route', 'Riders'], rows: [['15', '250000']] })![0]!.riders.weekday!
+  const own = withCounts(networks(), [[colfax, count], [broadway, 10], [colorado, 10], [evans, 10]])
+  const { result, output } = await answered(own)
+  const warnings = (r: RidershipResult) => resultProblems(own, r, null).filter(({ text }) => text.startsWith('Very high'))
+  assert.equal(of(own, result, colfax).before, 250000)
+  const expected = [{ text: 'Very high riders per revenue hour: 15' }]
+  assert.deepEqual(warnings(result), expected)
+  const alone = { ...result, inputs: { ...result.inputs, routes: [university] } }
+  assert.deepEqual(warnings(alone), expected)
+  assert.deepEqual(warnings({ ...alone, inputs: { ...alone.inputs, without: [colfax] } }), [])
+  const route = output.routes[colfax]!
+  const check = (hours: number, trips: number, isRail = false) => warnings({ ...result, output: { ...output, routes: {
+    ...output.routes, [colfax]: { ...route, hours, trips, ...(isRail && { isRail: true as const }) },
+  } } })
+  assert.deepEqual(check(0, 10), [])
+  assert.deepEqual(check(2, 0), [])
+  assert.deepEqual(check(2, 10, true), [])
+  const boundary = structuredClone(own)
+  setRiders(boundary, colfax, 'weekday', 1500)
+  const at = (hours: number) => resultProblems(boundary, { ...result, output: { ...output, routes: { ...output.routes, [colfax]: { ...route, hours } } } }, null).filter(({ text }) => text.startsWith('Very high'))
+  assert.deepEqual(at(10), [])
+  assert.deepEqual(at(9.999), expected)
 })
 
 test('without a count there is no estimate', async () => {

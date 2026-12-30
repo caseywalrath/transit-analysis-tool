@@ -1,6 +1,6 @@
 # Forecasting changes: design brief
 
-**Status:** Part A is in progress on `codex/v3-forecasting-changes` from main at `88095a8` (PR #95). Phases 1 through 3 are complete locally. Phase 4 is next. Part B has not started.
+**Status:** Part A is in progress on `codex/v3-forecasting-changes` from main at `88095a8` (PR #95). Phases 1 through 4 are complete locally. Phase 5 is next. Part B has not started.
 
 ## Session plan
 
@@ -326,3 +326,11 @@ Verification used synthetic files. The 300 and 900 counts produced 300 for the m
 Both type checks and all 1,726 unit tests passed. All 288 Chromium tests passed. The full browser run started before the final correction for agencies reporting different routes. After that correction the complete unit suite and 26 feed and forecast browser checks passed, followed by the production build. The final images matched the reviewed ones. All checks used the installed tools directly.
 
 Next is Phase 4. Check the proposed bus productivity warning against the busiest bus routes at all five agencies before deciding the limit. Start with `Doubt` and `ridersFor` in `src/ridership.ts` and `DOUBTS` in `src/ui/warnings.ts`. Leave the import of an unlabeled Riders column alone. The warning belongs in Ridership Forecast.
+
+### Phase 4 • A1
+
+The primary implementer checked the five public weekday counts against V3 schedule hours. No work was delegated. The [route counts and medians](../methods/ridership-validation.md#bus-count-warning) match the published sample. The maximum was 84.8 on UTA 602. No route exceeded 150. This check does not reproduce the peer estimates or launch tests in B2. Raw files stayed outside the repository.
+
+`highBusCounts(found)` in `src/ridership.ts` identifies individual buses and peers above the threshold. The warning in `DOUBTS` names the original route once even when used as a peer. No estimate or import changed. Checked 250,000 riders, the exact boundary, zero hours, no trips, rail and excluded peers. Both type checks, 1,727 unit tests, 290 Chromium tests and the production build passed using the installed tools directly. Inspected the warning in both themes.
+
+Next is Phase 5. Carry the weekday main pattern time from `drawnRidden` and `pathIn` to the comparison without feeding it into the elasticities. Use unrounded typical riders and weekday costs from `ridersFor` and `ridersInAll`.
