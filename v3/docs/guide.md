@@ -271,7 +271,7 @@ The analysis does not know where riders travel. Before you use an estimate, ask 
 
 ### Microtransit
 
-Weekday trips count requests. Trips per revenue hour and cost per trip count rides served, even when the app chooses the fleet. Closing time ends requests. The cost covers finishing accepted rides through the last unloading on each vehicle. If the zone has demand but only one usable trip end, check which set points have people or jobs within walking distance.
+**Weekday requests** includes requests that receive no ride. The **Days** table shows **After closing (hours)** for the whole fleet, averaged across simulations of that day type. A blank means the fleet size is unknown. Trips per revenue hour and cost per trip count rides served, even when the app chooses the fleet. Closing time ends requests. The cost covers finishing accepted rides through the last unloading on each vehicle. If the zone has demand but only one usable trip end, check which set points have people or jobs within walking distance.
 
 Choose the **Polygon** tool, turn on **Microtransit zone** and draw each zone. For a polygon that is already there, turn on **Microtransit zone** in its details. Then set the zone's hours for each type of day, its vehicles or its wait, and its rate per hour. **Microtransit** and **Commingling** both use these settings, so you enter them once.
 

@@ -6,6 +6,8 @@ This page lists what has changed in version 3.
 
 ### Microtransit and Commingling
 
+- Microtransit shows **Weekday requests**, including unserved requests. The Days table shows **After closing (hours)** for the fleet. Cost and productivity calculations are unchanged.
+- Microtransit geographic exports now use `weekday_requests_low`, `weekday_requests_typical` and `weekday_requests_high` in place of the corresponding `weekday_trips_` fields. Hexagons use `requests` and `requests_per_sq_mile` in place of `trips` and `trips_per_sq_mile`.
 - The app simulates three to ten days per case based on daily requests. Unlocked results refresh. Fleet size, waits, sharing and costs can change. The first day used for replay stays the same. In 14 reference zones, only DART Connect changed fleet size, from two to three vehicles.
 
 ### Ridership Forecast

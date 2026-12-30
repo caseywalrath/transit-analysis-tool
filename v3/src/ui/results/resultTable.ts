@@ -578,15 +578,16 @@ function microtransitTables(project: Project, result: MicrotransitResult): Resul
       label: 'Days', rows: byDay.rows, more: [],
       columns: [
         byDay.of('zone', 'Zone', ({ zone }) => name(zone), { width: 200 }), byDay.of('case', 'Case', ({ title }) => title, { width: 90 }), byDay.of('day', 'Day', ({ type }) => DAY_NAMES[type], { width: 100 }),
-        byDay.of('hours', 'Hours of service', ({ hours }) => round(hours, 2), { width: 130 }), byDay.of('trips', 'Trips', ({ trips }) => round(trips), number),
+        byDay.of('hours', 'Hours of service', ({ hours }) => round(hours, 2), { width: 130 }), byDay.of('trips', 'Requests', ({ trips }) => round(trips), number),
+        byDay.of('extraHours', 'After closing (hours)', ({ vehicles, extraHours }) => vehicles === null ? null : round(extraHours ?? 0, 2), { decimals: 2, width: 170 }),
         byDay.of('vehicles', 'Vehicles in service', ({ vehicles }) => vehicles, { ...number, width: 150 }), byDay.of('wait', 'Average wait (min)', ({ vehicles, trips, served, completion, averageWait }) => (vehicles && trips && (served ?? completion ?? 1) ? minutes(averageWait) : null), { decimals: 1, width: 150 }),
       ],
     },
     {
       label: 'Hexagons', rows: byHexagon.rows, more: middles(grid, found), isShapes: true,
       columns: [
-        byHexagon.of('rank', 'Rank', (_, at) => at + 1, { ...number, width: 80 }), byHexagon.of('trips', `${DAY_NAMES[dayShown(result.output!)]} trips, typical`, ({ trips }) => round(trips, 1), { decimals: 1, width: 170 }),
-        byHexagon.of('perSqMi', 'Trips per sq mi', ({ perSqMi }) => round(perSqMi, 1), { decimals: 1, width: 140 }), byHexagon.of('acres', 'Acres', ({ acres }) => round(acres, 1), { decimals: 1, width: 100 }),
+        byHexagon.of('rank', 'Rank', (_, at) => at + 1, { ...number, width: 80 }), byHexagon.of('trips', `${DAY_NAMES[dayShown(result.output!)]} requests, typical`, ({ trips }) => round(trips, 1), { decimals: 1, width: 170 }),
+        byHexagon.of('perSqMi', 'Requests per sq mi', ({ perSqMi }) => round(perSqMi, 1), { decimals: 1, width: 165 }), byHexagon.of('acres', 'Acres', ({ acres }) => round(acres, 1), { decimals: 1, width: 100 }),
       ],
     },
   ]
