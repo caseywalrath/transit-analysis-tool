@@ -25,7 +25,7 @@ Here are two examples for a route with 1,000 weekday riders and 40 weekday trips
 | Middle | 0.65 | 1,300 | 830 |
 | Strongest effect | 1.0 | 1,500 | 750 |
 
-The app counts trips over the whole weekday. This means that it treats added frequency and longer hours in the same way.
+The app counts trips over the whole weekday. This means that it treats added frequency and longer hours in the same way. In Pittsburgh, two [tests of lower weights for early and late trips](../research/service-span.md) increased forecast error where those trips changed.
 
 ### Where the numbers come from
 
