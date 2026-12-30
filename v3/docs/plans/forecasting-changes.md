@@ -1,6 +1,6 @@
 # Forecasting changes: design brief
 
-**Status:** Part A is in progress on `codex/v3-forecasting-changes` from main at `88095a8` (PR #95). Phases 1 through 5 and 7 are complete locally. Phase 6 is pending. Part B has not started.
+**Status:** Part A is in progress on `codex/v3-forecasting-changes` from main at `88095a8` (PR #95). Phases 1 through 5 and 7 are complete locally. Phase 6 is pending. Phase 8 review is recorded with one open test. Part B has not started.
 
 ## Session plan
 
@@ -360,3 +360,9 @@ Single local dispatcher timings include request generation and fleet search from
 In a 10-square-mile square, 499 and 500 both gave 6 vehicles. 1,000 and 1,001 both gave 10. At 2,000 and 2,001, three days gave 19 and five or ten gave 18 for either volume. The change at the last threshold is therefore sampling alone. Keep this limitation visible. These checks are synthetic and do not establish an optimal cutoff.
 
 The original three-day regression remains intact. A separate adaptive check in `test/zones.test.ts` compares the 14 zones with ten days. Both type checks, 70 focused unit tests including reopening and locked results, four browser tests including replay in both themes and the production build passed. The next review covers completed work only.
+
+### Phase 8 • Review of completed work
+
+The primary implementer reviewed the [Part A changes and old and new values](forecasting-part-a-review.md). No work was delegated. The lead approved updating the 14-zone expectations. The consolidated regression now checks the adaptive values directly, comparing the two reduced samples with ten days. All three zone checks passed. The review preserves the old numbers. Tests of all supported saved file versions passed. The full suite was omitted at the lead's request to conserve usage.
+
+Phase 6 remains separate. The set-point check in `test/forecastIntegrity.test.ts` assumes 60 draws for 20 requests per day. The adaptive method produces 200. The endpoint assertion should cover all ten days. Approval for that test change is pending. No pull request has been opened.
