@@ -1,5 +1,6 @@
 // Bringing files in: what was read, and the choices made before it is added.
 import type { FeedFile, Found, GivenFile, ShapeSet, Unread } from '../../data/openFile.ts'
+import type { CountReview } from '../../engines/riderCounts.ts'
 import type { Places } from '../../engines/files/csv.ts'
 import { columnsOf as columnsIn, nameField } from '../../engines/files/fields.ts'
 import type { FileShape } from '../../engines/files/shapes.ts'
@@ -13,7 +14,7 @@ import { isCanceled } from '../../worker/client.ts'
 import { run } from '../../worker/run.ts'
 import { leaveDrawing } from '../actions.ts'
 import { openFromFile } from '../projects.ts'
-import { addCounts } from './counts.ts'
+import { applyCounts, loadCountFeeds, reviewFile } from './counts.ts'
 
 /** More than this start out as a layer. */
 const FEW = 100
@@ -27,6 +28,9 @@ export interface Adding {
   share: number | null
   files: readonly GivenFile[]
   sets: readonly ShapeSet[]
+  /** Count-only files wait together so Cancel leaves all the previous counts in place. */
+  pending: readonly ShapeSet[]
+  reviews: Readonly<Record<string, CountReview>>
   unread: readonly Unread[]
   /** Place columns chosen by hand, by the key of the set. */
   places: Readonly<Record<string, Partial<Record<'lat' | 'lng', string>>>>
@@ -42,9 +46,8 @@ export interface Adding {
   /** What a file of boardings calls transit routes and stops that are not here. */
   missed: readonly string[]
 }
-/** Boardings without places, which need no choices if there is something they are of. */
-const isCounts = ({ counts, table }: ShapeSet) => !!counts && !!table && !table.places
-const CLOSED: Adding = { step: 'closed', share: null, files: [], sets: [], unread: [], places: {}, as: 'features', names: {}, left: {}, noRoom: false, failed: false, missed: [] }
+const hasCounts = ({ counts, countSource }: ShapeSet) => !!counts || !!countSource
+const CLOSED: Adding = { step: 'closed', share: null, files: [], sets: [], pending: [], reviews: {}, unread: [], places: {}, as: 'features', names: {}, left: {}, noRoom: false, failed: false, missed: [] }
 export const adding = createStore<Adding>(CLOSED)
 
 export const columnsOf = (shapes: readonly FileShape[]): string[] => columnsIn(shapes.map(({ fields }) => fields))
@@ -119,6 +122,7 @@ export async function addDownload(agency: string, from: FeedSource['from'], down
 
 async function read(): Promise<void> {
   const { files } = adding.get()
+  const projectId = store.get().id
   let found: Found
   try {
     found = await run('openFiles', { files: [...files] }, { slot: 'openFiles' })
@@ -147,18 +151,37 @@ async function read(): Promise<void> {
   // After the feeds, which may be what they are of.
   const missed: string[] = []
   const sets: ShapeSet[] = []
+  const reviews: Record<string, CountReview> = {}
+  const pending: ShapeSet[] = []
+  if (found.sets.some(hasCounts)) await loadCountFeeds()
+  if (adding.get().files !== files || adding.get().step !== 'reading') return
+  if (store.get().id !== projectId) return stopAdding()
   for (const set of found.sets) {
     if (set.countProblem) unread.push({ name: set.name, ...set.countProblem })
-    const left = isCounts(set) && await addCounts(set.counts!)
-    if (Array.isArray(left)) missed.push(...left)
-    else if (left) unread.push({ name: set.name, ...left })
-    else sets.push(set)
-    // It may still have places, in columns that say so in some other way.
-    if (left === null) unread.push({ name: set.name, problem: 'noMatch' })
+    if (hasCounts(set)) {
+      const review = reviewFile(set.countSource ?? { rows: set.counts!, fields: [] })
+      reviews[set.key] = review
+      if (!set.table?.places) {
+        if (review.problem) unread.push({ name: set.name, ...review.problem })
+        else pending.push(set)
+        continue
+      }
+    }
+    sets.push(set)
   }
-  if (adding.get().files !== files) return
-  if (!sets.length && !unread.length && !missed.length && !adding.get().noRoom) return stopAdding()
-  adding.set({ step: 'ready', sets, unread, missed, as: countOf(sets) > FEW || sets.some(({ shapes }) => shapes.some(({ geometry }) => geometry.type === 'polygon') && forecastOf(shapes)) ? 'layer' : 'features' })
+  if (pending.length && !pending.some(({ key }) => reviews[key]!.questions.length)) {
+    const left = applyCounts(pending.map(({ key }) => reviews[key]!))
+    if (Array.isArray(left)) missed.push(...left)
+    else if (left) unread.push({ name: pending.map(({ name }) => name).join(', '), ...left })
+    else {
+      // These may still have place columns that the planner can identify.
+      for (const set of pending) unread.push({ name: set.name, problem: 'noMatch' })
+      sets.push(...pending)
+    }
+    pending.length = 0
+  }
+  if (!sets.length && !pending.length && !unread.length && !missed.length && !adding.get().noRoom) return stopAdding()
+  adding.set({ step: 'ready', sets, pending, reviews, unread, missed, as: countOf(sets) > FEW || sets.some(({ shapes }) => shapes.some(({ geometry }) => geometry.type === 'polygon') && forecastOf(shapes)) ? 'layer' : 'features' })
   view.set({ preview: sets.flatMap(({ shapes }) => shapes) })
 }
 
@@ -195,6 +218,16 @@ async function bringFeeds(given: readonly FeedFile[], files: Adding['files'], fr
     mapCommands.send({ do: 'fit', ids: made })
   }
   return { unread, noRoom }
+}
+
+export function chooseCount(set: ShapeSet, label: string, value: string): void {
+  const { reviews } = adding.get()
+  const answers = new Map<string, string>()
+  for (const question of reviews[set.key]!.questions) {
+    if (question.value !== undefined) answers.set(question.label, question.value)
+  }
+  answers.set(label, value)
+  adding.set({ reviews: { ...reviews, [set.key]: reviewFile(set.countSource!, answers) } })
 }
 
 /** Takes a set out of what is added, or puts it back. */
@@ -236,14 +269,21 @@ export function stopAdding(): void {
 }
 
 export async function finishAdding(): Promise<void> {
-  const { as, names } = adding.get()
+  const { as, names, pending, reviews, unread, sets: all } = adding.get()
   const sets = chosenOf(adding.get())
-  if (as === 'riders') {
-    const missed = await addCounts(sets.flatMap(({ counts }) => counts ?? []))
-    if (Array.isArray(missed) && !missed.length) return stopAdding()
-    view.set({ preview: null })
-    if (missed && !Array.isArray(missed)) return adding.set({ sets: [], missed: [], unread: [{ name: sets.map((set) => set.name).join(', '), ...missed }] })
-    return adding.set({ sets: [], missed: missed ?? [], unread: missed ? [] : sets.map(({ name }) => ({ name, problem: 'noMatch' })) })
+  if (pending.length || as === 'riders') {
+    const files = pending.length ? pending : sets
+    const selected = files.map(({ key }) => reviews[key]!)
+    if (selected.some((review) => !review?.rows.length)) return
+    const result = applyCounts(selected)
+    const rest = pending.length ? all : []
+    const errors = [...unread]
+    const missed = Array.isArray(result) ? result : []
+    if (!result) for (const { name } of files) errors.push({ name, problem: 'noMatch' })
+    else if (!Array.isArray(result)) errors.push({ name: files.map((set) => set.name).join(', '), ...result })
+    if (!rest.length && !missed.length && !errors.length) return stopAdding()
+    view.set({ preview: rest.flatMap(({ shapes }) => shapes) })
+    return adding.set({ sets: rest, pending: [], missed, unread: errors })
   }
   const chosen = sets.filter(({ shapes }) => shapes.length).map((set) => {
     const column = nameColumnOf(set, names)

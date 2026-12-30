@@ -6,6 +6,8 @@ This page lists what has changed in version 3.
 
 ### Boarding counts
 
+- A file with competing counts now asks which agency, season or reporting period to use. The app picks the agency when just one name matches the project's feeds. Clear count files still apply immediately. The table opens at weekday boardings.
+- If two rows still give different counts for the same part of the same day, the app names the affected route or stop and skips the counts in that file. Repeated zeros are accepted.
 - A route total and its stop counts can now share a file. For each type of day, the app uses the route count if there is one and otherwise adds the stops. A labeled total also takes precedence over the parts it covers. The app skips a route called **Total** and warns about overlapping subtotals.
 - Existing counts stay as they were. If an earlier import included totals and detail, import the file again to correct the counts.
 

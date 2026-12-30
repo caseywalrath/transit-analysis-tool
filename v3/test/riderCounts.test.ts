@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { countsIn, matchCounts, type Countable } from '../src/engines/riderCounts.ts'
+import { countsIn, countTable, matchCounts, reviewCounts, type Countable } from '../src/engines/riderCounts.ts'
 
 const table = (text: string) => { const [columns, ...rows] = text.split('\n').map((line) => line.split(',')); return { columns: columns!, rows } }
 const counts = (text: string) => countsIn(table(text))?.map(({ route, stop, riders }) => [route.join('/'), stop.join('/'), riders])
@@ -36,6 +36,78 @@ test('a copy gets the count too, and of two feeds the one with more of the names
 const oneRoute = [route('r15', '15', 'B15'), route('r20', '20')]
 const stops: Countable[] = ['a', 'b'].map((key) => ({ kind: 'stop', key, names: [key] }))
 const matched = (csv: string) => matchCounts(rows(csv), [], [[...oneRoute, ...stops]])
+
+const review = (csv: string, answers: Record<string, string> = {}, agencies: string[] = []) => {
+  const source = countTable(table(csv))
+  assert.ok(source && !('problem' in source))
+  return reviewCounts(source, agencies, new Map(Object.entries(answers)), [], [[...oneRoute, ...stops]])
+}
+
+test('only a unique agency name match resolves an agency choice', () => {
+  const csv = 'Route,Agency Name,Riders\n15,Agency A,300\nB15,Agency B,900\nTotal,,1200'
+  for (const agencies of [[], ['Agency'], ['Agency A', 'Agency B']]) {
+    const pending = review(csv, {}, agencies)
+    assert.deepEqual(pending.questions.map(({ label, options }) => [label, options]), [['Agency Name', ['Agency A', 'Agency B']]])
+    assert.deepEqual(pending.rows, [])
+  }
+  const automatic = review(csv, {}, [' agency  a ', 'Agency A'])
+  assert.deepEqual(automatic.questions, [])
+  assert.equal(automatic.rows[0]!.riders.weekday, 300)
+  const disjoint = review('Agency,Route,Riders\nAgency A,15,300\nAgency B,20,900', {}, ['Agency A'])
+  assert.deepEqual(disjoint.rows.map(({ riders }) => riders.weekday), [300])
+  const codes = review('Route,Agency ID,Agency Name,Riders\n15,A,Agency A,300\n15,B,Agency B,900', {}, ['Agency B'])
+  assert.deepEqual(codes.questions, [])
+  assert.deepEqual(codes.rows.map(({ riders }) => riders.weekday), [900])
+  assert.equal(review(csv, { 'Agency Name': 'Agency B' }).rows[0]!.riders.weekday, 900)
+})
+
+test('only choices still relevant to the selected rows remain', () => {
+  const csv = 'Route,Agency,Month,Fiscal Year,Weekday\n15,A,Jan,2025,300\n15,A,Feb,2025,320\n15,A,Jan,2026,340\n15,B,Mar,2027,900'
+  assert.deepEqual(review(csv, {}, ['A']).questions.map(({ label, options }) => [label, options]), [['Month', ['Jan', 'Feb']], ['Fiscal Year', ['2025', '2026']]])
+  const one = review(csv, { Month: 'Feb' }, ['A'])
+  assert.equal(one.questions.length, 1)
+  assert.deepEqual(one.rows.map(({ riders }) => riders.weekday), [320])
+  assert.deepEqual(review(csv, { Month: 'Jan', 'Fiscal Year': '2026' }, ['A']).rows.map(({ riders }) => riders.weekday), [340])
+  assert.deepEqual(review(csv, { Month: 'Mar' }, ['A']).rows, [])
+})
+
+test('day, direction, stop and route distinguish counts without a choice', () => {
+  const csv = 'Route,Stop,Direction,Day Type,Season,Riders\n15,a,N,Weekday,Spring,12\n15,a,S,Weekday,Fall,13\n15,b,N,Weekday,Fall,14\n20,a,N,Weekday,Fall,15\n15,a,N,Sunday,Fall,16'
+  assert.equal(review(csv).rows.length, 5)
+  const repeated = csv + '\n15,a,N,Weekday,Fall,17'
+  assert.deepEqual(review(repeated).questions.map(({ label }) => label), ['Season'])
+  const { riders } = matchCounts(review(repeated, { Season: 'Fall' }).rows, [], [[...oneRoute, ...stops]])
+  assert.deepEqual(riders.get('r15'), { weekday: 44, sunday: 16 })
+})
+
+test('a single distinguishing label is usable, measures and ambiguous labels are not', () => {
+  const csv = 'Route,Survey Wave,Weekday\n15,Before,200\n15,After,210'
+  assert.equal(review(csv).questions[0]?.label, 'Survey Wave')
+  assert.equal(review(csv, { 'Survey Wave': 'After' }).rows[0]?.riders.weekday, 210)
+  for (const csv of [
+    'Route,Weekday\n15,200\n15,210',
+    'Route,Weekday,Alightings\n15,200,11\n15,210,12',
+    'Route,Wave,Source,Weekday\n15,X,First,200\n15,Y,Second,210',
+  ]) assert.deepEqual(review(csv).problem, { problem: 'duplicateCounts', rows: ['15'] })
+})
+
+test('repeat checks follow the selection, including zeros and a blank label', () => {
+  const csv = 'Route,Season,Weekday\n15,Spring,300\n15,Fall,320\n15,Fall,320\n20,Fall,10'
+  assert.equal(review(csv, { Season: 'Spring' }).rows[0]?.riders.weekday, 300)
+  assert.deepEqual(review(csv, { Season: 'Fall' }).problem, { problem: 'duplicateCounts', rows: ['15'] })
+  assert.deepEqual(review(csv, { Season: 'Fall' }).rows, [])
+  assert.equal(review('Stop,Weekday,Saturday\nb,0,\nb,0,12').rows.length, 2)
+  assert.equal(review('Stop,Season,Riders\nb,,1\nb,Fall,2', { Season: '' }).rows[0]?.riders.weekday, 1)
+})
+
+test('period totals cannot become choices, even alongside several years', () => {
+  for (const heading of ['Monthly Riders', 'Annual Boardings']) {
+    assert.deepEqual(countTable(table('Route,Year,' + heading + '\n15,2025,200\n15,2026,300')), { problem: 'countPeriod' })
+  }
+  assert.deepEqual(countTable(table('Route,Month,Units,Boardings\n15,May,Monthly,100\n15,Jun,Monthly,150')), { problem: 'countPeriod' })
+  assert.equal(review('Route,FY,Average Riders\n15,2025,200\n15,2026,300', { FY: '2025' }).rows[0]?.riders.weekday, 200)
+})
+
 
 test('route footers do not affect the period, duplicate checks, matching or stop counts', () => {
   const csv = 'Route,Stop,Year,Weekday\n15,a,2025,5\nTotal,a,,5\nTotal,a,,5\n TOTAL ,b,,6\nTotal Express,b,2025,10'

@@ -1,6 +1,6 @@
 # Forecasting changes: design brief
 
-**Status:** Part A is in progress on `codex/v3-forecasting-changes` from main at `88095a8` (PR #95). Phases 1 and 2 are complete locally. Phase 3 is next. Part B has not started.
+**Status:** Part A is in progress on `codex/v3-forecasting-changes` from main at `88095a8` (PR #95). Phases 1 through 3 are complete locally. Phase 4 is next. Part B has not started.
 
 ## Session plan
 
@@ -310,3 +310,19 @@ Tests cover the 9,000 and 400 examples, per-day fallback, zero, aliases, shared 
 Both type checks, all 1,719 unit tests, all 283 Chromium tests and the production build passed using the installed tools directly. The warning was inspected in both themes. The primary implementer reviewed the diff directly because the code review skill was unavailable. An additional synthetic file with 25,002 rows in both orders gave 30,000 weekday boardings and 50,000 Saturday boardings with the same counts at all 100 stops.
 
 Next is Phase 3. In `src/data/openFile.ts`, `placeRows` passes the source table to `readCounts`. Resolve agency and period choices while the table still has its original headings and values. The app discards the unplaced table in `placeAreas`. Keep pending choices out of project data. Apply them before totals, duplicate checks on the selected rows and writes. Keep rejection of period totals. Check both the immediate and manual paths in `src/ui/add/adding.ts`. The result of `addCounts` can now be unmatched names, null for no match, or a `CountProblem` for overlapping totals. Test cancel, undo, route and stop column focus and a delayed feed load.
+
+### Phase 3 • A1 count choices
+
+The primary implementer handled the reader, Add panel, table focus and tests without delegation. The code review skill was unavailable, so the implementer reviewed the diff directly. Existing test expectations stayed intact.
+
+The worker calls `countTable` in `src/engines/riderCounts.ts`. It returns parsed rows and the original headings and values that could separate them. A table that needs a decision travels as `ShapeSet.countSource`. The noninteractive `readCounts` still refuses mixed periods. The Add panel calls `reviewCounts` after feeds load. It compares route and stop aliases, day types and service parts. The feed cache now keeps all agency names. This required a new cache key, with no change to project files or forecast formulas.
+
+A unique agency name match filters the whole file, even if the agencies report different route numbers. Names ignore case and extra spaces. A matching name also limits which feeds can receive the counts. When no agency name matches, the existing route and stop matching rules still apply. A planner can choose an agency or period in Add, including when adding a table with coordinates as Riders. An extra label can be a choice when it alone distinguishes the repeated records. Indistinguishable nonzero counts block that table. Repeated zeros are safe.
+
+`Adding.pending` and `Adding.reviews` last only while Add is open. Count-only files selected together wait for any open questions. `applyCounts` checks the selected files before making one edit. Two files assigning competing counts to the same item and day are refused together. Closing the panel during a feed read prevents a late edit. The first browser run caught the previous feed consuming the request to show weekday boardings. `TableArea` now waits for the selected table.
+
+Verification used synthetic files. The 300 and 900 counts produced 300 for the matching agency. Choosing Fall gave 320 instead of adding Spring and Fall. A separate 100,000-row file in both orders gave 50,000 boardings and 500 at each of 100 stops. The Add panel and the stop table were inspected in both themes. No real agency count file was tested.
+
+Both type checks and all 1,726 unit tests passed. All 288 Chromium tests passed. The full browser run started before the final correction for agencies reporting different routes. After that correction the complete unit suite and 26 feed and forecast browser checks passed, followed by the production build. The final images matched the reviewed ones. All checks used the installed tools directly.
+
+Next is Phase 4. Check the proposed bus productivity warning against the busiest bus routes at all five agencies before deciding the limit. Start with `Doubt` and `ridersFor` in `src/ridership.ts` and `DOUBTS` in `src/ui/warnings.ts`. Leave the import of an unlabeled Riders column alone. The warning belongs in Ridership Forecast.

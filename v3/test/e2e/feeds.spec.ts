@@ -21,6 +21,109 @@ const openFeed = async (page: Page) => {
 }
 const READ = { timeout: 15000 }
 
+const weekdayInView = async (page: Page) => {
+  const grid = page.getByRole('region', { name: 'Table' }).getByRole('grid')
+  const heading = grid.getByRole('columnheader', { name: /Weekday boardings/ })
+  await expect(heading).toBeInViewport({ ratio: 0.95 })
+  await expect.poll(() => grid.evaluate((node) => {
+    const active = document.getElementById(node.getAttribute('aria-activedescendant') ?? '')
+    return active?.getAttribute('aria-colindex')
+  })).toBe(await heading.getAttribute('aria-colindex'))
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`only ambiguous counts wait for Add in ${theme}`, async ({ page }, info) => {
+    await useTheme(page, theme)
+    await openApp(page)
+    await addCity(page)
+    const panel = details(page)
+    const field = (name: string) => panel.getByRole('combobox', { name, exact: true })
+    const apply = panel.getByRole('button', { name: 'Add', exact: true })
+    await add(page, 'counts.csv', 'Route,Agency,Weekday\n1,City Transit,300\n1,County Transit,900\n')
+    await expect(cell(page, '1 Broadway')).toContainText('300')
+    await weekdayInView(page)
+    const before = await project(page)
+    const review = () => chooseToAdd(page, [
+      { name: 'counts.csv', mimeType: 'text/csv', buffer: Buffer.from('Route,Agency,Service Season,Year,Weekday\n1,City Transit,Spring,2025,300\n1,City Transit,Fall,2025,320\n1,City Transit,Fall,2026,350\n1,County Transit,Winter,2026,900\n') },
+      { name: 'other.csv', mimeType: 'text/csv', buffer: Buffer.from('Route,Riders\n2,555\n') },
+    ])
+    await review()
+    await expect(apply).toBeDisabled()
+    await expect(field('Agency')).toHaveCount(0)
+    await expect(field('Service Season').locator('option')).toHaveText(['', 'Spring', 'Fall'])
+    await field('Year').selectOption({ label: '2025' })
+    await expect(apply).toBeDisabled()
+    await field('Service Season').selectOption({ label: 'Fall' })
+    await expect(apply).toBeEnabled()
+    await panel.screenshot({ path: info.outputPath(`counts-${theme}.png`) })
+    await checkAccess(page)
+    await panel.getByRole('button', { name: 'Cancel' }).click()
+    expect((await project(page)).layers).toEqual(before.layers)
+    await review()
+    await field('Year').selectOption({ label: '2025' })
+    await field('Service Season').selectOption({ label: 'Fall' })
+    await apply.click()
+    await expect(cell(page, '1 Broadway')).toContainText('320')
+    await expect(cell(page, '2 Colfax')).toContainText('555')
+    await weekdayInView(page)
+    await page.keyboard.press('Control+z')
+    await expect.poll(async () => (await project(page)).layers).toEqual(before.layers)
+    await add(page, 'stops.csv', 'Stop,Month,Riders\nb1,Jan,111\nb1,Feb,222\n')
+    await field('Month').selectOption({ label: 'Feb' })
+    await apply.click()
+    await expect(cell(page, 'Broadway & 38th')).toContainText('222')
+    await weekdayInView(page)
+    await page.getByRole('region', { name: 'Table' }).screenshot({ path: info.outputPath(`stops-${theme}.png`) })
+  })
+}
+
+test('an agency selection targets the matching feed when both have Route 1', async ({ page }) => {
+  await openApp(page)
+  await addCity(page)
+  await add(page, 'county.zip', zipped(timetable({ agency: 'County Transit' })))
+  await expect(row(page, 'County Transit')).toBeVisible(READ)
+  await add(page, 'counts.csv', 'Route,Agency Name,Weekday\n1,City Transit,300\n1,County Transit,900\n')
+  const panel = details(page)
+  await panel.getByRole('combobox', { name: 'Agency Name' }).selectOption({ label: 'City Transit' })
+  await panel.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(cell(page, '1 Broadway')).toContainText('300')
+  await weekdayInView(page)
+  for (const { name, source } of Object.values((await project(page)).layers)) {
+    if (source.kind === 'feed') expect(source.riders?.routes.BR?.weekday).toBe(name === 'City Transit' ? 300 : undefined)
+  }
+})
+
+test('a second agency inside a single feed prevents a false automatic match', async ({ page }) => {
+  await openApp(page)
+  const feed = timetable()
+  feed['agency.txt'] += '\nB,County Transit,https://example.org,America/Denver'
+  await add(page, 'two.zip', zipped(feed))
+  await expect(row(page, 'City Transit')).toBeVisible(READ)
+  await add(page, 'counts.csv', 'Route,Agency,Weekday\n1,City Transit,300\n1,County Transit,900\n')
+  const panel = details(page)
+  await expect(panel.getByRole('combobox', { name: 'Agency' })).toBeVisible()
+  await panel.getByRole('button', { name: 'Cancel' }).click()
+  for (const { source } of Object.values((await project(page)).layers)) {
+    if (source.kind === 'feed') expect(source.riders).toBeUndefined()
+  }
+})
+
+test('a table with coordinates still offers Riders and refuses unresolved repeats by name', async ({ page }) => {
+  await openApp(page)
+  await addCity(page)
+  await add(page, 'placed.csv', 'Route,Lat,Lng,Season,Riders\n1,39.7,-105,Spring,300\n1,39.7,-105,Fall,320\n')
+  const panel = details(page)
+  await panel.getByRole('radio', { name: 'Riders' }).click()
+  await panel.getByRole('combobox', { name: 'Season' }).selectOption({ label: 'Fall' })
+  await panel.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(cell(page, '1 Broadway')).toContainText('320')
+  await add(page, 'repeats.csv', 'Route,Riders\n1,45\n1,50\n2,100\n')
+  await expect(panel.getByRole('alert')).toContainText('Duplicate rows: 1.')
+  await expect(cell(page, '1 Broadway')).toContainText('320')
+  await expect(cell(page, '2 Colfax')).not.toContainText('100')
+})
+
+
 test('a feed is a layer with its transit routes, dates and hours, there again after a reload', async ({ page }) => {
   await openApp(page)
   await addCity(page)

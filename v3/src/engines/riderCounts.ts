@@ -44,8 +44,27 @@ const longerPeriod = (words: readonly string[]) => (words.some((word) => /^(annu
   || (words.some((word) => /^fy(\d{2}|\d{4})?$/.test(word)) && !dayIn(words) && !words.some((word) => /^(avg|ave|average|mean|daily)$/.test(word))))
   && !words.some((word) => /^(avg|ave|average|mean|daily)$/.test(word) && (word === 'daily' || dayIn(words)))
 
+/** Additional columns stay with the rows only until the import is settled. */
+interface CountField {
+  label: string
+  kind: 'agency' | 'period' | 'season' | 'other'
+  values: string[]
+}
+export interface CountTable { rows: CountRow[]; fields: CountField[] }
+
+const periodField = (words: string[]) => !isCount(words) && words.some((word) => /^(week|month|date|year|quarter|fy)$/.test(word))
+
+/** A reader without a planner to choose a reporting period must still refuse mixed periods. */
+export function readCounts(table: Table): CountRow[] | CountProblem | null {
+  const result = countTable(table)
+  if (!result || 'problem' in result) return result
+  if (result.fields.some(({ kind }) => kind === 'period')) return PERIOD
+  const review = reviewCounts(result, [])
+  return review.problem ?? (review.questions.length ? null : review.rows)
+}
+
 /** An unsafe count file can still be used for its map features. */
-export function readCounts({ columns, rows }: Table): CountRow[] | CountProblem | null {
+export function countTable({ columns, rows }: Table): CountTable | CountProblem | null {
   const heads = columns.map(wordsOf)
   const named = (kind: keyof typeof NAMES) => NAMES[kind].flatMap((pattern) => heads.flatMap((words, i) => (pattern.test(words.join(' ')) ? [i] : [])))
   const [routes, stops] = [named('route'), named('stop')]
@@ -63,11 +82,18 @@ export function readCounts({ columns, rows }: Table): CountRow[] | CountProblem 
   // A row for each type of day instead of a column.
   const dayAt = byDay.length ? -1 : heads.findIndex((_, i) => rows.some((row) => dayIn(wordsOf(row[i]!))) && rows.every((row) => wordsOf(row[i]!).length < 4) && !routes.includes(i) && !stops.includes(i))
   if (!byDay.length && !single) return potential.some(({ words }) => isCount(words) && longerPeriod(words)) ? PERIOD : null
-  if (heads.some((words, i) => !isCount(words) && words.some((word) => /^(week|month|date|year|quarter|fy)$/.test(word)) && new Set(rows.map((row) => row[i]!.trim())).size > 1)) return PERIOD
 
   if (heads.some((words, i) => /^(period|units?|count type|time period|day type)$/.test(words.join(' ')) && rows.some((row) => longerPeriod(wordsOf(row[i]!))))) return PERIOD
 
   const parts = heads.flatMap((words, i) => i !== dayAt && PART.test(words.join(' ')) ? [i] : [])
+  const labels = heads.flatMap((words, i) => {
+    if (i === dayAt || routes.includes(i) || stops.includes(i) || parts.includes(i) || isCount(words) || isOther(words) || dayIn(words)) return []
+    const name = words.join(' ')
+    if (/^(lat|latitude|lon|long|lng|longitude|x|y|wkt|geometry|units?|count type|day type|row|id|index|notes?|comments?|column \d+)$/.test(name)) return []
+    const kind: CountField['kind'] = /^(?:(?:transit|operating) )?(agency|operator|provider)( (name|id|code))?$/.test(name) ? 'agency'
+      : periodField(words) ? 'period' : words.includes('season') ? 'season' : 'other'
+    return [{ i, label: columns[i]!, kind, values: [] as string[] }]
+  })
   const seen = new Set<string>()
   const repeated = new Set<string>()
   const found = rows.flatMap((row): CountRow[] => {
@@ -88,10 +114,14 @@ export function readCounts({ columns, rows }: Table): CountRow[] | CountProblem 
     seen.add(key)
     const counted: CountRow = { route, stop: route.length && stop.length && isTotal(stop[0]!) ? [] : stop, riders }
     if (parts.length) counted.parts = parts.map((i) => isTotal(row[i]!) ? null : row[i]!.trim().toLowerCase())
+    for (const field of labels) field.values.push(row[field.i]!.trim())
     return [counted]
   })
-  if (repeated.size) return { problem: 'duplicateCounts', rows: [...repeated] }
-  return found.length ? found : null
+  if (!found.length) return null
+  const fields = labels.filter(({ kind, values }) => kind === 'agency' || new Set(values).size > 1)
+  // When choices are possible, check repeats only in the selected reporting group.
+  if (!fields.length && repeated.size) return { problem: 'duplicateCounts', rows: [...repeated] }
+  return { rows: found, fields }
 }
 
 /** A transit route or stop that can have a count, by its names, those that tell the most apart first. */
@@ -177,7 +207,7 @@ function countsOf(rows: CountRow[], kind: Countable['kind'], other: Map<CountRow
  * have the same count, since a copy is counted instead of what it was copied from. Of several feeds, the one that has more of
  * the names comes first.
  */
-export function matchCounts(rows: readonly CountRow[], drawn: readonly Countable[], feeds: readonly (readonly Countable[])[]): { riders: Map<string, Counted>; missed: string[]; problem?: CountProblem } {
+function identify(rows: readonly CountRow[], drawn: readonly Countable[], feeds: readonly (readonly Countable[])[]) {
   const groups = new Map<string, { kind: Countable['kind']; rows: CountRow[] }>()
   // The same stop may serve several routes, and the same route may be called by number or id.
   const identity = { route: new Map<CountRow, string>(), stop: new Map<CountRow, string>() }
@@ -201,6 +231,83 @@ export function matchCounts(rows: readonly CountRow[], drawn: readonly Countable
       }
     }
   }
+  return { groups, identity, missed }
+}
+
+export const agencyName = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase()
+export interface CountQuestion { label: string; options: string[]; value?: string }
+export interface CountReview {
+  questions: CountQuestion[]
+  rows: CountRow[]
+  agency?: string
+  problem?: CountProblem
+}
+
+/** A route and its stops, distinct directions, or different days never compete for a count. */
+function conflicts(rows: CountRow[], indexes: number[], identity: ReturnType<typeof identify>['identity']): number[][] {
+  const groups = new Map<string, number[]>()
+  const nonzero = new Set<string>()
+  for (const i of indexes) {
+    const row = rows[i]!
+    for (const day of DAY_TYPES) {
+      if (row.riders[day] === undefined) continue
+      const key = JSON.stringify([identity.route.get(row), identity.stop.get(row), row.parts, day])
+      if (!groups.has(key)) groups.set(key, [])
+      groups.get(key)!.push(i)
+      if (row.riders[day]) nonzero.add(key)
+    }
+  }
+  return [...nonzero].map((key) => groups.get(key)!).filter((group) => group.length > 1)
+}
+
+/** Recompute the remaining questions after each choice. Only a complete answer supplies rows. */
+export function reviewCounts({ rows, fields }: CountTable, agencies: readonly string[], answers: ReadonlyMap<string, string> = new Map(),
+  drawn: readonly Countable[] = [], feeds: readonly (readonly Countable[])[] = []): CountReview {
+  const { identity } = identify(rows, drawn, feeds)
+  let indexes = rows.map((_, i) => i)
+  let repeats = conflicts(rows, indexes, identity)
+  const review: CountReview = { questions: [], rows: [] }
+  const known = new Set(agencies.map(agencyName))
+  // A file may give both an agency code and a name. Resolve the name first.
+  const priority = (field: CountField) => field.kind === 'agency' && field.values.some((value) => known.has(agencyName(value))) ? -1
+    : ['agency', 'period', 'season', 'other'].indexOf(field.kind)
+  const distinguishes = (field: CountField, group: number[]) => new Set(group.map((i) => field.values[i])).size
+  for (const field of fields.toSorted((a, b) => priority(a) - priority(b))) {
+    const { kind, values, label } = field
+    const options = [...new Set(indexes.map((i) => values[i]!))]
+    const matches = kind === 'agency' ? options.filter((value) => value && known.has(agencyName(value))) : []
+    if (options.length === 1) {
+      if (matches.length) review.agency = matches[0]
+      continue
+    }
+    // Don't treat an arbitrary measure or an ambiguous pair of extra columns as a reporting group.
+    const needed = kind === 'period' || repeats.some((group) => kind === 'other'
+      ? distinguishes(field, group) === group.length && fields.every((other) => other === field || other.kind !== 'other' || distinguishes(other, group) !== group.length)
+      : distinguishes(field, group) > 1)
+    // Another agency can have different route numbers which also exist in this project.
+    const auto = matches.length === 1
+    if (!auto && !needed) continue
+    const choice = auto ? matches[0] : answers.get(label)
+    const value = choice !== undefined && options.includes(choice) ? choice : undefined
+    if (!auto) review.questions.push({ label, options, value })
+    if (value === undefined) continue
+    if (kind === 'agency' && matches.includes(value)) review.agency = value
+    indexes = indexes.filter((i) => values[i] === value)
+    repeats = conflicts(rows, indexes, identity)
+  }
+  if (review.questions.some(({ value }) => value === undefined)) return review
+  if (repeats.length) {
+    const names = repeats.map(([i]) => {
+      const { route, stop } = rows[i!]!
+      return [route[0], stop[0]].filter(Boolean).join(' ')
+    })
+    review.problem = { problem: 'duplicateCounts', rows: [...new Set(names)] }
+  } else review.rows = indexes.map((i) => rows[i]!)
+  return review
+}
+
+export function matchCounts(rows: readonly CountRow[], drawn: readonly Countable[], feeds: readonly (readonly Countable[])[]): { riders: Map<string, Counted>; missed: string[]; problem?: CountProblem } {
+  const { groups, identity, missed } = identify(rows, drawn, feeds)
   const riders = new Map<string, Counted>()
   const overlaps = new Set<string>()
   for (const [key, group] of groups) {

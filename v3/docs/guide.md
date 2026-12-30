@@ -312,7 +312,13 @@ The map shows the legend of the result or layer that you selected last. To see a
 
 ## Compare a proposal with today's network
 
-For ridership imports, use average daily boardings for a single period. A generic Riders column still means weekday. The app skips identified period totals and stops a count import with identical data rows, unless they have no riders. The warning names the rows. A fiscal year in a column name is fine when the name also has a type of day or an average, such as FY2025 Weekday Boardings. Check that route numbers refer to one agency before importing. Matching counts can take effect immediately.
+Use average daily boardings. The app reads **Riders** as weekday boardings and accepts headings such as **FY2025 Weekday Boardings**. It skips labeled monthly and annual totals. Check the units if a column just says **Riders**.
+
+Choose **Add** and then **File**. A clear count file applies immediately. If the file also has coordinates, choose **Riders** under **Add as**. The table opens at **Weekday boardings/day** after import.
+
+If Route 1 has 300 riders in spring and 320 in fall, choose **Spring** or **Fall** under **Season**. Each choice applies to the whole file. If exactly one agency name matches a name in the project's feeds, the app uses that agency automatically. The panel asks only for choices it still needs. **Add** applies the counts together. **Cancel** leaves the counts unchanged.
+
+If two rows still give a count for the same route, stop, day and part of service, the app names the affected rows and skips the counts in that file. Repeated zeros are fine.
 
 You can include route totals and stop counts in the same file. Leave the stop blank for the route total. If Route 15 has 9,000 boardings and its stops have 5,000 and 4,000, the route gets 9,000. Both stops keep their own counts. If only the stops have Saturday counts, the app adds those for Saturday.
 

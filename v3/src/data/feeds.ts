@@ -24,6 +24,7 @@ export interface FeedRoute { id: string; number: string; name: string; mode: Mod
 export interface FeedStop { id: string; name: string; code: string; at: LngLat; /** Places in the list of transit routes. */ routes: number[] }
 /** What the page needs of a feed, whatever the dates. */
 export interface FeedDrawing {
+  agencyNames: string[]
   agency: { name: string; url: string; timezone: string } | null
   /** The first and last date in it, as YYYYMMDD. */
   range: { start: string; end: string } | null
@@ -93,7 +94,7 @@ export function textsIn(zip: Uint8Array): Record<string, string> | null {
 export const timesIn = (name: string): string | null => (/^(?!.*(?:^|\/)__MACOSX\/)(.*\/)?stop_times\.txt$/i.exec(name) ? name.slice(0, -'stop_times.txt'.length) : null)
 
 /** Raised when what is kept of a feed changes. */
-const KEPT = 2
+const KEPT = 3
 /** What the map, the list and the table need of a feed. Null when it cannot be read. */
 export async function readFeed({ fileId }: { fileId: Id }, tools: FeedTools): Promise<FeedDrawing | null> {
   const key = `feed:${fileId}:${KEPT}`
@@ -130,6 +131,7 @@ export async function drawingOf(feed: Feed, { pause }: Pick<FeedTools, 'pause'>)
   for (const day of DAY_TYPES) { busiest[day] = busiestDate(feed, day); await pause() }
   const range = dateRange(feed)
   return {
+    agencyNames: (feed.tables['agency.txt']?.rows ?? []).map((row) => field(row, 'agency_name')).filter(Boolean),
     agency: agency ? { name: field(agency, 'agency_name'), url: field(agency, 'agency_url'), timezone: field(agency, 'agency_timezone') } : null,
     range: range && { start: range.start, end: range.end },
     busiest,
