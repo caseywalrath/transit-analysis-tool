@@ -9,6 +9,7 @@ Read the row that fits, not every document. Each document stands on its own, and
 | Working on, or a problem with | Read | Look in |
 |---|---|---|
 | Forecasting changes | [Session plan and progress](docs/plans/forecasting-changes.md) | `src/engines/forecast.ts`, `src/engines/riderCounts.ts` |
+| Microtransit and Commingling simulation | [Vehicle method](docs/methods/demand-response-vehicles.md) | `seedsFor` in `src/data/microtransit.ts`, `src/data/commingling.ts`, `test/zones.test.ts` |
 | Ridership Forecast | [Method](docs/methods/ridership.md), [bus count check](docs/methods/ridership-validation.md#bus-count-warning) | `src/data/ridership.ts`, `src/ridership.ts`, `src/ui/warnings.ts`, `src/ui/results/RidershipAnswer.tsx`, `src/ui/results/resultTable.ts` |
 | Boarding count files | [Import rules](docs/methods/ridership.md#boardings-from-a-file) | `src/engines/riderCounts.ts`, `src/data/openFile.ts`, `src/ui/add/counts.ts`, `src/ui/add/adding.ts` |
 | A figure that looks wrong | The analysis's section in [analyses.md](docs/analyses.md), then its shared rules | The files and tests named there |

@@ -33,8 +33,12 @@ export interface MicrotransitQuestion {
   census: CensusAsked
 }
 
-/** Days that are simulated for each question. */
-export const SEEDS = [1, 2, 3]
+// More days reduce sampling noise in small fleets. Limit work on busy days and reserve seed 9 for vehicle starts.
+const DAY_SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11]
+export function seedsFor(requests: number): number[] {
+  const count = Math.round(requests)
+  return DAY_SEEDS.slice(0, count < 500 ? 10 : count <= 1000 ? 7 : count <= 2000 ? 5 : 3)
+}
 /** Another one for where vehicles start, so that they do not start where the first riders are. */
 const START_SEED = 9
 const STARTS = 9
@@ -109,7 +113,7 @@ export function serviceOf(blocks: readonly LivingBlock[], trips: ZoneTrips, hubS
   const { end, trip } = tripsIn(blocks, trips, hubShare, placed)
   const start = randomFrom(START_SEED)
   const dispatching: DispatchRules = { ...USUAL_RULES, mph, seats, served, averageWait, longestWait: longestWaitOf(averageWait), starts: Array.from({ length: STARTS }, () => end(start)) }
-  const drawn = (count: number, { from, to }: Run): Request[][] => SEEDS.map((seed) => { const random = randomFrom(seed); return drawRequests(Math.max(1, Math.round(count)), from, to, random, (lastTry) => trip(random, lastTry), { boardMin, rideShare, rideExtra }) })
+  const drawn = (count: number, { from, to }: Run, seeds = seedsFor(count)): Request[][] => seeds.map((seed) => { const random = randomFrom(seed); return drawRequests(Math.max(1, Math.round(count)), from, to, random, (lastTry) => trip(random, lastTry), { boardMin, rideShare, rideExtra }) })
   return { dispatching, drawn }
 }
 
@@ -208,7 +212,7 @@ export const simulatedDay = answering(async ({ day, vehicles, ...question }: Mic
     const base = blocks[0]!.at
     const { dispatching, drawn } = serviceOf(blocks, trips, demand.hub, { ...rules, ...promised }, planeAt(base))
     const back = placeBack(base)
-    for (const { request, pickup, dropoff } of dispatch(vehicles[i], drawn(count, run)[0]!, dispatching)) found.push({ from: back(request.from), to: back(request.to), at: request.at, pickup, dropoff })
+    for (const { request, pickup, dropoff } of dispatch(vehicles[i], drawn(count, run, [DAY_SEEDS[0]!])[0]!, dispatching)) found.push({ from: back(request.from), to: back(request.to), at: request.at, pickup, dropoff })
   }
   return { day, from: Math.min(...runs.map(({ from }) => from)), to: Math.max(...runs.map(({ to }) => to)), trips: found.sort((a, b) => a.pickup - b.pickup) }
 })

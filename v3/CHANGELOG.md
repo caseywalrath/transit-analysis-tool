@@ -4,6 +4,10 @@ This page lists what has changed in version 3.
 
 ## Unreleased
 
+### Microtransit and Commingling
+
+- The app simulates three to ten days per case based on daily requests. Unlocked results refresh. Fleet size, waits, sharing and costs can change. The first day used for replay stays the same. In 14 reference zones, only DART Connect changed fleet size, from two to three vehicles.
+
 ### Ridership Forecast
 
 - A single route comparison now shows the existing and proposed one-way run time and the difference. The table shows the times for each paired route. A loop shows one circuit. Ridership estimates are unchanged.

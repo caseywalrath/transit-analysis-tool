@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { fleetFor, servedBy } from '../src/engines/dispatch.ts'
-import { rulesFor, threeDays } from './fixtures/squareZone.ts'
+import { seedsFor } from '../src/data/microtransit.ts'
+import { rulesFor, square, threeDays } from './fixtures/squareZone.ts'
 
 interface Amount { per: 'year' | 'month' | 'week' | 'weekday'; value: number }
 interface Zone {
@@ -38,6 +39,32 @@ test('every figure has a source and a page, and there are enough zones and agenc
   assert.ok(zones.length >= 12 && new Set(zones.map(({ agency }) => agency)).size >= 4 && new Set(zones.map(({ software }) => software)).size >= 3)
 })
 
+test('adaptive days keep the original replay and match ten days on all 14 reference zones', async () => {
+  const all = seedsFor(1)
+  assert.deepEqual(all.slice(0, 3), [1, 2, 3])
+  assert.equal(new Set(all).size, 10)
+  assert.ok(!all.includes(9))
+  assert.deepEqual([499, 499.5, 500, 1000, 1001, 2000, 2001].map((n) => seedsFor(n).length), [10, 7, 7, 7, 5, 5, 3])
+  const errors: number[] = []
+  const rows = []
+  for (const zone of zones) {
+    const { weekday, trips, inService } = operated(zone)
+    const rules = rulesFor(zone.sqMi)
+    const days = all.map((seed) => square(zone.sqMi, trips, seed, 360, 360 + weekday * 60))
+    const sample = days.slice(0, seedsFor(trips).length)
+    const wait = (some: typeof days) => servedBy(Math.max(1, Math.round(inService)), some, rules).averageWait
+    const row = async (some: typeof days) => [(await fleetFor(some, rules))!.vehicles, Math.round(wait(some))]
+    const found = await row(sample)
+    if (sample.length < days.length) assert.deepEqual(found, await row(days), zone.name)
+    rows.push(found)
+    const reported = zone.averageWaitMin
+    if (reported !== null) errors.push(wait(sample) - (typeof reported === 'number' ? reported : (reported[0] + reported[1]) / 2))
+  }
+  assert.deepEqual(rows, [[13,14], [13,14], [2,12], [7,15], [2,7], [3,8], [1,8], [4,7], [1,2], [1,3], [7,7], [2,4], [3,7], [3,12]])
+  assert.equal(median(errors).toFixed(1), '-4.3')
+})
+
+// Keep the original three-day comparison as a historical baseline.
 test('the vehicles in service of zones in operation', async () => {
   const found = await Promise.all(zones.map(async (zone) => {
     const { weekday, trips, inService } = operated(zone)

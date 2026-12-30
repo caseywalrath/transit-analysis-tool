@@ -12,7 +12,7 @@ The method and its starting numbers were approved with the [plan](../archive/12-
 2. **The hours of service** change the trips. The rate is for service from 6 AM to 8 PM or longer. A shorter day has the part of those trips that falls within its hours. The [profile by hour](demand-response-vehicles.md#how-the-simulation-works) is our judgment of a usual weekday. A longer day has no more trips.
 3. **Saturday and Sunday** have 35% and 25% of a weekday's trips, if the zone runs on those days.
 4. **Where trips begin and end** follows the demand of each census block, as in Market Analysis: residents, adjusted for the vehicles in their households, plus two for each job. If the zone has hubs, 15% of trip ends are there, spread evenly over the hubs. [Other patterns](#where-trips-can-go) change this step.
-5. **Vehicles in service** come from a [simulation](demand-response-vehicles.md) of three days for each case and each type of day. It finds the fewest vehicles that keep to the target wait that you chose and serve 95% of the requests. If you set the number of vehicles instead, it finds the [wait and the trips served](#a-number-of-vehicles-instead-of-a-wait). The number of vehicles is the same all day. It is never below the minimum that you set, even on a day without trips.
+5. **Vehicles in service** come from a [simulation](demand-response-vehicles.md) of three to ten days depending on daily requests for each case and each type of day. It finds the fewest vehicles that keep to the target wait that you chose and serve 95% of the requests. If you set the number of vehicles instead, it finds the [wait and the trips served](#a-number-of-vehicles-instead-of-a-wait). The number of vehicles is the same all day. It is never below the minimum that you set, even on a day without trips.
 6. **Revenue hours** for a day equal vehicles in service × scheduled hours, plus the simulated fleet's average time finishing rides after closing. Multiply by days of that type and sum across the year. **Cost** = revenue hours × rate per hour. The days in the year come from **Settings**, under **Cost**.
 7. **Vehicles needed** = vehicles in service on the busiest type of day × 1.33, rounded up. The allowance covers breaks, charging and busier times of day. It does not include spares.
 
@@ -57,7 +57,7 @@ Turn off **Shared rides** for the cautious case, in which every request rides al
 
 ## The simulated weekday on the map
 
-The bar at the bottom of the map plays the first of the three days of the typical case, with the number of vehicles in the result. It takes 7.5 seconds. Lines are straight because the simulation does not follow streets. Riders who get no ride are not drawn. A real day would have other trips, so use it to explain the calculation and not to show where people will ride.
+The bar at the bottom of the map plays the first simulated day of the typical case, with the number of vehicles in the result. It takes 7.5 seconds. Lines are straight because the simulation does not follow streets. Riders who get no ride are not drawn. A real day would have other trips, so use it to explain the calculation and not to show where people will ride.
 
 ## Where the starting numbers come from
 

@@ -1,6 +1,6 @@
 # Forecasting changes: design brief
 
-**Status:** Part A is in progress on `codex/v3-forecasting-changes` from main at `88095a8` (PR #95). Phases 1 through 5 are complete locally. Phase 6 is next. Part B has not started.
+**Status:** Part A is in progress on `codex/v3-forecasting-changes` from main at `88095a8` (PR #95). Phases 1 through 5 and 7 are complete locally. Phase 6 is pending. Part B has not started.
 
 ## Session plan
 
@@ -344,3 +344,19 @@ The `costadded` column uses unrounded weekday gains and the total uses net gains
 Both type checks, all 1,730 unit tests, 292 Chromium tests and the production build passed using installed tools directly. The browser suite ran at the original width. Both new browser cases also passed at the wider desktop size. Inspected both themes. See [method and limitations](../methods/ridership.md#comparing-run-time-and-cost).
 
 Next is Phase 6, the Microtransit labels and Days table in A5. Keep transit route and Settings labels unchanged. Use `extraHours` and leave the cell blank for an unknown fleet.
+
+### Phase 7 • Adaptive simulation
+
+The lead replaced the fixed ten-day proposal after it added 8.83 seconds to the large case. The primary implementer used `seedsFor(requests)` in `src/data/microtransit.ts` for each scenario and day. Commingling uses the sum of rounded on-demand and ADA requests for both fleets. Replay uses only the original first seed. Seed 9 remains reserved for starting positions. Method 26 refreshes unlocked results. No work was delegated.
+
+Single local dispatcher timings include request generation and fleet search from 06:00 through 21:00. They exclude census downloads, drawing and rendering.
+
+| Scenario | Original seconds | Adaptive seconds | Original and adaptive fleets |
+|---|---:|---:|---|
+| 100 square miles, 3,100 requests | 7.466 | 6.534 | 58 both times |
+| Four squares of 10, 25, 32 and 53 square miles with 120, 300, 800 and 589 requests | 0.161 | 0.550 | 2, 6, 12, 12 to 2, 6, 13, 12 |
+| 25 square miles, 300 requests and 45 advance bookings | 0.111 | 0.258 | 6 alone and 7 shared both times |
+
+In a 10-square-mile square, 499 and 500 both gave 6 vehicles. 1,000 and 1,001 both gave 10. At 2,000 and 2,001, three days gave 19 and five or ten gave 18 for either volume. The change at the last threshold is therefore sampling alone. Keep this limitation visible. These checks are synthetic and do not establish an optimal cutoff.
+
+The original three-day regression remains intact. A separate adaptive check in `test/zones.test.ts` compares the 14 zones with ten days. Both type checks, 70 focused unit tests including reopening and locked results, four browser tests including replay in both themes and the production build passed. The next review covers completed work only.

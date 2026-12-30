@@ -1,5 +1,7 @@
 # Commingling: method
 
+Both fleets use the same [simulated days](demand-response-vehicles.md). The app adds the rounded counts of on-demand and booked requests to select three to ten days. Adding booked trips can change the sample compared with a separate Microtransit run.
+
 Commingling means that ADA paratransit trips ride on the same vehicles as other on-demand trips. This analysis compares two ways to serve one microtransit zone:
 
 - **Separate:** the zone has its own vehicles, and ADA trips stay on paratransit.
