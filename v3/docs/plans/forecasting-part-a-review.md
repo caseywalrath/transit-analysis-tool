@@ -1,6 +1,6 @@
 # V3 forecasting changes • Part A review
 
-**Scope.** Phases 1–7 are implemented locally against main at `88095a8`. The Phase 8 endpoint test still needs review. No changes to V2 or Part B are included.
+**Scope.** Phases 1–8 are complete locally against main at `88095a8`. No changes to V2 or Part B are included.
 
 ## What changes for a planner
 
@@ -38,4 +38,4 @@ The median fleet ratio stayed at 1.00. Median wait error went from −4.2 to −
 
 The [performance checks](forecasting-changes.md#phase-7--adaptive-simulation) stayed under the five-second slowdown limit. At 2,001 requests the shorter sample alone raised the result from 18 to 19 vehicles. Avoid attributing that difference to the extra rider. A standalone Microtransit run and Commingling can use different samples when bookings cross a threshold.
 
-Focused checks covered supported project versions, locked results, forecast layers, boarding counts, ridership comparisons, dispatch, replay and shared service. The browser checks exercised both affected analyses in light and dark. The full regression suite last ran in Phase 5. Public route counts were used for the warning check. The import tests used synthetic files. Before publication, resolve the outstanding endpoint test and include the reviewed screen images in the pull request.
+Focused checks covered supported project versions, locked results, forecast layers, boarding counts, ridership comparisons, dispatch, replay and shared service. The browser checks exercised both affected analyses in light and dark. The full regression suite last ran in Phase 5. Public route counts were used for the warning check. The import tests used synthetic files. The final 11 forecast integrity and zone tests passed. The set-point test verifies 20 requests on each of ten days and distinct endpoints on every request. Include the reviewed screen images in the pull request.

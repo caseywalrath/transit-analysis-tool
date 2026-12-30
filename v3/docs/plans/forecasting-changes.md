@@ -1,6 +1,6 @@
 # Forecasting changes: design brief
 
-**Status:** Part A is in progress on `codex/v3-forecasting-changes` from main at `88095a8` (PR #95). Phases 1 through 7 are complete locally. Phase 8 review is recorded with one open test. Part B has not started.
+**Status:** Part A is complete locally on `codex/v3-forecasting-changes` from main at `88095a8` (PR #95). Phases 1 through 8 are complete. [Part A review](forecasting-part-a-review.md) is ready for a pull request. Phase 9 starts Part B.
 
 ## Session plan
 
@@ -365,10 +365,16 @@ The original three-day regression remains intact. A separate adaptive check in `
 
 The primary implementer reviewed the [Part A changes and old and new values](forecasting-part-a-review.md). No work was delegated. The lead approved updating the 14-zone expectations. The consolidated regression now checks the adaptive values directly, comparing the two reduced samples with ten days. All three zone checks passed. The review preserves the old numbers. Tests of all supported saved file versions passed. The full suite was omitted at the lead's request to conserve usage.
 
-Phase 6 remains separate. The set-point check in `test/forecastIntegrity.test.ts` assumes 60 draws for 20 requests per day. The adaptive method produces 200. The endpoint assertion should cover all ten days. Approval for that test change is pending. No pull request has been opened.
+The initial review identified two follow-ups. Phase 6 was still open and the set-point test assumed three simulated days. Both are resolved below.
 
 ### Phase 6 • Microtransit outputs in A5
 
 The primary implementer completed this phase after the initial Phase 8 review. No work was delegated. The weekday row in `ZONE_ROWS` and the map, Days, Hexagons and geographic exports now label requests. The Days column uses the existing `extraHours` rounded to hundredths of a vehicle-hour. A known fleet with no extra time shows zero. Unknown fleets have a blank. Calculations, settings, transit route labels, saved fields and method 26 are unchanged. See the changelog for geographic export field names.
 
-All 18 Microtransit unit tests and six browser checks passed, including annual hours and cost. Verified the shared print figures, CSV and geographic export fields, inspected the panel and Days table in both themes, checked application and test types and built production. The full suite was omitted to conserve usage. The separate Phase 8 set-point test is still pending.
+All 18 Microtransit unit tests and six browser checks passed, including annual hours and cost. Verified the shared print figures, CSV and geographic export fields, inspected the panel and Days table in both themes, checked application and test types and built production. The full suite was omitted to conserve usage.
+
+### Phase 8 • Final review
+
+The primary implementer incorporated Phase 6 and closed the remaining set-point test with the lead's approval. No work was delegated. In `test/forecastIntegrity.test.ts`, the test checks ten days individually, 20 requests each, with distinct endpoints on all 200 requests. It still checks that a single usable endpoint fails with `noTripPair`. No production calculations changed.
+
+All 11 tests in `test/forecastIntegrity.test.ts` and `test/zones.test.ts` passed. The branch diff against main passed the whitespace check and covers only V3. The lead requested focused testing. The [review](forecasting-part-a-review.md) is ready for the Part A pull request. Phase 9 starts the separate B1 research with observed weekday figures from `test/fixtures/zones.json`.
