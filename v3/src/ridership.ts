@@ -5,7 +5,7 @@ import { statusOf, type RouteGroup, type RoutePair, type Status } from './engine
 import { openedFeed, pairsGrouped, routesMeant, type PairMeant } from './feeds.ts'
 import { elasticitiesOf } from './project/assumptions.ts'
 import { ridersOf } from './project/riders.ts'
-import { feedsIn, hasTwoNetworks, networkMeant } from './project/routes.ts'
+import { feedsIn, hasTwoNetworks, membershipOf, networkMeant } from './project/routes.ts'
 import type { NearbyRiders, Project, RiderFigures, RidershipResult, RouteChoice, RouteKey } from './project/types.ts'
 
 /** `none`: nothing is known of it without a count. `idle`: it has one and no trips to have carried them. `few`: too few others have one. `large`, `mixed` and `far`: less sure than the range says. */
@@ -150,6 +150,13 @@ export function highBusCounts(found: readonly RiderEstimate[]): RouteKey[] {
     for (const peer of peers ?? []) check(peer.key, peer.riders, peer)
   }
   return [...keys]
+}
+
+/** Only a real pair has comparable trip lengths. A route with its own count can also stand in for its past. */
+export function comparedRunTime(project: Project, { existing, proposed, was, is, group, isMember }: RiderEstimate) {
+  if (group || isMember || !existing || !proposed || !was?.runMinutes || !is?.runMinutes) return null
+  if (existing === proposed && membershipOf(project, existing) !== 'both') return null
+  return { before: was.runMinutes, after: is.runMinutes }
 }
 
 /** All of those with an estimate. Null without any. */

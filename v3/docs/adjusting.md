@@ -62,6 +62,8 @@ This table shows what you can change for each analysis. Inputs are in the result
 
 For Ridership Forecast, the [agency and reporting period](methods/ridership.md#boardings-from-a-file) apply only to the file being imported. The project keeps the resulting counts. To use another period, import the file again. The [bus count warning](methods/ridership.md#very-high-riders-per-revenue-hour) has a fixed threshold. It does not change the forecast.
 
+[One-way run time](methods/ridership.md#comparing-run-time-and-cost) uses the timetable or the drawn pattern's Run time or speed. Cost per added rider uses the same weekday costs and typical riders as the forecast. Neither needs a separate setting.
+
 | Analysis | Inputs, in the result | Sections of Settings that it uses |
 |---|---|---|
 | Area Profile | Places, transit routes, distance, stops or the whole line, how the map is divided, future year, latest or over time | Buffers, Walking, Census data |

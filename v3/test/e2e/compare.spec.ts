@@ -1,6 +1,7 @@
 import { analyze } from './helpers.ts'
 import type { Page } from '@playwright/test'
 import type { Project, RidershipResult } from '../../src/project/types.ts'
+import { detour } from '../fixtures/denver/detour.ts'
 import { denver } from '../fixtures/denver/servers.ts'
 import { checkAccess, expect, openDenver, test, useTheme } from './helpers.ts'
 
@@ -60,6 +61,26 @@ test('a transit route is put in a network, and coverage of both says who gains a
 })
 
 for (const theme of ['light', 'dark'] as const) {
+  test(`ridership compares run times and shows the cost of added riders (${theme})`, async ({ page }, info) => {
+    await useTheme(page, theme)
+    await page.setViewportSize({ width: 1920, height: 900 })
+    await openDenver(page, detour().own)
+    await analyze(page, 'Ridership Forecast')
+    await expect(details(page).getByRole('row', { name: /One-way run time/ })).toHaveText('One-way run time25 min30 min+5 min', ANSWERED)
+    await details(page).screenshot({ path: info.outputPath(`run-${theme}.png`) })
+    await page.getByRole('button', { name: 'Table', exact: true }).click()
+    const table = page.getByRole('region', { name: 'Table' })
+    const change = table.getByRole('columnheader', { name: /One-way run time .*change/ })
+    await change.scrollIntoViewIfNeeded()
+    await expect(change).toBeInViewport()
+    await expect(table.getByRole('columnheader', { name: /One-way run time .*existing/ })).toBeInViewport()
+    await table.screenshot({ path: info.outputPath(`times-${theme}.png`) })
+    const added = table.getByRole('columnheader', { name: /Cost per added rider/ })
+    await added.scrollIntoViewIfNeeded()
+    await expect(table.getByRole('gridcell', { name: '9.95', exact: true })).toBeInViewport()
+    await table.screenshot({ path: info.outputPath(`added-${theme}.png`) })
+  })
+
   test(`ridership names the bus with very high boardings (${theme})`, async ({ page }, info) => {
     await useTheme(page, theme)
     await openDenver(page, twoNetworks({ 15: 250000, 0: 900, 40: 300, 21: 250 }))

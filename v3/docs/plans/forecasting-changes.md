@@ -1,6 +1,6 @@
 # Forecasting changes: design brief
 
-**Status:** Part A is in progress on `codex/v3-forecasting-changes` from main at `88095a8` (PR #95). Phases 1 through 4 are complete locally. Phase 5 is next. Part B has not started.
+**Status:** Part A is in progress on `codex/v3-forecasting-changes` from main at `88095a8` (PR #95). Phases 1 through 5 are complete locally. Phase 6 is next. Part B has not started.
 
 ## Session plan
 
@@ -334,3 +334,13 @@ The primary implementer checked the five public weekday counts against V3 schedu
 `highBusCounts(found)` in `src/ridership.ts` identifies individual buses and peers above the threshold. The warning in `DOUBTS` names the original route once even when used as a peer. No estimate or import changed. Checked 250,000 riders, the exact boundary, zero hours, no trips, rail and excluded peers. Both type checks, 1,727 unit tests, 290 Chromium tests and the production build passed using the installed tools directly. Inspected the warning in both themes.
 
 Next is Phase 5. Carry the weekday main pattern time from `drawnRidden` and `pathIn` to the comparison without feeding it into the elasticities. Use unrounded typical riders and weekday costs from `ridersFor` and `ridersInAll`.
+
+### Phase 5 • A3 and fixed-route A5
+
+The primary implementer added `RiderFigures.runMinutes` to derived answers and `comparedRunTime(project, estimate)` to the panel and table. The comparison follows the main pattern used for pace, including a drawn override or a full loop. It excludes layover. Method 25 refreshes unlocked answers. Older locked answers can omit the time. No change to the project version, settings or ridership formula was needed.
+
+The `costadded` column uses unrounded weekday gains and the total uses net gains. The synthetic 5 to 6 mile example showed 25 to 30 minutes and +5. With unchanged trips and demand it kept 1,000 riders. With 10% more demand it gave about 1,064. Moving from 40 to 60 trips with $3,000 extra cost gave $9.95. The fixture uses a constant longitude along the detour and overrides both directions in the cost reduction check. No work was delegated.
+
+Both type checks, all 1,730 unit tests, 292 Chromium tests and the production build passed using installed tools directly. The browser suite ran at the original width. Both new browser cases also passed at the wider desktop size. Inspected both themes. See [method and limitations](../methods/ridership.md#comparing-run-time-and-cost).
+
+Next is Phase 6, the Microtransit labels and Days table in A5. Keep transit route and Settings labels unchanged. Use `extraHours` and leave the cell blank for an unknown fleet.

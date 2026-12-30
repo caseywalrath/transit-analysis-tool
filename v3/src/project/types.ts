@@ -1061,6 +1061,8 @@ export interface RidershipResult extends Answered<InYear & {
 /** What riders on a weekday are estimated from. The counts are not in it, so that a new one shows at once. */
 export interface Ridership extends Walked { counts: Counts; routes: Record<RouteKey, RiderFigures> }
 export interface RiderFigures extends ServiceFigures {
+  /** One trip on the main pattern, before layover. Absent on older results and where no time is known. */
+  runMinutes?: number
   /** Minutes of a mile. Null where that is not known. */
   pace: number | null
   isLoop?: true

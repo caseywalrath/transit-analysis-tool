@@ -4,6 +4,12 @@ This page lists what has changed in version 3.
 
 ## Unreleased
 
+### Ridership Forecast
+
+- A single route comparison now shows the existing and proposed one-way run time and the difference. The table shows the times for each paired route. A loop shows one circuit. Ridership estimates are unchanged.
+- The table shows cost per added rider when weekday cost and typical boardings both increase. The total uses the net changes before rounding.
+- Unlocked analyses refresh when the project opens. Older locked forecasts keep their results and omit times they did not record.
+
 ### Boarding counts
 
 - Ridership Forecast warns when an existing bus route exceeds 150 weekday boardings per revenue hour. The warning includes similar routes used to estimate a new route. It leaves counts and estimates unchanged.

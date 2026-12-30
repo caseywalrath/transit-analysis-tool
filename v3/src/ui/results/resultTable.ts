@@ -30,7 +30,7 @@ import { hasOwnAreas, placesOf } from '../../project/travelshed.ts'
 import { boardingsAt, riddenInAll, riddenOn, ridersOf, type Ridden } from '../../project/riders.ts'
 import type { AdaArea, AdaAreaResult, AdaRoute, AreaProfileResult, ComminglingResult, CommuteFlows, Connections, CorridorWay, CostResult, CoverageResult, DayType, DemandResult, EquityGroup, EquityResult, FlowsResult, FrequencyResult, Id, LngLat, MicrotransitResult, NetworkCost, OverTime, ParatransitResult, Project, Reached, ReachResult, Result, RidershipResult, RouteCostFigures, RouteKey, RouteReachResult, RouteService, RoutesChosen, ServiceFigures, StopKey, ServiceMeasure, RouteCrossing, StopsResult, TimesResult, TransferPlace, TransfersFound, WaitEnd, TravelSpread, TravelTime } from '../../project/types.ts'
 import { hasTwoNetworks } from '../../project/routes.ts'
-import { countOf, ridersFor, ridersInAll, roughly, SCENARIOS, type RiderEstimate } from '../../ridership.ts'
+import { comparedRunTime, countOf, ridersFor, ridersInAll, roughly, SCENARIOS, type RiderEstimate } from '../../ridership.ts'
 import { store } from '../../session.ts'
 import { costColumn } from '../costWords.ts'
 import type { AdaMoment } from '../../data/adaArea.ts'
@@ -626,6 +626,10 @@ function ridersTable(project: Project, result: RidershipResult): ResultTable {
   const named = pairColumns(project, at, (row) => at(row).status)
   const all = ridersInAll(project, found)
   const each = (cost: number | null | undefined, riders: number | null | undefined) => (cost && riders ? round(cost / riders, 2) : null)
+  const runs = found.map((one) => comparedRunTime(project, one))
+  // Use the estimate before it is rounded to significant digits for the rider columns.
+  const added = (cost: number, riders: number) => cost > 0 && riders > 0 ? round(cost / riders, 2) : null
+  const hasBase = found.some(({ was, before, after }) => was && before !== null && after !== null)
   const isBoth = hasTwoNetworks(project)
   return {
     label: 'Transit routes', rows, more: [],
@@ -635,11 +639,19 @@ function ridersTable(project: Project, result: RidershipResult): ResultTable {
       ...SCENARIOS.map(([id, name]) => of(id, `${name} riders`, ({ after, peers }) => after && roughly(after[id], !!peers), { ...number, width: 140 })),
       of('change', 'Typical change (%)', ({ before, after }) => round(percentChange(before, after?.middle ?? null)), { ...number, width: 160 }),
       ...beforeAfter('trips', 'Trips', (row, side) => (side === 'before' ? at(row).was : at(row).is)?.trips ?? null, 0, 140),
+      ...(runs.some(Boolean) ? beforeAfter('run', 'One-way run time (min)', (row, side) => runs[Number(row.id)]?.[side] ?? null, 0, 225) : []),
       of('costbefore', 'Cost per rider ($), existing', ({ was, before }) => each(was?.cost, before), { decimals: 2, width: 200 }),
       of('costafter', 'Cost per rider ($), typical', ({ is, after }) => each(is?.cost, after?.middle), { decimals: 2, width: 190 }),
+      of('costadded', 'Cost per added rider ($), typical', ({ was, is, before, after }) =>
+        was && is && before !== null && after ? added(is.cost - was.cost, after.middle - before) : null, { decimals: 2, width: 235 }),
       ...(found.some(({ peers }) => peers) ? [of('covered', 'Already near transit (%)', ({ peers, is }) => (peers && is?.covered !== undefined ? round(is.covered * 100) : null), { ...number, width: 180 })] : []),
     ],
-    ...(all && found.length > 1 && { total: { number: 'All', before: all.before, ...Object.fromEntries(SCENARIOS.map(([id]) => [id, roughly(all.after[id], all.isFromPeers)])), change: round(percentChange(all.before, all.after.middle)), ...totalOf('trips', all.trips.before, all.trips.after), costbefore: each(all.cost.before, all.before), costafter: each(all.cost.after, all.after.middle) } }),
+    ...(all && found.length > 1 && { total: {
+      number: 'All', before: all.before, ...Object.fromEntries(SCENARIOS.map(([id]) => [id, roughly(all.after[id], all.isFromPeers)])),
+      change: round(percentChange(all.before, all.after.middle)), ...totalOf('trips', all.trips.before, all.trips.after),
+      costbefore: each(all.cost.before, all.before), costafter: each(all.cost.after, all.after.middle),
+      costadded: hasBase ? added(all.cost.after - all.cost.before, all.after.middle - all.before) : null,
+    } }),
   }
 }
 /** What new transit routes are compared with. Any can be left out, and the next most similar takes its place. */

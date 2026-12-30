@@ -336,6 +336,12 @@ Once your two networks differ, you can choose what each result shows. Pick **Exi
 
 You can also start from a whole GTFS layer. Select the layer and choose **Duplicate** in its menu. The original then belongs to the existing network and the copy to the proposed one. Both read the same file, so the copy hardly uses more memory. Each has its own dates, networks and hidden routes. The copy starts without ridership counts. In the table of the copy, set **Network** to **None** for a route that the proposal cuts. To change a route, copy it into a drawn transit route as before.
 
+## Compare a route in Ridership Forecast
+
+For a single existing and proposed route, **One-way run time** shows how long the main pattern takes before and after the change. A loop counts as one full circuit. A detour at the same speed can take longer without lowering the estimate. Check the time change when judging the proposal.
+
+The **Transit routes** table includes these times for paired routes. **Cost per added rider ($), typical** shows the extra weekday operating cost for each additional boarding. It is blank if either figure fails to rise or the route is new or discontinued. The total uses the net increases. The calculation uses the full [estimate before rounding](methods/ridership.md#comparing-run-time-and-cost).
+
 ## Check how reliable a number is
 
 - **Census figures** are survey estimates. Point to a number to see its margin of error. An amber number has medium or low reliability, and the stronger amber is the less reliable one. Use such a number with care, or look at a larger area.
