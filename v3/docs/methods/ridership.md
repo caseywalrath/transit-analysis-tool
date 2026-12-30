@@ -80,6 +80,8 @@ The estimates differ because the app picks new similar routes when the frequency
 
 We tried four other ways to handle frequency. The ones with a lower elasticity were no more accurate overall. One of them, with an elasticity of 0.65, was much worse, with errors of 32% to 71%.
 
+The [frequency follow-up](../research/fixed-route-frequency.md) also tested a 0.65 elasticity adjustment. It brought the median increase when trips doubled from 2.34 to 2.16 times the original estimate. Choosing comparisons by demand alone brought it to 1.57 times the original estimate and raised median error from 19% to 37%. Neither alternative met the study's adoption rules.
+
 ## What the app shows
 
 - **Three scenarios.** They are called **Conservative**, **Typical** and **Optimistic**. They match the low end, middle and high end of the range. The app gives them equal weight so that no one scenario looks like the answer. Each one also shows the change from today and the cost per rider.
