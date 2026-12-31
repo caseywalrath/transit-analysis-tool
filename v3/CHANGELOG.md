@@ -4,6 +4,30 @@ This page lists what has changed in version 3.
 
 ## Unreleased
 
+### Microtransit and Commingling
+
+- Microtransit shows **Weekday requests**, including unserved requests. The Days table shows **After closing (hours)** for the fleet. Cost and productivity calculations are unchanged.
+- Microtransit geographic exports now use `weekday_requests_low`, `weekday_requests_typical` and `weekday_requests_high` in place of the corresponding `weekday_trips_` fields. Hexagons use `requests` and `requests_per_sq_mile` in place of `trips` and `trips_per_sq_mile`.
+- The app simulates three to ten days per case based on daily requests. **Method and sources** shows how many it used. Unlocked results refresh. Fleet size, waits, sharing and costs can change. The first day used for replay stays the same. In 14 reference zones, only DART Connect changed fleet size, from two to three vehicles.
+
+### Ridership Forecast
+
+- A single route comparison now shows the existing and proposed one-way run time and the difference. The table shows the times for each paired route. A loop shows one circuit. Ridership estimates are unchanged.
+- The table shows cost per added rider when weekday cost and typical boardings both increase. The total uses the net changes before rounding.
+- Unlocked analyses refresh when the project opens. Older locked forecasts keep their results and omit times they did not record.
+
+### Boarding counts
+
+- Ridership Forecast warns when an existing bus route exceeds 150 weekday boardings per revenue hour. The warning includes similar routes used to estimate a new route. It leaves counts and estimates unchanged.
+- A file with competing counts now asks which agency, season or reporting period to use. The app picks the agency when the project's feeds name just one and the file has it. With feeds from several agencies, it asks if only one of the names in the file matches. Clear count files still apply immediately. The table opens at weekday boardings.
+- If two rows still give different counts for the same part of the same day, the app names the affected route or stop and skips the counts in that file. Repeated zeros are accepted.
+- A route total and its stop counts can now share a file. For each type of day, the app uses the route count if there is one and otherwise adds the stops. A labeled total also takes precedence over the parts it covers. The app skips a route called **Total** and warns about overlapping subtotals.
+- Existing counts stay as they were. If an earlier import included totals and detail, import the file again to correct the counts.
+
+### Forecast layers
+
+- The **Forecast** section shows how many residents and jobs the layer adds or removes in each year. The figures update when you change columns or switch between **Totals** and **Changes**. A blank means the file has no usable values for that measure.
+
 ### Routes and segments in one view
 
 - **Market Analysis** has two views, **Places** and **Routes**. **Segments** is now a switch in Routes, **Show segments**. It is on in a new analysis.

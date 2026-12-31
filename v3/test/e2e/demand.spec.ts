@@ -228,6 +228,33 @@ test('what a method takes as given can be changed from there, and put back', asy
 })
 
 const square = (x: number, properties: object) => ({ type: 'Feature', properties, geometry: { type: 'Polygon', coordinates: [[[x, 39.7], [x + 0.02, 39.7], [x + 0.02, 39.72], [x, 39.72], [x, 39.7]]] } })
+for (const theme of ['light', 'dark'] as const) {
+  test(`forecast changes follow the selected columns and units in ${theme}`, async ({ page }, info) => {
+    await useTheme(page, theme)
+    await openApp(page)
+    const zone = square(-105, { ZONE: 1, pop_2020: 10000, pop_2050: 12000, jobs_2020: 500, jobs_2050: 400 })
+    await chooseToAdd(page, { name: 'zones.geojson', mimeType: 'application/geo+json', buffer: Buffer.from(JSON.stringify({ type: 'FeatureCollection', features: [zone] })) })
+    const panel = details(page)
+    await panel.getByRole('button', { name: 'Add', exact: true }).click()
+    const summary = panel.getByRole('table', { name: 'Forecast change' })
+    const figures = summary.getByRole('cell')
+    await expect(figures).toHaveText(['+2,000', '−100'])
+    await summary.scrollIntoViewIfNeeded()
+    await panel.screenshot({ path: info.outputPath(`forecast-${theme}.png`) })
+    await checkAccess(page)
+    await panel.getByRole('combobox', { name: 'Jobs 2020' }).selectOption('')
+    await expect(figures).toHaveText(['+2,000', ''])
+    await panel.getByRole('combobox', { name: 'Residents 2020' }).selectOption('')
+    await expect(summary).toHaveCount(0)
+    await panel.getByRole('radio', { name: 'Changes', exact: true }).click()
+    await expect(figures).toHaveText(['+12,000', '+400'])
+    await panel.getByRole('combobox', { name: 'Jobs 2050' }).selectOption('')
+    await expect(figures).toHaveText(['+12,000', ''])
+    await panel.getByRole('radio', { name: 'Totals', exact: true }).click()
+    await expect(summary).toHaveCount(0)
+  })
+}
+
 test('a file with residents by year becomes a forecast that the demand map can use', async ({ page }) => {
   await openDenver(page)
   const zones = [-105.0, -104.98, -104.96, -104.94].map((x, i) => square(x, { ZONE: i + 1, pop_2020: 1000, pop_2050: 3000 }))

@@ -19,7 +19,7 @@ import { acresOf, areasAround, piecesOf } from './near.ts'
 import { boxOf } from './squares.ts'
 import { aroundsOf, openParts, type OpenPart, type StopNears } from './transit.ts'
 
-type Path = Pick<RiderFigures, 'pace' | 'isLoop' | 'isRail'>
+type Path = Pick<RiderFigures, 'pace' | 'runMinutes' | 'isLoop' | 'isRail'>
 export interface DrawnRidden extends Path { id: Id; around: Around }
 interface Network { drawn: Id[]; feeds: FeedPart[] }
 export interface RidershipQuestion {
@@ -48,8 +48,9 @@ function pathIn({ feed, dates }: OpenPart, id: string): Path {
   if (!main) return { pace: null, ...(isRail && { isRail }) }
   const path = wayPath(feed, main)
   const runs = main.days.weekday.filter(({ start, end }) => end > start)
+  const runMinutes = runs.reduce((sum, { start, end }) => sum + end - start, 0) / Math.max(1, runs.length) / 60
   return {
-    pace: paceOf(runs.reduce((sum, { start, end }) => sum + end - start, 0) / Math.max(1, runs.length) / 60, lengthMi(path)),
+    pace: paceOf(runMinutes, lengthMi(path)), ...(runMinutes > 0 && { runMinutes }),
     ...(ways.length === 1 && isClosed(path) && { isLoop: true as const }), ...(isRail && { isRail }),
   }
 }

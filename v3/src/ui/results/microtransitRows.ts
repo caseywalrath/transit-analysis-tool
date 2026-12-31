@@ -4,7 +4,7 @@ import { threeDigits, whole } from '../../format.ts'
 
 export const CASES = ['Low', 'Typical', 'High'] as const
 export const ZONE_ROWS: { id: string; label: string; column: string; of: (one: ZoneFigures) => number | null; digits: number; text: (value: number) => string }[] = [
-  { id: 'weekdayTrips', label: 'Weekday trips', column: 'Weekday trips', of: ({ weekdayTrips }) => weekdayTrips, digits: 0, text: threeDigits },
+  { id: 'weekdayTrips', label: 'Weekday requests', column: 'Weekday requests', of: ({ weekdayTrips }) => weekdayTrips, digits: 0, text: threeDigits },
   { id: 'vehicles', label: 'Vehicles in service', column: 'Vehicles in service', of: ({ vehicles }) => vehicles, digits: 0, text: whole },
   // Only with a given number of vehicles.
   { id: 'averageWait', label: 'Average wait', column: 'Average wait (min)', of: ({ averageWait }) => averageWait ?? null, digits: 1, text: (value) => `${whole(value)} min` },

@@ -21,7 +21,7 @@ import { countedIn } from '../project/riders.ts'
 import { chosenIn, hasRoutes, networkMeant, NETWORKS } from '../project/routes.ts'
 import type { AdaArea, AdaAreaResult, AreaProfileResult, ComminglingResult, DemandResult, FeedSource, FlowsResult, Id, MicrotransitResult, Paratransit, ParatransitResult, Project, ReachResult, Result, RouteKey, TimesResult, TransitRoute } from '../project/types.ts'
 import type { ResultProblem } from '../results.ts'
-import { ridersFor, type Doubt, type RiderEstimate } from '../ridership.ts'
+import { highBusCounts, ridersFor, type Doubt, type RiderEstimate } from '../ridership.ts'
 
 /** Of those without a match, how many are named. */
 const MOST_NAMES = 8
@@ -81,6 +81,7 @@ export function unreadText({ name, problem, rows = [] }: Unread): string {
     case 'damaged': return `${name} is damaged`
     case 'noAreas': return `Census areas in ${name} could not be loaded`
     case 'countPeriod': return `Counts skipped in ${name}. Expected daily boardings for one period.`
+    case 'overlappingCounts': return `Counts skipped in ${name}. Overlapping totals for ${fewOf(rows)}.`
     case 'duplicateCounts': return `Counts skipped in ${name}. Duplicate rows: ${fewOf(rows)}.`
     case 'noMatch': return `Nothing here matches ${name}`
     default: return `Cannot read ${name}`
@@ -158,16 +159,18 @@ export function countsOf({ kind, output }: Result): Counts | null {
     default: return null
   }
 }
-const DOUBTS: { id: Doubt; text: string }[] = [
-  { id: 'none', text: 'Weekday riders needed' }, { id: 'idle', text: 'Riders without weekday trips' }, { id: 'few', text: 'Too few transit routes with riders' }, { id: 'large', text: 'Over twice or under half the trips' },
+const DOUBTS: { id: Doubt | 'high'; text: string }[] = [
+  { id: 'none', text: 'Weekday riders needed' }, { id: 'idle', text: 'Riders without weekday trips' }, { id: 'high', text: 'Very high riders per revenue hour' },
+  { id: 'few', text: 'Too few transit routes with riders' }, { id: 'large', text: 'Over twice or under half the trips' },
   { id: 'mixed', text: 'Loops and other transit routes compared' }, { id: 'far', text: 'Few similar transit routes' },
 ]
 /** What makes estimates of riders less sure than their range says, or impossible. */
 const doubtsAbout = (project: Project, found: readonly RiderEstimate[]): Fixable[] => (countedIn(project).length ? DOUBTS : DOUBTS.slice(0, 1)).flatMap(({ id, text }, _, { length }) => {
   // Without any count, that is all there is to say.
-  const names = found.filter(({ doubts }) => length === 1 || doubts.includes(id)).flatMap(({ existing, proposed, group }) => (group?.existing ?? [proposed ?? existing!]).flatMap((key) => { const route = routeShown(project, key); return route ? [route.number || route.name] : [] }))
+  const keys = id === 'high' ? highBusCounts(found) : found.filter(({ doubts }) => length === 1 || doubts.includes(id)).flatMap(({ existing, proposed, group }) => group?.existing ?? [proposed ?? existing!])
+  const names = keys.flatMap((key) => { const route = routeShown(project, key); return route ? [route.number || route.name] : [] })
   if (!names.length) return []
-  return [{ text: names.length < found.length ? `${text}: ${fewOf(names)}` : text, ...((id === 'none' || id === 'few') && { fixes: ['countsTable', 'countsFile'] as const }) }]
+  return [{ text: id === 'high' || names.length < found.length ? `${text}: ${fewOf(names)}` : text, ...((id === 'none' || id === 'few') && { fixes: ['countsTable', 'countsFile'] as const }) }]
 })
 /** Why a transit route from the costing tool is not on the map. */
 export const GAPS: Record<RouteGap, string> = { locations: 'No stop locations', direction: 'No direction', times: 'Trips without times' }

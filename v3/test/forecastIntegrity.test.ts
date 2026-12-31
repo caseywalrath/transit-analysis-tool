@@ -168,9 +168,12 @@ test('set points require distinct usable endpoints, even on the last draw', () =
   const block = (at: LngLat) => ({ geoid: String(at), at, area: 'a', pop: 10, homes: 5, households: 5, residents: 10, riders: 10, jobs: 0 })
   const service = (places: LngLat[]) => serviceOf(places.map(block), { pattern: 'points', places: [a, b] }, 0.15, { ...rules, ...USUAL_RIDE, leastVehicles: 1 })
   assert.throws(() => service([a]).drawn(20, hours.weekday), (e) => e instanceof CannotAnswer && e.problem === 'noTripPair')
-  const draws = service([a, b]).drawn(20, hours.weekday).flat()
-  assert.equal(draws.length, 60)
-  assert.ok(draws.every(({ from, to }) => from[0] !== to[0]))
+  const days = service([a, b]).drawn(20, hours.weekday)
+  assert.equal(days.length, 10)
+  for (const [index, requests] of days.entries()) {
+    assert.equal(requests.length, 20, `Day ${index + 1} request count`)
+    assert.ok(requests.every(({ from, to }) => from[0] !== to[0]), `Day ${index + 1} endpoints`)
+  }
 })
 
 test('period totals and identical rows stop the count import while distinct directions remain valid', () => {

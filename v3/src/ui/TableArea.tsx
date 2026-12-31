@@ -206,7 +206,7 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
   const tables = useMemo(() => (result && isOpen ? resultTables(project, result, times) : []), [project, result, times, isOpen, feeds.filter((one) => openedFeed(one)).length])
   const part = useView((current) => current.feedPart)
   const which = useView((current) => current.resultPart)
-  const goTo = useView((current) => current.tableColumn)
+  const requestedColumn = useView((current) => current.tableColumn)
   const [day, setDay] = useState<DayType>(project.study.day)
   const [isFiltering, setIsFiltering] = useState(false)
   const [timetableName, setTimetableName] = useState('')
@@ -214,8 +214,10 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
   const hasTable = isOpen ? !!found : !!result?.output
   const shown = tab === 'layer' ? (layer ? tab : kinds[0]) : tab === 'result' ? (hasTable ? tab : kinds[0]) : tab === 'all' && hasAll ? tab : tab && tab !== 'all' && rows[tab].length ? tab : kinds[0] ?? (layer && 'layer')
 
+  // The previous feed can still be on screen for one render after an import.
+  const goTo = shown === tabOf(selected) && (shown !== 'layer' || layer?.id === layerIn(selected)) ? requestedColumn : null
   useEffect(() => {
-    if (selected === own.current) return
+    if (selected === own.current && !requestedColumn) return
     own.current = selected
     const [layerNow, resultNow, kind] = [layerIn(selected), resultIn(selected), tabOf(selected)]
     if (layerNow) setLayerId(layerNow)
@@ -224,8 +226,8 @@ export function TableArea({ isOpen, height, max, onResize }: TableAreaProps) {
       setLines([])
     }
     // The table of all has what was chosen too.
-    if (kind) setTab((now) => (now === 'all' && (kind === 'transitRoutes' || (kind === 'layer' && isFeed(project.layers[layerNow!]))) ? now : kind))
-  }, [selected])
+    if (kind) setTab((now) => (!requestedColumn && now === 'all' && (kind === 'transitRoutes' || (kind === 'layer' && isFeed(project.layers[layerNow!]))) ? now : kind))
+  }, [selected, requestedColumn])
   // A stop chosen on the map is in the table of stops.
   const firstStop = feed && opened && selected[0] === feed.id && shapes.length ? shapes[0]! >= opened.routes.length : null
   useEffect(() => { if (firstStop !== null && firstStop !== (part === 'stops')) setPart(firstStop ? 'stops' : 'routes') }, [shapes, firstStop])

@@ -1,5 +1,6 @@
 // Forecasts: which columns are read, where the growth goes, and that none is lost or counted twice.
 import './fixtures/fakeDb.ts'
+import type { FeatureCollection } from 'geojson'
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 import { answerTo, denver, JOBS } from './fixtures/denver/servers.ts'
@@ -11,7 +12,7 @@ import { countIn } from '../src/data/near.ts'
 import { openFiles } from '../src/data/openFile.ts'
 import { routeReach } from '../src/data/routeReach.ts'
 import { times } from '../src/data/times.ts'
-import { changeIn, columnsFor, forecastIn, futureYears, spread } from '../src/engines/forecast.ts'
+import { changeIn, columnsFor, forecastIn, futureYears, layerChanges, spread } from '../src/engines/forecast.ts'
 import type { FileShape } from '../src/engines/files/shapes.ts'
 import { addFeature } from '../src/project/add.ts'
 import { addLayer, layerFile } from '../src/project/addShapes.ts'
@@ -58,6 +59,32 @@ test('the change is from the earliest year', () => {
   assert.deepEqual(changeIn({ a: 100, b: 150, c: '1,200', j: 50 }, columns), { residents: 1100, jobs: 0 }, 'jobs have nothing to be compared with')
   assert.deepEqual(changeIn({ a: 100, c: null }, columns), { residents: 0, jobs: 0 }, 'an empty one is not zero')
   assert.deepEqual(changeIn({ up: 30 }, { from: null, to: { residents: 'up' } }), { residents: 30, jobs: 0 })
+})
+
+test('the forecast summary adds polygons only, keeps a true zero and leaves unusable pairs blank', () => {
+  const forecast = { changes: false, years: [
+    { year: 2050, residents: 'future', jobs: 'jobs' },
+    { year: 2020, residents: 'base', jobs: 'old' },
+    { year: 2035, residents: 'early', jobs: 'empty' },
+  ] }
+  const ring = [[0, 0], [1, 0], [0, 1], [0, 0]]
+  const data: FeatureCollection = { type: 'FeatureCollection', features: [
+    { type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties: { base: '10,000', early: 10100, future: 12000, old: 500, jobs: 400, empty: ' ' } },
+  ] }
+  assert.deepEqual(layerChanges(forecast, data), [
+    { year: 2035, residents: 100, jobs: null }, { year: 2050, residents: 2000, jobs: -100 },
+  ])
+  assert.deepEqual(layerChanges({ changes: true, years: [{ year: 2050, residents: 'future' }] }, data), [
+    { year: 2050, residents: 12000, jobs: null },
+  ])
+  data.features.push(
+    { type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: [[ring]] }, properties: { base: 100, early: 0, future: null, old: 'unknown', jobs: 200, empty: 1 } },
+    { type: 'Feature', geometry: { type: 'Point', coordinates: [0, 0] }, properties: { base: 0, future: 100, old: 10, jobs: 0 } },
+  )
+  assert.deepEqual(layerChanges(forecast, data), [
+    { year: 2035, residents: 0, jobs: null }, { year: 2050, residents: 2000, jobs: -100 },
+  ])
+  assert.deepEqual(layerChanges({ changes: false, years: [{ year: 2050, residents: 'future' }] }, data), [])
 })
 
 test('a zone shares its change by who is there', () => {

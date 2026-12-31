@@ -3,12 +3,18 @@ import './fixtures/fakeDb.ts'
 import './fixtures/fakeWorker.ts'
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
+import { detour } from './fixtures/denver/detour.ts'
+import { timetable, zipped } from './fixtures/timetable.ts'
+import { readFeed } from '../src/data/feeds.ts'
+import { addFeed } from '../src/project/addShapes.ts'
+import { openDatabase } from '../src/storage.ts'
 import { answerTo, denver, JOBS } from './fixtures/denver/servers.ts'
 import { ANALYSES, questionOf } from '../src/analyses/index.ts'
 import type { Answer } from '../src/data/answering.ts'
 import { cost } from '../src/data/costs.ts'
 import { ridership } from '../src/data/ridership.ts'
 import { routeReach } from '../src/data/routeReach.ts'
+import { countsIn } from '../src/engines/riderCounts.ts'
 import { exactly } from '../src/engines/ridership.ts'
 import { duplicateItems } from '../src/project/duplicate.ts'
 import { setRiders } from '../src/project/riders.ts'
@@ -47,6 +53,85 @@ async function answered(own: Project, inputs: Partial<RidershipResult['inputs']>
 }
 const of = (own: Project, result: RidershipResult, key: RouteKey) => ridersFor(own, result).find(({ existing, proposed }) => key === proposed || key === existing)!
 
+test('a five-mile bus at 12 mph takes 25 minutes and a six-mile detour takes 30 without a separate ridership penalty', async () => {
+  const { own, was, is } = detour()
+  const { result } = await answered(own)
+  const one = of(own, result, is.id)
+  assert.deepEqual([one.was!.trips, one.is!.trips, one.is!.cost - one.was!.cost], [40, 60, 3000])
+  assert.equal(one.before, 1000)
+  assert.ok(Math.abs(one.after!.middle - 1301.5453903668833) < 1e-8)
+  const cells = (r: RidershipResult) => {
+    const [table] = resultTables(own, r)
+    return ['runexisting', 'runproposed', 'runchange', 'costadded'].map((id) => table!.columns.find((c) => c.id === id)?.value(table!.rows[0]!))
+  }
+  assert.deepEqual(cells(result), [25, 30, 5, 9.95])
+  const old = structuredClone(result)
+  delete old.output!.routes[was.id]!.runMinutes
+  old.locked = true
+  assert.deepEqual(cells(old), [undefined, undefined, undefined, 9.95])
+  is.schedule.weekday = was.schedule.weekday
+  const same = await answered(own)
+  assert.deepEqual(of(own, same.result, is.id).after, exactly(1000))
+  assert.deepEqual(cells(same.result), [25, 30, 5, null])
+  // With 10% more likely riders, the time difference by itself still has no effect.
+  for (const minutes of [25, 30]) {
+    const more = structuredClone(same.result)
+    const routes = more.output!.routes
+    routes[was.id]!.nearby = { all: 10000, perAcre: 10 }
+    routes[is.id]!.nearby = { all: 11000, perAcre: 11 }
+    routes[is.id]!.runMinutes = minutes
+    assert.equal(Math.round(of(own, more, is.id).after!.middle), 1064)
+  }
+  // Shorten both directions so the daily cost falls even as the higher speed attracts riders.
+  for (const direction of is.directions) direction.patterns[0]!.runMinutes = 22
+  assert.deepEqual(cells((await answered(own)).result), [25, 22, -3, null])
+})
+
+test('a loop reports one circuit and a timetable uses elapsed minutes without layover', async () => {
+  const { own, was } = detour()
+  was.directions.splice(1)
+  const drawing = own.features[was.directions[0]!.patterns[0]!.path.featureId]!
+  assert.ok(drawing.type === 'route' || drawing.type === 'line')
+  drawing.path.push(drawing.path[0]!)
+  const zip = zipped(timetable())
+  const id = 'run-times'
+  await openDatabase('files', ['files']).write([{ store: 'files', key: id, value: zip.buffer.slice(zip.byteOffset, zip.byteOffset + zip.byteLength) }])
+  const feed = (await readFeed({ fileId: id }, tools))!
+  const layer = addFeed(own, { id, name: 'feed', kind: 'gtfs', bytes: zip.length }, 'City', feed.busiest)
+  own.study.cost.layover.percent = 13
+  const { output } = await answered(own)
+  const loop = output.routes[was.id]!
+  assert.equal(loop.isLoop, true)
+  assert.equal(Math.round(loop.runMinutes!), 50)
+  assert.deepEqual(['BR', 'CX', 'RL'].map((key) => output.routes[routeKey(layer, key)]!.runMinutes), [20, 20, 10])
+})
+
+test('the cost per added rider uses net totals, skips new and discontinued routes and requires both increases', async () => {
+  const own = withCounts(networks())
+  const { result, output } = await answered(own)
+  const costColumn = (r: RidershipResult) => {
+    const [table] = resultTables(own, r)
+    const cost = table!.columns.find(({ id }) => id === 'costadded')!
+    return { rows: table!.rows.map((row) => cost.value(row)), total: table!.total?.costadded }
+  }
+  assert.ok(costColumn(result).rows.every((value) => value === null))
+  const net = ridersInAll(own, ridersFor(own, result))!
+  assert.ok(net.after.middle < net.before)
+  assert.equal(costColumn(result).total, null)
+  const change = (factor: number) => {
+    const next = structuredClone(result)
+    next.output!.routes[university]!.hours = output.routes[university]!.hours * 100
+    next.output!.routes[university]!.cost = output.routes[colfax]!.cost * factor
+    return next
+  }
+  const more = change(2)
+  const all = ridersInAll(own, ridersFor(own, more))!
+  assert.ok(all.after.middle > all.before)
+  assert.equal(costColumn(more).total, Number((output.routes[colfax]!.cost / (all.after.middle - all.before)).toFixed(2)))
+  assert.ok(costColumn(more).rows.every((value) => value === null))
+  for (const factor of [1, 0.5]) assert.equal(costColumn(change(factor)).total, null)
+})
+
 test('what is found about a transit route is what the other analyses say of it', async () => {
   const own = withCounts(networks())
   const { output } = await answered(own)
@@ -65,6 +150,31 @@ test('what is found about a transit route is what the other analyses say of it',
   assert.deepEqual(routes.filter(({ id }) => output.routes[id]!.covered !== undefined).map(({ id }) => id), [university])
   const { covered, onto } = output.routes[university]!
   assert.ok(covered! > 0 && covered! < 1 && Array.isArray(onto), String(covered))
+})
+
+test('a monthly-sized Riders value stays intact and warns once for the bus, including when used only as a peer', async () => {
+  const count = countsIn({ columns: ['Route', 'Riders'], rows: [['15', '250000']] })![0]!.riders.weekday!
+  const own = withCounts(networks(), [[colfax, count], [broadway, 10], [colorado, 10], [evans, 10]])
+  const { result, output } = await answered(own)
+  const warnings = (r: RidershipResult) => resultProblems(own, r, null).filter(({ text }) => text.startsWith('Very high'))
+  assert.equal(of(own, result, colfax).before, 250000)
+  const expected = [{ text: 'Very high riders per revenue hour: 15' }]
+  assert.deepEqual(warnings(result), expected)
+  const alone = { ...result, inputs: { ...result.inputs, routes: [university] } }
+  assert.deepEqual(warnings(alone), expected)
+  assert.deepEqual(warnings({ ...alone, inputs: { ...alone.inputs, without: [colfax] } }), [])
+  const route = output.routes[colfax]!
+  const check = (hours: number, trips: number, isRail = false) => warnings({ ...result, output: { ...output, routes: {
+    ...output.routes, [colfax]: { ...route, hours, trips, ...(isRail && { isRail: true as const }) },
+  } } })
+  assert.deepEqual(check(0, 10), [])
+  assert.deepEqual(check(2, 0), [])
+  assert.deepEqual(check(2, 10, true), [])
+  const boundary = structuredClone(own)
+  setRiders(boundary, colfax, 'weekday', 1500)
+  const at = (hours: number) => resultProblems(boundary, { ...result, output: { ...output, routes: { ...output.routes, [colfax]: { ...route, hours } } } }, null).filter(({ text }) => text.startsWith('Very high'))
+  assert.deepEqual(at(10), [])
+  assert.deepEqual(at(9.999), expected)
 })
 
 test('without a count there is no estimate', async () => {

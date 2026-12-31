@@ -21,7 +21,11 @@ This is how the app finds the number of vehicles that an on-demand zone needs. I
 | Distance by street | 1.3 times the straight line |
 | Getting on and getting off | 1 minute each |
 
-**Vehicles.** The app tries 1, 2, 3 vehicles and so on, up to 60. It stops when the three simulated days meet the limits. Each day draws the same number of requests. Wait is the sum of minutes to pickup divided by pickups across all three days. Sharing uses the same denominator. A day with no pickups contributes refusals and zero wait observations. For cost, find each vehicle's last drop-off plus unloading, subtract closing time, and keep only positive differences. Sum those minutes over vehicles, average over all simulated days and divide by 60. Two overlapping late rides on one vehicle count once.
+**Simulated days.** The app rounds daily requests to a whole number for each zone, scenario and day type. It uses ten days below 500, seven from 500 through 1,000, five from 1,001 through 2,000 and three above 2,000. Each sample starts with the same days. The map plays day one. Commingling uses the combined request count to choose one sample for both fleets.
+
+These are planning choices to limit computing time. They do not measure statistical confidence. All 14 cases below matched a ten-day run for vehicles and wait rounded to minutes. Only two had 500 or more requests and none exceeded 800. A change of sample can change a fleet by itself. In a ten-square-mile example at both 2,000 and 2,001 requests, five and ten days gave 18 vehicles while three gave 19. Treat a small change across a threshold with caution.
+
+**Vehicles.** The app tries 1, 2, 3 vehicles and so on, up to 60. It stops when the simulated days together meet the limits. Each day draws the same number of requests. Wait is the sum of minutes to pickup divided by pickups across all simulated days. Sharing uses the same denominator. A day with no pickups contributes refusals and zero wait observations. For cost, find each vehicle's last drop-off plus unloading, subtract closing time, and keep only positive differences. Sum those minutes over vehicles, average over all simulated days and divide by 60. Two overlapping late rides on one vehicle count once.
 
 ## Check against zones in operation
 
@@ -34,16 +38,16 @@ We compared the simulation with 14 zones of 13 agencies in the United States and
 | [Wilson, NC](https://www.ncdot.gov/divisions/integrated-mobility/public-transit-services/on-demand-microtransit/Documents/ncdot-on-demand-microtransit-annual-report-2025.pdf) | 32.3 | 800 | 11.9 | 13 | | 14 |
 | Gastonia, NC (same report) | 53.4 | 589 | 11.6 | 13 | | 14 |
 | Morrisville, NC (same report) | 10.4 | 66 | 1.3 | 2 | | 12 |
-| Eastern Wake County, NC (same report) | 129.2 | 81 | 3.3 | 7 | | 16 |
+| Eastern Wake County, NC (same report) | 129.2 | 81 | 3.3 | 7 | | 15 |
 | Smithfield and Selma, NC (same report) | 20.4 | 57 | 2.5 | 2 | | 7 |
 | [Wise and Norton, VA](https://drpt.virginia.gov/wp-content/uploads/2023/05/drpt-rural-microtransit-case-study-and-report-final.pdf) | 15 | 102 | 2.8 | 3 | 20 | 8 |
-| [Gloucester, VA](https://www.ridegrtc.com/wp-content/uploads/2025/01/Richmond-Region-Micro-Transit-Study-Final_Report.pdf) | 10 | 20 | 1 | 1 | 7 to 9 | 9 |
-| [Springbank Hill, Calgary](https://info.rideco.com/hubfs/2%20Pager%20Case%20Study%20Files/RideCo_Calgary-Transit_Springbank-Hill-Case-Study_DIGITAL_011723.pdf) | 6 | 326 | 4.9 | 4 | 11 | 6 |
+| [Gloucester, VA](https://www.ridegrtc.com/wp-content/uploads/2025/01/Richmond-Region-Micro-Transit-Study-Final_Report.pdf) | 10 | 20 | 1 | 1 | 7 to 9 | 8 |
+| [Springbank Hill, Calgary](https://info.rideco.com/hubfs/2%20Pager%20Case%20Study%20Files/RideCo_Calgary-Transit_Springbank-Hill-Case-Study_DIGITAL_011723.pdf) | 6 | 326 | 4.9 | 4 | 11 | 7 |
 | [Rockville, MD](https://montgomerycountymd.gov/DOT-Transit/Resources/Files/timetables/Flex%20Microtransit%20Performance%20Assessment%20-%20Final%20Report%20-%20Updated%202_11_2021.pdf) | 0.7 | 10 | 1 | 1 | 6 | 2 |
 | Wheaton-Glenmont, MD (same report) | 3.4 | 23 | 1.8 | 1 | 9 | 3 |
 | [Southern Salt Lake County, UT](https://legacy.rideuta.com/-/media/Files/About-UTA/Reports/Via/Final_UTA_microtransit_pilot_Q1_report.pdf) | 36 | 316 | 11.1 | 7 | 11 | 7 |
 | [Northeast Washington, DC](https://www.mwcog.org/assets/1/6/DC_-_TLC_FY22_Microtransit_in_DC_Final_Report.pdf) | 11.3 | 122 | 6, the most at once | 2 | 16 | 4 |
-| [Delaware](https://www.ridegrtc.com/wp-content/uploads/2025/01/Richmond-Region-Micro-Transit-Study-Final_Report.pdf) | 10 | 107 | 3 | 2 | 9 | 6 |
+| [Delaware](https://www.ridegrtc.com/wp-content/uploads/2025/01/Richmond-Region-Micro-Transit-Study-Final_Report.pdf) | 10 | 107 | 3 | 3 | 9 | 7 |
 | Muskegon, MI (same study as Delaware) | 50 | 61 | 3 | 3 | 8 to 10 | 12 |
 
 The simulated wait is for the number of vehicles that the zone has in service. Three zones do not state their hours, so we used 12 hours for Calgary, Delaware and Muskegon. This hardly affects the number of vehicles.
@@ -56,17 +60,17 @@ The figures and their page numbers are in `test/fixtures/zones.json`, and `test/
 
 ## Shared trips
 
-The simulation puts a second rider in a vehicle when nobody's ride becomes longer than the limit above. In the 14 zones, 7% to 84% of the simulated trips are shared for some of the way, and busy zones are at the high end. Without any sharing, 6 of the 14 zones need the same number of vehicles, and most others need one more. The two busiest need 4 and 5 more, for example 18 instead of 13.
+The simulation puts a second rider in a vehicle when nobody's ride becomes longer than the limit above. In the 14 zones, 6% to 84% of the simulated trips are shared for some of the way, and busy zones are at the high end. Without any sharing, 5 of the 14 zones need the same number of vehicles, and most others need one more. The two busiest each need 18 instead of 13.
 
 Agencies define a shared trip in different ways, so published figures are hard to compare. Two zones in Virginia report the share of the riders' time that is shared, which the simulation can give in the same way:
 
 | Zone | Reported | Simulated |
 |---|---:|---:|
-| [MetGo, Virginia](https://drpt.virginia.gov/wp-content/uploads/2023/05/drpt-rural-microtransit-case-study-and-report-final.pdf) | 37% of riders' time | 29% |
+| [MetGo, Virginia](https://drpt.virginia.gov/wp-content/uploads/2023/05/drpt-rural-microtransit-case-study-and-report-final.pdf) | 37% of riders' time | 30% |
 | Bay Transit, Virginia (same study) | 21% of riders' time | 17% |
-| [Southern Salt Lake County, Utah](https://legacy.rideuta.com/-/media/Files/About-UTA/Reports/Via/Final_UTA_microtransit_pilot_Q1_report.pdf) | 13% to 29% of trips, definition not stated | 48% of trips |
+| [Southern Salt Lake County, Utah](https://legacy.rideuta.com/-/media/Files/About-UTA/Reports/Via/Final_UTA_microtransit_pilot_Q1_report.pdf) | 13% to 29% of trips, definition not stated | 50% of trips |
 
-The simulation does not overstate sharing in the two small zones. In a large and busy zone it may. If you know an operator's own figure, compare it with the result before you rely on the number of vehicles.
+For the Virginia comparison, we divided the time from pickup to drop-off spent with another rider by total rider time. We used the reported fleet rounded to whole vehicles for all three comparisons. The simulation does not overstate sharing in the two small zones. In a large and busy zone it may. If you know an operator's own figure, compare it with the result before you rely on the number of vehicles.
 
 ## Vehicles in service and vehicles needed
 

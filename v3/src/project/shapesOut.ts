@@ -217,10 +217,10 @@ function fromResult(project: Project, inProject: Result, { route, stop }: Names)
         const cases = result.estimate?.zones.find((one) => one.id === id)?.cases ?? []
         return shape(parts, {
           part: 'zone', zone: project.features[id]?.name, sq_miles: round(sqMi, 4), ...figures({ residents, jobs }),
-          ...Object.fromEntries(cases.flatMap((one, i) => { const end = ['low', 'typical', 'high'][i]!; return [[`weekday_trips_${end}`, one.weekdayTrips === null ? undefined : round(one.weekdayTrips, 0)], [`vehicles_${end}`, one.vehicles ?? undefined], [`hours_${end}`, one.revenueHours === null ? undefined : round(one.revenueHours, 0)], [`cost_${end}`, one.cost === null ? undefined : round(one.cost, 0)]] })),
+          ...Object.fromEntries(cases.flatMap((one, i) => { const end = ['low', 'typical', 'high'][i]!; return [[`weekday_requests_${end}`, one.weekdayTrips === null ? undefined : round(one.weekdayTrips, 0)], [`vehicles_${end}`, one.vehicles ?? undefined], [`hours_${end}`, one.revenueHours === null ? undefined : round(one.revenueHours, 0)], [`cost_${end}`, one.cost === null ? undefined : round(one.cost, 0)]] })),
         })
       }),
-      ...mappedMicrotransit(result).flatMap(({ parts, acres, trips, perSqMi }) => shape(parts, { part: 'hexagon', acres: round(acres, 1), trips: round(trips, 1), trips_per_sq_mile: round(perSqMi, 1) })),
+      ...mappedMicrotransit(result).flatMap(({ parts, acres, trips, perSqMi }) => shape(parts, { part: 'hexagon', acres: round(acres, 1), requests: round(trips, 1), requests_per_sq_mile: round(perSqMi, 1) })),
     ]
     case 'routeReach': return segmentsShown(result)?.map(({ route: key, path, start, end, from, to, residents, jobs, supports, density, ranks, every, hours }): FileShape => ({
       geometry: { type: 'line', path }, name: route(key),

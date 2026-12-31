@@ -271,7 +271,7 @@ The analysis does not know where riders travel. Before you use an estimate, ask 
 
 ### Microtransit
 
-Weekday trips count requests. Trips per revenue hour and cost per trip count rides served, even when the app chooses the fleet. Closing time ends requests. The cost covers finishing accepted rides through the last unloading on each vehicle. If the zone has demand but only one usable trip end, check which set points have people or jobs within walking distance.
+**Weekday requests** includes requests that receive no ride. The **Days** table shows **After closing (hours)** for the whole fleet, averaged across simulations of that day type. A blank means the fleet size is unknown. Trips per revenue hour and cost per trip count rides served, even when the app chooses the fleet. Closing time ends requests. The cost covers finishing accepted rides through the last unloading on each vehicle. If the zone has demand but only one usable trip end, check which set points have people or jobs within walking distance.
 
 Choose the **Polygon** tool, turn on **Microtransit zone** and draw each zone. For a polygon that is already there, turn on **Microtransit zone** in its details. Then set the zone's hours for each type of day, its vehicles or its wait, and its rate per hour. **Microtransit** and **Commingling** both use these settings, so you enter them once.
 
@@ -312,9 +312,21 @@ The map shows the legend of the result or layer that you selected last. To see a
 
 ## Compare a proposal with today's network
 
-For ridership imports, use average daily boardings for a single period. A generic Riders column still means weekday. The app skips identified period totals and stops a count import with identical data rows, unless they have no riders. The warning names the rows. A fiscal year in a column name is fine when the name also has a type of day or an average, such as FY2025 Weekday Boardings. Keep direction labels when rows are separate parts of a route. Separate route totals from stop detail and check names across agencies before importing. Matching counts can take effect immediately.
+Use average daily boardings. The app reads **Riders** as weekday boardings and accepts headings such as **FY2025 Weekday Boardings**. It skips labeled monthly and annual totals. Check the units if a column just says **Riders**. Ridership Forecast names any bus route above 150 weekday boardings per revenue hour. A monthly count can cause this warning. The count stays in use until you correct it.
 
-For future population or jobs, import polygons as a layer. In its details, use **Add forecast** and **Columns** when the file has only future totals. **Totals** needs an earlier reference with the same measure. **Changes** means the values already represent additions or losses. If the earlier count was 10,000 and the future total is 12,000, the change is 2,000. Check any mappings and counts saved before this correction.
+Choose **Add** and then **File**. A clear count file applies immediately. If the file also has coordinates, choose **Riders** under **Add as**. The table opens at **Weekday boardings/day** after import.
+
+If Route 1 has 300 riders in spring and 320 in fall, choose **Spring** or **Fall** under **Season**. Each choice applies to the whole file. If exactly one agency name matches a name in the project's feeds, the app uses that agency automatically. The panel asks only for choices it still needs. **Add** applies the counts together. **Cancel** leaves the counts unchanged.
+
+If two rows still give a count for the same route, stop, day and part of service, the app names the affected rows and skips the counts in that file. Repeated zeros are fine.
+
+You can include route totals and stop counts in the same file. Leave the stop blank for the route total. If Route 15 has 9,000 boardings and its stops have 5,000 and 4,000, the route gets 9,000. Both stops keep their own counts. If only the stops have Saturday counts, the app adds those for Saturday.
+
+Keep headings such as **Direction**, **Branch**, **Pattern**, **Trip ID** or **Time of day**. A row marked **Total**, **All**, **Both** or **Combined** takes the place of the parts it covers. The app skips a footer whose route is **Total**. If two totals overlap and neither covers the other, supply one overall total or a single breakdown. Use **Undo** to take back an import.
+
+For future population or jobs, import polygons as a layer. If **Forecast** is missing from the layer details, choose **Add forecast**. Use **Totals** when you have counts for a base year and a later year. Use **Changes** only when the file already gives additions or losses. A future total alone cannot tell you how much growth to expect.
+
+Check the **Change** row for each year as you choose columns. With **Totals**, a rise from 10,000 to 12,000 residents shows +2,000. With **Changes**, selecting 12,000 alone adds all 12,000. The figures cover the whole layer before the app assigns growth to census blocks. A blank means no polygon has the values needed for that measure. A zero means the gains and losses add up to zero. Check these figures when reopening older forecasts.
 
 Every transit route belongs to a network. It can be **Existing**, **Proposed** or both. You can set this with the two boxes in the route's details. To change many routes at once, use the table.
 
@@ -323,6 +335,12 @@ When you copy a route from a timetable, the app marks the copy as proposed and t
 Once your two networks differ, you can choose what each result shows. Pick **Existing** or **Proposed** to see one network. Pick **Compare** to see what people gain and lose.
 
 You can also start from a whole GTFS layer. Select the layer and choose **Duplicate** in its menu. The original then belongs to the existing network and the copy to the proposed one. Both read the same file, so the copy hardly uses more memory. Each has its own dates, networks and hidden routes. The copy starts without ridership counts. In the table of the copy, set **Network** to **None** for a route that the proposal cuts. To change a route, copy it into a drawn transit route as before.
+
+## Compare a route in Ridership Forecast
+
+For a single existing and proposed route, **One-way run time** shows how long the main pattern takes before and after the change. A loop counts as one full circuit. A detour at the same speed can take longer without lowering the estimate. Check the time change when judging the proposal.
+
+The **Transit routes** table includes these times for paired routes. **Cost per added rider ($), typical** shows the extra weekday operating cost for each additional boarding. It is blank if either figure fails to rise or the route is new or discontinued. The total uses the net increases. The calculation uses the full [estimate before rounding](methods/ridership.md#comparing-run-time-and-cost).
 
 ## Check how reliable a number is
 

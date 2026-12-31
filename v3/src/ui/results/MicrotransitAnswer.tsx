@@ -33,7 +33,7 @@ export function MicrotransitAnswer({ project, result, output }: { project: Proje
         </div>
       )}
       {waits.length > 0 && (
-        <Section name="Wait" title={`${DAY_NAMES[dayShown(output)]} wait, typical trips`}>
+        <Section name="Wait" title={`${DAY_NAMES[dayShown(output)]} wait, typical requests`}>
           <table className="figures scenarios">
             <thead><tr><td>Vehicles in service</td><th scope="col">Average wait</th><th scope="col">Trips served</th><th scope="col">Cost per year</th></tr></thead>
             <tbody>
@@ -52,7 +52,7 @@ export function MicrotransitAnswer({ project, result, output }: { project: Proje
       {zones.length > 1 && estimate && (
         <Section title="Zones, typical">
           <table className="figures">
-            <thead><tr><td>Zone</td><th scope="col">Trips</th><th scope="col">Vehicles in service</th><th scope="col">Cost per trip</th></tr></thead>
+            <thead><tr><td>Zone</td><th scope="col">Requests</th><th scope="col">Vehicles in service</th><th scope="col">Cost per trip</th></tr></thead>
             <tbody>
               {estimate.zones.map(({ id, cases }) => (
                 <tr key={id}><th scope="row">{project.features[id] ? nameOf(project.features[id]) : ''}</th>{(['weekdayTrips', 'vehicles', 'perTrip'] as const).map((name) => <td key={name} className="num">{row(name).of(cases[1]!) === null ? '' : row(name).text(row(name).of(cases[1]!)!)}</td>)}</tr>

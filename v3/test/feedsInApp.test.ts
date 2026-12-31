@@ -69,6 +69,29 @@ test('riders in a file go to what has the name, one step to undo, and the table 
   assert.equal(await riders('Route,Riders\n99,5\n'), null)
 })
 
+test('a file with route and stop totals applies once and undoes as one edit', async () => {
+  await riders('Route,Weekday\n1,70\n')
+  const before = layer().source.riders
+  const csv = 'Route,Stop,Direction,Weekday,Saturday\n1,,Both,9000,\n1,,N,5000,\n1,,S,4000,\n1,b1,N,5000,100\n1,b2,S,4000,200\n2,,Total,400,\n2,,North,220,\n2,,South,180,\n'
+  assert.deepEqual(await riders(csv), [])
+  assert.deepEqual(layer().source.riders, {
+    routes: { BR: { weekday: 9000, saturday: 300 }, CX: { weekday: 400 } },
+    stops: { b1: { weekday: 5000, saturday: 100 }, b2: { weekday: 4000, saturday: 200 } },
+  })
+  store.undo()
+  assert.deepEqual(layer().source.riders, before)
+})
+
+test('crossed subtotals cannot replace even the unambiguous routes of the same file', async () => {
+  await riders('Route,Weekday\n1,70\n2,60\n')
+  const before = layer().source.riders
+  const csv = 'Route,Direction,Time of Day,Weekday\n1,N,All,50\n1,Both,AM,40\n2,N,AM,30\n'
+  assert.deepEqual(await riders(csv), { problem: 'overlappingCounts', rows: ['Route 1'] })
+  assert.deepEqual(layer().source.riders, before)
+  assert.deepEqual(await riders(csv + '1,Both,All,75\n'), [])
+  assert.equal(layer().source.riders?.routes.BR?.weekday, 75)
+})
+
 test('a result is named for what it is about, and follows it until it has a name of its own', () => {
   const nameOf = (kind: Parameters<typeof addResult>[0], shapes: number[]) => { select([id], shapes); const made = addResult(kind)!; return store.get().results[made]!.name }
   assert.equal(nameOf('coverage', [0]), 'Route 1 Service Levels')

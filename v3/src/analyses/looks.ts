@@ -327,7 +327,7 @@ function drawnOf(result: Result): DrawnResult {
     case 'microtransit': {
       const found = mappedMicrotransit(result)
       const { classOf, ...classes } = classesOf(result, found.map(({ perSqMi }) => perSqMi))
-      return { unit: `${DAY_NAMES[dayShown(result.output ?? { zones: [] })]} trips per sq mi`, ...classes, shapes: found.map(({ id, parts, perSqMi }) => ({ key: String(id), at: classOf(perSqMi), parts })) }
+      return { unit: `${DAY_NAMES[dayShown(result.output ?? { zones: [] })]} requests per sq mi`, ...classes, shapes: found.map(({ id, parts, perSqMi }) => ({ key: String(id), at: classOf(perSqMi), parts })) }
     }
     case 'flows': {
       const lines = linesOf(result)
