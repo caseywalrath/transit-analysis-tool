@@ -354,6 +354,14 @@ For a single existing and proposed route, **One-way run time** shows how long th
 
 The **Transit routes** table includes these times for paired routes. **Cost per added rider ($), typical** shows the extra weekday operating cost for each additional boarding. It is blank if either figure fails to rise or the route is new or discontinued. The total uses the net increases. The calculation uses the full [estimate before rounding](methods/ridership.md#comparing-run-time-and-cost).
 
+### Frequency of a new bus route
+
+**How many riders would this route carry?** Enter the timetable you expect to run. Ridership Forecast estimates weekday boardings from similar routes. Select a single new bus route without a weekday count to see the **Frequency** table when enough comparisons are available.
+
+**What would more or less frequency gain or lose?** Read down the table. The bold trip count is the current timetable. The other rows show half, one and a half times and twice the trips over the same hours and path. A half trip represents a proportional comparison. The table uses the underlying Typical estimate before display rounding. Its starting point carries the same uncertainty as the forecast.
+
+At the default Trips elasticity of 0.65, doubling trips adds about **57%** because the market stays fixed. For example, 500 weekday boardings become about 785 before display rounding. The table rounds peer estimates to two significant figures. Changing the timetable and running the forecast again typically added **134%** in the [route study](methods/ridership.md#frequency-of-a-new-transit-route). The forecast then looks for more frequent routes, which agencies usually run in stronger corridors. Use the table to isolate the effect of frequency.
+
 ## Check how reliable a number is
 
 - **Census figures** are survey estimates. Point to a number to see its margin of error. An amber number has medium or low reliability, and the stronger amber is the less reliable one. Use such a number with care, or look at a larger area.

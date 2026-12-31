@@ -21,7 +21,7 @@ import { setRiders } from '../src/project/riders.ts'
 import { routeKey, setMembership } from '../src/project/routes.ts'
 import type { CostResult, Project, Ridership, RidershipResult, RouteKey } from '../src/project/types.ts'
 import { pairsMeant, setPair } from '../src/feeds.ts'
-import { countOf, ridersFor, ridersInAll } from '../src/ridership.ts'
+import { countOf, frequencyRows, ridersFor, ridersInAll } from '../src/ridership.ts'
 import { store } from '../src/session.ts'
 import { resultTables } from '../src/ui/results/resultTable.ts'
 import { resultProblems } from '../src/ui/warnings.ts'
@@ -183,6 +183,35 @@ test('without a count there is no estimate', async () => {
   assert.equal(ridersInAll(own, ridersFor(own, result)), null)
   assert.deepEqual([of(own, result, broadway).doubts, of(own, result, university).doubts], [['none'], ['few']])
   assert.deepEqual(resultProblems(own, result, null), [{ text: 'Weekday riders needed', fixes: ['countsTable', 'countsFile'] }])
+})
+
+test('frequency uses one uncounted bus and the current timetable and elasticity', async () => {
+  const own = withCounts(networks())
+  const { result } = await answered(own, { routes: [university] })
+  const found = ridersFor(own, result)
+  const [base] = found
+  assert.ok(base?.is && base.after)
+  const original = frequencyRows(own, found)
+  assert.equal(original[1]!.boardings, base.after.middle)
+  assert.equal(original[1]!.perRider, base.is.cost / base.after.middle)
+  const route = { ...base, is: { ...base.is, trips: 40, hours: 20, cost: 2000 }, after: exactly(500) }
+  const rows = frequencyRows(own, [route])
+  assert.deepEqual(rows.map((r) => [r.trips, Math.round(r.boardings), r.hours, r.perRider?.toFixed(2)]), [
+    [20, 319, 10, '3.14'], [40, 500, 20, '4.00'], [60, 651, 30, '4.61'], [80, 785, 40, '5.10'],
+  ])
+  const odd = { ...route, is: { ...route.is, trips: 41 } }
+  assert.deepEqual(frequencyRows(own, [odd]).map((r) => r.trips), [20.5, 41, 61.5, 82])
+  assert.equal(frequencyRows(own, [{ ...route, after: exactly(0) }])[0]!.perRider, null)
+  for (const excluded of [[route, route], [{ ...route, peers: null }], [{ ...route, existing: colfax }],
+    [{ ...route, is: { ...route.is, isRail: true as const } }], [{ ...route, is: { ...route.is, trips: 0 } }]]) {
+    assert.deepEqual(frequencyRows(own, excluded), [])
+  }
+  const custom = structuredClone(own)
+  custom.study.assumptions = { tripsMiddle: 0.5 }
+  assert.equal(frequencyRows(custom, [route])[3]!.boardings, 500 * Math.sqrt(2))
+  assert.deepEqual(frequencyRows(structuredClone(own), found), original)
+  setRiders(own, university, 'weekday', 0)
+  assert.deepEqual(frequencyRows(own, found), [])
 })
 
 test('the same trips have the same riders, a discontinued one none, and a new one those of its peers', async () => {

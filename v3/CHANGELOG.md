@@ -4,6 +4,8 @@ This page lists what has changed in version 3.
 
 ## Unreleased
 
+Ridership Forecast adds a Frequency table for a single new bus route with an estimate from similar routes. Compare weekday boardings, revenue hours and cost per rider at four service levels.
+
 Project format 26. **Shared rides** applies to public trips in Microtransit and Commingling. **Off** serves one booking at a time. **Short detours** starts new zones at a limit of half the direct ride time or five extra minutes, whichever is less. A tighter limit in Settings applies. **Long detours** uses the limit in Settings, initially half the direct time plus five extra minutes. On a ten-minute trip these choices allow zero, five and ten extra minutes. Existing zones with sharing enabled use Long detours. ADA bookings retain their own rules.
 
 Trips per 1,000 people now applies to Anywhere zones in Microtransit and Commingling.

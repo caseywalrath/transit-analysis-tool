@@ -152,6 +152,27 @@ export function highBusCounts(found: readonly RiderEstimate[]): RouteKey[] {
   return [...keys]
 }
 
+const TRIP_RATIOS = [0.5, 1, 1.5, 2] as const
+
+/** Hold the market and trip mix fixed. The timetable supplies the starting cost and hours. */
+export function frequencyRows(project: Project, found: readonly RiderEstimate[]) {
+  const [route] = found
+  if (found.length !== 1 || !route || route.status !== 'new' || route.existing !== null || !route.proposed ||
+      route.group || route.isMember || !route.peers?.length || !route.after || !route.is || route.is.isRail ||
+      countOf(project, route.proposed) !== undefined) return []
+  const { trips, hours, cost } = route.is
+  const typical = route.after.middle
+  if (trips <= 0 || hours <= 0 || typical < 0 || ![trips, hours, cost, typical].every(Number.isFinite)) return []
+  const elasticity = elasticitiesOf(project.study).trips.middle
+  return TRIP_RATIOS.map((ratio) => {
+    const boardings = typical * ratio ** elasticity
+    return {
+      current: ratio === 1, trips: trips * ratio, boardings, hours: hours * ratio,
+      perRider: boardings > 0 ? cost * ratio / boardings : null,
+    }
+  })
+}
+
 /** Only a real pair has comparable trip lengths. A route with its own count can also stand in for its past. */
 export function comparedRunTime(project: Project, { existing, proposed, was, is, group, isMember }: RiderEstimate) {
   if (group || isMember || !existing || !proposed || !was?.runMinutes || !is?.runMinutes) return null

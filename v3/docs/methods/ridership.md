@@ -102,7 +102,11 @@ We then tested 16 routes that agencies really launched. The range held 12 of the
 
 ### Frequency of a new transit route
 
-**Do not use this estimate to choose a frequency for a new route.** It overstates the effect of frequency.
+For one new bus route without a weekday count and with a valid peer estimate, use **Frequency** to compare service levels. Comparing independent forecasts overstates the effect of frequency.
+
+Each row starts from the current timetable. For trip ratios 0.5, 1, 1.5 and 2, multiply unrounded Typical boardings by the ratio raised to the project's Typical Trips elasticity. Hold the path, service span, run time and trip mix fixed. Multiply weekday revenue hours and operating cost by the ratio. Divide scaled cost by unrounded boardings and leave the cell blank at zero boardings. At 40 trips, 20 revenue hours, $2,000 and 500 boardings, doubling service gives 80 trips, 40 hours, about 785 boardings and $5.10 per rider. The comparison is calculated for display and saves no alternatives.
+
+The [419-route comparison](../research/fixed-route-frequency.md) found a median 134% increase from separate forecasts when departures doubled. The table gives about 57% at the default elasticity of 0.65. The starting forecast retains its original error.
 
 If you double the trips on a new route, the estimate goes up by a factor of 2.2 to 2.5. That is an elasticity of 1.1 to 1.3. If you double the trips on an existing route, the estimate goes up by a factor of 1.6.
 

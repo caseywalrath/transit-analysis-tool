@@ -6,7 +6,7 @@ import { routeShown, titleOf } from '../../feeds.ts'
 import { percentChange } from '../../engines/routePairs.ts'
 import { percent, whole, signed } from '../../format.ts'
 import type { Project, RidershipResult } from '../../project/types.ts'
-import { comparedRunTime, ridersFor, ridersInAll, roughly, type RiderEstimate } from '../../ridership.ts'
+import { comparedRunTime, frequencyRows, ridersFor, ridersInAll, roughly, type RiderEstimate } from '../../ridership.ts'
 import { view } from '../../view.ts'
 import { IconButton } from '../controls/IconButton.tsx'
 import { Section } from '../controls/Section.tsx'
@@ -17,6 +17,7 @@ import { ComparedTable } from './ComparedTable.tsx'
 import { riderFigures } from './figures.ts'
 import { leavePeers, numbersOf } from './resultTable.ts'
 
+const hoursText = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 1 })
 const money = (value: number) => `$${value.toFixed(2)}`
 const share = (value: number) => `${whole(value)}%`
 const rangeText = ({ low, high }: Range, isFromPeers: boolean) => [...new Set([low, high].map((value) => whole(roughly(value, isFromPeers))))].join('–')
@@ -35,6 +36,7 @@ export function RidershipAnswer({ project, result }: { project: Project; result:
   const isNew = found.every(({ existing }) => existing === null)
   const [only] = found
   const peers = found.length === 1 ? only!.peers : null
+  const frequency = frequencyRows(project, found)
   const run = found.length === 1 ? comparedRunTime(project, only!) : null
   const nameOf = (key: string) => { const route = routeShown(project, key); return route && <span title={titleOf(route)}><Badge route={route} /><span>{route.name}</span></span> }
   const [riders] = riderFigures(all, isNew)
@@ -63,7 +65,7 @@ export function RidershipAnswer({ project, result }: { project: Project; result:
         {isNew ? (
           <div className="more-values">
             <Value label="Trips">{whole(trips.after)}</Value>
-            <Value label="Revenue hours">{whole(hours.after)}</Value>
+            <Value label="Revenue hours">{frequency.length ? hoursText(hours.after) : whole(hours.after)}</Value>
             {peers && only!.is?.covered !== undefined && <Value label="Already near transit">{percent(only!.is.covered * 100)}</Value>}
           </div>
         ) : <ComparedTable rows={[
@@ -72,6 +74,23 @@ export function RidershipAnswer({ project, result }: { project: Project; result:
           ...(run ? [{ label: 'One-way run time', ...run, text: (minutes: number) => `${whole(minutes)} min` }] : []),
         ]} />}
       </div>
+      {frequency.length > 0 && (
+        <Section title="Frequency">
+          <table className="figures scenarios">
+            <thead><tr><th scope="col">Weekday trips</th><th scope="col">Typical boardings</th><th scope="col">Revenue hours</th><th scope="col">Cost per rider</th></tr></thead>
+            <tbody>
+              {frequency.map(({ current, trips, boardings, hours, perRider }) => (
+                <tr key={trips} aria-current={current || undefined}>
+                  <th scope="row">{current ? <strong>{trips}</strong> : trips}</th>
+                  <td className="num">{riders!.write(boardings)}</td>
+                  <td className="num">{hoursText(hours)}</td>
+                  <td className="num">{perRider === null ? '' : money(perRider)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Section>
+      )}
       {peers && (
         <Section title="Similar transit routes">
           <table className="figures ranked">

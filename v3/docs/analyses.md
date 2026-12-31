@@ -357,6 +357,8 @@ Two views are at the top, **Places** and **Routes**. They share the study area, 
 
 ## Ridership Forecast
 
+**Frequency** in `src/ui/results/RidershipAnswer.tsx` uses `frequencyRows` in `src/ridership.ts` for one uncounted new bus route with a peer estimate. The four rows scale the current weekday timetable, with the project's Typical Trips elasticity for boardings. [Calculation and limits](methods/ridership.md#frequency-of-a-new-transit-route).
+
 **Answers:** how many riders would this change, or this new transit route, bring?
 
 **Shows** existing riders and three scenarios of equal weight, **Conservative**, **Typical** and **Optimistic**, with the change and the cost per rider. For a new transit route, the counted ones it is compared with, each of which can be left out.

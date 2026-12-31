@@ -61,6 +61,22 @@ test('a transit route is put in a network, and coverage of both says who gains a
 })
 
 for (const theme of ['light', 'dark'] as const) {
+  test(`new bus frequency table (${theme})`, async ({ page }, info) => {
+    await useTheme(page, theme)
+    await openDenver(page, twoNetworks({ 15: 20000, 0: 9000, 40: 3000, 21: 2500 }))
+    await row(page, '24 University').click()
+    await analyze(page, 'Ridership Forecast')
+    const table = section(page, 'Frequency').getByRole('table')
+    await expect(table.getByRole('row')).toHaveCount(5, ANSWERED)
+    const current = table.locator('tbody tr').nth(1)
+    await expect(current).toHaveAttribute('aria-current', 'true')
+    const typical = details(page).getByRole('row', { name: /^Typical / }).getByRole('cell')
+    await expect(current.getByRole('cell').first()).toHaveText(await typical.first().innerText())
+    await expect(current.getByRole('cell').last()).toHaveText(await typical.last().innerText())
+    await details(page).screenshot({ path: info.outputPath(`frequency-${theme}.png`) })
+    await checkAccess(page)
+  })
+
   test(`ridership compares run times and shows the cost of added riders (${theme})`, async ({ page }, info) => {
     await useTheme(page, theme)
     await page.setViewportSize({ width: 1920, height: 900 })
@@ -137,7 +153,7 @@ test('riders need a count, are three scenarios, and follow the counts and what t
     for (const route of Object.values(draft.transitRoutes)) if (riders[route.number]) route.riders = { weekday: riders[route.number]! }
   }))
   await row(page, 'Ridership Forecast').click()
-  const scenarios = details(page).locator('.scenarios')
+  const scenarios = details(page).getByRole('table').filter({ has: page.getByRole('columnheader', { name: 'Weekday riders', exact: true }) })
   await expect(scenarios.getByRole('row')).toHaveText([/Weekday riders/, /^Existing34,500/, /^Conservative[\d,]+−\d+%\$/, /^Typical/, /^Optimistic/], ANSWERED)
   await expect(none).toHaveCount(0)
   await expect(section(page, 'Changes').getByRole('row')).toHaveText([/Existing/, /Colfax20,000$/, /University[\d,]+–[\d,]+$/])
