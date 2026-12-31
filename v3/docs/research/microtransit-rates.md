@@ -1,12 +1,12 @@
 # V3 microtransit weekday request rates
 
-**Recommendation.** Keep the current starting values of **1, 2 and 3 weekday requests per 1,000 residents and jobs**. Seven zones supported the main comparison, below the study's ten-zone threshold. Their completed ride rates had a lower quartile of 1.16, a median of 1.61 and an upper quartile of 5.78 after adjusting for service hours. The upper quartile fell to 1.61 when the two city limit estimates were omitted. Use the app's custom rate when an agency has comparable operating data or a local goal it wants to test.
+**Recommendation.** Keep the current starting values of **1, 2 and 3 weekday requests per 1,000 residents and jobs**. Seven zones supported the main comparison, below the study's ten-zone threshold. Their completed ride rates had a lower quartile of 1.33, a median of 1.61 and an upper quartile of 5.78 after adjusting for service hours. The upper quartile fell to 1.61 when the two city limit estimates were omitted. Use the app's custom rate when an agency has comparable operating data or a local goal it wants to test.
 
 Rates were highest in Wilson, MetGo and Gastonia. This shows how far a high-use service can exceed the current high case. Wilson and Gastonia both replaced fixed routes. Their results provide examples of what agencies have achieved under particular service designs. They do not establish how often a new zone will reach those levels or how much ridership would transfer from an existing route. [NCDOT FY2025 report](https://www.ncdot.gov/divisions/integrated-mobility/public-transit-services/on-demand-microtransit/Documents/ncdot-on-demand-microtransit-annual-report-2025.pdf), [Virginia DRPT evaluation](https://drpt.virginia.gov/wp-content/uploads/2023/05/drpt-rural-microtransit-case-study-and-report-final.pdf).
 
 ## Observed rates
 
-The table starts with the 14 zones V3 used to check its fleet estimates. The **Previous weekday** column reproduces all 14 figures in the [published comparison](../methods/demand-response-vehicles.md#check-against-zones-in-operation). The rate uses unrounded rides, including the reported 9.9 and 23.4 in Rockville and Wheaton–Glenmont. **Day share** is the share of a full weekday's trips the app places in the zone's actual hours. A rate is completed rides per 1,000 residents and jobs at a full weekday span.
+The table starts with the 14 zones V3 used to check its fleet estimates. The **Previous weekday** column reproduces all 14 figures in the [published comparison](../methods/demand-response-vehicles.md#check-against-zones-in-operation). The rate uses unrounded rides. For Rockville and Wheaton–Glenmont it uses passengers, 12.5 and 25.4 a day, because one booking can carry several people. The county counted 1,504 and 3,046 passengers on 120 service days. The 10 and 23 in the first column are completed bookings, 1,187 and 2,808 in the same period. The fleet check still uses bookings. [Montgomery County evaluation, Tables 2-5 and 3-7](https://assets.montgomerycountymd.gov/files/Flex_Microtransit_Performance_Assessment_-_Final_Report_-_Updated_2_11_2021.pdf#page=30). **Day share** is the share of a full weekday's trips the app places in the zone's actual hours. A rate is completed rides per 1,000 residents and jobs at a full weekday span.
 
 | Zone | Previous weekday | Analyzed sq mi | Residents | Reported residents | Jobs | Day share | Rate | Use |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
@@ -18,8 +18,8 @@ The table starts with the 14 zones V3 used to check its fleet estimates. The **P
 | MetGo | 102 | 14.02 | 8,691 | — | 7,741 | 0.917 | 6.77 | Main |
 | Bay Transit Express | 20 | — | — | — | — | 0.690 | — | No rate |
 | Calgary Springbank Hill | 326 | — | — | — | — | — | — | No rate |
-| Rockville Flex | 10 | 0.66 | 5,957 | 4,630 | 19,177 | 0.452 | 0.87 | Main |
-| Wheaton–Glenmont Flex | 23 | 3.43 | 26,664 | 29,639 | 5,884 | 0.500 | 1.44 | Main |
+| Rockville Flex | 10 | 0.66 | 5,957 | 4,630 | 19,177 | 0.452 | 1.10 | Main |
+| Wheaton–Glenmont Flex | 23 | 3.43 | 26,664 | 29,639 | 5,884 | 0.500 | 1.56 | Main |
 | Southern Salt Lake County | 316 | — | — | — | — | 1.000 | — | No rate |
 | DC Northeast | 122 | 11.29 | 123,958 | 128,200 | 54,827 | 1.000 | 0.68 | Context |
 | DART Connect | 107 | 10.68 | 7,789 | — | 6,650 | 1.000 | 7.41 | Context |
@@ -36,26 +36,26 @@ The table starts with the 14 zones V3 used to check its fleet estimates. The **P
 
 1. Reproduce the conversions in [the existing test](../../test/zones.test.ts) using the [14 original inputs](../../test/fixtures/zones.json). For annual totals, allocate rides to day types in proportion to scheduled hours, using the test's 255 weekdays, 52 Saturdays and 58 Sunday-equivalent days. For a monthly total, divide annual service hours by 12. Show a sensitivity that uses the app's Saturday and Sunday factors and the actual published spans instead of equal productivity per open hour. An agency's own weekday count would avoid that assumption.
 2. Select 2020 Census blocks whose representative points fall in the chosen boundary, using [`blocksInside`](../../src/engines/people.ts). Allocate ACS five-year block-group residents using each selected block's share of its group's 2020 population, as [`livingNear`](../../src/data/living.ts) does. Use the ACS vintage closest to the operating period on compatible block groups. Use the workplace-area LODES8 `C000` count for all jobs in the closest available year. The totals use [`peopleIn`](../../src/data/microtransit.ts) so one resident and one job enter the rate with equal weight. No growth adjustments are included. [TIGERweb block layer](https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Tracts_Blocks/MapServer/2), [ACS API](https://www.census.gov/data/developers/data-sets/acs-5year.html), [Census LODES8 downloads](https://lehd.ces.census.gov/data/lodes/LODES8/).
-3. Apply [`tripsOn`](../../src/engines/microtransit.ts) to a reference case with 1,000 residents and jobs and a rate of 1. This yields the fraction of a 6 AM–8 PM weekday expected in each service window. Add weights from split windows and cap the sum at 1. Divide the observed weekday rides by that fraction, then divide by the residents and jobs in thousands. Wheaton ran 6–9 AM and 3:30–7 PM, so its 23.4 observed rides become 46.8 on a full weekday. This is a model adjustment for comparing spans. The underlying travel pattern came from the app's planning assumptions. [Montgomery County evaluation, printed p. 16](https://assets.montgomerycountymd.gov/files/Flex_Microtransit_Performance_Assessment_-_Final_Report_-_Updated_2_11_2021.pdf#page=18).
+3. Apply [`tripsOn`](../../src/engines/microtransit.ts) to a reference case with 1,000 residents and jobs and a rate of 1. This yields the fraction of a 6 AM–8 PM weekday expected in each service window. Add weights from split windows and cap the sum at 1. Divide the observed weekday rides by that fraction, then divide by the residents and jobs in thousands. Wheaton ran 6–9 AM and 3:30–7 PM, so its 25.4 observed passengers become 50.8 on a full weekday. This is a model adjustment for comparing spans. The underlying travel pattern came from the app's planning assumptions. [Montgomery County evaluation, printed p. 16](https://assets.montgomerycountymd.gov/files/Flex_Microtransit_Performance_Assessment_-_Final_Report_-_Updated_2_11_2021.pdf#page=18).
 4. Treat service with comparable trips, hours and usable geography as the main sample. Keep fixed-stop service, observations with material period mismatches and all-days averages out of the decision sample. Curb-to-curb services and services that use virtual stops remain comparable at this level. Include the citywide proxies and the Wake boundary in the main calculation and show the effect of removing them. Give each zone one vote. Compute quartiles by linear interpolation and count rates below 1, from 1 to 3 inclusive, and above 3.
 
 ## Sensitivity to the sample and service hours
 
 | Cases | Zones | Lower quartile | Median | Upper quartile | Below 1 | 1 through 3 | Above 3 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Main cases | 7 | 1.16 | 1.61 | 5.78 | 2 | 2 | 3 |
-| Without City of Wilson | 6 | 1.02 | 1.52 | 4.00 | 2 | 2 | 2 |
-| Without Gastonia Transit | 6 | 1.02 | 1.52 | 5.48 | 2 | 2 | 2 |
-| Without GoWake Access | 6 | 1.48 | 3.20 | 6.28 | 1 | 2 | 3 |
-| Without Johnston County Area Transit System | 6 | 1.02 | 3.12 | 6.28 | 2 | 1 | 3 |
-| Without Mountain Empire Older Citizens | 6 | 1.02 | 1.52 | 4.00 | 2 | 2 | 2 |
+| Main cases | 7 | 1.33 | 1.61 | 5.78 | 1 | 3 | 3 |
+| Without City of Wilson | 6 | 1.22 | 1.58 | 4.00 | 1 | 3 | 2 |
+| Without Gastonia Transit | 6 | 1.22 | 1.58 | 5.48 | 1 | 3 | 2 |
+| Without GoWake Access | 6 | 1.57 | 3.20 | 6.28 | 0 | 3 | 3 |
+| Without Johnston County Area Transit System | 6 | 1.22 | 3.18 | 6.28 | 1 | 2 | 3 |
+| Without Mountain Empire Older Citizens | 6 | 1.22 | 1.58 | 4.00 | 1 | 3 | 2 |
 | Without Montgomery County | 5 | 1.61 | 4.80 | 6.77 | 1 | 1 | 3 |
-| Without the North Carolina report | 3 | 1.15 | 1.44 | 4.10 | 1 | 1 | 1 |
-| Without the two city limit proxies | 5 | 0.88 | 1.44 | 1.61 | 2 | 2 | 1 |
-| Without the Wake County expansion | 6 | 1.48 | 3.20 | 6.28 | 1 | 2 | 3 |
-| With all contextual cases that have rates | 10 | 1.02 | 2.74 | 6.28 | 3 | 2 | 5 |
-| Without weekday span adjustment | 7 | 0.78 | 1.61 | 5.35 | 3 | 1 | 3 |
-| With app weekend allocation for annual observations | 7 | 1.16 | 1.81 | 6.00 | 2 | 2 | 3 |
+| Without the North Carolina report | 3 | 1.33 | 1.56 | 4.16 | 0 | 2 | 1 |
+| Without the two city limit proxies | 5 | 1.10 | 1.56 | 1.61 | 1 | 3 | 1 |
+| Without the Wake County expansion | 6 | 1.57 | 3.20 | 6.28 | 0 | 3 | 3 |
+| With all contextual cases that have rates | 10 | 1.22 | 2.74 | 6.28 | 2 | 3 | 5 |
+| Without weekday span adjustment | 7 | 0.81 | 1.61 | 5.35 | 3 | 1 | 3 |
+| With app weekend allocation for annual observations | 7 | 1.33 | 1.81 | 6.00 | 1 | 3 | 3 |
 
 The decision rule requires at least ten usable zones and a quartile more than 0.5 away from the corresponding default, with the difference in the same direction after removing each agency. Only the upper quartile passes the individual agency test. The main sample has seven zones. The pooled contextual figures reach ten, but mix daily averages, a fixed-stop catchment and a later pilot footprint. Dropping both citywide estimates also removes the apparent case for a higher upper quartile.
 

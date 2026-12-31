@@ -17,6 +17,9 @@ Each document covers one subject. You only need to read the one that answers you
 | What is unfinished, untested or waiting? | [Status](status.md) |
 | What has the project lead decided? | [Decisions](decisions.md) |
 | What do consultants' studies do? | [Consultant studies](research/consultant-studies.md) |
+| How many trips do on-demand zones carry, and should the starting rates change? | [Microtransit request rates](research/microtransit-rates.md) |
+| Can the forecast of a new route show the effect of its frequency? | [Frequency of new routes](research/fixed-route-frequency.md) |
+| Do early and late trips carry fewer riders? | [Early and late service](research/service-span.md) |
 | What travel pattern data is available, and how could the app use it? | [Travel pattern data](research/travel-patterns.md) |
 
 **For developers and coding agents**

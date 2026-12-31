@@ -207,7 +207,7 @@
     "grade": "Published file",
     "boundarySource": "https://www.arcgis.com/home/item.html?id=0d57f3a648454d6c9ad75cc5c08cfb58",
     "boundaryNote": "County GIS published later. Shape and acreage agree with the 2019 Figure 1-6. ACS 2020 is the earliest vintage that uses the app's 2020 block groups.",
-    "weekday": 9.9
+    "weekday": 12.533333
   },
   {
     "id": "wheaton",
@@ -233,7 +233,7 @@
     "grade": "Published file",
     "boundarySource": "https://www.arcgis.com/home/item.html?id=0d57f3a648454d6c9ad75cc5c08cfb58",
     "boundaryNote": "County GIS published later. Shape and acreage agree with the 2019 Figure 1-7. ACS 2020 uses the 2020 block groups. Two daily service windows.",
-    "weekday": 23.4
+    "weekday": 25.383333
   },
   {
     "id": "utah",

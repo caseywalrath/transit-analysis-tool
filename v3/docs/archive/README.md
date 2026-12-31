@@ -31,6 +31,7 @@ Read something here when you need the reason behind a choice, what was tried and
 Phases 0 to 11 are merged and published. Also here:
 
 - [Progress log](progress-log.md): what each phase shipped, what differed from the plan, and what was not verified.
+- [Three forecasting studies](forecasting-part-b.md), 2026-12-30: request rates of on-demand zones, frequency of new routes, and early and late trips. No calculation changed.
 - [Phases as planned](phases.md): the tasks of each phase, and what 2.x has against where it went.
 - [Audit of 2.x](audit-2x.md), 2026-12-22: what the current app did, and the first design of version 3.
 
