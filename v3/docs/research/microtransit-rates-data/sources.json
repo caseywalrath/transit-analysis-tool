@@ -1,0 +1,317 @@
+[
+  {
+    "id": "wilson",
+    "name": "RIDE",
+    "agency": "City of Wilson",
+    "state": "nc",
+    "acsYear": 2024,
+    "jobsYear": 2024,
+    "windows": [
+      [
+        330,
+        1140
+      ]
+    ],
+    "saturday": [
+      [
+        420,
+        1080
+      ]
+    ],
+    "sunday": null,
+    "main": true,
+    "publishedResidents": 38452,
+    "grade": "Estimated",
+    "boundarySource": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/4",
+    "boundaryNote": "Census city limits proxy for the geographic scope in the FY2025 report. NCDOT printed pp. 74–75. Replaced all Wilson Transit fixed routes in 2020."
+  },
+  {
+    "id": "gastonia",
+    "name": "GoGastonia",
+    "agency": "Gastonia Transit",
+    "state": "nc",
+    "acsYear": 2024,
+    "jobsYear": 2024,
+    "windows": [
+      [
+        330,
+        1110
+      ]
+    ],
+    "saturday": [
+      [
+        480,
+        1080
+      ]
+    ],
+    "sunday": null,
+    "main": true,
+    "publishedResidents": 79399,
+    "grade": "Estimated",
+    "boundarySource": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/4",
+    "boundaryNote": "City limits proxy for the report's citywide FY2025 service. October 2025 service GIS is smaller than the comparison area. Replaced six routes. NCDOT printed pp. 62–63."
+  },
+  {
+    "id": "morrisville",
+    "name": "Smart Shuttle",
+    "agency": "Town of Morrisville",
+    "state": "nc",
+    "acsYear": 2024,
+    "jobsYear": 2024,
+    "windows": [
+      [
+        420,
+        1260
+      ]
+    ],
+    "saturday": [
+      [
+        480,
+        1200
+      ]
+    ],
+    "sunday": [
+      [
+        480,
+        1140
+      ]
+    ],
+    "main": false,
+    "publishedResidents": 29276,
+    "grade": "Estimated",
+    "boundarySource": "https://www.arcgis.com/home/item.html?id=0cafce3aec744ee193e9833d072a872a",
+    "boundaryNote": "Published stops buffered by a quarter mile, the app's set-point catchment. FY2025 stop list could differ. Report counts a larger published service area. Booking availability is capacity constrained. NCDOT printed pp. 78–79."
+  },
+  {
+    "id": "wake",
+    "name": "SmartRide NE",
+    "agency": "GoWake Access",
+    "state": "nc",
+    "acsYear": 2024,
+    "jobsYear": 2024,
+    "windows": [
+      [
+        360,
+        1140
+      ]
+    ],
+    "saturday": null,
+    "sunday": null,
+    "main": true,
+    "publishedResidents": 75716,
+    "grade": "Published file",
+    "boundarySource": "https://services1.arcgis.com/a7CWfuGP5ZnLYE7I/arcgis/rest/services/NE_MICROTRANSIT_BOUNDARY/FeatureServer/0",
+    "boundaryNote": "Area and shape match the FY2025 profile. The profile notes a Knightdale expansion. Confirm when it took effect before attributing the full year's rides to this boundary. NCDOT printed pp. 80–81."
+  },
+  {
+    "id": "quickride",
+    "name": "QuickRide",
+    "agency": "Johnston County Area Transit System",
+    "state": "nc",
+    "acsYear": 2024,
+    "jobsYear": 2024,
+    "windows": [
+      [
+        360,
+        1200
+      ]
+    ],
+    "saturday": [
+      [
+        360,
+        1200
+      ]
+    ],
+    "sunday": null,
+    "main": true,
+    "publishedResidents": 15749,
+    "grade": "Traced map",
+    "boundarySource": "https://www.ncdot.gov/divisions/integrated-mobility/public-transit-services/on-demand-microtransit/Documents/ncdot-on-demand-microtransit-annual-report-2025.pdf#page=37",
+    "boundaryNote": "Printed pp. 72–73. Up to one week advance booking. Report describes recurring work bookings limiting capacity."
+  },
+  {
+    "id": "metgo",
+    "name": "MetGo",
+    "agency": "Mountain Empire Older Citizens",
+    "state": "va",
+    "acsYear": 2022,
+    "jobsYear": 2022,
+    "windows": [
+      [
+        420,
+        1140
+      ]
+    ],
+    "saturday": null,
+    "sunday": null,
+    "main": true,
+    "publishedResidents": null,
+    "grade": "Traced map",
+    "boundarySource": "https://drpt.virginia.gov/wp-content/uploads/2023/05/drpt-rural-microtransit-case-study-and-report-final.pdf#page=12",
+    "boundaryNote": "Figure 2. About 39% advance bookings in the 18-month evaluation."
+  },
+  {
+    "id": "bay",
+    "name": "Bay Transit Express",
+    "agency": "Bay Transit",
+    "state": "va",
+    "acsYear": 2022,
+    "jobsYear": 2022,
+    "windows": [
+      [
+        480,
+        1020
+      ]
+    ],
+    "saturday": null,
+    "sunday": null,
+    "main": false,
+    "publishedResidents": null,
+    "grade": "Period unresolved",
+    "boundarySource": "https://drpt.virginia.gov/wp-content/uploads/2023/05/drpt-rural-microtransit-case-study-and-report-final.pdf#page=11",
+    "boundaryNote": "Figure 1 includes Gloucester Point after the October 2022 expansion. The fixture's 100 weekly rides refer to the earlier area. No matching outline confirmed."
+  },
+  {
+    "id": "calgary",
+    "name": "Springbank Hill",
+    "agency": "Calgary Transit",
+    "state": "ab",
+    "acsYear": null,
+    "jobsYear": null,
+    "windows": null,
+    "saturday": null,
+    "sunday": null,
+    "main": false,
+    "publishedResidents": null,
+    "grade": "Outside coverage",
+    "boundarySource": null,
+    "boundaryNote": "The US Census and LODES denominator is unavailable."
+  },
+  {
+    "id": "rockville",
+    "name": "Ride On Flex, Rockville",
+    "agency": "Montgomery County",
+    "state": "md",
+    "acsYear": 2020,
+    "jobsYear": 2019,
+    "windows": [
+      [
+        540,
+        930
+      ]
+    ],
+    "saturday": null,
+    "sunday": null,
+    "main": true,
+    "publishedResidents": 4630,
+    "grade": "Published file",
+    "boundarySource": "https://www.arcgis.com/home/item.html?id=0d57f3a648454d6c9ad75cc5c08cfb58",
+    "boundaryNote": "County GIS published later. Shape and acreage agree with the 2019 Figure 1-6. ACS 2020 is the earliest vintage that uses the app's 2020 block groups.",
+    "weekday": 12.533333
+  },
+  {
+    "id": "wheaton",
+    "name": "Ride On Flex, Wheaton-Glenmont",
+    "agency": "Montgomery County",
+    "state": "md",
+    "acsYear": 2020,
+    "jobsYear": 2019,
+    "windows": [
+      [
+        360,
+        540
+      ],
+      [
+        930,
+        1140
+      ]
+    ],
+    "saturday": null,
+    "sunday": null,
+    "main": true,
+    "publishedResidents": 29639,
+    "grade": "Published file",
+    "boundarySource": "https://www.arcgis.com/home/item.html?id=0d57f3a648454d6c9ad75cc5c08cfb58",
+    "boundaryNote": "County GIS published later. Shape and acreage agree with the 2019 Figure 1-7. ACS 2020 uses the 2020 block groups. Two daily service windows.",
+    "weekday": 25.383333
+  },
+  {
+    "id": "utah",
+    "name": "Southern Salt Lake County",
+    "agency": "Utah Transit Authority",
+    "state": "ut",
+    "acsYear": 2020,
+    "jobsYear": 2020,
+    "windows": [
+      [
+        360,
+        1260
+      ]
+    ],
+    "saturday": null,
+    "sunday": null,
+    "main": false,
+    "publishedResidents": null,
+    "grade": "Period unresolved",
+    "boundarySource": "https://www.ksl.com/article/46679250/uta-ride-share-company-launch-salt-lake-county-microtransit-pilot-program",
+    "boundaryNote": "The published launch image and first-quarter appendix show substantially the same roughly 66.5-square-mile outline. The quarterly evaluation reports an expansion from 36 to 65 square miles. The current evidence does not resolve the denominator for the 316 rides. Possible overlap with earlier default calibration."
+  },
+  {
+    "id": "dc",
+    "name": "DC Neighborhood Connect, Northeast",
+    "agency": "District Department of Transportation",
+    "state": "dc",
+    "acsYear": 2021,
+    "jobsYear": 2021,
+    "windows": [
+      [
+        390,
+        1320
+      ]
+    ],
+    "saturday": null,
+    "sunday": null,
+    "main": false,
+    "publishedResidents": 128200,
+    "grade": "Traced map",
+    "boundarySource": "https://vtechworks.lib.vt.edu/server/api/core/bitstreams/687cfc46-d56f-45f9-8187-665f8d26dcd5/content#page=117",
+    "boundaryNote": "DFHV map reproduced in Virginia Tech Figure 5. The 122 is an all-days average. Some rides had an endpoint outside the zone."
+  },
+  {
+    "id": "dart",
+    "name": "DART Connect",
+    "agency": "Delaware Transit Corporation",
+    "state": "de",
+    "acsYear": 2021,
+    "jobsYear": 2021,
+    "windows": [
+      [
+        345,
+        1200
+      ]
+    ],
+    "saturday": null,
+    "sunday": null,
+    "main": false,
+    "publishedResidents": null,
+    "grade": "Estimated",
+    "boundarySource": "https://dartfirststate.com/Programs/dartconnect/pdfs/DART%20Connect%20Millsboro%20and%20Georgetown%20Map.pdf",
+    "boundaryNote": "Current map. The 2021 launch flyer gives hours and confirms replacement of flex routes 901/902. Two towns and detached destinations. Later map vintage and 9 vs 10 square miles limit comparison."
+  },
+  {
+    "id": "go2",
+    "name": "Go2",
+    "agency": "Muskegon Area Transit System",
+    "state": "mi",
+    "acsYear": 2022,
+    "jobsYear": 2021,
+    "windows": null,
+    "saturday": null,
+    "sunday": null,
+    "main": false,
+    "publishedResidents": null,
+    "grade": "No paired inputs",
+    "boundarySource": null,
+    "boundaryNote": "Fixture's 61 is inferred from 1.7 riders per revenue hour × 3 vehicles × assumed 12 hours. The vendor reported nearly 40,000 rides in the first year. No comparable period-specific weekday total and boundary were confirmed."
+  }
+]

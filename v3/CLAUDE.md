@@ -60,6 +60,8 @@ When an analysis is added, or what it answers, needs or cannot say changes, upda
 
 When something changes what a document says, correct the document in the same commit. `CHANGELOG.md` gets what a user would notice.
 
+The [Part B forecasting log](docs/archive/forecasting-part-b.md) records the three forecasting studies and the final decisions.
+
 ## Study area rules
 
 Use explicit result boundaries. The active area is only a starting choice. Keep map visibility separate from network membership. Review [geography](docs/geography.md) and [map interactions](docs/map-interaction.md) before changing either.
