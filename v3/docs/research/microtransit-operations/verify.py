@@ -37,7 +37,4 @@ for a in supply['outputs']:
 for f in [report,Path('README.md').read_text(encoding='utf8')]:
  for link in re.findall(r'\]\(([^)]+)\)',f):
   if not link.startswith('https://'):assert Path(link).is_file(),link
-html=Path('Demand-and-fleet.html').read_text(encoding='utf8')
-packed=json.loads(html.split('const data=',1)[1].split(';\n',1)[0])
-assert {r['id']:r['s'] for r in packed}==s
-print('PASS: 19 observations, 36 demand scenarios, 48 supply experiments, local links and demo inputs')
+print('PASS: 19 observations, 36 demand scenarios, 48 supply experiments and local links')

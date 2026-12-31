@@ -1,36 +1,32 @@
 # Microtransit calibration study for V3
 
-Start with [the report](V3-microtransit-study.md). Open [the interactive study](Demand-and-fleet.html) locally in a browser. It works offline. The desktop browser may download the linked Markdown file. [zones.csv](zones.csv) separates passenger observations and request assumptions.
+Start with [the report](V3-microtransit-study.md). [zones.csv](zones.csv) separates passenger observations and request assumptions.
 
 ## Reproduce from the study snapshots
 
-Use Node 24 with the existing V3 dependencies at [the study revision](https://github.com/caseywalrath/transit-analysis-tool/tree/eba440defa55b119dace56d984bd657097c6088a). Run from this study directory. Replace REPO with the checkout folder that contains v3. Run these commands in a disposable copy of this folder to keep the recorded outputs intact. The offline analysis scripts write only in the current directory. Use Python 3 in UTF-8 mode (`python -X utf8` on Windows) for the weekend and packaging checks.
+Use Node 24 with the existing V3 dependencies at [the study revision](https://github.com/caseywalrath/transit-analysis-tool/tree/eba440defa55b119dace56d984bd657097c6088a). Run from this study directory. Replace REPO with the checkout folder that contains v3. Run these commands in a disposable copy of this folder to regenerate the omitted run files. The offline analysis scripts write only in the current directory. Use Python 3 in UTF-8 mode (`python -X utf8` on Windows) for the weekend and summary checks.
 
 ```text
 node compare.mjs "REPO"
 python weekend.py
 node simulate.mjs "REPO"
 node supply.mjs "REPO"
-node demo.mjs
 python verify.py
 ```
 
-The first two commands cover the weekday and weekend comparisons. The simulation and supply checks take longer. The included HTML, results, and charts use precomputed simulations. An optional browser check uses Playwright from the V3 checkout and an installed Chromium browser. Run `node check.cjs "REPO"`.
+The first two commands cover the weekday and weekend comparisons. The simulation and supply checks take longer.
 
 ## Operating speed and fleet productivity
 
-Open [the interactive operating comparison](Speed-and-productivity.html). The fixed case holds each zone's fleet at its own 22 mph shared target. The target case resizes at each speed. Both show the full daily cost of service through final unloading at $90 per hour, expressed per completed ride.
+The fixed case holds each zone's fleet at its own 22 mph shared target. The target case resizes at each speed. Both show the full daily cost of service through final unloading at $90 per hour, expressed per completed ride.
 
-Run the following from the study folder after the baseline study outputs are available. The first command runs the 12 mapped zones. The second exercises the repository's 14 historical comparison cases. The last two use only the included results and Python's standard library.
+Run the following from the study folder after the baseline study outputs are available. The first command runs the 12 mapped zones. The second exercises the repository's 14 historical comparison cases. The last uses generated results and Python's standard library.
 
 ```text
 node operations.mjs "REPO"
 node reference.mjs "REPO"
 python speed.py
-python explorer.py
 ```
-
-Optional checks are `node check-speed.cjs "REPO"` for Chromium and `python bundle.py` to verify and rebuild the archive.
 
 - [fleet-by-zone.csv](fleet-by-zone.csv) has 132 scenarios with fixed and target results. Standard uses six seats, solo uses one and two uses two. Tight allows 1.25 times direct travel plus two minutes. That is an experimental value independent of current settings increments.
 - expectedRequests is V3's fractional estimate. requests is the integer used for sampling. completed is the mean number carried per simulated day. expectedRides multiplies the unrounded forecast by the simulated completion share, matching V3's reporting. Cost per ride and productivity use expectedRides. Vehicle time and distances come from the integer dispatch. Tables use raw values before rounding, so rounded percentages and counts may differ slightly.
@@ -40,7 +36,7 @@ Optional checks are `node check-speed.cjs "REPO"` for Chromium and `python bundl
 
 ## Shared rides
 
-[Try the selector](Shared-rides.html). The research scenarios include four workloads in four zones, plus five scenarios for all twelve. The fractional demand is rounded to whole requests for the dispatch comparison. In a fresh extraction the snapshots are sufficient to run the two Python commands. For a full replay run the following in order.
+The research scenarios include four workloads in four zones, plus five scenarios for all twelve. The fractional demand is rounded to whole requests for the dispatch comparison. For a full replay run the following in order.
 
 ```text
 node pooling.mjs "REPO"
@@ -48,13 +44,12 @@ node pooling.mjs "REPO" more
 node pooling.mjs "REPO" options
 node pooling.mjs "REPO" matched
 python pooling.py
-python sharing-view.py
 ```
 
-The script reads the pinned engine, retains the original pickup time and applies the optional restriction on the latest pickup in memory. It verifies unchanged central dispatch against the original function on identical requests. Each case uses the same random sequence for all policies. There are 568 mapped comparisons including repeated controls and 70 historical checks. The matched replay verifies the Limited target results against the original test series. Optional browser check with Playwright and local Chromium is `node check-sharing.cjs "REPO"`.
+The script reads the pinned engine, retains the original pickup time and applies the optional restriction on the latest pickup in memory. It verifies unchanged central dispatch against the original function on identical requests. Each case uses the same random sequence for all policies. There are 568 mapped comparisons including repeated controls and 70 historical checks. The matched replay verifies the Limited target results against the original test series.
 
-- [sharing-summary.csv](sharing-summary.csv) aggregates the scenarios. [sharing-zones.csv](sharing-zones.csv) holds zone results. For the main three choices use scenario options with off, limited and pickupOnly (Flexible). They all restrict pickup revisions to two minutes. ratio2 is a 1.5 times direct rule with pickup protection. The fixed fleet in options is the current shared fleet by zone. In dwell and paired- scenarios it is the protected solo fleet under those conditions. The first group of target columns always uses each policy's smallest qualifying fleet.
-- central uses today's existing rules (current), existing solo (solo) and the candidate policies. locked permits no pickup changes, strict caps at the lesser of 25% and three minutes with pickup protection, priorTest allows 1.25 times direct plus two minutes. rideOnly applies Limited detours without pickup protection. ratio allows 1.5 times direct without pickup protection. In this initial series fixed uses each scenario's unmodified shared target fleet. The later paired- scenarios use the common pickup protection for all three policies. Use paired- to compare new choices.
+- [sharing-summary.csv](sharing-summary.csv) aggregates the scenarios. The generated sharing-zones.csv holds zone results. For the original protected choices use scenario options with off, limited and pickupOnly (Flexible). They all restrict pickup revisions to two minutes. ratio2 is a 1.5 times direct rule with pickup protection. The fixed fleet in options is the current shared fleet by zone. In dwell and paired- scenarios it is the protected solo fleet under those conditions. The first group of target columns always uses each policy's smallest qualifying fleet.
+- central uses today's existing rules (current), existing solo (solo) and the candidate policies. locked permits no pickup changes, strict caps at the lesser of 25% and three minutes with pickup protection, priorTest allows 1.25 times direct plus two minutes. rideOnly applies Limited detours without pickup protection. ratio allows 1.5 times direct without pickup protection. In this initial series fixed uses each scenario's unmodified shared target fleet. The later paired- scenarios use the common pickup protection for all three policies. Use central solo, rideOnly and current for the revised plan.
 - share is the share of served passengers on board with another at any point. timeShare uses overlapping minutes after each passenger's own boarding through arrival at drop-off. The earlier operating study counts boarding of the other passenger as overlap for those already seated. Compare definitions consistently. rideExtra averages in-vehicle minutes over direct travel. over5 and overHalf are separate fractions with excess ride time above five minutes or half the direct time. slip2 and slip5 use changes to the first pickup estimate. overBoth is the union of the two ride thresholds and the two-minute pickup threshold. elapsed includes waiting and the rider's own boarding.
 - Paired comparisons in fixed runs match by request index within a zone and simulated day. paired counts those completed in both runs, only those served by the tested option alone, lost those served only by its solo comparison. delta measures average change in request-to-drop-off minutes for the common requests, slower5 the fraction arriving over five minutes later. Negative delta means faster. No day-level passenger information is retained. Aggregate averages use mean daily completed passengers or paired counts for weights.
 

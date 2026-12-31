@@ -1,5 +1,7 @@
 # How V3 should forecast ridership when bus frequency changes
 
+> **[Plan for review](../../plans/forecast-implementation.md).** Use the current timetable and project elasticity in a read-only table. The plan drops saved references, named alternatives and schedules. The experiments below retain their original reference designs. In the companion study Limited and Flexible correspond to Short detours and Long detours with the pickup restriction removed. Replay the calculations with [saved inputs and scripts](README.md). Rebuilding historical worker inputs from scratch requires external archives and demographic data.
+
 **Model recommendation for agency planning · December 30, 2026**
 Scope includes weekday fixed-route bus service in V3. This is a research recommendation. The live model is unchanged.
 
@@ -18,7 +20,7 @@ That distinction matters for budgeting. Suppose the agency’s reference plan is
 
 The extra service from 30 to 20 minutes and from 20 to 15 minutes costs the same in this example. The first increment adds about 151 boardings and the second adds about 134. **A constant elasticity below one already gives diminishing returns.** An agency may still prefer the more frequent alternative for shorter waits, reliability, connections, access or crowding relief.
 
-Open **[the interactive comparison](Frequency-comparison.html)** in a browser to see all 16 launch examples. The orange line runs the existing peer calculation again at every trip count. The green line uses one reference plan. Only the reference timetable has an observed count. The launch examples show model behavior, not measured outcomes at the hypothetical frequencies.
+The 16 launch examples in the generated test-out.json compare separate peer estimates with changes from one timetable. Only the starting timetable has observed boardings.
 
 ## Why the two jobs need different calculations
 
@@ -137,6 +139,6 @@ The study used [V3 at eba440d](https://github.com/caseywalrath/transit-analysis-
 
 **Common checks.** Both samples use a trip ratio of at least 1.15 in either direction. This includes cuts of about 13% or more. Requiring a literal 15% change from the original service left 37 cases in each city and estimates of 0.63 and 0.52. Control routes had less than 5% change in trips and at least 100 boardings each year. The fitted slope regresses log adjusted boarding ratios on log trip ratios through zero, with one observation per route-period change. Large proportional changes carry more leverage. The resampling intervals use 5,000 draws of whole route IDs within each city, retaining repeated years together and holding trend factors fixed. They omit common year shocks and model uncertainty. This is observational evidence. It cannot separate every concurrent market change or prove causation.
 
-**Starting estimates.** The [five-agency study](https://github.com/caseywalrath/transit-analysis-tool/blob/eba440defa55b119dace56d984bd657097c6088a/v3/docs/research/fixed-route-frequency.md) documents dates, exclusions and why the reconstruction contains 419 of the originally reported 420 bus routes. The new tests add two fields, total weighted demand and minutes per mile, from the same V3 worker snapshots. Fractional changes in the stress tests are analytical multipliers. The interactive example uses whole departures.
+**Starting estimates.** The [five-agency study](https://github.com/caseywalrath/transit-analysis-tool/blob/eba440defa55b119dace56d984bd657097c6088a/v3/docs/research/fixed-route-frequency.md) documents dates, exclusions and why the reconstruction contains 419 of the originally reported 420 bus routes. The new tests add two fields, total weighted demand and minutes per mile, from the same V3 worker snapshots. Fractional changes in the stress tests are analytical multipliers.
 
-The accompanying reproduction bundle contains the analysis scripts, reduced public-data inputs, results and the interactive comparison. It excludes raw GTFS and passenger archives. The study does not estimate rail response, peak crowding relief, linked passenger journeys or network-wide gains.
+The accompanying reproduction bundle contains the analysis scripts, reduced public-data inputs and reproduction instructions. It excludes raw GTFS and passenger archives. The study does not estimate rail response, peak crowding relief, linked passenger journeys or network-wide gains.

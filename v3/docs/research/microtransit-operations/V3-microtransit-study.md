@@ -1,9 +1,11 @@
 # Calibrating microtransit demand, operating speed and fleet productivity in V3
 
+> **[Plan for review](../../plans/forecast-implementation.md).** Adopt same-day results and weekend factors of 60% and 50%. Use the existing local rate and project driving speed. Drop per-zone speed, the operations panel and pickup protection. Limited becomes Short detours and Flexible becomes Long detours, both without pickup protection. For the planned rules use solo, rideOnly and current in the central experiment. The protected comparisons below describe the original research. [Replay instructions](README.md) regenerate the omitted run files from saved inputs. Refreshing the source geography requires external data and the earlier Census cache.
+
 **Decision memo for transit planners and the app team**
 Study of V3 at [eba440d](https://github.com/caseywalrath/transit-analysis-tool/tree/eba440defa55b119dace56d984bd657097c6088a/v3). Recommendations only. No project defaults, saved results or published calculations have changed.
 
-[Try the Shared rides selector](Shared-rides.html) · [Compare demand and fleet size](Demand-and-fleet.html) · [Compare speed and productivity](Speed-and-productivity.html) · [Inspect the zone calculations](zones.csv) · [Reproduce the study](README.md)
+[Inspect the zone calculations](zones.csv) · [Reproduce the study](README.md)
 
 ## Decisions
 
@@ -18,7 +20,7 @@ Study of V3 at [eba440d](https://github.com/caseywalrath/transit-analysis-tool/t
 
 A planner draws a zone, chooses the service hours and asks how many vehicles to fund. The model first estimates how many one-way passenger trips people would request on an ordinary weekday before vehicle availability limits the service. It then tests the fleet. “Uncapped” refers only to that separation. Public ridership reports cannot tell us how many people gave up before trying to book, or how many more would ride if service were faster, cheaper or better known.
 
-In the [South Davis example](Demand-and-fleet.html), 100,146 residents and 43,273 jobs yield **287 requests** at the default rate. The model applies the same requests to each fleet. It tests a 15-minute average wait and at least 95% served.
+In the South Davis example, 100,146 residents and 43,273 jobs yield **287 requests** at the default rate. The model applies the same requests to each fleet. It tests a 15-minute average wait and at least 95% served.
 
 | Vehicles in service | Average wait for pickups | Served | Unserved | Share served |
 |---:|---:|---:|---:|---:|
@@ -37,7 +39,7 @@ Three units appear in agency reports. A rider can search several times, make one
 
 ### A correction to the earlier comparison
 
-[Montgomery County's pilot evaluation, Tables 2-1, 2-2, 2-3, 2-5 and 3-7](https://www.mwcog.org/assets/1/6/FY20_Montgomery_-_Flex_Microtransit.pdf#page=25) distinguishes 3,995 completed bookings from 4,550 passengers over 120 service days. The earlier V3 study used the published 9.9 and 23.4 **bookings** per day. I used the passenger totals in Tables 2-5 and 3-7 for this comparison.
+[Montgomery County's pilot evaluation, Tables 2-1, 2-2, 2-3, 2-5 and 3-7](https://www.mwcog.org/assets/1/6/FY20_Montgomery_-_Flex_Microtransit.pdf#page=25) distinguishes 3,995 completed bookings from 4,550 passengers over 120 service days. The [merged seven-zone study](../microtransit-rates.md) and this comparison both use passengers. The pinned pre-merge snapshot used 9.9 and 23.4 bookings per day.
 
 | Zone | Completed bookings | Passenger trips | Passengers per day | Earlier rate | Revised rate |
 |---|---:|---:|---:|---:|---:|
@@ -80,8 +82,8 @@ I reproduced the [original seven-zone calculation](https://github.com/caseywalra
 
 | Comparison | Zones or agency medians | Lower quarter | Median | Upper quarter |
 |---|---:|---:|---:|---:|
-| Original, as published | 7 | 1.16 | 1.61 | 5.78 |
-| Original, corrected Maryland units | 7 | 1.33 | 1.61 | 5.78 |
+| Pre-merge booking snapshot | 7 | 1.16 | 1.61 | 5.78 |
+| Merged Part B, passengers | 7 | 1.33 | 1.61 | 5.78 |
 | Expanded | 19 | 0.97 | 1.59 | 2.76 |
 | One median per agency | 8 | 1.22 | 2.18 | 5.29 |
 | Excluding LA Metro | 11 | 1.58 | 2.66 | 4.38 |
@@ -142,7 +144,7 @@ The slower run is a sensitivity test. [FTA's 2024 LA profile](https://www.transi
 
 **Use local travel times when available. Keep 22 mph as the fallback. Show the fleet consequence of slower streets and less sharing.** In this sample, either assumption can change the budget by a full vehicle or more. The app can show that consequence without asking a planner to pick a city category, predict a pooling rate or specify congestion hour by hour.
 
-[Try the speed and fleet comparison](Speed-and-productivity.html) · [See all 12 zones](fleet-by-zone.csv) · [Inspect the rideshare evidence](rideshare.csv)
+[See all 12 zones](fleet-by-zone.csv) · [Inspect the rideshare evidence](rideshare.csv)
 
 ### What a client would see
 
@@ -257,7 +259,7 @@ Implementation anchors are [speed and ride settings](https://github.com/caseywal
 
 **Use one control with Off, Limited and Flexible. Default new general-public zones to Limited.** A planner can specify a service policy. They rarely know the fraction of passengers who will be together on a van. Let the dispatcher calculate that fraction and show whether the matches actually save a vehicle.
 
-[Try the Shared rides mockup](Shared-rides.html) · [Compare policies](sharing-summary.csv) · [Inspect individual zones](sharing-zones.csv)
+[Compare policies](sharing-summary.csv) · [Regenerate individual zone results](README.md#shared-rides)
 
 ### The decision behind the switch
 
@@ -363,7 +365,7 @@ Use the existing Microtransit result. Show **Weekday requests**, **Vehicles in s
 
 Use the same day for all three headline numbers. The current main fixed-fleet wait and share can be weighted across the year, while the vehicle comparison uses the first operating day. Read each day's trips, completion and wait together. For weekend-only zones, name the day actually displayed. For a group of zones, add served passengers first and weight the wait by those passengers. Avoid double-counting shared catchments in client claims. A fleet with no pickups has no measurable wait or cost per completed ride. Missing dispatch results should remain unknown.
 
-Correct the Maryland units in the research ledger and state the basis of every peer observation. Keep the original fixture reproducible. Audit the distinction between a booking and a passenger before using those cases to judge simulated vehicle requirements.
+Part B now uses Maryland passenger totals for demand. The historical fleet fixture retains bookings for reproducibility.
 
 ### 2. Apply the weekend change independently
 
@@ -395,7 +397,7 @@ The most valuable comparison would follow unchanged boundaries and fares through
 - **Utah.** [UTA 2024 survey, Table 9](https://m.rideuta.com/-/media/Files/Current-Projects/Planning/UTA_2024_OD_Final_Report.pdf#page=19) labels four figures as average weekday riders. I used the zone entries, which sum to 1,890 versus a printed 1,889. The surrounding text also mentions weekend weighting. [Fall 2023 zone file](https://www.arcgis.com/home/item.html?id=ee304c3458a34e0a8fa9caaa499a2c82) is an approximate match for early 2024. [Frequency table](https://i4.rideuta.com/-/media/Files/Rider-Tools/System-Maps/FrequencyTable_Aug2023.pdf) gives 4 am to 12:15 am for Westside and Southern Salt Lake County and 7 am to 7 pm for Tooele. I used the [specific South Davis guide](https://www.rideuta.com/-/media/Files/Services/On-Demand/OnDemand_SOUTH_DAVIS_JUL22.pdf) for 6 am to 9 pm, resolving an apparent 9 am end in the general table. Southern Salt Lake County represents the later area. I did not pair the 2019 pilot volume with the newer boundary.
 - **Los Angeles.** [Metro board report 2024-0153](https://datamade-metro-pdf-merger.s3.amazonaws.com/2024-0153.pdf#page=19), [2023 university-hosted geography](https://services2.arcgis.com/zzN1kKcv4jyJtkCg/ArcGIS/rest/services/Metro_Micro_Suitability_Index_Updated/FeatureServer/400) and [March 2024 Metro map](https://cdn.beta.metro.net/wp-content/uploads/2024/07/08170455/micro_system_map.pdf). I matched names and screened outlines visually. These are proxies for the operating boundaries. The board comparison identifies 2024 without exact dates for each zone. I used the [earlier operating windows](https://datamade-metro-pdf-merger.s3.amazonaws.com/operations-safety-and-customer-experience-638d5f00813d.pdf#page=41). The [later schedule](https://www.metro.net/riding/micro/) begins UCLA at 7:15 am instead of 9 am. Using the earlier start changes its modeled day fraction from 0.857 to 0.985 and the completed rate from 0.53 to 0.46. Either remains below 1. The other seven reach the cap.
 - **Geography.** For the 12 additions I used V3 block selection, 2020 Census representative points and population shares, [2024 ACS five-year](https://www.census.gov/data/developers/data-sets/acs-5year.html) block-group residents and [2024 LODES8 workplace jobs](https://lehd.ces.census.gov/data/lodes/LODES8/), all jobs, C000. ACS B25044 household vehicle counts were allocated by 2020 housing-unit shares for all 19. Existing cases retain the source years in the [prior ledger](https://github.com/caseywalrath/transit-analysis-tool/blob/eba440defa55b119dace56d984bd657097c6088a/v3/docs/research/microtransit-rates-data/sources.json). Neither these boundaries nor block allocation are exact. A job and a resident are units of market exposure, and their sum is not a count of unique potential riders.
-- **Calculations.** V3 weights the requested hours against 6 am to 8 pm and caps the share at one. I added the shares of the two Maryland split windows before capping. Estimated rates use linear interpolation for quartiles. The operator-median models take medians in log space within operators and across training operators. The continuous alternatives regress log rates on one attribute at a time with equal total weight per operator, using logs for market size and density. Additional state holdouts and sample exclusions are in [results.json](results.json).
+- **Calculations.** V3 weights the requested hours against 6 am to 8 pm and caps the share at one. I added the shares of the two Maryland split windows before capping. Estimated rates use linear interpolation for quartiles. The operator-median models take medians in log space within operators and across training operators. The continuous alternatives regress log rates on one attribute at a time with equal total weight per operator, using logs for market size and density. Additional state holdouts and sample exclusions are in results.json generated by compare.mjs.
 - **Simulation.** The study uses V3's serviceOf, servedBy and fleetFor with Anywhere trips, no hubs, six seats, the existing time and distance rules and the default 95% threshold. The study runner applies [Part A's adaptive day selection](https://github.com/caseywalrath/transit-analysis-tool/blob/b539f161a346721c071cb19c881598e96a829f14/v3/src/data/microtransit.ts) in memory to the Part B engine. It also checks the three-day baseline. At rate 2, 11 of 12 fleet results agreed. Tooele changed from 8 to 10. These are simulations of the study settings. Fixed vehicle and target figures may differ on other revisions. No household-level or passenger-level trip data were used.
 
 ### V3 files to review when implementing
