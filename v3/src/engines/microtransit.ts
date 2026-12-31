@@ -24,7 +24,7 @@ export const LARGE_SQ_MI = 15
 
 /** `per1000` are weekday trips for each 1,000 residents and jobs. The others are shares, from 0 to 1: of a weekday's trips, and of the ends of trips. */
 export interface ZoneDemand { per1000: Cases; saturday: number; sunday: number; hub: number }
-export const USUAL_ZONE_DEMAND: ZoneDemand = { per1000: [1, 2, 3], saturday: 0.35, sunday: 0.25, hub: 0.15 }
+export const USUAL_ZONE_DEMAND: ZoneDemand = { per1000: [1, 2, 3], saturday: 0.6, sunday: 0.5, hub: 0.15 }
 /** Vehicles that a zone needs for each one that is in service. Breaks, charging and driving to the zone are not in revenue hours. */
 export const USUAL_ALLOWANCE = 1.33
 

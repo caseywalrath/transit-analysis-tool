@@ -10,7 +10,7 @@ The method and its starting numbers were approved with the [plan](../archive/12-
 
 1. **Weekday requests** = (residents + jobs in the zone) ÷ 1,000 × the trip rate. The rate is 1, 2 and 3 for the Low, Typical and High case.
 2. **The hours of service** change the trips. The rate is for service from 6 AM to 8 PM or longer. A shorter day has the part of those trips that falls within its hours. The [profile by hour](demand-response-vehicles.md#how-the-simulation-works) is our judgment of a usual weekday. A longer day has no more trips.
-3. **Saturday and Sunday** have 35% and 25% of a weekday's trips, if the zone runs on those days.
+3. **Saturday and Sunday** have 60% and 50% of a weekday's trips, if the zone runs on those days.
 4. **Where trips begin and end** follows the demand of each census block, as in Market Analysis: residents, adjusted for the vehicles in their households, plus two for each job. If the zone has hubs, 15% of trip ends are there, spread evenly over the hubs. [Other patterns](#where-trips-can-go) change this step.
 5. **Vehicles in service** come from a [simulation](demand-response-vehicles.md) of three to ten days depending on daily requests for each case and each type of day. It finds the fewest vehicles that keep to the target wait that you chose and serve 95% of the requests. If you set the number of vehicles instead, it finds the [wait and the trips served](#a-number-of-vehicles-instead-of-a-wait). The number of vehicles is the same all day. It is never below the minimum that you set, even on a day without trips.
 6. **Revenue hours** for a day equal vehicles in service × scheduled hours, plus the simulated fleet's average time finishing rides after closing. Multiply by days of that type and sum across the year. **Cost** = revenue hours × rate per hour. The days in the year come from **Settings**, under **Cost**.
@@ -70,7 +70,7 @@ The bar at the bottom of the map plays the first simulated day of the typical ca
 | Number | Value | Source | How sure |
 |---|---|---|---|
 | Weekday trips per 1,000 residents and jobs | 1, 2 and 3 | A [study for Lexington](https://lextran.com/wp-content/uploads/2025/08/Lextran-Microtransit-Feasibility-Study-Exec-Summary-Final-Report1.02.pdf), later planning figures for Utah, and two Utah zones in operation, at about 1.3 and 3.9 | Weak |
-| Saturday and Sunday trips | 35% and 25% of a weekday | [National Transit Database](https://www.transit.dot.gov/ntd), 2025. The Saturday median is 28% for general-public services and 42% for ADA services. The Sunday medians are 15% and 30% | Weak |
+| Saturday and Sunday trips | 60% and 50% of a weekday | Planning assumption based on NTD demand response and DART GoLink. Evidence favors large seven-day operations. | Weak |
 | Trip ends at the hubs, where trips go anywhere | 15% | Our judgment | Weak |
 | Rate per hour | $90 | Published plans use $52 to $109 | Moderate, because contracts vary |
 | Vehicle allowance | 1.33 | [Comparison with studies and zones in operation](demand-response-vehicles.md#vehicles-in-service-and-vehicles-needed) | Moderate |

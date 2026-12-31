@@ -63,7 +63,7 @@ const RATES = { perHour: 90, days: { weekday: 255, saturday: 52, sunday: 58 }, a
 test('trips go by who lives and works there, the type of day and the hours', () => {
   assert.deepEqual(USUAL_ZONE_DEMAND.per1000.map((rate) => tripsOn(40_000, rate, 'weekday', USUAL_ZONE.hours.weekday, USUAL_ZONE_DEMAND)), [40, 80, 120])
   const typical = (day: 'weekday' | 'saturday' | 'sunday', from: number, to: number) => tripsOn(40_000, 2, day, { from, to }, USUAL_ZONE_DEMAND)
-  assert.deepEqual([typical('saturday', 360, 1200), typical('sunday', 360, 1200)], [28, 20])
+  assert.deepEqual([typical('saturday', 360, 1200), typical('sunday', 360, 1200)], [48, 40])
   assert.ok(typical('weekday', 540, 1020) < 80 && typical('weekday', 540, 1020) > 40)
   assert.deepEqual([typical('weekday', 300, 1440), typical('weekday', 360, 1620)], [80, 80])
 })
@@ -124,7 +124,7 @@ test('a hub counts in the zone and up to a mile around it, and hours can go past
   const late = await answer(three, { hours: { weekday: { from: 360, to: 1560 }, saturday: { from: 600, to: 1560 }, sunday: null } })
   const typical = late.output!.zones[0]!.cases[1]!
   assert.deepEqual([typical.weekday!.hours, typical.saturday!.hours, typical.sunday], [20, 16, undefined])
-  assert.ok(typical.saturday!.trips < typical.weekday!.trips * 0.36)
+  assert.ok(Math.abs(typical.saturday!.trips - typical.weekday!.trips * 0.6 * 81 / 84) < 0.001)
 })
 
 test('a zone without people has no trips, and one without zones or hours asks nothing', async () => {
