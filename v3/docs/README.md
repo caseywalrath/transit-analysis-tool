@@ -17,6 +17,7 @@ Each document covers one subject. You only need to read the one that answers you
 | What is unfinished, untested or waiting? | [Status](status.md) |
 | What has the project lead decided? | [Decisions](decisions.md) |
 | What do consultants' studies do? | [Consultant studies](research/consultant-studies.md) |
+| What evidence informs the proposed forecasting changes? | [Weekday bus frequency](research/bus-frequency-comparison/V3-frequency-study.md), [Microtransit demand and operations](research/microtransit-operations/V3-microtransit-study.md) and [implementation plan](plans/forecast-implementation.md) |
 | What travel pattern data is available, and how could the app use it? | [Travel pattern data](research/travel-patterns.md) |
 
 **For developers and coding agents**

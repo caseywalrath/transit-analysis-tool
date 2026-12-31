@@ -55,6 +55,8 @@ When an analysis is added, or what it answers, needs or cannot say changes, upda
 
 When something changes what a document says, correct the document in the same commit. `CHANGELOG.md` gets what a user would notice.
 
+The [bus frequency and microtransit plan](docs/plans/forecast-implementation.md) links the follow-up studies and review gates. Its proposed defaults and controls are separate from the current methods.
+
 ## Study area rules
 
 Use explicit result boundaries. The active area is only a starting choice. Keep map visibility separate from network membership. Review [geography](docs/geography.md) and [map interactions](docs/map-interaction.md) before changing either.
