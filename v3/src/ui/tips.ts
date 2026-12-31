@@ -101,7 +101,7 @@ export const SETTINGS_TIPS: Readonly<Record<SettingsId, Tips>> = {
     'Trip ends at the hub': 'The share of all trip starts and ends that are at a hub, where trips can go anywhere and a zone has one.',
   },
   zoneVehicles: {
-    'Average speed': 'The speed between stops, including traffic.',
+    'Driving speed': 'The speed between stops, including traffic.',
     Seats: 'The most riders on board at once.',
     'Trips served': 'The share of requests that must get a ride within the limits. A higher share takes more vehicles.',
     'Boarding time': 'The time to get on, and again to get off.',

@@ -105,8 +105,9 @@ export function SizeFields({ service, onChange, typing: spell, zones = [], estim
 }
 /** In the typical case on the day that the waits are for: the average wait with a given number of vehicles, or else the vehicles that a wait takes. Of several zones, the least and the most. */
 function foundIn(zones: readonly MicrotransitZone[], given: number | undefined): string | null {
+  const shown = DAY_TYPES.find((type) => zones.some(({ cases }) => cases[1]?.[type]))
   const some = zones.flatMap(({ cases: [, typical] }) => {
-    const day = DAY_TYPES.flatMap((one) => typical?.[one] ?? [])[0]
+    const day = shown && typical?.[shown]
     // An answer from before the change says nothing about it.
     if (!day || day.vehicles === null || (day.served !== undefined) !== !!given || (given && day.vehicles !== given)) return []
     if (given && (!day.trips || day.served === 0)) return []

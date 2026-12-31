@@ -481,6 +481,8 @@ The fourth view of Paratransit. It can be chosen once a polygon is marked as a m
 
 ## Microtransit
 
+Microtransit shows requests, vehicles in service, average wait, served and unserved for a weekday or the first available weekend day. Only active zones contribute. Wait is weighted by riders picked up. Annual productivity and cost per ride use completed rides.
+
 **Answers:** what trips, vehicles and cost would an on-demand zone have?
 
 **Shows** weekday trips, vehicles in service, vehicles needed, shared trips, revenue hours, cost, trips per revenue hour and cost per trip for the **Low**, **Typical** and **High** case. For one zone, a table shows the wait, the trips served and the cost with one vehicle fewer and up to two more. For several zones, a table shows each of them. The map shows typical weekday trips per square mile where they begin or end, without those at hubs. A bar at the bottom of the map plays the first simulated weekday of the typical case. The formulas, sources and limits are in [Microtransit: method](methods/microtransit.md).

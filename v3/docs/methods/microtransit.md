@@ -28,6 +28,8 @@ Suppose every request gets a ride and all vehicles finish by closing. A zone of 
 
 ## A number of vehicles instead of a wait
 
+Microtransit shows requests, vehicles in service, average wait, served and unserved for a weekday or the first available weekend day. Only active zones contribute. Wait is weighted by riders picked up. Annual productivity and cost per ride use completed rides.
+
 A budget often sets the vehicles, and the wait is what comes of it. When you type **Vehicles in service**, the same simulated days run with exactly that many vehicles. The result has two more figures:
 
 - **Average wait** is from the request to the pickup, over the riders who are served.

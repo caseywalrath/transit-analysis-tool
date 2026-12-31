@@ -37,8 +37,29 @@ export const tripsOn = (people: number, per1000: number, day: DayType, hours: Ru
 export interface ZoneDay { /** Days simulated for the fleet. Absent without trips, and on older results, which had three. */ simulated?: number; extraHours?: number; completion?: number; hours: number; trips: number; vehicles: number | null; averageWait: number; served?: number; /** The share of the riders who ride with someone else for some of the way. */ shared?: number }
 export type ZoneDays = Partial<Record<DayType, ZoneDay>>
 export interface ZoneRates { perHour: number; days: Record<DayType, number>; allowance: number }
+export interface DailyService {
+  day: DayType
+  requests: number
+  vehicles: number | null
+  served: number | null
+  wait: number | null
+}
+
+/** Only zones operating on the displayed day contribute to its fleet and wait. */
+export function dailyService(day: DayType, cases: ZoneDays[]): DailyService {
+  const active = cases.flatMap((one) => one[day] ?? [])
+  const requests = active.reduce((sum, one) => sum + one.trips, 0)
+  const vehicles = active.some((one) => one.vehicles === null) ? null : active.reduce((sum, one) => sum + one.vehicles!, 0)
+  if (vehicles === null || active.some((one) => one.trips && one.served === undefined && one.completion === undefined)) {
+    return { day, requests, vehicles, served: null, wait: null }
+  }
+  const served = active.reduce((sum, one) => sum + completed(one), 0)
+  const wait = served ? active.reduce((sum, one) => sum + completed(one) * one.averageWait, 0) / served : null
+  return { day, requests, vehicles, served, wait }
+}
+
 /** In a year, but for the trips of a weekday. `vehicles` are in service on a weekday or else on the busiest day, and `needed` are for the busiest. With a given number of vehicles, `served` and `averageWait` are over all of the year's trips, and the ratios count those that are served. */
-export interface ZoneFigures { completed?: number; served?: number; averageWait?: number; /** Over all of the year's trips that are served. */ shared?: number; weekdayTrips: number | null; vehicles: number | null; needed: number | null; trips: number; revenueHours: number | null; cost: number | null; perRevenueHour: number | null; perTrip: number | null }
+export interface ZoneFigures { daily?: DailyService; completed?: number; served?: number; averageWait?: number; /** Over all of the year's trips that are served. */ shared?: number; weekdayTrips: number | null; vehicles: number | null; needed: number | null; trips: number; revenueHours: number | null; cost: number | null; perRevenueHour: number | null; perTrip: number | null }
 
 /** The automatic fleet can also decline requests. Older results have no completion measure. */
 const completed = (one: { trips: number; completed?: number; served?: number; completion?: number }) =>

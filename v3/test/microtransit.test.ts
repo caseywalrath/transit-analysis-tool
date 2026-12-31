@@ -6,7 +6,7 @@ import { mock, test } from 'node:test'
 import { answerTo, denver, JOBS } from './fixtures/denver/servers.ts'
 import { ANALYSES, questionOf } from '../src/analyses/index.ts'
 import { microtransit, simulatedDay, type MicrotransitQuestion } from '../src/data/microtransit.ts'
-import { tripsOn, USUAL_ZONE, USUAL_ZONE_DEMAND, zoneFigures, zonesTogether, type ZoneDay } from '../src/engines/microtransit.ts'
+import { dailyService, tripsOn, USUAL_ZONE, USUAL_ZONE_DEMAND, zoneFigures, zonesTogether, type ZoneDay } from '../src/engines/microtransit.ts'
 import { distMi } from '../src/engines/paths.ts'
 import { zonesEstimated } from '../src/microtransit.ts'
 import { canRemove, removeItems } from '../src/project/arrange.ts'
@@ -50,6 +50,14 @@ async function answer(own: Project, inputs?: Partial<MicrotransitResult['inputs'
 }
 const withEstimate = (own: Project, result: MicrotransitResult): MicrotransitResult => { const estimate = zonesEstimated(result, own); return { ...result, ...(estimate && { estimate }) } }
 const problems = (own: Project, result: MicrotransitResult) => resultProblems(own, result, null).map(({ text }) => text)
+test('daily wait weights pickups across fleet modes and excludes inactive zones', () => {
+  const day = { hours: 10, vehicles: 2, trips: 20, averageWait: 15 }
+  const cases = [{ saturday: { ...day, served: 0.5 } }, { saturday: { ...day, completion: 1, averageWait: 6 } }, { sunday: day }]
+  assert.deepEqual(dailyService('saturday', cases), { day: 'saturday', requests: 40, vehicles: 4, served: 30, wait: 9 })
+  assert.equal(dailyService('saturday', [{ saturday: { ...day, served: 0 } }]).wait, null)
+  assert.equal(dailyService('sunday', cases).served, null)
+})
+
 const RATES = { perHour: 90, days: { weekday: 255, saturday: 52, sunday: 58 }, allowance: 1.33 }
 
 test('trips go by who lives and works there, the type of day and the hours', () => {
@@ -266,6 +274,7 @@ test('zones with other settings are answered together, each by its own', async (
   assert.equal(Math.round(both.output!.hexagons.reduce((all, { trips }) => all + trips, 0)), Math.round(first.cases[1]!.weekday!.trips))
   const [, typical] = both.estimate!.total
   assert.equal(typical!.weekdayTrips, first.cases[1]!.weekday!.trips)
+  assert.equal(typical!.daily!.vehicles, first.cases[1]!.weekday!.vehicles)
   const saturday = second.cases[1]!.saturday!
   const scheduled = saturday.vehicles! * 10 * 52
   const finishing = saturday.extraHours! * 52

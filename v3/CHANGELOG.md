@@ -4,6 +4,8 @@ This page lists what has changed in version 3.
 
 ## Unreleased
 
+Microtransit shows requests, vehicles in service, average wait, served and unserved for a weekday or the first available weekend day. Only active zones contribute. Wait is weighted by riders picked up. Annual productivity and cost per ride use completed rides. Average speed is now called Driving speed.
+
 ### Microtransit and Commingling
 
 - Microtransit shows **Weekday requests**, including unserved requests. The Days table shows **After closing (hours)** for the fleet. Cost and productivity calculations are unchanged.
