@@ -1,12 +1,12 @@
 // Which zones a result about microtransit or commingling is about, and how zones run: when, what they promise and what an hour costs. A
 // polygon that is a microtransit zone has settings of its own, and a result has those for any other polygon.
 import type { ReactNode } from 'react'
-import { MOST_VEHICLES } from '../../engines/dispatch.ts'
+import { MOST_VEHICLES, rideLimit } from '../../engines/dispatch.ts'
 import { USUAL_ZONE, type TripPattern } from '../../engines/microtransit.ts'
 import { DAY_END, DAY_TYPES, type DayType } from '../../engines/schedule.ts'
 import { DAY_NAMES } from '../../format.ts'
-import { zoneDemandOf } from '../../project/assumptions.ts'
-import { designOf, isNearZone, isZone, leastPlaces, patternOf, placesOf, resultsOn, runs, serviceFor, zonesOf } from '../../project/microtransit.ts'
+import { vehicleRulesOf, zoneDemandOf } from '../../project/assumptions.ts'
+import { designOf, isNearZone, isZone, leastPlaces, patternOf, placesOf, resultsOn, runs, serviceFor, sharingOf, zonesOf } from '../../project/microtransit.ts'
 import type { ComminglingResult, Id, MicrotransitResult, MicrotransitZone, PolygonFeature, Project, ZoneService } from '../../project/types.ts'
 import { addResult, runResult } from '../../results.ts'
 import { store } from '../../session.ts'
@@ -158,13 +158,25 @@ function ServiceFields({ id, areas }: { id: Id; areas: readonly PolygonFeature[]
   const project = useProject((current) => current)
   const service = serviceOf(project, id)
   if (!service) return null
+  const rules = vehicleRulesOf(project.study)
+  const added = (shortDetours: boolean) => Number((rideLimit(10, { ...rules, shortDetours }) - 10).toFixed(1))
+  const tip = `Maximum extra minutes for a 10-minute ride. Off 0, Short detours ${added(true)}, Long detours ${added(false)}.`
   const props: ServiceProps = { service, onChange: (label, to) => change(label, id, to), typing }
   return (
     <>
       {DAY_TYPES.map((day) => <HoursField key={day} id={id} day={day} />)}
       <SizeFields {...props} zones={answersFor(project, id)} estimate={project.features[id] && <EstimateButton id={id} />} />
       <PatternFields {...props} areas={areas} onAdd={() => addPointTo(id, (draft, points) => { const own = serviceOf(draft, id); if (own) own.points = [...new Set([...own.points ?? [], ...points])] })} />
-      <Switch label="Shared rides" checked={!service.alone} onChange={(isOn) => change('Set shared rides', id, (own) => { if (isOn) delete own.alone; else own.alone = true })} />
+      <TipsContext.Provider value={{ 'Shared rides': tip }}>
+        <ChoiceField label="Shared rides" look="strip" value={sharingOf(service)}
+          options={(['Off', 'Short detours', 'Long detours'] as const).map((value) => ({ value, label: value }))}
+          onChange={(next) => change('Set shared rides', id, (own) => {
+            delete own.alone
+            delete own.longDetours
+            if (next === 'Off') own.alone = true
+            if (next === 'Long detours') own.longDetours = true
+          })} />
+      </TipsContext.Provider>
     </>
   )
 }

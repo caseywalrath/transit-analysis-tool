@@ -283,7 +283,11 @@ Choose the **Polygon** tool, turn on **Microtransit zone** and draw each zone. F
 
 Run **Microtransit** to see all zones together, or choose some of them first. **Low**, **Typical** and **High** show the trips, vehicles, revenue hours and cost. Compare **Trips/rev hr** with the range of zones in operation below it. The table of waits shows what one vehicle more or less would do, and what it costs. The bar at the bottom of the map plays one of the simulated weekdays that the estimate comes from. Each straight line is one trip from where it starts to where it ends. These are simulated trips and not a forecast of who will ride where.
 
-**Shared trips** is the share of riders who have someone else on board for some of the way. Sharing is already part of the vehicles and of **Trips/rev hr**, so do not add it again. To see the cautious case, turn off **Shared rides** for the zone.
+**Shared trips** is the share of riders who have someone else on board for some of the way. Sharing is already part of the vehicles and of **Trips/rev hr**, so do not add it again.
+
+**Shared rides** applies to public trips in Microtransit and Commingling. **Off** serves one booking at a time. **Short detours** starts new zones at a limit of half the direct ride time or five extra minutes, whichever is less. A tighter limit in Settings applies. **Long detours** uses the limit in Settings, initially half the direct time plus five extra minutes. On a ten-minute trip these choices allow zero, five and ten extra minutes. Existing zones with sharing enabled use Long detours. ADA bookings retain their own rules.
+
+Short detours is a planning judgment about rider inconvenience. In an earlier experiment that also limited pickup changes, the median absolute gap to seven observed fleets widened from 22% to 28% while waits came slightly closer. The [14-zone comparison](methods/demand-response-vehicles.md#check-against-zones-in-operation) tests the actual choices. Check **Off** before relying on savings from sharing.
 
 You can also run Microtransit on a polygon or study area that is not a microtransit zone. Its hours, wait and rate are then in the panel of the result. The trip rate is the least certain number. If your agency has a zone in operation, enter its rate in **Settings**, under **Microtransit demand**. See the [Microtransit method](methods/microtransit.md).
 

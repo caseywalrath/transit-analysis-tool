@@ -202,15 +202,15 @@ test('project files of every version open with all they held', async () => {
       const micro = project.results.micro as MicrotransitResult
       assert.deepEqual([micro.estimate!.total[1]!.cost, micro.inputs.waitMin, micro.output!.zones[0]!.waits.length], [642_600, 20, 1], name)
     }
-    if (name.startsWith('version-15')) assert.deepEqual([project.results.share!.kind, project.results.share!.inputs], ['commingling', { zones: (project.results.micro as MicrotransitResult).inputs.zones.slice(0, 1), hours: (project.results.micro as MicrotransitResult).inputs.hours, adaTrips: 25 }], name)
+    if (name.startsWith('version-15')) assert.deepEqual([project.results.share!.kind, project.results.share!.inputs], ['commingling', { zones: (project.results.micro as MicrotransitResult).inputs.zones.slice(0, 1), hours: (project.results.micro as MicrotransitResult).inputs.hours, adaTrips: 25, longDetours: true }], name)
     // Every legend showed until version 16.
-    assert.deepEqual([...Object.values(project.results), ...Object.values(project.layers)].filter(({ keepsLegend, id }) => !keepsLegend && !ADDED.includes(id)).map(({ id }) => id), name.startsWith('version-16') ? ['cover'] : ['version-17', 'version-18', 'version-19', 'version-20', 'version-21', 'version-22', 'version-23', 'version-24'].some((one) => name.startsWith(one)) ? ['cover', 'away'] : [], name)
+    assert.deepEqual([...Object.values(project.results), ...Object.values(project.layers)].filter(({ keepsLegend, id }) => !keepsLegend && !ADDED.includes(id)).map(({ id }) => id), name.startsWith('version-16') ? ['cover'] : ['version-17', 'version-18', 'version-19', 'version-20', 'version-21', 'version-22', 'version-23', 'version-24', 'version-25'].some((one) => name.startsWith(one)) ? ['cover', 'away'] : [], name)
     // Until version 18 a Travelshed by transit always had what is as near on foot, and no area of each place.
     if (name.startsWith('version-17')) assert.deepEqual([travelOf((project.results.away as ReachResult).inputs), hasOwnAreas(project.results.away)], ['both', false], name)
     // Until version 19 a polygon had no service of its own as a microtransit zone.
     if (name.startsWith('version-18')) assert.deepEqual([travelOf((project.results.away as ReachResult).inputs), Object.keys(project.features).some((id) => isZone(project, id)), (project.results.micro as MicrotransitResult).inputs.waitMin], ['transit', false, 20], name)
     // Until version 20 a zone had one hub.
-    if (name.startsWith('version-19')) assert.deepEqual([(project.features.uptown as PolygonFeature).zone, (project.results.micro as MicrotransitResult).inputs.points, 'hub' in project.results.share!.inputs], [{ hours: { weekday: { from: 420, to: 1140 }, saturday: null, sunday: null }, waitMin: 10, points: ['site'] }, ['s-broadway'], false], name)
+    if (name.startsWith('version-19')) assert.deepEqual([(project.features.uptown as PolygonFeature).zone, (project.results.micro as MicrotransitResult).inputs.points, 'hub' in project.results.share!.inputs], [{ hours: { weekday: { from: 420, to: 1140 }, saturday: null, sunday: null }, waitMin: 10, points: ['site'], longDetours: true }, ['s-broadway'], false], name)
     // Until version 21 Connections were between the cities of an area, and a map of commutes had arrows only where someone asked.
     if (name.startsWith('version-20')) {
       const inputs = (id: string) => (project.results[id] as FlowsResult).inputs
@@ -235,6 +235,13 @@ test('project files of every version open with all they held', async () => {
       assert.deepEqual(Object.values(project.layers).find(isFeed)!.source.networks, { BR: 'existing', CX: 'both' }, name)
     }
     // Until version 24 homes or jobs alone supported a frequency, and there could be one of every 10 minutes before the others.
+    if (name.startsWith('version-25')) {
+      const zone = (project.features.uptown as PolygonFeature).zone!
+      assert.equal(zone.longDetours, true)
+      assert.equal((project.results.micro as MicrotransitResult).inputs.longDetours, true)
+      const solo = readProject({ ...project, version: 25, features: { ...project.features, uptown: { ...project.features.uptown, zone: { hours: zone.hours, alone: true } } } })
+      assert.equal((solo.features.uptown as PolygonFeature).zone!.alone, true)
+    }
     if (name.startsWith('version-24')) {
       assert.equal(project.study.assumptions?.saturdayShare, 35)
       assert.equal(project.study.assumptions?.sundayShare, 25)

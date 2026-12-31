@@ -8,7 +8,7 @@ import { demandOf, RATINGS } from '../engines/demand.ts'
 import { attributesOfZone, partsOfZone } from './geography.ts'
 import { tripsShown } from './journeys.ts'
 import { gainedIn, isConnections, linesOf, lostIn, mappedFlows, pairName, tripKinds, sideOf } from './flows.ts'
-import { mappedMicrotransit } from './microtransit.ts'
+import { mappedMicrotransit, serviceFor, sharingOf } from './microtransit.ts'
 import { differenceOf } from '../engines/overTime.ts'
 import { figureShown, isWorked, mappedAs, partsOfHexagon, periodsOf, periodsShown, valueIn } from './overTime.ts'
 import { mappedParatransit, whoLabel } from './paratransit.ts'
@@ -216,7 +216,7 @@ function fromResult(project: Project, inProject: Result, { route, stop }: Names)
       ...result.output!.zones.flatMap(({ id, parts, sqMi, residents, jobs }) => {
         const cases = result.estimate?.zones.find((one) => one.id === id)?.cases ?? []
         return shape(parts, {
-          part: 'zone', operating_day: cases[0]?.daily?.day, zone: project.features[id]?.name, sq_miles: round(sqMi, 4), ...figures({ residents, jobs }),
+          part: 'zone', shared_rides: sharingOf(serviceFor(project, id, result.inputs)), operating_day: cases[0]?.daily?.day, zone: project.features[id]?.name, sq_miles: round(sqMi, 4), ...figures({ residents, jobs }),
           ...Object.fromEntries(cases.flatMap((one, i) => { const end = ['low', 'typical', 'high'][i]!; return [[`weekday_requests_${end}`, one.weekdayTrips === null ? undefined : round(one.weekdayTrips, 0)], [`requests_${end}`, one.daily?.requests], [`served_${end}`, one.daily?.served ?? undefined], [`unserved_${end}`, one.daily?.served == null ? undefined : one.daily.requests - one.daily.served], [`wait_min_${end}`, one.daily?.wait ?? undefined], [`vehicles_${end}`, (one.daily ? one.daily.vehicles : one.vehicles) ?? undefined], [`hours_${end}`, one.revenueHours === null ? undefined : round(one.revenueHours, 0)], [`cost_${end}`, one.cost === null ? undefined : round(one.cost, 0)]] })),
         })
       }),

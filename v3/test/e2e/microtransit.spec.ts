@@ -43,6 +43,8 @@ for (const theme of ['light', 'dark'] as const) {
     expect(typical!.revenueHours! - scheduled).toBeCloseTo(finishing, 7)
     expect(typical!.cost).toBeCloseTo((scheduled + finishing) * 90, 5)
     expect(waits).toBeGreaterThan(2)
+    await expect(panel.getByRole('radio', { name: 'Short detours' })).toBeChecked()
+    await expect(panel.getByRole('textbox', { name: 'Trips per 1,000 people' })).toBeVisible()
     const usual = await cost()
     await page.screenshot({ path: info.outputPath(`zone-${theme}.png`) })
     await checkAccess(page)

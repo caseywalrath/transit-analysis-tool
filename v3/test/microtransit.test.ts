@@ -260,6 +260,16 @@ test('a microtransit zone runs by its own settings, in every result about it', a
   assert.deepEqual(askedOf(own, byZone), askedOf(three, byResult))
   // Commingling asks for the same service.
   const share = (inputs: object) => ({ ...ANALYSES.commingling.start(three, ['A'])!, id: 'share', name: '', kind: 'commingling', inputsHash: '', output: null, inputs: { zones: ['A'], hours: USUAL_ZONE.hours, adaTrips: 10, ...inputs } }) as unknown as ComminglingResult
+  for (const options of [{}, { alone: true }, { longDetours: true }] as const) {
+    const project = withZones(three, { A: { hours: asked, per1000: 4, ...options } })
+    const mixed = questionOf(project, share({}))
+    const standalone = questionOf(project, made({ zones: ['A'] }))
+    assert.ok(mixed && 'rules' in mixed && standalone && 'rules' in standalone)
+    assert.deepEqual(mixed.rules, standalone.rules)
+    assert.equal(mixed.rules.shortDetours, !('alone' in options || 'longDetours' in options))
+    assert.equal(mixed.rules.seats, 'alone' in options ? 1 : 6)
+    assert.deepEqual(mixed.zone.trips.per1000, [2, 4, 6])
+  }
   assert.deepEqual(questionOf(own, share({})), questionOf(three, share({ hours: asked, waitMin: 20, points: ['hub'] })))
 })
 
@@ -285,7 +295,7 @@ test('zones with other settings are answered together, each by its own', async (
   assert.ok(Math.abs(year.cost! - scheduled * 60 - finishing * 60) < 1e-8)
   assert.deepEqual(resultTables(own, both)[1]!.columns.map(({ label }) => label).slice(0, 4), ['Zone', 'Day', 'Vehicles in service', 'Average wait (min)'])
   const said = Object.fromEntries(askedOf(own, both))
-  assert.equal(said['Zone B'], 'Weekday hours: No service, Saturday hours: 10 AM–8 PM, Sunday hours: No service, Target wait: 30 min, Rate per hour: $60')
+  assert.equal(said['Zone B'], 'Weekday hours: No service, Saturday hours: 10 AM–8 PM, Sunday hours: No service, Target wait: 30 min, Shared rides: Short detours, Rate per hour: $60')
   assert.deepEqual(problems(withZones(three, { B: { hours: { weekday: null, saturday: null, sunday: null }, points: ['hub'] }, C: LATE }), { ...both, inputs: { ...both.inputs, zones: ['A', 'B'] } }).slice(0, 1), ['No hours of service: Zone B'])
 })
 

@@ -8,7 +8,7 @@ The method and its starting numbers were approved with the [plan](../archive/12-
 
 ## The calculation
 
-1. **Weekday requests** = (residents + jobs in the zone) ÷ 1,000 × the trip rate. The rate is 1, 2 and 3 for the Low, Typical and High case.
+1. **Weekday requests** = (residents + jobs in the zone) ÷ 1,000 × the trip rate. The starting rates are 1, 2 and 3 for Low, Typical and High. A local Typical rate scales all three proportionally for any pattern, including Anywhere.
 2. **The hours of service** change the trips. The rate is for service from 6 AM to 8 PM or longer. A shorter day has the part of those trips that falls within its hours. The [profile by hour](demand-response-vehicles.md#how-the-simulation-works) is our judgment of a usual weekday. A longer day has no more trips.
 3. **Saturday and Sunday** have 60% and 50% of a weekday's trips, if the zone runs on those days.
 4. **Where trips begin and end** follows the demand of each census block, as in Market Analysis: residents, adjusted for the vehicles in their households, plus two for each job. If the zone has hubs, 15% of trip ends are there, spread evenly over the hubs. [Other patterns](#where-trips-can-go) change this step.
@@ -18,7 +18,7 @@ The method and its starting numbers were approved with the [plan](../archive/12-
 
 Suppose every request gets a ride and all vehicles finish by closing. A zone of 10 square miles has 40,000 residents and jobs together, so it has 80 weekday requests in the typical case. With 2 vehicles in service for 14 hours on 255 weekdays, it has 7,140 revenue hours. At $90 per hour, that costs $642,600 a year, or $31.50 per trip, with 2.86 trips per revenue hour. The fleet is 3 vehicles.
 
-**Several zones** can each have their own hours, wait or vehicles, trip pattern and rate, and each has its own vehicles. Polygons that are not microtransit zones share the settings of the result. In the total, weekday requests are those of the zones that run on weekdays. Vehicles in service are for a weekday, or for the busiest day of a zone without weekday service. The total adds up their trips, vehicles, hours and cost. If zones overlap, the trips on the shared land count in each zone. The total counts the residents and jobs there once.
+**Several zones** can each have their own hours, wait or vehicles, trip pattern and rate, and each has its own vehicles. Polygons that are not microtransit zones share the settings of the result. Daily totals use the first operating day across zones, starting with weekdays. Annual totals include all operating days. Unserved is the difference between displayed requests and displayed rides served. If zones overlap, the trips on the shared land count in each zone. The total counts the residents and jobs there once.
 
 **Requests and completed rides.** Weekday requests include everyone who asks, even when no vehicle can serve them. For each day type, multiply requests by the share served in the simulation and then by days per year. Add those rides across day types and zones before dividing. Both fleet choices use completed rides for trips per revenue hour and cost per trip. If one zone serves 50 of 100 requests and another serves all 100, the combined service carries 150. At 30 vehicle-hours and $90 per hour, that gives 5 rides per hour and $18 per ride. A fleet with no pickups still costs money. Its wait and cost per ride are unknown.
 
@@ -30,7 +30,7 @@ Suppose every request gets a ride and all vehicles finish by closing. A zone of 
 
 Microtransit shows requests, vehicles in service, average wait, served and unserved for a weekday or the first available weekend day. Only active zones contribute. Wait is weighted by riders picked up. Annual productivity and cost per ride use completed rides.
 
-A budget often sets the vehicles, and the wait is what comes of it. When you type **Vehicles in service**, the same simulated days run with exactly that many vehicles. The result has two more figures:
+A budget often sets the vehicles, and the wait is what comes of it. When you type **Vehicles in service**, the same simulated days run with exactly that many vehicles. Read these two figures together.
 
 - **Average wait** is from the request to the pickup, over the riders who are served.
 - **Trips served** is the share of requests that get a ride. A request is turned down when no vehicle can be there within 25 minutes, or when the rider or someone on board would ride too long.
@@ -57,7 +57,7 @@ For the same number of trips, the pattern changes the vehicles little. In made-u
 
 **Shared trips** is the share of riders who have someone else on board for some of the way. The simulation puts riders together where nobody's ride becomes too long, so sharing is already part of the vehicles and of the trips per revenue hour. [Demand-response vehicles](demand-response-vehicles.md#shared-trips) compares it with zones in operation.
 
-Turn off **Shared rides** for the cautious case, in which every request rides alone.
+**Shared rides** applies to public trips in Microtransit and Commingling. **Off** serves one booking at a time. **Short detours** starts new zones at a limit of half the direct ride time or five extra minutes, whichever is less. A tighter limit in Settings applies. **Long detours** uses the limit in Settings, initially half the direct time plus five extra minutes. On a ten-minute trip these choices allow zero, five and ten extra minutes. Existing zones with sharing enabled use Long detours. ADA bookings retain their own rules.
 
 ## The simulated weekday on the map
 

@@ -68,7 +68,7 @@ for (const theme of ['light', 'dark'] as const) {
     await checkAccess(page)
 
     // From there to a zone, whose rate changes the cost at once.
-    await panel.getByRole('button', { name: /^Weekday 6 AM–8 PM, Saturday 6 AM–8 PM, 20 min wait$/ }).click()
+    await panel.getByRole('button', { name: /^Weekday 6 AM–8 PM, Saturday 6 AM–8 PM, 20 min wait, Shared rides Short detours$/ }).click()
     await panel.getByRole('textbox', { name: 'Rate per hour' }).fill('150')
     await page.keyboard.press('Enter')
     await expect.poll(async () => (await kept()).micro!.estimate!.zones[1]!.cases[1]!.cost).toBe(micro!.estimate!.zones[1]!.cases[1]!.cost! * 2)
@@ -78,7 +78,7 @@ for (const theme of ['light', 'dark'] as const) {
     await panel.getByRole('radio', { name: 'Commingling', exact: true }).click()
     await panel.getByRole('combobox', { name: 'Zone' }).selectOption(await page.evaluate(() => Object.values(window.session.store.get().features).find((one) => (one as PolygonFeature).zone?.perHour === 150)!.id))
     await expect.poll(async () => (await kept()).share?.estimate?.apart.zoneCost, { timeout: 30000 }).toBe((await kept()).micro!.estimate!.zones[1]!.cases[1]!.cost)
-    await expect(panel.getByRole('button', { name: /20 min wait$/ })).toBeVisible()
+    await expect(panel.getByRole('button', { name: /20 min wait, Shared rides Short detours$/ })).toBeVisible()
     await page.screenshot({ path: info.outputPath(`share-${theme}.png`) })
     await checkAccess(page)
   })

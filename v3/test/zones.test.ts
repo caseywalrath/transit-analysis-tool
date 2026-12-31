@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { fleetFor, servedBy } from '../src/engines/dispatch.ts'
+import { fleetFor, rideLimit, servedBy, USUAL_RIDE } from '../src/engines/dispatch.ts'
 import { seedsFor } from '../src/data/microtransit.ts'
 import { rulesFor, square } from './fixtures/squareZone.ts'
 
@@ -47,6 +47,13 @@ test('adaptive days keep the original replay and use the daily request threshold
   assert.deepEqual([499, 499.5, 500, 1000, 1001, 2000, 2001].map((n) => seedsFor(n).length), [10, 7, 7, 7, 5, 5, 3])
 })
 
+test('short detours respect both passenger and project limits', () => {
+  const short = { ...USUAL_RIDE, shortDetours: true }
+  assert.deepEqual([4, 10, 20].map((minutes) => rideLimit(minutes, short)), [6, 15, 25])
+  assert.deepEqual([4, 10, 20].map((minutes) => rideLimit(minutes, USUAL_RIDE)), [11, 20, 35])
+  assert.equal(rideLimit(10, { ...short, rideShare: 1, rideExtra: 2 }), 12)
+})
+
 test('the vehicles in service of zones in operation', async () => {
   const found = await Promise.all(zones.map(async (zone) => {
     const { weekday, trips, inService } = operated(zone)
@@ -56,13 +63,21 @@ test('the vehicles in service of zones in operation', async () => {
     const waitFor = (sample: typeof days) => servedBy(Math.max(1, Math.round(inService)), sample, rules).averageWait
     const simulated = (await fleetFor(days, rules))!.vehicles
     const wait = waitFor(days)
+    const shortDays = days.map((day) => day.map((request) => ({ ...request, shortDetours: true })))
+    const shortFleet = (await fleetFor(shortDays, rules))!.vehicles
+    const shortWait = waitFor(shortDays)
     if (days.length < all.length) {
       assert.equal(simulated, (await fleetFor(all, rules))!.vehicles, zone.name)
       assert.equal(Math.round(wait), Math.round(waitFor(all)), zone.name)
     }
     const reported = zone.averageWaitMin === null ? null : typeof zone.averageWaitMin === 'number' ? zone.averageWaitMin : (zone.averageWaitMin[0] + zone.averageWaitMin[1]) / 2
-    return { name: zone.name, trips, inService, simulated, reported, wait }
+    return { name: zone.name, trips, inService, simulated, reported, wait, shortFleet, shortWait }
   }))
+  // Same square zones and demand draws, with only the public ride limit changed.
+  assert.deepEqual(found.map(({ shortFleet, shortWait }) => [shortFleet, Math.round(shortWait)]), [
+    [15, 16], [15, 15], [2, 13], [9, 15], [2, 7], [3, 9], [1, 9],
+    [5, 8], [1, 2], [1, 3], [8, 8], [3, 4], [3, 7], [4, 12],
+  ])
   // The rows of the table on the page.
   assert.deepEqual(found.map(({ name, trips, inService, simulated, wait }) => [name, trips, Number(inService.toFixed(1)), simulated, Number(wait.toFixed(0))]), [
     ['RIDE', 800, 11.9, 13, 14], ['GoGastonia', 589, 11.6, 13, 14], ['Smart Shuttle', 66, 1.3, 2, 12], ['SmartRide NE', 81, 3.3, 7, 15], ['QuickRide', 57, 2.5, 2, 7],
