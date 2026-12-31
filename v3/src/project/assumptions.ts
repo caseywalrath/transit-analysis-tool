@@ -103,7 +103,7 @@ export const GROUPS: Readonly<Record<AssumptionGroupId, AssumptionGroup>> = {
   zoneVehicles: {
     title: 'Demand-response vehicles', in: ['microtransit', 'commingling'],
     rows: [
-      { label: 'Average speed', ids: ['vehicleSpeed'] }, { label: 'Seats', ids: ['vehicleSeats'] }, { label: 'Trips served', ids: ['tripsServed'] }, { label: 'Boarding time', ids: ['boardingTime'] },
+      { label: 'Driving speed', ids: ['vehicleSpeed'] }, { label: 'Seats', ids: ['vehicleSeats'] }, { label: 'Trips served', ids: ['tripsServed'] }, { label: 'Boarding time', ids: ['boardingTime'] },
       { label: 'Longest ride, times direct', ids: ['rideTimes'] }, { label: 'Longest ride, added time', ids: ['rideExtra'] }, { label: 'Vehicle allowance', ids: ['vehicleAllowance'] },
     ],
   },

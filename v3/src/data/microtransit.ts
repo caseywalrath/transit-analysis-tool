@@ -21,8 +21,8 @@ import { livingNear, type LivingBlock } from './living.ts'
 import type { Tools } from './near.ts'
 
 /** What the vehicles of a zone can do and what its riders are promised. */
-export interface ZoneRules { mph: number; seats: number; served: number; averageWait: number; boardMin: number; rideShare: number; rideExtra: number; leastVehicles: number; /** When someone chose how many are in service, whatever the wait. */ vehicles?: number }
-type Promised = Pick<ZoneRules, 'averageWait' | 'leastVehicles' | 'vehicles' | 'seats'>
+export interface ZoneRules { shortDetours?: boolean; mph: number; seats: number; served: number; averageWait: number; boardMin: number; rideShare: number; rideExtra: number; leastVehicles: number; /** When someone chose how many are in service, whatever the wait. */ vehicles?: number }
+type Promised = Pick<ZoneRules, 'shortDetours' | 'averageWait' | 'leastVehicles' | 'vehicles' | 'seats'>
 /** Where the trips of a zone go. */
 export interface ZoneTrips { pattern: TripPattern; /** Hubs or set points, in or near the zone. */ places: LngLat[]; /** In place of the usual rates. */ per1000?: Cases }
 export interface MicrotransitQuestion {
@@ -109,11 +109,11 @@ function tripsIn(blocks: readonly LivingBlock[], { pattern, places }: ZoneTrips,
 /** Who lives or works in a zone, in an order that does not depend on how they were loaded. */
 export const blocksOf = (parts: Parts, all: readonly LivingBlock[]): LivingBlock[] => blocksInside(parts, all).filter((block) => weightOf(block) > 0).sort((a, b) => (a.geoid < b.geoid ? -1 : 1))
 /** How the vehicles of a zone run, and the trips of its simulated days, for those who can use it. */
-export function serviceOf(blocks: readonly LivingBlock[], trips: ZoneTrips, hubShare: number, { mph, seats, served, averageWait, boardMin, rideShare, rideExtra }: ZoneRules, placed = planeAt(blocks[0]!.at)) {
+export function serviceOf(blocks: readonly LivingBlock[], trips: ZoneTrips, hubShare: number, { mph, seats, served, averageWait, boardMin, rideShare, rideExtra, shortDetours = false }: ZoneRules, placed = planeAt(blocks[0]!.at)) {
   const { end, trip } = tripsIn(blocks, trips, hubShare, placed)
   const start = randomFrom(START_SEED)
   const dispatching: DispatchRules = { ...USUAL_RULES, mph, seats, served, averageWait, longestWait: longestWaitOf(averageWait), starts: Array.from({ length: STARTS }, () => end(start)) }
-  const drawn = (count: number, { from, to }: Run, seeds = seedsFor(count)): Request[][] => seeds.map((seed) => { const random = randomFrom(seed); return drawRequests(Math.max(1, Math.round(count)), from, to, random, (lastTry) => trip(random, lastTry), { boardMin, rideShare, rideExtra }) })
+  const drawn = (count: number, { from, to }: Run, seeds = seedsFor(count)): Request[][] => seeds.map((seed) => { const random = randomFrom(seed); return drawRequests(Math.max(1, Math.round(count)), from, to, random, (lastTry) => trip(random, lastTry), { boardMin, rideShare, rideExtra, shortDetours }) })
   return { dispatching, drawn }
 }
 

@@ -271,6 +271,10 @@ The analysis does not know where riders travel. Before you use an estimate, ask 
 
 ### Microtransit
 
+New projects start Saturday and Sunday requests at 60% and 50% of weekday demand for equal hours. This can change fleets and costs for Microtransit and public trips in Commingling. Evidence favors large seven-day systems. ADA demand follows its own rules. Older projects retain their settings, including the former 35% and 25% defaults.
+
+Microtransit shows requests, vehicles in service, average wait, served and unserved for a weekday or the first available weekend day. Only active zones contribute. Wait is weighted by riders picked up. Annual productivity and cost per ride use completed rides.
+
 **Weekday requests** includes requests that receive no ride. The **Days** table shows **After closing (hours)** for the whole fleet, averaged across simulations of that day type. A blank means the fleet size is unknown. Trips per revenue hour and cost per trip count rides served, even when the app chooses the fleet. Closing time ends requests. The cost covers finishing accepted rides through the last unloading on each vehicle. If the zone has demand but only one usable trip end, check which set points have people or jobs within walking distance.
 
 Choose the **Polygon** tool, turn on **Microtransit zone** and draw each zone. For a polygon that is already there, turn on **Microtransit zone** in its details. Then set the zone's hours for each type of day, its vehicles or its wait, and its rate per hour. **Microtransit** and **Commingling** both use these settings, so you enter them once.
@@ -279,7 +283,11 @@ Choose the **Polygon** tool, turn on **Microtransit zone** and draw each zone. F
 
 Run **Microtransit** to see all zones together, or choose some of them first. **Low**, **Typical** and **High** show the trips, vehicles, revenue hours and cost. Compare **Trips/rev hr** with the range of zones in operation below it. The table of waits shows what one vehicle more or less would do, and what it costs. The bar at the bottom of the map plays one of the simulated weekdays that the estimate comes from. Each straight line is one trip from where it starts to where it ends. These are simulated trips and not a forecast of who will ride where.
 
-**Shared trips** is the share of riders who have someone else on board for some of the way. Sharing is already part of the vehicles and of **Trips/rev hr**, so do not add it again. To see the cautious case, turn off **Shared rides** for the zone.
+**Shared trips** is the share of riders who have someone else on board for some of the way. Sharing is already part of the vehicles and of **Trips/rev hr**, so do not add it again.
+
+**Shared rides** applies to public trips in Microtransit and Commingling. **Off** serves one booking at a time. **Short detours** starts new zones at a limit of half the direct ride time or five extra minutes, whichever is less. A tighter limit in Settings applies. **Long detours** uses the limit in Settings, initially half the direct time plus five extra minutes. On a ten-minute trip these choices allow zero, five and ten extra minutes. Existing zones with sharing enabled use Long detours. ADA bookings retain their own rules.
+
+Short detours is a planning judgment about rider inconvenience. In an earlier experiment that also limited pickup changes, the median absolute gap to seven observed fleets widened from 22% to 28% while waits came slightly closer. The [14-zone comparison](methods/demand-response-vehicles.md#check-against-zones-in-operation) tests the actual choices. Check **Off** before relying on savings from sharing.
 
 You can also run Microtransit on a polygon or study area that is not a microtransit zone. Its hours, wait and rate are then in the panel of the result. The trip rate is the least certain number. If your agency has a zone in operation, enter its rate in **Settings**, under **Microtransit demand**. See the [Microtransit method](methods/microtransit.md).
 
@@ -289,7 +297,11 @@ You can also run Microtransit on a polygon or study area that is not a microtran
 - **To or from hubs** gives every trip one end at a hub. The other end is anywhere in the zone.
 - **Between set points** takes riders only from one point to another. Choose at least two.
 
-A hub or set point can be up to a mile outside the zone. For the last two choices, type how many trips you expect under **Trips per 1,000 people**. No published rate was found for them, so this number is your judgment.
+A hub or set point can be up to a mile outside the zone. For any pattern, including **Anywhere**, enter a local Typical rate under **Trips per 1,000 people**. Clear it to use Settings. Low and High scale in proportion. For set points count only eligible residents and jobs near them.
+
+Use average weekday passenger requests including refusals. Completed rides give a lower bound when capacity is tight. Divide requests by eligible residents plus jobs in thousands and then by the share of weekday demand during service hours.
+
+Starting at 6 AM, the hourly weights through 8 PM are 3, 5, 7, 6, 5, 5, 6, 6, 6, 8, 9, 8, 6 and 4. Use 3 for other hours and prorate partial hours. Divide the sum for open hours by 84 and cap at 1. For 6–10 AM the share is 21/84 or 25%. With 25 requests and 50,000 residents plus jobs enter 25 ÷ 50 ÷ 0.25 = **2**. The model applies the hours adjustment when it forecasts.
 
 ### Commingling
 

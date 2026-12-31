@@ -17,6 +17,7 @@ Each document covers one subject. You only need to read the one that answers you
 | What is unfinished, untested or waiting? | [Status](status.md) |
 | What has the project lead decided? | [Decisions](decisions.md) |
 | What do consultants' studies do? | [Consultant studies](research/consultant-studies.md) |
+| What evidence informs the proposed forecasting changes? | [Weekday bus frequency](research/bus-frequency-comparison/V3-frequency-study.md), [Microtransit demand and operations](research/microtransit-operations/V3-microtransit-study.md) and [implementation plan](plans/forecast-implementation.md) |
 | How many trips do on-demand zones carry, and should the starting rates change? | [Microtransit request rates](research/microtransit-rates.md) |
 | Can the forecast of a new route show the effect of its frequency? | [Frequency of new routes](research/fixed-route-frequency.md) |
 | Do early and late trips carry fewer riders? | [Early and late service](research/service-span.md) |

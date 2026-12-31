@@ -31,7 +31,7 @@ export type Minutes = number
 
 export interface Project {
   format: 'transit-analysis'
-  version: 24
+  version: 26
   id: Id
   name: string
   study: Study
@@ -561,6 +561,8 @@ export interface ZoneService {
   per1000?: number
   /** Nobody rides with anyone else. */
   alone?: true
+  /** Use the full ride limits in Settings. */
+  longDetours?: true
   /** Dollars per revenue hour. */
   perHour?: number
   leastVehicles?: number

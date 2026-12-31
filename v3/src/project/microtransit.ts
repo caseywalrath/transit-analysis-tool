@@ -12,6 +12,8 @@ export const isInside = (parts: Parts, at: LngLat): boolean => blocksInside(part
 export const designOf = ({ waitMin = USUAL_ZONE.waitMin, perHour = USUAL_ZONE.perHour, leastVehicles = USUAL_ZONE.leastVehicles }: Omit<ZoneService, 'hours'>) => ({ waitMin, perHour, leastVehicles })
 /** What the longest wait goes by. With a given number of vehicles, it is the usual one. */
 export const waitFor = (service: Omit<ZoneService, 'hours'>): number => (service.vehicles ? USUAL_ZONE.waitMin : designOf(service).waitMin)
+export const sharingOf = (service: Pick<ZoneService, 'alone' | 'longDetours'>) =>
+  service.alone ? 'Off' : service.longDetours ? 'Long detours' : 'Short detours'
 export const patternOf = ({ pattern }: Pick<ZoneService, 'pattern'>): TripPattern => pattern ?? 'anywhere'
 const milesFrom = (parts: Parts, at: LngLat): number => (isInside(parts, at) ? 0 : Math.min(...parts.flat().flatMap((ring) => ring.slice(1).map((end, i) => nearestOnSegment(at, ring[i]!, end).distFt))) / FT_PER_MI)
 /** Whether a hub or set point can be part of a zone: inside it, or a short way outside, like a station across the street. */
@@ -31,7 +33,7 @@ export const serviceFor = ({ features }: Pick<Project, 'features'>, id: Id, shar
 type ZoneResult = MicrotransitResult | ComminglingResult
 export const resultsOn = ({ order, results }: Project, id: Id): ZoneResult[] => order.flatMap((one) => { const result = results[one]; return (result?.kind === 'microtransit' || result?.kind === 'commingling') && result.inputs.zones.includes(id) ? [result] : [] })
 // A JSON round trip copies a draft as well as a plain object, and leaves out what is not there.
-const OWN = ['waitMin', 'vehicles', 'pattern', 'points', 'per1000', 'alone', 'perHour', 'leastVehicles'] as const satisfies (keyof ZoneService)[]
+const OWN = ['waitMin', 'vehicles', 'pattern', 'points', 'per1000', 'alone', 'longDetours', 'perHour', 'leastVehicles'] as const satisfies (keyof ZoneService)[]
 const copyOf = (service: ZoneService): ZoneService => JSON.parse(JSON.stringify(Object.fromEntries((['hours', ...OWN] as const).map((name) => [name, service[name]])))) as ZoneService
 /** Makes a polygon a microtransit zone, or takes that away. What a result about it says goes with it both ways, so that its figures stay. */
 export function setZoned(draft: Project, id: Id, value: boolean): void {

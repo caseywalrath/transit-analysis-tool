@@ -1,7 +1,7 @@
 import { brokenLinks } from './check.ts'
 import { PER_JOB } from '../engines/demand.ts'
 import { USUAL_ADA } from '../engines/serviceHours.ts'
-import type { DemandResult, FlowsResult, FrequencyResult, Id, Layer, Look, NearRule, ParatransitArea, Project, Result, RouteKey, ShapesSource, Study, TransitRoute } from './types.ts'
+import type { DemandResult, FlowsResult, FrequencyResult, Id, Layer, Look, NearRule, ParatransitArea, Project, Result, RouteKey, ShapesSource, Study, TransitRoute, ZoneService } from './types.ts'
 
 export type OpenProblem = 'notProject' | 'newer' | 'damaged'
 export class OpenError extends Error {
@@ -14,13 +14,13 @@ export class OpenError extends Error {
 }
 
 /** Whether saved data is from before the current format. It is brought up to date when it opens, and an older app cannot read it after that. */
-export const isOlder = (data: unknown): boolean => ((data as Partial<Project> | null)?.version as number) < 24
+export const isOlder = (data: unknown): boolean => ((data as Partial<Project> | null)?.version as number) < 26
 
 /** Checks saved data, whatever its age, and brings it up to the current shape. */
 export function readProject(data: unknown): Project {
   const saved = data as Partial<Project> | null
   if (typeof saved !== 'object' || saved?.format !== 'transit-analysis' || typeof saved.version !== 'number') throw new OpenError('notProject')
-  if (saved.version > 24) throw new OpenError('newer')
+  if (saved.version > 26) throw new OpenError('newer')
   let [project, broken]: [Project | null, string[]] = [null, []]
   try {
     const [version, recent] = [saved.version as number, (saved.version as number) === 1 ? fromVersion1(saved as unknown as OldProject) : saved as Project]
@@ -32,6 +32,8 @@ export function readProject(data: unknown): Project {
     if (version < 22) project = fromVersion21(project)
     // Version 23 only had more: what is new is explained by being left out.
     if (version < 24) project = fromVersion23(project)
+    if (version < 25) project = fromVersion24(project)
+    if (version < 26) project = fromVersion25(project)
     broken = brokenLinks(project)
   } catch {
     throw new OpenError('damaged')
@@ -46,7 +48,7 @@ type OldLayer = Layer & { source: ShapesSource }
 /** A site was a third kind of point, with its own look and distance. */
 function fromVersion1({ study: { near: { bus, rail, site }, ...study }, features, ...rest }: OldProject): Project {
   return {
-    ...rest, version: 24,
+    ...rest, version: 26,
     study: { ...study, near: { point: site, bus, rail } },
     features: Object.fromEntries(Object.entries(features).map(([id, feature]) => [id, feature.type === 'point' && (feature.role as string) === 'site'
       ? { ...feature, role: null, look: { color: '#b83280', size: 14, icon: 'ring', ...feature.look } } : feature])),
@@ -58,20 +60,20 @@ function fromVersion2({ features, layers, ...rest }: Project): Project {
   const { areaId } = rest.study
   const filled = <T extends { look?: Look }>(items: Record<Id, T>, part: number, isFilled: (item: T) => boolean) =>
     Object.fromEntries(Object.entries(items).map(([id, item]) => [id, item.look?.opacity !== undefined && isFilled(item) ? { ...item, look: { ...item.look, fill: Math.round(item.look.opacity * part * 100) / 100 } } : item]))
-  return { ...rest, version: 24, features: filled(features, 0.25, ({ id, type }) => type === 'polygon' && id !== areaId), layers: filled(layers as Record<Id, OldLayer>, 0.2, ({ source }) => source.has.includes('polygon')) }
+  return { ...rest, version: 26, features: filled(features, 0.25, ({ id, type }) => type === 'polygon' && id !== areaId), layers: filled(layers as Record<Id, OldLayer>, 0.2, ({ source }) => source.has.includes('polygon')) }
 }
 
 /** One date was meant for every feed. No project had a feed yet. */
 function fromVersion3({ study, ...rest }: Project): Project {
   const { feedDate: _, ...kept } = study as Study & { feedDate?: string | null }
-  return { ...rest, version: 24, study: kept }
+  return { ...rest, version: 26, study: kept }
 }
 
 /** Coverage had one frequency to set, and Route scores could follow the timetable. Answers of another shape are worked out again. */
 function fromVersion5(project: Project, version: number): Project {
   if (version > 5) return project
   return {
-    ...project, version: 24,
+    ...project, version: 26,
     results: Object.fromEntries(Object.entries(project.results).map(([id, result]) => {
       if (result.kind !== 'coverage' && (result.kind as string) !== 'routeScores' && result.kind !== 'cost') return [id, result]
       const { frequentMin, same, ...inputs } = result.inputs as typeof result.inputs & { frequentMin?: number; same?: unknown }
@@ -84,7 +86,7 @@ function fromVersion5(project: Project, version: number): Project {
 
 /** A list of networks that nothing used. Version 10 only added the link with the costing tool, version 12 a kind of result and what carries ADA paratransit, version 13 another kind and what an agency says about its paratransit, versions 14, 15 and 17 one more kind each, and version 19 zones with a service of their own. */
 function fromVersion6({ networks: _, ...project }: Project & { networks?: unknown }): Project {
-  return { ...project, version: 24 }
+  return { ...project, version: 26 }
 }
 
 /** Route reach was a score, called Route scores. */
@@ -133,14 +135,14 @@ function fromVersion15(project: Project): Project {
   const kept = <T extends Layer | Result>(items: Record<Id, T>): Record<Id, T> => Object.fromEntries(Object.entries(items).map(([id, item]) => [id, { ...item, keepsLegend: true }]))
   const routes = Object.entries(project.transitRoutes as Record<Id, Omit<TransitRoute, 'replaces'> & { replaces?: RouteKey }>)
     .map(([id, { replaces, ...route }]): [Id, TransitRoute] => [id, { ...route, ...(replaces && { replaces: [replaces] }) }])
-  return { ...project, version: 24, transitRoutes: Object.fromEntries(routes), layers: kept(project.layers), results: kept(project.results) }
+  return { ...project, version: 26, transitRoutes: Object.fromEntries(routes), layers: kept(project.layers), results: kept(project.results) }
 }
 
 /** A microtransit zone had one hub, and now any number of hubs or set points. */
 function fromVersion19(project: Project): Project {
   const listed = <T extends object>(service: T & { hub?: Id }): T => { const { hub, ...rest } = service; return { ...rest, ...(hub && { points: [hub] }) } as unknown as T }
   return {
-    ...project, version: 24,
+    ...project, version: 26,
     features: Object.fromEntries(Object.entries(project.features).map(([id, feature]) => [id, feature.type === 'polygon' && feature.zone ? { ...feature, zone: listed(feature.zone) } : feature])),
     results: Object.fromEntries(Object.entries(project.results).map(([id, result]) => [id, result.kind === 'microtransit' || result.kind === 'commingling' ? { ...result, inputs: listed(result.inputs) } as Result : result])),
   }
@@ -170,7 +172,7 @@ function fromVersion20(project: Project): Project {
     if (result.kind === 'paratransit') return { ...result, shows: 'cost', who: 'walking', output: result.output && { ...result.output, base: counted(result.output.base), scenario: counted(result.output.scenario) } }
     return result
   }
-  return { ...project, version: 24, results: Object.fromEntries(Object.entries(project.results).map(([id, result]) => [id, next(result)])) }
+  return { ...project, version: 26, results: Object.fromEntries(Object.entries(project.results).map(([id, result]) => [id, next(result)])) }
 }
 
 /** Service levels counted who is near transit beside the streets. That is a view of its own now, the one that was Transit Coverage. */
@@ -181,7 +183,7 @@ function fromVersion21(project: Project): Project {
     const { people: __, streetsFrom: ___, far: ____, ...output } = (result.output ?? {}) as NonNullable<FrequencyResult['output']> & { people?: unknown; streetsFrom?: unknown; far?: unknown }
     return { ...result, inputs, output: result.output && output }
   }
-  return { ...project, version: 24, results: Object.fromEntries(Object.entries(project.results).map(([id, result]) => [id, next(result)])) }
+  return { ...project, version: 26, results: Object.fromEntries(Object.entries(project.results).map(([id, result]) => [id, next(result)])) }
 }
 
 /** Residents to a household, by which the published densities for households and for residents compare. */
@@ -215,7 +217,28 @@ function fromVersion23(project: Project): Project {
     return { ...result, ...(result.look && { look }), output: found } as Result
   }
   return {
-    ...project, version: 24, study: { ...study, ...(Object.keys(old).length > 0 && { assumptions: old as NonNullable<Study['assumptions']> }) },
+    ...project, version: 26, study: { ...study, ...(Object.keys(old).length > 0 && { assumptions: old as NonNullable<Study['assumptions']> }) },
     results: Object.fromEntries(Object.entries(project.results).map(([id, result]) => [id, next(result)])),
   }
+}
+
+function fromVersion24(project: Project): Project {
+  const assumptions = { saturdayShare: 35, sundayShare: 25, ...project.study.assumptions }
+  return { ...project, version: 26, study: { ...project.study, assumptions } }
+}
+
+function fromVersion25(project: Project): Project {
+  // The old switch allowed the full Settings limits whenever sharing was enabled.
+  const prior = (service: ZoneService): ZoneService => service.alone ? service : { ...service, longDetours: true }
+  const features = { ...project.features }
+  for (const feature of Object.values(features)) {
+    if (feature.type === 'polygon' && feature.zone) features[feature.id] = { ...feature, zone: prior(feature.zone) }
+  }
+  const results = { ...project.results }
+  for (const result of Object.values(results)) {
+    if (result.kind === 'microtransit' || result.kind === 'commingling') {
+      results[result.id] = { ...result, inputs: { ...result.inputs, ...prior(result.inputs) } }
+    }
+  }
+  return { ...project, version: 26, features, results }
 }

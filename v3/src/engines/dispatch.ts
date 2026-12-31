@@ -12,8 +12,14 @@ export interface Request {
   boardMin: number
   rideShare: number
   rideExtra: number
+  shortDetours?: boolean
   /** Booked before the day, in place of a wait: picked up at most this many minutes before or after `at`, and never refused. */
   window?: number
+}
+// A planning limit on passenger inconvenience, subject to tighter agency rules.
+export function rideLimit(direct: number, ride: Pick<Request, 'rideShare' | 'rideExtra' | 'shortDetours'>): number {
+  const allowed = direct * ride.rideShare + ride.rideExtra
+  return ride.shortDetours ? Math.min(allowed, direct + Math.min(direct / 2, 5)) : allowed
 }
 export interface DispatchRules {
   mph: number
@@ -89,7 +95,7 @@ export function drawBooked(count: number, from: number, to: number, random: () =
   }).sort((a, b) => a.at - b.at)
 }
 /** The trips of a day in the order of their times. `trip` finds both ends of one. */
-export function drawRequests(count: number, from: number, to: number, random: () => number, trip: (lastTry: boolean) => readonly [Place, Place], ride: Pick<Request, 'boardMin' | 'rideShare' | 'rideExtra'> = USUAL_RIDE): Request[] {
+export function drawRequests(count: number, from: number, to: number, random: () => number, trip: (lastTry: boolean) => readonly [Place, Place], ride: Pick<Request, 'boardMin' | 'rideShare' | 'rideExtra' | 'shortDetours'> = USUAL_RIDE): Request[] {
   const hours = hoursWithin(from, to)
   const all = hours.reduce((sum, { weight }) => sum + weight, 0)
   if (!all) return []
@@ -158,7 +164,7 @@ function dispatchUntil(vehicles: number, all: readonly Request[], { mph, detour,
     const { window } = request
     const now = window === undefined ? request.at : 0
     const [earliest, latest] = window === undefined ? [-Infinity, now + longestWait] : [request.at - window, request.at + window]
-    const rider: Rider = { request, earliest, latest, longest: between(request.from, request.to) * pace * request.rideShare + request.rideExtra, vehicle: -1, pickup: 0, dropoff: 0, isAboard: false, tried: 0 }
+    const rider: Rider = { request, earliest, latest, longest: rideLimit(between(request.from, request.to) * pace, request), vehicle: -1, pickup: 0, dropoff: 0, isAboard: false, tried: 0 }
     const [pickup, dropoff]: [Stop, Stop] = [{ rider, isPickup: true, arrival: 0 }, { rider, isPickup: false, arrival: 0 }]
     let best: { vehicle: Vehicle; stops: Stop[]; cost: number } | null = null
     for (const vehicle of fleet) {

@@ -102,10 +102,10 @@ These are the assumptions behind the methods, with their usual values:
 | Paratransit demand | Response to new area | 0.5 (0.1 to 1) | [Paratransit](methods/paratransit.md#the-three-cases) |
 | | Productivity by area | −0.2 (−0.1 to −0.3) | [Paratransit](methods/paratransit.md#the-three-cases) |
 | Microtransit demand | Trips per 1,000 residents and jobs | 2 (1 to 3) | [Microtransit](methods/microtransit.md#where-the-starting-numbers-come-from) |
-| | Saturday trips, of a weekday | 35% | [Microtransit](methods/microtransit.md#where-the-starting-numbers-come-from) |
-| | Sunday trips, of a weekday | 25% | [Microtransit](methods/microtransit.md#where-the-starting-numbers-come-from) |
+| | Saturday trips, of a weekday | 60% | [Microtransit](methods/microtransit.md#where-the-starting-numbers-come-from) |
+| | Sunday trips, of a weekday | 50% | [Microtransit](methods/microtransit.md#where-the-starting-numbers-come-from) |
 | | Trip ends at the hub, where trips go anywhere | 15% | Our judgment |
-| Demand-response vehicles | Average speed | 22 mph | [Demand-response vehicles](methods/demand-response-vehicles.md#how-the-simulation-works) |
+| Demand-response vehicles | Driving speed | 22 mph | [Demand-response vehicles](methods/demand-response-vehicles.md#how-the-simulation-works) |
 | | Seats | 6 | [Demand-response vehicles](methods/demand-response-vehicles.md#how-the-simulation-works) |
 | | Trips served | 95% | [Demand-response vehicles](methods/demand-response-vehicles.md#how-the-simulation-works) |
 | | Boarding time | 1 min, to get on and to get off | [Demand-response vehicles](methods/demand-response-vehicles.md#how-the-simulation-works) |

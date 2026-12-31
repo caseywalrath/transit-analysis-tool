@@ -135,7 +135,7 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Average wait">About 4 min longer in operation</Value>
           <Value label="Vehicles during the day">The same at all hours</Value>
           <Value label="Travel">{`Straight line × ${DETOUR}`}</Value>
-          <Value label="Revenue hours">Vehicles in service × hours</Value>
+          <Value label="Revenue hours">Scheduled vehicle-hours + time after closing</Value>
           <Value label="Vehicles needed">In service × allowance, without spares</Value>
           <SettingsRow label="Days per year" section="cost">{DAYS.map(({ value, label }) => `${label}s ${(result.estimate?.days ?? cost.days)[value]}`).join(', ')}</SettingsRow>
         </>

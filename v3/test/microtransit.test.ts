@@ -6,7 +6,7 @@ import { mock, test } from 'node:test'
 import { answerTo, denver, JOBS } from './fixtures/denver/servers.ts'
 import { ANALYSES, questionOf } from '../src/analyses/index.ts'
 import { microtransit, simulatedDay, type MicrotransitQuestion } from '../src/data/microtransit.ts'
-import { tripsOn, USUAL_ZONE, USUAL_ZONE_DEMAND, zoneFigures, zonesTogether, type ZoneDay } from '../src/engines/microtransit.ts'
+import { dailyService, tripsOn, USUAL_ZONE, USUAL_ZONE_DEMAND, zoneFigures, zonesTogether, type ZoneDay } from '../src/engines/microtransit.ts'
 import { distMi } from '../src/engines/paths.ts'
 import { zonesEstimated } from '../src/microtransit.ts'
 import { canRemove, removeItems } from '../src/project/arrange.ts'
@@ -50,12 +50,20 @@ async function answer(own: Project, inputs?: Partial<MicrotransitResult['inputs'
 }
 const withEstimate = (own: Project, result: MicrotransitResult): MicrotransitResult => { const estimate = zonesEstimated(result, own); return { ...result, ...(estimate && { estimate }) } }
 const problems = (own: Project, result: MicrotransitResult) => resultProblems(own, result, null).map(({ text }) => text)
+test('daily wait weights pickups across fleet modes and excludes inactive zones', () => {
+  const day = { hours: 10, vehicles: 2, trips: 20, averageWait: 15 }
+  const cases = [{ saturday: { ...day, served: 0.5 } }, { saturday: { ...day, completion: 1, averageWait: 6 } }, { sunday: day }]
+  assert.deepEqual(dailyService('saturday', cases), { day: 'saturday', requests: 40, vehicles: 4, served: 30, wait: 9 })
+  assert.equal(dailyService('saturday', [{ saturday: { ...day, served: 0 } }]).wait, null)
+  assert.equal(dailyService('sunday', cases).served, null)
+})
+
 const RATES = { perHour: 90, days: { weekday: 255, saturday: 52, sunday: 58 }, allowance: 1.33 }
 
 test('trips go by who lives and works there, the type of day and the hours', () => {
   assert.deepEqual(USUAL_ZONE_DEMAND.per1000.map((rate) => tripsOn(40_000, rate, 'weekday', USUAL_ZONE.hours.weekday, USUAL_ZONE_DEMAND)), [40, 80, 120])
   const typical = (day: 'weekday' | 'saturday' | 'sunday', from: number, to: number) => tripsOn(40_000, 2, day, { from, to }, USUAL_ZONE_DEMAND)
-  assert.deepEqual([typical('saturday', 360, 1200), typical('sunday', 360, 1200)], [28, 20])
+  assert.deepEqual([typical('saturday', 360, 1200), typical('sunday', 360, 1200)], [48, 40])
   assert.ok(typical('weekday', 540, 1020) < 80 && typical('weekday', 540, 1020) > 40)
   assert.deepEqual([typical('weekday', 300, 1440), typical('weekday', 360, 1620)], [80, 80])
 })
@@ -116,7 +124,7 @@ test('a hub counts in the zone and up to a mile around it, and hours can go past
   const late = await answer(three, { hours: { weekday: { from: 360, to: 1560 }, saturday: { from: 600, to: 1560 }, sunday: null } })
   const typical = late.output!.zones[0]!.cases[1]!
   assert.deepEqual([typical.weekday!.hours, typical.saturday!.hours, typical.sunday], [20, 16, undefined])
-  assert.ok(typical.saturday!.trips < typical.weekday!.trips * 0.36)
+  assert.ok(Math.abs(typical.saturday!.trips - typical.weekday!.trips * 0.6 * 81 / 84) < 0.001)
 })
 
 test('a zone without people has no trips, and one without zones or hours asks nothing', async () => {
@@ -252,6 +260,16 @@ test('a microtransit zone runs by its own settings, in every result about it', a
   assert.deepEqual(askedOf(own, byZone), askedOf(three, byResult))
   // Commingling asks for the same service.
   const share = (inputs: object) => ({ ...ANALYSES.commingling.start(three, ['A'])!, id: 'share', name: '', kind: 'commingling', inputsHash: '', output: null, inputs: { zones: ['A'], hours: USUAL_ZONE.hours, adaTrips: 10, ...inputs } }) as unknown as ComminglingResult
+  for (const options of [{}, { alone: true }, { longDetours: true }] as const) {
+    const project = withZones(three, { A: { hours: asked, per1000: 4, ...options } })
+    const mixed = questionOf(project, share({}))
+    const standalone = questionOf(project, made({ zones: ['A'] }))
+    assert.ok(mixed && 'rules' in mixed && standalone && 'rules' in standalone)
+    assert.deepEqual(mixed.rules, standalone.rules)
+    assert.equal(mixed.rules.shortDetours, !('alone' in options || 'longDetours' in options))
+    assert.equal(mixed.rules.seats, 'alone' in options ? 1 : 6)
+    assert.deepEqual(mixed.zone.trips.per1000, [2, 4, 6])
+  }
   assert.deepEqual(questionOf(own, share({})), questionOf(three, share({ hours: asked, waitMin: 20, points: ['hub'] })))
 })
 
@@ -266,6 +284,7 @@ test('zones with other settings are answered together, each by its own', async (
   assert.equal(Math.round(both.output!.hexagons.reduce((all, { trips }) => all + trips, 0)), Math.round(first.cases[1]!.weekday!.trips))
   const [, typical] = both.estimate!.total
   assert.equal(typical!.weekdayTrips, first.cases[1]!.weekday!.trips)
+  assert.equal(typical!.daily!.vehicles, first.cases[1]!.weekday!.vehicles)
   const saturday = second.cases[1]!.saturday!
   const scheduled = saturday.vehicles! * 10 * 52
   const finishing = saturday.extraHours! * 52
@@ -276,7 +295,7 @@ test('zones with other settings are answered together, each by its own', async (
   assert.ok(Math.abs(year.cost! - scheduled * 60 - finishing * 60) < 1e-8)
   assert.deepEqual(resultTables(own, both)[1]!.columns.map(({ label }) => label).slice(0, 4), ['Zone', 'Day', 'Vehicles in service', 'Average wait (min)'])
   const said = Object.fromEntries(askedOf(own, both))
-  assert.equal(said['Zone B'], 'Weekday hours: No service, Saturday hours: 10 AM–8 PM, Sunday hours: No service, Target wait: 30 min, Rate per hour: $60')
+  assert.equal(said['Zone B'], 'Weekday hours: No service, Saturday hours: 10 AM–8 PM, Sunday hours: No service, Target wait: 30 min, Shared rides: Short detours, Rate per hour: $60')
   assert.deepEqual(problems(withZones(three, { B: { hours: { weekday: null, saturday: null, sunday: null }, points: ['hub'] }, C: LATE }), { ...both, inputs: { ...both.inputs, zones: ['A', 'B'] } }).slice(0, 1), ['No hours of service: Zone B'])
 })
 
@@ -333,9 +352,11 @@ test('trips of a pattern have an end at a hub, or both at set points, and only p
     return { result, zone: zone!, trips: found.output.trips }
   }
   const near = (a: LngLat, id: Id) => distMi(a, (three.features[id] as PointFeature).at) < 0.01
+  const local = await answer(three, { per1000: 4 })
   const [anywhere, hubs, set] = [await day({}), await day({ pattern: 'hubs', points: ['hub'], per1000: 4 }), await day({ pattern: 'points', points: ['hub', 'east'] })]
   // Those are the trips that the vehicles were found for.
   assert.ok(Math.abs(anywhere.trips.length / Math.max(1, Math.round(anywhere.zone.cases[1]!.weekday!.trips)) - 1) <= 0.1)
+  assert.equal(local.output!.zones[0]!.cases[1]!.weekday!.trips, hubs.zone.cases[1]!.weekday!.trips)
   assert.ok(anywhere.trips.every(({ at, pickup, dropoff }) => at <= pickup && pickup < dropoff))
   assert.ok(hubs.trips.length && hubs.trips.every(({ from, to }) => near(from, 'hub') !== near(to, 'hub')))
   assert.ok(set.trips.every(({ from, to }) => [from, to].every((at) => near(at, 'hub') || near(at, 'east'))))

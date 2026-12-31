@@ -69,13 +69,13 @@ header { padding: var(--sp-16) }
 <section id="zoneDemand"><h2>Microtransit demand</h2>
 <p>These numbers say how many people would use an on-demand zone.</p>
 <p><b>Trips per 1,000 residents and jobs</b> is for a weekday with service from 6 AM to 8 PM or longer. It starts at 1, 2 and 3, which make the Low, Typical and High case. A zone with 40,000 residents and jobs together then has 40, 80 or 120 weekday trips. If your agency has a zone in operation, use its own rate. Zones differ by a factor of three.</p>
-<p><b>Saturday and Sunday trips</b> are shares of a weekday’s trips. They start at 35% and 25%, and they only matter if the zone runs on those days.</p>
+<p><b>Saturday and Sunday trips</b> are shares of a weekday’s trips. They start at 60% and 50%, and they only matter if the zone runs on those days.</p>
 <p><b>Trip ends at the hub</b> is the share of all starts and ends of trips that are at the hub. It starts at 15%, and it only matters if you choose a hub in the result.</p></section>
 <section id="zoneVehicles"><h2>Demand-response vehicles</h2>
 <p>The app simulates days of on-demand service to find how many vehicles a zone needs. These numbers say what a vehicle can do and what riders are promised.</p>
-<p><b>Average speed</b> is the speed between stops, including traffic. It starts at 22 mph. <b>Seats</b> starts at 6, and <b>boarding time</b> at 1 minute to get on and 1 minute to get off.</p>
+<p><b>Driving speed</b> is the speed between stops, including traffic. It starts at 22 mph. <b>Seats</b> starts at 6, and <b>boarding time</b> at 1 minute to get on and 1 minute to get off.</p>
 <p><b>Trips served</b> is the share of requests that must get a ride within the limits. It starts at 95%. A higher share takes more vehicles.</p>
-<p><b>Longest ride</b> has two parts. With 1.5 times the direct ride and 5 added minutes, a direct ride of 10 minutes can take up to 20 minutes with other riders on board. A longer limit lets more riders share a vehicle.</p>
+<p><b>Longest ride</b> has two parts. With 1.5 times the direct ride and 5 added minutes, a direct ride of 10 minutes can take up to 20 minutes with other riders on board. Long detours uses this limit. Short detours also caps added time at half the direct time or five minutes, whichever is less. Off allows one booking at a time.</p>
 <p><b>Vehicle allowance</b> turns vehicles in service into vehicles needed. It starts at 1.33, for breaks, charging and busier times of day. It changes the fleet and not the revenue hours or the cost. Spares are not included.</p></section>
 <section id="commingling"><h2>Commingling</h2>
 <p>These numbers are for ADA trips that ride on the vehicles of a microtransit zone.</p>

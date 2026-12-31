@@ -286,14 +286,14 @@ function zonesAsked(project: Project, { zones: ids, future, ...shared }: ResultO
   const promised = (service: ZoneService) => {
     const { leastVehicles } = designOf(service)
     // With one seat, nobody rides with anyone else.
-    return { hours: service.hours, seats: service.alone ? 1 : vehicleRulesOf(project.study).seats, averageWait: waitFor(service), leastVehicles: service.vehicles ? 1 : leastVehicles, ...(service.vehicles && { vehicles: service.vehicles }) }
+    return { hours: service.hours, shortDetours: !service.alone && !service.longDetours, seats: service.alone ? 1 : vehicleRulesOf(project.study).seats, averageWait: waitFor(service), leastVehicles: service.vehicles ? 1 : leastVehicles, ...(service.vehicles && { vehicles: service.vehicles }) }
   }
   const going = ({ parts, service }: (typeof zones)[number]): ZoneTrips => {
     const pattern = patternOf(service)
     const [low, typical, high] = demand.per1000
     const { per1000 } = service
     // The other cases stay as far from a typed rate as they are from the usual one.
-    return { pattern, places: placesOf(project, parts, service).map(({ at }) => at), ...(pattern !== 'anywhere' && per1000 !== undefined && { per1000: [(per1000 * low) / typical, per1000, (per1000 * high) / typical] }) }
+    return { pattern, places: placesOf(project, parts, service).map(({ at }) => at), ...(per1000 !== undefined && { per1000: [(per1000 * low) / typical, per1000, (per1000 * high) / typical] }) }
   }
   if (zones.some((zone) => runs(zone.service) && going(zone).places.length < leastPlaces(patternOf(zone.service)))) return null
   // Said once for all zones, and again only for one that runs in another way.

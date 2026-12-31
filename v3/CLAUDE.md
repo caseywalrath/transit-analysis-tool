@@ -9,6 +9,7 @@ Read the row that fits, not every document. Each document stands on its own, and
 | Working on, or a problem with | Read | Look in |
 |---|---|---|
 | Forecasting changes | [Session plan and progress](docs/plans/forecasting-changes.md) | `src/engines/forecast.ts`, `src/engines/riderCounts.ts` |
+| Zone sharing and saved defaults | [Vehicle comparison](docs/methods/demand-response-vehicles.md) and [project versions](docs/architecture.md#changing-the-saved-shape) | `rideLimit` in `src/engines/dispatch.ts`, `zonesAsked` in `src/analyses/index.ts`, `src/project/open.ts` |
 | Microtransit outputs | [Requests and completed rides](docs/methods/microtransit.md) | `src/ui/results/microtransitRows.ts`, `src/ui/results/resultTable.ts`, `src/analyses/looks.ts`, `src/project/shapesOut.ts` |
 | Microtransit and Commingling simulation | [Vehicle method](docs/methods/demand-response-vehicles.md) | `seedsFor` in `src/data/microtransit.ts`, `src/data/commingling.ts`, `test/zones.test.ts` |
 | New bus frequency table | [Same-market comparison](docs/methods/ridership.md#frequency-of-a-new-transit-route) | `frequencyRows` in `src/ridership.ts`, `src/ui/results/RidershipAnswer.tsx` |
@@ -60,6 +61,8 @@ Run from `v3/` before committing: `pnpm typecheck`, `pnpm test`, `pnpm build`. F
 When an analysis is added, or what it answers, needs or cannot say changes, update its entry in `docs/analysis-guide.html`, which each result links to. A test only checks that every analysis has an entry.
 
 When something changes what a document says, correct the document in the same commit. `CHANGELOG.md` gets what a user would notice.
+
+The [bus frequency and microtransit plan](docs/plans/forecast-implementation.md) links the follow-up studies and review gates. Its proposed defaults and controls are separate from the current methods.
 
 The [Part B forecasting log](docs/archive/forecasting-part-b.md) records the three forecasting studies and the final decisions.
 
