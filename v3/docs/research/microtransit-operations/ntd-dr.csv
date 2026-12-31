@@ -1,0 +1,45 @@
+agency,_5_digit_ntd_id,report_year,mode,type_of_service,time_period,actual_vehicles_passenger_car_revenue_miles,actual_vehicles_passenger_car_revenue_hours,unlinked_passenger_trips_upt,ada_upt
+SouthWest Transit,50518,2025,DR,PT,Annual Total,1211583,51781,146104,0
+SouthWest Transit,50518,2025,DR,PT,Average Typical Weekday,4186,179,517,
+SouthWest Transit,50518,2025,DR,PT,Average Typical Saturday,2287,96,277,
+SouthWest Transit,50518,2025,DR,PT,Average Typical Sunday,0,0,,
+Minnesota Valley Transit Authority,50519,2025,DR,PT,Average Typical Sunday,2247,127,407,
+Minnesota Valley Transit Authority,50519,2025,DR,PT,Average Typical Weekday,3742,214,656,
+Minnesota Valley Transit Authority,50519,2025,DR,PT,Average Typical Saturday,2297,127,429,
+Minnesota Valley Transit Authority,50519,2025,DR,PT,Annual Total,1196401,68090,211818,
+Denton County Transportation Authority,60101,2025,DR,PT,Average Typical Weekday,10200,587,2440,
+Denton County Transportation Authority,60101,2025,DR,PT,Average Typical Saturday,9591,542,2319,
+Denton County Transportation Authority,60101,2025,DR,PT,Average Typical Sunday,6444,342,1455,
+Denton County Transportation Authority,60101,2025,DR,PT,Annual Total,3434030,199102,832198,0
+SouthWest Transit,50518,2024,DR,PT,Average Typical Weekday,5021,203,522,
+SouthWest Transit,50518,2024,DR,PT,Average Typical Saturday,2636,104,281,
+SouthWest Transit,50518,2024,DR,PT,Average Typical Sunday,,,,
+SouthWest Transit,50518,2024,DR,PT,Annual Total,1420149,57391,147922,
+Minnesota Valley Transit Authority,50519,2024,DR,PT,Average Typical Weekday,2634,152,465,
+Minnesota Valley Transit Authority,50519,2024,DR,PT,Average Typical Saturday,2105,123,373,
+Minnesota Valley Transit Authority,50519,2024,DR,PT,Average Typical Sunday,1889,120,332,
+Minnesota Valley Transit Authority,50519,2024,DR,PT,Annual Total,890236,52106,158446,0
+Denton County Transportation Authority,60101,2024,DR,PT,Average Typical Weekday,10356,597,2527,
+Denton County Transportation Authority,60101,2024,DR,PT,Average Typical Saturday,9804,554,2389,
+Denton County Transportation Authority,60101,2024,DR,PT,Average Typical Sunday,6418,364,1498,
+Denton County Transportation Authority,60101,2024,DR,PT,Annual Total,3579097,203849,863104,0
+"Los Angeles County Metropolitan Transportation Authority, dba: Metro",90154,2024,DR,DO,Average Typical Weekday,9080,604,2355,
+"Los Angeles County Metropolitan Transportation Authority, dba: Metro",90154,2024,DR,DO,Annual Total,2969938,196203,762757,9389
+"Los Angeles County Metropolitan Transportation Authority, dba: Metro",90154,2024,DR,DO,Average Typical Sunday,5435,349,1328,
+"Los Angeles County Metropolitan Transportation Authority, dba: Metro",90154,2024,DR,DO,Average Typical Saturday,6469,419,1628,
+SouthWest Transit,50518,2023,DR,PT,Average Typical Weekday,4960,203,509,
+SouthWest Transit,50518,2023,DR,PT,Average Typical Saturday,2593,104,262,
+SouthWest Transit,50518,2023,DR,PT,Average Typical Sunday,0,0,0,
+SouthWest Transit,50518,2023,DR,PT,Annual Total,1392396,56841,142614,
+Minnesota Valley Transit Authority,50519,2023,DR,PT,Annual Total,676779,39250,109925,0
+Minnesota Valley Transit Authority,50519,2023,DR,PT,Average Typical Saturday,1501,89,247,
+Minnesota Valley Transit Authority,50519,2023,DR,PT,Average Typical Sunday,1320,85,212,
+Minnesota Valley Transit Authority,50519,2023,DR,PT,Average Typical Weekday,2037,116,331,
+Denton County Transportation Authority,60101,2023,DR,PT,Annual Total,3465471,194384,853400,
+Denton County Transportation Authority,60101,2023,DR,PT,Average Typical Saturday,10102,568,2500,
+Denton County Transportation Authority,60101,2023,DR,PT,Average Typical Weekday,9428,534,2496,
+Denton County Transportation Authority,60101,2023,DR,PT,Average Typical Sunday,8736,461,1461,
+"Los Angeles County Metropolitan Transportation Authority , dba: Metro",90154,2023,DR,DO,Average Typical Sunday,5360,319,1266,
+"Los Angeles County Metropolitan Transportation Authority , dba: Metro",90154,2023,DR,DO,Annual Total,2843992,187310,696080,7164
+"Los Angeles County Metropolitan Transportation Authority , dba: Metro",90154,2023,DR,DO,Average Typical Saturday,6131,388,1495,
+"Los Angeles County Metropolitan Transportation Authority , dba: Metro",90154,2023,DR,DO,Average Typical Weekday,8607,577,2117,

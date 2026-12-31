@@ -60,6 +60,8 @@ When an analysis is added, or what it answers, needs or cannot say changes, upda
 
 When something changes what a document says, correct the document in the same commit. `CHANGELOG.md` gets what a user would notice.
 
+The [bus frequency and microtransit plan](docs/plans/forecast-implementation.md) links the follow-up studies and review gates. Its proposed defaults and controls are separate from the current methods.
+
 The [Part B forecasting log](docs/archive/forecasting-part-b.md) records the three forecasting studies and the final decisions.
 
 ## Study area rules
