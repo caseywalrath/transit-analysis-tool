@@ -1,0 +1,62 @@
+{
+  "wilson": {
+    "blocks": 1123,
+    "sqMi": 33.223,
+    "residents": 48254.64633,
+    "jobs": 30352
+  },
+  "gastonia": {
+    "blocks": 1374,
+    "sqMi": 55.224,
+    "residents": 83517.138221,
+    "jobs": 47697
+  },
+  "morrisville": {
+    "blocks": 138,
+    "sqMi": 3.287,
+    "residents": 10385.453777,
+    "jobs": 6747
+  },
+  "wake": {
+    "blocks": 1192,
+    "sqMi": 128.882,
+    "residents": 76014.488355,
+    "jobs": 20432
+  },
+  "quickride": {
+    "blocks": 536,
+    "sqMi": 19.525,
+    "residents": 17978.398541,
+    "jobs": 17553
+  },
+  "metgo": {
+    "blocks": 311,
+    "sqMi": 14.024,
+    "residents": 8690.742927,
+    "jobs": 7741
+  },
+  "rockville": {
+    "blocks": 55,
+    "sqMi": 0.661,
+    "residents": 5957.055042,
+    "jobs": 19177
+  },
+  "wheaton": {
+    "blocks": 310,
+    "sqMi": 3.433,
+    "residents": 26663.78292,
+    "jobs": 5884
+  },
+  "dc": {
+    "blocks": 1225,
+    "sqMi": 11.29,
+    "residents": 123957.588561,
+    "jobs": 54827
+  },
+  "dart": {
+    "blocks": 289,
+    "sqMi": 10.683,
+    "residents": 7788.830573,
+    "jobs": 6650
+  }
+}

@@ -43,7 +43,7 @@ Here are two examples for a route with 1,000 weekday riders and 40 weekday trips
 | Middle | 0.65 | 1,300 | 830 |
 | Strongest effect | 1.0 | 1,500 | 750 |
 
-The app counts trips over the whole weekday. This means that it treats added frequency and longer hours in the same way.
+The app counts trips over the whole weekday. This means that it treats added frequency and longer hours in the same way. In Pittsburgh, two [tests of lower weights for early and late trips](../research/service-span.md) increased forecast error where those trips changed.
 
 ### Where the numbers come from
 
@@ -109,6 +109,8 @@ If you double the trips on a new route, the estimate goes up by a factor of 2.2 
 The estimates differ because the app picks new similar routes when the frequency changes. The more frequent routes have high ridership partly because agencies put frequent service where people already ride. This is the same problem that led us to reject the higher elasticities above.
 
 We tried four other ways to handle frequency. The ones with a lower elasticity were no more accurate overall. One of them, with an elasticity of 0.65, was much worse, with errors of 32% to 71%.
+
+The [frequency follow-up](../research/fixed-route-frequency.md) also tested a 0.65 elasticity adjustment. It brought the median increase when trips doubled from 2.34 to 2.16 times the original estimate. Choosing comparisons by demand alone brought it to 1.57 times the original estimate and raised median error from 19% to 37%. Neither alternative met the study's adoption rules.
 
 ## What the app shows
 
