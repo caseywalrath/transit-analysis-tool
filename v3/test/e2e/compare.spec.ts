@@ -153,7 +153,7 @@ test('riders need a count, are three scenarios, and follow the counts and what t
     for (const route of Object.values(draft.transitRoutes)) if (riders[route.number]) route.riders = { weekday: riders[route.number]! }
   }))
   await row(page, 'Ridership Forecast').click()
-  const scenarios = details(page).locator('.scenarios')
+  const scenarios = details(page).getByRole('table').filter({ has: page.getByRole('columnheader', { name: 'Weekday riders', exact: true }) })
   await expect(scenarios.getByRole('row')).toHaveText([/Weekday riders/, /^Existing34,500/, /^Conservative[\d,]+−\d+%\$/, /^Typical/, /^Optimistic/], ANSWERED)
   await expect(none).toHaveCount(0)
   await expect(section(page, 'Changes').getByRole('row')).toHaveText([/Existing/, /Colfax20,000$/, /University[\d,]+–[\d,]+$/])
