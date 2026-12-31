@@ -342,9 +342,11 @@ test('trips of a pattern have an end at a hub, or both at set points, and only p
     return { result, zone: zone!, trips: found.output.trips }
   }
   const near = (a: LngLat, id: Id) => distMi(a, (three.features[id] as PointFeature).at) < 0.01
+  const local = await answer(three, { per1000: 4 })
   const [anywhere, hubs, set] = [await day({}), await day({ pattern: 'hubs', points: ['hub'], per1000: 4 }), await day({ pattern: 'points', points: ['hub', 'east'] })]
   // Those are the trips that the vehicles were found for.
   assert.ok(Math.abs(anywhere.trips.length / Math.max(1, Math.round(anywhere.zone.cases[1]!.weekday!.trips)) - 1) <= 0.1)
+  assert.equal(local.output!.zones[0]!.cases[1]!.weekday!.trips, hubs.zone.cases[1]!.weekday!.trips)
   assert.ok(anywhere.trips.every(({ at, pickup, dropoff }) => at <= pickup && pickup < dropoff))
   assert.ok(hubs.trips.length && hubs.trips.every(({ from, to }) => near(from, 'hub') !== near(to, 'hub')))
   assert.ok(set.trips.every(({ from, to }) => [from, to].every((at) => near(at, 'hub') || near(at, 'east'))))

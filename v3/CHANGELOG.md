@@ -4,6 +4,8 @@ This page lists what has changed in version 3.
 
 ## Unreleased
 
+Trips per 1,000 people now applies to Anywhere zones in Microtransit and Commingling.
+
 Project format 25. New projects start Saturday and Sunday requests at 60% and 50% of weekday demand for equal hours. This can change fleets and costs for Microtransit and public trips in Commingling. Evidence favors large seven-day systems. ADA demand follows its own rules. Older projects retain their settings, including the former 35% and 25% defaults.
 
 Microtransit shows requests, vehicles in service, average wait, served and unserved for a weekday or the first available weekend day. Only active zones contribute. Wait is weighted by riders picked up. Annual productivity and cost per ride use completed rides. Average speed is now called Driving speed.

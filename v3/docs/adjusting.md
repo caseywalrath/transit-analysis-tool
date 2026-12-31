@@ -105,7 +105,7 @@ These are the assumptions behind the methods, with their usual values:
 | | Saturday trips, of a weekday | 60% | [Microtransit](methods/microtransit.md#where-the-starting-numbers-come-from) |
 | | Sunday trips, of a weekday | 50% | [Microtransit](methods/microtransit.md#where-the-starting-numbers-come-from) |
 | | Trip ends at the hub, where trips go anywhere | 15% | Our judgment |
-| Demand-response vehicles | Average speed | 22 mph | [Demand-response vehicles](methods/demand-response-vehicles.md#how-the-simulation-works) |
+| Demand-response vehicles | Driving speed | 22 mph | [Demand-response vehicles](methods/demand-response-vehicles.md#how-the-simulation-works) |
 | | Seats | 6 | [Demand-response vehicles](methods/demand-response-vehicles.md#how-the-simulation-works) |
 | | Trips served | 95% | [Demand-response vehicles](methods/demand-response-vehicles.md#how-the-simulation-works) |
 | | Boarding time | 1 min, to get on and to get off | [Demand-response vehicles](methods/demand-response-vehicles.md#how-the-simulation-works) |

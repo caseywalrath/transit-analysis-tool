@@ -21,7 +21,7 @@ export function serviceSaid(project: Project, service: ZoneService): (readonly [
   return [
     ...DAY_TYPES.map((day) => { const own = service.hours[day]; return [`${DAY_NAMES[day]} hours`, own ? period(own.from, own.to) : 'No service'] as const }),
     vehicles ? ['Vehicles in service', String(vehicles)] : ['Target wait', `${waitMin} min`], ...(pattern === 'anywhere' ? [] : [['Trips', PATTERNS[pattern]] as const]), ...(places ? [[pattern === 'points' ? 'Set points' : 'Hubs', places] as const] : []),
-    ...(pattern === 'anywhere' ? [] : [['Trips per 1,000 people', String(per1000 ?? zoneDemandOf(project.study).per1000[1])] as const]), ...(service.alone ? [['Shared rides', 'No'] as const] : []), ['Rate per hour', `$${perHour}`],
+    ...(pattern === 'anywhere' && per1000 === undefined ? [] : [['Trips per 1,000 people', String(per1000 ?? zoneDemandOf(project.study).per1000[1])] as const]), ...(service.alone ? [['Shared rides', 'No'] as const] : []), ['Rate per hour', `$${perHour}`],
     ...(leastVehicles > 1 && !vehicles ? [['Minimum vehicles', String(leastVehicles)] as const] : []),
   ]
 }

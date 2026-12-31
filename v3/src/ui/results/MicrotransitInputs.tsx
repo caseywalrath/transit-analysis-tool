@@ -122,7 +122,7 @@ function answersFor(project: Project, id: Id): readonly MicrotransitZone[] {
   const result = project.results[id] ?? resultsOn(project, id).find(({ kind, locked, output }) => kind === 'microtransit' && !locked && output)
   return result?.kind === 'microtransit' ? result.output?.zones.filter((one) => (result.id === id ? !isZone(project, one.id) : one.id === id)) ?? [] : []
 }
-/** Where trips go, by which hubs or set points, and how many there are when they cannot go anywhere. */
+/** Where trips go, by which hubs or set points, and the optional local demand rate. */
 export function PatternFields({ service, onChange, typing: spell, areas, onAdd }: ServiceProps & { areas: readonly PolygonFeature[]; onAdd: () => void }) {
   const project = useProject((current) => current)
   const pattern = patternOf(service)
@@ -132,10 +132,11 @@ export function PatternFields({ service, onChange, typing: spell, areas, onAdd }
   return (
     <>
       <ChoiceField label="Trips" value={pattern} options={(Object.keys(PATTERNS) as TripPattern[]).map((value) => ({ value, label: SHORT_PATTERNS[value], full: PATTERNS[value] }))} onChange={(next) => onChange('Set trips', (own) => {
-        if (next === 'anywhere') { delete own.pattern; delete own.per1000 } else own.pattern = next
+        if (next === 'anywhere') delete own.pattern
+        else own.pattern = next
       })} />
       <Picker label={pattern === 'points' ? 'Set points' : 'Hubs'} sections={withUsed(project, fits)} chosen={points} beside={<AddPoint onClick={onAdd} />} onChange={(next) => onChange('Set points', (own) => { if (next === 'all' || !next.length) delete own.points; else own.points = next })} />
-      {pattern !== 'anywhere' && <NumberField label="Trips per 1,000 people" min={0.1} max={50} decimals={1} optional placeholder={`${usual}, not measured`} value={per1000 ?? null} onChange={(value) => onChange('Set trip rate', (own) => { if (value === null) delete own.per1000; else own.per1000 = value })} {...spell?.('Set trip rate')} />}
+      <NumberField label="Trips per 1,000 people" min={0.1} max={50} decimals={1} optional placeholder={String(usual)} value={per1000 ?? null} onChange={(value) => onChange('Set trip rate', (own) => { if (value === null) delete own.per1000; else own.per1000 = value })} {...spell?.('Set trip rate')} />
     </>
   )
 }

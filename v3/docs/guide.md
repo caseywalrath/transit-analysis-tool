@@ -293,7 +293,11 @@ You can also run Microtransit on a polygon or study area that is not a microtran
 - **To or from hubs** gives every trip one end at a hub. The other end is anywhere in the zone.
 - **Between set points** takes riders only from one point to another. Choose at least two.
 
-A hub or set point can be up to a mile outside the zone. For the last two choices, type how many trips you expect under **Trips per 1,000 people**. No published rate was found for them, so this number is your judgment.
+A hub or set point can be up to a mile outside the zone. For any pattern, including **Anywhere**, enter a local Typical rate under **Trips per 1,000 people**. Clear it to use Settings. Low and High scale in proportion. For set points count only eligible residents and jobs near them.
+
+Use average weekday passenger requests including refusals. Completed rides give a lower bound when capacity is tight. Divide requests by eligible residents plus jobs in thousands and then by the share of weekday demand during service hours.
+
+Starting at 6 AM, the hourly weights through 8 PM are 3, 5, 7, 6, 5, 5, 6, 6, 6, 8, 9, 8, 6 and 4. Use 3 for other hours and prorate partial hours. Divide the sum for open hours by 84 and cap at 1. For 6–10 AM the share is 21/84 or 25%. With 25 requests and 50,000 residents plus jobs enter 25 ÷ 50 ÷ 0.25 = **2**. The model applies the hours adjustment when it forecasts.
 
 ### Commingling
 
