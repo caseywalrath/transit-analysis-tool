@@ -640,6 +640,8 @@ export interface ComminglingDay {
   hours: number
   trips: number
   adaTrips: number
+  /** Days simulated for both fleets. Absent without trips, and on older results, which had three. */
+  simulated?: number
   apart: { vehicles: number | null; averageWait: number; extraHours?: number }
   shared: { vehicles: number | null; averageWait: number; extraHours?: number; /** Of ADA trips. */ averageRide?: number; longestRide?: number }
 }
@@ -1061,6 +1063,8 @@ export interface RidershipResult extends Answered<InYear & {
 /** What riders on a weekday are estimated from. The counts are not in it, so that a new one shows at once. */
 export interface Ridership extends Walked { counts: Counts; routes: Record<RouteKey, RiderFigures> }
 export interface RiderFigures extends ServiceFigures {
+  /** One trip on the main pattern, before layover. Absent on older results and where no time is known. */
+  runMinutes?: number
   /** Minutes of a mile. Null where that is not known. */
   pace: number | null
   isLoop?: true

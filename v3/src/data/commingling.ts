@@ -15,7 +15,7 @@ import { requiredArea, type AdaQuestion } from './adaArea.ts'
 import { answering, tidyNumber } from './answering.ts'
 import { boxesAround, grownBox } from './demand.ts'
 import { livingNear, type LivingBlock } from './living.ts'
-import { blocksOf, drawing, peopleIn, planeAt, ridersIn, SEEDS, serviceOf, TYPICAL, type ZoneRules, type ZoneTrips } from './microtransit.ts'
+import { blocksOf, drawing, peopleIn, planeAt, ridersIn, seedsFor, serviceOf, TYPICAL, type ZoneRules, type ZoneTrips } from './microtransit.ts'
 import { leftOutOf } from './paratransit.ts'
 import { walkingIn } from './tripEnds.ts'
 
@@ -107,19 +107,22 @@ export const commingling = answering(async ({ zone: { id, parts, trips: going },
     if (!blocks.length) return { ...found, apart: idle, shared: idle }
     const { dispatching: base, drawn } = serviceOf(riding.length ? riding : blocks, riding.length ? going : { ...going, pattern: 'anywhere' }, demand.hub, rules, placed)
     const dispatching = { ...base, close: own.to }
-    const requests = trips > 0 ? drawn(trips, own) : SEEDS.map((): Request[] => [])
+    // Compare identical days on both sides, sizing the sample for the larger workload.
+    const count = (n: number) => n > 0 ? Math.max(1, Math.round(n)) : 0
+    const seeds = seedsFor(count(trips) + count(adaHere))
+    const requests = trips > 0 ? drawn(trips, own, seeds) : seeds.map((): Request[] => [])
     const alone = given && trips > 0 ? servedBy(given, requests, dispatching) : null
     const apart: Fleet | null = alone ?? (trips > 0 ? await fleetFor(requests, dispatching, pause, rules.leastVehicles) : idle)
     // With a given number of vehicles, ADA trips may not make the zone's own service worse than those give it.
     const kept = alone ? { ...dispatching, served: Math.min(dispatching.served, alone.served), averageWait: Math.max(dispatching.averageWait, alone.averageWait) } : dispatching
     const { averageMi: _, ...ride } = adaRules
     const { from, to } = adaHours(own)
-    const booked = adaHere > 0 ? SEEDS.map((seed) => { const random = randomFrom(ADA_SEED + seed); return drawBooked(Math.max(1, Math.round(adaHere)), from, to, random, () => trip!(random), ride) }) : null
+    const booked = adaHere > 0 ? seeds.map((seed) => { const random = randomFrom(ADA_SEED + seed); return drawBooked(Math.max(1, Math.round(adaHere)), from, to, random, () => trip!(random), ride) }) : null
     // More trips never take fewer vehicles.
     const shared: Fleet | null = apart && booked ? await fleetFor(requests.map((some, i) => [...some, ...booked[i]!].sort((a, b) => a.at - b.at)), kept, pause, apart.vehicles) : apart
     const short = (one: Fleet | null) => ({ vehicles: one?.vehicles ?? null, averageWait: tidyNumber(one?.averageWait ?? 0), ...(one?.extraHours && { extraHours: tidyNumber(one.extraHours) }) })
     const rides = shared?.booked
-    return { ...found, apart: short(apart), shared: { ...short(shared), ...(rides && { averageRide: tidyNumber(rides.averageRide), longestRide: tidyNumber(rides.longestRide) }) } }
+    return { ...found, ...((trips > 0 || adaHere > 0) && { simulated: seeds.length }), apart: short(apart), shared: { ...short(shared), ...(rides && { averageRide: tidyNumber(rides.averageRide), longestRide: tidyNumber(rides.longestRide) }) } }
   }
 })
 

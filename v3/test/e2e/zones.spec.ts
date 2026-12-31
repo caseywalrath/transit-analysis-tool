@@ -60,7 +60,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.keyboard.press('Escape')
     await page.keyboard.press('Escape')
     await analyze(page, 'Microtransit')
-    await expect(panel.getByRole('row', { name: /^Weekday trips/ }).first()).toBeVisible({ timeout: 30000 })
+    await expect(panel.getByRole('row', { name: /^Weekday requests/ }).first()).toBeVisible({ timeout: 30000 })
     await expect(panel.getByRole('textbox', { name: 'Target wait' })).toHaveCount(0)
     const { micro } = await kept()
     expect(micro!.output!.zones.map(({ cases }) => Object.keys(cases[1]!))).toEqual([['weekday'], ['weekday', 'saturday']])

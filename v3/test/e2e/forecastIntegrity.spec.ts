@@ -4,7 +4,7 @@ import type { MicrotransitResult, PolygonFeature } from '../../src/project/types
 import { analyze, checkAccess, chooseToAdd, expect, openDenver, test, useTheme } from './helpers.ts'
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`zone hours pay for the scheduled day and finishing rides in ${theme}`, async ({ page }) => {
+  test(`zone hours pay for the scheduled day and finishing rides in ${theme}`, async ({ page }, info) => {
     await useTheme(page, theme)
     const p = denver()
     p.study.areaId = null
@@ -15,7 +15,7 @@ for (const theme of ['light', 'dark'] as const) {
     await openDenver(page, p)
     await analyze(page, 'Microtransit')
     const panel = page.getByRole('complementary', { name: 'Details' })
-    await expect(panel.getByRole('row', { name: /^Weekday trips/ }).first()).toBeVisible({ timeout: 30000 })
+    await expect(panel.getByRole('row', { name: /^Weekday requests/ }).first()).toBeVisible({ timeout: 30000 })
     const result = await page.evaluate(() => Object.values(window.session.store.get().results).find((r): r is MicrotransitResult => r.kind === 'microtransit')!)
     const day = result.output!.zones[0]!.cases[1]!.weekday!
     const typical = result.estimate!.total[1]!
@@ -24,6 +24,13 @@ for (const theme of ['light', 'dark'] as const) {
     expect(typical.revenueHours! - scheduled).toBeCloseTo(day.extraHours! * 255, 7)
     expect(typical.cost).toBeCloseTo((scheduled + day.extraHours! * 255) * 90, 5)
     expect(typical.perTrip).toBeCloseTo(typical.cost! / (day.trips * day.completion! * 255), 6)
+    await panel.screenshot({ path: info.outputPath(`requests-${theme}.png`) })
+    await page.setViewportSize({ width: 1800, height: 900 })
+    await page.getByRole('button', { name: 'Table', exact: true }).click()
+    const table = page.getByRole('region', { name: 'Table' })
+    await table.getByRole('radio', { name: 'Days', exact: true }).click()
+    await expect(table.getByRole('columnheader', { name: 'After closing (hours)' })).toBeInViewport()
+    await table.screenshot({ path: info.outputPath(`days-${theme}.png`) })
     await checkAccess(page)
   })
 

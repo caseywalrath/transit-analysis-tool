@@ -8,6 +8,11 @@ Read the row that fits, not every document. Each document stands on its own, and
 
 | Working on, or a problem with | Read | Look in |
 |---|---|---|
+| Forecasting changes | [Session plan and progress](docs/plans/forecasting-changes.md) | `src/engines/forecast.ts`, `src/engines/riderCounts.ts` |
+| Microtransit outputs | [Requests and completed rides](docs/methods/microtransit.md) | `src/ui/results/microtransitRows.ts`, `src/ui/results/resultTable.ts`, `src/analyses/looks.ts`, `src/project/shapesOut.ts` |
+| Microtransit and Commingling simulation | [Vehicle method](docs/methods/demand-response-vehicles.md) | `seedsFor` in `src/data/microtransit.ts`, `src/data/commingling.ts`, `test/zones.test.ts` |
+| Ridership Forecast | [Method](docs/methods/ridership.md), [bus count check](docs/methods/ridership-validation.md#bus-count-warning) | `src/data/ridership.ts`, `src/ridership.ts`, `src/ui/warnings.ts`, `src/ui/results/RidershipAnswer.tsx`, `src/ui/results/resultTable.ts` |
+| Boarding count files | [Import rules](docs/methods/ridership.md#boardings-from-a-file) | `src/engines/riderCounts.ts`, `src/data/openFile.ts`, `src/ui/add/counts.ts`, `src/ui/add/adding.ts` |
 | A figure that looks wrong | The analysis's section in [analyses.md](docs/analyses.md), then its shared rules | The files and tests named there |
 | A result that does not refresh, waits, or says Calculation failed | [How a result is worked out](docs/architecture.md#how-a-result-is-worked-out), [two builds](docs/architecture.md#the-worker-and-two-builds) | `src/results.ts`, `src/worker/` |
 | A number or setting to add or change | [adjusting.md](docs/adjusting.md) | `src/project/assumptions.ts`, `src/project/settings.ts` |
@@ -56,6 +61,8 @@ When an analysis is added, or what it answers, needs or cannot say changes, upda
 When something changes what a document says, correct the document in the same commit. `CHANGELOG.md` gets what a user would notice.
 
 The [bus frequency and microtransit plan](docs/plans/forecast-implementation.md) links the follow-up studies and review gates. Its proposed defaults and controls are separate from the current methods.
+
+The [Part B forecasting log](docs/archive/forecasting-part-b.md) records the three forecasting studies and the final decisions.
 
 ## Study area rules
 

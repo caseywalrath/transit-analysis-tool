@@ -16,6 +16,7 @@ const SUPPORTED_SAID = 'A rating of how much service the residents and jobs per 
 export const FIGURE_TIPS: Tips = {
   'Transit demand': DEMAND,
   'Transit demand per acre': DEMAND,
+  'One-way run time': 'Time on the main pattern, excluding layover. A loop shows one full circuit. The forecast uses minutes per mile.',
   'Revenue hours': 'The time that vehicles are in service, with layover. In Service Levels, each street has the share of a route’s hours that its trips spend there.',
   'Revenue miles': 'The miles of all trips from their first stop to their last. Deadhead is left out.',
   'Supported service': SUPPORTED_SAID,

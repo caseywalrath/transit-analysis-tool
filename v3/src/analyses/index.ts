@@ -618,7 +618,9 @@ function drawnRidden(project: Project, route: TransitRoute, ruleFor: RuleFor): D
   const patterns = patternsOf(route)
   const [main] = patterns
   const mph = speedOf(project, route)
+  const runMinutes = runMinutesOf(project, route, main!)
   return {
+    ...(runMinutes > 0 && { runMinutes }),
     id: route.id, around: aroundRoute(project, route, stopIdsOf(project, patterns), patterns, ruleFor), pace: mph > 0 ? Number((60 / mph).toFixed(3)) : null,
     ...(route.directions.length === 1 && isClosed(tripPath(project, main!)) && { isLoop: true as const }), ...(kindOfMode(route.mode) === 'rail' && { isRail: true as const }),
   }

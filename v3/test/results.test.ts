@@ -360,6 +360,26 @@ test('service levels and paratransit of a large feed wait for someone to say so'
   store.undo()
 })
 
+test('closing Add while a count file waits for a feed prevents a late edit', async () => {
+  await answer(found(10))
+  const { adding, receiveFiles, stopAdding } = await import('../src/ui/add/adding.ts')
+  const source = { kind: 'feed', fileId: 'late', dates: { weekday: '20260107', saturday: null, sunday: null } }
+  store.edit('Add feed', (draft) => { draft.layers.late = { id: 'late', name: 'Late', source } as never; draft.order.push('late') })
+  receiveFiles([new File(['Route,Riders\n1,300'], 'riders.csv')])
+  await settle()
+  assert.equal(last().job, 'openFiles')
+  const counts = [{ route: ['1'], stop: [], riders: { weekday: 300 } }]
+  await answer({ feeds: [], unread: [], sets: [{ key: '0', name: 'riders', shapes: [], skipped: 0, table: { columns: ['Route', 'Riders'], places: null }, counts }] })
+  const delayed = asked.find(({ job }) => job === 'readFeed')
+  assert.ok(delayed)
+  assert.equal(adding.get().step, 'reading')
+  stopAdding()
+  const before = store.get().layers
+  await answer({ agencyNames: ['Late'], agency: null, range: null, busiest: source.dates, problems: [], routes: [{ id: '1', number: '1', name: '', mode: 'bus', color: null, paths: [] }], stops: [] }, delayed)
+  assert.equal(adding.get().step, 'closed')
+  assert.deepEqual(store.get().layers, before)
+})
+
 test('a map of a feed starts once the feed is read, and waits if that is large', async () => {
   await answer(found(10))
   const source = { kind: 'feed', fileId: 'big', dates: { weekday: '20260107', saturday: null, sunday: null } }

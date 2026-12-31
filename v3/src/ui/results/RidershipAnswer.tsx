@@ -6,7 +6,7 @@ import { routeShown, titleOf } from '../../feeds.ts'
 import { percentChange } from '../../engines/routePairs.ts'
 import { percent, whole, signed } from '../../format.ts'
 import type { Project, RidershipResult } from '../../project/types.ts'
-import { ridersFor, ridersInAll, roughly, type RiderEstimate } from '../../ridership.ts'
+import { comparedRunTime, ridersFor, ridersInAll, roughly, type RiderEstimate } from '../../ridership.ts'
 import { view } from '../../view.ts'
 import { IconButton } from '../controls/IconButton.tsx'
 import { Section } from '../controls/Section.tsx'
@@ -35,6 +35,7 @@ export function RidershipAnswer({ project, result }: { project: Project; result:
   const isNew = found.every(({ existing }) => existing === null)
   const [only] = found
   const peers = found.length === 1 ? only!.peers : null
+  const run = found.length === 1 ? comparedRunTime(project, only!) : null
   const nameOf = (key: string) => { const route = routeShown(project, key); return route && <span title={titleOf(route)}><Badge route={route} /><span>{route.name}</span></span> }
   const [riders] = riderFigures(all, isNew)
   const cases = riders!.sides.slice(isNew ? 0 : 1)
@@ -65,7 +66,11 @@ export function RidershipAnswer({ project, result }: { project: Project; result:
             <Value label="Revenue hours">{whole(hours.after)}</Value>
             {peers && only!.is?.covered !== undefined && <Value label="Already near transit">{percent(only!.is.covered * 100)}</Value>}
           </div>
-        ) : <ComparedTable rows={[{ label: 'Trips', before: trips.before, after: trips.after }, { label: 'Revenue hours', before: hours.before, after: hours.after }]} />}
+        ) : <ComparedTable rows={[
+          { label: 'Trips', before: trips.before, after: trips.after },
+          { label: 'Revenue hours', before: hours.before, after: hours.after },
+          ...(run ? [{ label: 'One-way run time', ...run, text: (minutes: number) => `${whole(minutes)} min` }] : []),
+        ]} />}
       </div>
       {peers && (
         <Section title="Similar transit routes">

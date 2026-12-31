@@ -14,6 +14,7 @@ import { assume } from '../src/project/assumptions.ts'
 import { brokenLinks } from '../src/project/check.ts'
 import { sections } from '../src/project/list.ts'
 import { dayShown, designOf, isZone, mappedMicrotransit, microtransitZones, setZoned } from '../src/project/microtransit.ts'
+import { microtransitFigures } from '../src/ui/results/figures.ts'
 import { shapesOut } from '../src/project/shapesOut.ts'
 import type { ComminglingResult, Id, LngLat, Microtransit, MicrotransitResult, MicrotransitZone, PointFeature, PolygonFeature, Project, ZoneService } from '../src/project/types.ts'
 import { newName } from '../src/resultNames.ts'
@@ -144,7 +145,7 @@ test('the table has a row for each zone and a total that is worked out from the 
   const result = await example()
   const [zones, waits, days, hexagons] = resultTables(three, result)
   const at = (row: Record<string, unknown>) => ['weekdayTrips1', 'vehicles1', 'hours1', 'perRevenueHour1', 'cost1', 'perTrip1'].map((id) => row[id])
-  assert.deepEqual(zones!.columns.slice(0, 5).map(({ label }) => label), ['Zone', 'Area (sq mi)', 'Residents', 'Jobs', 'Weekday trips, low'])
+  assert.deepEqual(zones!.columns.slice(0, 5).map(({ label }) => label), ['Zone', 'Area (sq mi)', 'Residents', 'Jobs', 'Weekday requests, low'])
   assert.deepEqual(zones!.columns.map(({ label }) => label).filter((label) => label.endsWith('typical')).length, 7)
   assert.deepEqual(at(zones!.total!), [120, 5, 17_850, 1.71, 1_606_500, 52.5])
   const [, a, b] = toCSV(zones!.columns, zones!.rows).split(/\r?\n/)
@@ -152,6 +153,24 @@ test('the table has a row for each zone and a total that is worked out from the 
   assert.deepEqual([waits!.rows.length, days!.rows.length, hexagons!.isShapes], [2, 6, true])
   // One zone needs no total.
   assert.equal(resultTables(three, await answer(three))[0]!.total, undefined)
+})
+
+test('requests and fleet time after closing stay distinct in figures and exports', async () => {
+  const result = structuredClone(await example())
+  const [low, typical, high] = result.output!.zones[0]!.cases
+  typical!.weekday!.extraHours = 1.25
+  high!.weekday!.vehicles = null
+  assert.equal(low!.weekday!.extraHours, undefined)
+  const [zones, , days, hex] = resultTables(three, result)
+  const extra = days!.columns.find(({ label }) => label === 'After closing (hours)')!
+  assert.deepEqual(days!.rows.slice(0, 3).map((row) => extra.value(row)), [0, 1.25, null])
+  assert.match(toCSV(days!.columns, days!.rows), /Requests,After closing \(hours\)/)
+  assert.ok(toCSV(zones!.columns, zones!.rows).includes('Weekday requests, typical'))
+  assert.ok(hex!.columns.some(({ label }) => label === 'Weekday requests, typical'))
+  assert.equal(microtransitFigures(result)[0]!.label, 'Weekday requests')
+  const shapes = shapesOut({ ...three, results: { micro: result } }, ['micro'])
+  assert.ok(JSON.stringify(shapes).includes('weekday_requests_typical'))
+  assert.ok(JSON.stringify(shapes).includes('requests_per_sq_mile'))
 })
 
 test('a zone without shared rides takes riders one at a time, and says so', async () => {

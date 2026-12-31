@@ -63,6 +63,14 @@ const countOf = (figure: Figure | undefined, unit: string) => (figure && figure.
 /** Whether it is about the trips that commutes have. */
 const isTripped = (result: Result) => result.kind === 'flows' && !!tripsIn(result.output)
 /** How a result was worked out, as far as its own settings do not show it. */
+/** How many days the fleet was found from. It depends on the trips, so cases, days and zones can differ. */
+function SimulatedDays({ days }: { days: { trips: number; adaTrips?: number; simulated?: number }[] | null | undefined }) {
+  const counts = (days ?? []).filter(({ trips, adaTrips }) => trips > 0 || (adaTrips ?? 0) > 0).map(({ simulated }) => simulated ?? 3)
+  if (!counts.length) return null
+  const [least, most] = [Math.min(...counts), Math.max(...counts)]
+  return <Value label="Vehicles in service">{`${least === most ? most : `${least} to ${most}`} simulated days, every trip dispatched`}</Value>
+}
+
 function MethodSection({ result }: { result: Result }) {
   const project = useProject((current) => current)
   const { walking, near, cost, census: { level } } = project.study
@@ -122,7 +130,7 @@ function MethodSection({ result }: { result: Result }) {
           {result.inputs.zones.some((id) => serviceFor(project, id, result.inputs).pattern) && <Value label="Rate for hubs, set points">Your judgment, no published rate</Value>}
           <Value label="Shorter days">Fewer trips, by hour</Value>
           <Value label="Places of trips">{DEMAND}</Value>
-          <Value label="Vehicles in service">Three simulated days, every trip dispatched</Value>
+          <SimulatedDays days={result.output?.zones.flatMap(({ cases }) => cases.flatMap((one) => Object.values(one)))} />
           <Value label="Longest wait">{[...new Set(result.inputs.zones.map((id) => `${showNumber(longestWaitOf(waitFor(serviceFor(project, id, result.inputs))))} min`))].join(', ')}</Value>
           <Value label="Average wait">About 4 min longer in operation</Value>
           <Value label="Vehicles during the day">The same at all hours</Value>
@@ -140,7 +148,7 @@ function MethodSection({ result }: { result: Result }) {
           <Value label="Rider destinations">Jobs, fewer trips with distance</Value>
           <Value label="Saturday ADA trips">{`${percent(100 * ADA_DAYS.saturday)} of a weekday`}</Value>
           <Value label="Sunday ADA trips">{`${percent(100 * ADA_DAYS.sunday)} of a weekday`}</Value>
-          <Value label="Vehicles in service">Three simulated days, every trip dispatched</Value>
+          <SimulatedDays days={result.output && Object.values(result.output.days)} />
           <Value label="ADA trips">Booked the day before, never refused</Value>
           <Value label="Average wait">About 4 min longer in operation</Value>
           <Value label="Paratransit hours">ADA trips ÷ trips/rev hr</Value>

@@ -71,6 +71,7 @@ for (const theme of ['light', 'dark'] as const) {
     await checkAccess(page)
     await panel.getByRole('button', { name: 'Method and sources' }).click()
     await expect(page.getByRole('dialog')).toContainText('Paratransit hours saved')
+    await expect(page.getByRole('dialog')).toContainText('simulated days, every trip dispatched')
     await page.screenshot({ path: info.outputPath(`method-${theme}.png`) })
     await checkAccess(page)
     await page.getByRole('dialog').getByRole('button', { name: 'Back' }).first().click()

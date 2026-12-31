@@ -13,7 +13,7 @@ import { OpenError, type OpenProblem } from '../project/open.ts'
 import { unpackProject, type PackedFile } from '../project/projectFile.ts'
 import { isSession, readSession } from '../project/readSession.ts'
 import type { LngLat, Project } from '../project/types.ts'
-import { readCounts, type CountProblem, type CountRow } from '../engines/riderCounts.ts'
+import { countTable, type CountProblem, type CountRow, type CountTable } from '../engines/riderCounts.ts'
 import { shapesOf } from './census.ts'
 import { timesIn } from './feeds.ts'
 import { FetchError } from './fetchJson.ts'
@@ -30,6 +30,7 @@ export interface ShapeSet {
   table?: { columns: string[]; places: Places | null }
   /** Boardings, in a CSV that has them. */
   counts?: CountRow[]
+  countSource?: CountTable
   countProblem?: CountProblem
   /** What a table without places holds, until they are found. */
   unplaced?: Table
@@ -81,7 +82,7 @@ export async function openFiles({ files, places = {} }: { files: GivenFile[]; pl
 async function placeAreas(set: ShapeSet, unread: Unread[]): Promise<void> {
   const { unplaced } = set
   delete set.unplaced
-  const table = unplaced && !set.counts && areaTable(unplaced)
+  const table = unplaced && !set.counts && !set.countSource && areaTable(unplaced)
   if (!table) return
   try {
     const shapes = await shapesOf([...table.rows.keys()], table.level)
@@ -189,7 +190,7 @@ function readPackage({ key, name, bytes }: Entry, places: Record<string, Places>
     else if ('shapes' in layer) found.sets.push({ key: own, ...layer })
     else {
       const { table, ...placed } = placeRows(layer.table, places[own])
-      found.sets.push({ key: own, name: layer.name, ...placed, ...((table?.places || placed.counts) && { table }) })
+      found.sets.push({ key: own, name: layer.name, ...placed, ...((table?.places || placed.counts || placed.countSource || placed.countProblem) && { table }) })
     }
   }
   if (!found.sets.length && !found.unread.length) throw new FileError('empty')
@@ -208,11 +209,12 @@ function sessionFrom(data: Parameters<typeof readSession>[0], name: string): Pro
 }
 
 /** Without places, a table is still to be asked about: its columns come back with no shapes. */
-function placeRows(table: Table, byHand: Places | undefined): FileShapes & Pick<ShapeSet, 'table' | 'counts' | 'countProblem' | 'unplaced'> {
+function placeRows(table: Table, byHand: Places | undefined): FileShapes & Pick<ShapeSet, 'table' | 'counts' | 'countSource' | 'countProblem' | 'unplaced'> {
   const chosen = byHand ?? placeColumns(table)
   const { columns } = table
-  const counts = readCounts(table)
-  const boardings = Array.isArray(counts) ? { counts } : counts ? { countProblem: counts } : {}
+  const source = countTable(table)
+  const boardings = !source ? {} : 'problem' in source ? { countProblem: source }
+    : source.fields.length ? { countSource: source } : { counts: source.rows }
   if (!chosen) return { shapes: [], skipped: 0, ...boardings, unplaced: table, table: { columns, places: null } }
   try {
     const found = shapesFrom(table, chosen)
