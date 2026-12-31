@@ -61,6 +61,22 @@ test('a transit route is put in a network, and coverage of both says who gains a
 })
 
 for (const theme of ['light', 'dark'] as const) {
+  test(`new bus frequency table (${theme})`, async ({ page }, info) => {
+    await useTheme(page, theme)
+    await openDenver(page, twoNetworks({ 15: 20000, 0: 9000, 40: 3000, 21: 2500 }))
+    await row(page, '24 University').click()
+    await analyze(page, 'Ridership Forecast')
+    const table = section(page, 'Frequency').getByRole('table')
+    await expect(table.getByRole('row')).toHaveCount(5, ANSWERED)
+    const current = table.locator('tbody tr').nth(1)
+    await expect(current).toHaveAttribute('aria-current', 'true')
+    const typical = details(page).getByRole('row', { name: /^Typical / }).getByRole('cell')
+    await expect(current.getByRole('cell').first()).toHaveText(await typical.first().innerText())
+    await expect(current.getByRole('cell').last()).toHaveText(await typical.last().innerText())
+    await details(page).screenshot({ path: info.outputPath(`frequency-${theme}.png`) })
+    await checkAccess(page)
+  })
+
   test(`ridership compares run times and shows the cost of added riders (${theme})`, async ({ page }, info) => {
     await useTheme(page, theme)
     await page.setViewportSize({ width: 1920, height: 900 })

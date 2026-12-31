@@ -4,6 +4,8 @@ This page lists what has changed in version 3.
 
 ## Unreleased
 
+Ridership Forecast adds a Frequency table for a single new bus route with an estimate from similar routes. Compare weekday boardings, revenue hours and cost per rider at four service levels.
+
 ### Microtransit and Commingling
 
 - Microtransit shows **Weekday requests**, including unserved requests. The Days table shows **After closing (hours)** for the fleet. Cost and productivity calculations are unchanged.
