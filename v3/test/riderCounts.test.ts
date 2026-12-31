@@ -61,6 +61,18 @@ test('only a unique agency name match resolves an agency choice', () => {
   assert.equal(review(csv, { 'Agency Name': 'Agency B' }).rows[0]!.riders.weekday, 900)
 })
 
+test('a name that matches no feed is not left out unasked when the project has several agencies', () => {
+  const csv = 'Agency,Route,Riders\nUTA,15,300\nPark City Transit,20,900'
+  const agencies = ['Utah Transit Authority', 'Park City Transit']
+  const pending = review(csv, {}, agencies)
+  assert.deepEqual(pending.questions, [{ label: 'Agency', options: ['UTA', 'Park City Transit'], value: undefined }])
+  assert.deepEqual(pending.rows, [])
+  const other = review(csv, { Agency: 'UTA' }, agencies)
+  assert.deepEqual([other.rows.map(({ riders }) => riders.weekday), other.agency, other.otherAgencies], [[300], undefined, ['Park City Transit']])
+  const known = review(csv, { Agency: 'Park City Transit' }, agencies)
+  assert.deepEqual([known.rows.map(({ riders }) => riders.weekday), known.agency], [[900], 'Park City Transit'])
+})
+
 test('only choices still relevant to the selected rows remain', () => {
   const csv = 'Route,Agency,Month,Fiscal Year,Weekday\n15,A,Jan,2025,300\n15,A,Feb,2025,320\n15,A,Jan,2026,340\n15,B,Mar,2027,900'
   assert.deepEqual(review(csv, {}, ['A']).questions.map(({ label, options }) => [label, options]), [['Month', ['Jan', 'Feb']], ['Fiscal Year', ['2025', '2026']]])

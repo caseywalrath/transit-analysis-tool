@@ -122,7 +122,7 @@ export const commingling = answering(async ({ zone: { id, parts, trips: going },
     const shared: Fleet | null = apart && booked ? await fleetFor(requests.map((some, i) => [...some, ...booked[i]!].sort((a, b) => a.at - b.at)), kept, pause, apart.vehicles) : apart
     const short = (one: Fleet | null) => ({ vehicles: one?.vehicles ?? null, averageWait: tidyNumber(one?.averageWait ?? 0), ...(one?.extraHours && { extraHours: tidyNumber(one.extraHours) }) })
     const rides = shared?.booked
-    return { ...found, apart: short(apart), shared: { ...short(shared), ...(rides && { averageRide: tidyNumber(rides.averageRide), longestRide: tidyNumber(rides.longestRide) }) } }
+    return { ...found, ...((trips > 0 || adaHere > 0) && { simulated: seeds.length }), apart: short(apart), shared: { ...short(shared), ...(rides && { averageRide: tidyNumber(rides.averageRide), longestRide: tidyNumber(rides.longestRide) }) } }
   }
 })
 

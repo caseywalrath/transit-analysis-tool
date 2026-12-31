@@ -240,6 +240,8 @@ export interface CountReview {
   questions: CountQuestion[]
   rows: CountRow[]
   agency?: string
+  /** Names in the file that belong to the project's feeds when the chosen one does not. Their feeds are not what the rows are of. */
+  otherAgencies?: string[]
   problem?: CountProblem
 }
 
@@ -284,14 +286,16 @@ export function reviewCounts({ rows, fields }: CountTable, agencies: readonly st
     const needed = kind === 'period' || repeats.some((group) => kind === 'other'
       ? distinguishes(field, group) === group.length && fields.every((other) => other === field || other.kind !== 'other' || distinguishes(other, group) !== group.length)
       : distinguishes(field, group) > 1)
-    // Another agency can have different route numbers which also exist in this project.
-    const auto = matches.length === 1
-    if (!auto && !needed) continue
+    // Another agency can have different route numbers which also exist in this project. With several agencies in the project,
+    // the names that match none may be another way to write one of them ("UTA"), so their rows are not left out without asking.
+    const auto = matches.length === 1 && known.size === 1
+    if (!auto && !needed && matches.length !== 1) continue
     const choice = auto ? matches[0] : answers.get(label)
     const value = choice !== undefined && options.includes(choice) ? choice : undefined
     if (!auto) review.questions.push({ label, options, value })
     if (value === undefined) continue
-    if (kind === 'agency' && matches.includes(value)) review.agency = value
+    if (matches.includes(value)) review.agency = value
+    else if (matches.length) review.otherAgencies = matches
     indexes = indexes.filter((i) => values[i] === value)
     repeats = conflicts(rows, indexes, identity)
   }

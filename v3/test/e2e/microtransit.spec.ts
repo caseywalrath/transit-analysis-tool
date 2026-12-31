@@ -94,6 +94,7 @@ for (const theme of ['light', 'dark'] as const) {
 
     await panel.getByRole('button', { name: 'Method and sources' }).click()
     await expect(page.getByRole('dialog')).toContainText('Trips per 1,000 residents and jobs')
+    await expect(page.getByRole('dialog')).toContainText('10 simulated days, every trip dispatched')
     await page.screenshot({ path: info.outputPath(`method-${theme}.png`) })
     await checkAccess(page)
   })

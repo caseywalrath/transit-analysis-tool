@@ -93,6 +93,21 @@ test('an agency selection targets the matching feed when both have Route 1', asy
   }
 })
 
+test('an agency under another name is asked about, and its counts stay out of the other feed', async ({ page }) => {
+  await openApp(page)
+  await addCity(page)
+  await add(page, 'county.zip', zipped(timetable({ agency: 'County Transit' })))
+  await expect(row(page, 'County Transit')).toBeVisible(READ)
+  await add(page, 'counts.csv', 'Route,Agency,Weekday\n1,CT,300\n2,County Transit,900\n')
+  const panel = details(page)
+  await panel.getByRole('combobox', { name: 'Agency' }).selectOption({ label: 'CT' })
+  await panel.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(cell(page, '1 Broadway')).toContainText('300')
+  for (const { name, source } of Object.values((await project(page)).layers)) {
+    if (source.kind === 'feed') expect(source.riders?.routes.BR?.weekday).toBe(name === 'City Transit' ? 300 : undefined)
+  }
+})
+
 test('a second agency inside a single feed prevents a false automatic match', async ({ page }) => {
   await openApp(page)
   const feed = timetable()

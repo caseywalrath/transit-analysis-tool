@@ -640,6 +640,8 @@ export interface ComminglingDay {
   hours: number
   trips: number
   adaTrips: number
+  /** Days simulated for both fleets. Absent without trips, and on older results, which had three. */
+  simulated?: number
   apart: { vehicles: number | null; averageWait: number; extraHours?: number }
   shared: { vehicles: number | null; averageWait: number; extraHours?: number; /** Of ADA trips. */ averageRide?: number; longestRide?: number }
 }

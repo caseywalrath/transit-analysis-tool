@@ -161,7 +161,7 @@ async function servedIn(blocks: readonly LivingBlock[], trips: ZoneTrips, days: 
       const requests = drawn(count, run)
       const timed = { ...dispatching, close: run.to }
       const found = given ? servedBy(given, requests, timed) : await fleetFor(requests, timed, pause, leastVehicles)
-      own[day] = { ...idle({ run }), trips: tidyNumber(count), vehicles: found?.vehicles ?? null, averageWait: tidyNumber(found?.averageWait ?? 0), ...(found && { shared: tidyNumber(found.shared), ...(given ? { served: tidyNumber(found.served) } : { completion: tidyNumber(found.served) }), ...(found.extraHours && { extraHours: tidyNumber(found.extraHours) }) }) }
+      own[day] = { ...idle({ run }), trips: tidyNumber(count), simulated: requests.length, vehicles: found?.vehicles ?? null, averageWait: tidyNumber(found?.averageWait ?? 0), ...(found && { shared: tidyNumber(found.shared), ...(given ? { served: tidyNumber(found.served) } : { completion: tidyNumber(found.served) }), ...(found.extraHours && { extraHours: tidyNumber(found.extraHours) }) }) }
       // What one vehicle less or more would do, on the first type of day that has service.
       if (at !== TYPICAL || day !== days[0]!.day || !found) continue
       const sizes = [-1, 0, 1, 2].map((more) => found.vehicles + more).filter((vehicles) => vehicles >= 1 && vehicles <= MOST_VEHICLES)

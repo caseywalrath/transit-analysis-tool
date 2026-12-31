@@ -20,7 +20,7 @@ export async function loadCountFeeds(): Promise<void> {
   await Promise.all(feedsIn(store.get()).map(({ source }) => readFeed(source.fileId).catch(() => null)))
 }
 
-function targets(agency?: string) {
+function targets({ agency, otherAgencies = [] }: Pick<CountReview, 'agency' | 'otherAgencies'> = {}) {
   const project = store.get()
   const drawn: Countable[] = [
     ...Object.values(project.transitRoutes).map((route): Countable => ({ key: route.id, kind: 'route', names: [route.number, route.name, titleOf(route)] })),
@@ -28,7 +28,12 @@ function targets(agency?: string) {
   ]
   const layers = feedsIn(project)
   const agencies = layers.flatMap((layer) => openedFeed(layer)?.agencyNames ?? [])
-  const feeds = layers.filter((layer) => !agency || openedFeed(layer)?.agencyNames.some((name) => agencyName(agency) === agencyName(name))).map((layer): Countable[] => {
+  const others = new Set(otherAgencies.map(agencyName))
+  const isMeant = (layer: (typeof layers)[number]) => {
+    const names = (openedFeed(layer)?.agencyNames ?? []).map(agencyName)
+    return agency ? names.includes(agencyName(agency)) : !names.length || names.some((name) => !others.has(name))
+  }
+  const feeds = layers.filter(isMeant).map((layer): Countable[] => {
     const feed = openedFeed(layer)
     return [
       ...(feed?.routes ?? []).map((route): Countable => ({ key: routeKey(layer.id, route.id), kind: 'route', names: [route.number, route.id, route.name, titleOf(route)] })),
@@ -59,7 +64,7 @@ export function applyCounts(reviews: CountReview[]): string[] | CountProblem | n
   for (const review of reviews) {
     if (review.problem) return review.problem
     if (!review.rows.length) return null
-    const { drawn, feeds } = targets(review.agency)
+    const { drawn, feeds } = targets(review)
     const match = matchCounts(review.rows, drawn, feeds)
     if (match.problem) return match.problem
     missed.push(...match.missed)

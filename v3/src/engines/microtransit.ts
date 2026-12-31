@@ -34,7 +34,7 @@ export const tripsOn = (people: number, per1000: number, day: DayType, hours: Ru
   (people / 1000) * per1000 * (day === 'weekday' ? 1 : demand[day]) * Math.min(1, weightOf(hours) / weightOf(FULL_DAY))
 
 /** A day of one type. Vehicles are those in service, and null where there would have to be more than the simulation goes to. The share served is `served` for a given fleet and `completion` for a wait target. `extraHours` is the fleet's time after closing. */
-export interface ZoneDay { extraHours?: number; completion?: number; hours: number; trips: number; vehicles: number | null; averageWait: number; served?: number; /** The share of the riders who ride with someone else for some of the way. */ shared?: number }
+export interface ZoneDay { /** Days simulated for the fleet. Absent without trips, and on older results, which had three. */ simulated?: number; extraHours?: number; completion?: number; hours: number; trips: number; vehicles: number | null; averageWait: number; served?: number; /** The share of the riders who ride with someone else for some of the way. */ shared?: number }
 export type ZoneDays = Partial<Record<DayType, ZoneDay>>
 export interface ZoneRates { perHour: number; days: Record<DayType, number>; allowance: number }
 /** In a year, but for the trips of a weekday. `vehicles` are in service on a weekday or else on the busiest day, and `needed` are for the busiest. With a given number of vehicles, `served` and `averageWait` are over all of the year's trips, and the ratios count those that are served. */
