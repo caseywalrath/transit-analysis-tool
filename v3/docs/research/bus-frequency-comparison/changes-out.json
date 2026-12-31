@@ -1,0 +1,3333 @@
+{
+  "controls": {
+    "2016": {
+      "eligible": 154,
+      "steady": 134,
+      "drift": 1.016747155495353
+    },
+    "2017": {
+      "eligible": 142,
+      "steady": 120,
+      "drift": 0.9869164640788373
+    },
+    "2018": {
+      "eligible": 139,
+      "steady": 102,
+      "drift": 1.0017776536514906
+    },
+    "2022": {
+      "eligible": 126,
+      "steady": 78,
+      "drift": 1.1201744271871652
+    },
+    "2023": {
+      "eligible": 137,
+      "steady": 105,
+      "drift": 1.0351277372262775
+    },
+    "2024": {
+      "eligible": 124,
+      "steady": 96,
+      "drift": 1.023570819515803
+    }
+  },
+  "results": {
+    "pittsburgh": {
+      "n": 50,
+      "unique": 42,
+      "increases": 13,
+      "slope": 0.6528,
+      "omitRoute": [
+        0.5459935078615051,
+        0.7099563955785434
+      ],
+      "omitPeriod": [
+        0.5302017405766829,
+        0.7412848366816861
+      ],
+      "direction": 43,
+      "diminishing": 41,
+      "minX": 0.47058823529411764,
+      "maxX": 2,
+      "scores": {
+        "flat": {
+          "median": 15.53,
+          "absPoints": 14.73,
+          "biasPoints": 9.81,
+          "wape": 19.21,
+          "delta": -14.73
+        },
+        "half": {
+          "median": 8.72,
+          "absPoints": 8.72,
+          "biasPoints": 1.12,
+          "wape": 8.75,
+          "delta": -2.92
+        },
+        "v2": {
+          "median": 7.73,
+          "absPoints": 6.59,
+          "biasPoints": -0.18,
+          "wape": 7.26,
+          "delta": 0.11
+        },
+        "default": {
+          "median": 6.85,
+          "absPoints": 6.05,
+          "biasPoints": -1.27,
+          "wape": 7.12,
+          "delta": 1.02
+        },
+        "upper": {
+          "median": 6.33,
+          "absPoints": 6.24,
+          "biasPoints": -1.98,
+          "wape": 7.18,
+          "delta": 2.57
+        },
+        "proportional": {
+          "median": 10.1,
+          "absPoints": 9.19,
+          "biasPoints": -1.88,
+          "wape": 9.52,
+          "delta": 8.5
+        },
+        "illustrative": {
+          "median": 15.11,
+          "absPoints": 14.36,
+          "biasPoints": -5.61,
+          "wape": 14.2,
+          "delta": 13.82
+        },
+        "taper": {
+          "median": 7.61,
+          "absPoints": 6.84,
+          "biasPoints": -1.02,
+          "wape": 8.05,
+          "delta": 0.45
+        }
+      }
+    },
+    "similarSpan": {
+      "n": 40,
+      "unique": 34,
+      "increases": 9,
+      "slope": 0.5195,
+      "omitRoute": [
+        0.49241932551116624,
+        0.5814082695389795
+      ],
+      "omitPeriod": [
+        0.45514813163604323,
+        0.5913451258648456
+      ],
+      "direction": 34,
+      "diminishing": 34,
+      "minX": 0.5333333333333333,
+      "maxX": 2,
+      "scores": {
+        "flat": {
+          "median": 15.53,
+          "absPoints": 13.44,
+          "biasPoints": 9.81,
+          "wape": 18.71,
+          "delta": -13.44
+        },
+        "half": {
+          "median": 9.09,
+          "absPoints": 9.05,
+          "biasPoints": 1.12,
+          "wape": 8.82,
+          "delta": -1.8
+        },
+        "v2": {
+          "median": 8.51,
+          "absPoints": 6.77,
+          "biasPoints": -0.23,
+          "wape": 7.57,
+          "delta": 0.59
+        },
+        "default": {
+          "median": 7.1,
+          "absPoints": 6.34,
+          "biasPoints": -1.5,
+          "wape": 7.63,
+          "delta": 1.68
+        },
+        "upper": {
+          "median": 6.81,
+          "absPoints": 7.22,
+          "biasPoints": -2.57,
+          "wape": 7.93,
+          "delta": 3.97
+        },
+        "proportional": {
+          "median": 10.55,
+          "absPoints": 9.19,
+          "biasPoints": -4.93,
+          "wape": 10.15,
+          "delta": 8.9
+        },
+        "illustrative": {
+          "median": 15.33,
+          "absPoints": 14.66,
+          "biasPoints": -8.41,
+          "wape": 14.72,
+          "delta": 14.36
+        },
+        "taper": {
+          "median": 7.89,
+          "absPoints": 7.76,
+          "biasPoints": -1.68,
+          "wape": 8.91,
+          "delta": 2.84
+        }
+      }
+    },
+    "similarStops": {
+      "n": 30,
+      "unique": 27,
+      "increases": 7,
+      "slope": 0.4734,
+      "omitRoute": [
+        0.43375252464469666,
+        0.5573245644712668
+      ],
+      "omitPeriod": [
+        0.31378614630479873,
+        0.5538302321262478
+      ],
+      "direction": 26,
+      "diminishing": 26,
+      "minX": 0.5333333333333333,
+      "maxX": 1.4473684210526316,
+      "scores": {
+        "flat": {
+          "median": 16.11,
+          "absPoints": 13.87,
+          "biasPoints": 9.81,
+          "wape": 18.97,
+          "delta": -13.87
+        },
+        "half": {
+          "median": 11.07,
+          "absPoints": 9.05,
+          "biasPoints": 1.37,
+          "wape": 8.72,
+          "delta": -2.28
+        },
+        "v2": {
+          "median": 8.66,
+          "absPoints": 7.1,
+          "biasPoints": -0.18,
+          "wape": 7.32,
+          "delta": 0.11
+        },
+        "default": {
+          "median": 7.1,
+          "absPoints": 6.06,
+          "biasPoints": -1.27,
+          "wape": 7.24,
+          "delta": 1.02
+        },
+        "upper": {
+          "median": 6.14,
+          "absPoints": 5.68,
+          "biasPoints": -2.09,
+          "wape": 7.27,
+          "delta": 2.57
+        },
+        "proportional": {
+          "median": 9.07,
+          "absPoints": 8.26,
+          "biasPoints": -3.79,
+          "wape": 8.99,
+          "delta": 8.13
+        },
+        "illustrative": {
+          "median": 14.24,
+          "absPoints": 13.94,
+          "biasPoints": -7.91,
+          "wape": 13.23,
+          "delta": 13.27
+        },
+        "taper": {
+          "median": 7.15,
+          "absPoints": 7.12,
+          "biasPoints": -1.02,
+          "wape": 8.53,
+          "delta": 0.62
+        }
+      }
+    },
+    "boston": {
+      "n": 45,
+      "unique": 36,
+      "increases": 13,
+      "slope": 0.6256,
+      "omitRoute": [
+        0.5771940411645508,
+        0.6533028586061067
+      ],
+      "omitPeriod": [
+        0.601286895845473,
+        0.6526139149027778
+      ],
+      "direction": 38,
+      "diminishing": 37,
+      "minX": 0.6866666666666666,
+      "maxX": 2.2,
+      "scores": {
+        "flat": {
+          "median": 14.32,
+          "absPoints": 12.83,
+          "biasPoints": 6.02,
+          "wape": 14.68,
+          "delta": -12.52
+        },
+        "half": {
+          "median": 9.15,
+          "absPoints": 7.91,
+          "biasPoints": 0.57,
+          "wape": 8.95,
+          "delta": -1.69
+        },
+        "v2": {
+          "median": 8.31,
+          "absPoints": 7.33,
+          "biasPoints": 0.07,
+          "wape": 8.59,
+          "delta": 0.62
+        },
+        "default": {
+          "median": 7.48,
+          "absPoints": 8.08,
+          "biasPoints": -0.84,
+          "wape": 8.62,
+          "delta": 1.32
+        },
+        "upper": {
+          "median": 7.39,
+          "absPoints": 7.9,
+          "biasPoints": -2.08,
+          "wape": 8.73,
+          "delta": 2.73
+        },
+        "proportional": {
+          "median": 11.45,
+          "absPoints": 11.37,
+          "biasPoints": -3.17,
+          "wape": 11.31,
+          "delta": 9.57
+        },
+        "illustrative": {
+          "median": 15.99,
+          "absPoints": 16.17,
+          "biasPoints": -4.9,
+          "wape": 14.88,
+          "delta": 15.21
+        },
+        "taper": {
+          "median": 7.49,
+          "absPoints": 7.2,
+          "biasPoints": 0.87,
+          "wape": 8.43,
+          "delta": 0.21
+        }
+      }
+    },
+    "bostonStrict": {
+      "n": 33,
+      "unique": 29,
+      "increases": 8,
+      "slope": 0.642,
+      "omitRoute": [
+        0.5490545378770301,
+        0.696372686300543
+      ],
+      "omitPeriod": [
+        0.6209523433796348,
+        0.6878908361524892
+      ],
+      "direction": 26,
+      "diminishing": 27,
+      "minX": 0.6984126984126984,
+      "maxX": 1.6568627450980393,
+      "scores": {
+        "flat": {
+          "median": 12.51,
+          "absPoints": 13.02,
+          "biasPoints": 6.02,
+          "wape": 13.99,
+          "delta": -11.12
+        },
+        "half": {
+          "median": 9.35,
+          "absPoints": 8.41,
+          "biasPoints": 1.69,
+          "wape": 9.7,
+          "delta": -1.41
+        },
+        "v2": {
+          "median": 8.44,
+          "absPoints": 8.22,
+          "biasPoints": 2.28,
+          "wape": 9.44,
+          "delta": 0.62
+        },
+        "default": {
+          "median": 7.99,
+          "absPoints": 7.77,
+          "biasPoints": 1.58,
+          "wape": 9.38,
+          "delta": 1.32
+        },
+        "upper": {
+          "median": 8.15,
+          "absPoints": 8.7,
+          "biasPoints": -0.17,
+          "wape": 9.26,
+          "delta": 2.7
+        },
+        "proportional": {
+          "median": 9.12,
+          "absPoints": 9.57,
+          "biasPoints": -3.17,
+          "wape": 10.67,
+          "delta": 9
+        },
+        "illustrative": {
+          "median": 16.01,
+          "absPoints": 16.17,
+          "biasPoints": -4.9,
+          "wape": 13.39,
+          "delta": 15.21
+        },
+        "taper": {
+          "median": 7.99,
+          "absPoints": 7.77,
+          "biasPoints": 1.58,
+          "wape": 9.39,
+          "delta": 0.21
+        }
+      }
+    },
+    "bostonDepartures": {
+      "n": 45,
+      "unique": 36,
+      "increases": 13,
+      "slope": 0.6303,
+      "omitRoute": [
+        0.5816858476749344,
+        0.6583963353639808
+      ],
+      "omitPeriod": [
+        0.6056853505427839,
+        0.6568330810696511
+      ],
+      "direction": 38,
+      "diminishing": 37,
+      "minX": 0.6938775510204082,
+      "maxX": 2.2,
+      "scores": {
+        "flat": {
+          "median": 14.32,
+          "absPoints": 12.83,
+          "biasPoints": 6.02,
+          "wape": 14.68,
+          "delta": -12.52
+        },
+        "half": {
+          "median": 9.15,
+          "absPoints": 7.66,
+          "biasPoints": 0.57,
+          "wape": 8.83,
+          "delta": -1.69
+        },
+        "v2": {
+          "median": 7.74,
+          "absPoints": 7,
+          "biasPoints": -0.12,
+          "wape": 8.47,
+          "delta": 0.62
+        },
+        "default": {
+          "median": 7.48,
+          "absPoints": 7.77,
+          "biasPoints": -1.1,
+          "wape": 8.5,
+          "delta": 1.32
+        },
+        "upper": {
+          "median": 7.39,
+          "absPoints": 7.9,
+          "biasPoints": -2.08,
+          "wape": 8.56,
+          "delta": 3.03
+        },
+        "proportional": {
+          "median": 11.06,
+          "absPoints": 11.37,
+          "biasPoints": -3.17,
+          "wape": 11.13,
+          "delta": 9.57
+        },
+        "illustrative": {
+          "median": 15.99,
+          "absPoints": 16.17,
+          "biasPoints": -4.9,
+          "wape": 14.67,
+          "delta": 15.21
+        },
+        "taper": {
+          "median": 7.49,
+          "absPoints": 7.2,
+          "biasPoints": 0.87,
+          "wape": 8.43,
+          "delta": 0.21
+        }
+      }
+    },
+    "bostonNoDrift": {
+      "n": 45,
+      "unique": 36,
+      "increases": 13,
+      "slope": 0.5436,
+      "omitRoute": [
+        0.503818573010313,
+        0.579590307269105
+      ],
+      "omitPeriod": [
+        0.4844607600845368,
+        0.6702383683052018
+      ],
+      "direction": 34,
+      "diminishing": 37,
+      "minX": 0.6866666666666666,
+      "maxX": 2.2,
+      "scores": {
+        "flat": {
+          "median": 12.32,
+          "absPoints": 10.97,
+          "biasPoints": 1.57,
+          "wape": 13.19,
+          "delta": -9.76
+        },
+        "half": {
+          "median": 9.66,
+          "absPoints": 9.03,
+          "biasPoints": -4.16,
+          "wape": 11.09,
+          "delta": -1.05
+        },
+        "v2": {
+          "median": 9.43,
+          "absPoints": 9.84,
+          "biasPoints": -5.25,
+          "wape": 11.15,
+          "delta": 2.38
+        },
+        "default": {
+          "median": 9.01,
+          "absPoints": 9.73,
+          "biasPoints": -4.94,
+          "wape": 11.26,
+          "delta": 4.94
+        },
+        "upper": {
+          "median": 10.17,
+          "absPoints": 10.39,
+          "biasPoints": -3.02,
+          "wape": 11.51,
+          "delta": 8.02
+        },
+        "proportional": {
+          "median": 14.6,
+          "absPoints": 14.4,
+          "biasPoints": -4.81,
+          "wape": 13.83,
+          "delta": 13.85
+        },
+        "illustrative": {
+          "median": 18.56,
+          "absPoints": 18.01,
+          "biasPoints": -6.9,
+          "wape": 17.24,
+          "delta": 18.01
+        },
+        "taper": {
+          "median": 9.01,
+          "absPoints": 9.77,
+          "biasPoints": -3.19,
+          "wape": 10.34,
+          "delta": 3.19
+        }
+      }
+    },
+    "bostonGains": {
+      "n": 13,
+      "unique": 12,
+      "increases": 13,
+      "slope": 0.6506,
+      "omitRoute": [
+        0.6078204706068756,
+        0.6936659369098473
+      ],
+      "omitPeriod": [
+        0.5980127207587568,
+        0.7296929577534812
+      ],
+      "direction": 10,
+      "diminishing": 11,
+      "minX": 1.1538461538461537,
+      "maxX": 2.2,
+      "scores": {
+        "flat": {
+          "median": 16.32,
+          "absPoints": 19.51,
+          "biasPoints": -19.51,
+          "wape": 16.72,
+          "delta": -19.51
+        },
+        "half": {
+          "median": 10.44,
+          "absPoints": 11.25,
+          "biasPoints": -7.91,
+          "wape": 11.18,
+          "delta": -7.91
+        },
+        "v2": {
+          "median": 8.94,
+          "absPoints": 11.15,
+          "biasPoints": 2.46,
+          "wape": 10.1,
+          "delta": 2.46
+        },
+        "default": {
+          "median": 7.7,
+          "absPoints": 9.8,
+          "biasPoints": 4.64,
+          "wape": 9.64,
+          "delta": 4.64
+        },
+        "upper": {
+          "median": 7.26,
+          "absPoints": 8.84,
+          "biasPoints": 6.97,
+          "wape": 8.7,
+          "delta": 6.97
+        },
+        "proportional": {
+          "median": 12.65,
+          "absPoints": 18.39,
+          "biasPoints": 18.39,
+          "wape": 10.47,
+          "delta": 18.39
+        },
+        "illustrative": {
+          "median": 23.01,
+          "absPoints": 23.08,
+          "biasPoints": 23.08,
+          "wape": 14.57,
+          "delta": 23.08
+        },
+        "taper": {
+          "median": 7.92,
+          "absPoints": 9.98,
+          "biasPoints": 4.64,
+          "wape": 10.92,
+          "delta": 4.64
+        }
+      }
+    },
+    "bostonCuts": {
+      "n": 32,
+      "unique": 28,
+      "increases": 0,
+      "slope": 0.5972,
+      "omitRoute": [
+        0.48872085765693996,
+        0.6565451335627605
+      ],
+      "omitPeriod": [
+        0.5261726018272049,
+        0.6566074490658647
+      ],
+      "direction": 28,
+      "diminishing": 26,
+      "minX": 0.6866666666666666,
+      "maxX": 0.8666666666666667,
+      "scores": {
+        "flat": {
+          "median": 12.46,
+          "absPoints": 12.54,
+          "biasPoints": 10.66,
+          "wape": 13.32,
+          "delta": -10.66
+        },
+        "half": {
+          "median": 6.7,
+          "absPoints": 6.19,
+          "biasPoints": 1.24,
+          "wape": 7.47,
+          "delta": -1.24
+        },
+        "v2": {
+          "median": 7.57,
+          "absPoints": 6.94,
+          "biasPoints": -0.27,
+          "wape": 7.6,
+          "delta": 0.27
+        },
+        "default": {
+          "median": 7.4,
+          "absPoints": 6.58,
+          "biasPoints": -1.08,
+          "wape": 7.94,
+          "delta": 1.08
+        },
+        "upper": {
+          "median": 8.23,
+          "absPoints": 6.88,
+          "biasPoints": -2.72,
+          "wape": 8.75,
+          "delta": 2.72
+        },
+        "proportional": {
+          "median": 10.28,
+          "absPoints": 8.86,
+          "biasPoints": -6.83,
+          "wape": 11.87,
+          "delta": 6.83
+        },
+        "illustrative": {
+          "median": 14.87,
+          "absPoints": 11.76,
+          "biasPoints": -10.72,
+          "wape": 15.09,
+          "delta": 10.72
+        },
+        "taper": {
+          "median": 7.48,
+          "absPoints": 6.54,
+          "biasPoints": 0.33,
+          "wape": 6.78,
+          "delta": -0.33
+        }
+      }
+    },
+    "bostonPre": {
+      "n": 19,
+      "unique": 17,
+      "increases": 5,
+      "slope": 0.7391,
+      "omitRoute": [
+        0.6903863042474732,
+        0.7715747262300706
+      ],
+      "omitPeriod": [
+        0.7052746724685884,
+        0.7840836397395301
+      ],
+      "direction": 19,
+      "diminishing": 13,
+      "minX": 0.6984126984126984,
+      "maxX": 1.702127659574468,
+      "scores": {
+        "flat": {
+          "median": 16.32,
+          "absPoints": 17.32,
+          "biasPoints": 8.22,
+          "wape": 17.05,
+          "delta": -17.32
+        },
+        "half": {
+          "median": 7.59,
+          "absPoints": 7.47,
+          "biasPoints": 0.8,
+          "wape": 9.28,
+          "delta": -7.01
+        },
+        "v2": {
+          "median": 8.31,
+          "absPoints": 7,
+          "biasPoints": 0.07,
+          "wape": 8.42,
+          "delta": -4.08
+        },
+        "default": {
+          "median": 7.48,
+          "absPoints": 7.77,
+          "biasPoints": -0.73,
+          "wape": 8.07,
+          "delta": -3.34
+        },
+        "upper": {
+          "median": 5.84,
+          "absPoints": 6.74,
+          "biasPoints": -1.91,
+          "wape": 7.42,
+          "delta": -1.86
+        },
+        "proportional": {
+          "median": 6.61,
+          "absPoints": 6.07,
+          "biasPoints": -1.73,
+          "wape": 8.76,
+          "delta": 4.55
+        },
+        "illustrative": {
+          "median": 9.87,
+          "absPoints": 9.48,
+          "biasPoints": -3.95,
+          "wape": 10.71,
+          "delta": 9.06
+        },
+        "taper": {
+          "median": 6.6,
+          "absPoints": 7.18,
+          "biasPoints": 0.87,
+          "wape": 8.39,
+          "delta": -4.84
+        }
+      }
+    },
+    "bostonPost": {
+      "n": 26,
+      "unique": 23,
+      "increases": 8,
+      "slope": 0.5638,
+      "omitRoute": [
+        0.4852404574117654,
+        0.6047737999300011
+      ],
+      "omitPeriod": [
+        0.49533751848991364,
+        0.587349971410734
+      ],
+      "direction": 19,
+      "diminishing": 24,
+      "minX": 0.6866666666666666,
+      "maxX": 2.2,
+      "scores": {
+        "flat": {
+          "median": 10.88,
+          "absPoints": 10.05,
+          "biasPoints": 4.82,
+          "wape": 12.57,
+          "delta": -8.29
+        },
+        "half": {
+          "median": 9.29,
+          "absPoints": 9.4,
+          "biasPoints": 0.4,
+          "wape": 8.66,
+          "delta": 1.82
+        },
+        "v2": {
+          "median": 7.87,
+          "absPoints": 8.82,
+          "biasPoints": -0.43,
+          "wape": 8.75,
+          "delta": 3.68
+        },
+        "default": {
+          "median": 8.5,
+          "absPoints": 9.07,
+          "biasPoints": -1.29,
+          "wape": 9.11,
+          "delta": 5.71
+        },
+        "upper": {
+          "median": 10.5,
+          "absPoints": 10.41,
+          "biasPoints": -2.77,
+          "wape": 9.89,
+          "delta": 7.44
+        },
+        "proportional": {
+          "median": 13.55,
+          "absPoints": 12.44,
+          "biasPoints": -3.51,
+          "wape": 13.57,
+          "delta": 11.76
+        },
+        "illustrative": {
+          "median": 18.7,
+          "absPoints": 19.42,
+          "biasPoints": -6.71,
+          "wape": 18.59,
+          "delta": 18.04
+        },
+        "taper": {
+          "median": 8.08,
+          "absPoints": 7.99,
+          "biasPoints": 0.69,
+          "wape": 8.47,
+          "delta": 4.44
+        }
+      }
+    },
+    "prtGains": {
+      "n": 9,
+      "unique": 9,
+      "increases": 9,
+      "slope": 0.6124,
+      "omitRoute": [
+        0.5643510376942535,
+        0.6473424796015017
+      ],
+      "omitPeriod": [
+        0.5643510376942535,
+        0.7842495877611385
+      ],
+      "direction": 7,
+      "diminishing": 9,
+      "minX": 1.1764705882352942,
+      "maxX": 2,
+      "scores": {
+        "flat": {
+          "median": 17.07,
+          "absPoints": 20.58,
+          "biasPoints": -20.58,
+          "wape": 16.88,
+          "delta": -20.58
+        },
+        "half": {
+          "median": 6.25,
+          "absPoints": 9.2,
+          "biasPoints": -6.95,
+          "wape": 9.58,
+          "delta": -6.95
+        },
+        "v2": {
+          "median": 3.93,
+          "absPoints": 4.73,
+          "biasPoints": 0.95,
+          "wape": 8.89,
+          "delta": 0.95
+        },
+        "default": {
+          "median": 4.18,
+          "absPoints": 6.3,
+          "biasPoints": 4.44,
+          "wape": 9.04,
+          "delta": 4.44
+        },
+        "upper": {
+          "median": 6.34,
+          "absPoints": 7.05,
+          "biasPoints": 6.37,
+          "wape": 9.47,
+          "delta": 6.37
+        },
+        "proportional": {
+          "median": 10.52,
+          "absPoints": 11.27,
+          "biasPoints": 11.27,
+          "wape": 13.43,
+          "delta": 11.27
+        },
+        "illustrative": {
+          "median": 15.34,
+          "absPoints": 20.41,
+          "biasPoints": 20.41,
+          "wape": 21.13,
+          "delta": 20.41
+        },
+        "taper": {
+          "median": 6.92,
+          "absPoints": 9.46,
+          "biasPoints": 4.44,
+          "wape": 9.46,
+          "delta": 4.44
+        }
+      }
+    },
+    "prtCuts": {
+      "n": 31,
+      "unique": 26,
+      "increases": 0,
+      "slope": 0.4874,
+      "omitRoute": [
+        0.4498786159172042,
+        0.5689904561721559
+      ],
+      "omitPeriod": [
+        0.38481114922280557,
+        0.5579372538670687
+      ],
+      "direction": 27,
+      "diminishing": 25,
+      "minX": 0.5333333333333333,
+      "maxX": 0.8695652173913043,
+      "scores": {
+        "flat": {
+          "median": 15.51,
+          "absPoints": 13.43,
+          "biasPoints": 13.43,
+          "wape": 19.2,
+          "delta": -13.43
+        },
+        "half": {
+          "median": 9.88,
+          "absPoints": 9.01,
+          "biasPoints": 1.61,
+          "wape": 8.61,
+          "delta": -1.61
+        },
+        "v2": {
+          "median": 8.69,
+          "absPoints": 6.84,
+          "biasPoints": -0.25,
+          "wape": 7.22,
+          "delta": 0.25
+        },
+        "default": {
+          "median": 7.97,
+          "absPoints": 6.39,
+          "biasPoints": -1.64,
+          "wape": 7.25,
+          "delta": 1.64
+        },
+        "upper": {
+          "median": 7.83,
+          "absPoints": 7.39,
+          "biasPoints": -3.54,
+          "wape": 7.51,
+          "delta": 3.54
+        },
+        "proportional": {
+          "median": 10.59,
+          "absPoints": 8.76,
+          "biasPoints": -8.24,
+          "wape": 9.27,
+          "delta": 8.24
+        },
+        "illustrative": {
+          "median": 15.32,
+          "absPoints": 13.26,
+          "biasPoints": -12.41,
+          "wape": 12.99,
+          "delta": 12.41
+        },
+        "taper": {
+          "median": 7.96,
+          "absPoints": 7.55,
+          "biasPoints": -2.13,
+          "wape": 8.76,
+          "delta": 2.13
+        }
+      }
+    }
+  },
+  "paired": {
+    "n": 40,
+    "standalone": {
+      "median": 15.53,
+      "absPoints": 13.8,
+      "biasPoints": -6.59,
+      "wape": 15.11,
+      "delta": 13.8
+    },
+    "linked": {
+      "median": 7.1,
+      "absPoints": 6.34,
+      "biasPoints": -1.5,
+      "wape": 7.63,
+      "delta": 1.68
+    },
+    "wins": 31
+  },
+  "boston": [
+    {
+      "route": "202",
+      "y": 2016,
+      "t": 64,
+      "u": 52,
+      "reported": [
+        64,
+        52
+      ],
+      "riders": 537,
+      "actual": 444.5,
+      "overlap": 1,
+      "spanDiff": 180,
+      "miss": 0,
+      "span": 47760,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1.0026700315457413,
+      "x": 0.8125,
+      "z": 0.814112669684617
+    },
+    {
+      "route": "34",
+      "y": 2016,
+      "t": 148,
+      "u": 119,
+      "reported": [
+        146,
+        119
+      ],
+      "riders": 3277.8,
+      "actual": 3195.2,
+      "overlap": 0.9885057471264368,
+      "spanDiff": 960,
+      "miss": 0.013513513513513487,
+      "span": 75600,
+      "dirs": 2,
+      "collisions": 62,
+      "length": 0.9995018897897504,
+      "x": 0.8040540540540541,
+      "z": 0.958743937052258
+    },
+    {
+      "route": "43",
+      "y": 2016,
+      "t": 116,
+      "u": 100,
+      "reported": [
+        116,
+        100
+      ],
+      "riders": 1118,
+      "actual": 937.1,
+      "overlap": 1,
+      "spanDiff": 0,
+      "miss": 0,
+      "span": 70920,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1.001868349083426,
+      "x": 0.8620689655172413,
+      "z": 0.82438706380086
+    },
+    {
+      "route": "106",
+      "y": 2017,
+      "t": 82,
+      "u": 68,
+      "reported": [
+        81,
+        68
+      ],
+      "riders": 2912.6,
+      "actual": 2514.5,
+      "overlap": 1,
+      "spanDiff": 0,
+      "miss": 0.012195121951219523,
+      "span": 72300,
+      "dirs": 2,
+      "collisions": 12,
+      "length": 0.9846335697399529,
+      "x": 0.8292682926829268,
+      "z": 0.8747629906763338
+    },
+    {
+      "route": "112",
+      "y": 2017,
+      "t": 42,
+      "u": 36,
+      "reported": [
+        42,
+        36
+      ],
+      "riders": 1382,
+      "actual": 1148,
+      "overlap": 0.9733333333333334,
+      "spanDiff": 0,
+      "miss": 0,
+      "span": 49800,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 0.9804284558209649,
+      "x": 0.8571428571428571,
+      "z": 0.8416924875568836
+    },
+    {
+      "route": "212",
+      "y": 2017,
+      "t": 23,
+      "u": 19,
+      "reported": [
+        23,
+        19
+      ],
+      "riders": 214.9,
+      "actual": 208.6,
+      "overlap": 1,
+      "spanDiff": 60,
+      "miss": 0,
+      "span": 45900,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 0.999584773087519,
+      "x": 0.8260869565217391,
+      "z": 0.9835523820082986
+    },
+    {
+      "route": "701",
+      "y": 2017,
+      "t": 65,
+      "u": 56,
+      "reported": [
+        65,
+        56
+      ],
+      "riders": 1994.2,
+      "actual": 1627.3,
+      "overlap": 0.96,
+      "spanDiff": 60,
+      "miss": 0,
+      "span": 48000,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1.0018514214267966,
+      "x": 0.8615384615384616,
+      "z": 0.8268343648111841
+    },
+    {
+      "route": "708",
+      "y": 2017,
+      "t": 72,
+      "u": 61,
+      "reported": [
+        72,
+        61
+      ],
+      "riders": 1281.7,
+      "actual": 1093.5,
+      "overlap": 1,
+      "spanDiff": 0,
+      "miss": 0,
+      "span": 51000,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1.0276537313432836,
+      "x": 0.8472222222222222,
+      "z": 0.8644741454064648
+    },
+    {
+      "route": "746",
+      "y": 2017,
+      "t": 151,
+      "u": 124,
+      "reported": [
+        151,
+        123
+      ],
+      "riders": 2994.7,
+      "actual": 2034.7,
+      "overlap": 1,
+      "spanDiff": 2160,
+      "miss": 0.008064516129032251,
+      "span": 69900,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1,
+      "x": 0.8211920529801324,
+      "z": 0.688440907486214
+    },
+    {
+      "route": "91",
+      "y": 2017,
+      "t": 84,
+      "u": 72,
+      "reported": [
+        84,
+        72
+      ],
+      "riders": 1700.1,
+      "actual": 1540,
+      "overlap": 0.975,
+      "spanDiff": 300,
+      "miss": 0,
+      "span": 70800,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 0.975609756097561,
+      "x": 0.8571428571428571,
+      "z": 0.9178376304865672
+    },
+    {
+      "route": "97",
+      "y": 2017,
+      "t": 38,
+      "u": 32,
+      "reported": [
+        38,
+        32
+      ],
+      "riders": 967.7,
+      "actual": 928.3,
+      "overlap": 1,
+      "spanDiff": 0,
+      "miss": 0,
+      "span": 45000,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1,
+      "x": 0.8421052631578947,
+      "z": 0.9720021270910101
+    },
+    {
+      "route": "99",
+      "y": 2017,
+      "t": 63,
+      "u": 44,
+      "reported": [
+        63,
+        44
+      ],
+      "riders": 1477.7,
+      "actual": 1116.6,
+      "overlap": 1,
+      "spanDiff": 0,
+      "miss": 0,
+      "span": 68400,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 0.9924639990602343,
+      "x": 0.6984126984126984,
+      "z": 0.7656511798750214
+    },
+    {
+      "route": "1",
+      "y": 2018,
+      "t": 223,
+      "u": 258,
+      "reported": [
+        223,
+        258
+      ],
+      "riders": 11831.4,
+      "actual": 14257,
+      "overlap": 0.9807692307692307,
+      "spanDiff": 120,
+      "miss": 0,
+      "span": 73980,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 0.9818664373406085,
+      "x": 1.15695067264574,
+      "z": 1.2028754809078366
+    },
+    {
+      "route": "424",
+      "y": 2018,
+      "t": 9,
+      "u": 11,
+      "reported": [
+        9,
+        11
+      ],
+      "riders": 273,
+      "actual": 337.6,
+      "overlap": 0.872093023255814,
+      "spanDiff": 3300,
+      "miss": 0,
+      "span": 42540,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1.035782161817999,
+      "x": 1.2222222222222223,
+      "z": 1.2344356376113068
+    },
+    {
+      "route": "43",
+      "y": 2018,
+      "t": 98,
+      "u": 82,
+      "reported": [
+        98,
+        82
+      ],
+      "riders": 917.2,
+      "actual": 825,
+      "overlap": 1,
+      "spanDiff": 120,
+      "miss": 0,
+      "span": 70920,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1,
+      "x": 0.8367346938775511,
+      "z": 0.8978805474865245
+    },
+    {
+      "route": "455",
+      "y": 2018,
+      "t": 47,
+      "u": 80,
+      "reported": [
+        47,
+        80
+      ],
+      "riders": 2254.7,
+      "actual": 3412.9,
+      "overlap": 0.8807947019867549,
+      "spanDiff": 0,
+      "miss": 0,
+      "span": 71100,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 0.9788148464835795,
+      "x": 1.702127659574468,
+      "z": 1.5109965013785196
+    },
+    {
+      "route": "746",
+      "y": 2018,
+      "t": 124,
+      "u": 153,
+      "reported": [
+        123,
+        153
+      ],
+      "riders": 2034.7,
+      "actual": 2425.3,
+      "overlap": 1,
+      "spanDiff": 2640,
+      "miss": 0.008064516129032251,
+      "span": 72060,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1,
+      "x": 1.2338709677419355,
+      "z": 1.1898541834543095
+    },
+    {
+      "route": "77",
+      "y": 2018,
+      "t": 315,
+      "u": 240,
+      "reported": [
+        308,
+        240
+      ],
+      "riders": 7195.8,
+      "actual": 6651.6,
+      "overlap": 0.9545454545454546,
+      "spanDiff": 2940,
+      "miss": 0.022222222222222254,
+      "span": 75660,
+      "dirs": 2,
+      "collisions": 57,
+      "length": 1.1712386380979085,
+      "x": 0.7619047619047619,
+      "z": 0.9227322522969047
+    },
+    {
+      "route": "90",
+      "y": 2018,
+      "t": 38,
+      "u": 53,
+      "reported": [
+        38,
+        53
+      ],
+      "riders": 896.1,
+      "actual": 1072.8,
+      "overlap": 0.9491525423728814,
+      "spanDiff": 0,
+      "miss": 0,
+      "span": 55800,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 0.983490625,
+      "x": 1.394736842105263,
+      "z": 1.195063405034338
+    },
+    {
+      "route": "1",
+      "y": 2022,
+      "t": 251,
+      "u": 203,
+      "reported": [
+        251,
+        203
+      ],
+      "riders": 9046.7,
+      "actual": 9523.8,
+      "overlap": 1,
+      "spanDiff": 0,
+      "miss": 0,
+      "span": 74100,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1,
+      "x": 0.8087649402390438,
+      "z": 0.9397977999931304
+    },
+    {
+      "route": "34",
+      "y": 2022,
+      "t": 134,
+      "u": 108,
+      "reported": [
+        133,
+        108
+      ],
+      "riders": 2212.2,
+      "actual": 2255.5,
+      "overlap": 0.9917355371900827,
+      "spanDiff": 0,
+      "miss": 0.007462686567164201,
+      "span": 74640,
+      "dirs": 2,
+      "collisions": 30,
+      "length": 0.9867098588025375,
+      "x": 0.8059701492537313,
+      "z": 0.9101915297536286
+    },
+    {
+      "route": "35",
+      "y": 2022,
+      "t": 83,
+      "u": 70,
+      "reported": [
+        83,
+        70
+      ],
+      "riders": 1473.3,
+      "actual": 1506.2,
+      "overlap": 1,
+      "spanDiff": 300,
+      "miss": 0,
+      "span": 57120,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1.0076911169018807,
+      "x": 0.8433734939759037,
+      "z": 0.9126532414522627
+    },
+    {
+      "route": "41",
+      "y": 2022,
+      "t": 63,
+      "u": 54,
+      "reported": [
+        63,
+        54
+      ],
+      "riders": 1475.2,
+      "actual": 1468.8,
+      "overlap": 1,
+      "spanDiff": 420,
+      "miss": 0,
+      "span": 57120,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1.007496402922999,
+      "x": 0.8571428571428571,
+      "z": 0.8888451486133712
+    },
+    {
+      "route": "45",
+      "y": 2022,
+      "t": 118,
+      "u": 97,
+      "reported": [
+        118,
+        97
+      ],
+      "riders": 2014.6,
+      "actual": 1873.1,
+      "overlap": 1,
+      "spanDiff": 0,
+      "miss": 0,
+      "span": 71160,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 0.9981621634412504,
+      "x": 0.8220338983050848,
+      "z": 0.8300160309771482
+    },
+    {
+      "route": "450",
+      "y": 2022,
+      "t": 66,
+      "u": 55,
+      "reported": [
+        66,
+        55
+      ],
+      "riders": 1528.3,
+      "actual": 1628.4,
+      "overlap": 1,
+      "spanDiff": 0,
+      "miss": 0,
+      "span": 74220,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 0.9990947405358389,
+      "x": 0.8333333333333334,
+      "z": 0.9511890165186008
+    },
+    {
+      "route": "501",
+      "y": 2022,
+      "t": 71,
+      "u": 54,
+      "reported": [
+        71,
+        54
+      ],
+      "riders": 908.9,
+      "actual": 1162.4,
+      "overlap": 0.9814814814814815,
+      "spanDiff": 120,
+      "miss": 0,
+      "span": 47700,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 0.9950539963124471,
+      "x": 0.7605633802816901,
+      "z": 1.1417048450314076
+    },
+    {
+      "route": "504",
+      "y": 2022,
+      "t": 85,
+      "u": 72,
+      "reported": [
+        85,
+        72
+      ],
+      "riders": 930.3,
+      "actual": 1124.4,
+      "overlap": 1,
+      "spanDiff": 180,
+      "miss": 0,
+      "span": 48660,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 0.9997732023823611,
+      "x": 0.8470588235294118,
+      "z": 1.0789769379603769
+    },
+    {
+      "route": "57",
+      "y": 2022,
+      "t": 267,
+      "u": 214,
+      "reported": [
+        262,
+        209
+      ],
+      "riders": 7649.4,
+      "actual": 7492.6,
+      "overlap": 1,
+      "spanDiff": 0,
+      "miss": 0.02336448598130836,
+      "span": 72480,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 0.9988762299799914,
+      "x": 0.8014981273408239,
+      "z": 0.8744188730683055
+    },
+    {
+      "route": "7",
+      "y": 2022,
+      "t": 159,
+      "u": 137,
+      "reported": [
+        159,
+        137
+      ],
+      "riders": 2419.3,
+      "actual": 2774.9,
+      "overlap": 0.9375,
+      "spanDiff": 0,
+      "miss": 0,
+      "span": 61500,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1.0183091085625013,
+      "x": 0.8616352201257862,
+      "z": 1.0239339848758169
+    },
+    {
+      "route": "746",
+      "y": 2022,
+      "t": 150,
+      "u": 103,
+      "reported": [
+        147,
+        102
+      ],
+      "riders": 830.1,
+      "actual": 856.9,
+      "overlap": 1,
+      "spanDiff": 0,
+      "miss": 0.020000000000000018,
+      "span": 75300,
+      "dirs": 2,
+      "collisions": 16,
+      "length": 1,
+      "x": 0.6866666666666666,
+      "z": 0.9215397546857592
+    },
+    {
+      "route": "80",
+      "y": 2022,
+      "t": 72,
+      "u": 54,
+      "reported": [
+        72,
+        54
+      ],
+      "riders": 1147.5,
+      "actual": 649.1,
+      "overlap": 1,
+      "spanDiff": 0,
+      "miss": 0,
+      "span": 72600,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1,
+      "x": 0.75,
+      "z": 0.5049789338950109
+    },
+    {
+      "route": "121",
+      "y": 2023,
+      "t": 29,
+      "u": 23,
+      "reported": [
+        29,
+        23
+      ],
+      "riders": 310.1,
+      "actual": 305.7,
+      "overlap": 0.9523809523809523,
+      "spanDiff": 120,
+      "miss": 0,
+      "span": 45480,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1.0060159809134008,
+      "x": 0.7931034482758621,
+      "z": 0.9523568862544374
+    },
+    {
+      "route": "211",
+      "y": 2023,
+      "t": 39,
+      "u": 46,
+      "reported": [
+        39,
+        46
+      ],
+      "riders": 559.5,
+      "actual": 615.1,
+      "overlap": 0.9875,
+      "spanDiff": 2700,
+      "miss": 0,
+      "span": 48900,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 0.9923471782757299,
+      "x": 1.1794871794871795,
+      "z": 1.062066450283201
+    },
+    {
+      "route": "29",
+      "y": 2023,
+      "t": 48,
+      "u": 36,
+      "reported": [
+        48,
+        36
+      ],
+      "riders": 1364.1,
+      "actual": 1219.5,
+      "overlap": 1,
+      "spanDiff": 780,
+      "miss": 0,
+      "span": 67500,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1.0017165562913908,
+      "x": 0.75,
+      "z": 0.863657700586296
+    },
+    {
+      "route": "34",
+      "y": 2023,
+      "t": 108,
+      "u": 90,
+      "reported": [
+        108,
+        90
+      ],
+      "riders": 2255.5,
+      "actual": 2035.3,
+      "overlap": 0.9917355371900827,
+      "spanDiff": 0,
+      "miss": 0,
+      "span": 74640,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1.020205390328371,
+      "x": 0.8333333333333334,
+      "z": 0.8717493958990993
+    },
+    {
+      "route": "4",
+      "y": 2023,
+      "t": 24,
+      "u": 34,
+      "reported": [
+        24,
+        34
+      ],
+      "riders": 185.4,
+      "actual": 254.6,
+      "overlap": 0.9333333333333333,
+      "spanDiff": 300,
+      "miss": 0,
+      "span": 45000,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1.0373622631412518,
+      "x": 1.4166666666666667,
+      "z": 1.326644996607813
+    },
+    {
+      "route": "52",
+      "y": 2023,
+      "t": 30,
+      "u": 26,
+      "reported": [
+        30,
+        26
+      ],
+      "riders": 277.3,
+      "actual": 325.8,
+      "overlap": 0.990990990990991,
+      "spanDiff": 840,
+      "miss": 0,
+      "span": 45300,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 0.991361853832442,
+      "x": 0.8666666666666667,
+      "z": 1.1350298008387558
+    },
+    {
+      "route": "741",
+      "y": 2023,
+      "t": 199,
+      "u": 233,
+      "reported": [
+        199,
+        233
+      ],
+      "riders": 5984,
+      "actual": 6113.7,
+      "overlap": 1,
+      "spanDiff": 120,
+      "miss": 0,
+      "span": 71100,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1.036228427451412,
+      "x": 1.170854271356784,
+      "z": 0.9870032736040046
+    },
+    {
+      "route": "110",
+      "y": 2024,
+      "t": 102,
+      "u": 169,
+      "reported": [
+        102,
+        169
+      ],
+      "riders": 3192.9,
+      "actual": 5102.125,
+      "overlap": 0.90625,
+      "spanDiff": 360,
+      "miss": 0,
+      "span": 73560,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1.071527389298862,
+      "x": 1.6568627450980393,
+      "z": 1.5611616751390747
+    },
+    {
+      "route": "210",
+      "y": 2024,
+      "t": 44,
+      "u": 37,
+      "reported": [
+        44,
+        37
+      ],
+      "riders": 805.8,
+      "actual": 635.624,
+      "overlap": 1,
+      "spanDiff": 0,
+      "miss": 0,
+      "span": 72000,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1.0107674796747967,
+      "x": 0.8409090909090909,
+      "z": 0.7706463532807698
+    },
+    {
+      "route": "29",
+      "y": 2024,
+      "t": 36,
+      "u": 44,
+      "reported": [
+        36,
+        44
+      ],
+      "riders": 1219.5,
+      "actual": 1249.2192,
+      "overlap": 1,
+      "spanDiff": 480,
+      "miss": 0,
+      "span": 66720,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1.0000881489081876,
+      "x": 1.2222222222222223,
+      "z": 1.000780764915174
+    },
+    {
+      "route": "455",
+      "y": 2024,
+      "t": 70,
+      "u": 82,
+      "reported": [
+        70,
+        82
+      ],
+      "riders": 3806.9,
+      "actual": 3719.6052,
+      "overlap": 0.9927007299270073,
+      "spanDiff": 180,
+      "miss": 0,
+      "span": 70920,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1.0075451761102603,
+      "x": 1.1714285714285715,
+      "z": 0.9545693398697896
+    },
+    {
+      "route": "52",
+      "y": 2024,
+      "t": 26,
+      "u": 30,
+      "reported": [
+        26,
+        30
+      ],
+      "riders": 325.8,
+      "actual": 320.7,
+      "overlap": 1,
+      "spanDiff": 300,
+      "miss": 0,
+      "span": 44460,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 0.9973262801310429,
+      "x": 1.1538461538461537,
+      "z": 0.9616786703076962
+    },
+    {
+      "route": "76",
+      "y": 2024,
+      "t": 20,
+      "u": 44,
+      "reported": [
+        20,
+        44
+      ],
+      "riders": 274.8,
+      "actual": 444.5,
+      "overlap": 0.9680851063829787,
+      "spanDiff": 3600,
+      "miss": 0,
+      "span": 48300,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 1.0090129310344826,
+      "x": 2.2,
+      "z": 1.5802912688320419
+    },
+    {
+      "route": "83",
+      "y": 2024,
+      "t": 74,
+      "u": 64,
+      "reported": [
+        74,
+        64
+      ],
+      "riders": 1110.2,
+      "actual": 988.4,
+      "overlap": 1,
+      "spanDiff": 0,
+      "miss": 0,
+      "span": 72000,
+      "dirs": 2,
+      "collisions": 0,
+      "length": 0.9985208258653582,
+      "x": 0.8648648648648649,
+      "z": 0.8697884121512669
+    }
+  ],
+  "prt": [
+    {
+      "route": "68",
+      "y": "2017-2018",
+      "riders": 299.53863635000005,
+      "actual": 99.40043291,
+      "t": 17,
+      "u": 8,
+      "x": 0.47058823529411764,
+      "z": 0.32068213383121613,
+      "overlap": 0.9868421052631579,
+      "spanDiff": 33480,
+      "span": 49920,
+      "dirs": 2
+    },
+    {
+      "route": "P78",
+      "y": "2017-2018",
+      "riders": 986.581818,
+      "actual": 1289.237013,
+      "t": 36,
+      "u": 50,
+      "x": 1.3888888888888888,
+      "z": 1.2628128574409105,
+      "overlap": 0.9932885906040269,
+      "spanDiff": 7620,
+      "span": 52800,
+      "dirs": 2
+    },
+    {
+      "route": "P68",
+      "y": "2017-2018",
+      "riders": 854.62727275,
+      "actual": 1236.606061,
+      "t": 29,
+      "u": 41,
+      "x": 1.4137931034482758,
+      "z": 1.3982794021416434,
+      "overlap": 0.9878787878787879,
+      "spanDiff": 780,
+      "span": 49680,
+      "dirs": 2
+    },
+    {
+      "route": "12",
+      "y": "2018-2019",
+      "riders": 1147.4805195,
+      "actual": 1228.5454545,
+      "t": 38,
+      "u": 45,
+      "x": 1.1842105263157894,
+      "z": 1.071500480872571,
+      "overlap": 0.9732142857142857,
+      "spanDiff": 660,
+      "span": 64500,
+      "dirs": 2
+    },
+    {
+      "route": "29",
+      "y": "2018-2019",
+      "riders": 847.64177485,
+      "actual": 1000.8409089,
+      "t": 36,
+      "u": 44,
+      "x": 1.2222222222222223,
+      "z": 1.1816780234086937,
+      "overlap": 0.9806451612903225,
+      "spanDiff": 15900,
+      "span": 50040,
+      "dirs": 2
+    },
+    {
+      "route": "P68",
+      "y": "2018-2019",
+      "riders": 1236.606061,
+      "actual": 1449.090909,
+      "t": 41,
+      "u": 49,
+      "x": 1.1951219512195121,
+      "z": 1.1727642625573393,
+      "overlap": 0.9818181818181818,
+      "spanDiff": 15900,
+      "span": 50460,
+      "dirs": 2
+    },
+    {
+      "route": "2",
+      "y": "2022-2023",
+      "riders": 579.38095235,
+      "actual": 500.89545454999995,
+      "t": 53,
+      "u": 44,
+      "x": 0.8301886792452831,
+      "z": 0.7473938333900089,
+      "overlap": 0.995,
+      "spanDiff": 3060,
+      "span": 70740,
+      "dirs": 2
+    },
+    {
+      "route": "12",
+      "y": "2022-2023",
+      "riders": 909,
+      "actual": 993.084091,
+      "t": 58,
+      "u": 50,
+      "x": 0.8620689655172413,
+      "z": 0.944471319417178,
+      "overlap": 0.9821428571428571,
+      "spanDiff": 480,
+      "span": 66360,
+      "dirs": 2
+    },
+    {
+      "route": "14",
+      "y": "2022-2023",
+      "riders": 737.35714285,
+      "actual": 711.575,
+      "t": 66,
+      "u": 52,
+      "x": 0.7878787878787878,
+      "z": 0.8342753708691465,
+      "overlap": 1,
+      "spanDiff": 1200,
+      "span": 72240,
+      "dirs": 2
+    },
+    {
+      "route": "20",
+      "y": "2022-2023",
+      "riders": 367.95238095,
+      "actual": 295.71136364999995,
+      "t": 46,
+      "u": 34,
+      "x": 0.7391304347826086,
+      "z": 0.6947731546485736,
+      "overlap": 1,
+      "spanDiff": 600,
+      "span": 58740,
+      "dirs": 2
+    },
+    {
+      "route": "22",
+      "y": "2022-2023",
+      "riders": 390,
+      "actual": 545.6977272500001,
+      "t": 40,
+      "u": 52,
+      "x": 1.3,
+      "z": 1.209634516818539,
+      "overlap": 1,
+      "spanDiff": 300,
+      "span": 63720,
+      "dirs": 2
+    },
+    {
+      "route": "36",
+      "y": "2022-2023",
+      "riders": 245.9047619,
+      "actual": 316.22272725,
+      "t": 32,
+      "u": 40,
+      "x": 1.25,
+      "z": 1.1117132297946744,
+      "overlap": 0.9770114942528736,
+      "spanDiff": 1500,
+      "span": 54120,
+      "dirs": 2
+    },
+    {
+      "route": "38",
+      "y": "2022-2023",
+      "riders": 527.73809525,
+      "actual": 579.1909091,
+      "t": 74,
+      "u": 60,
+      "x": 0.8108108108108109,
+      "z": 0.948789618945625,
+      "overlap": 0.8323699421965318,
+      "spanDiff": 1320,
+      "span": 66060,
+      "dirs": 2
+    },
+    {
+      "route": "40",
+      "y": "2022-2023",
+      "riders": 227.9285714,
+      "actual": 360.2090909,
+      "t": 38,
+      "u": 55,
+      "x": 1.4473684210526316,
+      "z": 1.366225961583341,
+      "overlap": 1,
+      "spanDiff": 1200,
+      "span": 68400,
+      "dirs": 2
+    },
+    {
+      "route": "41",
+      "y": "2022-2023",
+      "riders": 974.9523808,
+      "actual": 656.40454545,
+      "t": 62,
+      "u": 48,
+      "x": 0.7741935483870968,
+      "z": 0.5820426488928545,
+      "overlap": 0.9862068965517241,
+      "spanDiff": 0,
+      "span": 71640,
+      "dirs": 2
+    },
+    {
+      "route": "44",
+      "y": "2022-2023",
+      "riders": 664.85714285,
+      "actual": 595.3840909,
+      "t": 66,
+      "u": 43,
+      "x": 0.6515151515151515,
+      "z": 0.7741685416313566,
+      "overlap": 0.9927536231884058,
+      "spanDiff": 600,
+      "span": 68400,
+      "dirs": 2
+    },
+    {
+      "route": "77",
+      "y": "2022-2023",
+      "riders": 1412.5,
+      "actual": 1260.193182,
+      "t": 62,
+      "u": 46,
+      "x": 0.7419354838709677,
+      "z": 0.7712857401850958,
+      "overlap": 0.9963636363636363,
+      "spanDiff": 1740,
+      "span": 69360,
+      "dirs": 2
+    },
+    {
+      "route": "87",
+      "y": "2022-2023",
+      "riders": 1362.9523805,
+      "actual": 1240.743182,
+      "t": 96,
+      "u": 74,
+      "x": 0.7708333333333334,
+      "z": 0.7869875243216081,
+      "overlap": 0.9943820224719101,
+      "spanDiff": 1380,
+      "span": 65700,
+      "dirs": 2
+    },
+    {
+      "route": "88",
+      "y": "2022-2023",
+      "riders": 1161.0238095,
+      "actual": 1236.931818,
+      "t": 84,
+      "u": 72,
+      "x": 0.8571428571428571,
+      "z": 0.9210246804272887,
+      "overlap": 0.9861111111111112,
+      "spanDiff": 2580,
+      "span": 77040,
+      "dirs": 2
+    },
+    {
+      "route": "P1",
+      "y": "2022-2023",
+      "riders": 4595.5714284999995,
+      "actual": 4602.165908999999,
+      "t": 204,
+      "u": 160,
+      "x": 0.7843137254901961,
+      "z": 0.8657437864193774,
+      "overlap": 1,
+      "spanDiff": 60,
+      "span": 72900,
+      "dirs": 2
+    },
+    {
+      "route": "53L",
+      "y": "2022-2023",
+      "riders": 867.64285715,
+      "actual": 774.7772727500001,
+      "t": 50,
+      "u": 40,
+      "x": 0.8,
+      "z": 0.7719737087934027,
+      "overlap": 1,
+      "spanDiff": 960,
+      "span": 69600,
+      "dirs": 2
+    },
+    {
+      "route": "G3",
+      "y": "2022-2023",
+      "riders": 159.19047619999998,
+      "actual": 198.29545455,
+      "t": 20,
+      "u": 16,
+      "x": 0.8,
+      "z": 1.076867599372865,
+      "overlap": 1,
+      "spanDiff": 6180,
+      "span": 51420,
+      "dirs": 2
+    },
+    {
+      "route": "P10",
+      "y": "2022-2023",
+      "riders": 240,
+      "actual": 252.02727275,
+      "t": 22,
+      "u": 13,
+      "x": 0.5909090909090909,
+      "z": 0.9078266570411405,
+      "overlap": 0.9950248756218906,
+      "spanDiff": 60,
+      "span": 51360,
+      "dirs": 2
+    },
+    {
+      "route": "61D",
+      "y": "2022-2023",
+      "riders": 3746.8571425,
+      "actual": 3677.5227274999997,
+      "t": 135,
+      "u": 114,
+      "x": 0.8444444444444444,
+      "z": 0.8485058938889675,
+      "overlap": 1,
+      "spanDiff": 60,
+      "span": 76140,
+      "dirs": 2
+    },
+    {
+      "route": "52L",
+      "y": "2022-2023",
+      "riders": 238.85714285,
+      "actual": 268.84772725,
+      "t": 24,
+      "u": 18,
+      "x": 0.75,
+      "z": 0.9730491313165898,
+      "overlap": 1,
+      "spanDiff": 0,
+      "span": 49080,
+      "dirs": 2
+    },
+    {
+      "route": "Y1",
+      "y": "2022-2023",
+      "riders": 102.7857143,
+      "actual": 119.89090909999999,
+      "t": 10,
+      "u": 6,
+      "x": 0.6,
+      "z": 1.008370490888716,
+      "overlap": 0.9811320754716981,
+      "spanDiff": 3480,
+      "span": 49020,
+      "dirs": 2
+    },
+    {
+      "route": "P67",
+      "y": "2022-2023",
+      "riders": 159.9761905,
+      "actual": 165.8181818,
+      "t": 14,
+      "u": 10,
+      "x": 0.7142857142857143,
+      "z": 0.8960730811772913,
+      "overlap": 0.9863013698630136,
+      "spanDiff": 1800,
+      "span": 47040,
+      "dirs": 2
+    },
+    {
+      "route": "G31",
+      "y": "2022-2023",
+      "riders": 181.71428575,
+      "actual": 221.46818180000002,
+      "t": 17,
+      "u": 14,
+      "x": 0.8235294117647058,
+      "z": 1.0536318776348574,
+      "overlap": 1,
+      "spanDiff": 2220,
+      "span": 47760,
+      "dirs": 2
+    },
+    {
+      "route": "P71",
+      "y": "2022-2023",
+      "riders": 191.23809525000001,
+      "actual": 152.4,
+      "t": 22,
+      "u": 16,
+      "x": 0.7272727272727273,
+      "z": 0.6889333211525195,
+      "overlap": 0.7889908256880734,
+      "spanDiff": 120,
+      "span": 48360,
+      "dirs": 2
+    },
+    {
+      "route": "15",
+      "y": "2023-2024",
+      "riders": 758.36363635,
+      "actual": 705.63636365,
+      "t": 56,
+      "u": 68,
+      "x": 1.2142857142857142,
+      "z": 0.9461520944602433,
+      "overlap": 0.6770833333333334,
+      "spanDiff": 2820,
+      "span": 68400,
+      "dirs": 2
+    },
+    {
+      "route": "58",
+      "y": "2023-2024",
+      "riders": 428.47045455,
+      "actual": 376.77272730000004,
+      "t": 34,
+      "u": 40,
+      "x": 1.1764705882352942,
+      "z": 0.8941617353402718,
+      "overlap": 0.8782608695652174,
+      "spanDiff": 240,
+      "span": 61860,
+      "dirs": 2
+    },
+    {
+      "route": "60",
+      "y": "2023-2024",
+      "riders": 365.23636365,
+      "actual": 366.45454545,
+      "t": 30,
+      "u": 16,
+      "x": 0.5333333333333333,
+      "z": 1.020242955894591,
+      "overlap": 0.9583333333333334,
+      "spanDiff": 0,
+      "span": 51960,
+      "dirs": 2
+    },
+    {
+      "route": "79",
+      "y": "2023-2024",
+      "riders": 672.71363635,
+      "actual": 480.47727275,
+      "t": 78,
+      "u": 49,
+      "x": 0.6282051282051282,
+      "z": 0.7262733706396046,
+      "overlap": 0.9915254237288136,
+      "spanDiff": 5940,
+      "span": 70620,
+      "dirs": 2
+    },
+    {
+      "route": "89",
+      "y": "2023-2024",
+      "riders": 226.82272725,
+      "actual": 178.61363635,
+      "t": 38,
+      "u": 32,
+      "x": 0.8421052631578947,
+      "z": 0.8007289794036209,
+      "overlap": 0.7666666666666667,
+      "spanDiff": 5160,
+      "span": 55860,
+      "dirs": 2
+    },
+    {
+      "route": "P12",
+      "y": "2023-2024",
+      "riders": 314.95,
+      "actual": 285.5,
+      "t": 23,
+      "u": 20,
+      "x": 0.8695652173913043,
+      "z": 0.9217687957971769,
+      "overlap": 0.9230769230769231,
+      "spanDiff": 2820,
+      "span": 52920,
+      "dirs": 2
+    },
+    {
+      "route": "P10",
+      "y": "2023-2024",
+      "riders": 252.02727275,
+      "actual": 212.36363635,
+      "t": 13,
+      "u": 10,
+      "x": 0.7692307692307693,
+      "z": 0.8568210264749391,
+      "overlap": 0.96,
+      "spanDiff": 300,
+      "span": 51420,
+      "dirs": 2
+    },
+    {
+      "route": "G2",
+      "y": "2023-2024",
+      "riders": 1564.5295455,
+      "actual": 1346.7272725,
+      "t": 106,
+      "u": 86,
+      "x": 0.8113207547169812,
+      "z": 0.8752928648411129,
+      "overlap": 1,
+      "spanDiff": 600,
+      "span": 69000,
+      "dirs": 2
+    },
+    {
+      "route": "P7",
+      "y": "2023-2024",
+      "riders": 246.62954545,
+      "actual": 292.45454545,
+      "t": 18,
+      "u": 23,
+      "x": 1.2777777777777777,
+      "z": 1.205787494578118,
+      "overlap": 0.9901960784313726,
+      "spanDiff": 120,
+      "span": 51180,
+      "dirs": 2
+    },
+    {
+      "route": "P17",
+      "y": "2023-2024",
+      "riders": 283.83863635,
+      "actual": 420.4318182,
+      "t": 14,
+      "u": 28,
+      "x": 2,
+      "z": 1.506196265374359,
+      "overlap": 0.5414364640883977,
+      "spanDiff": 2880,
+      "span": 47460,
+      "dirs": 2
+    },
+    {
+      "route": "P67",
+      "y": "2023-2024",
+      "riders": 165.8181818,
+      "actual": 130.63636365,
+      "t": 10,
+      "u": 8,
+      "x": 0.8,
+      "z": 0.8011049890598266,
+      "overlap": 0.9166666666666666,
+      "spanDiff": 3600,
+      "span": 45240,
+      "dirs": 2
+    },
+    {
+      "route": "2",
+      "y": "2024-2025",
+      "riders": 449.88636365,
+      "actual": 401.28354979999995,
+      "t": 42,
+      "u": 36,
+      "x": 0.8571428571428571,
+      "z": 0.8786061632170432,
+      "overlap": 0.9893617021276596,
+      "spanDiff": 10800,
+      "span": 79920,
+      "dirs": 2
+    },
+    {
+      "route": "69",
+      "y": "2024-2025",
+      "riders": 1023.27272745,
+      "actual": 1171.780303,
+      "t": 40,
+      "u": 49,
+      "x": 1.225,
+      "z": 1.1279776967133954,
+      "overlap": 0.9714285714285714,
+      "spanDiff": 8400,
+      "span": 68160,
+      "dirs": 2
+    },
+    {
+      "route": "P69",
+      "y": "2024-2025",
+      "riders": 189.52272725,
+      "actual": 176.8106061,
+      "t": 12,
+      "u": 8,
+      "x": 0.6666666666666666,
+      "z": 0.9189518025450075,
+      "overlap": 0.9847328244274809,
+      "spanDiff": 480,
+      "span": 47340,
+      "dirs": 2
+    },
+    {
+      "route": "52L",
+      "y": "2025-2026",
+      "riders": 282.96103895,
+      "actual": 283.1363636,
+      "t": 18,
+      "u": 15,
+      "x": 0.8333333333333334,
+      "z": 0.9462437519277487,
+      "overlap": 0,
+      "spanDiff": 900,
+      "span": 49860,
+      "dirs": 2
+    },
+    {
+      "route": "P76",
+      "y": "2025-2026",
+      "riders": 289.26406925000003,
+      "actual": 270.0909091,
+      "t": 19,
+      "u": 15,
+      "x": 0.7894736842105263,
+      "z": 0.8829772041873492,
+      "overlap": 0,
+      "spanDiff": 2520,
+      "span": 49200,
+      "dirs": 2
+    },
+    {
+      "route": "O1",
+      "y": "2025-2026",
+      "riders": 311.54437229999996,
+      "actual": 285.0909091,
+      "t": 26,
+      "u": 20,
+      "x": 0.7692307692307693,
+      "z": 0.8653613107606302,
+      "overlap": 0,
+      "spanDiff": 2580,
+      "span": 48540,
+      "dirs": 2
+    },
+    {
+      "route": "O12",
+      "y": "2025-2026",
+      "riders": 429.48809525,
+      "actual": 331.1818182,
+      "t": 26,
+      "u": 19,
+      "x": 0.7307692307692307,
+      "z": 0.7292045536539624,
+      "overlap": 0,
+      "spanDiff": 4200,
+      "span": 50160,
+      "dirs": 2
+    },
+    {
+      "route": "G31",
+      "y": "2025-2026",
+      "riders": 215.06926405000002,
+      "actual": 188.5454545,
+      "t": 14,
+      "u": 10,
+      "x": 0.7142857142857143,
+      "z": 0.8290328394855467,
+      "overlap": 0,
+      "spanDiff": 1620,
+      "span": 45420,
+      "dirs": 2
+    },
+    {
+      "route": "P71",
+      "y": "2025-2026",
+      "riders": 142.63852815,
+      "actual": 150.8636364,
+      "t": 16,
+      "u": 13,
+      "x": 0.8125,
+      "z": 1.0001882290568664,
+      "overlap": 0,
+      "spanDiff": 0,
+      "span": 48900,
+      "dirs": 2
+    },
+    {
+      "route": "51L",
+      "y": "2025-2026",
+      "riders": 366.27056274999995,
+      "actual": 249.6363636,
+      "t": 21,
+      "u": 14,
+      "x": 0.6666666666666666,
+      "z": 0.6445251197563905,
+      "overlap": 0,
+      "spanDiff": 420,
+      "span": 44460,
+      "dirs": 2
+    }
+  ],
+  "replay": [
+    {
+      "route": "P68",
+      "y": "2017-2018",
+      "riders": 854.62727275,
+      "actual": 1236.606061,
+      "t": 29,
+      "u": 41,
+      "x": 1.4137931034482758,
+      "z": 1.3982794021416434,
+      "overlap": 0.9878787878787879,
+      "spanDiff": 780,
+      "span": 49680,
+      "dirs": 2,
+      "ratio": 1.765147348350765,
+      "linked": 1.2524223472691243
+    },
+    {
+      "route": "12",
+      "y": "2018-2019",
+      "riders": 1147.4805195,
+      "actual": 1228.5454545,
+      "t": 38,
+      "u": 45,
+      "x": 1.1842105263157894,
+      "z": 1.071500480872571,
+      "overlap": 0.9732142857142857,
+      "spanDiff": 660,
+      "span": 64500,
+      "dirs": 2,
+      "ratio": 1.3005609713298807,
+      "linked": 1.1161660179828212
+    },
+    {
+      "route": "2",
+      "y": "2022-2023",
+      "riders": 579.38095235,
+      "actual": 500.89545454999995,
+      "t": 53,
+      "u": 44,
+      "x": 0.8301886792452831,
+      "z": 0.7473938333900089,
+      "overlap": 0.995,
+      "spanDiff": 3060,
+      "span": 70740,
+      "dirs": 2,
+      "ratio": 0.7752821650040397,
+      "linked": 0.8860636583877238
+    },
+    {
+      "route": "12",
+      "y": "2022-2023",
+      "riders": 909,
+      "actual": 993.084091,
+      "t": 58,
+      "u": 50,
+      "x": 0.8620689655172413,
+      "z": 0.944471319417178,
+      "overlap": 0.9821428571428571,
+      "spanDiff": 480,
+      "span": 66360,
+      "dirs": 2,
+      "ratio": 0.8620689655172413,
+      "linked": 0.9080344111770382
+    },
+    {
+      "route": "14",
+      "y": "2022-2023",
+      "riders": 737.35714285,
+      "actual": 711.575,
+      "t": 66,
+      "u": 52,
+      "x": 0.7878787878787878,
+      "z": 0.8342753708691465,
+      "overlap": 1,
+      "spanDiff": 1200,
+      "span": 72240,
+      "dirs": 2,
+      "ratio": 0.7878787878787877,
+      "linked": 0.8564432981327346
+    },
+    {
+      "route": "20",
+      "y": "2022-2023",
+      "riders": 367.95238095,
+      "actual": 295.71136364999995,
+      "t": 46,
+      "u": 34,
+      "x": 0.7391304347826086,
+      "z": 0.6947731546485736,
+      "overlap": 1,
+      "spanDiff": 600,
+      "span": 58740,
+      "dirs": 2,
+      "ratio": 0.6179857518147435,
+      "linked": 0.8216156546282921
+    },
+    {
+      "route": "22",
+      "y": "2022-2023",
+      "riders": 390,
+      "actual": 545.6977272500001,
+      "t": 40,
+      "u": 52,
+      "x": 1.3,
+      "z": 1.209634516818539,
+      "overlap": 1,
+      "spanDiff": 300,
+      "span": 63720,
+      "dirs": 2,
+      "ratio": 1.3602300341289684,
+      "linked": 1.1859412604500639
+    },
+    {
+      "route": "36",
+      "y": "2022-2023",
+      "riders": 245.9047619,
+      "actual": 316.22272725,
+      "t": 32,
+      "u": 40,
+      "x": 1.25,
+      "z": 1.1117132297946744,
+      "overlap": 0.9770114942528736,
+      "spanDiff": 1500,
+      "span": 54120,
+      "dirs": 2,
+      "ratio": 1.3728143586259853,
+      "linked": 1.1560896375233993
+    },
+    {
+      "route": "38",
+      "y": "2022-2023",
+      "riders": 527.73809525,
+      "actual": 579.1909091,
+      "t": 74,
+      "u": 60,
+      "x": 0.8108108108108109,
+      "z": 0.948789618945625,
+      "overlap": 0.8323699421965318,
+      "spanDiff": 1320,
+      "span": 66060,
+      "dirs": 2,
+      "ratio": 0.7520431352862977,
+      "linked": 0.8725648115039526
+    },
+    {
+      "route": "40",
+      "y": "2022-2023",
+      "riders": 227.9285714,
+      "actual": 360.2090909,
+      "t": 38,
+      "u": 55,
+      "x": 1.4473684210526316,
+      "z": 1.366225961583341,
+      "overlap": 1,
+      "spanDiff": 1200,
+      "span": 68400,
+      "dirs": 2,
+      "ratio": 1.7800369141030397,
+      "linked": 1.271675810632245
+    },
+    {
+      "route": "41",
+      "y": "2022-2023",
+      "riders": 974.9523808,
+      "actual": 656.40454545,
+      "t": 62,
+      "u": 48,
+      "x": 0.7741935483870968,
+      "z": 0.5820426488928545,
+      "overlap": 0.9862068965517241,
+      "spanDiff": 0,
+      "span": 71640,
+      "dirs": 2,
+      "ratio": 0.6765734544084666,
+      "linked": 0.8467441524451965
+    },
+    {
+      "route": "44",
+      "y": "2022-2023",
+      "riders": 664.85714285,
+      "actual": 595.3840909,
+      "t": 66,
+      "u": 43,
+      "x": 0.6515151515151515,
+      "z": 0.7741685416313566,
+      "overlap": 0.9927536231884058,
+      "spanDiff": 600,
+      "span": 68400,
+      "dirs": 2,
+      "ratio": 0.5753657351104194,
+      "linked": 0.7569216685032468
+    },
+    {
+      "route": "77",
+      "y": "2022-2023",
+      "riders": 1412.5,
+      "actual": 1260.193182,
+      "t": 62,
+      "u": 46,
+      "x": 0.7419354838709677,
+      "z": 0.7712857401850958,
+      "overlap": 0.9963636363636363,
+      "spanDiff": 1740,
+      "span": 69360,
+      "dirs": 2,
+      "ratio": 0.6944757576931379,
+      "linked": 0.8236410667633995
+    },
+    {
+      "route": "87",
+      "y": "2022-2023",
+      "riders": 1362.9523805,
+      "actual": 1240.743182,
+      "t": 96,
+      "u": 74,
+      "x": 0.7708333333333334,
+      "z": 0.7869875243216081,
+      "overlap": 0.9943820224719101,
+      "spanDiff": 1380,
+      "span": 65700,
+      "dirs": 2,
+      "ratio": 0.7225797387158515,
+      "linked": 0.8443535163304299
+    },
+    {
+      "route": "88",
+      "y": "2022-2023",
+      "riders": 1161.0238095,
+      "actual": 1236.931818,
+      "t": 84,
+      "u": 72,
+      "x": 0.8571428571428571,
+      "z": 0.9210246804272887,
+      "overlap": 0.9861111111111112,
+      "spanDiff": 2580,
+      "span": 77040,
+      "dirs": 2,
+      "ratio": 0.7955773791824265,
+      "linked": 0.9046583305343995
+    },
+    {
+      "route": "P1",
+      "y": "2022-2023",
+      "riders": 4595.5714284999995,
+      "actual": 4602.165908999999,
+      "t": 204,
+      "u": 160,
+      "x": 0.7843137254901961,
+      "z": 0.8657437864193774,
+      "overlap": 1,
+      "spanDiff": 60,
+      "span": 72900,
+      "dirs": 2,
+      "ratio": 0.784313725490196,
+      "linked": 0.8539223485391912
+    },
+    {
+      "route": "53L",
+      "y": "2022-2023",
+      "riders": 867.64285715,
+      "actual": 774.7772727500001,
+      "t": 50,
+      "u": 40,
+      "x": 0.8,
+      "z": 0.7719737087934027,
+      "overlap": 1,
+      "spanDiff": 960,
+      "span": 69600,
+      "dirs": 2,
+      "ratio": 0.7125174142832778,
+      "linked": 0.8649848312300609
+    },
+    {
+      "route": "P10",
+      "y": "2022-2023",
+      "riders": 240,
+      "actual": 252.02727275,
+      "t": 22,
+      "u": 13,
+      "x": 0.5909090909090909,
+      "z": 0.9078266570411405,
+      "overlap": 0.9950248756218906,
+      "spanDiff": 60,
+      "span": 51360,
+      "dirs": 2,
+      "ratio": 0.6659651446987864,
+      "linked": 0.710376255256427
+    },
+    {
+      "route": "61D",
+      "y": "2022-2023",
+      "riders": 3746.8571425,
+      "actual": 3677.5227274999997,
+      "t": 135,
+      "u": 114,
+      "x": 0.8444444444444444,
+      "z": 0.8485058938889675,
+      "overlap": 1,
+      "spanDiff": 60,
+      "span": 76140,
+      "dirs": 2,
+      "ratio": 0.781109774470128,
+      "linked": 0.8959240685424545
+    },
+    {
+      "route": "52L",
+      "y": "2022-2023",
+      "riders": 238.85714285,
+      "actual": 268.84772725,
+      "t": 24,
+      "u": 18,
+      "x": 0.75,
+      "z": 0.9730491313165898,
+      "overlap": 1,
+      "spanDiff": 0,
+      "span": 49080,
+      "dirs": 2,
+      "ratio": 0.5684519814332997,
+      "linked": 0.8294492546152544
+    },
+    {
+      "route": "Y1",
+      "y": "2022-2023",
+      "riders": 102.7857143,
+      "actual": 119.89090909999999,
+      "t": 10,
+      "u": 6,
+      "x": 0.6,
+      "z": 1.008370490888716,
+      "overlap": 0.9811320754716981,
+      "spanDiff": 3480,
+      "span": 49020,
+      "dirs": 2,
+      "ratio": 0.4720232927516421,
+      "linked": 0.7174610235172757
+    },
+    {
+      "route": "P67",
+      "y": "2022-2023",
+      "riders": 159.9761905,
+      "actual": 165.8181818,
+      "t": 14,
+      "u": 10,
+      "x": 0.7142857142857143,
+      "z": 0.8960730811772913,
+      "overlap": 0.9863013698630136,
+      "spanDiff": 1800,
+      "span": 47040,
+      "dirs": 2,
+      "ratio": 0.7142857142857144,
+      "linked": 0.8035571630238925
+    },
+    {
+      "route": "G31",
+      "y": "2022-2023",
+      "riders": 181.71428575,
+      "actual": 221.46818180000002,
+      "t": 17,
+      "u": 14,
+      "x": 0.8235294117647058,
+      "z": 1.0536318776348574,
+      "overlap": 1,
+      "spanDiff": 2220,
+      "span": 47760,
+      "dirs": 2,
+      "ratio": 0.8330581937543773,
+      "linked": 0.8814372991583673
+    },
+    {
+      "route": "P71",
+      "y": "2022-2023",
+      "riders": 191.23809525000001,
+      "actual": 152.4,
+      "t": 22,
+      "u": 16,
+      "x": 0.7272727272727273,
+      "z": 0.6889333211525195,
+      "overlap": 0.7889908256880734,
+      "spanDiff": 120,
+      "span": 48360,
+      "dirs": 2,
+      "ratio": 0.6879994312548536,
+      "linked": 0.8130237758881697
+    },
+    {
+      "route": "15",
+      "y": "2023-2024",
+      "riders": 758.36363635,
+      "actual": 705.63636365,
+      "t": 56,
+      "u": 68,
+      "x": 1.2142857142857142,
+      "z": 0.9461520944602433,
+      "overlap": 0.6770833333333334,
+      "spanDiff": 2820,
+      "span": 68400,
+      "dirs": 2,
+      "ratio": 1.1424574559364358,
+      "linked": 1.134510646366838
+    },
+    {
+      "route": "58",
+      "y": "2023-2024",
+      "riders": 428.47045455,
+      "actual": 376.77272730000004,
+      "t": 34,
+      "u": 40,
+      "x": 1.1764705882352942,
+      "z": 0.8941617353402718,
+      "overlap": 0.8782608695652174,
+      "spanDiff": 240,
+      "span": 61860,
+      "dirs": 2,
+      "ratio": 1.1764705882352942,
+      "linked": 1.111418696472448
+    },
+    {
+      "route": "60",
+      "y": "2023-2024",
+      "riders": 365.23636365,
+      "actual": 366.45454545,
+      "t": 30,
+      "u": 16,
+      "x": 0.5333333333333333,
+      "z": 1.020242955894591,
+      "overlap": 0.9583333333333334,
+      "spanDiff": 0,
+      "span": 51960,
+      "dirs": 2,
+      "ratio": 0.3586642227253051,
+      "linked": 0.6645829163024706
+    },
+    {
+      "route": "P12",
+      "y": "2023-2024",
+      "riders": 314.95,
+      "actual": 285.5,
+      "t": 23,
+      "u": 20,
+      "x": 0.8695652173913043,
+      "z": 0.9217687957971769,
+      "overlap": 0.9230769230769231,
+      "spanDiff": 2820,
+      "span": 52920,
+      "dirs": 2,
+      "ratio": 0.8695652173913044,
+      "linked": 0.9131589998683333
+    },
+    {
+      "route": "P10",
+      "y": "2023-2024",
+      "riders": 252.02727275,
+      "actual": 212.36363635,
+      "t": 13,
+      "u": 10,
+      "x": 0.7692307692307693,
+      "z": 0.8568210264749391,
+      "overlap": 0.96,
+      "spanDiff": 300,
+      "span": 51420,
+      "dirs": 2,
+      "ratio": 0.6168234666159448,
+      "linked": 0.8432120825448816
+    },
+    {
+      "route": "G2",
+      "y": "2023-2024",
+      "riders": 1564.5295455,
+      "actual": 1346.7272725,
+      "t": 106,
+      "u": 86,
+      "x": 0.8113207547169812,
+      "z": 0.8752928648411129,
+      "overlap": 1,
+      "spanDiff": 600,
+      "span": 69000,
+      "dirs": 2,
+      "ratio": 0.7560860906859176,
+      "linked": 0.872921481139854
+    },
+    {
+      "route": "P7",
+      "y": "2023-2024",
+      "riders": 246.62954545,
+      "actual": 292.45454545,
+      "t": 18,
+      "u": 23,
+      "x": 1.2777777777777777,
+      "z": 1.205787494578118,
+      "overlap": 0.9901960784313726,
+      "spanDiff": 120,
+      "span": 51180,
+      "dirs": 2,
+      "ratio": 1.578390739536025,
+      "linked": 1.172724410281964
+    },
+    {
+      "route": "P17",
+      "y": "2023-2024",
+      "riders": 283.83863635,
+      "actual": 420.4318182,
+      "t": 14,
+      "u": 28,
+      "x": 2,
+      "z": 1.506196265374359,
+      "overlap": 0.5414364640883977,
+      "spanDiff": 2880,
+      "span": 47460,
+      "dirs": 2,
+      "ratio": 1.9969141247627098,
+      "linked": 1.5691681957935015
+    },
+    {
+      "route": "P67",
+      "y": "2023-2024",
+      "riders": 165.8181818,
+      "actual": 130.63636365,
+      "t": 10,
+      "u": 8,
+      "x": 0.8,
+      "z": 0.8011049890598266,
+      "overlap": 0.9166666666666666,
+      "spanDiff": 3600,
+      "span": 45240,
+      "dirs": 2,
+      "ratio": 0.8301704233628802,
+      "linked": 0.864984831230061
+    },
+    {
+      "route": "P69",
+      "y": "2024-2025",
+      "riders": 189.52272725,
+      "actual": 176.8106061,
+      "t": 12,
+      "u": 8,
+      "x": 0.6666666666666666,
+      "z": 0.9189518025450075,
+      "overlap": 0.9847328244274809,
+      "spanDiff": 480,
+      "span": 47340,
+      "dirs": 2,
+      "ratio": 0.48578935069812146,
+      "linked": 0.7683174228123669
+    },
+    {
+      "route": "52L",
+      "y": "2025-2026",
+      "riders": 282.96103895,
+      "actual": 283.1363636,
+      "t": 18,
+      "u": 15,
+      "x": 0.8333333333333334,
+      "z": 0.9462437519277487,
+      "overlap": 0,
+      "spanDiff": 900,
+      "span": 49860,
+      "dirs": 2,
+      "ratio": 0.8893304926672733,
+      "linked": 0.8882438108420617
+    },
+    {
+      "route": "P76",
+      "y": "2025-2026",
+      "riders": 289.26406925000003,
+      "actual": 270.0909091,
+      "t": 19,
+      "u": 15,
+      "x": 0.7894736842105263,
+      "z": 0.8829772041873492,
+      "overlap": 0,
+      "spanDiff": 2520,
+      "span": 49200,
+      "dirs": 2,
+      "ratio": 0.7695867111436084,
+      "linked": 0.8575697983673033
+    },
+    {
+      "route": "O1",
+      "y": "2025-2026",
+      "riders": 311.54437229999996,
+      "actual": 285.0909091,
+      "t": 26,
+      "u": 20,
+      "x": 0.7692307692307693,
+      "z": 0.8653613107606302,
+      "overlap": 0,
+      "spanDiff": 2580,
+      "span": 48540,
+      "dirs": 2,
+      "ratio": 0.8480718306243547,
+      "linked": 0.8432120825448816
+    },
+    {
+      "route": "G31",
+      "y": "2025-2026",
+      "riders": 215.06926405000002,
+      "actual": 188.5454545,
+      "t": 14,
+      "u": 10,
+      "x": 0.7142857142857143,
+      "z": 0.8290328394855467,
+      "overlap": 0,
+      "spanDiff": 1620,
+      "span": 45420,
+      "dirs": 2,
+      "ratio": 0.7061154893232886,
+      "linked": 0.8035571630238925
+    },
+    {
+      "route": "P71",
+      "y": "2025-2026",
+      "riders": 142.63852815,
+      "actual": 150.8636364,
+      "t": 16,
+      "u": 13,
+      "x": 0.8125,
+      "z": 1.0001882290568664,
+      "overlap": 0,
+      "spanDiff": 0,
+      "span": 48900,
+      "dirs": 2,
+      "ratio": 0.8125,
+      "linked": 0.8737459792985665
+    },
+    {
+      "route": "51L",
+      "y": "2025-2026",
+      "riders": 366.27056274999995,
+      "actual": 249.6363636,
+      "t": 21,
+      "u": 14,
+      "x": 0.6666666666666666,
+      "z": 0.6445251197563905,
+      "overlap": 0,
+      "spanDiff": 420,
+      "span": 44460,
+      "dirs": 2,
+      "ratio": 0.6666666666666667,
+      "linked": 0.7683174228123669
+    }
+  ]
+}

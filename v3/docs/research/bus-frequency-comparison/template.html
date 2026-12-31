@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What do extra trips buy? | V3 frequency study</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 system-ui,sans-serif;color:#192e3e;background:#f3f5f5;margin:0}main{max-width:920px;margin:auto;padding:24px 20px 40px}
+small{font-weight:700;font-size:12px;letter-spacing:.1em;color:#206356}h1{letter-spacing:-.04em;font-size:clamp(28px,5vw,44px);margin:4px 0}p{margin:6px 0 16px}section{border:1px solid #d6dfe1;border-radius:12px;padding:18px;background:white;margin:12px 0}
+.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:space-between}label{font-weight:650}input{width:100%;accent-color:#14685d;cursor:pointer;margin:14px 0}button,select{border:1px solid #b3c5c7;border-radius:7px;background:white;padding:6px 10px;font:inherit;color:inherit;cursor:pointer}button:hover{background:#edf6f4}
+.muted,footer{font-size:14px;color:#466070}table{border-collapse:collapse;width:100%;text-align:right;font-size:clamp(12px,2.6vw,16px);font-variant-numeric:tabular-nums}td,th{padding:10px 5px;border-bottom:1px solid #d6dfe1}th:first-child,td:first-child{text-align:left}td:last-child,th:last-child{color:#095c51;background:#edf8f4;font-weight:700}td:last-child,th:last-child{padding-right:10px}#conclusion{border-left:4px solid #157869;padding:4px 12px;margin-top:20px}svg{display:block;width:100%;height:auto}#count{font-weight:700;color:#095c51}figure{margin:0}#peer{color:#934515}footer{margin-top:16px} @media(max-width:520px){main{padding:12px 8px}section{padding:10px}th,td{padding:8px 3px}.row{gap:8px}}
+</style>
+<main><small>V3 RESEARCH &nbsp; / &nbsp; WEEKDAY BUS SERVICE</small>
+<h1>What do extra trips buy?</h1>
+<p>Compare two forecasts for the same corridor. The route, stops, service span and hours per trip stay fixed.</p>
+<section>
+<div class="row"><label for="route">Reference timetable</label><select id="route"></select></div>
+<p class="muted" id="base"></p>
+<div class="row"><label for="trips">Alternative weekday trips</label><output for="trips" id="count"></output></div>
+<input type="range" id="trips" step="1">
+<div class="row"><button data-k=".5">Half</button><button data-k="1">Reference</button><button data-k="1.5">+50%</button><button data-k="2">Double</button></div>
+</section>
+<section>
+<table><thead><tr><th>Weekday</th><th>Reference</th><th id="peer">Separate<br>forecast</th><th>Linked<br>comparison</th></tr></thead><tbody id="summary"></tbody></table>
+<p id="conclusion" aria-live="polite"></p>
+<figure><svg id="chart" viewBox="0 0 680 220" role="img" aria-label="Typical weekday boardings versus scheduled trips"></svg>
+<figcaption class="muted"><b style="color:#934515">Orange</b> recalculates V3 peers at each timetable. <b style="color:#095c51">Green</b> applies 0.65 elasticity to the reference forecast. The dotted line marks the reference. Circles show the selected alternative.</figcaption></figure>
+</section>
+<footer><p>Each reference is a published timetable from the 16-route launch sample. The reference forecast excludes the agency’s launch routes from the peer pool. Recorded boardings are shown only for context. The other timetables are hypothetical. Counts use both directions where applicable and round to whole trips.</p>
+<p>Productivity means boardings per revenue hour. Cost per boarding here assumes constant cost per revenue hour. Real operating costs depend on scheduling and vehicle needs. This research illustration runs locally and does not edit a project.</p></footer>
+</main>
+<script>
+const data=ROUTE_DATA, power=ELASTICITY
+const el=id=>document.getElementById(id),route=el('route'),trips=el('trips'),fmt=n=>Math.round(n).toLocaleString('en-US'),percent=x=>(x>1.00001?'+':'')+((x-1)*100).toFixed(1)+'%'
+route.innerHTML=data.map((q,i)=>'<option value="'+i+'">'+q.name+'</option>').join('')
+function reset(){const q=data[+route.value];trips.min=q.min;trips.max=q.max;trips.value=q.max;render()}
+function render(){
+ const q=data[+route.value], n=+trips.value, f=n/q.trips,[separate,swaps]=q.values[n-q.min],link=t=>q.base*(t/q.trips)**power,b=link(n)
+ el('base').textContent=q.trips+' trips · '+fmt(q.base)+' forecast boardings · '+fmt(q.riders)+' recorded at reference service'
+ el('count').textContent=n+' ('+percent(f)+')'
+ const rows=[['Trips',q.trips,n,n],['Boardings',fmt(q.base),fmt(separate),fmt(b)],['Boardings / hour',...([q.base,separate/f,b/f].map(v=>(v/q.hours).toFixed(1)))],['Cost / boarding','—',percent(f*q.base/separate),percent(f*q.base/b)]]
+ el('summary').innerHTML=rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')
+ el('conclusion').textContent=(f===1?'Both forecasts start at the same point.':('The separate forecast replaces '+swaps+' of 8 comparison routes. The linked comparison keeps the same market and projects '+fmt(Math.abs(b-q.base))+(f>1?' additional':' fewer')+' weekday boardings.'))
+ const x=t=>62+587*(t-q.min)/(q.max-q.min),max=Math.max(...q.values.map(a=>a[0]),link(q.max))*1.08,y=v=>178-159*v/max
+ const vline=t=>'<path d="M'+x(t)+' 14V178" stroke="#627780" stroke-dasharray="4 5"/>'
+ const label=(x,y,t,a)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+a+'" fill="#425c68" font-size="15">'+t+'</text>'
+ let svg=[0,.5,1].map(k=>'<path d="M62 '+y(k*max)+'H649" stroke="#dce5e7"/>'+label(56,y(k*max)+5,fmt(k*max),'end')).join('')+vline(q.trips)
+ for(const t of [q.min,q.trips,q.max])svg+=label(x(t),201,t===q.trips?t+' trips':t,'middle')
+ for(const [color,fn] of [['#b35a1b',t=>q.values[t-q.min][0]],['#087262',link]]){
+  const pts=q.values.map((a,i)=>x(q.min+i)+','+y(fn(q.min+i))).join(' ')
+  svg+='<polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="3"/><circle cx="'+x(n)+'" cy="'+y(fn(n))+'" r="6" fill="'+color+'" stroke="white" stroke-width="2"/>'
+ }
+ el('chart').innerHTML=svg
+}
+route.onchange=reset;trips.oninput=render
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>{trips.value=Math.round(data[+route.value].trips*Number(b.dataset.k));render()})
+route.value=data.findIndex(q=>q.name==='TriMet 40');reset()
+</script></html>

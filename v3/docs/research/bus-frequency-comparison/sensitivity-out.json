@@ -1,0 +1,146 @@
+{
+  "boston": {
+    "n": 45,
+    "routes": 36,
+    "slope": 0.6256,
+    "interval": [
+      0.4903,
+      0.7799
+    ],
+    "productivityDownOnIncrease": 11,
+    "increases": 13,
+    "errors": [
+      9.15,
+      8.31,
+      7.48,
+      7.39,
+      11.45
+    ]
+  },
+  "pitt": {
+    "n": 40,
+    "routes": 34,
+    "slope": 0.5195,
+    "interval": [
+      0.355,
+      0.709
+    ],
+    "productivityDownOnIncrease": 9,
+    "increases": 9,
+    "errors": [
+      9.09,
+      8.51,
+      7.1,
+      6.81,
+      10.55
+    ]
+  },
+  "allPittsburgh": {
+    "n": 50,
+    "routes": 42,
+    "slope": 0.6528,
+    "interval": [
+      0.4305,
+      0.8951
+    ],
+    "productivityDownOnIncrease": 13,
+    "increases": 13,
+    "errors": [
+      8.72,
+      7.73,
+      6.85,
+      6.33,
+      10.1
+    ]
+  },
+  "noMajorBoston": {
+    "n": 44,
+    "routes": 35,
+    "slope": 0.637,
+    "interval": [
+      0.4658,
+      0.8124
+    ],
+    "productivityDownOnIncrease": 10,
+    "increases": 12,
+    "errors": [
+      9.19,
+      8.38,
+      7.59,
+      7.33,
+      11.25
+    ]
+  },
+  "noMajorPitt": {
+    "n": 39,
+    "routes": 33,
+    "slope": 0.5096,
+    "interval": [
+      0.3403,
+      0.7241
+    ],
+    "productivityDownOnIncrease": 8,
+    "increases": 8,
+    "errors": [
+      9.88,
+      8.63,
+      7.29,
+      6.34,
+      10.52
+    ]
+  },
+  "bostonNoCollisions": {
+    "n": 40,
+    "routes": 34,
+    "slope": 0.6653,
+    "interval": [
+      0.5069,
+      0.8398
+    ],
+    "productivityDownOnIncrease": 11,
+    "increases": 13,
+    "errors": [
+      9.29,
+      8.38,
+      7.4,
+      7.33,
+      10.09
+    ]
+  },
+  "bostonLiteral": {
+    "n": 37,
+    "routes": 30,
+    "slope": 0.6251,
+    "interval": [
+      0.4837,
+      0.7789
+    ],
+    "productivityDownOnIncrease": 11,
+    "increases": 13,
+    "errors": [
+      7.59,
+      7.94,
+      7.32,
+      7.39,
+      12.65
+    ]
+  },
+  "pittLiteral": {
+    "n": 37,
+    "routes": 32,
+    "slope": 0.5199,
+    "interval": [
+      0.3542,
+      0.7029
+    ],
+    "productivityDownOnIncrease": 9,
+    "increases": 9,
+    "errors": [
+      11,
+      8.69,
+      7.97,
+      7.83,
+      11.08
+    ]
+  }
+}
