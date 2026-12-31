@@ -21,7 +21,7 @@ import { itemOf, nameOf } from '../../project/items.ts'
 import { ENDS } from './flowWords.ts'
 import { hasAreas } from '../../project/journeys.ts'
 import { arrowTo, CHANGE_NAMES, isConnections, isRidden, linesOf, mappedFlows, payOf, sideOf, tripKinds } from '../../project/flows.ts'
-import { dayShown, mappedMicrotransit } from '../../project/microtransit.ts'
+import { dayShown, mappedMicrotransit, serviceFor, sharingOf } from '../../project/microtransit.ts'
 import { changeIn, figureShown, isWorked, periodsOf, periodsShown, totalIn } from '../../project/overTime.ts'
 import { adaSides } from '../../project/ada.ts'
 import { mappedParatransit, whoIn, whoLabel } from '../../project/paratransit.ts'
@@ -541,7 +541,7 @@ function paratransitMap(result: ParatransitResult): ResultTable {
 }
 
 /** Only with a given number of vehicles, or in answers that have it. */
-const IF_KNOWN = new Set(['averageWait', 'served', 'shared'])
+const IF_KNOWN = new Set(['averageWait', 'servedCount', 'unserved', 'served', 'shared'])
 /** The zones, what other numbers of vehicles would do, each type of day, and the map. */
 function microtransitTables(project: Project, result: MicrotransitResult): ResultTable[] {
   const { estimate } = result
@@ -549,7 +549,7 @@ function microtransitTables(project: Project, result: MicrotransitResult): Resul
   const name = (id: Id) => nameByKey(project, id)
   const each = zones.map((zone, i) => ({ ...zone, figures: estimate?.zones[i]?.cases ?? [], costs: estimate?.zones[i]?.waitCosts ?? [] }))
   const own = rowsOf(each)
-  const columns = CASES.flatMap((title, i) => ZONE_ROWS.filter(({ id, of }) => !IF_KNOWN.has(id) || estimate?.zones.some(({ cases }) => cases.some((one) => of(one) !== null))).map((row) => ({ ...row, i, id: `${row.id}${i}`, label: `${row.column}, ${title.toLowerCase()}` })))
+  const columns = CASES.flatMap((title, i) => ZONE_ROWS.filter(({ id, of }) => !IF_KNOWN.has(id) || estimate?.zones.some(({ cases }) => cases.some((one) => of(one) !== null))).map((row) => ({ ...row, i, id: `${row.id}${i}`, label: `${row.id === 'weekdayTrips' ? DAY_NAMES[dayShown(result.output!)] + ' requests' : row.column}, ${title.toLowerCase()}` })))
   const waits = each.flatMap(({ id, waits: some, costs }) => some.map((one, i) => ({ zone: id, day: DAY_NAMES[dayShown({ zones: zones.filter((zone) => zone.id === id) })], ...one, cost: costs[i] })))
   const waitDays = [...new Set(waits.map(({ day }) => day))]
   const days = each.flatMap(({ id, cases }) => cases.flatMap((one, i) => DAY_TYPES.flatMap((type) => (one[type] ? [{ zone: id, title: CASES[i]!, type, ...one[type] }] : []))))
@@ -563,6 +563,7 @@ function microtransitTables(project: Project, result: MicrotransitResult): Resul
         own.of('zone', 'Zone', ({ id }) => name(id), { width: 200 }), own.of('sqMi', 'Area (sq mi)', (one) => round(one.sqMi, 1), { decimals: 1, width: 110 }),
         own.of('residents', 'Residents', ({ residents }) => round(residents.value), number), own.of('jobs', 'Jobs', ({ jobs }) => round(jobs.value), number),
         ...columns.map(({ id, label, i, of, digits }) => own.of(id, label, ({ figures }) => (figures[i] ? round(of(figures[i]), digits) : null), { decimals: digits, width: 190 })),
+        own.of('sharing', 'Shared rides', ({ id }) => sharingOf(serviceFor(project, id, result.inputs)), { width: 150 }),
       ],
       ...(zones.length > 1 && { total: { zone: 'Total', sqMi: round(sqMi, 1), residents: round(counts.residents.value), jobs: round(counts.jobs.value), ...Object.fromEntries(columns.map(({ id, i, of, digits }) => [id, estimate ? round(of(estimate.total[i]!), digits) : null])) } }),
     },
@@ -594,7 +595,7 @@ function microtransitTables(project: Project, result: MicrotransitResult): Resul
 }
 
 /** The zone apart and with ADA trips for each share of the hours that is saved, then each type of day. */
-function comminglingTables({ output, estimate }: ComminglingResult): ResultTable[] {
+function comminglingTables(project: Project, { output, estimate, inputs }: ComminglingResult): ResultTable[] {
   const days = DAY_TYPES.flatMap((day) => { const own = output!.days[day]; return own ? [{ day, ...own }] : [] })
   const [byDay, sides] = [rowsOf(days), estimate ? [{ title: 'Separate', saved: null, change: null, ...estimate.apart }, ...estimate.cases.map((one) => ({ title: 'Commingled', ...one }))] : []]
   const bySide = rowsOf(sides)
@@ -611,7 +612,7 @@ function comminglingTables({ output, estimate }: ComminglingResult): ResultTable
       label: 'Days', rows: byDay.rows, more: [],
       columns: [
         byDay.of('day', 'Day', ({ day }) => DAY_NAMES[day], { width: 100 }), byDay.of('hours', 'Hours of service', ({ hours }) => round(hours, 2), { width: 130 }),
-        byDay.of('trips', 'Zone trips', ({ trips }) => round(trips), number), byDay.of('ada', 'ADA trips', ({ adaTrips }) => round(adaTrips, 1), { decimals: 1, width: 100 }),
+        byDay.of('trips', 'Zone trips', ({ trips }) => round(trips), number), byDay.of('sharing', 'Shared rides', () => sharingOf(serviceFor(project, inputs.zones[0]!, inputs)), { width: 150 }), byDay.of('ada', 'ADA trips', ({ adaTrips }) => round(adaTrips, 1), { decimals: 1, width: 100 }),
         byDay.of('apart', 'Vehicles, separate', ({ apart }) => apart.vehicles, { ...number, width: 140 }), byDay.of('shared', 'Vehicles, commingled', ({ shared }) => shared.vehicles, { ...number, width: 160 }),
         byDay.of('waitApart', 'Average wait, separate (min)', ({ apart }) => round(apart.averageWait, 1), { decimals: 1, width: 200 }), byDay.of('waitShared', 'Average wait, commingled (min)', ({ shared }) => round(shared.averageWait, 1), { decimals: 1, width: 210 }),
         byDay.of('ride', 'Average ADA ride (min)', ({ shared }) => round(shared.averageRide ?? null, 1), { decimals: 1, width: 170 }), byDay.of('longest', 'Longest ADA ride (min)', ({ shared }) => round(shared.longestRide ?? null, 1), { decimals: 1, width: 170 }),
@@ -1066,7 +1067,7 @@ export function resultTables(project: Project, inProject: Result, times: TimesBy
     ]
     case 'paratransit': return [paratransitTable(project, result), paratransitMap(result)]
     case 'microtransit': return microtransitTables(project, result)
-    case 'commingling': return comminglingTables(result)
+    case 'commingling': return comminglingTables(project, result)
     case 'coverage': return isCompared(result) ? [coverageChange(project, result), groupsChange(result)] : [coverageTable(project, result), groupsTable(result)]
     case 'equity': return [runsTable(project, result), bearersTable(project, result), bearersMap(result)]
     case 'frequency': return [...corridorTable(project, result), frequencyTable(project, result), ...serviceByRoute(project, result), ...byHourTable(result)]

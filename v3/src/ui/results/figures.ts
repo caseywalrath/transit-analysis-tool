@@ -6,7 +6,7 @@ import { CHANGES_OF_TRIP, togetherIn as commutesIn } from '../../engines/connect
 import { changeText, jobsText, partOf, shareText } from '../../engines/flows.ts'
 import { FIGURES, figureOf, type Profile } from '../../engines/profile.ts'
 import { accessRatio, judged } from '../../engines/serviceEquity.ts'
-import { amount, dollars, feet, oneMile, percent, short, shortDollars, whole } from '../../format.ts'
+import { DAY_NAMES, amount, dollars, feet, oneMile, percent, short, shortDollars, whole } from '../../format.ts'
 import { asAnswered } from '../../project/asAnswered.ts'
 import { demandPairs, isCompared } from '../../project/changes.ts'
 import { GROUP_NAMES, limitText, policyOf } from '../../project/equity.ts'
@@ -95,7 +95,7 @@ const yearIn = ({ label, column }: { label: string; column: string }) => (/per y
 export const paratransitFigures = ({ estimate }: Pick<ParatransitResult, 'estimate'>): ResultFigure[] => (!estimate ? [] : PARATRANSIT_ROWS.map(({ id, label, column, of, text }) =>
   ({ id, label, part: yearIn({ label, column }), write: text, sides: [{ name: EXISTING, one: estimate.base }, ...casesNamed(estimate.cases)].map(({ name, one: own }) => sideOf(text, of(own), name)) })))
 export const microtransitFigures = ({ estimate }: Pick<MicrotransitResult, 'estimate'>): ResultFigure[] => (!estimate ? [] : ZONE_ROWS.map(({ id, label, of, text }) =>
-  ({ id, label, write: text, sides: estimate.total.map((own, i) => sideOf(text, of(own), CASES[i])) })).filter((figure) => !['weekdayTrips', 'averageWait', 'served'].includes(figure.id) || isKnown(figure)))
+  ({ id, label: id === 'weekdayTrips' ? `${DAY_NAMES[estimate.total[0]?.daily?.day ?? 'weekday']} requests` : label, write: text, sides: estimate.total.map((own, i) => sideOf(text, of(own), CASES[i])) })).filter((figure) => !['weekdayTrips', 'servedCount', 'unserved', 'served'].includes(figure.id) || isKnown(figure)))
 export const comminglingFigures = (estimate: ComminglingEstimate | null | undefined): ResultFigure[] => (!estimate ? [] : SHARING_ROWS.map(({ id, label, column, text }) =>
   two(id, label, text, estimate.apart[id], middleOf(estimate)[id], yearIn({ label, column }), ['Separate', 'Commingled'])))
 

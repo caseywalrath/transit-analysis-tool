@@ -9,6 +9,7 @@ Read the row that fits, not every document. Each document stands on its own, and
 | Working on, or a problem with | Read | Look in |
 |---|---|---|
 | Forecasting changes | [Session plan and progress](docs/plans/forecasting-changes.md) | `src/engines/forecast.ts`, `src/engines/riderCounts.ts` |
+| Zone sharing and saved defaults | [Vehicle comparison](docs/methods/demand-response-vehicles.md) and [project versions](docs/architecture.md#changing-the-saved-shape) | `rideLimit` in `src/engines/dispatch.ts`, `zonesAsked` in `src/analyses/index.ts`, `src/project/open.ts` |
 | Microtransit outputs | [Requests and completed rides](docs/methods/microtransit.md) | `src/ui/results/microtransitRows.ts`, `src/ui/results/resultTable.ts`, `src/analyses/looks.ts`, `src/project/shapesOut.ts` |
 | Microtransit and Commingling simulation | [Vehicle method](docs/methods/demand-response-vehicles.md) | `seedsFor` in `src/data/microtransit.ts`, `src/data/commingling.ts`, `test/zones.test.ts` |
 | Ridership Forecast | [Method](docs/methods/ridership.md), [bus count check](docs/methods/ridership-validation.md#bus-count-warning) | `src/data/ridership.ts`, `src/ridership.ts`, `src/ui/warnings.ts`, `src/ui/results/RidershipAnswer.tsx`, `src/ui/results/resultTable.ts` |

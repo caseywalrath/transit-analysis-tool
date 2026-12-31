@@ -1,12 +1,12 @@
 // Which zones a result about microtransit or commingling is about, and how zones run: when, what they promise and what an hour costs. A
 // polygon that is a microtransit zone has settings of its own, and a result has those for any other polygon.
 import type { ReactNode } from 'react'
-import { MOST_VEHICLES } from '../../engines/dispatch.ts'
+import { MOST_VEHICLES, rideLimit } from '../../engines/dispatch.ts'
 import { USUAL_ZONE, type TripPattern } from '../../engines/microtransit.ts'
 import { DAY_END, DAY_TYPES, type DayType } from '../../engines/schedule.ts'
 import { DAY_NAMES } from '../../format.ts'
-import { zoneDemandOf } from '../../project/assumptions.ts'
-import { designOf, isNearZone, isZone, leastPlaces, patternOf, placesOf, resultsOn, runs, serviceFor, zonesOf } from '../../project/microtransit.ts'
+import { vehicleRulesOf, zoneDemandOf } from '../../project/assumptions.ts'
+import { designOf, isNearZone, isZone, leastPlaces, patternOf, placesOf, resultsOn, runs, serviceFor, sharingOf, zonesOf } from '../../project/microtransit.ts'
 import type { ComminglingResult, Id, MicrotransitResult, MicrotransitZone, PolygonFeature, Project, ZoneService } from '../../project/types.ts'
 import { addResult, runResult } from '../../results.ts'
 import { store } from '../../session.ts'
@@ -105,8 +105,9 @@ export function SizeFields({ service, onChange, typing: spell, zones = [], estim
 }
 /** In the typical case on the day that the waits are for: the average wait with a given number of vehicles, or else the vehicles that a wait takes. Of several zones, the least and the most. */
 function foundIn(zones: readonly MicrotransitZone[], given: number | undefined): string | null {
+  const shown = DAY_TYPES.find((type) => zones.some(({ cases }) => cases[1]?.[type]))
   const some = zones.flatMap(({ cases: [, typical] }) => {
-    const day = DAY_TYPES.flatMap((one) => typical?.[one] ?? [])[0]
+    const day = shown && typical?.[shown]
     // An answer from before the change says nothing about it.
     if (!day || day.vehicles === null || (day.served !== undefined) !== !!given || (given && day.vehicles !== given)) return []
     if (given && (!day.trips || day.served === 0)) return []
@@ -121,7 +122,7 @@ function answersFor(project: Project, id: Id): readonly MicrotransitZone[] {
   const result = project.results[id] ?? resultsOn(project, id).find(({ kind, locked, output }) => kind === 'microtransit' && !locked && output)
   return result?.kind === 'microtransit' ? result.output?.zones.filter((one) => (result.id === id ? !isZone(project, one.id) : one.id === id)) ?? [] : []
 }
-/** Where trips go, by which hubs or set points, and how many there are when they cannot go anywhere. */
+/** Where trips go, by which hubs or set points, and the optional local demand rate. */
 export function PatternFields({ service, onChange, typing: spell, areas, onAdd }: ServiceProps & { areas: readonly PolygonFeature[]; onAdd: () => void }) {
   const project = useProject((current) => current)
   const pattern = patternOf(service)
@@ -131,10 +132,11 @@ export function PatternFields({ service, onChange, typing: spell, areas, onAdd }
   return (
     <>
       <ChoiceField label="Trips" value={pattern} options={(Object.keys(PATTERNS) as TripPattern[]).map((value) => ({ value, label: SHORT_PATTERNS[value], full: PATTERNS[value] }))} onChange={(next) => onChange('Set trips', (own) => {
-        if (next === 'anywhere') { delete own.pattern; delete own.per1000 } else own.pattern = next
+        if (next === 'anywhere') delete own.pattern
+        else own.pattern = next
       })} />
       <Picker label={pattern === 'points' ? 'Set points' : 'Hubs'} sections={withUsed(project, fits)} chosen={points} beside={<AddPoint onClick={onAdd} />} onChange={(next) => onChange('Set points', (own) => { if (next === 'all' || !next.length) delete own.points; else own.points = next })} />
-      {pattern !== 'anywhere' && <NumberField label="Trips per 1,000 people" min={0.1} max={50} decimals={1} optional placeholder={`${usual}, not measured`} value={per1000 ?? null} onChange={(value) => onChange('Set trip rate', (own) => { if (value === null) delete own.per1000; else own.per1000 = value })} {...spell?.('Set trip rate')} />}
+      <NumberField label="Trips per 1,000 people" min={0.1} max={50} decimals={1} optional placeholder={String(usual)} value={per1000 ?? null} onChange={(value) => onChange('Set trip rate', (own) => { if (value === null) delete own.per1000; else own.per1000 = value })} {...spell?.('Set trip rate')} />
     </>
   )
 }
@@ -156,13 +158,25 @@ function ServiceFields({ id, areas }: { id: Id; areas: readonly PolygonFeature[]
   const project = useProject((current) => current)
   const service = serviceOf(project, id)
   if (!service) return null
+  const rules = vehicleRulesOf(project.study)
+  const added = (shortDetours: boolean) => Number((rideLimit(10, { ...rules, shortDetours }) - 10).toFixed(1))
+  const tip = `Maximum extra minutes for a 10-minute ride. Off 0, Short detours ${added(true)}, Long detours ${added(false)}.`
   const props: ServiceProps = { service, onChange: (label, to) => change(label, id, to), typing }
   return (
     <>
       {DAY_TYPES.map((day) => <HoursField key={day} id={id} day={day} />)}
       <SizeFields {...props} zones={answersFor(project, id)} estimate={project.features[id] && <EstimateButton id={id} />} />
       <PatternFields {...props} areas={areas} onAdd={() => addPointTo(id, (draft, points) => { const own = serviceOf(draft, id); if (own) own.points = [...new Set([...own.points ?? [], ...points])] })} />
-      <Switch label="Shared rides" checked={!service.alone} onChange={(isOn) => change('Set shared rides', id, (own) => { if (isOn) delete own.alone; else own.alone = true })} />
+      <TipsContext.Provider value={{ 'Shared rides': tip }}>
+        <ChoiceField label="Shared rides" look="strip" value={sharingOf(service)}
+          options={(['Off', 'Short detours', 'Long detours'] as const).map((value) => ({ value, label: value }))}
+          onChange={(next) => change('Set shared rides', id, (own) => {
+            delete own.alone
+            delete own.longDetours
+            if (next === 'Off') own.alone = true
+            if (next === 'Long detours') own.longDetours = true
+          })} />
+      </TipsContext.Provider>
     </>
   )
 }
