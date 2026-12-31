@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weekday demand and fleet size · V3 study</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f6;color:#102f38;font:16px/1.45 "Segoe UI",Arial,sans-serif}main{max-width:940px;margin:24px auto;padding:0 18px 22px}header,.flex,.picks,.left{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}header{border-bottom:1px solid #b8cacb;padding-bottom:13px;color:#49636c;font-size:13px}header strong,.label{font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase}h1{font-size:clamp(26px,4.4vw,37px);letter-spacing:-1.1px;margin:19px 0 15px;line-height:1.1}p{margin:0}.picks{gap:16px;align-items:end}.picks>label{flex:1 1 360px}.picks>div{flex:1 1 260px}label,.caption{font-size:14px;font-weight:600}.switch{display:flex;border-radius:7px;border:1px solid #8ba7ac;overflow:hidden}select,button{font:inherit;height:40px;background:white;color:inherit;cursor:pointer}select{width:100%;border-radius:7px;border:1px solid #8ba7ac;padding:0 8px;font-size:15px;text-overflow:ellipsis;display:block}button{border:0;padding:4px 8px;font-size:14px;font-weight:600;flex:1}button[aria-pressed=true]{background:#13555d;color:white}.switch button:focus-visible{outline-offset:-3px;outline:2px solid #da943b}.switch,select{margin-top:5px}article{background:white;border:1px solid #c9d8d9;border-radius:12px;margin:15px 0;padding:20px}#meta,#source,footer,small,.soft{color:#47636c;font-size:14px}#meta{margin-top:9px}.numbers{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid #d6e0e1;padding-bottom:17px;gap:12px}.nums{font-variant-numeric:tabular-nums}.nums b{display:block;font-size:36px;line-height:1.2;letter-spacing:-1px;margin-top:4px}.nums:first-child b{color:#006b63}.nums small{display:block;margin-top:3px}.chooser{margin-top:18px;gap:14px}.range{flex:1 1 200px;gap:12px;justify-content:start}.range input{width:100%;flex:1;min-width:80px;accent-color:#0f6a6a}#n{font-weight:700;font-size:18px;min-width:23px}.status{margin:14px 0 17px;padding:12px 14px;font-size:15px;border-left:4px solid #b66322;color:#71411a;background:#fff3e5}.ok{color:#0c504a;border-color:#18796f;background:#e7f6f3}.label{color:#426169}#track{margin:9px 0;height:16px;border-radius:4px;overflow:hidden;background:#e7ae72}#filled{background:#0d7770;height:100%}.key{font-size:14px;font-variant-numeric:tabular-nums}.key b:first-child{color:#00635d}.key b:last-child{color:#944c0f}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:15px}.grid p{font-size:14px}.grid b{display:block;margin-bottom:4px;font-size:15px}details{margin-top:16px;border-top:1px solid #d6e0e1;padding-top:12px}summary{cursor:pointer;font-weight:600;font-size:14px}table{font-size:14px;border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin-top:10px}th,td{text-align:right;border-bottom:1px solid #e4ebec;padding:5px}th:first-child,td:first-child{text-align:left}.on{background:#e7f6f3;font-weight:600}footer{margin-top:14px;border-top:1px solid #c9d8d9;padding-top:10px;font-size:13px}#source{margin-top:8px}a{color:#075d67} @media(max-width:610px){main{margin-top:15px;padding:0 13px 18px}article{padding:14px}.numbers{grid-template-columns:1fr 1fr;gap:15px}.nums:first-child{grid-column:1/-1}.grid{grid-template-columns:1fr;gap:12px}.nums b{font-size:30px}.nums small{font-size:13px}.chooser .switch{width:100%}.label{font-size:11px;letter-spacing:.6px}header{font-size:12px;gap:3px}table{font-size:12px}td,th{padding:4px 2px}.flex.key{gap:3px}button{padding:4px 6px}}
+</style></head><body><main>
+<header><strong>Microtransit &nbsp; / &nbsp; V3 research</strong><span>Illustrative weekday scenarios</span></header>
+<h1>How many requests can the fleet serve?</h1>
+<div class="picks"><label>Service area<select id="zone"></select></label>
+<div><div class="caption">Demand assumption</div><div class="switch" role="group" aria-label="Demand assumption"><button data-rate="1">Low</button><button data-rate="2">Typical</button><button data-rate="3">High</button></div></div></div>
+<p id="meta"></p>
+<article>
+<div class="numbers" aria-live="polite">
+<div class="nums"><p class="label">Weekday requests</p><b id="demand"></b><small id="basis"></small></div>
+<div class="nums"><p class="label">Vehicles in service</p><b id="fleet"></b><small id="sub"></small></div>
+<div class="nums"><p class="label">Average wait</p><b id="wait"></b><small>For riders picked up</small></div>
+</div>
+<div class="flex chooser"><div class="switch" style="min-width:min(285px,100%)" role="group" aria-label="Planning question"><button data-mode="fleet">Set fleet size</button><button data-mode="target">15 min goal</button></div>
+<label class="left range">Vehicles <input type="range" id="vehicles" step="1" min="1"><output id="n" for="vehicles"></output></label></div>
+<div id="status" class="status"></div>
+<div class="flex key"><b id="served"></b><b id="missed"></b></div>
+<div id="track"><div id="filled"></div></div>
+<details><summary>Compare fleet sizes</summary><table><thead><tr><th>Vehicles</th><th>Avg. wait</th><th>Served</th><th>Unserved</th><th>Served %</th></tr></thead><tbody id="rows"></tbody></table></details>
+</article>
+<div class="grid"><div><b id="obs"></b><p id="source"></p></div><div><b>What the model assumes</b><p id="definition"></p></div></div>
+<footer>Research illustration. Each request represents one passenger making a one-way trip. All vehicles run the full span at a modeled 22 mph, with shared rides and a 25-minute pickup limit. The agency figures describe a different operating plan. <a href="V3-microtransit-study.md">Study and sources</a></footer>
+</main>
+<script>
+const data=/*INPUT*/;
+const el=id=>document.getElementById(id),put=(id,v)=>el(id).textContent=v;
+const fmt=x=>Math.round(x).toLocaleString('en-US'),pct=x=>(100*x).toFixed(1)+'%',clock=t=>(Math.floor(t/60)%12||12)+':'+String(t%60).padStart(2,'0')+((t%1440)<720?' am':' pm');
+let rate=2,mode='fleet',v=4;
+for(let r of data)el('zone').add(new Option(r.agency+' · '+r.name,r.id))
+el('zone').value='davis'
+function draw(reset=false){
+ const r=data.find(one=>one.id===el('zone').value),f=r.s[rate],req=f.required,max=Object.keys(f.fixed).length
+ if(reset)v=Math.max(1,Math.round(req*.67))
+ v=mode==='target'?req:Math.min(max,v)
+ const a=f.fixed[v],count=Math.round(f.count),served=Math.round(f.count*a.served),goal=a.averageWait<=15&&a.served>=.95
+ const range=el('vehicles');range.max=max;range.value=v;range.disabled=mode==='target'
+ put('n',v)
+ for(let b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.mode?b.dataset.mode===mode:Number(b.dataset.rate)===rate)
+ const [t,u]=r.windows[0]
+ put('meta',fmt(r.residents)+' residents  ·  '+fmt(r.jobs)+' jobs  ·  '+clock(t)+' – '+clock(u)+(u>1440?' next day':''))
+ put('demand',fmt(count));put('fleet',v);put('wait',a.averageWait.toFixed(1)+' min');put('basis',rate+' per 1,000 residents and jobs'+(r.share<1?' × '+pct(r.share)+' of day':''))
+ put('sub',mode==='target'?'Minimum meeting both goals':'Fixed for this scenario')
+ put('served',fmt(served)+' served · '+pct(a.served));put('missed',fmt(count-served)+' unserved')
+ el('filled').style.width=pct(a.served)
+ el('status').className=goal?'status ok':'status'
+ let lead=goal?'Both goals met. ':a.averageWait<=15?'Wait goal met. Fewer than 95% get a ride. ':a.served<.95?'Both goals missed. ':'Wait exceeds 15 minutes. '
+ put('status',lead+req+' vehicles are needed for a 15-minute average wait or less and at least 95% served.')
+ put('obs',r.agency+' reported '+fmt(r.y)+' weekday passengers')
+ put('source','The 2024 passenger count excludes people who could not get a ride. It is shown for context and does not set the demand estimate.')
+ put('definition','Demand stays fixed as you change the fleet. The model tests '+f.days+' weekdays. A shorter wait can hide how many requests go unserved.')
+ el('rows').innerHTML=Object.entries(f.fixed).map(([k,x])=>'<tr class="'+(+k===v?'on':'')+'"><td>'+k+'</td><td>'+x.averageWait.toFixed(1)+' min</td><td>'+fmt(f.count*x.served)+'</td><td>'+fmt(count-Math.round(f.count*x.served))+'</td><td>'+pct(x.served)+'</td></tr>').join('')
+}
+el('zone').onchange=()=>draw(true)
+el('vehicles').oninput=e=>{v=Number(e.target.value);draw()}
+for(let b of document.querySelectorAll('button'))b.onclick=()=>{if(b.dataset.rate)rate=+b.dataset.rate;else mode=b.dataset.mode;draw()}
+draw()
+</script></body></html>

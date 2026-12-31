@@ -1,0 +1,481 @@
+[
+  {
+    "id": "wilson",
+    "name": "RIDE",
+    "agency": "City of Wilson",
+    "state": "nc",
+    "observed": 800.4260804583386,
+    "windows": [
+      [
+        330,
+        1140
+      ]
+    ],
+    "sqMi": 33.223,
+    "residents": 48254.64633,
+    "jobs": 30352,
+    "alternative": 11.522431438548558,
+    "acsYear": 2024,
+    "jobsYear": 2024,
+    "priorShare": 0.9702380952380952,
+    "homes": [
+      20394.793005393665,
+      1731.0496309973162,
+      7854.752353711854
+    ]
+  },
+  {
+    "id": "gastonia",
+    "name": "GoGastonia",
+    "agency": "Gastonia Transit",
+    "state": "nc",
+    "observed": 588.7864406779661,
+    "windows": [
+      [
+        330,
+        1110
+      ]
+    ],
+    "sqMi": 55.224,
+    "residents": 83517.138221,
+    "jobs": 47697,
+    "alternative": 5.2403427931111635,
+    "acsYear": 2024,
+    "jobsYear": 2024,
+    "priorShare": 0.9345238095238095,
+    "homes": [
+      32595.800835186496,
+      2626.542196135085,
+      11344.397654075523
+    ]
+  },
+  {
+    "id": "wake",
+    "name": "SmartRide NE",
+    "agency": "GoWake Access",
+    "state": "nc",
+    "observed": 80.83529411764707,
+    "windows": [
+      [
+        360,
+        1140
+      ]
+    ],
+    "sqMi": 128.882,
+    "residents": 76014.488355,
+    "jobs": 20432,
+    "alternative": 0.8800430194110765,
+    "acsYear": 2024,
+    "jobsYear": 2024,
+    "priorShare": 0.9523809523809523,
+    "homes": [
+      27477.546865717002,
+      1418.4886920997637,
+      7140.715863488106
+    ]
+  },
+  {
+    "id": "quickride",
+    "name": "QuickRide",
+    "agency": "Johnston County Area Transit System",
+    "state": "nc",
+    "observed": 57.11074918566775,
+    "windows": [
+      [
+        360,
+        1200
+      ]
+    ],
+    "sqMi": 19.525,
+    "residents": 17978.398541,
+    "jobs": 17553,
+    "alternative": 1.8061891780468056,
+    "acsYear": 2024,
+    "jobsYear": 2024,
+    "priorShare": 1,
+    "homes": [
+      7650.913955233196,
+      878.4895059077296,
+      2542.172359338991
+    ]
+  },
+  {
+    "id": "metgo",
+    "name": "MetGo",
+    "agency": "Mountain Empire Older Citizens",
+    "state": "va",
+    "observed": 101.92941176470589,
+    "windows": [
+      [
+        420,
+        1140
+      ]
+    ],
+    "sqMi": 14.024,
+    "residents": 8690.742927,
+    "jobs": 7741,
+    "alternative": null,
+    "acsYear": 2022,
+    "jobsYear": 2022,
+    "priorShare": 0.9166666666666666,
+    "homes": [
+      3442.385771523309,
+      311.51406846679606,
+      1301.7298173907507
+    ]
+  },
+  {
+    "id": "rockville",
+    "name": "Ride On Flex, Rockville",
+    "agency": "Montgomery County",
+    "state": "md",
+    "observed": 12.533333333333333,
+    "windows": [
+      [
+        540,
+        930
+      ]
+    ],
+    "sqMi": 0.661,
+    "residents": 5957.055042,
+    "jobs": 19177,
+    "alternative": null,
+    "acsYear": 2020,
+    "jobsYear": 2019,
+    "priorShare": 0.4523809523809524,
+    "previousWeekday": 9.9,
+    "bookings": 1187,
+    "homes": [
+      2958.606232847589,
+      432.2928824466099,
+      1566.6417695797854
+    ]
+  },
+  {
+    "id": "wheaton",
+    "name": "Ride On Flex, Wheaton-Glenmont",
+    "agency": "Montgomery County",
+    "state": "md",
+    "observed": 25.383333333333333,
+    "windows": [
+      [
+        360,
+        540
+      ],
+      [
+        930,
+        1140
+      ]
+    ],
+    "sqMi": 3.433,
+    "residents": 26663.78292,
+    "jobs": 5884,
+    "alternative": null,
+    "acsYear": 2020,
+    "jobsYear": 2019,
+    "priorShare": 0.5,
+    "previousWeekday": 23.4,
+    "bookings": 2808,
+    "homes": [
+      8087.321025981908,
+      696.8302567392768,
+      2551.1229416214865
+    ]
+  },
+  {
+    "id": "westside",
+    "name": "Salt Lake City Westside",
+    "agency": "UTA",
+    "state": "ut",
+    "observed": 487,
+    "windows": [
+      [
+        240,
+        1455
+      ]
+    ],
+    "blocks": 676,
+    "sqMi": 15.338,
+    "residents": 65456.198844,
+    "jobs": 57403,
+    "acsYear": 2024,
+    "jobsYear": 2024,
+    "homes": [
+      25260.81513250174,
+      2777.217648152397,
+      10310.23792907248
+    ]
+  },
+  {
+    "id": "davis",
+    "name": "South Davis",
+    "agency": "UTA",
+    "state": "ut",
+    "observed": 229,
+    "windows": [
+      [
+        360,
+        1260
+      ]
+    ],
+    "blocks": 1303,
+    "sqMi": 28.164,
+    "residents": 100145.803109,
+    "jobs": 43273,
+    "acsYear": 2024,
+    "jobsYear": 2024,
+    "homes": [
+      32979.0237195556,
+      788.1733000654613,
+      7761.476519520287
+    ]
+  },
+  {
+    "id": "southvalley",
+    "name": "Southern Salt Lake County",
+    "agency": "UTA",
+    "state": "ut",
+    "observed": 966,
+    "windows": [
+      [
+        240,
+        1455
+      ]
+    ],
+    "blocks": 2699,
+    "sqMi": 70.932,
+    "residents": 252690.420695,
+    "jobs": 110253,
+    "acsYear": 2024,
+    "jobsYear": 2024,
+    "homes": [
+      79325.34401008597,
+      2466.18405412989,
+      15603.85835509739
+    ]
+  },
+  {
+    "id": "tooele",
+    "name": "Tooele",
+    "agency": "UTA",
+    "state": "ut",
+    "observed": 208,
+    "windows": [
+      [
+        420,
+        1140
+      ]
+    ],
+    "blocks": 847,
+    "sqMi": 48.812,
+    "residents": 64999.265459,
+    "jobs": 14565,
+    "acsYear": 2024,
+    "jobsYear": 2024,
+    "homes": [
+      19716.76920997425,
+      649.4727335933475,
+      3371.0760712202677
+    ]
+  },
+  {
+    "id": "watts",
+    "name": "Watts / Compton",
+    "agency": "LA Metro",
+    "state": "ca",
+    "observed": 456,
+    "windows": [
+      [
+        300,
+        1380
+      ]
+    ],
+    "serviceHours": 133,
+    "blocks": 3128,
+    "sqMi": 31.298,
+    "residents": 346416.080204,
+    "jobs": 87180,
+    "acsYear": 2024,
+    "jobsYear": 2024,
+    "homes": [
+      90909.14293329304,
+      8079.300432929979,
+      22932.99274613454
+    ]
+  },
+  {
+    "id": "lax",
+    "name": "LAX / Inglewood",
+    "agency": "LA Metro",
+    "state": "ca",
+    "observed": 144,
+    "windows": [
+      [
+        300,
+        1260
+      ]
+    ],
+    "serviceHours": 47,
+    "blocks": 1441,
+    "sqMi": 19.233,
+    "residents": 149684.075817,
+    "jobs": 136672,
+    "acsYear": 2024,
+    "jobsYear": 2024,
+    "homes": [
+      57239.58150236026,
+      3945.9940857202946,
+      23912.676253983598
+    ]
+  },
+  {
+    "id": "elmonte",
+    "name": "El Monte",
+    "agency": "LA Metro",
+    "state": "ca",
+    "observed": 161,
+    "windows": [
+      [
+        360,
+        1320
+      ]
+    ],
+    "serviceHours": 52,
+    "blocks": 1449,
+    "sqMi": 23.229,
+    "residents": 201239.838655,
+    "jobs": 75183,
+    "acsYear": 2024,
+    "jobsYear": 2024,
+    "homes": [
+      55974.32945855764,
+      4191.731193324536,
+      14106.017746802456
+    ]
+  },
+  {
+    "id": "noho",
+    "name": "North Hollywood / Burbank",
+    "agency": "LA Metro",
+    "state": "ca",
+    "observed": 153,
+    "windows": [
+      [
+        360,
+        1320
+      ]
+    ],
+    "serviceHours": 52,
+    "blocks": 1949,
+    "sqMi": 17.755,
+    "residents": 184962.541876,
+    "jobs": 204752,
+    "acsYear": 2024,
+    "jobsYear": 2024,
+    "homes": [
+      78568.58470993962,
+      6143.281047117763,
+      34142.46179365437
+    ]
+  },
+  {
+    "id": "highland",
+    "name": "Highland Park / Eagle Rock / Glendale",
+    "agency": "LA Metro",
+    "state": "ca",
+    "observed": 520,
+    "windows": [
+      [
+        330,
+        1320
+      ]
+    ],
+    "serviceHours": 154,
+    "blocks": 1926,
+    "sqMi": 23.254,
+    "residents": 242197.149269,
+    "jobs": 84498,
+    "acsYear": 2024,
+    "jobsYear": 2024,
+    "homes": [
+      93934.87315244481,
+      8615.38576752697,
+      37531.04241087153
+    ]
+  },
+  {
+    "id": "pasadena",
+    "name": "Pasadena / Altadena / Sierra Madre",
+    "agency": "LA Metro",
+    "state": "ca",
+    "observed": 540,
+    "windows": [
+      [
+        330,
+        1320
+      ]
+    ],
+    "serviceHours": 137,
+    "blocks": 1776,
+    "sqMi": 23.762,
+    "residents": 165803.369058,
+    "jobs": 104233,
+    "acsYear": 2024,
+    "jobsYear": 2024,
+    "homes": [
+      66912.768782323,
+      5683.364806267341,
+      26257.67636265631
+    ]
+  },
+  {
+    "id": "valley",
+    "name": "Northwest San Fernando Valley",
+    "agency": "LA Metro",
+    "state": "ca",
+    "observed": 213,
+    "windows": [
+      [
+        330,
+        1320
+      ]
+    ],
+    "serviceHours": 45,
+    "blocks": 805,
+    "sqMi": 20.074,
+    "residents": 109445.129153,
+    "jobs": 73632,
+    "acsYear": 2024,
+    "jobsYear": 2024,
+    "homes": [
+      38746.233050940624,
+      1856.865405525937,
+      11943.34615831385
+    ]
+  },
+  {
+    "id": "ucla",
+    "name": "UCLA / Westwood / VA",
+    "agency": "LA Metro",
+    "state": "ca",
+    "observed": 118,
+    "windows": [
+      [
+        540,
+        1260
+      ]
+    ],
+    "serviceHours": 33,
+    "blocks": 689,
+    "sqMi": 7.181,
+    "residents": 110302.785057,
+    "jobs": 151748,
+    "acsYear": 2024,
+    "jobsYear": 2024,
+    "homes": [
+      45783.5572753593,
+      5229.1372673856185,
+      22986.71071010396
+    ]
+  }
+]

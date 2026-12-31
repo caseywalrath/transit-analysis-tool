@@ -1,0 +1,1922 @@
+[
+  {
+    "mph": 15,
+    "policy": "standard",
+    "results": [
+      {
+        "name": "RIDE",
+        "trips": 800,
+        "inService": 11.902353966870097,
+        "reported": null,
+        "hasHours": true,
+        "v": 18,
+        "wait": 16.602300941931095,
+        "shared": 0.9201086956521739,
+        "served": 0.7666666666666666
+      },
+      {
+        "name": "GoGastonia",
+        "trips": 589,
+        "inService": 11.55593220338983,
+        "reported": null,
+        "hasHours": true,
+        "v": 18,
+        "wait": 16.12679294497965,
+        "shared": 0.846441947565543,
+        "served": 0.7555178268251274
+      },
+      {
+        "name": "Smart Shuttle",
+        "trips": 66,
+        "inService": 1.310637417218543,
+        "reported": null,
+        "hasHours": true,
+        "v": 2,
+        "wait": 13.63970823663356,
+        "shared": 0.463768115942029,
+        "served": 0.6969696969696969
+      },
+      {
+        "name": "SmartRide NE",
+        "trips": 81,
+        "inService": 3.272398190045249,
+        "reported": null,
+        "hasHours": true,
+        "v": 11,
+        "wait": 15.719102346719428,
+        "shared": 0.27586206896551724,
+        "served": 0.4773662551440329
+      },
+      {
+        "name": "QuickRide",
+        "trips": 57,
+        "inService": 2.5495579339227548,
+        "reported": null,
+        "hasHours": true,
+        "v": 3,
+        "wait": 10.182357720307046,
+        "shared": 0.2235294117647059,
+        "served": 0.9941520467836257
+      },
+      {
+        "name": "MetGo",
+        "trips": 102,
+        "inService": 2.784313725490196,
+        "reported": 19.9,
+        "hasHours": true,
+        "v": 3,
+        "wait": 12.660916624535913,
+        "shared": 0.5238095238095238,
+        "served": 0.9607843137254902
+      },
+      {
+        "name": "Bay Transit Express",
+        "trips": 20,
+        "inService": 1,
+        "reported": 8,
+        "hasHours": false,
+        "v": 2,
+        "wait": 10.068715519190476,
+        "shared": 0.17647058823529413,
+        "served": 0.85
+      },
+      {
+        "name": "Springbank Hill",
+        "trips": 326,
+        "inService": 4.9393939393939394,
+        "reported": 11,
+        "hasHours": false,
+        "v": 5,
+        "wait": 11.893982973610498,
+        "shared": 0.8002114164904862,
+        "served": 0.967280163599182
+      },
+      {
+        "name": "Ride On Flex, Rockville",
+        "trips": 10,
+        "inService": 1.0020242914979758,
+        "reported": 6.23,
+        "hasHours": false,
+        "v": 1,
+        "wait": 3.105467093422241,
+        "shared": 0.06666666666666667,
+        "served": 1
+      },
+      {
+        "name": "Ride On Flex, Wheaton-Glenmont",
+        "trips": 23,
+        "inService": 1.846153846153846,
+        "reported": 8.97,
+        "hasHours": false,
+        "v": 1,
+        "wait": 4.732125832091635,
+        "shared": 0.2463768115942029,
+        "served": 1
+      },
+      {
+        "name": "Southern Salt Lake County",
+        "trips": 316,
+        "inService": 11.113333333333333,
+        "reported": 11,
+        "hasHours": true,
+        "v": 9,
+        "wait": 11.006035763249216,
+        "shared": 0.5633652822151225,
+        "served": 0.990506329113924
+      },
+      {
+        "name": "DC Neighborhood Connect, Northeast",
+        "trips": 122,
+        "inService": 6,
+        "reported": 15.7,
+        "hasHours": false,
+        "v": 3,
+        "wait": 5.646344892089878,
+        "shared": 0.2677595628415301,
+        "served": 1
+      },
+      {
+        "name": "DART Connect",
+        "trips": 107,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 3,
+        "wait": 10.22778847330505,
+        "shared": 0.5238095238095238,
+        "served": 0.9813084112149534
+      },
+      {
+        "name": "Go2",
+        "trips": 61,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 6,
+        "wait": 14.105021806632735,
+        "shared": 0.25,
+        "served": 0.7650273224043715
+      }
+    ]
+  },
+  {
+    "mph": 15,
+    "policy": "tight",
+    "results": [
+      {
+        "name": "RIDE",
+        "trips": 800,
+        "inService": 11.902353966870097,
+        "reported": null,
+        "hasHours": true,
+        "v": 19,
+        "wait": 17.52611527767737,
+        "shared": 0.7424969987995198,
+        "served": 0.6941666666666667
+      },
+      {
+        "name": "GoGastonia",
+        "trips": 589,
+        "inService": 11.55593220338983,
+        "reported": null,
+        "hasHours": true,
+        "v": 20,
+        "wait": 16.666289766750953,
+        "shared": 0.6353996737357259,
+        "served": 0.6938313525749858
+      },
+      {
+        "name": "Smart Shuttle",
+        "trips": 66,
+        "inService": 1.310637417218543,
+        "reported": null,
+        "hasHours": true,
+        "v": 3,
+        "wait": 15.009238977920118,
+        "shared": 0.2518518518518518,
+        "served": 0.681818181818182
+      },
+      {
+        "name": "SmartRide NE",
+        "trips": 81,
+        "inService": 3.272398190045249,
+        "reported": null,
+        "hasHours": true,
+        "v": 12,
+        "wait": 15.103869207013245,
+        "shared": 0.07272727272727272,
+        "served": 0.4526748971193415
+      },
+      {
+        "name": "QuickRide",
+        "trips": 57,
+        "inService": 2.5495579339227548,
+        "reported": null,
+        "hasHours": true,
+        "v": 3,
+        "wait": 10.164418703886097,
+        "shared": 0.10778443113772455,
+        "served": 0.9766081871345028
+      },
+      {
+        "name": "MetGo",
+        "trips": 102,
+        "inService": 2.784313725490196,
+        "reported": 19.9,
+        "hasHours": true,
+        "v": 4,
+        "wait": 13.479265129618842,
+        "shared": 0.2736842105263158,
+        "served": 0.9313725490196078
+      },
+      {
+        "name": "Bay Transit Express",
+        "trips": 20,
+        "inService": 1,
+        "reported": 8,
+        "hasHours": false,
+        "v": 2,
+        "wait": 11.023104103031079,
+        "shared": 0.04,
+        "served": 0.8333333333333334
+      },
+      {
+        "name": "Springbank Hill",
+        "trips": 326,
+        "inService": 4.9393939393939394,
+        "reported": 11,
+        "hasHours": false,
+        "v": 6,
+        "wait": 12.746208279748796,
+        "shared": 0.588495575221239,
+        "served": 0.9243353783231084
+      },
+      {
+        "name": "Ride On Flex, Rockville",
+        "trips": 10,
+        "inService": 1.0020242914979758,
+        "reported": 6.23,
+        "hasHours": false,
+        "v": 1,
+        "wait": 3.149196751498016,
+        "shared": 0.06666666666666667,
+        "served": 1
+      },
+      {
+        "name": "Ride On Flex, Wheaton-Glenmont",
+        "trips": 23,
+        "inService": 1.846153846153846,
+        "reported": 8.97,
+        "hasHours": false,
+        "v": 1,
+        "wait": 5.338899637126405,
+        "shared": 0.11594202898550725,
+        "served": 1
+      },
+      {
+        "name": "Southern Salt Lake County",
+        "trips": 316,
+        "inService": 11.113333333333333,
+        "reported": 11,
+        "hasHours": true,
+        "v": 10,
+        "wait": 11.76652503766212,
+        "shared": 0.37688984881209503,
+        "served": 0.9767932489451477
+      },
+      {
+        "name": "DC Neighborhood Connect, Northeast",
+        "trips": 122,
+        "inService": 6,
+        "reported": 15.7,
+        "hasHours": false,
+        "v": 3,
+        "wait": 6.191516073659764,
+        "shared": 0.11748633879781421,
+        "served": 1
+      },
+      {
+        "name": "DART Connect",
+        "trips": 107,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 3,
+        "wait": 11.049683184881383,
+        "shared": 0.25163398692810457,
+        "served": 0.9532710280373832
+      },
+      {
+        "name": "Go2",
+        "trips": 61,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 6,
+        "wait": 14.358457952378322,
+        "shared": 0.08888888888888889,
+        "served": 0.7377049180327869
+      }
+    ]
+  },
+  {
+    "mph": 15,
+    "policy": "solo",
+    "results": [
+      {
+        "name": "RIDE",
+        "trips": 800,
+        "inService": 11.902353966870097,
+        "reported": null,
+        "hasHours": true,
+        "v": 24,
+        "wait": 19.459754503759367,
+        "shared": 0,
+        "served": 0.5695833333333334
+      },
+      {
+        "name": "GoGastonia",
+        "trips": 589,
+        "inService": 11.55593220338983,
+        "reported": null,
+        "hasHours": true,
+        "v": 24,
+        "wait": 18.19979709069326,
+        "shared": 0,
+        "served": 0.5800792303338994
+      },
+      {
+        "name": "Smart Shuttle",
+        "trips": 66,
+        "inService": 1.310637417218543,
+        "reported": null,
+        "hasHours": true,
+        "v": 3,
+        "wait": 14.317229317577379,
+        "shared": 0,
+        "served": 0.6515151515151515
+      },
+      {
+        "name": "SmartRide NE",
+        "trips": 81,
+        "inService": 3.272398190045249,
+        "reported": null,
+        "hasHours": true,
+        "v": 13,
+        "wait": 14.5576310805022,
+        "shared": 0,
+        "served": 0.448559670781893
+      },
+      {
+        "name": "QuickRide",
+        "trips": 57,
+        "inService": 2.5495579339227548,
+        "reported": null,
+        "hasHours": true,
+        "v": 3,
+        "wait": 10.18679222747438,
+        "shared": 0,
+        "served": 0.9707602339181287
+      },
+      {
+        "name": "MetGo",
+        "trips": 102,
+        "inService": 2.784313725490196,
+        "reported": 19.9,
+        "hasHours": true,
+        "v": 4,
+        "wait": 12.42337452854009,
+        "shared": 0,
+        "served": 0.8986928104575163
+      },
+      {
+        "name": "Bay Transit Express",
+        "trips": 20,
+        "inService": 1,
+        "reported": 8,
+        "hasHours": false,
+        "v": 2,
+        "wait": 10.904750481092545,
+        "shared": 0,
+        "served": 0.8166666666666668
+      },
+      {
+        "name": "Springbank Hill",
+        "trips": 326,
+        "inService": 4.9393939393939394,
+        "reported": 11,
+        "hasHours": false,
+        "v": 7,
+        "wait": 15.031787821134278,
+        "shared": 0,
+        "served": 0.8466257668711656
+      },
+      {
+        "name": "Ride On Flex, Rockville",
+        "trips": 10,
+        "inService": 1.0020242914979758,
+        "reported": 6.23,
+        "hasHours": false,
+        "v": 1,
+        "wait": 3.33880010317248,
+        "shared": 0,
+        "served": 1
+      },
+      {
+        "name": "Ride On Flex, Wheaton-Glenmont",
+        "trips": 23,
+        "inService": 1.846153846153846,
+        "reported": 8.97,
+        "hasHours": false,
+        "v": 2,
+        "wait": 5.478141260926116,
+        "shared": 0,
+        "served": 1
+      },
+      {
+        "name": "Southern Salt Lake County",
+        "trips": 316,
+        "inService": 11.113333333333333,
+        "reported": 11,
+        "hasHours": true,
+        "v": 12,
+        "wait": 12.484162568028175,
+        "shared": 0,
+        "served": 0.9462025316455697
+      },
+      {
+        "name": "DC Neighborhood Connect, Northeast",
+        "trips": 122,
+        "inService": 6,
+        "reported": 15.7,
+        "hasHours": false,
+        "v": 4,
+        "wait": 5.998430982605762,
+        "shared": 0,
+        "served": 1
+      },
+      {
+        "name": "DART Connect",
+        "trips": 107,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 4,
+        "wait": 11.308336869881371,
+        "shared": 0,
+        "served": 0.9314641744548288
+      },
+      {
+        "name": "Go2",
+        "trips": 61,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 7,
+        "wait": 14.181945012150068,
+        "shared": 0,
+        "served": 0.721311475409836
+      }
+    ]
+  },
+  {
+    "mph": 18,
+    "policy": "standard",
+    "results": [
+      {
+        "name": "RIDE",
+        "trips": 800,
+        "inService": 11.902353966870097,
+        "reported": null,
+        "hasHours": true,
+        "v": 15,
+        "wait": 15.586038129965814,
+        "shared": 0.899706457925636,
+        "served": 0.8516666666666667
+      },
+      {
+        "name": "GoGastonia",
+        "trips": 589,
+        "inService": 11.55593220338983,
+        "reported": null,
+        "hasHours": true,
+        "v": 15,
+        "wait": 15.190021211007044,
+        "shared": 0.8522200132538105,
+        "served": 0.8539898132427844
+      },
+      {
+        "name": "Smart Shuttle",
+        "trips": 66,
+        "inService": 1.310637417218543,
+        "reported": null,
+        "hasHours": true,
+        "v": 2,
+        "wait": 12.558250421627958,
+        "shared": 0.45806451612903226,
+        "served": 0.7828282828282829
+      },
+      {
+        "name": "SmartRide NE",
+        "trips": 81,
+        "inService": 3.272398190045249,
+        "reported": null,
+        "hasHours": true,
+        "v": 9,
+        "wait": 15.521041040705835,
+        "shared": 0.26717557251908397,
+        "served": 0.5390946502057613
+      },
+      {
+        "name": "QuickRide",
+        "trips": 57,
+        "inService": 2.5495579339227548,
+        "reported": null,
+        "hasHours": true,
+        "v": 2,
+        "wait": 8.23409823345364,
+        "shared": 0.25146198830409355,
+        "served": 1
+      },
+      {
+        "name": "MetGo",
+        "trips": 102,
+        "inService": 2.784313725490196,
+        "reported": 19.9,
+        "hasHours": true,
+        "v": 3,
+        "wait": 9.696051898906381,
+        "shared": 0.46381578947368424,
+        "served": 0.9934640522875817
+      },
+      {
+        "name": "Bay Transit Express",
+        "trips": 20,
+        "inService": 1,
+        "reported": 8,
+        "hasHours": false,
+        "v": 1,
+        "wait": 9.295798743609375,
+        "shared": 0.22807017543859648,
+        "served": 0.9500000000000001
+      },
+      {
+        "name": "Springbank Hill",
+        "trips": 326,
+        "inService": 4.9393939393939394,
+        "reported": 11,
+        "hasHours": false,
+        "v": 5,
+        "wait": 9.005301792282618,
+        "shared": 0.7474332648870636,
+        "served": 0.9959100204498977
+      },
+      {
+        "name": "Ride On Flex, Rockville",
+        "trips": 10,
+        "inService": 1.0020242914979758,
+        "reported": 6.23,
+        "hasHours": false,
+        "v": 1,
+        "wait": 2.5642383955082324,
+        "shared": 0.06666666666666667,
+        "served": 1
+      },
+      {
+        "name": "Ride On Flex, Wheaton-Glenmont",
+        "trips": 23,
+        "inService": 1.846153846153846,
+        "reported": 8.97,
+        "hasHours": false,
+        "v": 1,
+        "wait": 3.8702454930871055,
+        "shared": 0.2318840579710145,
+        "served": 1
+      },
+      {
+        "name": "Southern Salt Lake County",
+        "trips": 316,
+        "inService": 11.113333333333333,
+        "reported": 11,
+        "hasHours": true,
+        "v": 8,
+        "wait": 8.841525911113042,
+        "shared": 0.53276955602537,
+        "served": 0.9978902953586498
+      },
+      {
+        "name": "DC Neighborhood Connect, Northeast",
+        "trips": 122,
+        "inService": 6,
+        "reported": 15.7,
+        "hasHours": false,
+        "v": 3,
+        "wait": 4.452727637943,
+        "shared": 0.2568306010928962,
+        "served": 1
+      },
+      {
+        "name": "DART Connect",
+        "trips": 107,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 3,
+        "wait": 7.547846524557241,
+        "shared": 0.44339622641509435,
+        "served": 0.9906542056074766
+      },
+      {
+        "name": "Go2",
+        "trips": 61,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 4,
+        "wait": 13.710073544613676,
+        "shared": 0.3333333333333333,
+        "served": 0.8852459016393442
+      }
+    ]
+  },
+  {
+    "mph": 18,
+    "policy": "tight",
+    "results": [
+      {
+        "name": "RIDE",
+        "trips": 800,
+        "inService": 11.902353966870097,
+        "reported": null,
+        "hasHours": true,
+        "v": 16,
+        "wait": 17.231119709330695,
+        "shared": 0.7628103539355521,
+        "served": 0.78875
+      },
+      {
+        "name": "GoGastonia",
+        "trips": 589,
+        "inService": 11.55593220338983,
+        "reported": null,
+        "hasHours": true,
+        "v": 17,
+        "wait": 16.04632550643842,
+        "shared": 0.6162123385939742,
+        "served": 0.788907753254103
+      },
+      {
+        "name": "Smart Shuttle",
+        "trips": 66,
+        "inService": 1.310637417218543,
+        "reported": null,
+        "hasHours": true,
+        "v": 2,
+        "wait": 12.982176877033957,
+        "shared": 0.21232876712328766,
+        "served": 0.7373737373737373
+      },
+      {
+        "name": "SmartRide NE",
+        "trips": 81,
+        "inService": 3.272398190045249,
+        "reported": null,
+        "hasHours": true,
+        "v": 10,
+        "wait": 15.882189392981825,
+        "shared": 0.144,
+        "served": 0.51440329218107
+      },
+      {
+        "name": "QuickRide",
+        "trips": 57,
+        "inService": 2.5495579339227548,
+        "reported": null,
+        "hasHours": true,
+        "v": 3,
+        "wait": 8.759970727488389,
+        "shared": 0.1286549707602339,
+        "served": 1
+      },
+      {
+        "name": "MetGo",
+        "trips": 102,
+        "inService": 2.784313725490196,
+        "reported": 19.9,
+        "hasHours": true,
+        "v": 3,
+        "wait": 10.090606390821787,
+        "shared": 0.25,
+        "served": 0.9803921568627452
+      },
+      {
+        "name": "Bay Transit Express",
+        "trips": 20,
+        "inService": 1,
+        "reported": 8,
+        "hasHours": false,
+        "v": 2,
+        "wait": 10.306673254851345,
+        "shared": 0.1111111111111111,
+        "served": 0.9
+      },
+      {
+        "name": "Springbank Hill",
+        "trips": 326,
+        "inService": 4.9393939393939394,
+        "reported": 11,
+        "hasHours": false,
+        "v": 5,
+        "wait": 10.603644169070717,
+        "shared": 0.550314465408805,
+        "served": 0.9754601226993865
+      },
+      {
+        "name": "Ride On Flex, Rockville",
+        "trips": 10,
+        "inService": 1.0020242914979758,
+        "reported": 6.23,
+        "hasHours": false,
+        "v": 1,
+        "wait": 2.5642383955082324,
+        "shared": 0.06666666666666667,
+        "served": 1
+      },
+      {
+        "name": "Ride On Flex, Wheaton-Glenmont",
+        "trips": 23,
+        "inService": 1.846153846153846,
+        "reported": 8.97,
+        "hasHours": false,
+        "v": 1,
+        "wait": 4.204689808299496,
+        "shared": 0.08695652173913043,
+        "served": 1
+      },
+      {
+        "name": "Southern Salt Lake County",
+        "trips": 316,
+        "inService": 11.113333333333333,
+        "reported": 11,
+        "hasHours": true,
+        "v": 9,
+        "wait": 9.504168962878257,
+        "shared": 0.3505807814149947,
+        "served": 0.9989451476793249
+      },
+      {
+        "name": "DC Neighborhood Connect, Northeast",
+        "trips": 122,
+        "inService": 6,
+        "reported": 15.7,
+        "hasHours": false,
+        "v": 3,
+        "wait": 4.562812728316415,
+        "shared": 0.09836065573770492,
+        "served": 1
+      },
+      {
+        "name": "DART Connect",
+        "trips": 107,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 3,
+        "wait": 9.135775171039542,
+        "shared": 0.2389937106918239,
+        "served": 0.9906542056074766
+      },
+      {
+        "name": "Go2",
+        "trips": 61,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 4,
+        "wait": 14.60164877583458,
+        "shared": 0.11392405063291139,
+        "served": 0.8633879781420765
+      }
+    ]
+  },
+  {
+    "mph": 18,
+    "policy": "solo",
+    "results": [
+      {
+        "name": "RIDE",
+        "trips": 800,
+        "inService": 11.902353966870097,
+        "reported": null,
+        "hasHours": true,
+        "v": 21,
+        "wait": 19.03433555682528,
+        "shared": 0,
+        "served": 0.65125
+      },
+      {
+        "name": "GoGastonia",
+        "trips": 589,
+        "inService": 11.55593220338983,
+        "reported": null,
+        "hasHours": true,
+        "v": 20,
+        "wait": 18.026242607542923,
+        "shared": 0,
+        "served": 0.6734578381437465
+      },
+      {
+        "name": "Smart Shuttle",
+        "trips": 66,
+        "inService": 1.310637417218543,
+        "reported": null,
+        "hasHours": true,
+        "v": 2,
+        "wait": 13.128210181553687,
+        "shared": 0,
+        "served": 0.7070707070707071
+      },
+      {
+        "name": "SmartRide NE",
+        "trips": 81,
+        "inService": 3.272398190045249,
+        "reported": null,
+        "hasHours": true,
+        "v": 10,
+        "wait": 15.836999666693721,
+        "shared": 0,
+        "served": 0.5020576131687243
+      },
+      {
+        "name": "QuickRide",
+        "trips": 57,
+        "inService": 2.5495579339227548,
+        "reported": null,
+        "hasHours": true,
+        "v": 3,
+        "wait": 8.78192767953239,
+        "shared": 0,
+        "served": 0.9941520467836257
+      },
+      {
+        "name": "MetGo",
+        "trips": 102,
+        "inService": 2.784313725490196,
+        "reported": 19.9,
+        "hasHours": true,
+        "v": 3,
+        "wait": 11.142081150889867,
+        "shared": 0,
+        "served": 0.9640522875816994
+      },
+      {
+        "name": "Bay Transit Express",
+        "trips": 20,
+        "inService": 1,
+        "reported": 8,
+        "hasHours": false,
+        "v": 2,
+        "wait": 10.427020795465253,
+        "shared": 0,
+        "served": 0.9
+      },
+      {
+        "name": "Springbank Hill",
+        "trips": 326,
+        "inService": 4.9393939393939394,
+        "reported": 11,
+        "hasHours": false,
+        "v": 6,
+        "wait": 13.006721335975218,
+        "shared": 0,
+        "served": 0.9222903885480572
+      },
+      {
+        "name": "Ride On Flex, Rockville",
+        "trips": 10,
+        "inService": 1.0020242914979758,
+        "reported": 6.23,
+        "hasHours": false,
+        "v": 1,
+        "wait": 2.7063654787200675,
+        "shared": 0,
+        "served": 1
+      },
+      {
+        "name": "Ride On Flex, Wheaton-Glenmont",
+        "trips": 23,
+        "inService": 1.846153846153846,
+        "reported": 8.97,
+        "hasHours": false,
+        "v": 1,
+        "wait": 4.389260830833543,
+        "shared": 0,
+        "served": 1
+      },
+      {
+        "name": "Southern Salt Lake County",
+        "trips": 316,
+        "inService": 11.113333333333333,
+        "reported": 11,
+        "hasHours": true,
+        "v": 10,
+        "wait": 10.734819685869777,
+        "shared": 0,
+        "served": 0.9926160337552742
+      },
+      {
+        "name": "DC Neighborhood Connect, Northeast",
+        "trips": 122,
+        "inService": 6,
+        "reported": 15.7,
+        "hasHours": false,
+        "v": 3,
+        "wait": 4.950985358915623,
+        "shared": 0,
+        "served": 1
+      },
+      {
+        "name": "DART Connect",
+        "trips": 107,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 3,
+        "wait": 9.554045942330736,
+        "shared": 0,
+        "served": 0.968847352024922
+      },
+      {
+        "name": "Go2",
+        "trips": 61,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 4,
+        "wait": 14.464078506374111,
+        "shared": 0,
+        "served": 0.8579234972677595
+      }
+    ]
+  },
+  {
+    "mph": 22,
+    "policy": "standard",
+    "results": [
+      {
+        "name": "RIDE",
+        "trips": 800,
+        "inService": 11.902353966870097,
+        "reported": null,
+        "hasHours": true,
+        "v": 13,
+        "wait": 13.60359165015708,
+        "shared": 0.872113676731794,
+        "served": 0.9383333333333334
+      },
+      {
+        "name": "GoGastonia",
+        "trips": 589,
+        "inService": 11.55593220338983,
+        "reported": null,
+        "hasHours": true,
+        "v": 13,
+        "wait": 13.572180308312399,
+        "shared": 0.8195937873357229,
+        "served": 0.9473684210526315
+      },
+      {
+        "name": "Smart Shuttle",
+        "trips": 66,
+        "inService": 1.310637417218543,
+        "reported": null,
+        "hasHours": true,
+        "v": 2,
+        "wait": 11.513989357929047,
+        "shared": 0.43452380952380953,
+        "served": 0.8484848484848485
+      },
+      {
+        "name": "SmartRide NE",
+        "trips": 81,
+        "inService": 3.272398190045249,
+        "reported": null,
+        "hasHours": true,
+        "v": 7,
+        "wait": 15.638909799871096,
+        "shared": 0.28104575163398693,
+        "served": 0.6296296296296297
+      },
+      {
+        "name": "QuickRide",
+        "trips": 57,
+        "inService": 2.5495579339227548,
+        "reported": null,
+        "hasHours": true,
+        "v": 2,
+        "wait": 6.878456301221318,
+        "shared": 0.2222222222222222,
+        "served": 1
+      },
+      {
+        "name": "MetGo",
+        "trips": 102,
+        "inService": 2.784313725490196,
+        "reported": 19.9,
+        "hasHours": true,
+        "v": 3,
+        "wait": 7.534115158024669,
+        "shared": 0.434640522875817,
+        "served": 1
+      },
+      {
+        "name": "Bay Transit Express",
+        "trips": 20,
+        "inService": 1,
+        "reported": 8,
+        "hasHours": false,
+        "v": 1,
+        "wait": 8.94709048168652,
+        "shared": 0.18333333333333332,
+        "served": 1
+      },
+      {
+        "name": "Springbank Hill",
+        "trips": 326,
+        "inService": 4.9393939393939394,
+        "reported": 11,
+        "hasHours": false,
+        "v": 4,
+        "wait": 6.4743945371586245,
+        "shared": 0.6820040899795501,
+        "served": 1
+      },
+      {
+        "name": "Ride On Flex, Rockville",
+        "trips": 10,
+        "inService": 1.0020242914979758,
+        "reported": 6.23,
+        "hasHours": false,
+        "v": 1,
+        "wait": 2.0567309312077517,
+        "shared": 0.06666666666666667,
+        "served": 1
+      },
+      {
+        "name": "Ride On Flex, Wheaton-Glenmont",
+        "trips": 23,
+        "inService": 1.846153846153846,
+        "reported": 8.97,
+        "hasHours": false,
+        "v": 1,
+        "wait": 3.1090069426188194,
+        "shared": 0.17391304347826086,
+        "served": 1
+      },
+      {
+        "name": "Southern Salt Lake County",
+        "trips": 316,
+        "inService": 11.113333333333333,
+        "reported": 11,
+        "hasHours": true,
+        "v": 7,
+        "wait": 7.079174699817187,
+        "shared": 0.479957805907173,
+        "served": 1
+      },
+      {
+        "name": "DC Neighborhood Connect, Northeast",
+        "trips": 122,
+        "inService": 6,
+        "reported": 15.7,
+        "hasHours": false,
+        "v": 2,
+        "wait": 3.5878816203598474,
+        "shared": 0.22950819672131148,
+        "served": 1
+      },
+      {
+        "name": "DART Connect",
+        "trips": 107,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 2,
+        "wait": 6.225840270156915,
+        "shared": 0.3894080996884735,
+        "served": 1
+      },
+      {
+        "name": "Go2",
+        "trips": 61,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 3,
+        "wait": 12.202581261721487,
+        "shared": 0.3657142857142857,
+        "served": 0.9562841530054644
+      }
+    ]
+  },
+  {
+    "mph": 22,
+    "policy": "tight",
+    "results": [
+      {
+        "name": "RIDE",
+        "trips": 800,
+        "inService": 11.902353966870097,
+        "reported": null,
+        "hasHours": true,
+        "v": 14,
+        "wait": 15.680650190119058,
+        "shared": 0.7354868913857678,
+        "served": 0.89
+      },
+      {
+        "name": "GoGastonia",
+        "trips": 589,
+        "inService": 11.55593220338983,
+        "reported": null,
+        "hasHours": true,
+        "v": 14,
+        "wait": 14.976718298261288,
+        "shared": 0.6401752190237797,
+        "served": 0.9043576683644595
+      },
+      {
+        "name": "Smart Shuttle",
+        "trips": 66,
+        "inService": 1.310637417218543,
+        "reported": null,
+        "hasHours": true,
+        "v": 2,
+        "wait": 12.879200023761864,
+        "shared": 0.17901234567901234,
+        "served": 0.8181818181818182
+      },
+      {
+        "name": "SmartRide NE",
+        "trips": 81,
+        "inService": 3.272398190045249,
+        "reported": null,
+        "hasHours": true,
+        "v": 7,
+        "wait": 15.037702885783677,
+        "shared": 0.12987012987012986,
+        "served": 0.6337448559670782
+      },
+      {
+        "name": "QuickRide",
+        "trips": 57,
+        "inService": 2.5495579339227548,
+        "reported": null,
+        "hasHours": true,
+        "v": 2,
+        "wait": 6.69457760743167,
+        "shared": 0.11695906432748537,
+        "served": 1
+      },
+      {
+        "name": "MetGo",
+        "trips": 102,
+        "inService": 2.784313725490196,
+        "reported": 19.9,
+        "hasHours": true,
+        "v": 3,
+        "wait": 8.247735589773274,
+        "shared": 0.24509803921568626,
+        "served": 1
+      },
+      {
+        "name": "Bay Transit Express",
+        "trips": 20,
+        "inService": 1,
+        "reported": 8,
+        "hasHours": false,
+        "v": 1,
+        "wait": 8.962273754322773,
+        "shared": 0.06896551724137931,
+        "served": 0.9666666666666667
+      },
+      {
+        "name": "Springbank Hill",
+        "trips": 326,
+        "inService": 4.9393939393939394,
+        "reported": 11,
+        "hasHours": false,
+        "v": 4,
+        "wait": 7.783440421135968,
+        "shared": 0.4646878198567042,
+        "served": 0.9989775051124745
+      },
+      {
+        "name": "Ride On Flex, Rockville",
+        "trips": 10,
+        "inService": 1.0020242914979758,
+        "reported": 6.23,
+        "hasHours": false,
+        "v": 1,
+        "wait": 2.0567309312077517,
+        "shared": 0.06666666666666667,
+        "served": 1
+      },
+      {
+        "name": "Ride On Flex, Wheaton-Glenmont",
+        "trips": 23,
+        "inService": 1.846153846153846,
+        "reported": 8.97,
+        "hasHours": false,
+        "v": 1,
+        "wait": 3.182304181239664,
+        "shared": 0.057971014492753624,
+        "served": 1
+      },
+      {
+        "name": "Southern Salt Lake County",
+        "trips": 316,
+        "inService": 11.113333333333333,
+        "reported": 11,
+        "hasHours": true,
+        "v": 7,
+        "wait": 7.278006133613302,
+        "shared": 0.33122362869198313,
+        "served": 1
+      },
+      {
+        "name": "DC Neighborhood Connect, Northeast",
+        "trips": 122,
+        "inService": 6,
+        "reported": 15.7,
+        "hasHours": false,
+        "v": 2,
+        "wait": 3.5242143291205483,
+        "shared": 0.07103825136612021,
+        "served": 1
+      },
+      {
+        "name": "DART Connect",
+        "trips": 107,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 3,
+        "wait": 6.906004836734755,
+        "shared": 0.21495327102803738,
+        "served": 1
+      },
+      {
+        "name": "Go2",
+        "trips": 61,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 4,
+        "wait": 12.18472949296353,
+        "shared": 0.18604651162790697,
+        "served": 0.9398907103825137
+      }
+    ]
+  },
+  {
+    "mph": 22,
+    "policy": "solo",
+    "results": [
+      {
+        "name": "RIDE",
+        "trips": 800,
+        "inService": 11.902353966870097,
+        "reported": null,
+        "hasHours": true,
+        "v": 18,
+        "wait": 18.296322704661517,
+        "shared": 0,
+        "served": 0.7529166666666667
+      },
+      {
+        "name": "GoGastonia",
+        "trips": 589,
+        "inService": 11.55593220338983,
+        "reported": null,
+        "hasHours": true,
+        "v": 17,
+        "wait": 17.449269828670886,
+        "shared": 0,
+        "served": 0.7787209960384832
+      },
+      {
+        "name": "Smart Shuttle",
+        "trips": 66,
+        "inService": 1.310637417218543,
+        "reported": null,
+        "hasHours": true,
+        "v": 2,
+        "wait": 13.005750249451644,
+        "shared": 0,
+        "served": 0.8131313131313131
+      },
+      {
+        "name": "SmartRide NE",
+        "trips": 81,
+        "inService": 3.272398190045249,
+        "reported": null,
+        "hasHours": true,
+        "v": 8,
+        "wait": 14.876421654450441,
+        "shared": 0,
+        "served": 0.6090534979423868
+      },
+      {
+        "name": "QuickRide",
+        "trips": 57,
+        "inService": 2.5495579339227548,
+        "reported": null,
+        "hasHours": true,
+        "v": 2,
+        "wait": 6.811068784967264,
+        "shared": 0,
+        "served": 1
+      },
+      {
+        "name": "MetGo",
+        "trips": 102,
+        "inService": 2.784313725490196,
+        "reported": 19.9,
+        "hasHours": true,
+        "v": 3,
+        "wait": 8.667278370300973,
+        "shared": 0,
+        "served": 0.9869281045751634
+      },
+      {
+        "name": "Bay Transit Express",
+        "trips": 20,
+        "inService": 1,
+        "reported": 8,
+        "hasHours": false,
+        "v": 1,
+        "wait": 8.864908167177257,
+        "shared": 0,
+        "served": 0.9500000000000001
+      },
+      {
+        "name": "Springbank Hill",
+        "trips": 326,
+        "inService": 4.9393939393939394,
+        "reported": 11,
+        "hasHours": false,
+        "v": 5,
+        "wait": 9.826183845417015,
+        "shared": 0,
+        "served": 0.985685071574642
+      },
+      {
+        "name": "Ride On Flex, Rockville",
+        "trips": 10,
+        "inService": 1.0020242914979758,
+        "reported": 6.23,
+        "hasHours": false,
+        "v": 1,
+        "wait": 2.1790773326234936,
+        "shared": 0,
+        "served": 1
+      },
+      {
+        "name": "Ride On Flex, Wheaton-Glenmont",
+        "trips": 23,
+        "inService": 1.846153846153846,
+        "reported": 8.97,
+        "hasHours": false,
+        "v": 1,
+        "wait": 3.2485282307879624,
+        "shared": 0,
+        "served": 1
+      },
+      {
+        "name": "Southern Salt Lake County",
+        "trips": 316,
+        "inService": 11.113333333333333,
+        "reported": 11,
+        "hasHours": true,
+        "v": 8,
+        "wait": 7.910245132210787,
+        "shared": 0,
+        "served": 1
+      },
+      {
+        "name": "DC Neighborhood Connect, Northeast",
+        "trips": 122,
+        "inService": 6,
+        "reported": 15.7,
+        "hasHours": false,
+        "v": 3,
+        "wait": 3.6763345179418296,
+        "shared": 0,
+        "served": 1
+      },
+      {
+        "name": "DART Connect",
+        "trips": 107,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 3,
+        "wait": 7.430685540929249,
+        "shared": 0,
+        "served": 0.9968847352024922
+      },
+      {
+        "name": "Go2",
+        "trips": 61,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 4,
+        "wait": 12.010144120916914,
+        "shared": 0,
+        "served": 0.9344262295081968
+      }
+    ]
+  },
+  {
+    "mph": 26,
+    "policy": "standard",
+    "results": [
+      {
+        "name": "RIDE",
+        "trips": 800,
+        "inService": 11.902353966870097,
+        "reported": null,
+        "hasHours": true,
+        "v": 11,
+        "wait": 11.29127172983161,
+        "shared": 0.8280984719864176,
+        "served": 0.9816666666666668
+      },
+      {
+        "name": "GoGastonia",
+        "trips": 589,
+        "inService": 11.55593220338983,
+        "reported": null,
+        "hasHours": true,
+        "v": 11,
+        "wait": 11.525425176028941,
+        "shared": 0.7848904267589388,
+        "served": 0.9813242784380306
+      },
+      {
+        "name": "Smart Shuttle",
+        "trips": 66,
+        "inService": 1.310637417218543,
+        "reported": null,
+        "hasHours": true,
+        "v": 2,
+        "wait": 10.279341542982804,
+        "shared": 0.43646408839779005,
+        "served": 0.914141414141414
+      },
+      {
+        "name": "SmartRide NE",
+        "trips": 81,
+        "inService": 3.272398190045249,
+        "reported": null,
+        "hasHours": true,
+        "v": 5,
+        "wait": 14.850726421739157,
+        "shared": 0.3655913978494624,
+        "served": 0.7654320987654321
+      },
+      {
+        "name": "QuickRide",
+        "trips": 57,
+        "inService": 2.5495579339227548,
+        "reported": null,
+        "hasHours": true,
+        "v": 2,
+        "wait": 5.613630052968748,
+        "shared": 0.1871345029239766,
+        "served": 1
+      },
+      {
+        "name": "MetGo",
+        "trips": 102,
+        "inService": 2.784313725490196,
+        "reported": 19.9,
+        "hasHours": true,
+        "v": 2,
+        "wait": 5.912912876720168,
+        "shared": 0.3660130718954248,
+        "served": 1
+      },
+      {
+        "name": "Bay Transit Express",
+        "trips": 20,
+        "inService": 1,
+        "reported": 8,
+        "hasHours": false,
+        "v": 1,
+        "wait": 7.264158086241256,
+        "shared": 0.18333333333333332,
+        "served": 1
+      },
+      {
+        "name": "Springbank Hill",
+        "trips": 326,
+        "inService": 4.9393939393939394,
+        "reported": 11,
+        "hasHours": false,
+        "v": 4,
+        "wait": 4.964039316375959,
+        "shared": 0.6165644171779141,
+        "served": 1
+      },
+      {
+        "name": "Ride On Flex, Rockville",
+        "trips": 10,
+        "inService": 1.0020242914979758,
+        "reported": 6.23,
+        "hasHours": false,
+        "v": 1,
+        "wait": 1.7053796097689693,
+        "shared": 0.06666666666666667,
+        "served": 1
+      },
+      {
+        "name": "Ride On Flex, Wheaton-Glenmont",
+        "trips": 23,
+        "inService": 1.846153846153846,
+        "reported": 8.97,
+        "hasHours": false,
+        "v": 1,
+        "wait": 2.6317329902915274,
+        "shared": 0.15942028985507245,
+        "served": 1
+      },
+      {
+        "name": "Southern Salt Lake County",
+        "trips": 316,
+        "inService": 11.113333333333333,
+        "reported": 11,
+        "hasHours": true,
+        "v": 6,
+        "wait": 5.580957659729826,
+        "shared": 0.42510548523206754,
+        "served": 1
+      },
+      {
+        "name": "DC Neighborhood Connect, Northeast",
+        "trips": 122,
+        "inService": 6,
+        "reported": 15.7,
+        "hasHours": false,
+        "v": 2,
+        "wait": 3.0839863531000105,
+        "shared": 0.1912568306010929,
+        "served": 1
+      },
+      {
+        "name": "DART Connect",
+        "trips": 107,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 2,
+        "wait": 5.062325296412485,
+        "shared": 0.37383177570093457,
+        "served": 1
+      },
+      {
+        "name": "Go2",
+        "trips": 61,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 3,
+        "wait": 10.753445756969757,
+        "shared": 0.36813186813186816,
+        "served": 0.9945355191256832
+      }
+    ]
+  },
+  {
+    "mph": 26,
+    "policy": "tight",
+    "results": [
+      {
+        "name": "RIDE",
+        "trips": 800,
+        "inService": 11.902353966870097,
+        "reported": null,
+        "hasHours": true,
+        "v": 13,
+        "wait": 13.299008854708635,
+        "shared": 0.6868421052631579,
+        "served": 0.9499999999999998
+      },
+      {
+        "name": "GoGastonia",
+        "trips": 589,
+        "inService": 11.55593220338983,
+        "reported": null,
+        "hasHours": true,
+        "v": 12,
+        "wait": 12.809855383768193,
+        "shared": 0.589728453364817,
+        "served": 0.9586870401810978
+      },
+      {
+        "name": "Smart Shuttle",
+        "trips": 66,
+        "inService": 1.310637417218543,
+        "reported": null,
+        "hasHours": true,
+        "v": 2,
+        "wait": 10.37508884699596,
+        "shared": 0.23163841807909605,
+        "served": 0.8939393939393939
+      },
+      {
+        "name": "SmartRide NE",
+        "trips": 81,
+        "inService": 3.272398190045249,
+        "reported": null,
+        "hasHours": true,
+        "v": 6,
+        "wait": 15.025698424121352,
+        "shared": 0.14917127071823205,
+        "served": 0.7448559670781894
+      },
+      {
+        "name": "QuickRide",
+        "trips": 57,
+        "inService": 2.5495579339227548,
+        "reported": null,
+        "hasHours": true,
+        "v": 2,
+        "wait": 5.469913758202727,
+        "shared": 0.11695906432748537,
+        "served": 1
+      },
+      {
+        "name": "MetGo",
+        "trips": 102,
+        "inService": 2.784313725490196,
+        "reported": 19.9,
+        "hasHours": true,
+        "v": 2,
+        "wait": 6.294727505942656,
+        "shared": 0.19607843137254902,
+        "served": 1
+      },
+      {
+        "name": "Bay Transit Express",
+        "trips": 20,
+        "inService": 1,
+        "reported": 8,
+        "hasHours": false,
+        "v": 1,
+        "wait": 7.418924895566414,
+        "shared": 0.13333333333333333,
+        "served": 1
+      },
+      {
+        "name": "Springbank Hill",
+        "trips": 326,
+        "inService": 4.9393939393939394,
+        "reported": 11,
+        "hasHours": false,
+        "v": 4,
+        "wait": 6.073789192403996,
+        "shared": 0.4120654396728016,
+        "served": 1
+      },
+      {
+        "name": "Ride On Flex, Rockville",
+        "trips": 10,
+        "inService": 1.0020242914979758,
+        "reported": 6.23,
+        "hasHours": false,
+        "v": 1,
+        "wait": 1.7053796097689693,
+        "shared": 0.06666666666666667,
+        "served": 1
+      },
+      {
+        "name": "Ride On Flex, Wheaton-Glenmont",
+        "trips": 23,
+        "inService": 1.846153846153846,
+        "reported": 8.97,
+        "hasHours": false,
+        "v": 1,
+        "wait": 2.696022590377838,
+        "shared": 0.057971014492753624,
+        "served": 1
+      },
+      {
+        "name": "Southern Salt Lake County",
+        "trips": 316,
+        "inService": 11.113333333333333,
+        "reported": 11,
+        "hasHours": true,
+        "v": 6,
+        "wait": 5.69765470348521,
+        "shared": 0.2478902953586498,
+        "served": 1
+      },
+      {
+        "name": "DC Neighborhood Connect, Northeast",
+        "trips": 122,
+        "inService": 6,
+        "reported": 15.7,
+        "hasHours": false,
+        "v": 2,
+        "wait": 3.06283662692013,
+        "shared": 0.07650273224043716,
+        "served": 1
+      },
+      {
+        "name": "DART Connect",
+        "trips": 107,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 2,
+        "wait": 6.0487507608914095,
+        "shared": 0.19003115264797507,
+        "served": 1
+      },
+      {
+        "name": "Go2",
+        "trips": 61,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 3,
+        "wait": 11.047156957879908,
+        "shared": 0.15384615384615385,
+        "served": 0.9945355191256832
+      }
+    ]
+  },
+  {
+    "mph": 26,
+    "policy": "solo",
+    "results": [
+      {
+        "name": "RIDE",
+        "trips": 800,
+        "inService": 11.902353966870097,
+        "reported": null,
+        "hasHours": true,
+        "v": 15,
+        "wait": 16.96739194289517,
+        "shared": 0,
+        "served": 0.8387500000000001
+      },
+      {
+        "name": "GoGastonia",
+        "trips": 589,
+        "inService": 11.55593220338983,
+        "reported": null,
+        "hasHours": true,
+        "v": 15,
+        "wait": 15.69878013191301,
+        "shared": 0,
+        "served": 0.8766270514997171
+      },
+      {
+        "name": "Smart Shuttle",
+        "trips": 66,
+        "inService": 1.310637417218543,
+        "reported": null,
+        "hasHours": true,
+        "v": 2,
+        "wait": 11.03644822955362,
+        "shared": 0,
+        "served": 0.8686868686868686
+      },
+      {
+        "name": "SmartRide NE",
+        "trips": 81,
+        "inService": 3.272398190045249,
+        "reported": null,
+        "hasHours": true,
+        "v": 6,
+        "wait": 15.246827134398087,
+        "shared": 0,
+        "served": 0.7201646090534979
+      },
+      {
+        "name": "QuickRide",
+        "trips": 57,
+        "inService": 2.5495579339227548,
+        "reported": null,
+        "hasHours": true,
+        "v": 2,
+        "wait": 5.588938751895296,
+        "shared": 0,
+        "served": 1
+      },
+      {
+        "name": "MetGo",
+        "trips": 102,
+        "inService": 2.784313725490196,
+        "reported": 19.9,
+        "hasHours": true,
+        "v": 3,
+        "wait": 6.725533450162693,
+        "shared": 0,
+        "served": 1
+      },
+      {
+        "name": "Bay Transit Express",
+        "trips": 20,
+        "inService": 1,
+        "reported": 8,
+        "hasHours": false,
+        "v": 1,
+        "wait": 7.57821260744463,
+        "shared": 0,
+        "served": 0.9833333333333334
+      },
+      {
+        "name": "Springbank Hill",
+        "trips": 326,
+        "inService": 4.9393939393939394,
+        "reported": 11,
+        "hasHours": false,
+        "v": 4,
+        "wait": 7.038229842713193,
+        "shared": 0,
+        "served": 1
+      },
+      {
+        "name": "Ride On Flex, Rockville",
+        "trips": 10,
+        "inService": 1.0020242914979758,
+        "reported": 6.23,
+        "hasHours": false,
+        "v": 1,
+        "wait": 1.8140316930181901,
+        "shared": 0,
+        "served": 1
+      },
+      {
+        "name": "Ride On Flex, Wheaton-Glenmont",
+        "trips": 23,
+        "inService": 1.846153846153846,
+        "reported": 8.97,
+        "hasHours": false,
+        "v": 1,
+        "wait": 2.794153170846492,
+        "shared": 0,
+        "served": 1
+      },
+      {
+        "name": "Southern Salt Lake County",
+        "trips": 316,
+        "inService": 11.113333333333333,
+        "reported": 11,
+        "hasHours": true,
+        "v": 7,
+        "wait": 5.9867309002377125,
+        "shared": 0,
+        "served": 1
+      },
+      {
+        "name": "DC Neighborhood Connect, Northeast",
+        "trips": 122,
+        "inService": 6,
+        "reported": 15.7,
+        "hasHours": false,
+        "v": 2,
+        "wait": 3.3025797751391357,
+        "shared": 0,
+        "served": 1
+      },
+      {
+        "name": "DART Connect",
+        "trips": 107,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 2,
+        "wait": 6.13885827235712,
+        "shared": 0,
+        "served": 1
+      },
+      {
+        "name": "Go2",
+        "trips": 61,
+        "inService": 3,
+        "reported": 9,
+        "hasHours": false,
+        "v": 3,
+        "wait": 10.864368776275327,
+        "shared": 0,
+        "served": 0.9890710382513661
+      }
+    ]
+  }
+]
